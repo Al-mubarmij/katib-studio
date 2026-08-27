@@ -6,9 +6,15 @@
     "gzip": true
   },
   {
-    "name": "all JS (gzip)",
-    "path": "dist/assets/*.js",
+    "name": "all JS a writer loads (gzip)",
+    "path": ["dist/assets/*.js", "!dist/assets/exportDocx-*.js"],
     "limit": "385 kB",
+    "gzip": true
+  },
+  {
+    "name": "Word export chunk (gzip, on demand)",
+    "path": "dist/assets/exportDocx-*.js",
+    "limit": "110 kB",
     "gzip": true
   },
   {

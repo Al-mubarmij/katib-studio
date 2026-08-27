@@ -69,6 +69,29 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — REGISTER ISSUE 19 FIXED: THE SCRIPT LEAVES AS PDF AND WORD (ADR
+0143), gate green, three engines green.** The last-but-one row of the owner's
+live-review register, grounded twice before a line was written (§T7 discovery, §G6
+build spec, `research/script-export-pdf-word.md`). Both are DATA at the one export
+seam. **PDF** is a print stylesheet, not a library: `Export > PDF (.pdf)` renders the
+MANUSCRIPT into one element, states each block's direction, offers the script's own
+slug as the dialog's filename, and calls `window.print()` — the only zero-cost
+mechanism found, since every real client-side PDF library weighs a serious fraction of
+the whole 195 kB entry budget (jsPDF ~95–230 kB; pdfmake's own "makes my bundle size
+huge" issue). The studio hands over the page and stops, as it does at every other
+hand-off (ADR 0027). **Word** is real OOXML from the `docx` package behind ADR 0130's
+lazy seam: measured at **99.59 kB gzip in its own chunk**, with the always-loaded entry
+up **0.92 kB** (177.49 / 195). Arabic was checked, not assumed — `w:bidi` paired with
+an explicit right alignment against the open upstream bug `dolanmiu/docx#3419`, pinned
+by a test that unzips a real export and reads `word/document.xml`. Direction is decided
+per BLOCK, so an English quote inside an Arabic script stays LTR. ADR 0129's `all JS`
+row is amended in place: renamed `all JS a writer loads (gzip)` with the on-demand
+encoder excluded and given its own 110 kB row — excluded is not unwatched. Studio tests
+1901, core 1164; `e2e/scriptExport.spec.ts` green on Chromium, Firefox and WebKit.
+Deliberately open, named in the ADR: the two-column AV-script shape, PDF/Word on the
+written Formats (a one-id data edit), DOCX IMPORT (its own roadmap row), and two human
+looks — a printed page, and an Arabic `.docx` opened in real Word.
+
 **2026-08-27 — REGISTER ROW 40 FIXED: THE RECOVERY BANNER PUSHES, NEVER COVERS (ADR
 0041 addendum), gate green.** Another follow-up off the owner's live-review register:
 `.ed-banner` (Restore/Dismiss) used to overlay the formatting toolbar while it showed
@@ -146,21 +169,8 @@ verbatim), ADR 0127's closing addendum. The scratchpad measurement harness's met
 (seed shape, Event Timing observation, sourcemap-resolved profile) is recorded in
 ADR 0131 so the measurement is repeatable.
 
-**2026-08-26 — A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126), closing pass, gate
-green.** The orchestrator's closing pass over the four shipped units. What holds now:
-runtime axe INSIDE the per-commit gate (jsdom, every surface family) with the
-real-browser AxeBuilder scans in the per-phase suite; ONE focus trap (`useFocusTrap`,
-guarded by its patterns row) plus the `inert` shell taken on WebKit evidence; the
-logical-CSS law in the per-commit lint; and the Playwright three-engine acceptance —
-60 passing — that closed B3 with a real Enter in three engines and extracted the
-Hand-off ZIP with `ditto`. This pass also lifted the one parked contrast residual: Ink's
-`--w-ink-faint` → `#99958E` (was 4.48:1 on the warn tint; the guard's own computed-tint
-extension now proves every pair, and `KNOWN_UNFIXED_TEXT_FAILURES` is empty — the
-healthy state), and added the two lens scans unit 1 had deferred. Residuals live in the
-stop boundary above. Records: this entry, the roadmap flip (section archived verbatim),
-ADR 0122's closing addendum.
-
-**Before this window:** PERFORMANCE & RESILIENCE UNITS 1–4 + PHASE ADOPTED/GROUNDED (ADRs 0127–0131) ·
+**Before this window:** A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126) ·
+PERFORMANCE & RESILIENCE UNITS 1–4 + PHASE ADOPTED/GROUNDED (ADRs 0127–0131) ·
 A11Y-HARDENING UNIT 4 + UNIT 1 ADDENDUM (ADRs 0126, 0123) · A11Y-HARDENING UNITS 1–2 (ADRs 0123–0124) · A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122) ·
 LAUNCH-HYGIENE PHASE COMPLETE (ADRs 0116–0121) ·
 LAUNCH-HYGIENE UNITS 1–5 (ADRs 0117–0121) · DATA-SAFETY PHASE COMPLETE + LIVE-VERIFIED (ADRs 0111–0115) ·

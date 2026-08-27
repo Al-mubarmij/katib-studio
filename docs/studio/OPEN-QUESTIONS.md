@@ -468,6 +468,32 @@ what stays open is one deliberately-kept design decision, restated below.**
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
 
+### B13. Four things the PDF/Word export left open ON PURPOSE — ADR 0143 (NEW, 2026-08-27)
+
+The export half of register issue 19 shipped; four named things did not, each for a
+stated reason rather than by omission.
+
+1. **The two-column AV script** (video/visual beside audio/narration, one row per
+   synchronized moment — Celtx's own words, in `research/shot-lists-av-scripts-and-
+   paper-edits.md`) is a real, different SHAPE of the same script. The manuscript form
+   shipped; the AV form is a later destination OPTION, not a replacement. The build
+   spec warned this fork must be decided deliberately — it was.
+2. **PDF and Word on the written Formats** (Newsletter, Thread, Article). Withheld not
+   because they should never have them but because "add it everywhere since the studio
+   only really has one project type today" is the hardcoding ADR 0002 forbids. **To
+   close it:** add the two ids to those Formats' `shipPresets`. One data edit, no code.
+3. **DOCX IMPORT stays its own roadmap row.** Every source the corpus found addresses
+   generating OOXML; none addresses parsing an arbitrary incoming `.docx` back into
+   editable structure, and no browser-side library surfaced that claims to. Bundling it
+   with a shipped export would hide a materially larger problem inside a finished one.
+4. **Two human looks nothing automated can replace.** The print DIALOG belongs to the
+   operating system — Playwright cannot open or read it, so everything up to the call is
+   proven in three engines and the printed page itself is unproven. And no Arabic
+   `.docx` has been opened in real Microsoft Word: the XML is asserted to carry exactly
+   what Word writes for an RTL paragraph (`w:bidi` + `w:jc w:val="right"`, against the
+   open upstream bug `dolanmiu/docx#3419`), which is a strong check but not the same as
+   a person opening the file.
+
 ### B12. Firefox scatters per-key Arabic typing in the canvas — found by ADR 0126's real-browser run (NEW, 2026-08-26)
 
 In Firefox only, typing Arabic WITH SPACES into the ProseMirror canvas scatters the

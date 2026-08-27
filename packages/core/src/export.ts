@@ -14,8 +14,10 @@
  */
 import {
   breathMarksForSection,
+  documentIsPredominantlyArabic,
   formatHeldSeconds,
   heldBeatsForSection,
+  PREDOMINANTLY_ARABIC_SHARE,
   type HeldBeat,
   type MaterialItem,
   type Section,
@@ -23,6 +25,7 @@ import {
 } from './document'
 import { type BreathMark } from './breathMarks'
 import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
+import { arabicLetterCounts } from './searchNormalization'
 import { splitSentences } from './sentences'
 import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
 import { type Format } from './types'
@@ -41,6 +44,35 @@ export type ExportPresetId =
   | 'export.autocue'
   | 'export.email-html'
   | 'export.script-sources'
+  | 'export.pdf'
+  | 'export.docx'
+
+/**
+ * HOW A PRESET REACHES THE WRITER'S DISK (ADR 0143). Every preset before PDF/Word
+ * produced a STRING here and the UI wrapped it in a Blob; those two do not, and
+ * pretending otherwise would have meant either a fake `serialize` or a silent
+ * type lie. So the route is DECLARED, and the one call site switches on it:
+ *
+ *  · `'text'`  — a pure string serializer in this file. `exportDocument()` runs it.
+ *  · `'print'` — the studio writes NO bytes at all. The page renders the manuscript
+ *    print-ready and calls `window.print()`; the browser's own print driver makes the
+ *    PDF ("Save as PDF" is an OS/browser capability, not a page one). Chosen over every
+ *    client-side PDF library for a measured reason: each one found weighs a serious
+ *    fraction of this studio's whole entry budget (ADR 0129), and a stylesheet weighs
+ *    nothing. `research/script-export-pdf-word.md` §b.
+ *  · `'docx'`  — real OOXML bytes, built by the `docx` package behind a dynamic
+ *    `import()` in the app layer (ADR 0130's lazy seam), so a writer who never asks
+ *    for Word never downloads the library. Core stays dependency-free: it contributes
+ *    the SHAPE (`manuscriptBlocks`), never the encoder.
+ */
+export type ExportRoute = 'text' | 'print' | 'docx'
+
+/**
+ * The presets that really do turn a document into a string. Narrower than
+ * `ExportPresetId` on purpose: `exportDocument()` takes this type, so a call that
+ * forgets PDF/Word cannot compile rather than throwing at a writer.
+ */
+export type TextExportPresetId = Exclude<ExportPresetId, 'export.pdf' | 'export.docx'>
 
 export interface ExportedFile {
   filename: string
@@ -430,7 +462,7 @@ export function toEmailHtml(doc: StudioDocument): string {
       // inline like every other visual choice in this file. Bold, italic and underline
       // need nothing: <strong>, <em> and <u> style themselves everywhere.
       parts.push(
-        `<p style="${EMAIL_P_STYLE}">${runsToHtml(p.runs, emailMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
+        `<p style="${EMAIL_P_STYLE}">${runsToHtml(p.runs, inlineMarkStyle).replace(/\n/g, '<br>\n')}</p>`,
       )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) {
@@ -456,13 +488,19 @@ export function toEmailHtml(doc: StudioDocument): string {
 }
 
 /**
- * The inline colours the two valued marks need in an email. Deliberately literal rather
- * than a token: a `var(--w-mark-green)` reaches an inbox as nothing at all. These are the
- * studio's own dedicated highlight/text-colour palette (ADR 0087), at the tints the
- * canvas draws it in — and the names are the colours the tokens really are. Yellow and
- * red-for-highlight are new rows added by ADR 0087; every other row keeps its old value.
+ * The inline colours the two valued marks need OUTSIDE the app — in an email, on a
+ * printed page, inside a `.docx`. Deliberately literal rather than a token: a
+ * `var(--w-mark-green)` reaches an inbox, a printer and Word as nothing at all. These
+ * are the studio's own dedicated highlight/text-colour palette (ADR 0087), at the tints
+ * the canvas draws it in — and the names are the colours the tokens really are. Yellow
+ * and red-for-highlight are new rows added by ADR 0087; every other row keeps its old
+ * value.
+ *
+ * Exported since ADR 0143 so the print sheet and the Word serializer read the SAME two
+ * maps the email export always has — one palette, three destinations, never a second
+ * copy that can drift from what "Yellow" means on the canvas.
  */
-const EMAIL_HIGHLIGHT: Record<string, string> = {
+export const MARK_HIGHLIGHT_HEX: Record<string, string> = {
   red: '#e4c2bf',
   yellow: '#f9efb3',
   green: '#d5e2d9',
@@ -470,7 +508,8 @@ const EMAIL_HIGHLIGHT: Record<string, string> = {
   teal: '#cfe0e1',
   purple: '#dedaee',
 }
-const EMAIL_COLOR: Record<string, string> = {
+/** The text-colour half of the same palette. See `MARK_HIGHLIGHT_HEX` above. */
+export const MARK_TEXT_COLOR_HEX: Record<string, string> = {
   red: '#A6342A',
   yellow: '#6D6100',
   teal: '#0E5F63',
@@ -479,11 +518,18 @@ const EMAIL_COLOR: Record<string, string> = {
   purple: '#6B5CA8',
 }
 
-function emailMarkStyle(mark: TextMark): string {
+/**
+ * The two valued marks as an inline `style=""` string. The email export has always used
+ * it; since ADR 0143 the PRINT sheet uses the very same function, so a highlight prints
+ * in the colour it was written in and the two surfaces cannot disagree.
+ */
+export function inlineMarkStyle(mark: TextMark): string {
   if (mark.kind === 'highlight') {
-    return `background-color:${EMAIL_HIGHLIGHT[mark.value ?? ''] ?? EMAIL_HIGHLIGHT.yellow};`
+    return `background-color:${MARK_HIGHLIGHT_HEX[mark.value ?? ''] ?? MARK_HIGHLIGHT_HEX.yellow};`
   }
-  if (mark.kind === 'color') return `color:${EMAIL_COLOR[mark.value ?? ''] ?? EMAIL_COLOR.red};`
+  if (mark.kind === 'color') {
+    return `color:${MARK_TEXT_COLOR_HEX[mark.value ?? ''] ?? MARK_TEXT_COLOR_HEX.red};`
+  }
   return ''
 }
 
@@ -559,6 +605,122 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, '&#x27;')
 }
 
+/* ---- The manuscript as blocks (export.pdf + export.docx) ----------------- */
+
+/**
+ * What a manuscript block IS. Four kinds, which between them are the whole
+ * single-column script shape `toPlainText` has always printed — the document's title,
+ * each section's title, each body paragraph, and the held-beat cues (ADR 0017) that
+ * belong to a section.
+ */
+export type ManuscriptBlockKind = 'title' | 'section-title' | 'paragraph' | 'cue'
+
+/** ONE block of the manuscript, ready for a page or a `.docx` paragraph. */
+export interface ManuscriptBlock {
+  kind: ManuscriptBlockKind
+  /** The block's plain words — byte for byte what `toPlainText` prints for it. */
+  text: string
+  /** The same words cut into the writer's own formatting runs (ADR 0035 §6). */
+  runs: readonly TextRun[]
+  /**
+   * True when this block's own words are predominantly Arabic script — so the page and
+   * the `.docx` can each say `dir="rtl"` / `w:bidi` for THIS block rather than for the
+   * document as a whole. A block with no letters at all (a lone number, a timecode)
+   * inherits the document's own direction rather than guessing.
+   */
+  rtl: boolean
+}
+
+/**
+ * The manuscript, as blocks — the ONE shape both new destinations render (ADR 0143).
+ *
+ * WHY IT IS A MODEL AND NOT TWO SERIALIZERS. PDF goes out through the browser's print
+ * driver (a DOM subtree) and Word goes out through the `docx` package (a paragraph
+ * array); they share no output format at all, but they share exactly one question —
+ * "what are the blocks of this script, in order, with the writer's formatting and each
+ * one's direction?" That question is answered once, here, in pure code core can test,
+ * and neither destination gets to answer it differently.
+ *
+ * THE SHAPE IS THE MANUSCRIPT FORM, not the two-column AV script. The trade really does
+ * ship both (video/visual beside audio/narration, one row per synchronized moment —
+ * `research/shot-lists-av-scripts-and-paper-edits.md`), and this studio's own default
+ * script shape is the plain read-through. The fork is decided here ON PURPOSE rather
+ * than by whichever serializer happened to be extended first; the AV variant is a real,
+ * named, later option (ADR 0143).
+ *
+ * Materials are excluded, exactly as every other manuscript export excludes them.
+ */
+export function manuscriptBlocks(doc: StudioDocument): ManuscriptBlock[] {
+  // The fallback direction for a block that carries no letters of its own. One
+  // detector, not two: this is the same Arabic-share reading `documentIsPredominantlyArabic`
+  // and the Findings bidi check already use (`searchNormalization.ts`).
+  const documentRtl = documentIsPredominantlyArabic(doc)
+  const blockRtl = (text: string): boolean => {
+    const { letters, arabicLetters } = arabicLetterCounts(text)
+    return letters === 0 ? documentRtl : arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE
+  }
+  const blocks: ManuscriptBlock[] = []
+  const push = (kind: ManuscriptBlockKind, text: string, runs?: readonly TextRun[]) => {
+    if (!text) return
+    blocks.push({ kind, text, runs: runs ?? [{ text, marks: [] }], rtl: blockRtl(text) })
+  }
+
+  push('title', doc.title.trim())
+  for (const section of doc.sections) {
+    push('section-title', section.title.trim())
+    for (const paragraph of bodyParagraphRuns(section.body, marksOf(section))) {
+      push('paragraph', paragraph.text, paragraph.runs)
+    }
+    for (const cue of sectionHeldBeatCues(doc, section)) push('cue', cue)
+  }
+  return blocks
+}
+
+/**
+ * The class every print-sheet element is keyed off, and the element each block kind
+ * becomes. Declared as data so the stylesheet (`shared/printSheet.css`) and this
+ * serializer cannot drift apart, and so a test can read both and compare.
+ */
+export const PRINT_SHEET_CLASS = 'pr-sheet'
+const PRINT_BLOCK_HTML: Record<ManuscriptBlockKind, { tag: string; className: string }> = {
+  title: { tag: 'h1', className: 'pr-title' },
+  'section-title': { tag: 'h2', className: 'pr-section' },
+  paragraph: { tag: 'p', className: 'pr-line' },
+  cue: { tag: 'p', className: 'pr-cue' },
+}
+
+/**
+ * The manuscript as a print-ready HTML fragment — the body of the sheet the app hands
+ * to `window.print()` for the PDF route (ADR 0143).
+ *
+ * It lives in core, beside the email export, for the same reason that one does: it is a
+ * pure string function over the document, so it can be tested exhaustively without a
+ * DOM, and there is exactly one place that decides what a printed script looks like.
+ *
+ * Every block carries an explicit `dir`. That is the whole RTL story for this route:
+ * the browser's own bidi algorithm and the studio's already-verified logical CSS do the
+ * rest, so an Arabic script prints right-to-left with no new mechanism
+ * (`research/rtl-and-localization.md`, `research/rtl-chrome-hardening-and-logical-css.md`).
+ * Direction is stated per block rather than left to `dir="auto"` because a paragraph
+ * that opens on a digit or a Latin brand name would otherwise be typed LTR inside an
+ * otherwise Arabic script — W3C's own recommendation where the direction is known.
+ *
+ * Text is escaped by `runsToHtml`/`escapeHtml`, exactly as in every other file this
+ * studio hands somebody, so the caller may set it as `innerHTML` safely.
+ */
+export function manuscriptPrintHtml(doc: StudioDocument): string {
+  return manuscriptBlocks(doc)
+    .map((block) => {
+      const { tag, className } = PRINT_BLOCK_HTML[block.kind]
+      const dir = block.rtl ? 'rtl' : 'ltr'
+      // A single line break inside a paragraph is the writer's own soft break (⇧⏎), and
+      // it survives onto paper the same way it survives into the email export.
+      const inner = runsToHtml(block.runs, inlineMarkStyle).replace(/\n/g, '<br>')
+      return `<${tag} class="${className}" dir="${dir}">${inner}</${tag}>`
+    })
+    .join('\n')
+}
+
 /* ---- Script + sources (export.script-sources) ---------------------------- */
 
 /**
@@ -599,7 +761,10 @@ interface ExportPresetInfo {
   mime: string
   /** Plain user-facing menu label (never an internal id). */
   label: string
-  serialize: (doc: StudioDocument) => string
+  /** Which of the three delivery mechanisms this preset uses. See `ExportRoute`. */
+  route: ExportRoute
+  /** The pure string serializer. Present for — and only for — `route: 'text'`. */
+  serialize?: (doc: StudioDocument) => string
 }
 
 const EXPORT_PRESETS: Record<ExportPresetId, ExportPresetInfo> = {
@@ -607,31 +772,55 @@ const EXPORT_PRESETS: Record<ExportPresetId, ExportPresetInfo> = {
     extension: 'txt',
     mime: 'text/plain',
     label: 'Plain text (.txt)',
+    route: 'text',
     serialize: toPlainText,
   },
   'export.markdown': {
     extension: 'md',
     mime: 'text/markdown',
     label: 'Markdown (.md)',
+    route: 'text',
     serialize: toMarkdown,
   },
   'export.autocue': {
     extension: 'txt',
     mime: 'text/plain',
     label: 'Teleprompter script (.txt)',
+    route: 'text',
     serialize: toAutocue,
   },
   'export.email-html': {
     extension: 'html',
     mime: 'text/html',
     label: 'Email HTML (.html)',
+    route: 'text',
     serialize: toEmailHtml,
   },
   'export.script-sources': {
     extension: 'md',
     mime: 'text/markdown',
     label: 'Script + sources (.md)',
+    route: 'text',
     serialize: toScriptWithSources,
+  },
+  // The label is Google Docs' own ("PDF Document (.pdf)") trimmed to this menu's
+  // established `<destination> (.<ext>)` shape. `extension`/`mime` describe what the
+  // WRITER ends up with, not bytes this studio writes: nothing here produces a PDF —
+  // the print dialog does, and the filename stem is what the browser offers there.
+  'export.pdf': {
+    extension: 'pdf',
+    mime: 'application/pdf',
+    label: 'PDF (.pdf)',
+    route: 'print',
+  },
+  // Google Docs and Scrivener both label this target "Microsoft Word (.docx)" — the
+  // product name, not the file format's initials, because that is what a writer is
+  // looking for in the list.
+  'export.docx': {
+    extension: 'docx',
+    mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    label: 'Microsoft Word (.docx)',
+    route: 'docx',
   },
 }
 
@@ -653,11 +842,57 @@ export function slugify(title: string): string {
 }
 
 /**
+ * What the app layer needs to know about a preset without owning the registry:
+ * which mechanism delivers it, what the file is called, and what to call the row.
+ */
+export interface ExportPresetFacts {
+  extension: string
+  mime: string
+  label: string
+  route: ExportRoute
+}
+
+/** The registry's own facts for one preset — a copy, so no caller can edit the table. */
+export function exportPresetFacts(preset: ExportPresetId): ExportPresetFacts {
+  const { extension, mime, label, route } = EXPORT_PRESETS[preset]
+  return { extension, mime, label, route }
+}
+
+/**
+ * Does this preset really produce a string? Reads the registry's own `route`, so the
+ * table stays the single source of truth, and narrows the TYPE, so the one call site
+ * can hand the result straight to `exportDocument` without a cast.
+ */
+export function isTextExportPreset(preset: ExportPresetId): preset is TextExportPresetId {
+  return EXPORT_PRESETS[preset].route === 'text'
+}
+
+/**
+ * The filename a preset produces. Split out of `exportDocument` because the two new
+ * routes need the NAME without a string body: the print route hands it to the browser
+ * as the suggested "Save as PDF" stem, and the Word route names a `Uint8Array`.
+ *
+ * `slugify()` unchanged, so `.pdf` and `.docx` are named exactly as `.txt` and `.md`
+ * already are — one naming rule for every single-file export. (ADR 0107's bilingual
+ * Arabic naming governs entry names INSIDE a Hand-off ZIP, a different container with
+ * a different problem; changing what a single-file download is called would be a sweep
+ * across all seven presets, not something one new preset decides on its own.)
+ */
+export function exportFilename(doc: StudioDocument, preset: ExportPresetId): string {
+  return `${slugify(doc.title)}.${EXPORT_PRESETS[preset].extension}`
+}
+
+/**
  * Serialize `doc` with the given preset and package it with a ready-to-save
  * filename and mime type. Pure — no download is triggered here.
+ *
+ * Takes `TextExportPresetId`, not `ExportPresetId`: PDF and Word have no string form,
+ * so a caller that hands one over fails to COMPILE instead of failing at a writer
+ * (ADR 0143). The runtime guard below can therefore only fire on a cast.
  */
-export function exportDocument(doc: StudioDocument, preset: ExportPresetId): ExportedFile {
+export function exportDocument(doc: StudioDocument, preset: TextExportPresetId): ExportedFile {
   const info = EXPORT_PRESETS[preset]
+  if (!info.serialize) throw new Error(`${preset} does not produce text — check its route first.`)
   return {
     filename: `${slugify(doc.title)}.${info.extension}`,
     mime: info.mime,

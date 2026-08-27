@@ -3,7 +3,13 @@ import {
   autocueBlocks,
   escapeHtml,
   exportDocument,
+  exportFilename,
   exportMenuEntries,
+  exportPresetFacts,
+  isTextExportPreset,
+  manuscriptBlocks,
+  manuscriptPrintHtml,
+  MARK_HIGHLIGHT_HEX,
   toAutocue,
   toEmailHtml,
   toMarkdown,
@@ -582,5 +588,223 @@ describe('escapeHtml', () => {
 
   it('escapes the ampersand first, so an escape is never double-escaped', () => {
     expect(escapeHtml('<b>&amp;</b>')).toBe('&lt;b&gt;&amp;amp;&lt;/b&gt;')
+  })
+})
+
+/* ---- PDF + Word: the manuscript as blocks, and the two new presets (ADR 0143) ---- */
+
+const AR_TITLE = 'لماذا انفجرت بيروت'
+const AR_BODY = 'هذه هي القصة الكاملة لما حدث في ذلك اليوم.'
+
+describe('manuscriptBlocks — the one shape both new destinations render (ADR 0143)', () => {
+  it('walks the document in reading order: title, then each section title and its paragraphs', () => {
+    const doc = makeDoc({
+      title: 'Beirut',
+      sections: [
+        { id: 's1', title: 'Hook', body: 'Open strong.\n\nThen keep going.' },
+        { id: 's2', title: 'CTA', body: 'Subscribe now.' },
+      ],
+    })
+    expect(manuscriptBlocks(doc).map((block) => [block.kind, block.text])).toEqual([
+      ['title', 'Beirut'],
+      ['section-title', 'Hook'],
+      ['paragraph', 'Open strong.'],
+      ['paragraph', 'Then keep going.'],
+      ['section-title', 'CTA'],
+      ['paragraph', 'Subscribe now.'],
+    ])
+  })
+
+  it('skips an empty title and an empty section, exactly as toPlainText does', () => {
+    const doc = makeDoc({
+      title: '   ',
+      sections: [
+        { id: 's1', title: '', body: '' },
+        { id: 's2', title: 'Only a title', body: '   ' },
+      ],
+    })
+    expect(manuscriptBlocks(doc).map((block) => block.kind)).toEqual(['section-title'])
+  })
+
+  it('carries a held beat as its own cue block, after the section it belongs to', () => {
+    const doc = makeDoc({
+      sections: [{ id: 's1', title: 'Hook', body: 'Words.' }],
+      heldBeats: [
+        { id: 'h1', sectionId: 's1', durationSeconds: 3, intention: 'let it land', createdAt: NOW },
+      ],
+    })
+    const blocks = manuscriptBlocks(doc)
+    const cue = blocks.find((block) => block.kind === 'cue')
+    expect(cue?.text).toContain('HELD IN THIS SECTION')
+    expect(blocks.indexOf(cue!)).toBeGreaterThan(
+      blocks.findIndex((block) => block.text === 'Words.'),
+    )
+  })
+
+  it('keeps the writer’s own formatting as runs, never as characters in the text', () => {
+    const doc = makeDoc({
+      sections: [
+        { id: 's1', title: '', body: 'Say it loud.', marks: [{ kind: 'bold', start: 4, end: 8 }] },
+      ],
+    })
+    const paragraph = manuscriptBlocks(doc).find((block) => block.kind === 'paragraph')
+    expect(paragraph?.text).toBe('Say it loud.')
+    expect(paragraph?.runs.map((run) => [run.text, run.marks.map((mark) => mark.kind)])).toEqual([
+      ['Say ', []],
+      ['it l', ['bold']],
+      ['oud.', []],
+    ])
+  })
+})
+
+describe('manuscriptBlocks — direction is decided per block, not per document', () => {
+  it('an English script is left-to-right throughout', () => {
+    expect(manuscriptBlocks(makeDoc()).every((block) => !block.rtl)).toBe(true)
+  })
+
+  it('an Arabic script is right-to-left throughout', () => {
+    const doc = makeDoc({ title: AR_TITLE, sections: [{ id: 's1', title: 'المقدمة', body: AR_BODY }] })
+    expect(manuscriptBlocks(doc).every((block) => block.rtl)).toBe(true)
+  })
+
+  it('an English paragraph inside an Arabic script stays left-to-right', () => {
+    const doc = makeDoc({
+      title: AR_TITLE,
+      sections: [
+        { id: 's1', title: 'المقدمة', body: `${AR_BODY}\n\nA quote in English, kept as written.` },
+      ],
+    })
+    const blocks = manuscriptBlocks(doc)
+    expect(blocks.map((block) => block.rtl)).toEqual([true, true, true, false])
+  })
+
+  it('a block with no letters at all inherits the document’s own direction rather than guessing', () => {
+    const doc = makeDoc({
+      title: AR_TITLE,
+      sections: [{ id: 's1', title: '2026', body: AR_BODY }],
+    })
+    const heading = manuscriptBlocks(doc).find((block) => block.text === '2026')
+    expect(heading?.rtl).toBe(true)
+  })
+})
+
+describe('manuscriptPrintHtml — the print sheet’s own body (ADR 0143)', () => {
+  it('gives each block kind its own element, class and explicit direction', () => {
+    const doc = makeDoc({ title: 'Beirut', sections: [{ id: 's1', title: 'Hook', body: 'Words.' }] })
+    expect(manuscriptPrintHtml(doc)).toBe(
+      [
+        '<h1 class="pr-title" dir="ltr">Beirut</h1>',
+        '<h2 class="pr-section" dir="ltr">Hook</h2>',
+        '<p class="pr-line" dir="ltr">Words.</p>',
+      ].join('\n'),
+    )
+  })
+
+  it('states dir="rtl" on an Arabic block, so the page needs no new RTL mechanism', () => {
+    const doc = makeDoc({ title: AR_TITLE, sections: [] })
+    expect(manuscriptPrintHtml(doc)).toBe(`<h1 class="pr-title" dir="rtl">${AR_TITLE}</h1>`)
+  })
+
+  it('escapes the writer’s own characters, so the string is safe to set as innerHTML', () => {
+    const doc = makeDoc({ title: '<script>alert(1)</script>', sections: [] })
+    expect(manuscriptPrintHtml(doc)).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(manuscriptPrintHtml(doc)).not.toContain('<script>')
+  })
+
+  it('draws a mark as the same markup and the same colour the email export uses', () => {
+    const doc = makeDoc({
+      title: '',
+      sections: [
+        {
+          id: 's1',
+          title: '',
+          body: 'Loud and yellow.',
+          marks: [
+            { kind: 'bold', start: 0, end: 4 },
+            { kind: 'highlight', start: 9, end: 15, value: 'yellow' },
+          ],
+        },
+      ],
+    })
+    const html = manuscriptPrintHtml(doc)
+    expect(html).toContain('<strong>Loud</strong>')
+    expect(html).toContain(`background-color:${MARK_HIGHLIGHT_HEX.yellow};`)
+  })
+
+  it('keeps a soft line break inside a paragraph as a <br>, as the email export does', () => {
+    const doc = makeDoc({ title: '', sections: [{ id: 's1', title: '', body: 'One\nTwo' }] })
+    expect(manuscriptPrintHtml(doc)).toBe('<p class="pr-line" dir="ltr">One<br>Two</p>')
+  })
+})
+
+describe('the PDF and Word presets are DATA at the one shipped seam (ADR 0143)', () => {
+  it('PDF goes out through the print dialog — a route, not a serializer', () => {
+    expect(exportPresetFacts('export.pdf')).toEqual({
+      extension: 'pdf',
+      mime: 'application/pdf',
+      label: 'PDF (.pdf)',
+      route: 'print',
+    })
+    expect(isTextExportPreset('export.pdf')).toBe(false)
+  })
+
+  it('Word goes out as real OOXML bytes, encoded outside core', () => {
+    expect(exportPresetFacts('export.docx')).toEqual({
+      extension: 'docx',
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      label: 'Microsoft Word (.docx)',
+      route: 'docx',
+    })
+    expect(isTextExportPreset('export.docx')).toBe(false)
+  })
+
+  it('every preset that ever produced a string still says so', () => {
+    for (const preset of [
+      'export.plaintext',
+      'export.markdown',
+      'export.autocue',
+      'export.email-html',
+      'export.script-sources',
+    ] as const) {
+      expect(isTextExportPreset(preset)).toBe(true)
+      expect(exportPresetFacts(preset).route).toBe('text')
+    }
+  })
+
+  it('names the two new files exactly as every other single-file export is named', () => {
+    const doc = makeDoc()
+    expect(exportFilename(doc, 'export.pdf')).toBe('my-great-piece.pdf')
+    expect(exportFilename(doc, 'export.docx')).toBe('my-great-piece.docx')
+    expect(exportFilename(doc, 'export.markdown')).toBe('my-great-piece.md')
+  })
+
+  it('refuses to be serialized as text, so a wrong route fails loudly rather than silently', () => {
+    // The type already forbids this; the cast is what a JavaScript caller could do.
+    expect(() =>
+      exportDocument(makeDoc(), 'export.docx' as unknown as Parameters<typeof exportDocument>[1]),
+    ).toThrow(/does not produce text/)
+  })
+
+  it('reaches the Export menu only through a Format that declares it', () => {
+    const format = (shipPresets: string[]): Format => ({
+      id: 'format.test',
+      family: 'test',
+      label: 'Test',
+      lengthUnit: 'words',
+      editorSurface: 'prose',
+      structureTemplate: [],
+      timelineLanes: ['sections'],
+      previewLenses: [],
+      shipPresets,
+      repurposeTargets: [],
+      methodTags: [],
+    })
+    const withThem = exportMenuEntries(format(['export.docx', 'export.pdf']))
+    expect(withThem.slice(0, 2).map((entry) => entry.id)).toEqual(['export.docx', 'export.pdf'])
+    expect(withThem[0]?.label).toBe('Microsoft Word (.docx)')
+
+    const withoutThem = exportMenuEntries(format(['export.plaintext']))
+    expect(withoutThem.map((entry) => entry.id)).not.toContain('export.pdf')
+    expect(withoutThem.map((entry) => entry.id)).not.toContain('export.docx')
   })
 })

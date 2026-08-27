@@ -136,9 +136,14 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
   timing/pronunciation/captions **+ ↩ recovered — typeset lenses** (paperback/phone
   previews) — hearing it *and* seeing it as a stranger are the two halves of the same
   instrument.
-- [ ] **DOCX round-trip** (the "adoption wedge") **+ cross-panel drag-to-link** (drag a
-  source onto a line to link it, no mode switch — the still-open half of the
-  where-each-fact-came-from row).
+- [ ] **DOCX round-trip — the EXPORT half SHIPPED 2026-08-27 (ADR 0143); the IMPORT
+  half stays live and unscheduled.** `File > Export` now offers **PDF (.pdf)** and
+  **Microsoft Word (.docx)** on the two video Formats, as pack data. Reading an
+  arbitrary incoming `.docx` back into editable structure is the other, materially
+  larger half: every source the corpus found addresses generating OOXML and none
+  addresses parsing it, so it stays a separate row rather than being folded into a
+  shipped export. **+ cross-panel drag-to-link** (drag a source onto a line to link it,
+  no mode switch — the still-open half of the where-each-fact-came-from row).
 - [ ] **↩ reclaimed craft/reference (ADR 0009):** a **piece-prep brief** · a **title/hook +
   thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide
   check** (against your own banned-terms/tone list) · a **motif/callback tracker** with

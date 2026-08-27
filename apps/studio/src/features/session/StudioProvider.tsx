@@ -37,6 +37,11 @@ import {
   type DocumentSeedContent,
   createProject as createProjectPure,
   backCatalogueFailureMessage,
+  exportDocument,
+  exportFilename,
+  exportPresetFacts,
+  type ExportPresetId,
+  isTextExportPreset,
   formatClockWpm,
   cutTake as cutTakePure,
   documentLinks,
@@ -207,6 +212,8 @@ import {
   type BackupFolderStatus,
 } from '@/shared/persistence/backupFolderStore'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
+import { downloadBytes, downloadFile } from '@/shared/download'
+import { printScript } from '@/shared/printScript'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
@@ -329,6 +336,18 @@ const QUOTA_EXCEEDED_MESSAGE =
   'Sorry, this browser\'s storage for Katib Studio is full, so this change ' +
   'did not save. Your work is still here. Use File > "Download a copy ' +
   '(.ktb)…" to protect it, then free up space or try a different browser.'
+
+/**
+ * How long a lazily-loaded export may take before the studio says anything (ADR 0143).
+ *
+ * 300 ms is the studio's own already-cited delay-before-spinner constant — Excalidraw's
+ * shipped value, recorded in `research/code-splitting-and-bundle-budgets.md` as the
+ * threshold below which a loading message reads as a flicker rather than as
+ * information. A warm cache finishes the Word encoder well inside it and the writer
+ * sees nothing at all, which is correct; a cold first click over a slow connection gets
+ * an honest line rather than a menu row that appears to do nothing.
+ */
+const LAZY_EXPORT_SPINNER_DELAY_MS = 300
 
 async function rollbackBackCatalogueDocument(
   document: StudioDocument,
@@ -463,6 +482,12 @@ export interface StudioValue {
   searchLibrary: (query: string) => Promise<SearchHit[]>
   /** Save one selected Project and its related state as a portable `.ktb` copy. */
   exportProject: (projectId?: string) => Promise<void>
+  /**
+   * One document, one file, for another program to read — every route (ADR 0143).
+   * Async because two of the three are: the Word encoder is downloaded on demand, and
+   * the print dialog is the browser's. Never rejects; a failure becomes a notice.
+   */
+  exportActiveDocument: (preset: ExportPresetId) => Promise<void>
   /** Add one picked `.ktb` Project as a fresh, identity-reminted copy. */
   importProject: () => Promise<void>
   /** Open the Library-only TXT/Markdown back-catalogue import work area. */
@@ -2277,6 +2302,72 @@ export function StudioProvider({
       setNotice(errorNotice('Sorry, your project could not be exported.'))
     }
   }, [repository, protectVisibleWork])
+
+  /**
+   * `File > Export > …` — every route, in one place (ADR 0143).
+   *
+   * Three destinations, and only one of them is still the old "serialize a string, hand
+   * it to the browser" shape:
+   *
+   *  · TEXT (`.txt`, `.md`, the teleprompter script, the email page) — unchanged, and
+   *    still synchronous. Nothing about this path moved.
+   *  · PRINT (`.pdf`) — the page renders the manuscript print-ready and calls
+   *    `window.print()`; the writer's own print dialog makes the PDF. The studio writes
+   *    no bytes and cannot know what the dialog did, so it claims nothing.
+   *  · WORD (`.docx`) — the `docx` encoder is DOWNLOADED HERE, on the click, through a
+   *    dynamic `import()` (ADR 0130's own lazy seam). A writer who never exports Word
+   *    never pays for it.
+   *
+   * The loading line follows the studio's own delay-before-spinner precedent
+   * (`research/code-splitting-and-bundle-budgets.md`, Excalidraw's shipped constant):
+   * a warm cache finishes in well under the delay and the writer sees nothing at all,
+   * which is the point — a flash of "Preparing…" for a file that is already there reads
+   * as slowness the studio invented. A cold first click, several hundred kilobytes over
+   * a bad connection, gets an honest line instead of a dead menu.
+   *
+   * Never throws: a failure is a notice the writer must see (ADR 0128), never a silent
+   * nothing.
+   */
+  const exportActiveDocument = useCallback(async (preset: ExportPresetId) => {
+    const doc = activeDocRef.current
+    if (!doc) return
+    const { route, mime } = exportPresetFacts(preset)
+
+    if (isTextExportPreset(preset)) {
+      try {
+        downloadFile(exportDocument(doc, preset))
+      } catch {
+        setNotice(errorNotice('Sorry, that file could not be made.'))
+      }
+      return
+    }
+
+    if (route === 'print') {
+      try {
+        printScript(doc)
+      } catch {
+        // A browser that refuses to open a print dialog (or has none) must say so
+        // rather than leave a menu row that visibly does nothing.
+        setNotice(errorNotice('Sorry, this browser could not open its print dialog.'))
+      }
+      return
+    }
+
+    const preparing = infoNotice('Preparing the Word file…')
+    const spinner = window.setTimeout(() => setNotice(preparing), LAZY_EXPORT_SPINNER_DELAY_MS)
+    try {
+      const { scriptDocxBytes } = await import('@/shared/exportDocx')
+      const bytes = await scriptDocxBytes(doc)
+      downloadBytes({ filename: exportFilename(doc, preset), mime, bytes })
+      window.clearTimeout(spinner)
+      // Clear the loading line — but only if it is still the line on screen, so an
+      // unrelated notice that arrived while the encoder downloaded is left alone.
+      setNotice((current) => (current === preparing ? null : current))
+    } catch {
+      window.clearTimeout(spinner)
+      setNotice(errorNotice('Sorry, the Word file could not be made.'))
+    }
+  }, [])
 
   /**
    * The automatic backup engine (ADR 0115) — called from `save()`'s success branch,
@@ -4340,6 +4431,7 @@ export function StudioProvider({
       renameDocument,
       searchLibrary,
       exportProject,
+      exportActiveDocument,
       importProject,
       openBackCatalogueImport,
       closeBackCatalogueImport,
@@ -4489,6 +4581,7 @@ export function StudioProvider({
       renameDocument,
       searchLibrary,
       exportProject,
+      exportActiveDocument,
       importProject,
       openBackCatalogueImport,
       closeBackCatalogueImport,

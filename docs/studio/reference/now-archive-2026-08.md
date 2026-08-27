@@ -9,6 +9,19 @@
 
 ## Entries (2026-08-25 and older, newest first)
 
+**2026-08-26 — A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126), closing pass, gate
+green.** The orchestrator's closing pass over the four shipped units. What holds now:
+runtime axe INSIDE the per-commit gate (jsdom, every surface family) with the
+real-browser AxeBuilder scans in the per-phase suite; ONE focus trap (`useFocusTrap`,
+guarded by its patterns row) plus the `inert` shell taken on WebKit evidence; the
+logical-CSS law in the per-commit lint; and the Playwright three-engine acceptance —
+60 passing — that closed B3 with a real Enter in three engines and extracted the
+Hand-off ZIP with `ditto`. This pass also lifted the one parked contrast residual: Ink's
+`--w-ink-faint` → `#99958E` (was 4.48:1 on the warn tint; the guard's own computed-tint
+extension now proves every pair, and `KNOWN_UNFIXED_TEXT_FAILURES` is empty — the
+healthy state), and added the two lens scans unit 1 had deferred. Residuals live in the
+stop boundary above. Records: this entry, the roadmap flip (section archived verbatim),
+ADR 0122's closing addendum.
 
 **2026-08-26 — DATA-SAFETY PHASE COMPLETE + LIVE-VERIFIED (ADRs 0111–0115), docs-only,
 gate green.** The orchestrator's closing pass over the four shipped units. Live, in real

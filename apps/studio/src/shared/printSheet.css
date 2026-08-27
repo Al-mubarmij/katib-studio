@@ -1,0 +1,95 @@
+/*
+ * THE PRINT SHEET — how the script reaches paper, and through paper, a PDF (ADR 0143).
+ *
+ * Precedent: MDN's own "Printing" guide (`@media print`, `@page`, `print-color-adjust`)
+ * — the mechanism every browser ships and the one route to a PDF that costs the bundle
+ * nothing. Checked in `docs/studio/research/script-export-pdf-word.md` §b, which also
+ * records why every client-side PDF library was refused: the lightest honest reading of
+ * the most-recommended one (jsPDF) is a serious fraction of this studio's whole 195 kB
+ * entry budget (ADR 0129), and a stylesheet weighs nothing at all.
+ *
+ * HOW IT WORKS. `File > Export > PDF (.pdf)` appends ONE element to `<body>` holding the
+ * manuscript, print-ready (`manuscriptPrintHtml`, core), calls `window.print()`, and
+ * removes it again. On screen the sheet is never rendered at all; on paper it is the
+ * only thing that is. The writer then picks "Save as PDF" (or a real printer) in their
+ * own print dialog — the studio hands over the page and stops there, the same way it
+ * defers to the writer's own tools at every other hand-off boundary (ADR 0027).
+ *
+ * WHY THE COLOURS HERE ARE LITERAL, against the token-first rule everywhere else.
+ * Paper is white and ink is black regardless of which theme the writer happens to be
+ * using; `var(--w-surface-page)` under the dark theme would print a black page and cost
+ * somebody a toner cartridge. These are the only two colours the sheet sets — the
+ * writer's own highlight and text-colour marks arrive as inline styles from core's one
+ * shared palette (`MARK_HIGHLIGHT_HEX` / `MARK_TEXT_COLOR_HEX`), so "Yellow" means the
+ * same thing on paper as it does on the canvas.
+ */
+
+/* Never on screen. The element exists for a fraction of a second while the print dialog
+   is open, and even then it is only rendered by the print stylesheet below. */
+.pr-sheet {
+  display: none;
+}
+
+@media print {
+  /* Margins only — deliberately NOT `size: A4` or `size: letter`. Paper differs by
+     country (A4 across the studio's own MENA audience, Letter in the US) and the print
+     dialog already asks; forcing one would override a choice the writer has made. */
+  @page {
+    margin: 20mm;
+  }
+
+  /* Everything the app draws is chrome around the writing, and none of it belongs on
+     paper. `#root` is a direct child of <body>, so hiding body's other children hides
+     the whole app in one rule and leaves the sheet standing alone. */
+  body > *:not(.pr-sheet) {
+    display: none !important;
+  }
+
+  .pr-sheet {
+    display: block;
+    /* Keep the writer's own highlight and colour marks: without this, browsers strip
+       backgrounds from a printed page by default (MDN, `print-color-adjust`). */
+    print-color-adjust: exact;
+    background: white;
+    color: black;
+    font-family: var(--w-font-reading);
+    font-size: var(--w-text-body);
+    line-height: var(--w-leading-body);
+  }
+
+  .pr-title {
+    margin-block: 0 var(--w-space-6);
+    font-family: var(--w-font-ui);
+    font-size: var(--w-text-page);
+    line-height: var(--w-leading-page);
+    font-weight: var(--w-weight-semibold);
+  }
+
+  .pr-section {
+    /* A section heading orphaned at the foot of a page is the classic printed-script
+       defect; `break-after: avoid` keeps it with the words it introduces. */
+    break-after: avoid;
+    margin-block: var(--w-space-6) var(--w-space-3);
+    font-family: var(--w-font-ui);
+    font-size: var(--w-text-title);
+    line-height: var(--w-leading-title);
+    font-weight: var(--w-weight-semibold);
+  }
+
+  .pr-line {
+    margin-block: 0 var(--w-space-3);
+    /* Two-line fragments split across a page break are hard to read aloud from, which
+       is what this file is for. */
+    orphans: 2;
+    widows: 2;
+  }
+
+  .pr-cue {
+    /* A held-beat cue (ADR 0017) is an instruction, not spoken words — it reads as a
+       cue on paper the same way it reads as one in the email export. */
+    margin-block: 0 var(--w-space-3);
+    font-family: var(--w-font-ui);
+    font-size: var(--w-text-body-sm);
+    font-weight: var(--w-weight-semibold);
+  }
+}

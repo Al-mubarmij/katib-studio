@@ -1,6 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  exportDocument,
   exportMenuEntries,
   openPromises,
   projectIdOf,
@@ -17,7 +16,6 @@ import {
 } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
-import { downloadFile } from '@/shared/download'
 import { watchScrollActivity } from '@/shared/scrollActivity'
 import { selectedText, watchSelection } from '@/shared/selection'
 import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
@@ -292,10 +290,11 @@ export function AppShell() {
       backupNow: () => void studio.backupNow(),
       importProject: () => void studio.importProject(),
       openBackCatalogueImport: studio.openBackCatalogueImport,
-      exportFile: (preset) => {
-        const doc = studio.activeDocument
-        if (doc) downloadFile(exportDocument(doc, preset))
-      },
+      // One document, one file — or, for the two destinations that are not files this
+      // studio writes, one print dialog and one lazily-loaded encoder (ADR 0143). All
+      // three routes live in the provider, beside the notice slot that has to report
+      // when one of them fails.
+      exportFile: (preset) => void studio.exportActiveDocument(preset),
       // The editor's own add REVEALS the new section (scroll · caret in its title ·
       // pulse), which only that screen can do — so when it is open the Edit-menu row and
       // the palette take the same route the canvas's own "+" does (N1). In the library

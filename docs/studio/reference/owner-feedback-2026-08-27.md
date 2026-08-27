@@ -594,7 +594,22 @@ forward and widening it to PDF.
 spec §T7: PDF + DOCX is the standard export pair the trade ships, the libraries have
 real weight so the existing lazy-load seam (ADR 0130) carries the cost, and DOCX
 IMPORT stays a separate, later row — export and import are different sizes of work
-and must not be bundled. No build until the owner adopts it (ADR 0006).
+and must not be bundled.
+
+**► FIXED 2026-08-27 (ADR 0143, spec §G6).** Both ship, as DATA at the one export seam
+(`ExportPresetId` + `EXPORT_PRESETS` + a Format's `shipPresets`). **PDF** goes out
+through the browser's own print dialog with a print stylesheet — the only zero-cost
+mechanism found (every real client-side PDF library weighs a serious fraction of the
+studio's whole 195 kB entry budget), and the page prints the MANUSCRIPT with each
+block's direction stated and the script's own name offered as the filename. **Word**
+is real OOXML from the `docx` package, loaded ONLY on the click through ADR 0130's
+lazy seam: the encoder is a 99.59 kB gzip chunk of its own and the always-loaded entry
+grew 0.92 kB. Arabic was checked rather than assumed — `w:bidi` paired with an
+explicit right alignment, against the open upstream bug `dolanmiu/docx#3419`, pinned
+by a test that unzips a real export and reads `word/document.xml`. Both routes are
+green in all three real engines. Deliberately NOT built and named in the ADR: the
+two-column AV-script shape, PDF/Word on the written Formats (a one-id data edit), and
+DOCX IMPORT, which stays its own later roadmap row.
 
 ---
 

@@ -18,6 +18,11 @@
    the palette's rather than into a screen's own stylesheet. */
 @import '../shared/studioWindow.css';
 
+/* The PDF route (ADR 0143). App-level because it hides the whole app: its one rule for
+   `body`'s other children has to outrank nothing and reach everything. Costs nothing on
+   screen — every rule but `display: none` sits inside `@media print`. */
+@import '../shared/printSheet.css';
+
 /*
  * App-level base only. The Library and Editor screens carry their own scoped
  * stylesheets (library.css / editor.css); design tokens + self-hosted fonts come

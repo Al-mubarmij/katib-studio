@@ -1,0 +1,204 @@
+import { inflateRawSync } from 'node:zlib'
+import { describe, expect, it } from 'vitest'
+import { type Section, type StudioDocument } from '@katib/core'
+import { scriptDocxBytes } from './exportDocx'
+
+/**
+ * THE WORD EXPORT, CHECKED AGAINST THE BYTES A WRITER ACTUALLY RECEIVES (ADR 0143).
+ *
+ * These tests unzip a REAL `.docx` produced by the shipped code path and read
+ * `word/document.xml` — the part Word itself reads — rather than asserting on the
+ * `docx` package's own JavaScript objects. That distinction is the whole point for the
+ * Arabic cases: the package's documented `bidirectional: true` is NOT on its own enough
+ * (`dolanmiu/docx#3419`, open at the time of writing, reports it leaves the text
+ * left-aligned), so the only assertion worth making is that `w:bidi` and
+ * `w:jc w:val="right"` both landed in the file. An object-model assertion would have
+ * passed against exactly the broken output the bug describes.
+ *
+ * The unzipper below is twenty lines of the ZIP central directory plus `node:zlib`,
+ * for the same reason `packages/core/src/zip.ts` writes archives by hand: it is small,
+ * it has no dependency, and a test that reads the real container proves more than one
+ * that trusts a library to have written what it said it would.
+ */
+
+const NOW = '2026-08-12T00:00:00.000Z'
+
+function makeDoc(title: string, sections: Section[]): StudioDocument {
+  return {
+    id: 'doc-1',
+    title,
+    formatId: 'format.long-video',
+    status: 'draft',
+    createdAt: NOW,
+    updatedAt: NOW,
+    sections,
+  }
+}
+
+/** `word/document.xml`, as text, out of a real `.docx`. */
+async function documentXml(doc: StudioDocument): Promise<string> {
+  const entry = unzipEntry(await scriptDocxBytes(doc), 'word/document.xml')
+  return new TextDecoder().decode(entry)
+}
+
+function unzipEntry(zip: Uint8Array, path: string): Uint8Array {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
+  // The end-of-central-directory record, found by scanning back for its signature.
+  let eocd = zip.length - 22
+  while (eocd >= 0 && view.getUint32(eocd, true) !== 0x06054b50) eocd -= 1
+  if (eocd < 0) throw new Error('not a zip file')
+
+  const count = view.getUint16(eocd + 10, true)
+  let cursor = view.getUint32(eocd + 16, true)
+  for (let index = 0; index < count; index += 1) {
+    const method = view.getUint16(cursor + 10, true)
+    const compressed = view.getUint32(cursor + 20, true)
+    const nameLength = view.getUint16(cursor + 28, true)
+    const extraLength = view.getUint16(cursor + 30, true)
+    const commentLength = view.getUint16(cursor + 32, true)
+    const localOffset = view.getUint32(cursor + 42, true)
+    const name = new TextDecoder().decode(zip.subarray(cursor + 46, cursor + 46 + nameLength))
+    if (name === path) {
+      const localName = view.getUint16(localOffset + 26, true)
+      const localExtra = view.getUint16(localOffset + 28, true)
+      const start = localOffset + 30 + localName + localExtra
+      const bytes = zip.subarray(start, start + compressed)
+      return method === 0 ? bytes : new Uint8Array(inflateRawSync(bytes))
+    }
+    cursor += 46 + nameLength + extraLength + commentLength
+  }
+  throw new Error(`${path} is not in the archive`)
+}
+
+describe('the Word export writes a real .docx', () => {
+  it('is a ZIP holding the parts Word reads', async () => {
+    const bytes = await scriptDocxBytes(makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Words.' }]))
+    // "PK" — the local file header every ZIP (and therefore every .docx)
+    // opens with. If this ever changes, the file will not open at all.
+    expect([...bytes.subarray(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04])
+    expect(() => unzipEntry(bytes, '[Content_Types].xml')).not.toThrow()
+    expect(() => unzipEntry(bytes, 'word/document.xml')).not.toThrow()
+  })
+
+  it('carries the manuscript in reading order — title, section heading, paragraphs', async () => {
+    const xml = await documentXml(
+      makeDoc('Beirut', [
+        { id: 's1', title: 'Hook', body: 'Open strong.\n\nThen keep going.' },
+        { id: 's2', title: 'CTA', body: 'Subscribe now.' },
+      ]),
+    )
+    const order = ['Beirut', 'Hook', 'Open strong.', 'Then keep going.', 'CTA', 'Subscribe now.']
+    let at = -1
+    for (const words of order) {
+      const found = xml.indexOf(words)
+      expect(found, `${words} is missing from the .docx`).toBeGreaterThan(at)
+      at = found
+    }
+  })
+
+  it('makes the document title a Title and a section title a Heading 1, so Word’s own outline works', async () => {
+    const xml = await documentXml(makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Words.' }]))
+    expect(xml).toContain('w:pStyle w:val="Title"')
+    expect(xml).toContain('w:pStyle w:val="Heading1"')
+  })
+})
+
+describe('the Word export carries the writer’s own formatting (ADR 0035 §6)', () => {
+  it('writes bold, italic, underline and strikethrough as Word’s own run properties', async () => {
+    const xml = await documentXml(
+      makeDoc('', [
+        {
+          id: 's1',
+          title: '',
+          body: 'bold ital undr strk',
+          marks: [
+            { kind: 'bold', start: 0, end: 4 },
+            { kind: 'italic', start: 5, end: 9 },
+            { kind: 'underline', start: 10, end: 14 },
+            { kind: 'strikethrough', start: 15, end: 19 },
+          ],
+        },
+      ]),
+    )
+    expect(xml).toContain('<w:b/>')
+    expect(xml).toContain('<w:i/>')
+    expect(xml).toContain('<w:u')
+    expect(xml).toContain('<w:strike/>')
+  })
+
+  it('writes a highlight as shading in the studio’s own tint, not a nearest Word colour', async () => {
+    const xml = await documentXml(
+      makeDoc('', [
+        {
+          id: 's1',
+          title: '',
+          body: 'A teal word.',
+          marks: [{ kind: 'highlight', start: 2, end: 6, value: 'teal' }],
+        },
+      ]),
+    )
+    // CFE0E1 is the studio's own teal tint — Word's fixed highlight palette has no teal
+    // at all, which is why this is shading with a real hex. Matched case-insensitively
+    // because the `docx` package lower-cases a shading fill on its way out (it leaves a
+    // run colour's case alone); OOXML hex is case-insensitive, so both are correct.
+    expect(xml).toMatch(/w:fill="cfe0e1"/i)
+    expect(xml).toContain('w:val="clear"')
+  })
+
+  it('writes a text colour as the same hex the canvas and the email export use', async () => {
+    const xml = await documentXml(
+      makeDoc('', [
+        {
+          id: 's1',
+          title: '',
+          body: 'A red word.',
+          marks: [{ kind: 'color', start: 2, end: 5, value: 'red' }],
+        },
+      ]),
+    )
+    expect(xml).toContain('w:color w:val="A6342A"')
+  })
+})
+
+describe('the Word export reads right-to-left in Arabic (docx issue 3419)', () => {
+  const AR_TITLE = 'لماذا انفجرت بيروت'
+  const AR_BODY = 'هذه هي القصة الكاملة لما حدث في ذلك اليوم.'
+
+  it('sets w:bidi AND an explicit right alignment on the same paragraph', async () => {
+    const xml = await documentXml(makeDoc(AR_TITLE, [{ id: 's1', title: 'المقدمة', body: AR_BODY }]))
+    expect(xml).toContain('<w:bidi/>')
+    // The pairing IS the fix for the open upstream bug: `bidirectional` alone switches
+    // direction and leaves the text left-aligned. If this line ever starts failing,
+    // check #3419 before deleting it — a fixed upstream would be a reason to simplify
+    // on purpose, not a reason to drop the assertion.
+    expect(xml).toContain('<w:jc w:val="right"/>')
+    // Every RTL paragraph must carry both; a document with one bidi paragraph and no
+    // right alignment is exactly the broken shape the bug describes.
+    expect((xml.match(/<w:bidi\/>/g) ?? []).length).toBe(
+      (xml.match(/<w:jc w:val="right"\/>/g) ?? []).length,
+    )
+  })
+
+  it('marks the runs themselves right-to-left, the way Word writes Arabic words', async () => {
+    const xml = await documentXml(makeDoc(AR_TITLE, [{ id: 's1', title: '', body: AR_BODY }]))
+    expect(xml).toContain('<w:rtl/>')
+  })
+
+  it('leaves an English script alone — no bidi, no forced alignment', async () => {
+    const xml = await documentXml(makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Words.' }]))
+    expect(xml).not.toContain('<w:bidi/>')
+    expect(xml).not.toContain('<w:jc w:val="right"/>')
+    expect(xml).not.toContain('<w:rtl/>')
+  })
+
+  it('an English paragraph inside an Arabic script stays left-to-right in the file too', async () => {
+    const xml = await documentXml(
+      makeDoc(AR_TITLE, [
+        { id: 's1', title: 'المقدمة', body: `${AR_BODY}\n\nA quote in English, kept as written.` },
+      ]),
+    )
+    // Three RTL blocks (title, section title, Arabic paragraph) and one LTR one.
+    expect((xml.match(/<w:bidi\/>/g) ?? []).length).toBe(3)
+    expect(xml).toContain('A quote in English, kept as written.')
+  })
+})

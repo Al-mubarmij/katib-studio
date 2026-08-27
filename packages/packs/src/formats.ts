@@ -97,7 +97,13 @@ export const LONG_VIDEO_FORMAT: Format = {
    */
   timelineLanes: ['threads', 'promises', 'held-beats', 'curves', 'takes', 'exposure'],
   previewLenses: ['preview.teleprompter', 'preview.skim'],
-  shipPresets: ['export.autocue', 'export.captions-srt', 'export.plaintext'],
+  // PDF and Word join the two SPOKEN Formats first (ADR 0143, owner register issue
+  // 19): a script that leaves the studio to be read on paper, or opened by someone
+  // who does not have the studio, is what a video script is FOR. They sit before the
+  // greyed captions row so the runnable rows read as a block. Availability is DATA
+  // (ADR 0002) — a Format that omits these two ids simply does not offer them, and a
+  // second project type inherits nothing by accident.
+  shipPresets: ['export.autocue', 'export.docx', 'export.pdf', 'export.captions-srt', 'export.plaintext'],
   /**
    * WHAT THIS SCRIPT TURNS INTO (N9, ADR 0038). This field has been declared and read by
    * NOTHING since ADR 0007; N9 revives it as the DECLARATION SEAM, so `File ▸ New from
@@ -149,7 +155,13 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // two readings that have no other home.
   timelineLanes: ['promises', 'held-beats', 'takes'],
   previewLenses: ['preview.teleprompter', 'preview.skim'],
-  shipPresets: ['export.autocue', 'export.captions-srt', 'export.plaintext'],
+  // PDF and Word join the two SPOKEN Formats first (ADR 0143, owner register issue
+  // 19): a script that leaves the studio to be read on paper, or opened by someone
+  // who does not have the studio, is what a video script is FOR. They sit before the
+  // greyed captions row so the runnable rows read as a block. Availability is DATA
+  // (ADR 0002) — a Format that omits these two ids simply does not offer them, and a
+  // second project type inherits nothing by accident.
+  shipPresets: ['export.autocue', 'export.docx', 'export.pdf', 'export.captions-srt', 'export.plaintext'],
   repurposeTargets: [],
   // A Short cut from a video's script is part of that video's JOB, and a job hands off
   // under ONE recipe named by its project type (ADR 0027, ADR 0037 §3). The engine

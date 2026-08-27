@@ -55,3 +55,16 @@ break-the-guard practice ADR 0046 established.
 - `all JS` sums every chunk, so after ADR 0130 splits the bundle the total stays
   guarded even as the entry shrinks — a lazy chunk growing without bound would still
   trip the total.
+
+## Addendum, 2026-08-27 (ADR 0143) — the row that sums every chunk gained one exclusion
+
+The `all JS (gzip)` row is now **`all JS a writer loads (gzip)`**, same 385 kB limit,
+with `!dist/assets/exportDocx-*.js` excluded — and the Word encoder gets its OWN row,
+**`Word export chunk (gzip, on demand)`, at 110 kB** (measured 99.59). The bullet above
+assumed every lazy chunk is one every writer eventually loads, which is true of
+`EditorPage` and false of an encoder only a writer who exports Word ever fetches;
+charging it to the always-loaded total would make that number mean nothing. **Excluded
+is not unwatched** — the chunk is still gated, against its own honest budget, and
+`apps/studio/src/app/scriptExportRoutes.test.ts` pins the two globs to each other and to
+the real module name so a rename cannot leave the on-demand row silently measuring
+nothing. Full reasoning in ADR 0143.
