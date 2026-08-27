@@ -1569,6 +1569,19 @@ body.ed-resizing-rows {
   color: var(--w-ink-primary);
 }
 
+/* ---- the bound on an accumulating list ----------------------------------
+ * "Show 7 more" / "Show fewer" — the one control that keeps an Inspector card's list
+ * from growing without limit (ADR 0140, `BoundedList.tsx`). It is `.ed-link` because it
+ * is exactly that shape: a quiet inline text action belonging to the list above it,
+ * never a pill competing with the card's own button. All it adds is the space that
+ * separates it from the last row and puts it on a line of its own.
+ */
+.ed-list-more {
+  display: block;
+  margin-block-start: var(--w-space-1);
+  margin-block-end: var(--w-space-2);
+}
+
 /* ---- one chip -----------------------------------------------------------
  * The third shape, and a deliberately separate one: a control DOES something once, a
  * chip STANDS FOR something you can see — a thread on a section, a filter in Findings,

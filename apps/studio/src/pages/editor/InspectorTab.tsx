@@ -53,9 +53,11 @@ import {
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { ChevronDownIcon } from '@/shared/icons'
+import { BoundedList } from './BoundedList'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { ContextMenu } from './ContextMenu'
-import { type MenuBarAction } from './MenuBar'
+import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { startPulse } from './pulse'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
@@ -73,7 +75,12 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
  *
  * Precedent: research/inspector-and-properties-panels.md — After Effects' Properties
  * panel and Premiere's Effect Controls, the stacked collapsible selection-driven form
- * this tab transcribes.
+ * this tab transcribes. Extended by ADR 0140 to
+ * research/alternate-versions-and-takes-across-tools.md, for two of this tab's forms:
+ * the Takes card's "1 of 4" switcher (Final Draft's Alternate Dialogue indicator — an
+ * "x of y" that opens a menu of every alternate, never a stack of visible rows) and the
+ * timestamp-first version label (Scrivener's Snapshots, which label a version by WHEN,
+ * with the writer's own words secondary and never the section's text repeated back).
  */
 interface InspectorTabProps {
   /** The selected section (caret/binder pick, scroll as fallback), or null. */
@@ -357,6 +364,34 @@ function shortCommentText(value: string, max = 48): string {
   return compact.length > max ? `${compact.slice(0, max)}…` : compact
 }
 
+/**
+ * How far a bounded list has to open so the row being REVEALED is actually rendered
+ * (ADR 0140) — the one seam where the Inspector's list bound meets the manuscript's
+ * click-the-mark route (ADR 0054).
+ *
+ * It LATCHES, and that is the whole point: the page clears `reveal` the instant the card
+ * reports itself lit, so a floor read live would drop the row out of the list in the same
+ * breath as its own pulse. It resets when the selected section changes, so the bound does
+ * not stay wide open for a card nobody is looking at any more.
+ *
+ * It is a REF advanced during render rather than state advanced in an effect, and the
+ * reason is exact: state would arrive one commit late, the reveal effect would run
+ * against a list that does not hold the row yet, and re-running it after the floor moved
+ * lit the card TWICE (found by the ADR 0054 reveal tests). Advancing a monotone cache
+ * during render is idempotent — a re-render that is thrown away costs, at worst, two more
+ * rows on screen.
+ */
+function useRevealFloor(sectionId: string | undefined, revealIndex: number): number {
+  const floor = useRef(0)
+  const forSection = useRef(sectionId)
+  if (forSection.current !== sectionId) {
+    forSection.current = sectionId
+    floor.current = 0
+  }
+  if (revealIndex + 1 > floor.current) floor.current = revealIndex + 1
+  return floor.current
+}
+
 function CommentCard({
   comment,
   index,
@@ -480,6 +515,10 @@ export function CommentsGroup({
     () => (activeDocument?.comments ?? []).filter((comment) => comment.anchor.sectionId === section?.id),
     [activeDocument?.comments, section?.id],
   )
+  const revealFloor = useRevealFloor(
+    section?.id,
+    reveal ? comments.findIndex((comment) => comment.id === reveal.id) : -1,
+  )
   const commit = (event: FormEvent) => {
     event.preventDefault()
     if (!selection || !draft.trim()) return
@@ -491,11 +530,17 @@ export function CommentsGroup({
     const targetId = pendingRemovalFocusRef.current
     if (targetId === undefined) return
     pendingRemovalFocusRef.current = undefined
-    if (targetId === null) headingRef.current?.focus()
-    else [...(groupRef.current?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? [])]
-      .find((item) => item.dataset.commentId === targetId)
-      ?.querySelector<HTMLTextAreaElement>('textarea')
-      ?.focus()
+    // The neighbour a removal hands focus to may be past the list's bound and therefore
+    // not rendered (ADR 0140). The card's own heading is the honest fallback — never
+    // `<body>`, which is where an un-found row would have stranded the keyboard.
+    const next =
+      targetId === null
+        ? null
+        : ([...(groupRef.current?.querySelectorAll<HTMLElement>('[data-comment-id]') ?? [])]
+            .find((item) => item.dataset.commentId === targetId)
+            ?.querySelector<HTMLTextAreaElement>('textarea') ?? null)
+    if (next) next.focus()
+    else headingRef.current?.focus()
   }, [comments])
 
   const removeAt = (comment: RangeComment, index: number): void => {
@@ -552,11 +597,20 @@ export function CommentsGroup({
         </form>
       )}
       {comments.length === 0 && !selection ? <p className="w-empty ed-insp-empty">No comments in this Section.</p> : null}
-      <div className="ed-comments-list">
-        {comments.map((comment: RangeComment, index) => (
+      {/* Bounded, like every accumulating list in this dock (ADR 0140): the newest few
+          stand and the rest wait behind "Show N more". A card being REVEALED from the
+          manuscript lifts the bound as far as it needs to, so a click on a marked range
+          can never land on a row that is not there. */}
+      <BoundedList
+        as="div"
+        className="ed-comments-list"
+        what="comments"
+        items={comments}
+        showAtLeast={revealFloor}
+        render={(comment: RangeComment, index) => (
           <CommentCard key={comment.id} comment={comment} index={index} onRemove={() => removeAt(comment, index)} />
-        ))}
-      </div>
+        )}
+      />
     </section>
   )
 }
@@ -584,15 +638,25 @@ export function SourcesGroup({
   const groupRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const pendingRemovalFocusRef = useRef<string | null | undefined>(undefined)
+  /** The same latched bound the Comments card keeps, for the same reason (ADR 0140). */
+  const revealFloor = useRevealFloor(
+    section?.id,
+    reveal ? links.findIndex((link) => link.id === reveal.id) : -1,
+  )
   useEffect(() => {
     const target = pendingRemovalFocusRef.current
     if (target === undefined) return
     pendingRemovalFocusRef.current = undefined
-    if (target === null) headingRef.current?.focus()
-    else [...(groupRef.current?.querySelectorAll<HTMLElement>('[data-passage-link-id]') ?? [])]
-      .find((item) => item.dataset.passageLinkId === target)
-      ?.querySelector<HTMLButtonElement>('button')
-      ?.focus()
+    // As in Comments: a neighbour past the bound is not rendered, and the heading is the
+    // honest fallback rather than stranding the keyboard on `<body>` (ADR 0140).
+    const next =
+      target === null
+        ? null
+        : ([...(groupRef.current?.querySelectorAll<HTMLElement>('[data-passage-link-id]') ?? [])]
+            .find((item) => item.dataset.passageLinkId === target)
+            ?.querySelector<HTMLButtonElement>('button') ?? null)
+    if (next) next.focus()
+    else headingRef.current?.focus()
   }, [links])
   // The row lights when its solid underline is clicked — the same scroll-then-pulse
   // the Comments card above takes, in the same one voice (ADR 0054 §5). No focus move.
@@ -610,7 +674,13 @@ export function SourcesGroup({
     <section ref={groupRef} className="ed-insp-card" aria-label="Sources">
       <h3 ref={headingRef} tabIndex={-1} className="w-card-title ed-insp-card-title">Sources</h3>
       {links.length === 0 ? <p className="w-empty ed-insp-empty">No source passages in this Section.</p> : null}
-      {links.map((link, index) => {
+      <BoundedList
+        as="div"
+        className="ed-sources-list"
+        what="source passages"
+        items={links}
+        showAtLeast={revealFloor}
+        render={(link: MaterialPassageLink, index) => {
         const material = activeDocument?.materials?.find((item) => item.id === link.material.materialId)
         const materialLabel = material?.title.trim() || 'Untitled material'
         const subject = `source “${shortCommentText(link.material.quote)}” in ${materialLabel} and manuscript “${shortCommentText(link.manuscript.quote)}”, link ${index + 1}`
@@ -647,7 +717,8 @@ export function SourcesGroup({
             </div>
           </article>
         )
-      })}
+      }}
+      />
     </section>
   )
 }
@@ -683,21 +754,43 @@ const formatDate = (iso: string): string => {
 }
 
 /**
+ * One stacked version, as a row in the switcher's menu (ADR 0140). The TIME leads and
+ * the words follow, which is Scrivener's own snapshot-row convention — a version is
+ * recognised by WHEN you left it, and a label that is simply the section's own text
+ * back again tells a writer nothing they cannot already read on the page.
+ */
+const takeRowLabel = (take: Take): string =>
+  `${relativeTime(take.createdAt)} · ${shortCommentText(take.preview, 40) || '—'}`
+
+/**
  * The TAKES group — the studio's take folder (surface brief 001), living as a group
  * inside the Inspector rather than as a tab of its own (ADR 0013: new selection
  * capabilities arrive as groups here).
  *
- * What a writer sees: the version of this section that is live right now, the other
- * versions stacked under it (newest first, first line, how long ago), and one action —
- * "Add take" — that keeps the current version and lets them carry on writing over it.
- * Clicking a stacked version puts it in the section; whatever it replaced joins the
- * stack, so trying an alternative can never cost you the one you had.
+ * What a writer sees: how many versions this section has, as one compact "1 of 4"
+ * control, and one action — "Add take" — that keeps the current version and lets them
+ * carry on writing over it. Clicking "1 of 4" opens the list: the version in the section
+ * now (ticked), every other version under it, and a way to remove any of them. Choosing
+ * one puts it in the section; whatever it replaced joins the stack, so trying an
+ * alternative can never cost you the one you had.
+ *
+ * THE FORM IS FINAL DRAFT'S ALTERNATE DIALOGUE (ADR 0140,
+ * research/alternate-versions-and-takes-across-tools.md): an "x of y" indicator that
+ * opens a menu of every alternate, rather than the alternates sitting as stacked rows
+ * that grow without limit. The versions are ordered newest first with the live body at
+ * the head — a take is filed from the body at a moment already past, so the live one is
+ * always the newest, and always "1 of N". Final Draft's Previous/Next arrows are NOT
+ * here, and the ADR says why: choosing a take re-files the outgoing body as a brand-new
+ * take, so there is no stable ordinal to step through.
  *
  * Nothing here is ceremonial: every action is one ⌘Z step, removing a take keeps its
  * words, and a section with only one version shows nothing but the button.
  */
-function TakesGroup({ section }: { section: Section | null }) {
+export function TakesGroup({ section }: { section: Section | null }) {
   const { takes, takesForSection, addTake, chooseTake, removeTake, restoreTake } = useStudio()
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
+  const switchRef = useRef<HTMLButtonElement>(null)
+  const suppressReopen = useRef(false)
 
   const anchor = section ? anchorForSection(takes, section.id) : undefined
   const alternates = section ? takesForSection(section.id) : []
@@ -710,6 +803,45 @@ function TakesGroup({ section }: { section: Section | null }) {
   if (!section && orphaned.length === 0) return null
 
   const liveLabel = section ? takePreview(section.body) : ''
+  const sectionLabel = section ? section.title.trim() || 'this section' : ''
+  const versionCount = alternates.length + 1
+  const chosen = section
+  /**
+   * The menu behind "1 of N". Choosing comes first, with the live version ticked the way
+   * any menu marks the option already in force; removing follows a separator, because it
+   * is the same list answering a different question. Both halves live in ONE popover —
+   * `ContextMenu`, the studio's single menu implementation (ADR 0046) — rather than a
+   * second dropdown written for this card.
+   */
+  const versionMenu: MenuBarItem[] = chosen
+    ? [
+        {
+          kind: 'action',
+          id: 'take-live',
+          label: `In the section now · ${shortCommentText(liveLabel, 40) || 'Empty'}`,
+          checked: true,
+          run: () => undefined,
+        },
+        ...alternates.map(
+          (take): MenuBarAction => ({
+            kind: 'action',
+            id: take.id,
+            label: takeRowLabel(take),
+            checked: false,
+            run: () => chooseTake(chosen.id, take.id),
+          }),
+        ),
+        { kind: 'separator', id: 'take-menu-sep' },
+        ...alternates.map(
+          (take): MenuBarAction => ({
+            kind: 'action',
+            id: `remove-${take.id}`,
+            label: `Remove: ${takeRowLabel(take)}`,
+            run: () => removeTake(take.id),
+          }),
+        ),
+      ]
+    : []
 
   return (
     <section className="ed-insp-card" aria-label="Takes">
@@ -718,38 +850,35 @@ function TakesGroup({ section }: { section: Section | null }) {
       {section ? (
         <>
           {alternates.length > 0 && (
-            <ul className="ed-takes-list">
-              <li className="ed-takes-item is-live">
-                <span className="w-meta ed-takes-live-tag">In the section now</span>
-                <span className="w-prose ed-takes-preview" dir="auto">
-                  {liveLabel || 'Empty'}
-                </span>
-              </li>
-              {alternates.map((take) => (
-                <li key={take.id} className="ed-takes-item">
-                  <button
-                    type="button"
-                    className="ed-takes-pick"
-                    title="Use this take"
-                    aria-label={`Use this take: ${take.preview}`}
-                    onClick={() => chooseTake(section.id, take.id)}
-                  >
-                    <span className="w-prose ed-takes-preview" dir="auto">
-                      {take.preview || '—'}
-                    </span>
-                    <span className="w-meta ed-takes-when">{relativeTime(take.createdAt)}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="ed-link ed-takes-drop"
-                    aria-label={`Remove take: ${take.preview}`}
-                    onClick={() => removeTake(take.id)}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <button
+              type="button"
+              ref={switchRef}
+              className="ed-takes-switch"
+              aria-haspopup="menu"
+              aria-expanded={menuAt !== null}
+              aria-label={`Version 1 of ${versionCount} of ${sectionLabel} — choose which one is in the section`}
+              title="Choose a version"
+              // The same open/close gesture the library card's ⋯ takes: a second click
+              // on the trigger closes rather than closing-and-reopening in one press.
+              onMouseDown={() => {
+                if (menuAt !== null) suppressReopen.current = true
+              }}
+              onClick={() => {
+                if (suppressReopen.current) {
+                  suppressReopen.current = false
+                  return
+                }
+                const rect = switchRef.current?.getBoundingClientRect()
+                if (!rect) return
+                const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+                setMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
+              }}
+            >
+              <span className="w-value ed-takes-of" dir="ltr">
+                1 of {versionCount}
+              </span>
+              <ChevronDownIcon size={13} />
+            </button>
           )}
 
           <button
@@ -764,9 +893,13 @@ function TakesGroup({ section }: { section: Section | null }) {
           {removed.length > 0 && (
             <>
               <p className="w-sub ed-takes-sub">Removed</p>
-              <ul className="ed-takes-list">
-                {removed.map((take) => (
+              <BoundedList
+                items={removed}
+                what="removed takes"
+                className="ed-takes-list"
+                render={(take) => (
                   <li key={take.id} className="ed-takes-item">
+                    <span className="w-meta ed-takes-when">{relativeTime(take.createdAt)}</span>
                     <span className="w-prose ed-takes-preview is-muted" dir="auto">
                       {take.preview || '—'}
                     </span>
@@ -779,14 +912,25 @@ function TakesGroup({ section }: { section: Section | null }) {
                       Put back
                     </button>
                   </li>
-                ))}
-              </ul>
+                )}
+              />
             </>
           )}
         </>
       ) : (
         <p className="w-empty ed-insp-empty">No section selected.</p>
       )}
+
+      {menuAt && chosen ? (
+        <ContextMenu
+          key={`takes-menu-${menuAt.x}-${menuAt.y}`}
+          label="Takes"
+          items={versionMenu}
+          x={menuAt.x}
+          y={menuAt.y}
+          onClose={() => setMenuAt(null)}
+        />
+      ) : null}
 
       {orphaned.length > 0 && (
         <div className="ed-takes-adrift">
@@ -795,8 +939,11 @@ function TakesGroup({ section }: { section: Section | null }) {
             The section these belonged to is gone. Their text is kept here — select a
             section to put one back into the page.
           </p>
-          <ul className="ed-takes-list">
-            {orphaned.map((take) => (
+          <BoundedList
+            items={orphaned}
+            what="takes that lost their place"
+            className="ed-takes-list"
+            render={(take) => (
               <LostTakeRow
                 key={take.id}
                 take={take}
@@ -804,8 +951,8 @@ function TakesGroup({ section }: { section: Section | null }) {
                 onUse={chooseTake}
                 onRemove={removeTake}
               />
-            ))}
-          </ul>
+            )}
+          />
         </div>
       )}
     </section>
@@ -967,8 +1114,13 @@ function PromisesGroup({ section }: { section: Section | null }) {
       {open.length > 0 && (
         <>
           <p className="w-sub ed-promise-sub">Open</p>
-          <ul className="ed-promise-list">
-            {open.map((promise) => (
+          {/* Bounded like every other accumulating list in the dock (ADR 0140) — a
+              script with thirty open promises must not bury the cards beneath it. */}
+          <BoundedList
+            items={open}
+            what="open promises"
+            className="ed-promise-list"
+            render={(promise) => (
               <li key={promise.id} className="ed-promise-item">
                 <span className="w-prose ed-promise-text" dir="auto">
                   {promise.setupText || 'Untitled setup'}
@@ -996,16 +1148,19 @@ function PromisesGroup({ section }: { section: Section | null }) {
                   </button>
                 </span>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         </>
       )}
 
       {paid.length > 0 && (
         <>
           <p className="w-sub ed-promise-sub">Paid off</p>
-          <ul className="ed-promise-list">
-            {paid.map((promise: StoryPromise) => (
+          <BoundedList
+            items={paid}
+            what="paid-off promises"
+            className="ed-promise-list"
+            render={(promise: StoryPromise) => (
               <li key={promise.id} className="ed-promise-item">
                 <span className="w-prose ed-promise-text is-muted" dir="auto">
                   {promise.setupText || 'Untitled setup'}
@@ -1024,8 +1179,8 @@ function PromisesGroup({ section }: { section: Section | null }) {
                   </button>
                 </span>
               </li>
-            ))}
-          </ul>
+            )}
+          />
         </>
       )}
 

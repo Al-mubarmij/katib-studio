@@ -38,36 +38,38 @@
   border-block-start: none;
 }
 
-/* The version that is in the section right now — named, not coloured. */
-.ed-takes-live-tag {
-  flex: none;
-}
-
-/* The whole row is the "use this take" target: one obvious click, no ceremony. */
-.ed-takes-pick {
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--w-space-2);
+/* ---- the "1 of 4" switcher ----------------------------------------------
+ * Final Draft's Alternate Dialogue indicator, in this studio's ink (ADR 0140): a
+ * compact ordinal-and-total that opens the full list of versions on click. It replaced
+ * the always-expanded stack of rows — `.ed-takes-pick` and `.ed-takes-live-tag` went
+ * with them — because a list that grows for ever is the thing this control exists to
+ * end. The number is `dir="ltr"` in the markup: "1 of 4" is arithmetic, and it reads
+ * left-to-right in an Arabic panel too.
+ */
+.ed-takes-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
   font-family: inherit;
-  text-align: start;
   color: inherit;
   background: transparent;
-  border: 1px solid transparent;
+  border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-control);
   padding-block: var(--w-space-1);
-  padding-inline: var(--w-space-1);
-  margin-inline: calc(var(--w-space-1) * -1);
+  padding-inline: var(--w-space-2);
+  margin-block-end: var(--w-space-2);
+  margin-inline-end: var(--w-space-2);
   cursor: pointer;
 }
-.ed-takes-pick:hover {
+.ed-takes-switch:hover {
   background-color: var(--w-surface-sunken);
 }
-.ed-takes-pick:focus-visible {
+.ed-takes-switch:focus-visible {
   outline: 2px solid var(--w-focus-ring);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+.ed-takes-of {
+  white-space: nowrap;
 }
 
 .ed-takes-preview {

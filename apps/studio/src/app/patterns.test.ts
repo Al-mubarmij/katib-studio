@@ -232,6 +232,19 @@ const PATTERNS: SharedPattern[] = [
     from: "useFocusTrap (shared/useFocusTrap.ts) — extracted from StudioWindow's own original Tab/Shift+Tab wrap, built on focusableWithin (ADR 0124)",
     homes: [/^apps\/studio\/src\/shared\/useFocusTrap\.ts$/],
   },
+  {
+    pattern: 'a bound on a list that keeps growing',
+    // The owner's own report (register row 37) was that the grows-forever shape
+    // "afflicts every Inspector card", so ADR 0140 answered it once — the first rows
+    // stand, the rest sit behind one "Show N more" — and the class on that control is
+    // the signature. Same honest limit as every row here: a second bounded list written
+    // by hand with a DIFFERENT class is not seen; what this stops is the copy that
+    // starts by copying the working one.
+    roles: [],
+    classes: ['ed-list-more'],
+    from: 'BoundedList (pages/editor/BoundedList.tsx) — the one accumulating-list bound, with its count, its aria-expanded and its reveal escape hatch in one place (ADR 0140)',
+    homes: [/^apps\/studio\/src\/pages\/editor\/BoundedList\.tsx$/],
+  },
 ]
 
 /** Is this file the ONE place this pattern may come from? */

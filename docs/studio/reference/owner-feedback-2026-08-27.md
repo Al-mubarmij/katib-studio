@@ -1021,7 +1021,7 @@ re-ground or cut — never keep a feature that cannot say what it is.
 
 ---
 
-### 37. Takes: the list grows forever, the labels are copied text, the scope is fixed, and the same pattern afflicts every Inspector list — P1 — QUEUED (pattern-level)
+### 37. Takes: the list grows forever, the labels are copied text, the scope is fixed, and the same pattern afflicts every Inspector list — P1 — FIXED (three of four; the finer grain stays flagged)
 
 **Owner's words:** "why not more, why not whole?" — asked of takes being per-section
 only, inside a complaint naming four defects: take rows ACCUMULATE forever instead of
@@ -1040,9 +1040,37 @@ roots-not-patches rule, not a Takes-only patch.
 **Existing records:** the takes ADRs behind `TakesGroup`; ADR 0046 (one pattern, one
 implementation — the fixed pattern must land as ONE implementation).
 
-**► QUEUED, P1.** Ground how real tools ship alternatives/snapshots (Scrivener
-snapshots, Figma variants, Docs version list), then redesign concept + UI once, at
-the pattern level.
+**► FIXED 2026-08-27 (ADR 0140).** Grounded first (§G18 +
+`research/alternate-versions-and-takes-across-tools.md`: Scrivener Snapshots, Ulysses
+versions, Final Draft Alternate Dialogue), then built once at the pattern level.
+
+- **The list.** The stacked rows became Final Draft's own tucked form: one compact
+  "1 of 4" control that opens a `ContextMenu` listing every version, the live one
+  ticked, with Remove rows behind a separator so nothing shipped was dropped. Final
+  Draft's Previous/Next arrows were deliberately NOT copied — choosing a take re-files
+  the outgoing body as a new take, so there is no stable ordinal to step through, and
+  the ADR says so plainly.
+- **The labels.** Every version now reads "{how long ago} · {first line, capped}" —
+  Scrivener's timestamp-first convention. The card no longer prints the live version's
+  text back at a writer who can read it on the page.
+- **The focus.** A real bug with an exact mechanism: replacing a section's whole body
+  from outside mapped the caret onto the end of the replaced range, and
+  `Selection.near` searched FORWARD into the NEXT section's heading — the Inspector's
+  selection follows the caret, so the card jumped. Fixed at its seam in
+  `canvas/patch.ts` (`caretStaysInSection`): the exact offset is still given up, the
+  SECTION never is. It fixes the same escape for any outside body rewrite.
+- **The pattern.** `pages/editor/BoundedList.tsx` is the one bound on an accumulating
+  Inspector list — five rows, then "Show N more"/"Show fewer" with `aria-expanded` —
+  taken by Comments, Sources, Promises (open and paid off) and the Takes card's own
+  Removed and Lost-their-place lists, and guarded by a new `patterns.test.ts` row.
+  Held beats (already a `<details>`, and its rows edit in place) and Keywords (a
+  wrapping chip flow, not a stack) are named carve-outs, not oversights.
+- **The grain — reported, not invented.** The survey answers "why not whole": no tool
+  checked ships whole-document alternates as a mechanism separate from version history,
+  and this studio already has that separately (`VersionsTab`/History), so the two stay
+  apart. A FINER-than-section grain (Final Draft's own line level) has no Katib
+  equivalent and no evidence creators need one — **still open, still flagged**, which
+  is why this row is stamped three-of-four rather than closed outright.
 
 ---
 

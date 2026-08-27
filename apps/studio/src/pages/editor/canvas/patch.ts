@@ -20,9 +20,19 @@
  *
  * THE CARET RULE. The caret is put back exactly where it was whenever its own section
  * came through the change UNTOUCHED — including when that section merely moved, which is
- * the binder-drag case. If the caret's section had its words rewritten, or is gone, the
- * editor's ordinary position mapping decides where the caret lands; we do not pretend to
- * know where the writer meant to be inside words they did not type.
+ * the binder-drag case. If the caret's section had its words REWRITTEN, we do not pretend
+ * to know where the writer meant to be inside words they did not type — but the caret
+ * still stays in that section, parked at the start of the words that arrived (ADR 0140).
+ * If the section is GONE, the editor's ordinary position mapping decides where it lands.
+ *
+ * That middle case used to be left to the mapping too, and it was wrong in a way a
+ * writer felt: replacing a whole body maps the caret onto the END of the replaced range,
+ * which is not a text position, so ProseMirror's `Selection.near` searched FORWARD and
+ * dropped the caret into the NEXT section's heading. The Inspector's selection follows
+ * the caret, so choosing a take re-aimed every selection-driven card at a section nobody
+ * had asked for — the "switching takes throws the section out of focus" defect. Neither
+ * precedent for alternate versions moves the writer out of the unit they are editing
+ * (research/alternate-versions-and-takes-across-tools.md), so neither does this.
  *
  * THE FALLBACK. Some changes are not worth patching: nothing on the page survives (a
  * restored version of a different draft), the ids cannot be trusted (blank or repeated),
@@ -227,6 +237,19 @@ export function caretSurvives(patch: CanvasPatch, sectionId: string | null): boo
   return patch.next.sections.some((s) => s.id === sectionId)
 }
 
+/**
+ * The weaker promise, for the case `caretSurvives` refuses (ADR 0140): the section is
+ * still here, but its words were replaced from outside — a take swapped in, a section
+ * restored, a find-and-replace over this one body. The exact offset is not worth
+ * keeping; the SECTION is, because everything selection-driven in the studio reads the
+ * caret's section, and letting it drift into the neighbour moves the writer's whole
+ * Inspector to a section they never picked.
+ */
+export function caretStaysInSection(patch: CanvasPatch, sectionId: string | null): boolean {
+  if (sectionId === null || patch.rebuild || !patch.touched.has(sectionId)) return false
+  return patch.next.sections.some((s) => s.id === sectionId)
+}
+
 // ---- turning the plan into one transaction --------------------------------
 
 interface Found {
@@ -282,6 +305,24 @@ function restoreCaret(tr: Transaction, hold: CaretHold): void {
   const from = clamp(found.pos + hold.from, lo, hi)
   const to = clamp(found.pos + hold.to, from, hi)
   tr.setSelection(TextSelection.between(tr.doc.resolve(from), tr.doc.resolve(to)))
+}
+
+/**
+ * Park the caret at the start of a section's new words (ADR 0140) — the answer for a
+ * section whose body was rewritten from outside. Deliberately collapsed and at the
+ * beginning: an offset carried over from words that no longer exist would be a guess,
+ * and the first line is where a reader of a freshly-swapped version starts anyway.
+ *
+ * NO `scrollIntoView`. The change came from a panel, so the page must not lurch under a
+ * writer who is looking somewhere else — the same restraint `restoreCaret` keeps.
+ */
+function parkCaretInSection(tr: Transaction, sectionId: string): void {
+  const found = findSection(tr.doc, sectionId)
+  if (!found) return
+  // Past the heading, into the first paragraph of the body.
+  const at = found.pos + 1 + found.node.child(0).nodeSize + 1
+  const limit = found.pos + found.node.nodeSize - 1
+  tr.setSelection(TextSelection.near(tr.doc.resolve(clamp(at, found.pos + 1, limit)), 1))
 }
 
 /** Right after the section named, or right under the title when nothing is named. */
@@ -379,5 +420,6 @@ export function buildCanvasPatch(
 
   if (!tr.docChanged) return null
   if (keepCaret && hold) restoreCaret(tr, hold)
+  else if (hold && caretStaysInSection(patch, hold.id)) parkCaretInSection(tr, hold.id)
   return tr.setMeta('addToHistory', false).setMeta(SYNC_META, true)
 }

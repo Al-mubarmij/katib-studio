@@ -14,7 +14,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
-import { CommentsGroup, HeldBeatsGroup, SourcesGroup, ThreadsCard } from './InspectorTab'
+import { CommentsGroup, HeldBeatsGroup, SourcesGroup, TakesGroup, ThreadsCard } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
@@ -868,5 +868,211 @@ describe('the comment card and source row light on reveal (ADR 0054)', () => {
     expect(scrolled).toEqual([row])
     expect(pulsed).toEqual([row])
     expect(onRevealed).toHaveBeenCalledTimes(1)
+  })
+})
+
+function mountTakes() {
+  let latest: StudioValue | null = null
+
+  function Harness() {
+    const studio = useStudio()
+    latest = studio
+    return <TakesGroup section={studio.activeDocument?.sections[0] ?? null} />
+  }
+
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  act(() => root?.render(
+    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <Harness />
+    </StudioProvider>,
+  ))
+  const studio = (): StudioValue => {
+    if (!latest) throw new Error('studio did not mount')
+    return latest
+  }
+  return { studio, host: container }
+}
+
+/**
+ * Write each body in turn and file it as a take — except the LAST, which is left live in
+ * the section. So `seedTakes(studio, ['a', 'b', 'c'])` leaves 'c' in the section with two
+ * takes stacked behind it, newest ('b') first.
+ */
+async function seedTakes(studio: () => StudioValue, bodies: readonly string[]): Promise<string> {
+  await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+  const sectionId = studio().activeDocument!.sections[0]!.id
+  bodies.slice(0, -1).forEach((body) => {
+    act(() => studio().editSection(sectionId, { body }))
+    act(() => studio().addTake(sectionId))
+  })
+  act(() => studio().editSection(sectionId, { body: bodies.at(-1)! }))
+  return sectionId
+}
+
+describe('takes tuck into one “1 of N” switcher (ADR 0140)', () => {
+  it('shows a compact indicator instead of a row for every take', async () => {
+    const { studio, host } = mountTakes()
+    await seedTakes(studio, ['first take', 'second take', 'third take'])
+
+    const control = host.querySelector<HTMLButtonElement>('.ed-takes-switch')!
+    expect(control).not.toBeNull()
+    expect(control.textContent).toContain('1 of 3')
+    expect(control.getAttribute('aria-haspopup')).toBe('menu')
+    expect(control.getAttribute('aria-expanded')).toBe('false')
+    // The stack is TUCKED: no version is a visible row until the control is opened, and
+    // the section's own words are not printed back at the writer who can already read
+    // them on the page (the owner's report, register row 37).
+    expect(host.querySelectorAll('.ed-takes-item')).toHaveLength(0)
+    expect(host.textContent).not.toContain('second take')
+    expect(host.textContent).not.toContain('third take')
+  })
+
+  it('names a take by WHEN it was made, with its words second and capped', async () => {
+    const long =
+      'the quick brown fox jumped over the lazy dog and then kept right on going for a very long time indeed'
+    const { studio, host } = mountTakes()
+    await seedTakes(studio, [long, 'second take', 'third take'])
+
+    const control = host.querySelector<HTMLButtonElement>('.ed-takes-switch')!
+    act(() => { control.focus(); control.click() })
+
+    const versions = [...host.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
+    expect(versions).toHaveLength(3)
+    // The one in the section is ticked, the way a menu always marks the option in force.
+    expect(versions[0]!.getAttribute('aria-checked')).toBe('true')
+    expect(versions[0]!.textContent).toContain('In the section now')
+    expect(versions[1]!.getAttribute('aria-checked')).toBe('false')
+
+    const label = versions[2]!.querySelector('.ed-menu-label')!.textContent ?? ''
+    // Scrivener's own convention: the time LEADS, the words follow — so the writer's
+    // text is never the whole label, and a long take is cut rather than copied out.
+    expect(label.indexOf('the quick brown fox')).toBeGreaterThan(0)
+    expect(label).toContain('…')
+    expect(label.length).toBeLessThan(60)
+
+    // Removing a take stayed reachable — it moved into the same one menu rather than
+    // being dropped when the rows it used to sit on went away.
+    expect(host.querySelectorAll('[role="menuitem"]')).toHaveLength(2)
+  })
+
+  it('keeps the switcher focused when a take is chosen, and swaps the words in', async () => {
+    const { studio, host } = mountTakes()
+    await seedTakes(studio, ['first take', 'second take', 'third take'])
+
+    const control = host.querySelector<HTMLButtonElement>('.ed-takes-switch')!
+    act(() => { control.focus(); control.click() })
+    const versions = [...host.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
+    act(() => versions[1]!.click())
+
+    expect(studio().activeDocument!.sections[0]!.body).toBe('second take')
+    // The keyboard comes back to the control it left from — never `<body>`. The other
+    // half of the same promise, the CANVAS caret staying in the section whose words were
+    // just replaced, is proved in `canvas/patch.test.ts` (jsdom has no editor view here).
+    expect(document.activeElement).toBe(host.querySelector('.ed-takes-switch'))
+    expect(host.querySelector('[role="menu"]')).toBeNull()
+    // One out, one in: the count is unchanged, and the stack never shrinks.
+    expect(host.querySelector('.ed-takes-switch')!.textContent).toContain('1 of 3')
+  })
+})
+
+describe('an Inspector list stops growing forever (ADR 0140)', () => {
+  it('bounds the Comments list and opens the rest on demand', async () => {
+    const { studio, host } = mountComments()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'a b c d e f g h i j k l m n o p' }))
+    for (let i = 0; i < 7; i += 1) {
+      act(() => studio().addRangeComment(sectionId, i * 2, i * 2 + 1, `note ${i}`))
+    }
+
+    expect(host.querySelectorAll('[data-comment-id]')).toHaveLength(5)
+    const more = () => host.querySelector<HTMLButtonElement>('.ed-list-more')!
+    expect(more().textContent).toBe('Show 2 more')
+    expect(more().getAttribute('aria-expanded')).toBe('false')
+    expect(more().getAttribute('aria-label')).toBe('Show 2 more comments')
+    expect(more().getAttribute('aria-controls')).toBe(host.querySelector('.ed-comments-list')!.id)
+
+    act(() => more().click())
+    expect(host.querySelectorAll('[data-comment-id]')).toHaveLength(7)
+    expect(more().textContent).toBe('Show fewer')
+    expect(more().getAttribute('aria-expanded')).toBe('true')
+
+    act(() => more().click())
+    expect(host.querySelectorAll('[data-comment-id]')).toHaveLength(5)
+  })
+
+  it('bounds the Takes card’s removed list with the SAME control — one implementation', async () => {
+    const { studio, host } = mountTakes()
+    const sectionId = await seedTakes(
+      studio,
+      ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 'live now'],
+    )
+    for (const take of studio().takesForSection(sectionId)) {
+      act(() => studio().removeTake(take.id))
+    }
+
+    expect(host.querySelector('.ed-takes-switch')).toBeNull()
+    expect(host.querySelectorAll('.ed-takes-item')).toHaveLength(5)
+    const more = () => host.querySelector<HTMLButtonElement>('.ed-list-more')!
+    expect(more().getAttribute('aria-label')).toBe('Show 2 more removed takes')
+
+    act(() => more().click())
+    expect(host.querySelectorAll('.ed-takes-item')).toHaveLength(7)
+  })
+})
+
+describe('the bound never hides a card the manuscript is asking for (ADR 0140)', () => {
+  it('opens far enough for a revealed comment, and keeps it there once it has lit', async () => {
+    let latest: StudioValue | null = null
+    let setReveal: ((next: { id: string; token: number } | null) => void) | null = null
+
+    function Harness() {
+      const studio = useStudio()
+      latest = studio
+      const [reveal, setRev] = useState<{ id: string; token: number } | null>(null)
+      setReveal = setRev
+      return (
+        <CommentsGroup
+          section={studio.activeDocument?.sections[0] ?? null}
+          selection={null}
+          onSelectionChange={() => undefined}
+          reveal={reveal}
+          // Exactly what EditorPage does: clear the reveal the moment the card says it
+          // has lit. The bound must not snap shut on the card in the same breath.
+          onRevealed={() => setRev(null)}
+        />
+      )
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root?.render(
+      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+        <Harness />
+      </StudioProvider>,
+    ))
+    const studio = (): StudioValue => {
+      if (!latest) throw new Error('studio did not mount')
+      return latest
+    }
+
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'a b c d e f g h i j k l m n o p' }))
+    for (let i = 0; i < 7; i += 1) {
+      act(() => studio().addRangeComment(sectionId, i * 2, i * 2 + 1, `note ${i}`))
+    }
+    const host = container
+    expect(host.querySelectorAll('[data-comment-id]')).toHaveLength(5)
+
+    const last = studio().activeDocument!.comments!.at(-1)!.id
+    act(() => setReveal?.({ id: last, token: 1 }))
+
+    const shown = [...host.querySelectorAll<HTMLElement>('[data-comment-id]')]
+    expect(shown.map((card) => card.dataset.commentId)).toContain(last)
+    expect(shown).toHaveLength(7)
   })
 })

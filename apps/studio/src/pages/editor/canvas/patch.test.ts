@@ -19,6 +19,7 @@ import { EditorState, TextSelection } from 'prosemirror-state'
 import { canvasPlugins } from './keymap'
 import {
   buildCanvasPatch,
+  caretStaysInSection,
   caretSurvives,
   planCanvasPatch,
   SYNC_META,
@@ -231,6 +232,27 @@ describe('the caret rule', () => {
     expect(caretSurvives(patchFor({ title: 'T', sections: [] }), 'a')).toBe(false)
     expect(caretSurvives(patchFor(PAGE), null)).toBe(false)
   })
+
+  // The weaker promise the exact offset gives way to (ADR 0140): the words changed, the
+  // section did not, so the caret stays in the section it was already in.
+  it('still keeps the SECTION when only its words were rewritten', () => {
+    const next = sectionsOf(PAGE)
+    next[0] = { ...next[0]!, body: 'rewritten' }
+    expect(caretStaysInSection(patchFor(withSections(next)), 'a')).toBe(true)
+  })
+
+  it('claims nothing for an untouched section, a gone section, or a re-parse', () => {
+    const next = sectionsOf(PAGE)
+    next[0] = { ...next[0]!, body: 'rewritten' }
+    // 'b' came through untouched, so the exact offset is kept — this weaker rule is
+    // not what answers for it, and saying otherwise would park a caret that never moved.
+    expect(caretStaysInSection(patchFor(withSections(next)), 'b')).toBe(false)
+    expect(
+      caretStaysInSection(patchFor(withSections(sectionsOf(PAGE).filter((s) => s.id !== 'b'))), 'b'),
+    ).toBe(false)
+    expect(caretStaysInSection(patchFor({ title: 'T', sections: [] }), 'a')).toBe(false)
+    expect(caretStaysInSection(patchFor(PAGE), null)).toBe(false)
+  })
 })
 
 describe('the stable run (what did NOT move)', () => {
@@ -350,6 +372,26 @@ describe('applying a change to the page', () => {
     const next = sectionsOf(PAGE)
     next[0] = { ...next[0]!, body: 'somebody else rewrote the hook' }
     expect(caretAt(applied(start, withSections(next)))).toEqual(before)
+  })
+
+  /**
+   * THE TAKE-SWAP CASE (ADR 0140). Choosing a take rewrites ONE section's words from
+   * outside the canvas, so the caret's own offsets inside those words are not worth
+   * keeping — but the SECTION is. Before this, ProseMirror's ordinary mapping put the
+   * caret at the very end of the replaced range, which is not a text position, and
+   * `Selection.near` then searched FORWARD and landed it in the NEXT section's heading:
+   * the Inspector's selection followed the caret and the writer's card jumped to a
+   * section they had not asked for. Now the caret is parked at the start of the words
+   * that arrived, in the section it was already in.
+   */
+  it('keeps the caret in its own section when that section’s words are replaced', () => {
+    const start = caretInto(stateOf(PAGE), 'b')
+    const next = sectionsOf(PAGE)
+    next[1] = { ...next[1]!, body: 'a take swapped in' }
+    const after = applied(start, withSections(next))
+    expect(caretAt(after)?.id).toBe('b')
+    expect(after.selection.empty).toBe(true)
+    expect(after.selection.$from.parent.textContent).toBe('a take swapped in')
   })
 
   it('carries the caret along when its section is merely dragged elsewhere', () => {
