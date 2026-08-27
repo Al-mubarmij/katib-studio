@@ -27,13 +27,24 @@ export interface ControlAvailability {
 }
 
 /**
- * Why a read lens, or the companion pane beside the script, is greyed. A project view
- * hides the manuscript rather than unmounting it (ADR 0023), so there is nothing for
- * either to switch while one is showing. Read by the registry's `view.lens.*` rows and by
- * the status bar's own toggle cluster, which is not a menu and would otherwise write its
+ * Why a project-view command — Brief, Packaging, Deliverables — is greyed once a
+ * project is open (ADR 0137). The condition is the project TYPE's own declaration
+ * (the same pack data the Navigator tree reads to decide whether the row exists at
+ * all), so the sentence names the type, exactly as `HANDOFF_NO_RECIPE_WHY` below
+ * does: nothing here is the writer's to fix, so it does not instruct them to fix it.
+ * Read by the registry's `view.brief`/`view.packaging`/`view.deliverables` rows AND
+ * by the status bar's view rail, which is not a menu and would otherwise write its
  * own wording.
+ *
+ * The sentence that used to live in this slot — `NEEDS_MANUSCRIPT_WHY`, "Go back to
+ * the script first." — was retired by the same ADR: a view-switch has no "why
+ * disabled", because pressing a lens now GOES to the script and applies the lens
+ * (the go-there contract real view rails ship — Resolve's page bar, Premiere's
+ * header tabs; `research/view-switchers-and-window-chrome.md`, third addendum).
  */
-export const NEEDS_MANUSCRIPT_WHY = 'Go back to the script first.'
+export const NO_BRIEF_WHY = 'This kind of project has no brief to fill in.'
+export const NO_PACKAGING_WHY = 'This kind of project has no packaging to prepare.'
+export const NO_DELIVERABLES_WHY = 'This kind of project has no deliverables to derive.'
 
 /**
  * THE EXPORT STEP'S ONE NAME, AND WHY IT CAN BE GREYED (F6, C-044).

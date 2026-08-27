@@ -169,7 +169,10 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     )
     // Materials joined after this one shipped (ADR 0040 §4) — placed last because it is
     // not a read lens (it does not replace the page). Preview is the sixth read lens
-    // (ADR 0074), so it sits after Teleprompter and ahead of Materials.
+    // (ADR 0074), so it sits after Teleprompter and ahead of Materials. Brief,
+    // Packaging and Deliverables are the view rail's second run (ADR 0137): project
+    // views as commands, between the lenses and the panel toggles, in the Navigator
+    // tree's own top-to-bottom order.
     expect(chips).toEqual([
       'Navigator',
       'Focus',
@@ -178,6 +181,9 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       'Coverage',
       'Teleprompter',
       'Preview',
+      'Brief',
+      'Packaging',
+      'Deliverables',
       'Materials',
       'Properties',
     ])
@@ -206,6 +212,12 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       'Coverage',
       'Teleprompter',
       'Preview',
+      // The view rail's second run (ADR 0137): the three project views as commands,
+      // bounded by the bar's own sep dots, ahead of the panel toggles they must stay
+      // distinct from (a view switch replaces the centre; a panel augments it).
+      'Brief',
+      'Packaging',
+      'Deliverables',
       'Materials',
       'Shelf',
       'Findings',

@@ -185,11 +185,11 @@ describe('the Navigator status-bar toggle (ADR 0033 §3 addendum)', () => {
     expect(navigatorDock()).not.toBeNull()
   })
 
-  it('never greys, on any screen — the dock exists on every view, unlike the read lenses', async () => {
+  it('never greys, on any screen — the dock exists on every view', async () => {
     await openScript()
-    // Navigate into a project view (Packaging), the same state that greys the five read
-    // lenses beside this button (`aria-disabled` on `.ed-statusbar-toggle--icon` whose
-    // `aria-label` is a lens name) — Navigator carries no such attribute regardless.
+    // Navigate into a project view (Packaging) — the state that used to grey the read
+    // lenses beside this button until ADR 0137 retired that grey (the whole cluster is
+    // never-greyed-by-view now) — Navigator carries no such attribute regardless.
     act(() => treeRow('Packaging').click())
     expect(navigatorToggle().hasAttribute('aria-disabled')).toBe(false)
     expect(navigatorToggle().getAttribute('aria-pressed')).toBe('true')
@@ -227,7 +227,7 @@ describe('the Properties status-bar toggle (ADR 0033 §3 addendum)', () => {
     expect(propertiesPanel()).not.toBeNull()
   })
 
-  it('never greys, on any screen — the dock exists on every view, unlike the read lenses', async () => {
+  it('never greys, on any screen — the dock exists on every view', async () => {
     await openScript()
     act(() => treeRow('Packaging').click())
     expect(propertiesToggle().hasAttribute('aria-disabled')).toBe(false)

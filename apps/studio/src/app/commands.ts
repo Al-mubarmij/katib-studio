@@ -41,7 +41,9 @@ import {
   HANDOFF_LABEL,
   HANDOFF_NO_RECIPE_WHY,
   LINK_SOURCE_PASSAGE_WHY,
-  NEEDS_MANUSCRIPT_WHY,
+  NO_BRIEF_WHY,
+  NO_DELIVERABLES_WHY,
+  NO_PACKAGING_WHY,
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
 import { formatShortcut, onMac, parseShortcut, type ShortcutSpec } from '@/shared/shortcutLabel'
@@ -283,22 +285,29 @@ const NEEDS_EDITOR_VIEW = {
 } as const
 
 /**
- * The writing itself has to be ON SCREEN, not merely open. A project view — the Brief,
- * Packaging, Deliverables, a material's page — HIDES the manuscript rather than
- * unmounting it (ADR 0023), and `transitionReadLens` does not clear it, so a lens has
- * nothing to switch while one is showing: it changes its own state and the writer sees
- * nothing happen, which is exactly what ADR 0047 exists to stop. Found in F5's review,
- * after the lens toggles moved from the manuscript masthead — where they were hidden
- * along with it — into the always-visible status bar.
+ * A project view the project's TYPE has to DECLARE (ADR 0137, the
+ * feature-availability-is-data rule sharpening ADR 0002). The predicate reads the
+ * bridge's `projectViews` fact — the same pack data the Navigator tree reads to decide
+ * whether the row exists at all — and the sentence is the honest per-view one from
+ * `commandFacts.ts` ("this kind of project has no…"), never an instruction the writer
+ * cannot act on. Same shape as `file.publish`'s own recipe gate two hundred lines up.
  *
- * It is the LENSES only. `view.materialsBeside` looks like the same case and is not:
- * that one clears the project view on its way, so it always does what it says.
+ * A `NEEDS_MANUSCRIPT` gate used to sit here, greying the six lens rows whenever a
+ * project view hid the manuscript. ADR 0137 retired it: a lens press now GOES to the
+ * script and applies the lens (the `toggleBesidePane` two-step, extended to the
+ * lenses), so there is no state left for that grey to describe. A real view rail never
+ * greys a button because its own view is not the one showing — Resolve's page bar,
+ * Premiere's header tabs (`research/view-switchers-and-window-chrome.md`, third
+ * addendum).
  */
-const NEEDS_MANUSCRIPT = {
-  enabled: (c: CommandContext) => inEditor(c) && c.editor?.manuscriptOnScreen !== false,
-  whyDisabled: (c: CommandContext) =>
-    inEditor(c) ? NEEDS_MANUSCRIPT_WHY : 'Open a project first.',
-} as const
+const NEEDS_DECLARED_VIEW = (
+  declared: (c: CommandContext) => boolean,
+  why: string,
+) =>
+  ({
+    enabled: (c: CommandContext) => inEditor(c) && declared(c),
+    whyDisabled: (c: CommandContext) => (inEditor(c) ? why : 'Open a project first.'),
+  }) as const
 
 const NEEDS_LIBRARY_VIEW = {
   enabled: (c: CommandContext) => c.view === 'library',
@@ -1355,9 +1364,11 @@ const REGISTRY: CommandEntry[] = [
    * defect is about: with `View ▸ Hide panels` used, the tree that was the way back is
    * gone, and the menu bar is still there.
    *
-   * It also gives the studio's own greyed reason somewhere to point. Five lens rows and
-   * the status bar's toggles have been telling writers "Go back to the script first."
-   * (`NEEDS_MANUSCRIPT_WHY`) since F5, in a studio where no control did that.
+   * It also, at the time, gave the studio's own greyed reason somewhere to point: from
+   * F5 the lens rows and the status bar's toggles told writers "Go back to the script
+   * first." in a studio where no control did that. ADR 0137 retired that grey — a lens
+   * press now goes back to the script itself — but this row keeps its own job: the one
+   * control that goes UP a level and names where that is, from anywhere.
    *
    * The label IS the destination sentence, from the page (`editor.back`), because only
    * the page knows what is showing — so this row reads "Back to the Library" over the
@@ -1465,12 +1476,23 @@ const REGISTRY: CommandEntry[] = [
     id: 'view.lens.focus',
     // The reading/writing LENSES — the same state the manuscript header's chips drive,
     // so menu, key and chip are three handles on one switch.
+    //
+    // GO-THERE FROM ANYWHERE (ADR 0137): these six rows were `NEEDS_MANUSCRIPT` from F5
+    // until ADR 0137 — greyed "Go back to the script first." whenever a project view hid
+    // the manuscript. The bridge's toggle now performs that step itself (clear the
+    // project view, then apply the lens — `toggleBesidePane`'s own shipped two-step,
+    // extended), so the rows stay live with any project open, like every real view
+    // rail's buttons (Resolve's page bar, Premiere's header tabs — the corpus's third
+    // addendum). `checked` reads "actually showing", not just "switched on": a lens
+    // left on behind a Brief must not tick a row whose press would visibly NAVIGATE,
+    // and it is the same `manuscriptOnScreen && on` formula the status bar's pressed
+    // state has always used, so the two surfaces cannot disagree.
     label: 'Focus lens',
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+F',
-    ...NEEDS_MANUSCRIPT,
-    checked: (c) => c.editor?.focusLens ?? false,
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.focusLens ?? false),
     run: (c) => c.editor?.toggleFocusLens(),
   },
   {
@@ -1479,8 +1501,8 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+K',
-    ...NEEDS_MANUSCRIPT,
-    checked: (c) => c.editor?.skimLens ?? false,
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.skimLens ?? false),
     run: (c) => c.editor?.toggleSkimLens(),
   },
   {
@@ -1493,8 +1515,8 @@ const REGISTRY: CommandEntry[] = [
     label: 'Shorts',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_MANUSCRIPT,
-    checked: (c) => c.editor?.reelsLens ?? false,
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.reelsLens ?? false),
     run: (c) => c.editor?.toggleReelsLens(),
   },
   {
@@ -1507,8 +1529,8 @@ const REGISTRY: CommandEntry[] = [
     label: 'Coverage',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_MANUSCRIPT,
-    checked: (c) => c.editor?.coverageLens ?? false,
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.coverageLens ?? false),
     run: (c) => c.editor?.toggleCoverageLens(),
   },
   {
@@ -1523,8 +1545,8 @@ const REGISTRY: CommandEntry[] = [
     label: 'Teleprompter',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_MANUSCRIPT,
-    checked: (c) => c.editor?.prompterLens ?? false,
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.prompterLens ?? false),
     run: (c) => c.editor?.togglePrompterLens(),
   },
   {
@@ -1537,9 +1559,74 @@ const REGISTRY: CommandEntry[] = [
     label: 'Preview',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_MANUSCRIPT,
-    checked: (c) => c.editor?.previewLens ?? false,
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.previewLens ?? false),
     run: (c) => c.editor?.togglePreviewLens(),
+  },
+
+  /**
+   * THE PROJECT VIEWS AS COMMANDS — Brief, Packaging, Deliverables (ADR 0137).
+   *
+   * Until this ADR the three views were not commands at all: `setProjectView` was local
+   * `EditorPage` state, set only from the Navigator tree's own click handlers — so a
+   * whole class of destinations was reachable from exactly one surface, which is the
+   * architectural gap behind the owner's "the view buttons need to be accessed from
+   * everywhere" (the corpus's third addendum names it plainly). Now each is a registry
+   * row like any other, so the View menu, the ⌘K palette and the status bar's view rail
+   * are three handles on the one switch (ADR 0013 — one wiring seam).
+   *
+   * Their own separator group, after the lenses: the six lens rows switch how the
+   * SCRIPT is drawn, these three switch what the centre SHOWS — one view-switching
+   * family, two bounded runs, the same split the status bar draws. Ordered as the
+   * Navigator tree already orders them top to bottom (Brief at the root, then the
+   * document's own Packaging and Deliverables), which is also the workflow order a
+   * page bar reads in (Resolve's Media→…→Deliver).
+   *
+   * Each row is gated on the SAME per-project-type pack data the tree reads to decide
+   * whether its row exists at all (`projectViews` on the bridge — rootNodes/profiles,
+   * never hardcoded; the feature-availability-is-data rule). The menu greys with the
+   * honest per-type sentence where the tree would simply not draw the row, because a
+   * menu row that vanishes teaches the writer nothing (ADR 0047).
+   *
+   * `checked` is a radio-style "this is what the centre shows now", and running a
+   * checked row goes back to the script — the same second-press-goes-home answer the
+   * tree's own active-document row and the Findings toggle already ship. Hand off needs
+   * no row here: `file.publish` and the project bar's trailing control already carry
+   * the identical reachable-from-anywhere contract (F6, C-044).
+   *
+   * No shortcuts: none of the surveyed rails keys its pages, and a destination you
+   * visit between passes is not a thing you flip mid-sentence (the Shorts/Coverage
+   * rule, one group up).
+   */
+  {
+    id: 'view.brief',
+    label: 'Brief',
+    menu: ['View'],
+    group: 'projectViews',
+    ...NEEDS_DECLARED_VIEW((c) => c.editor?.projectViews?.brief === true, NO_BRIEF_WHY),
+    checked: (c) => c.editor?.projectViewOnScreen === 'brief',
+    run: (c) => c.editor?.showProjectView?.('brief'),
+  },
+  {
+    id: 'view.packaging',
+    label: 'Packaging',
+    menu: ['View'],
+    group: 'projectViews',
+    ...NEEDS_DECLARED_VIEW((c) => c.editor?.projectViews?.packaging === true, NO_PACKAGING_WHY),
+    checked: (c) => c.editor?.projectViewOnScreen === 'packaging',
+    run: (c) => c.editor?.showProjectView?.('packaging'),
+  },
+  {
+    id: 'view.deliverables',
+    label: 'Deliverables',
+    menu: ['View'],
+    group: 'projectViews',
+    ...NEEDS_DECLARED_VIEW(
+      (c) => c.editor?.projectViews?.deliverables === true,
+      NO_DELIVERABLES_WHY,
+    ),
+    checked: (c) => c.editor?.projectViewOnScreen === 'deliverables',
+    run: (c) => c.editor?.showProjectView?.('deliverables'),
   },
   /**
    * VIEW ▸ MARKS — what the manuscript draws over the writing (N1).
@@ -1705,10 +1792,11 @@ const REGISTRY: CommandEntry[] = [
    * (ADR 0031, reworked as an accordion of every material by ADR 0040). The masthead's
    * Materials chip drives the exact same switch; this is its View-menu handle.
    *
-   * NOT `NEEDS_MANUSCRIPT`, unlike the five lenses above, and the difference is real:
-   * `toggleBesidePane` clears the project view on its way (`EditorPage`), so asking for
-   * the pane from inside Packaging takes you back to the script and opens it. It always
-   * does what it says.
+   * Never greyed by the view on screen: `toggleBesidePane` clears the project view on
+   * its way (`EditorPage`), so asking for the pane from inside Packaging takes you back
+   * to the script and opens it. It always does what it says — and that two-step is the
+   * exact shape ADR 0137 extended to the six lens rows above, which used to grey here
+   * instead.
    */
   {
     id: 'view.materialsBeside',

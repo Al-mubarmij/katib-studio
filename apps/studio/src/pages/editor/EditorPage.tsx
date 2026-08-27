@@ -7,7 +7,11 @@
  * shell's form is transcribed in reference/mobile-ux-acceptance-criteria-2026-08-25.md. The
  * status bar's storage-status item (ADR 0114) reuses the runtime-target item's own BasisCard
  * idiom beside it, per research/local-first-data-safety.md §4 (Google Docs' beside-the-title
- * always-on chrome fact).
+ * always-on chrome fact). The status bar's trailing cluster is the VIEW RAIL (ADR 0137):
+ * its buttons never grey by the current view and pressing one always goes there, per
+ * research/view-switchers-and-window-chrome.md (third addendum, 2026-08-27 — Resolve's
+ * page bar, Premiere's header tabs; panel-toggle placement per its "Where dock and panel
+ * toggles live" section).
  */
 import {
   useCallback,
@@ -80,14 +84,22 @@ import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
-import { HANDOFF_NO_RECIPE_WHY, NEEDS_MANUSCRIPT_WHY } from '@/shared/commandFacts'
+import {
+  HANDOFF_NO_RECIPE_WHY,
+  NO_BRIEF_WHY,
+  NO_DELIVERABLES_WHY,
+  NO_PACKAGING_WHY,
+} from '@/shared/commandFacts'
 import { storagePersistedSentence, type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import {
   BookIcon,
+  BriefIcon,
   ClipIcon,
+  DeliverablesIcon,
   EyeIcon,
   FocusIcon,
   LinkIcon,
+  PackagingIcon,
   PanelLeftIcon,
   PanelRightIcon,
   PlayIcon,
@@ -409,6 +421,15 @@ interface PendingRemoval {
 }
 
 /**
+ * The three project views that are COMMANDS (ADR 0137): the subset of `ProjectViewId`
+ * with a registry row and a status-bar button of its own. `publish` stays out because
+ * `file.publish` and the project bar's trailing control already carry it (F6, C-044);
+ * `material` stays out because a material page is one of MANY (the tree's data-driven
+ * rows are its home, like `view.readBeside.*`).
+ */
+export type CommandableProjectView = 'brief' | 'packaging' | 'deliverables'
+
+/**
  * What the editor screen contributes to the app-wide command registry: the state and
  * the callbacks only THIS screen can know about (which docks are open, which lens is
  * on, which section the writer is working in). The shell folds it into the command
@@ -471,10 +492,38 @@ export interface EditorCommandBridge {
   toggleShelf: () => void
   /**
    * Is the WRITING what the middle is showing? False while a project view (Brief,
-   * Packaging, Deliverables, a material's page) fills it — the manuscript is hidden then,
-   * not unmounted, so every lens over it and the pane beside it have nothing to switch.
+   * Packaging, Deliverables, a material's page) fills it — the manuscript is hidden
+   * then, not unmounted. Since ADR 0137 this is no longer anything's ENABLED condition:
+   * a lens toggle called while a project view is up clears the view on its way (the
+   * go-there contract below). It remains the pressed/checked fact — a lens is only
+   * "showing" when the manuscript it draws is.
    */
   manuscriptOnScreen: boolean
+  /**
+   * Which project views this project's TYPE declares (ADR 0137) — the SAME pack data
+   * the Navigator tree reads to decide whether each row exists at all (`rootNodes`,
+   * the packaging/deliverables profiles), so the `view.brief`/`view.packaging`/
+   * `view.deliverables` commands and the status bar's view rail can never offer a
+   * destination this kind of project does not have (feature-availability-is-data,
+   * ADR 0002). Optional like the other post-F5 fields: an absent value reads as
+   * "declares none", the conservative default.
+   */
+  projectViews?: { brief: boolean; packaging: boolean; deliverables: boolean }
+  /**
+   * The commandable project view filling the centre now, or null — the three view
+   * commands' checked/pressed fact, the complement of `manuscriptOnScreen` (one
+   * `projectView` state, two projections). Hand off and a material's page report null
+   * here: they have their own controls (`file.publish`; the tree), not these three.
+   */
+  projectViewOnScreen?: CommandableProjectView | null
+  /**
+   * Go to one project view — the three commands' one run seam (ADR 0137). Clears any
+   * deliverable child selection the way the tree's own `open-view` action does; asked
+   * for the view already showing, it goes back to the script instead — the same
+   * second-press-goes-home answer the tree's active-document row and the Findings
+   * toggle already ship.
+   */
+  showProjectView?: (view: CommandableProjectView) => void
   /**
    * ONE LEVEL UP, AND WHAT IT IS CALLED (F6, C-045) — the exact action the project bar's
    * leading control runs, so `View ▸ Back to …`, the command palette and the button can
@@ -1281,6 +1330,45 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const showCoverage = useCallback((on: boolean) => transitionReadLens(on ? 'coverage' : 'manuscript'), [transitionReadLens])
   const showPrompter = useCallback((on: boolean) => transitionReadLens(on ? 'prompter' : 'manuscript'), [transitionReadLens])
   const showPreview = useCallback((on: boolean) => transitionReadLens(on ? 'preview' : 'manuscript'), [transitionReadLens])
+
+  /**
+   * GO-THERE FROM ANYWHERE (ADR 0137) — the one press seam behind every lens handle:
+   * the status bar's buttons, the View-menu rows and the ⌘K palette all land here
+   * through the command bridge, so no surface can behave differently.
+   *
+   * With the manuscript on screen these are the plain toggles they always were. With a
+   * project view up they used to be greyed ("Go back to the script first.", F5) — but a
+   * real view rail never greys a button because its own view is not the one showing
+   * (Resolve's page bar, Premiere's header tabs; the view-switchers corpus, third
+   * addendum), and the correct shape was already shipped one control over:
+   * `toggleBesidePane` clears the project view on its way. So a lens press from a
+   * Brief or a Packaging now performs that same two-step — back to the script, lens
+   * applied — instead of doing nothing. Applied, not toggled: from a project view the
+   * button reads unpressed (the lens is not what you are looking at), so the press
+   * means "show me the script through this lens", even if the lens state was left on
+   * behind the view.
+   */
+  const pressReadLens = useCallback(
+    (target: 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview', on: boolean) => {
+      if (projectView !== null) {
+        setProjectView(null)
+        transitionReadLens(target)
+        return
+      }
+      transitionReadLens(on ? 'manuscript' : target)
+    },
+    [projectView, transitionReadLens],
+  )
+  /** Focus is not in the exclusive family (it dims, it does not replace the page), so
+   *  it keeps its own state — but the go-there step is the same. */
+  const pressFocusLens = useCallback(() => {
+    if (projectView !== null) {
+      setProjectView(null)
+      setFocusLens(true)
+      return
+    }
+    setFocusLens((v) => !v)
+  }, [projectView])
 
   // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
   const [leftWidth, setLeftWidth] = useState(() => readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
@@ -2888,13 +2976,63 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
   /**
    * And the same question about the WRITING, for the same reason (F5's review). A project
-   * view hides the manuscript rather than unmounting it, so the six lens toggles in the
-   * status bar — which used to live in the manuscript's own masthead and went away with
-   * it — would otherwise sit there live over a Brief, flipping state with nothing visible
-   * happening. One value drives both the registry's `view.lens.*` rows and the cluster
-   * below, so the menu and the bar cannot disagree.
+   * view hides the manuscript rather than unmounting it. This used to be the six lens
+   * toggles' ENABLED condition; since ADR 0137 they go there instead of greying (see
+   * `pressReadLens`), and this value is only their pressed/checked fact — a lens is
+   * "showing" only when the manuscript it draws is. One value drives both the
+   * registry's `view.lens.*` rows and the cluster below, so the menu and the bar
+   * cannot disagree.
    */
   const manuscriptOnScreen = projectView === null
+
+  /**
+   * WHICH PROJECT VIEWS EXIST HERE AT ALL (ADR 0137) — the same three per-project-type
+   * facts the Navigator tree reads to decide whether each row is drawn
+   * (`buildProjectTree`: `rootNodes` for the Brief; a declared document node PLUS the
+   * profile/outputs behind it for Packaging and Deliverables), computed once and handed
+   * to both the registry rows and the status bar's view rail. Data from the pack, never
+   * hardcoded (ADR 0002): a project type that declares none of these grows no live
+   * buttons for them.
+   */
+  const declaredProjectViews = useMemo(
+    () => ({
+      brief: activeProjectType.rootNodes.includes('brief'),
+      packaging:
+        (activeProjectType.documentNodes ?? []).includes('packaging') &&
+        packagingProfile !== null,
+      deliverables:
+        (activeProjectType.documentNodes ?? []).includes('deliverables') &&
+        (deliverablesProfile?.nodes.length ?? 0) > 0,
+    }),
+    [activeProjectType, packagingProfile, deliverablesProfile],
+  )
+
+  /** The three commands' checked/pressed fact — `projectView`, projected onto the
+   *  commandable subset (a material page or Hand off reads as none of the three). */
+  const commandableProjectView: CommandableProjectView | null =
+    projectView === 'brief' || projectView === 'packaging' || projectView === 'deliverables'
+      ? projectView
+      : null
+
+  /**
+   * GO to one project view (ADR 0137) — the run seam behind `view.brief`,
+   * `view.packaging`, `view.deliverables` and the status bar's own buttons; the exact
+   * state change the tree's `open-view` action makes (view in, deliverable child
+   * cleared). Asked for the view already showing, it returns to the script — the
+   * second-press-goes-home answer the tree's active-document row and the Findings
+   * toggle already ship, and the bar's pressed state says so honestly.
+   */
+  const showProjectView = useCallback(
+    (view: CommandableProjectView) => {
+      if (projectView === view) {
+        setProjectView(null)
+        return
+      }
+      setProjectView(view)
+      setActiveDeliverableId(null)
+    },
+    [projectView],
+  )
 
   /**
    * THE WAY BACK, FROM WHEREVER YOU ARE (F6, C-045).
@@ -3200,6 +3338,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
       manuscriptOnScreen,
+      // The view rail's three facts (ADR 0137): what this project type declares, what
+      // is showing, and the one go-there action — read by `view.brief`/`view.packaging`/
+      // `view.deliverables` and rendered by the status bar's own buttons.
+      projectViews: declaredProjectViews,
+      projectViewOnScreen: commandableProjectView,
+      showProjectView,
       // The SAME object the project bar's leading control renders from — one way back,
       // one destination, three surfaces reading it (button, menu row, palette).
       back: {
@@ -3207,14 +3351,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         accessibleName: backTarget.accessibleName,
         go: backTarget.onBack,
       },
-      toggleFocusLens: () => setFocusLens((v) => !v),
-      // Every lens toggle goes through the exclusive setters above, so a menu row and a
-      // header chip can never disagree about which lens is up.
-      toggleSkimLens: () => showSkim(!skimLens),
-      toggleReelsLens: () => showReels(!reelsLens),
-      toggleCoverageLens: () => showCoverage(!coverageLens),
-      togglePrompterLens: () => showPrompter(!prompterLens),
-      togglePreviewLens: () => showPreview(!previewLens),
+      // Every lens toggle goes through the go-there presses above (ADR 0137), so a menu
+      // row and a status-bar button can never disagree — about which lens is up, or
+      // about what pressing one from a project view does.
+      toggleFocusLens: pressFocusLens,
+      toggleSkimLens: () => pressReadLens('skim', skimLens),
+      toggleReelsLens: () => pressReadLens('reels', reelsLens),
+      toggleCoverageLens: () => pressReadLens('coverage', coverageLens),
+      togglePrompterLens: () => pressReadLens('prompter', prompterLens),
+      togglePreviewLens: () => pressReadLens('preview', previewLens),
       defaultLayout: applyDefaultLayout,
       hidePanels: applyFocusLayout,
       saveLayout: saveCurrentLayout,
@@ -3308,11 +3453,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       textSize,
       setTextSize,
       addSectionAndReveal,
-      showSkim,
-      showReels,
-      showCoverage,
-      showPrompter,
-      showPreview,
+      pressFocusLens,
+      pressReadLens,
+      declaredProjectViews,
+      commandableProjectView,
+      showProjectView,
       applyDefaultLayout,
       applyFocusLayout,
       saveCurrentLayout,
@@ -4061,18 +4206,22 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           a permanent panel toggle in its status bar at all times, and Word's status bar
           carries its own view controls. So Shelf and Findings landed here in N5.
 
-          THE CLUSTER NOW HOLDS TEN, AND THE BUDGET IS STILL SIX. F5 moved the five
-          read lenses and Materials out of the manuscript's own masthead and into this
-          cluster (C-055), on the citation ADR 0033 already used for it: Word puts its
-          view buttons AND its Focus toggle in the status bar, and no surveyed tool
-          aligns a view switcher to a text column's margins. ADR 0013 caps this bar at
-          SIX SLOTS and it holds five — format · save-state · clocks · length · target,
-          of which SAVE-STATE and TARGET are the conditional ones (not the last two).
-          The ten toggles are ONE of the remaining slots, not ten of them: a single
-          trailing cluster of view controls, which is how VS Code groups its own, read
-          as one thing and counted as one. That is the same move ADR 0033 made when it
-          counted Shelf + Findings as one, so no budget is broken and no ADR against
-          ADR 0013 is needed. Six stands.
+          THE CLUSTER NOW HOLDS THIRTEEN, AND THE BUDGET IS STILL SIX. F5 moved the
+          five read lenses and Materials out of the manuscript's own masthead and into
+          this cluster (C-055), on the citation ADR 0033 already used for it: Word puts
+          its view buttons AND its Focus toggle in the status bar, and no surveyed tool
+          aligns a view switcher to a text column's margins. ADR 0137 then made the bar
+          the VIEW RAIL: the three project views (Brief · Packaging · Deliverables)
+          became registry commands and joined the cluster as a second bounded run
+          beside the lenses. ADR 0013 caps this bar at SIX SLOTS and it holds five —
+          format · save-state · clocks · length · target, of which SAVE-STATE and
+          TARGET are the conditional ones (not the last two). The thirteen toggles are
+          ONE of the remaining slots, not thirteen of them: a single trailing cluster
+          of view controls, which is how VS Code groups its own, read as one thing and
+          counted as one. That is the same move ADR 0033 made when it counted Shelf +
+          Findings as one, and ADR 0137's three view buttons extend that ONE
+          view-switching slot rather than opening a seventh, so no budget is broken.
+          Six stands.
 
           NAVIGATOR AND PROPERTIES JOINED THE SAME CLUSTER (ADR 0033 §3 addendum). They
           were the two containers with a way IN (a View-menu row) but no way BACK short of
@@ -4190,9 +4339,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             {targetLine}
           </BasisCard>
         ) : null}
-        {/* ONE slot, now ten toggles — see the footer's comment for the budget
-            arithmetic. `aria-pressed` rather than a checkbox: these are toggle
-            buttons for a thing that is showing or not, which is what a screen
+        {/* ONE slot — the view rail plus the panel toggles — see the footer's comment
+            for the budget arithmetic. `aria-pressed` rather than a checkbox: these are
+            toggle buttons for a thing that is showing or not, which is what a screen
             reader should hear.
 
             The read lenses plus Materials joined this cluster in F5 (C-055),
@@ -4208,50 +4357,93 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             that did not fit; the icon alone plus the `title` tooltip is what
             HIG asks for past three controls in a row.
 
-            THE READ LENSES GREY WHILE A PROJECT VIEW IS SHOWING. Each one changes how
-            the MANUSCRIPT is drawn, and a Brief or a Deliverable hides the manuscript
-            rather than unmounting it — so in the masthead they went away with it, and
-            here they would sit live over a Brief, flipping state with nothing visible
-            happening (F5's review). `aria-disabled` and the reason, never the `disabled`
-            attribute, because a natively disabled button never shows its `title`
-            (ADR 0047 §2); the sentence is the registry's own, so the View menu and this
-            cluster cannot say different things.
+            THE READ LENSES GO THERE FROM ANYWHERE (ADR 0137; they greyed here from F5
+            until then). A real view rail never greys a button because its own view is
+            not the one showing — Resolve's page bar, Premiere's header tabs
+            (research/view-switchers-and-window-chrome.md, third addendum) — and the
+            correct shape was already shipped one control over: Materials clears the
+            project view on its way. A lens press from a Brief or a Packaging now does
+            that same two-step (see `pressReadLens`), so the six stay live wherever the
+            writer is; pressed still means "actually showing", which is why it reads
+            `manuscriptOnScreen && on`.
+
+            THE PROJECT VIEWS ARE THE RAIL'S SECOND RUN (ADR 0137): Brief, Packaging
+            and Deliverables, each a real registry command now (`view.brief` and
+            siblings), in the Navigator tree's own top-to-bottom order — which is also
+            the workflow order a page bar reads in (Resolve's Media→…→Deliver). One
+            view-switching family, two bounded runs, separated by the bar's own sep
+            dot from each other's kind: the lenses switch how the SCRIPT is drawn,
+            these switch what the centre SHOWS, and the panel toggles after the second
+            sep AUGMENT whichever view is up rather than replacing it. Each view
+            button greys only on the per-TYPE condition (this kind of project does not
+            declare it — the same pack data that decides whether the tree draws the
+            row), never on the current view; `aria-disabled` and the reason, never the
+            `disabled` attribute, because a natively disabled button never shows its
+            `title` (ADR 0047 §2), and the sentence is `commandFacts`' own, so the
+            View menu and this rail cannot say different things. Hand off is not here:
+            the project bar's trailing control is its standing home (F6, C-044).
 
             MATERIALS DOES NOT GREY, and looks like it should. `toggleBesidePane` clears
             the project view on its way, so asking for the pane from inside Packaging
             takes you back to the script and opens it beside the writing. It always does
-            what it says, which is the only test that matters here.
+            what it says, which is the only test that matters here — and it is the
+            pattern the lenses above now follow.
 
             NAVIGATOR AND PROPERTIES DO NOT GREY EITHER, on the same posture as Materials
-            just above: unlike the read lenses, which change how the manuscript is
-            drawn and so have nothing to switch while a project view hides it, the two
-            docks exist on EVERY view — Brief, Packaging, Deliverables, the manuscript
-            itself — so showing or hiding either always does something visible, whichever
-            screen is up. */}
+            just above: the two docks exist on EVERY view — Brief, Packaging,
+            Deliverables, the manuscript itself — so showing or hiding either always
+            does something visible, whichever screen is up. */}
         <span className="ed-statusbar-toggles">
           {[
-            { label: 'Focus', Icon: FocusIcon, on: focusLens, toggle: () => setFocusLens((v) => !v) },
-            { label: 'Skim', Icon: EyeIcon, on: skimLens, toggle: () => showSkim(!skimLens) },
-            { label: 'Shorts', Icon: ClipIcon, on: reelsLens, toggle: () => showReels(!reelsLens) },
-            { label: 'Coverage', Icon: LinkIcon, on: coverageLens, toggle: () => showCoverage(!coverageLens) },
-            { label: 'Teleprompter', Icon: PrompterIcon, on: prompterLens, toggle: () => showPrompter(!prompterLens) },
-            { label: 'Preview', Icon: PlayIcon, on: previewLens, toggle: () => showPreview(!previewLens) },
-          ].map(({ label, Icon, on, toggle }) => (
+            { label: 'Focus', Icon: FocusIcon, on: focusLens, press: pressFocusLens },
+            { label: 'Skim', Icon: EyeIcon, on: skimLens, press: () => pressReadLens('skim', skimLens) },
+            { label: 'Shorts', Icon: ClipIcon, on: reelsLens, press: () => pressReadLens('reels', reelsLens) },
+            { label: 'Coverage', Icon: LinkIcon, on: coverageLens, press: () => pressReadLens('coverage', coverageLens) },
+            { label: 'Teleprompter', Icon: PrompterIcon, on: prompterLens, press: () => pressReadLens('prompter', prompterLens) },
+            { label: 'Preview', Icon: PlayIcon, on: previewLens, press: () => pressReadLens('preview', previewLens) },
+          ].map(({ label, Icon, on, press }) => (
             <button
               key={label}
               type="button"
               className="ed-statusbar-toggle ed-statusbar-toggle--icon"
               aria-pressed={manuscriptOnScreen && on}
               aria-label={label}
-              title={manuscriptOnScreen ? label : NEEDS_MANUSCRIPT_WHY}
-              aria-disabled={!manuscriptOnScreen || undefined}
-              onClick={() => {
-                if (manuscriptOnScreen) toggle()
-              }}
+              title={label}
+              onClick={press}
             >
               <Icon />
             </button>
           ))}
+          <span className="ed-statusbar-sep" aria-hidden="true" />
+          {[
+            { view: 'brief' as const, label: 'Brief', Icon: BriefIcon, why: NO_BRIEF_WHY },
+            { view: 'packaging' as const, label: 'Packaging', Icon: PackagingIcon, why: NO_PACKAGING_WHY },
+            {
+              view: 'deliverables' as const,
+              label: 'Deliverables',
+              Icon: DeliverablesIcon,
+              why: NO_DELIVERABLES_WHY,
+            },
+          ].map(({ view, label, Icon, why }) => {
+            const declared = declaredProjectViews[view]
+            return (
+              <button
+                key={view}
+                type="button"
+                className="ed-statusbar-toggle ed-statusbar-toggle--icon"
+                aria-pressed={projectView === view}
+                aria-label={label}
+                title={declared ? label : why}
+                aria-disabled={!declared || undefined}
+                onClick={() => {
+                  if (declared) showProjectView(view)
+                }}
+              >
+                <Icon />
+              </button>
+            )
+          })}
+          <span className="ed-statusbar-sep" aria-hidden="true" />
           <button
             type="button"
             className="ed-statusbar-toggle ed-statusbar-toggle--icon"

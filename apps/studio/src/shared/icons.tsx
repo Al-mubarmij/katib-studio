@@ -347,6 +347,58 @@ export function BookIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
 }
 
 /**
+ * The status bar's view rail (ADR 0137) wears these three — the standard stroke-icon
+ * vocabulary's own glyphs, transcribed from the Feather/Lucide set this file already
+ * follows for its sizing convention (see the head comment), never composed from taste:
+ *
+ *  · Brief — `file-text`, the document-with-lines pictogram: a sheet with a folded
+ *    corner and text rules, the near-universal "the written brief" glyph.
+ *  · Packaging — `tag`, the label/metadata pictogram: titles, thumbnail text,
+ *    description and tags are exactly the labelling a piece is met by.
+ *  · Deliverables — `package`, the sealed-box pictogram: what gets handed onward,
+ *    the same glyph npm and GitHub Packages wear for the identical noun.
+ */
+export function BriefIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path
+        d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M14 3v5h5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9 13h6M9 17h6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function PackagingIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path
+        d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="7.5" cy="7.5" r="0.5" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+export function DeliverablesIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path
+        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M3.3 7 12 12l8.7-5M12 22V12" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
  * The panel-toggle glyph: a rectangle with its LEADING third filled — VS Code's title-bar
  * Primary Side Bar button and Xcode's Navigator button (the left of its three-button
  * toolbar cluster) both draw this exact shape for "the panel on this side, on or off"

@@ -531,12 +531,17 @@ Findings/Rhythm — `apps/studio/src/pages/editor/Shelf.tsx`), the status bar (i
 **Existing records:** ADR 0013 (container budgets — any added control must respect
 them), the RhythmTab placement follow-up in NOW.md's stop boundary.
 
-**► WAITING ON THE OWNER 2026-08-27.** The message doesn't say which bar or which
-buttons, and the diagnosis found two candidates that would read as "missing buttons":
-the six lens toggles DIM on project views (disabled, not gone — but they can read as
-missing), and the status bar CLIPS with no overflow handling under narrow widths, so
-its rightmost items vanish. One look with the owner settles which one they meant —
-then the fix is scoped, not guessed.
+**► WAITING ON THE OWNER 2026-08-27 — first candidate RESOLVED 2026-08-27 (ADR
+0137).** The message doesn't say which bar or which buttons, and the diagnosis found
+two candidates that would read as "missing buttons": the six lens toggles DIMMED on
+project views, and the status bar CLIPS with no overflow handling under narrow
+widths, so its rightmost items vanish. The first candidate no longer exists: the
+view-rail unit (ADR 0137, the "all views on the bottom bar" directive above) retired
+the dimming — the lens buttons are live from every view and the bar also gained
+Brief/Packaging/Deliverables, which may itself be the "missing buttons" the owner
+meant. The CLIPPING candidate remains open and unfixed (§G3 specs no overflow
+handling; ADR 0137 records the deferral) — if buttons still read as missing after
+the rail, that is the remaining suspect.
 
 ---
 
@@ -607,8 +612,18 @@ gets its stamp here as its unit ships, the same way the numbered issues above do
   mark stay in their own evidenced homes (the mapping, with reasons, is in the ADR).
   Menus, shortcuts and the palette are unchanged — the overflow is an accelerator,
   never the only route.
-- **"All views should be on the bottom bar."** Grounded (spec §G3), not yet built —
-  its own unit.
+- **"All views should be on the bottom bar."** ► SHIPPED IN THE EVIDENCED FORM
+  2026-08-27 (ADR 0137, spec §G3). The status bar is the view rail: the six lens
+  toggles go there from ANY view (one press from a Brief returns to the script with
+  the lens applied — the Materials toggle's own shipped two-step, extended; the
+  "Go back to the script first." grey is retired), and Brief / Packaging /
+  Deliverables became real registry commands with their own bar buttons, View-menu
+  rows and palette entries, gated on the same per-type pack data the tree reads.
+  The evidenced split stands rather than the literal flat row: view switchers
+  (never greyed by the current view — Resolve/Premiere's own rail contract) are one
+  bounded family, panel toggles (Materials/Shelf/Findings/Navigator/Properties,
+  which augment any view) stay the other. Hand off keeps its one standing home on
+  the project bar (F6, C-044) rather than gaining a second.
 
 ## Issues found along the way
 

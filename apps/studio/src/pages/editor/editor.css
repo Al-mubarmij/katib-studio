@@ -1874,9 +1874,10 @@ button.ed-chip--outline:hover:not(:disabled) {
   outline-offset: 2px;
 }
 /* GREYED, never hidden, and `aria-disabled` rather than the attribute so the sentence in
-   `title` can actually be reached (ADR 0047 §2). A lens toggle has nothing to switch
-   while a project view is on screen: the manuscript is hidden behind it, so the six of
-   them would flip state with nothing visible happening.
+   `title` can actually be reached (ADR 0047 §2). Since ADR 0137 the only condition that
+   greys a toggle here is the per-project-TYPE one: a view button whose view this kind
+   of project does not declare (the lens toggles' old greyed-while-a-project-view-shows
+   state is retired — they go there now, like every real view rail's buttons).
 
    THE GREY HAS TO BE OPACITY HERE, AND THAT IS NOT A STYLE CHOICE (F5's walkthrough).
    Everywhere else in the studio a greyed control drops its ink to `--w-ink-faint` — the
