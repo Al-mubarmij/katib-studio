@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { CONTEXT_MENUS, buildContextMenu, contextMenuCommandIds } from './contextMenus'
+import {
+  CONTEXT_MENUS,
+  buildContextMenu,
+  buildToolbarOverflowMenu,
+  contextMenuCommandIds,
+  toolbarOverflowCommandIds,
+} from './contextMenus'
 import { resolveCommands, type CommandContext } from './commands'
 import { type ContextMenuKind } from '@/pages/editor/ContextMenu'
 
@@ -181,6 +187,46 @@ describe('context menus are accelerators, never the only route', () => {
         expect(item.label).toBe(menuLabel)
         expect(item.disabled).toBe(!(command.enabled?.(ctx) ?? true))
       }
+    }
+  })
+
+  it('the toolbar overflow (ADR 0136) carries EXACTLY the five selection acts, grouped creation-then-attach', () => {
+    const built = buildToolbarOverflowMenu(contextWithEditor())
+    expect(built.label).toBe('More actions')
+    expect(built.items.map((i) => (i.kind === 'action' ? i.id : i.kind))).toEqual([
+      'edit.addOnScreenText',
+      'edit.addQuoteCard',
+      'edit.addShotRow',
+      'separator',
+      'edit.addDoNotTranslate',
+      'edit.addPronunciation',
+    ])
+  })
+
+  it('every toolbar-overflow row is also a manuscript right-click row AND has a menu-bar home — the overflow is an accelerator, never a route of its own (ADR 0136)', () => {
+    const manuscriptIds = new Set(
+      CONTEXT_MENUS.manuscript.rows.filter((row): row is string => typeof row === 'string'),
+    )
+    const byId = new Map(resolveCommands(contextWithEditor()).map((c) => [c.id, c]))
+    for (const id of toolbarOverflowCommandIds()) {
+      expect(manuscriptIds.has(id), `${id} must be one of the manuscript menu's own rows`).toBe(true)
+      const command = byId.get(id)
+      expect(command, `${id} must resolve in the registry`).toBeTruthy()
+      expect(command!.menu.length, `${id} must keep a menu-bar home`).toBeGreaterThan(0)
+    }
+  })
+
+  it('a greyed toolbar-overflow row carries the registry\'s own reason (disabledSaysWhy)', () => {
+    const ctx = contextWithEditor()
+    // No selection to act on: the three creation acts and the two attach acts all grey.
+    ctx.editor!.canAddScreenNote = false
+    ctx.editor!.canAddShotRow = false
+    const built = buildToolbarOverflowMenu(ctx)
+    const greyed = built.items.filter((i) => i.kind === 'action' && i.disabled)
+    expect(greyed.length).toBeGreaterThan(0)
+    for (const item of greyed) {
+      if (item.kind !== 'action') continue
+      expect(item.disabledReason, `${item.id} says why it is greyed`).toBeTruthy()
     }
   })
 

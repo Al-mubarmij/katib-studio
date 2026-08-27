@@ -65,6 +65,13 @@ export interface BuiltContextMenu {
 export interface ContextMenuSeam {
   build: (kind: ContextMenuKind) => BuiltContextMenu
   /**
+   * The manuscript toolbar's own overflow menu (ADR 0136) — the rest of the
+   * selection actions, one click away behind the bar's "More actions" control. Built
+   * here for the same reason `build` is: only the shell holds the command context,
+   * so the rows carry the same labels and greyed-with-reason states as everywhere else.
+   */
+  buildToolbarOverflow: () => BuiltContextMenu
+  /**
    * The section the COMMAND REGISTRY can currently see — not the one the page has
    * selected. The two differ for exactly one commit: right-clicking a tree row picks
    * that section, and the shell only learns about it after the page's bridge effect

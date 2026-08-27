@@ -589,6 +589,27 @@ and must not be bundled. No build until the owner adopts it (ADR 0006).
 
 ---
 
+## Goal directives (2026-08-27, follow-up message) — the build wave's own rows
+
+The owner followed the review with goal directives, recorded verbatim in the
+build-wave grounding spec's owner-context head
+([`build-wave-grounding-2026-08-27.md`](build-wave-grounding-2026-08-27.md)). Each
+gets its stamp here as its unit ships, the same way the numbered issues above do.
+
+- **"All actions should be in the toolbar."** ► SHIPPED IN THE EVIDENCED FORM
+  2026-08-27 (ADR 0136, spec §G2). No surveyed tool ships one button per command
+  (seven corpus passes), so per the owner's own no-personalizing rule the directive's
+  intent ships instead of its literal wording: the toolbar keeps formatting plus the
+  Docs-shaped Link/Comment pair visible, and ONE "More actions" overflow control
+  (PatternFly's Toolbar/Overflow-menu kebab) carries the rest of the
+  manuscript-scoped selection actions — the same five registry rows the right-click
+  menu resolves, greyed-with-reason intact. Section/marker commands and the breath
+  mark stay in their own evidenced homes (the mapping, with reasons, is in the ADR).
+  Menus, shortcuts and the palette are unchanged — the overflow is an accelerator,
+  never the only route.
+- **"All views should be on the bottom bar."** Grounded (spec §G3), not yet built —
+  its own unit.
+
 ## Issues found along the way
 
 Anything discovered while working through the register above gets appended here, with

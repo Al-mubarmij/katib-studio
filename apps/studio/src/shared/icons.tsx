@@ -415,6 +415,23 @@ export function HighlightIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps
   )
 }
 
+/**
+ * The toolbar's overflow trigger — the kebab (⋮), one of the two glyphs PatternFly's
+ * own Toolbar/Overflow-menu guidelines name for "the rest of the actions live behind
+ * one button" (the other is a double-chevron; the kebab is also what Docs' own
+ * toolbar overflow wears). Transcribed for ADR 0136;
+ * research/toolbars-and-formatting-controls.md, seventh pass.
+ */
+export function MoreIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} width={size} height={size} {...STROKE}>
+      <circle cx="12" cy="5.5" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="18.5" r="1.5" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 /** Text colour's "A" over a colour bar — the convention Word, Docs and Pages all share. */
 export function ColourIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (

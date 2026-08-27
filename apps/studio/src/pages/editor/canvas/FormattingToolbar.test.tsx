@@ -7,6 +7,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FORMAT_MARK_WHY, SINGLE_SECTION_SELECTION_WHY } from '@/shared/commandFacts'
+import { type BuiltContextMenu } from '../ContextMenu'
 import { FormattingToolbar } from './FormattingToolbar'
 
 declare global {
@@ -47,6 +48,7 @@ function mount(props: {
   onLinkSourcePassage?: () => void
   onAddComment?: () => void
   emphasisAllowed?: boolean
+  overflowMenu?: () => BuiltContextMenu
 }) {
   host = document.createElement('div')
   document.body.append(host)
@@ -61,6 +63,7 @@ function mount(props: {
         marks={props.marks ?? LIVE}
         anchored={props.anchored ?? LIVE}
         emphasisAllowed={props.emphasisAllowed}
+        overflowMenu={props.overflowMenu}
       />,
     ),
   )
@@ -216,6 +219,134 @@ describe('a greyed button says why, and stays reachable (ADR 0047)', () => {
     mount({ marks: LIVE, emphasisAllowed: false })
     expect(named('Emphasis mark').getAttribute('aria-disabled')).toBe('true')
     expect(named('Bold').getAttribute('aria-disabled')).toBeNull()
+  })
+})
+
+/**
+ * The overflow menu (ADR 0136): the toolbar as the action home in the evidenced form.
+ * The stub plays the shell's part — in the app the rows come from the ONE command
+ * registry via `buildToolbarOverflowMenu` (`app/contextMenus.ts`), whose contents and
+ * parity are pinned by `contextMenus.test.ts`; here the question is the CONTROL: the
+ * button's form, the open/close contract, and that a greyed row keeps its reason.
+ */
+describe('the "More actions" overflow (ADR 0136)', () => {
+  function overflowStub(run = vi.fn()): { built: () => BuiltContextMenu; run: ReturnType<typeof vi.fn> } {
+    const built = (): BuiltContextMenu => ({
+      label: 'More actions',
+      items: [
+        { kind: 'action', id: 'edit.addOnScreenText', label: 'Add on-screen text', run },
+        { kind: 'separator', id: 'sep-1' },
+        {
+          kind: 'action',
+          id: 'edit.addPronunciation',
+          label: 'Add pronunciation guide',
+          disabled: true,
+          disabledReason: 'Select the word at its first mention in the script first.',
+          run: () => undefined,
+        },
+      ],
+    })
+    return { built, run }
+  }
+
+  it('sits last, after its own divider, and declares the menu it opens', () => {
+    mount({
+      onLinkSourcePassage: () => undefined,
+      onAddComment: () => undefined,
+      overflowMenu: overflowStub().built,
+    })
+    const labels = buttons().map((b) => b.getAttribute('aria-label'))
+    expect(labels[labels.length - 1]).toBe('More actions')
+    expect(host!.querySelectorAll('.pc-toolbar-sep')).toHaveLength(3)
+    const more = named('More actions')
+    expect(more.getAttribute('aria-haspopup')).toBe('menu')
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    // Never greyed itself: the rows inside carry their own greyed states.
+    expect(more.getAttribute('aria-disabled')).toBeNull()
+  })
+
+  it('does not render at all when the shell gave no rows — Link and Comment\'s own rule', () => {
+    mount({ onLinkSourcePassage: () => undefined, onAddComment: () => undefined })
+    expect(buttons().map((b) => b.getAttribute('aria-label'))).not.toContain('More actions')
+  })
+
+  it('opens the shared ContextMenu with the shell\'s rows, greyed reasons intact', () => {
+    mount({ overflowMenu: overflowStub().built })
+    act(() => named('More actions').click())
+    const menu = host!.querySelector('[role="menu"][aria-label="More actions"]')
+    expect(menu).toBeTruthy()
+    expect(named('More actions').getAttribute('aria-expanded')).toBe('true')
+    const rows = [...menu!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+    expect(rows.map((r) => r.textContent)).toEqual(['Add on-screen text', 'Add pronunciation guide'])
+    expect(menu!.querySelector('[role="separator"]')).toBeTruthy()
+    const greyed = rows[1]!
+    expect(greyed.getAttribute('aria-disabled')).toBe('true')
+    expect(greyed.title).toBe('Select the word at its first mention in the script first.')
+  })
+
+  it('activating a live row runs it and closes the menu', () => {
+    const stub = overflowStub()
+    mount({ overflowMenu: stub.built })
+    act(() => named('More actions').click())
+    const row = [...host!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
+      (r) => r.textContent === 'Add on-screen text',
+    )!
+    act(() => row.click())
+    expect(stub.run).toHaveBeenCalledTimes(1)
+    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeNull()
+    expect(named('More actions').getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('a greyed row does not fire', () => {
+    mount({ overflowMenu: overflowStub().built })
+    act(() => named('More actions').click())
+    const greyed = [...host!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
+      (r) => r.textContent === 'Add pronunciation guide',
+    )!
+    act(() => greyed.click())
+    // Still open: ContextMenu refuses a disabled activation rather than closing.
+    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeTruthy()
+  })
+
+  it('a second press closes the menu instead of reopening it', () => {
+    mount({ overflowMenu: overflowStub().built })
+    const more = named('More actions')
+    act(() => more.click())
+    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeTruthy()
+    // A real press is mousedown (which ContextMenu's outside-close hears) then click.
+    act(() => {
+      more.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    })
+    act(() => more.click())
+    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeNull()
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('Escape closes the menu', () => {
+    mount({ overflowMenu: overflowStub().built })
+    act(() => named('More actions').click())
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeNull()
+  })
+
+  it('joins the bar\'s own roving arrow order, and its menu rows stay out of it', () => {
+    mount({
+      onLinkSourcePassage: () => undefined,
+      onAddComment: () => undefined,
+      overflowMenu: overflowStub().built,
+    })
+    const all = buttons()
+    all[0]?.focus()
+    act(() => {
+      all[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    })
+    expect(document.activeElement).toBe(named('More actions'))
+    // Open the menu: the toolbar's single tab stop must not count the menu's rows.
+    act(() => named('More actions').click())
+    const inBar = buttons().filter((b) => b.closest('[role="menu"]') === null)
+    expect(inBar.filter((b) => b.tabIndex === 0)).toHaveLength(1)
   })
 })
 

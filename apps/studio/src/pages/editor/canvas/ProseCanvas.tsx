@@ -46,6 +46,7 @@ import {
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
+import { type BuiltContextMenu } from '../ContextMenu'
 import { roleLabel } from '../InspectorTab'
 import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead } from '../ManuscriptMasthead'
@@ -113,6 +114,12 @@ interface ProseCanvasProps {
    * passage (ADR 0020).
    */
   onLinkSourcePassage?: () => void
+  /**
+   * The toolbar's overflow menu (ADR 0136): the rest of the manuscript-scoped
+   * selection actions, resolved by the shell from the one command registry. Passed
+   * straight through to `FormattingToolbar`, which owns the "More actions" control.
+   */
+  toolbarOverflow?: () => BuiltContextMenu
   /**
    * True while a project view fills the middle and the manuscript is hidden.
    *
@@ -213,6 +220,7 @@ export function ProseCanvas({
   onBodySelectionChange,
   onAddComment,
   onLinkSourcePassage,
+  toolbarOverflow,
   manuscriptHidden,
   onSelectSection,
   onAddSection,
@@ -737,6 +745,7 @@ export function ProseCanvas({
           onSwatchPicked={rememberSwatch}
           onLinkSourcePassage={onLinkSourcePassage}
           onAddComment={onAddComment}
+          overflowMenu={toolbarOverflow}
           marks={{ enabled: canFormatSelection, whyDisabled: FORMAT_MARK_WHY }}
           emphasisAllowed={emphasisAllowed}
           anchored={{

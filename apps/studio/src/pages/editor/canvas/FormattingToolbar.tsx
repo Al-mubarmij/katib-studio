@@ -6,9 +6,26 @@
  * (ADR 0055). It always ran through the SAME state and the SAME registry commands the
  * bar used rather than a wiring seam of its own (ADR 0013), which is what let ADR 0055
  * remove that second surface with nothing to rewire underneath it. Order is
- * **B I U │ Highlight▾ Colour▾ │ Link · Comment**, with both dividers — the first one
- * comes from the marks row itself, which knows where its plain toggles end and its two
- * split buttons begin.
+ * **B I U │ Highlight▾ Colour▾ │ Link · Comment │ More▾**, with all three dividers —
+ * the first one comes from the marks row itself, which knows where its plain toggles
+ * end and its two split buttons begin.
+ *
+ * Precedent: Google Docs' single persistent toolbar for the visible set, and
+ * PatternFly's Toolbar/Overflow-menu pattern for the trailing "More actions" kebab —
+ * both checked in research/toolbars-and-formatting-controls.md (first and seventh
+ * passes; the kebab is also what Docs' own toolbar overflow wears).
+ *
+ * ── THE OVERFLOW: THE TOOLBAR IS THE ACTION HOME, IN THE EVIDENCED FORM (ADR 0136) ─
+ *
+ * The owner's directive was "all actions should be in the toolbar"; no tool in seven
+ * corpus passes ships one button per command, so the evidenced form is: formatting and
+ * the high-frequency insert pair stay visible, and the rest of the selection actions
+ * sit behind ONE "More actions" button. Its menu is `ContextMenu` — the same component
+ * the right-click and the stacked-marks chooser already open (ADR 0046: one pattern,
+ * one implementation) — anchored under the button instead of at a pointer, and its
+ * rows are resolved by the SHELL from the one command registry (`app/contextMenus.ts`,
+ * `TOOLBAR_OVERFLOW_ROWS`), so labels and greyed-with-reason states cannot drift from
+ * the menu bar or the right-click. This component only receives the built menu.
  *
  * That order is GOOGLE DOCS' arrangement, adopted as this studio's choice — it is not an
  * industry common core, and saying it was is the claim F5's own research pass refuted.
@@ -48,11 +65,12 @@
  * rule ADR 0047 gave the menus and the reason they are `aria-disabled` rather than
  * `disabled`: a control a writer cannot reach cannot tell them why it is greyed.
  */
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { type TextMarkKind } from '@katib/core'
 import { ADD_COMMENT_SHORTCUT, type ControlAvailability } from '@/shared/commandFacts'
-import { CommentIcon, LinkIcon } from '@/shared/icons'
+import { CommentIcon, LinkIcon, MoreIcon } from '@/shared/icons'
 import { formatShortcut, tooltipWith } from '@/shared/shortcutLabel'
+import { ContextMenu, type BuiltContextMenu } from '../ContextMenu'
 import { FormatMarkControls } from './FormatMarkControls'
 import { type SwatchMemory } from './swatches'
 
@@ -72,6 +90,12 @@ export interface FormattingToolbarProps {
   onSwatchPicked?: (kind: TextMarkKind, id: string) => void
   /** Passed straight through to `FormatMarkControls` — see its own doc (ADR 0091). */
   emphasisAllowed?: boolean
+  /**
+   * The overflow menu's rows (ADR 0136), resolved live by the shell so a greyed row
+   * carries the registry's own reason. Absent — a bare mount with no shell — the
+   * "More actions" control does not render, the same rule Link and Comment follow.
+   */
+  overflowMenu?: () => BuiltContextMenu
 }
 
 /**
@@ -97,15 +121,29 @@ export function FormattingToolbar({
   lastSwatch,
   onSwatchPicked,
   emphasisAllowed,
+  overflowMenu,
 }: FormattingToolbarProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [tabStop, setTabStop] = useState(0)
+
+  // The overflow menu (ADR 0136): where it is open, or null. The button's own rect
+  // decides the point, so `ContextMenu` — a pointer-anchored component — opens under
+  // the button the way a menu-bar drop opens under its title.
+  const [overflowAt, setOverflowAt] = useState<{ x: number; y: number } | null>(null)
+  const overflowButtonRef = useRef<HTMLButtonElement>(null)
+  // `ContextMenu` closes itself on any outside MOUSEDOWN — including the one starting
+  // a click on this very button — so without this latch the click that follows would
+  // reopen the menu the writer just closed.
+  const suppressReopenRef = useRef(false)
+  const closeOverflow = useCallback(() => setOverflowAt(null), [])
+  // Resolved fresh on every render while open — see the render-site comment below.
+  const overflow = overflowMenu && overflowAt ? overflowMenu() : null
 
   // The roving tab stop, written onto the DOM rather than passed down as a prop: the
   // buttons come from two components and the set changes as Link, Comment and the swatch
   // lists come and go, so threading an index through would mean every child counting its
   // own neighbours. Deliberately no dependency array — the answer depends on what was
-  // just rendered, and there are at most nine nodes to walk.
+  // just rendered, and there are at most a dozen nodes to walk.
   useEffect(() => {
     const items = toolbarItems(rootRef.current)
     if (items.length === 0) return
@@ -189,6 +227,60 @@ export function FormattingToolbar({
         >
           <CommentIcon />
         </button>
+      )}
+      {overflowMenu && (
+        <>
+          <span className="pc-toolbar-sep" aria-hidden="true" />
+          <button
+            type="button"
+            className="pc-toolbar-btn"
+            aria-label="More actions"
+            title="More actions"
+            aria-haspopup="menu"
+            aria-expanded={overflowAt !== null}
+            ref={overflowButtonRef}
+            onMouseDown={(event) => {
+              // Keep the manuscript selection — the rows act on it — same as every
+              // button on this bar; and latch an already-open menu (see the ref).
+              event.preventDefault()
+              if (overflowAt !== null) suppressReopenRef.current = true
+            }}
+            onClick={() => {
+              if (suppressReopenRef.current) {
+                suppressReopenRef.current = false
+                return
+              }
+              const rect = overflowButtonRef.current?.getBoundingClientRect()
+              if (!rect) return
+              // Start edges aligned to the button, the way a menu-bar drop aligns to
+              // its title: the toolbar mirrors with the UI language (the same question
+              // `onKeyDown` above asks), so in RTL the anchor is the button's right edge.
+              const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+              setOverflowAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
+            }}
+          >
+            <MoreIcon />
+          </button>
+        </>
+      )}
+      {/* The overflow's popup — `ContextMenu` itself, never a second menu
+          implementation (ADR 0046). Rebuilt from the registry on every render while
+          open, the exact refresh rule the right-click menu follows, so a row's greyed
+          state stays live. Rendered inside the toolbar's root on purpose:
+          `toolbarItems()` already excludes buttons inside a `[role="menu"]`, so the
+          menu's rows stay out of the bar's roving arrow order, and `onKeyDown` already
+          stands aside for them; the menu is `position: fixed`, so where it sits in the
+          DOM does not move it. */}
+      {overflow && overflowAt && (
+        <ContextMenu
+          // A fresh opening is a fresh menu, the same keying rule `EditorPage` uses.
+          key={`overflow-${overflowAt.x}-${overflowAt.y}`}
+          label={overflow.label}
+          items={overflow.items}
+          x={overflowAt.x}
+          y={overflowAt.y}
+          onClose={closeOverflow}
+        />
       )}
     </div>
   )

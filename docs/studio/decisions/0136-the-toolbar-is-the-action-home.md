@@ -1,0 +1,115 @@
+# ADR 0136 — The toolbar is the action home, in the evidenced form
+
+- **Status:** Accepted
+- **Date:** 2026-08-27
+- **Authority:** owner directive 2026-08-27 — "all actions should be in the toolbar"
+  (verbatim in the build-wave grounding's owner-context head,
+  [`reference/build-wave-grounding-2026-08-27.md`](../reference/build-wave-grounding-2026-08-27.md)) —
+  read together with the owner's own standing rules for the pass: no invention, no
+  personalizing, "refine and extend the studio's core principles, do not discard them
+  for the sake of agreeing with the literal wording of a directive."
+- **Grounding:** the same spec's §G2, and
+  [`research/toolbars-and-formatting-controls.md`](../research/toolbars-and-formatting-controls.md)
+  (first pass: Docs' toolbar; sixth pass: where a low-frequency insert belongs;
+  seventh pass, 2026-08-27: what real "action home" toolbars carry, and the
+  PatternFly Toolbar/Overflow-menu convention).
+- **Amends:** the F5 toolbar record (C-053, `FormattingToolbar.tsx`'s own head) by
+  extension — nothing about the shipped formatting set moved. Builds on ADR 0013 (the
+  one command registry), ADR 0046 (one pattern, one implementation), ADR 0047
+  (greyed-says-why).
+
+## Context
+
+The owner directed that all actions belong in the toolbar. The manuscript toolbar at
+HEAD carried formatting (seven marks) plus Google Docs' own insert pair — Link and
+Comment — and nothing else; every other manuscript action lived in the menu bar, the
+right-click menu, the ⌘K palette, or a shortcut.
+
+## The evidenced form vs. the literal directive, stated plainly
+
+The literal words read as "every registry command becomes a toolbar button." **No tool
+surveyed across seven passes of the toolbars corpus ships that** (the spec's own
+tension paragraph, §G2): Word tabs its ribbon into scoped bars rather than one bar
+with everything; Google Docs, TipTap and Lexical each stop at formatting plus a small,
+bounded insert cluster; Final Draft — the genre's own closest comparator — ships the
+smallest action set of anything checked; and every toolbar wide enough to need one
+uses an overflow control rather than an ever-growing row of buttons. The owner's own
+no-personalizing rule says the evidence outranks the literal wording, so what ships is
+the evidenced refinement that keeps the directive's real intent — **every
+manuscript-scoped action reachable FROM the toolbar** — while keeping the bar the
+width and shape every real comparator keeps it.
+
+## Decision
+
+1. **The visible bar is unchanged**: B I U Strikethrough Emphasis │ Highlight▾
+   Colour▾ │ Link · Comment — the shipped F5 form, already exactly Docs' own
+   "insert cluster beside formatting" arrangement (corpus, seventh pass).
+2. **One overflow control joins the bar's end**, after its own divider: a "More
+   actions" button wearing the kebab (`MoreIcon`, new in `shared/icons.tsx`) —
+   PatternFly's own published Toolbar/Overflow-menu pattern (kebab or
+   double-chevron; the kebab is also what Docs' own toolbar overflow wears). It is
+   never greyed itself; `aria-haspopup="menu"` / `aria-expanded` say what it does. It
+   joins the bar's existing APG Toolbar roving-tabindex order as one more button.
+3. **Its menu is `ContextMenu` itself** — the same component the right-click and the
+   stacked-marks chooser already open (ADR 0046: a hand-rolled second popup would
+   fail `patterns.test.ts`) — anchored under the button (start-edge aligned,
+   mirrored in RTL) instead of at a pointer.
+4. **Its rows come from the one registry**, resolved by the shell:
+   `TOOLBAR_OVERFLOW_ROWS` in `app/contextMenus.ts`, built by
+   `buildToolbarOverflowMenu` through the same row-resolution loop
+   (`buildRows`, extracted this unit) the right-click menus use. The rows are
+   literally the manuscript selection menu's own five action ids — Add on-screen
+   text · Add quote card · Add to shot list │ Keep as-is (do not translate) · Add
+   pronunciation guide — creation group first, then the two that attach to the
+   selection without changing it. Greyed rows keep the registry's own
+   greyed-with-reason sentences (ADR 0047). The seam rides `ContextMenuSeam`
+   (`buildToolbarOverflow`), handed AppShell → EditorPage → ProseCanvas →
+   FormattingToolbar, because only the shell holds the command context.
+
+## The IN/OUT mapping (§G2's, adopted in full)
+
+| Action | Verdict | Why |
+|---|---|---|
+| The seven marks, Highlight, Colour | IN, visible (already shipped) | universal/near-universal core, every pass |
+| Link source passage, Add comment | IN, visible (already shipped) | Docs' own toolbar carries both |
+| Add on-screen text, Add quote card, Add to shot list | IN, overflow | object-creation stays out of an ever-visible bar almost everywhere (fifth pass); Notion's own ceiling is ONE such button and the studio has three |
+| Keep as-is (do not translate), Add pronunciation guide | IN, overflow | real, useful, not reached for constantly — same shape as the row above |
+| Add breath mark | OUT of the toolbar family | a POINT insert: menu row + shortcut (⌥⌘R, ADR 0091 addendum) is every surveyed tool's home for it (sixth pass); no toolbar in any pass carries one |
+| Add/Remove section, Add take, Add Held Beat | OUT | they act on "the section you are in", not a selection — their homes (Insert menu, tree right-click) match their grain; no formatting toolbar anywhere carries section management |
+| Mark as a Short, Make this a Short document, setup/payoff marks | OUT | Premiere's Markers menu / Final Draft's Production menu is the studio's own named precedent for keeping these in their own menu (`commands.ts`'s Markers group header) |
+
+## Reachability
+
+Every manuscript-scoped selection action is now reachable from the toolbar — directly
+or one overflow click away. Nothing else moved: the menu bar, the right-click menus,
+the shortcuts and the ⌘K palette all keep their rows, because the overflow is an
+ACCELERATOR over the same registry rows, never a route of its own —
+`contextMenus.test.ts` pins that every overflow id is also a manuscript right-click
+row and keeps a menu-bar home.
+
+## Guards and tests
+
+- `precedents.test.ts`: `FormattingToolbar.tsx` joins the census; its head carries the
+  `Precedent:` line (Docs for the visible set, PatternFly for the overflow, both in
+  the toolbars corpus entry).
+- `patterns.test.ts`: no new row — the overflow introduces no new pattern
+  implementation (the menu IS `ContextMenu`; the icon lives in `shared/icons.tsx`
+  under the existing `<svg>` row; the bar keeps its `toolbar` role home).
+- `contextMenus.test.ts`: the overflow's exact contents and grouping; the
+  never-a-route-of-its-own parity; greyed rows carry reasons.
+- `FormattingToolbar.test.tsx`: the control's form (last, own divider,
+  `aria-haspopup`/`aria-expanded`, never greyed itself), open/close (second press,
+  Escape, outside-close latch), live rows run and close, greyed rows refuse and say
+  why, and the roving arrow order includes the button while excluding the menu's rows.
+
+## Stated limits
+
+- The guard proves the precedent claim exists and the wiring holds; only a person
+  looking at Docs/PatternFly beside the shipped bar proves the transcription true —
+  that look is the owner walkthrough's job.
+- §G2 named no responsive collapse (no surveyed persistent bar of this width ships
+  one); the overflow control itself is the small-width answer. If the bar ever grows,
+  PatternFly's responsive rule (visible set shrinks into the same overflow) is the
+  recorded next step.
+- The bottom-bar half of the same owner message ("all views on the bottom bar") is
+  §G3's separate unit, not this one.

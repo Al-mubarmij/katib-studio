@@ -3616,6 +3616,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           }}
           onAddComment={openCommentComposer}
           onLinkSourcePassage={openPassageTarget}
+          // The toolbar's overflow rows (ADR 0136), resolved by the shell the same
+          // way the right-click rows are — only the shell holds the command context.
+          toolbarOverflow={contextMenu?.buildToolbarOverflow}
           manuscriptHidden={projectView !== null}
           onSelectSection={setPickedSectionId}
           onAddSection={addSectionAndReveal}

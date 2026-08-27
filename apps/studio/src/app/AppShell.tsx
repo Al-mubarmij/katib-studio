@@ -60,7 +60,7 @@ import {
   commandForEvent,
   type CommandContext,
 } from './commands'
-import { buildContextMenu } from './contextMenus'
+import { buildContextMenu, buildToolbarOverflowMenu } from './contextMenus'
 
 /** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
 function onMac(): boolean {
@@ -362,6 +362,7 @@ export function AppShell() {
   const contextMenuSeam = useMemo<ContextMenuSeam>(
     () => ({
       build: (kind) => buildContextMenu(kind, ctx),
+      buildToolbarOverflow: () => buildToolbarOverflowMenu(ctx),
       selectedSectionId: ctx.editor?.selectedSection?.id ?? null,
       selectedMaterialId: ctx.editor?.selectedMaterial?.id ?? null,
     }),

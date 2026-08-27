@@ -235,6 +235,51 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
   },
 }
 
+/**
+ * THE TOOLBAR'S OWN OVERFLOW MENU (ADR 0136). The manuscript toolbar is the action
+ * home in the EVIDENCED form (the corpus's seventh pass): formatting plus the
+ * Docs-shaped Link/Comment pair stay visible, and the REST of the manuscript-scoped
+ * selection actions live one click away behind a single "More actions" control —
+ * PatternFly's own named Toolbar/Overflow-menu pattern
+ * (`research/toolbars-and-formatting-controls.md`, seventh pass, 2026-08-27).
+ *
+ * The rows are LITERALLY the same five command ids the manuscript right-click menu
+ * above already resolves — the three object-creation acts, then the two that attach
+ * something to the selection without changing it — read through the one registry,
+ * never a second hand-kept list. `contextMenus.test.ts` pins that: every id here must
+ * also sit in the manuscript menu AND carry a menu-bar home, so the overflow can
+ * never become a route of its own or drift from the right-click.
+ *
+ * What is deliberately NOT here, per the same evidence: the breath mark (a POINT
+ * insert — menu row + ⌥⌘R is every surveyed tool's home for it, sixth pass), and the
+ * section/marker commands (they act on "the section you are in", not the selection —
+ * no surveyed formatting toolbar carries section management).
+ */
+export const TOOLBAR_OVERFLOW_ROWS: readonly SpecRow[] = [
+  'edit.addOnScreenText',
+  'edit.addQuoteCard',
+  'edit.addShotRow',
+  SEPARATOR,
+  'edit.addDoNotTranslate',
+  'edit.addPronunciation',
+]
+
+/** Every command id the toolbar overflow names. The parity guard test reads this. */
+export function toolbarOverflowCommandIds(): string[] {
+  return TOOLBAR_OVERFLOW_ROWS.filter(
+    (row): row is string => typeof row === 'string' && row !== SEPARATOR,
+  )
+}
+
+/**
+ * Resolve the toolbar's overflow menu against the live context — the same rows, the
+ * same greyed-with-reason states, through the same `buildRows` the right-click menus
+ * use, so the three surfaces (menu bar, right-click, toolbar overflow) cannot drift.
+ */
+export function buildToolbarOverflowMenu(ctx: CommandContext): BuiltContextMenu {
+  return { label: 'More actions', items: buildRows(TOOLBAR_OVERFLOW_ROWS, ctx) }
+}
+
 /** Every command id a context menu names. The parity guard test reads this. */
 export function contextMenuCommandIds(): string[] {
   const ids = new Set<string>()
@@ -286,12 +331,20 @@ export function buildContextMenu(
   ctx: CommandContext,
 ): BuiltContextMenu {
   const spec = CONTEXT_MENUS[kind]
+  return { label: spec.label, items: buildRows(spec.rows, ctx) }
+}
+
+/**
+ * The one row-resolution loop, shared by every context menu AND the toolbar's
+ * overflow menu — extracted (ADR 0136) so a third surface reading the registry could
+ * not grow a second copy of the separator and drop-a-dead-id rules.
+ */
+function buildRows(rows: readonly SpecRow[], ctx: CommandContext): MenuBarItem[] {
   const byId = new Map(resolveCommands(ctx).map((command) => [command.id, command]))
   const items: MenuBarItem[] = []
 
-
   const commands = resolveCommands(ctx)
-  for (const row of spec.rows) {
+  for (const row of rows) {
     if (typeof row !== 'string') {
       // Every command whose menu path is exactly this one, in registry order — the same
       // rows, in the same order, as the menu bar's own submenu.
@@ -319,5 +372,5 @@ export function buildContextMenu(
   // A trailing rule is the same defect as a leading one.
   while (items.length > 0 && items[items.length - 1]?.kind === 'separator') items.pop()
 
-  return { label: spec.label, items }
+  return items
 }
