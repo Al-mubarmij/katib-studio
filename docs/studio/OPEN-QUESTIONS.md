@@ -500,6 +500,12 @@ is dismissible, so nothing is unreachable for long, but a notice that hides a co
 surface it is not about needs its own small design decision (push-down versus overlay).
 Not decided in passing during F5.
 
+**Owner-confirmed 2026-08-27:** the owner flagged this bar directly — it covers the
+toolbar and does not look like anything a real app ships. The direction is now set:
+ground the real form (push-down, not overlay — verify against the actual recovery-bar
+precedents before building) and fix. Queued as follow-up issue 40 in
+[`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md).
+
 ### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
 
 **CLOSED for the label-only pass, 2026-08-23 (ADR 0108).** Every RENDERED writer-facing

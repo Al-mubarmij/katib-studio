@@ -5,7 +5,9 @@
 **Status:** the pass ran 2026-08-27 — eight units shipped on `main`, each full-gate
 green, and every row below carries its own ► stamp (fixed, settled, grounded, or
 waiting on the owner). This file is the durable record so nothing in the message is
-lost.
+lost. **Follow-ups are captured through the owner's latest message of 2026-08-27**
+— every issue raised after the first sweep is a numbered row in "Follow-up issues"
+below (rows 20–42), stamped where the build wave already acted.
 
 ## The operating rules the owner stated for this pass
 
@@ -292,7 +294,9 @@ script and the documents RELATED to it. The generic blank "Add document ▸" (an
 is CUT; from-scratch creation is now per-Format pack data (`standaloneCreation`), which
 only the Short declares — an original Short is related by production — so the menu
 reads "Add a Short" · "Add document from Script ▸", and the two rows can no longer
-blur. Existing projects with any document mix keep opening forever.
+blur. Existing projects with any document mix keep opening forever. **► Menu SHAPE
+revised by follow-up issue 31** (one "Add document" entry holding both) — the model
+ruling itself stands.
 
 ---
 
@@ -611,7 +615,9 @@ gets its stamp here as its unit ships, the same way the numbered issues above do
   menu resolves, greyed-with-reason intact. Section/marker commands and the breath
   mark stay in their own evidenced homes (the mapping, with reasons, is in the ADR).
   Menus, shortcuts and the palette are unchanged — the overflow is an accelerator,
-  never the only route.
+  never the only route. **► REVISED by follow-up issue 30:** the owner has since
+  ruled the kebab wrong here — the five actions become icon buttons on the bar, the
+  kebab surviving only as the narrow-width responsive overflow.
 - **"All views should be on the bottom bar."** ► SHIPPED IN THE EVIDENCED FORM
   2026-08-27 (ADR 0137, spec §G3). The status bar is the view rail: the six lens
   toggles go there from ANY view (one press from a Brief returns to the script with
@@ -656,6 +662,474 @@ gets its stamp here as its unit ships, the same way the numbered issues above do
   Chromium/Firefox/WebKit including the RTL edge (`e2e/marks.spec.ts`). The START
   edge deliberately does not grow — no engine checked gives a mark backward growth —
   and typing INSIDE a range still detaches, both stated in ADR 0139.
+
+## Follow-up issues (2026-08-27, later messages)
+
+The owner kept using the app after the first sweep and raised more issues across the
+session's later messages. Per the owner's own rule — nothing lives only in chat, and
+the owner never repeats themselves — every one of them is a numbered row here, in the
+same format as rows 1–19, stamped where the build wave already acted. Row 42 is the
+rule itself.
+
+---
+
+### 20. The prompter works in Chrome but not in Safari — P1 — BUG
+
+**Owner's words:** "the prompter works in chrome but not in safari"
+
+**Intent:** Play must scroll in every real browser, not just the one the harness tests.
+
+**Surface:** `apps/studio/src/pages/editor/TeleprompterLens.tsx` (the play loop).
+
+**Existing records:** issue 1 above already carries the full diagnosis as its
+"SAFARI FOLLOW-UP" stamp; this row keeps the complaint itself on the follow-up list.
+
+**► SHIPPED 2026-08-27 (ADR 0132 addendum, commit `fa86b99`).** Safari rounds
+`scrollTop` to whole pixels, so the loop's tiny per-frame add rounded back to its
+start every frame; the fix keeps the playhead as the loop's own float and assigns it
+(the accumulated-delta shape, corpus-cited). Honest limit: the harness drives WebKit
+the engine, not Safari the app — **the closing verification is the owner's next
+real-Safari try.**
+
+---
+
+### 21. A good name does not justify a feature's existence — P2 — PRINCIPLE → CUTS
+
+**Owner's words:** "justifying naming doesn't justify the existence of it"
+
+**Intent:** the ADR 0134 pass answered issues 8–10 by proving the WORDS were standard.
+The owner's point: proving the name is standard says nothing about whether the ROW
+should exist at all — each act must earn its place in the one-project-one-video model.
+
+**Surface:** the File menu rows in `apps/studio/src/app/commands.ts`.
+
+**Existing records:** issues 8, 9, 10 above; ADR 0134 (the naming pass this corrects).
+
+**► SHIPPED 2026-08-27 (ADR 0135).** The ruling became the cuts: the generic blank
+"Add document" is cut, Duplicate is cut everywhere, "Move to" is cut everywhere. The
+stamps live on issues 8–10.
+
+---
+
+### 22. The Promise controls the owner meant are the Inspector's — and the mark must be visible — P1 — CLARIFICATION OF ISSUE 6
+
+**Owner's point (clarifying issue 6, paraphrased):** the "promise button" meant the
+Promises card's controls in the Inspector, and marking must show something the writer
+can see on the canvas.
+
+**Surface:** `apps/studio/src/pages/editor/InspectorTab.tsx` (the Promises card),
+the section heading badge in the canvas chrome.
+
+**Existing records:** issue 6 above; ADR 0015; OPEN-QUESTIONS §A17 (the naming split).
+
+**► SHIPPED 2026-08-27 (ADR 0133 + addendum).** The fading confirmation notice on
+every marking route, then the persistent Setup/Payoff badge on the marked section's
+heading, clickable through to the Promises card (badge colour corrected to the
+recorded accent by the G4 audit, commit `804adb9`).
+
+---
+
+### 23. The toolbar and bottom bar must actually serve something — and the breath mark wants a visible button — P1 — DIRECTIVE
+
+**Owner's words:** "the tool bar and bottom bar need to actually serve something" —
+raised together with the ask that the breath mark be a visible button, not a
+menu-only row (issue 15's second half, escalated).
+
+**Intent:** the two bars must carry the real working controls, not sit half-empty.
+
+**Existing records:** issue 15 and issue 17 above; the two Goal-directive bullets.
+
+**► SHIPPED 2026-08-27 — toolbar ADR 0136, bottom bar ADR 0137** (the two
+Goal-directive bullets above are the detail). One honest note: ADR 0136's survey kept
+the breath mark itself OUT of the toolbar (its evidenced home is the Insert menu +
+⌥⌘R, ADR 0091 addendum — no surveyed toolbar carries one). If the owner still wants
+the dedicated breath-mark button despite the evidence, that is a new ruling to make,
+and it becomes its own row.
+
+---
+
+### 24. The view buttons must work from everywhere — P1 — DIRECTIVE
+
+**Owner's words:** "the deliverables and other views need there buttons like the
+prompter and preview and those buttons need to be accessed from everywhere not only
+when the script is the view"
+
+**Intent:** every view gets a button, and no button is dead just because a different
+view is open.
+
+**Surface:** the status bar (`apps/studio/src/pages/editor/EditorPage.tsx`).
+
+**Existing records:** issue 17 above; the "All views should be on the bottom bar"
+Goal-directive bullet.
+
+**► SHIPPED 2026-08-27 (ADR 0137).** The status bar is the view rail: the six lens
+toggles work from ANY view, and Brief / Packaging / Deliverables became real commands
+with their own bar buttons, gated per project type as pack data.
+
+---
+
+### 25. A blank Add-document contradicts the one-video project; Shorts are BOTH models — P2 — MODEL RULING
+
+**Owner's point (paraphrased ruling on §A18/issue 8):** a project holds the script
+and the documents related to it, so a from-scratch BLANK document of any format
+contradicts the model; repurposing from the script is fine; and Shorts are BOTH —
+derived by choosing a section, or written from scratch because an original Short is
+shot with the video.
+
+**Surface:** `apps/studio/src/app/commands.ts` (the File menu),
+`packages/packs/` (`standaloneCreation`).
+
+**Existing records:** issue 8 above; ADR 0029; OPEN-QUESTIONS §A18 (now ruled).
+
+**► SHIPPED 2026-08-27 (ADR 0135).** From-scratch creation is per-Format pack DATA
+(`standaloneCreation`), which only the Short declares — the menu reads "Add a Short" ·
+"Add document from Script ▸". (The menu SHAPE is revised again by row 31 below.)
+
+---
+
+### 26. How do Save, Name-draft and Back-up differ? — P2 — QUESTION
+
+**Owner's words:** "how is back and lock draft and save differ"
+
+**Intent:** three acts that all sound like "keep my work safe" must read as clearly
+different things, or be consolidated if real tools consolidate them.
+
+**Surface:** `apps/studio/src/app/commands.ts` (the File menu's save/name/backup rows).
+
+**Existing records:** issues 11–14 above; ADR 0134; ADR 0115.
+
+**► RESEARCHED 2026-08-27 (grounding §G1) — no build.** No surveyed tool consolidates
+the three: autosave, named versions and backup are three separate acts in Docs,
+Scrivener and Time Machine alike. ADR 0134's relabels (Download / Name this draft /
+Back up now) plus the existing menu groups already match the standard shape, so the
+answer is the naming pass that already shipped, not a new build.
+
+---
+
+### 27. The no-invention rule applies to what we shipped TODAY too — P1 — AUDIT
+
+**Owner's point (paraphrased):** the same no-invented-forms bar the owner holds old
+surfaces to applies to the surfaces this very wave shipped — audit today's work
+against its own cited evidence.
+
+**Existing records:** the G4 audit; ADRs 0132/0133 addenda.
+
+**► SHIPPED 2026-08-27 (commit `804adb9`).** The audit found two inventions in the
+wave's own output and corrected both: the countdown shows the numeral (not an
+invented pause glyph) and the Setup/Payoff badge wears the recorded accent (not
+quiet ink).
+
+---
+
+### 28. Don't agree for the sake of agreeing — OPERATING RULE
+
+**Owner's point (paraphrased):** do not simply do what the owner's literal words say
+— the studio's recorded rules and the evidence outrank them; refine the owner's idea
+against the standard, and never quietly change a core principle to please a message.
+
+**Existing records:** the operating-rules list at the top of this file (rule 8 "read
+intent, not literal words" is the same family); CLAUDE.md's de-personalization
+directive ("the owner's own product suggestions are inputs to weigh, not commands").
+
+**► RECORDED as this pass's operating rule.** Visible in practice in row 29 (the
+owner's shift/option suggestion weighed and half-refused on evidence) and in the
+toolbar directive shipping its intent, not its literal wording (ADR 0136).
+
+---
+
+### 29. Annotated text must edit like normal text — special only WITH a modifier — P1 — partly SHIPPED, one half QUEUED
+
+**Owner's point (paraphrased):** clicking annotated text should just place the caret
+and edit like any text; the annotation's record opens only with a modifier click. The
+owner suggested shift or option as the modifier; the evidence chose **Cmd/Ctrl**
+(Word's and VS Code's follow-the-link chord; Shift+click universally extends the
+selection; Option+click is the browsers' download-link gesture) — the weigh-don't-obey
+rule (row 28) applied.
+
+**Surface:** `apps/studio/src/pages/editor/canvas/` (click handling),
+`packages/core/src/textRange.ts` (the anchor model).
+
+**Existing records:** ADR 0054 (the plain-click half now reversed), ADR 0139,
+grounding §G9.
+
+**► SHIPPED 2026-08-27 (ADR 0139, commit `1f3e276`).** Plain click places the caret;
+Cmd/Ctrl+click opens the record; text typed at a range's END joins the range, across
+every anchored family, proven in Chromium/Firefox/WebKit including RTL.
+
+**► NEW SUB-ISSUE — QUEUED, P1.** **Owner's words:** "when you modify it it becomes
+normal again" — an INTERIOR edit still detaches the annotation (the quote-re-match
+model in `packages/core/src/textRange.ts`; ADR 0139 itself states "typing INSIDE a
+range still detaches"). The annotation must SURVIVE interior edits by remapping the
+range through the edit, the way real editors keep a comment on text you correct a
+typo inside. Its own unit, not yet built.
+
+---
+
+### 30. The toolbar's overflow kebab is wrong — the actions must be icons on the bar — P1 — QUEUED
+
+**Owner's words:** "noooo why you made the toolbar buttons as a threedoted menu,
+that's just for the library or when it collapses due to view port... it actually
+needs to be icons just like the other tools not this long labels"
+
+**Intent:** the five actions ADR 0136 put behind the "More actions" kebab belong ON
+the bar as icon buttons, like every other tool. The kebab is legitimate only in two
+places: the library card's ⋯ menu, and as the responsive overflow when the viewport
+gets too narrow for the icons.
+
+**Surface:** `apps/studio/src/pages/editor/canvas/FormattingToolbar.tsx` (the
+overflow control and its ContextMenu).
+
+**Existing records:** ADR 0136 (this revises its conservative reading of "all actions
+in the toolbar" — the owner has now ruled the literal form: icons on the bar).
+
+**► QUEUED, P1.** The five overflow actions become icon buttons on the bar
+(greyed-with-reason intact); the kebab remains ONLY as the narrow-width responsive
+overflow. Needs icon grounding per action (no invented glyphs).
+
+---
+
+### 31. "Add a Short" belongs INSIDE one "Add document" entry — P2 — QUEUED
+
+**Owner's point (paraphrased):** the File menu should carry ONE "Add document" entry,
+with "Add a Short" (and the from-Script derivations) inside it — not "Add a Short"
+sitting beside a second add row at the top level.
+
+**Surface:** `apps/studio/src/app/commands.ts` (the File menu's add rows).
+
+**Existing records:** ADR 0135 (this revises its menu SHAPE, not its model — what can
+be created and from what stays exactly as ruled in row 25).
+
+**► QUEUED, P2.** A menu-structure merge: one "Add document ▸" submenu holding both
+the standalone Short and the from-Script derivations.
+
+---
+
+### 32. Repurposing must LINK, not copy — P1 — DISCOVERY RESEARCH DISPATCHED
+
+**Owner's words:** "it now just copies the whole script... as good as a google doc...
+when the main text changes the other documents should necessarily change... they
+should be linked somehow, because they are one project... maybe my idea is not good
+or too tight, then we should think of 20 things... let one sonnet agent research how
+do we make the repurposing actually useful"
+
+**Intent:** deriving a document from the script currently snapshots the text, so the
+derived documents go stale the moment the script moves — a copy is no better than
+pasting into a Google Doc. The owner wants the project to behave as ONE linked unit —
+and explicitly says their own mechanism idea may be wrong, so the question is OPEN:
+find how real tools make derived/repurposed content stay useful, wide, not a
+confirmation of "linking".
+
+**Surface:** the derivation seam (`apps/studio/src/app/commands.ts`'s
+add-from-Script, `packages/core/` derivation functions).
+
+**Existing records:** ADR 0037/0038 (the derived documents), ADR 0029 (one project =
+one video's job).
+
+**► DISCOVERY RESEARCH DISPATCHED 2026-08-27 — P1 product question.** Per the
+discovery rule, the brief carries the open question and the quality bar, NOT a
+candidate answer list. Build waits for the findings and the owner's read of them.
+
+---
+
+### 33. Navigator: a unique document's name is its TYPE, and documents sit as siblings — P2 — QUEUED
+
+**Owner's point (paraphrased):** in the Navigator, a document that is the only one of
+its kind should be NAMED by its type (Script, Brief…), not by the first words of its
+first section; and the project's documents should read as SIBLINGS at one level, not
+nested as if one belonged to another.
+
+**Surface:** `apps/studio/src/pages/editor/ProjectTree.tsx` (row labels and nesting).
+
+**Existing records:** ADR 0013 (Navigator container), ADR 0029 (the document model).
+
+**► QUEUED, P2.** Ground the naming rule against real launchers/binders (Scrivener's
+Binder, Docs' outline) before the change.
+
+---
+
+### 34. Deleted projects live in ONE Trash card that opens its own page — P2 — QUEUED
+
+**Owner's words:** "don't invent things" — said of the current form, where deleted
+projects appear as their own rows in a Trash section on the landing page.
+
+**Intent:** the landing page shows ONE Trash card that LOOKS like the trash; opening
+it opens its own page of deleted-project cards — the way every OS and every real tool
+ships trash (a container you enter, not rows leaking onto the front door).
+
+**Surface:** `apps/studio/src/pages/library/LibraryPage.tsx:413-418` (the Trash
+section) and `apps/studio/src/pages/library/TrashCard.tsx`.
+
+**Existing records:** ADR 0138 (the front-door card pass — it did not touch Trash's
+structure), the durable-Trash records behind `trashStore`.
+
+**► QUEUED, P2.** Ground the container form (macOS Trash, Google Drive's Trash page,
+Notion's Trash) and restructure — restore/erase semantics unchanged.
+
+---
+
+### 35. The "New video" long row is invented UI — P1 — QUEUED
+
+**Owner's words:** "i don't want these rows... nothing looks like this"
+
+**Intent:** the wide full-row "New video" button is a form no surveyed launcher
+ships. The new-project control must take the form the launcher survey actually found
+(the front-door pass grounded the project CARDS but never re-grounded this control).
+
+**Surface:** `apps/studio/src/pages/library/LibraryPage.tsx:336-351` (the
+`.new-start__primary` row buttons) and `library.css`.
+
+**Existing records:** ADR 0138 explicitly did not cover it (its scope was the project
+rows, the ⋯ menu and the menu bar).
+
+**► QUEUED, P1.** Transcribe the new-project control's form from the launcher
+precedents already in the corpus (Craft/Figma/Docs' front doors) — no invented row.
+
+---
+
+### 36. Keywords: what ARE they, and why that burger menu? — P1 — QUEUED (identity research)
+
+**Owner's words:** "what are they actually and why are they very weird and when you
+add them you have to select them from a burger menu on top of the script" — and,
+deeper: "the keywords concept itself, where did you get this idea"
+
+**Intent:** both the feature's IDENTITY and its UI are questioned. The owner cannot
+say what a Keyword is for, and the add flow (a picker menu at the top of the script)
+feels alien. Before any UI fix, establish what this feature IS against real craft and
+real tools — and if it has no grounded identity, cutting it is on the table.
+
+**Surface:** `apps/studio/src/pages/editor/ManuscriptMasthead.tsx` (the picker),
+`apps/studio/src/pages/editor/TimelineLanes.tsx`,
+`apps/studio/src/pages/editor/canvas/FormatMarkControls.tsx`, the lanes data in
+`packages/`.
+
+**Existing records:** the lanes/keywords ADRs behind the masthead (the head comments
+name them); no record answers "where did this idea come from" in craft terms.
+
+**► QUEUED, P1.** Feature-identity discovery research (open question, wide), then
+re-ground or cut — never keep a feature that cannot say what it is.
+
+---
+
+### 37. Takes: the list grows forever, the labels are copied text, the scope is fixed, and the same pattern afflicts every Inspector list — P1 — QUEUED (pattern-level)
+
+**Owner's words:** "why not more, why not whole?" — asked of takes being per-section
+only, inside a complaint naming four defects: take rows ACCUMULATE forever instead of
+sitting in a tucked dropdown; take labels copy the section's whole text instead of
+decent names; takes exist only per-section (why not a paragraph, why not the whole
+script?); and switching takes LOSES the section focus.
+
+**Intent:** redesign the concept and its UI — and the grows-forever list is a PATTERN
+(the owner says every Inspector list does it), so the fix is pattern-level per the
+roots-not-patches rule, not a Takes-only patch.
+
+**Surface:** `apps/studio/src/pages/editor/InspectorTab.tsx:699` (`TakesGroup`),
+`apps/studio/src/pages/editor/takes.css`, `packages/core` (`cutTakesFor`,
+`lostTakes`), and every other Inspector list group for the pattern half.
+
+**Existing records:** the takes ADRs behind `TakesGroup`; ADR 0046 (one pattern, one
+implementation — the fixed pattern must land as ONE implementation).
+
+**► QUEUED, P1.** Ground how real tools ship alternatives/snapshots (Scrivener
+snapshots, Figma variants, Docs version list), then redesign concept + UI once, at
+the pattern level.
+
+---
+
+### 38. Comments: no way to ADD one from the Inspector, and no view to read them properly — P2 — QUEUED
+
+**Owner's point (paraphrased):** the Inspector's Comments card shows comments but
+offers no way to ADD one from there; and reading or writing a LONG comment needs a
+dedicated comments view, not a cramped card.
+
+**Surface:** `apps/studio/src/pages/editor/InspectorTab.tsx:420` (`CommentsGroup`),
+`apps/studio/src/pages/editor/FindingsPanel.tsx` (the comments listing).
+
+**Existing records:** ADR 0054 (marked text answers the click), the range-comments
+records in `packages/core/src/rangeComments.*`.
+
+**► QUEUED, P2.** Ground against Docs/Word's comment add-and-review surfaces before
+building.
+
+---
+
+### 39. Redundant state labels — and the GLOBAL rule: no AI-over-explaining anywhere — P2 — QUEUED
+
+**Owner's words:** the "marked and not marked" label beside a toggle whose state is
+already obvious.
+
+**Intent:** remove the redundant readout — and the owner made it a GLOBAL rule: no
+AI-style over-explaining labels anywhere in the studio, for any task type. That makes
+this a studio-wide hunt pass, not a one-label fix.
+
+**Surface:** `apps/studio/src/pages/editor/InspectorTab.tsx:883` (`{marked ? 'Marked'
+: 'Not marked'}`) is the named instance; the hunt covers every surface.
+
+**Existing records:** ADR 0004 (honest labeled values — the hunt must distinguish an
+HONEST value from a redundant echo of visible state); the rule is saved to standing
+memory.
+
+**► QUEUED, P2.** One pass, whole studio, with the ADR 0004 line drawn explicitly.
+
+---
+
+### 40. The restore/dismiss recovery bar covers the toolbar and looks invented — P2 — QUEUED (owner-confirmed §B7c)
+
+**Owner's point (paraphrased):** the session-recovery bar (Restore / Dismiss) draws
+OVER the formatting toolbar and does not look like anything a real app ships.
+
+**Surface:** `apps/studio/src/pages/editor/EditorPage.tsx:3660-3670` (`.ed-banner`,
+`crashRestore`), `editor.css` (z-index 20 overlay).
+
+**Existing records:** **OPEN-QUESTIONS §B7c is exactly this** — recorded at F5 as "a
+notice that hides a control surface it is not about needs its own small design
+decision (push-down versus overlay)", deliberately not decided then. Now
+owner-confirmed (a dated line added to §B7c in this commit).
+
+**► QUEUED, P2.** Ground the real form — real editors PUSH the content down for a
+recovery notice rather than overlay it; verify against the actual precedents before
+the fix — then fix.
+
+---
+
+### 41. Promises: the feature's MODEL was never grounded in craft — P1 — QUEUED (discovery research)
+
+**Owner's words:** "you didn't even go research what are promises and how do they use
+and what level of text do they operate on, words or sentences or paragraphs or
+sections, and what if there's more than one promise"
+
+**Intent:** the promises/payoffs feature (ADR 0015) fixed its GRAIN (per-section) and
+its multiplicity without ever researching the craft: what is an open loop / promise
+in video scripting, what unit of text does it live on, and how many can be in play.
+The model itself needs grounding, not just the marks' visibility (issue 6/row 22,
+which fixed the surface, not the model).
+
+**Surface:** ADR 0015 (the model), `apps/studio/src/pages/editor/PromiseStrip.tsx`,
+the Inspector's Promises card, `packages/core` promise fields.
+
+**Existing records:** ADR 0015, ADR 0024, ADR 0133 + addendum, OPEN-QUESTIONS §A17
+(the naming split — likely resolved together with whatever the research finds).
+
+**► QUEUED, P1.** Discovery research into open-loop/promise craft in video scripting
+(open question, wide — per the discovery rule, no pre-loaded answer), then re-ground
+ADR 0015's grain and multiplicity against the findings.
+
+---
+
+### 42. PROCESS: every complaint is captured durably the moment it is made — RULE, and this section is its record
+
+**Owner's words:** "i wrote a lot of issues since the beginning of the session and i
+think you didn't add them all... i don't like to repeat myself... when i change
+sessions i expect it to be there."
+
+**Intent:** the owner should never have to repeat an issue. Every complaint, the
+moment it is made, goes into this durable register — mid-session, not at the end — so
+a new session finds it on disk.
+
+**► THIS SECTION IS THE FIX'S OWN RECORD.** Rows 20–41 are the backfill; from here
+on, capture is immediate, in the register, in the same commit as (or before) the work
+it drives.
+
+---
 
 ## Issues found along the way
 
