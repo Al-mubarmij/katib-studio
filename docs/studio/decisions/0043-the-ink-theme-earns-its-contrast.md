@@ -94,3 +94,24 @@ findings, two. No third latent failure survives once both are fixed; see
   a third thing to fix.
 - **No change to Paper.** The audit and the independent re-check both found Paper
   passing every real pair already; the new test enforces that rather than assuming it.
+
+## Addendum 2026-08-27 — `::selection` reuses the accent-tint this ADR fixed (G23/E1, owner register row 44)
+
+The interaction-craft audit (`docs/studio/research/interaction-craft-and-polish.md`, E1)
+found no `::selection` rule anywhere in the app: text selection, one of the single most
+frequent interactions in a writing app, rendered in the browser's OS-default blue against
+this studio's own warm paper / dark ink in both themes. The fix
+(`packages/ui/src/base.css`) is `::selection { background-color: var(--w-accent-nile-tint); }`
+— no new colour decision, no new token. `--w-accent-nile-tint` is already the accent-tint
+wash this app reaches for everywhere else, already per-theme (a live `color-mix()` over the
+`--w-accent-nile` this ADR itself fixed for Ink), and its contrast against the ink roles
+(`--w-ink-primary`/`-secondary`/`-faint`) is already the exact pair `colorContrast.test.ts`
+computes under this ADR's own §4 mechanism — 9.5:1 or better in both themes, real headroom
+above the 4.5:1 floor this ADR established. `color` is left untouched: the same ink tokens
+already clear that headroom, so a text-colour override would fix nothing real, and MDN/
+CSS-Tricks both warn against restyling selected text for aesthetic reasons alone.
+
+The teleprompter's own reading stage carries a separate carve-out from this default —
+its own two fixed reading-theme tokens, independent of `data-theme` — recorded as ADR
+0083's own 2026-08-27 addendum rather than here, since the reading theme is that ADR's
+subject, not this one's.

@@ -102,6 +102,21 @@
   --w-tp-light-line: #d8d8d4;
 
   /*
+   * SELECTION INSIDE THE READING THEME (G23/E1, owner register row 44). The default
+   * `::selection` rule below (see this file's own closing section) reaches for the
+   * accent-tint family — but the reading theme just above is deliberately independent
+   * of the app theme, so an app-theme-keyed wash would come out mismatched here, or in
+   * the worst real case (Paper app theme + Dark reading theme) a pale peach wash under
+   * near-white text — nearly unreadable. Two matching tokens instead, built the SAME way
+   * every other themed rule in this pair already is: the reading theme's OWN ink mixed
+   * into its OWN surface (`teleprompter.css`'s `.tp-cue`/`.tp-guide` rules do the same),
+   * never the app accent. `colorContrast.test.ts` checks both against the ink colour
+   * they actually sit under.
+   */
+  --w-tp-dark-selection-bg: color-mix(in oklab, var(--w-tp-dark-ink) 20%, var(--w-tp-dark-surface));
+  --w-tp-light-selection-bg: color-mix(in oklab, var(--w-tp-light-ink) 20%, var(--w-tp-light-surface));
+
+  /*
    * The missing half-step in the Warraq space scale (0, 4, 8, 12, 16…) — a few
    * tight spots (tab-strip gaps, label-over-field stacks) sit between 0 and 4px.
    */
@@ -362,4 +377,35 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/*
+ * TEXT SELECTION (G23/E1, owner register row 44). Selecting text is one of the single
+ * most frequent interactions in a writing app; unstyled, it rendered in the browser's
+ * OS-default blue against this studio's own warm paper / dark ink in both themes
+ * (`docs/studio/research/interaction-craft-and-polish.md`, E1 — the only prior
+ * `::selection` rule anywhere in the app, `canvas.css:29`, HIDES the native selection
+ * during a ProseMirror node-selection; it never styles the ordinary text case).
+ *
+ * MDN's and CSS-Tricks' own cautions on this pseudo-element apply directly: keep the
+ * 4.5:1 text-contrast minimum, define the colour separately per theme rather than
+ * assuming one value reads in both, and do not restyle selected text for aesthetic
+ * reasons alone. The choice here follows all three by REUSE rather than invention:
+ * `--w-accent-nile-tint` is already the accent-tint wash this app reaches for
+ * everywhere else (hover/pressed backgrounds), it is already per-theme (a live
+ * `color-mix()` over `--w-accent-nile`/`--w-surface-card`, both re-declared above per
+ * theme), and it is already covered by `colorContrast.test.ts`'s real-pairs guard
+ * (`--w-ink-primary`/`-secondary`/`-faint` against every TINT, this one included) —
+ * clearing 9.5:1 or better in both themes, real headroom above the 4.5:1 floor. `color`
+ * is left untouched on purpose: the existing ink tokens already clear contrast against
+ * the tint by that wide a margin, so a text-colour override would fix nothing real.
+ *
+ * The teleprompter's own reading stage overrides this — see `teleprompter.css`'s
+ * `.tp-scroll::selection` rules, which reach for the two `--w-tp-*-selection-bg` tokens
+ * above instead. That carve-out is real, not decorative: the stage's ink/surface pair
+ * is deliberately independent of `data-theme` (the reading-theme comment above), so
+ * this app-theme-keyed rule would otherwise paint the wrong wash there.
+ */
+::selection {
+  background-color: var(--w-accent-nile-tint);
 }

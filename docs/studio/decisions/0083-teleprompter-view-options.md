@@ -197,3 +197,27 @@ disposition change, or a new registered capability. The register check passes un
 - **A tunable countdown length**, **paging scroll mode**, **tap-to-scroll**,
   **voice-follow**, **bionic reading**, and **per-document saved settings** — real in other
   apps, out of the decided set (and per-document persistence stays refused by ADR 0036).
+
+## Addendum 2026-08-27 — text selection inside the reading theme (G23/E1, owner register row 44)
+
+The interaction-craft audit (`docs/studio/research/interaction-craft-and-polish.md`, E1)
+found no `::selection` styling anywhere in the app — text selection rendered in the
+browser's OS-default blue against every theme. The app-wide fix
+(`packages/ui/src/base.css`) reaches for the accent-tint family, keyed to the APP theme
+(`data-theme`). Item 11 above — the reading theme — is deliberately independent of that:
+its Dark/Light palettes are fixed, high-contrast, and never react to the app theme
+(`--w-tp-*` tokens, `base.css`). Left alone, the app-wide rule would paint the wrong wash
+inside the stage — in the worst real case (a Paper app theme under a Dark reading theme) a
+pale accent wash under near-white text, close to unreadable.
+
+**The fix:** two new tokens, `--w-tp-dark-selection-bg` / `--w-tp-light-selection-bg`
+(`base.css`, beside the reading-theme tokens), each the reading theme's own ink mixed 20%
+into its own surface — the same "ink into surface, never the app accent" shape every other
+`data-tp-theme`-scoped rule in `teleprompter.css` already uses for `.tp-cue`/`.tp-guide`.
+`teleprompter.css` gains two matching `.tp-stage[data-tp-theme='…'] .tp-scroll::selection`
+rules that override the app-wide default inside the stage. Both pairs clear WCAG's 4.5:1
+by a wide margin (11.9:1 dark, 10.5:1 light) — `colorContrast.test.ts` now checks them
+alongside the existing paper/ink pairs.
+
+No feature-register change: this is a fix inside an already-shipped capability (the
+teleprompter lens), the same shape as this ADR's own body above.

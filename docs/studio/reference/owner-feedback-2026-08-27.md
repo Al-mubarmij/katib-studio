@@ -1353,6 +1353,41 @@ Tests: `apps/studio/src/pages/editor/teleprompterReducedMotion.test.ts` (new),
 pattern-level press-state/drag-cursor sweep, and everything flagged "not audited
 this pass") are still open and still need the owner's pick of what grounds next.
 
+**► E1 (text selection) SHIPPED, 2026-08-27.** The fourth item from §G23's own
+proposed order — "needs a real per-theme colour decision more than deep research; a
+short grounding pass, not a long one" — is built, tested and committed:
+
+- **The app-wide default.** `packages/ui/src/base.css` gains
+  `::selection { background-color: var(--w-accent-nile-tint); }` — no new colour, no
+  new token: the SAME accent-tint wash this app already uses for hover/pressed
+  backgrounds everywhere else, already per-theme, and already covered by
+  `colorContrast.test.ts`'s real-pairs guard (ink roles against every TINT). `color`
+  is left untouched — the existing ink tokens already clear contrast against the tint
+  by a wide margin (9.5:1+ in both themes), so a text-colour override would fix
+  nothing real. Recorded as ADR 0043's 2026-08-27 addendum.
+- **The teleprompter carve-out.** The reading theme (ADR 0083, item 11) is fixed and
+  independent of the app theme — left alone, the default rule above would paint the
+  wrong wash inside the stage (worst case: a pale accent wash under near-white text,
+  close to unreadable). Two new tokens, `--w-tp-dark-selection-bg` /
+  `--w-tp-light-selection-bg` (`base.css`, beside the reading-theme tokens), each the
+  reading theme's own ink mixed 20% into its own surface — the same shape every other
+  `data-tp-theme`-scoped rule already uses. `teleprompter.css` gains two matching
+  `.tp-stage[data-tp-theme='…'] .tp-scroll::selection` rules. Both pairs clear 4.5:1
+  by a wide margin (11.9:1 dark, 10.5:1 light). Recorded as ADR 0083's 2026-08-27
+  addendum.
+- **ProseMirror's own selection path verified, unchanged.** The canvas uses the
+  browser's NATIVE text selection (confirmed: `canvas.css`'s only prior
+  `::selection` match, line 29, HIDES it during a node-selection — `.ProseMirror-
+  hideselection *::selection { background: transparent; }` — it never restyles the
+  ordinary text case). That rule's higher specificity still wins during a node
+  selection; nothing here changes it.
+
+Tests: `apps/studio/src/app/selection.test.ts` (new, reads the shipped CSS directly,
+the `menubar.test.ts` style) and two new pairs in `apps/studio/src/shared/
+colorContrast.test.ts`. The remaining §G23 items (tooltips, the pattern-level
+press-state/drag-cursor sweep, and everything flagged "not audited this pass") are
+still open and still need the owner's pick of what grounds next.
+
 ---
 
 ## Issues found along the way

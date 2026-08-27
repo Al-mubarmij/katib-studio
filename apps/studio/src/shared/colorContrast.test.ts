@@ -55,6 +55,15 @@ import { describe, expect, it } from 'vitest'
  * badge) — none of the five status colours is ever used as a solid background, so `--w-
  * ink-on-status` is never actually paired against one. `--w-focus-ring` is a 2px outline
  * on interactive controls that live on all four surfaces.
+ *
+ * ── SELECTION (G23/E1, owner register row 44, added 2026-08-27) ─────────────────────
+ *
+ * `::selection` (`base.css`) is a real, app-wide pair too: the ink roles painted on
+ * `--w-accent-nile-tint` — already the pattern above (ink × TINTS), so no new entry was
+ * needed for it. The teleprompter's own reading stage overrides that default with two
+ * fixed, theme-independent washes (`teleprompter.css`'s `.tp-scroll::selection`); those
+ * two ARE new entries, since `--w-tp-*` tokens are outside the paper/ink surface model
+ * this file otherwise tests.
  */
 
 const REPO = resolve(__dirname, '../../../..')
@@ -314,6 +323,17 @@ const TEXT_PAIRS: Pair[] = [
   // canvas, which sits on the page surfaces like the ink roles do. Same blanket as the
   // ink pairs above rather than one guessed surface.
   ...SURFACES.map((bg) => ({ fg: '--w-chart-2', bg })),
+  // Selection washes (G23/E1, owner register row 44). The app-wide `::selection`
+  // background is `--w-accent-nile-tint` (`base.css`) — already a real pair above,
+  // via the ink-role × TINTS blanket. The teleprompter's own reading stage overrides
+  // it with two FIXED, theme-independent washes instead
+  // (`teleprompter.css`'s `.tp-scroll::selection`), tested here against the ink
+  // colour they actually sit under. `--w-tp-*` tokens are declared once, shared by
+  // both `paper` and `ink` (`base.css`), so each pair resolves identically whichever
+  // THEME this `it.each` iteration is currently checking — a real duplicate check,
+  // not a mistake.
+  { fg: '--w-tp-dark-ink', bg: '--w-tp-dark-selection-bg' },
+  { fg: '--w-tp-light-ink', bg: '--w-tp-light-selection-bg' },
 ]
 
 const FOCUS_RING_PAIRS: Pair[] = SURFACES.map((bg) => ({ fg: '--w-focus-ring', bg }))

@@ -281,6 +281,21 @@
   border-color: var(--w-tp-light-line);
 }
 
+/* Selecting text on the stage (G23/E1, owner register row 44): the app-wide
+   ::selection rule (base.css) reaches for the accent-tint family, which is keyed to
+   the APP theme (data-theme) — but this reading theme is deliberately independent of
+   it (the comment above this block), so that rule would paint the wrong wash here, or
+   in the worst real case (a Paper app theme under a Dark reading theme) a nearly
+   unreadable pale wash under near-white text. The stage gets its own wash instead,
+   built the same way every other themed rule in this file already is: the reading
+   theme's own ink mixed into its own surface (base.css), never the app accent. */
+.tp-stage[data-tp-theme='dark'] .tp-scroll::selection {
+  background-color: var(--w-tp-dark-selection-bg);
+}
+.tp-stage[data-tp-theme='light'] .tp-scroll::selection {
+  background-color: var(--w-tp-light-selection-bg);
+}
+
 /* The bracketed cue header, the held-beat cue line and the guide chips read in the
    theme's own quiet ink rather than the app token, which would fight the panel colour.
    The guide chip drops its fill and keeps a quiet outline. */
