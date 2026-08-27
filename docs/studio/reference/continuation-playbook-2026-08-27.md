@@ -385,5 +385,12 @@ answer.
 
 ---
 
+**SUPERSEDED LAUNCHER NOTE (2026-08-27, evening):** the live launcher is now
+[`next-session-launcher-2026-08-27b.md`](next-session-launcher-2026-08-27b.md) —
+it carries the owner's directive that the next session lets SONNET agents research
+AND build by themselves, the four grounded builds queued with their specs, and the
+owner-decision list re-presented from the user's seat (direction 18). The original
+launcher below described the first continuation and is history.
+
 **The launcher for the next session is
-[`next-session-launcher-2026-08-27.md`](next-session-launcher-2026-08-27.md).**
+[`next-session-launcher-2026-08-27b.md`](next-session-launcher-2026-08-27b.md).**

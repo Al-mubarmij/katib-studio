@@ -1659,6 +1659,12 @@ sweep's own map.
 prose), ADR 0004 (honest values — VALUES stay), ADR 0024/0025 (caption half
 overruled; a dated owner-decision note lands in the owning ADR).
 
+**► GROUNDED 2026-08-27 (`reference/second-batch-grounding-2026-08-27.md` §P4)** —
+the row-by-row verdict table over every standing sentence: nine CUT, one SPLIT, two
+MOVE, 26 KEEP, including two `<figcaption>`s the census guard cannot see and the
+reversal of the drawing-caption's own prior "load-bearing" verdict. **Build handed
+to the next session** (launcher `next-session-launcher-2026-08-27b.md`, queue #1).
+
 ---
 
 ### 46. Right-click on a selection jumps the page to the top — P1 — BUG
@@ -1725,6 +1731,14 @@ worded buttons), `takes.css`.
 `research/alternate-versions-and-takes-across-tools.md` (Final Draft's real control
 is transcribed there — including the arrows ADR 0140 chose to drop).
 
+**► GROUNDED 2026-08-27 (§P2 + the corpus extension)** — Final Draft's real anatomy
+transcribed from two first-party sources: arrows left, a counter between them that
+opens the list, add/remove right; the studio's own `FindReplaceBar` stepper is the
+near-identical shipped control to reuse. The real blocker is DATA, not UI:
+`chooseTakeForSection` re-files on every swap, so the arrows first need a stable
+ordered take list with a pointer (spec'd, migration included). **Build handed to
+the next session** (launcher b, queue #3 — data change first).
+
 ---
 
 ### 48. Highlights are barely visible in dark mode — P1 — BUG
@@ -1782,6 +1796,14 @@ adopt).
 **Existing records:** the held-beats records in core/craft, row 37 (carve-out
 revoked), ADR 0142 (Tooltip), ADR 0133 addendum (the Setup/Payoff badge — the shipped
 precedent for a canvas trace that clicks through to its card).
+
+**► GROUNDED 2026-08-27 (§P3)** — all three halves: the canvas badge extends the
+shipped `.pc-marker`/`.pc-promise` heading-badge family (one open pick flagged
+honestly: no free accent token remains — the build's ADR resolves it); the list
+takes `BoundedList` exactly as ADR 0140 applied it elsewhere; the five worded
+buttons become already-shipped icons named on hover (full census in the spec).
+Found gap: "Held beat" has no `vocabulary.test.ts` row — the build adds it. **Build
+handed to the next session** (launcher b, queue #2).
 
 ---
 
@@ -1844,6 +1866,18 @@ on the conclusion. §B14 already scoped the build if the answer is yes: the same
 caret plugin, a second trigger, the command registry as its contents.
 
 **Existing records:** ADR 0145, OPEN-QUESTIONS §B14, §T6/§T6b.
+
+**► DECIDED 2026-08-27 — "/" BUILDS; the build is handed to the next session
+(launcher b, queue #4).** The reasoning, recorded so it is never re-litigated:
+ADR 0145 weighed the DOCUMENT shape (a continuous prose page → Google Docs → "@"
+only), and that axis was real but incomplete. The owner's counter weighs the
+FEATURE shape — and on features this studio sits with Notion, not with a plain
+prose doc: a large command registry, six views, multiple linked documents, inline
+acts. "/" serves command access, the thing Docs lacks and this studio has in
+abundance — so the evidence, weighed on the right axis, lands where the owner
+pointed. Scope is §B14's own: the same caret plugin, a second trigger, the command
+registry as contents. ADR 0145 gets a dated addendum recording the axis correction
+when the build lands.
 
 ---
 
