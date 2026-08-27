@@ -383,16 +383,13 @@ describe('the front door\'s rows (F5, C-076)', () => {
           onExport={() => undefined}
         />
         <TrashCard
-          doc={{
+          entry={{
+            kind: 'document',
             id: 'doc',
             title: 'Rome’s roads',
-            formatId: 'format.long-video',
-            status: 'draft',
-            updatedAt: NOW_ISO,
             deletedAt: NOW_ISO,
-            wordCount: 0,
+            projectTitle: 'Rome’s roads',
           }}
-          projectTitle="Rome’s roads"
           onRestore={() => undefined}
           onErase={() => undefined}
         />

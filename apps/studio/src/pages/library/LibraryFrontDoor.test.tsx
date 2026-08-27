@@ -565,7 +565,20 @@ describe('the front door’s own delete guard', () => {
     return row!
   }
 
-  it('says a project still holding documents cannot go, rather than hiding its Delete row', async () => {
+  /**
+   * THE DEFECT THIS PINS (§G15, owner register row 34's found item; ADR 0141).
+   *
+   * A project holding documents could not be deleted AT ALL. The card's Delete… row was
+   * greyed with "move them out first", and the provider refused the act underneath it,
+   * because delete meant a PERMANENT `projectsRepo.delete` and a project must never take
+   * writing with it. Both halves were right about the danger and wrong about the remedy:
+   * a writer who wanted a real project gone had no gesture that removed it, and the
+   * greyed row named a chore rather than an act.
+   *
+   * Delete now moves the project to Trash with its work, so the row is LIVE. If this
+   * ever greys again for a project holding documents, the dead end is back.
+   */
+  it('offers Delete on a project that still holds documents — the dead end is gone', async () => {
     const projects = new Projects()
     const documents = new Documents()
     void projects.save(
@@ -580,8 +593,23 @@ describe('the front door’s own delete guard', () => {
     })
     await openTheFrontDoor(projects, documents)
     const del = await deleteRowFor('Rome’s roads')
+    expect(del.getAttribute('aria-disabled')).toBeNull()
+    expect(del.getAttribute('title')).toBeNull()
+  })
+
+  it('still refuses the fallback project, and says why', async () => {
+    const projects = new Projects()
+    const documents = new Documents()
+    void documents.save({
+      ...createDocument(formatFor('format.long-video'), { id: 'loose', now: '2026-08-19T00:00:00.000Z' }),
+      projectId: 'a-project-that-was-deleted',
+    })
+    await openTheFrontDoor(projects, documents)
+    const del = await deleteRowFor('Writing')
     expect(del.getAttribute('aria-disabled')).toBe('true')
-    expect(del.getAttribute('title')).toBe('This project still holds its documents — move them out first.')
+    expect(del.getAttribute('title')).toBe(
+      'This is where writing with no project of its own lives — it cannot be deleted.',
+    )
   })
 
   it('offers Delete for real on an empty project the writer made', async () => {

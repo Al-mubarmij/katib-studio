@@ -23,8 +23,12 @@ interface ProjectRowProps {
    * never hidden. The rule survives the move into the ⋯ menu: the Delete row stays in
    * the menu, greyed (`aria-disabled`), carrying this sentence as its `title`.
    *
-   * A sentence rather than a flag, because the reasons are genuinely different — live
-   * documents, documents in Trash, or the fallback project, which can never go.
+   * A sentence rather than a flag, because there used to be three genuinely different
+   * reasons. Since ADR 0141 there is ONE — the fallback project, which can never go.
+   * The other two (live documents, documents in Trash) described a studio in which
+   * deleting a project was permanent; Delete now moves the project to Trash with its
+   * work, so a project holding anything is deletable and this row is live for it. The
+   * sentence shape stays: a second reason is a data change here, not a rewrite.
    */
   deleteBlockedReason: string | null
   /** Open for editing the moment it appears (a project the writer just made). */
@@ -67,7 +71,9 @@ interface ProjectRowProps {
  * double-click on the name), type, Enter to keep it, Escape to put it back. Deleting
  * still takes two clicks, never one and never a modal: the menu's Delete… row swaps
  * the card's own corner to "Delete “X”? [Delete] [Cancel]" (C-026, `useInlineConfirm`
- * — the same hook, its new host).
+ * — the same hook, its new host). Since ADR 0141 that Delete moves the project to
+ * Trash with the work inside it, so the confirm's second click is reversible — from
+ * the notice's own Undo, and permanently from the Trash page.
  */
 export function ProjectRow({
   row,

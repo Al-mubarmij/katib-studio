@@ -962,7 +962,7 @@ title already says it. Full record: ADR 0063's 2026-08-27 addendum.
 
 ---
 
-### 34. Deleted projects live in ONE Trash card that opens its own page — P2 — QUEUED
+### 34. Deleted projects live in ONE Trash card that opens its own page — P2 — FIXED
 
 **Owner's words:** "don't invent things" — said of the current form, where deleted
 projects appear as their own rows in a Trash section on the landing page.
@@ -977,8 +977,29 @@ section) and `apps/studio/src/pages/library/TrashCard.tsx`.
 **Existing records:** ADR 0138 (the front-door card pass — it did not touch Trash's
 structure), the durable-Trash records behind `trashStore`.
 
-**► QUEUED, P2.** Ground the container form (macOS Trash, Google Drive's Trash page,
-Notion's Trash) and restructure — restore/erase semantics unchanged.
+**► FIXED 2026-08-27 (ADR 0141, §G15).** The landing page now carries ONE fixed Trash
+card below the project grid — the shipped `TrashIcon`, the word Trash, and a plain count
+that reads "Empty" rather than "0" — opening `TrashPage.tsx`, a flat list of everything
+deleted with Restore and Erase permanently on each row. The inline `trash-heading`
+section is gone. Restore/erase semantics are unchanged, including the two-step confirm.
+The form is transcribed from three real trash surfaces checked this pass (Notion's Trash,
+Figma's Deleted files, Google Drive's Trash), which agree on all four points: one fixed
+named entry, a flat list, Restore plus a permanent delete per row, and a retention policy
+stated only where one exists — this studio purges nothing, so the page says nothing about
+expiry (ADR 0004).
+
+**Found while fixing it — a real defect, now closed (§G15).** A project holding documents
+could not be deleted AT ALL. Delete meant a permanent `projectsRepo.delete`, so the act
+was guarded to refuse whenever the project still held live documents or documents in
+Trash, and the card's Delete… row greyed with "move them out first" — a chore, not an
+act. Precisely: it was not a silent no-op (the row greyed with a reason, and the provider
+refused out loud), but there was no gesture in the studio that removed a real project.
+Projects now have their own soft-delete (`projectTrashStore.ts`, a real data-model
+addition mirroring the document Trash's shape): Delete moves the project AND its work to
+the same Trash, with Undo; Restore brings back the project and the documents that went
+with it, leaving the ones the writer had deleted themselves exactly where they put them;
+Erase — the one confirmed, irreversible act — takes both, so no document is ever stranded
+in Trash naming a project that can never come back.
 
 ---
 

@@ -899,7 +899,7 @@ const SAVING: HelpPage = {
         },
         {
           term: 'Nothing is destroyed by removing it',
-          note: 'A removed section goes to the Cuts tray. A deleted document goes to the library’s Trash, from which it can be restored — permanent erase is a separate, explicit act inside Trash.',
+          note: 'A removed section goes to the Cuts tray. A deleted document goes to the Trash, and so does a deleted project — with the work inside it — reached from the Trash card on your projects screen. Either can be restored from there; permanent erase is a separate, explicit act inside Trash, and erasing a project erases the documents that went there with it. Nothing in Trash expires.',
         },
         {
           term: 'A copy of the whole project',

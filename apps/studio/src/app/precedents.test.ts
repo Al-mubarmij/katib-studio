@@ -60,7 +60,14 @@ const CENSUS: readonly string[] = [
   // its (G16) section for the corner New control (Figma/Canva/Notion/Craft: "new" is
   // a fixed corner/header control, the type choice a second step — ADR 0138 addendum).
   // ProjectRow.tsx stays outside the suffix net and is covered by this page's citation.
+  // Its 2026-08-27 Part C section covers the Trash card this page now carries (ADR 0141).
   'pages/library/LibraryPage.tsx',
+  // The Trash — one fixed entry opening a flat list of the deleted things themselves,
+  // each with Restore and a permanent-delete action, retention stated only where one
+  // exists (Notion's Trash, Figma's Deleted files, Google Drive's Trash), plus the
+  // corpus's own already-checked way-back convention (ADR 0141).
+  // TrashCard.tsx stays outside the suffix net and is covered by this page's citation.
+  'pages/library/TrashPage.tsx',
   // The research reading surface — icon-only Add/Close, one renameable title in the
   // pane, a derived-stamp tooltip, and cutting a duplicate toggle — all transcribed
   // from the owner's 2026-08-21 test-pass audit.

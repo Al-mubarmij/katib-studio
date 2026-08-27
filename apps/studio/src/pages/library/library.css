@@ -631,6 +631,89 @@
   font-family: var(--w-font-ui);
 }
 
+/* ---- The Trash: one fixed way in, and the page it opens (ADR 0141) ----
+   Precedent: research/trash-and-version-history-patterns.md Part C — Notion, Figma and
+   Google Drive each reach Trash through ONE fixed, named control opening a page of its
+   own. On a card-grid launcher that control is a CARD, so it wears the project card's
+   own clothes (hairline, card radius, card surface, border strengthening on hover) and
+   sits at the width of one grid column, below the grid. Everything here is logical
+   (inline-start / inline-end), so RTL mirrors it with no second rule. */
+
+.library__trash {
+  /* The grid's own column floor — one card wide, never a full-width banner. */
+  max-inline-size: 16rem;
+}
+
+.trash-card {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-3);
+  padding: var(--w-space-4);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-surface-card);
+  color: inherit;
+  font-family: var(--w-font-ui);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+.trash-card:hover {
+  border-color: var(--w-line-strong);
+}
+
+/* The bin glyph — the same TrashIcon the card menus already use, decorative here
+   because the button's own words carry the name (icon-systems.md). */
+.trash-card__glyph {
+  flex: none;
+  display: inline-flex;
+  color: var(--w-ink-secondary);
+}
+
+.trash-card__name {
+  font-family: var(--w-font-reading);
+}
+
+/* The count is plain words on the trailing edge, never a badge or a dot (ADR 0004). */
+.trash-card__count {
+  margin-inline-start: auto;
+  color: var(--w-ink-secondary);
+}
+
+/* The way back — leading edge, one level up, naming its destination
+   (research/sub-surfaces-and-the-way-back.md). The same shape as the project bar's
+   own `.ed-back`, on this page's own surface. */
+.library__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  margin-block-end: var(--w-space-2);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  margin-inline-start: calc(var(--w-space-2) * -1);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+
+.library__back:hover {
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+}
+
+.library__back-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* ---- Empty / loading states ---- */
 
 .library-empty,
@@ -650,6 +733,8 @@
 
 .library__new:focus-visible,
 .library__import:focus-visible,
+.library__back:focus-visible,
+.trash-card:focus-visible,
 .icon-btn:focus-visible,
 .project-name-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -707,7 +792,9 @@
   /* The corner cluster's word-labelled buttons grow to the same 44px floor in the
      block direction only — their words already give them width. */
   .library__new,
-  .library__import {
+  .library__import,
+  .library__back,
+  .trash-card {
     min-block-size: var(--w-touch-target);
   }
 }

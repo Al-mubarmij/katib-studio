@@ -1218,14 +1218,18 @@ describe('editSection speaks up when it silently detaches an anchored record (C-
 })
 
 /**
- * TRASH IS PART OF THE PROJECT (acceptance walkthrough, 2026-08-20).
+ * TRASH IS PART OF THE PROJECT (acceptance walkthrough, 2026-08-20; re-formed by
+ * ADR 0141).
  *
- * `deleteProjectAction` already refused while a project held live documents — including
- * one inside its delete-undo window, because "that document can still come back, so its
- * shelf must still be there" was already the written reasoning. It just never looked at
- * Trash, which is durable and whose Restore has no expiry. So the project could be
- * deleted out from under a perfectly restorable document, and restoring it then put it
- * back pointing at a project that no longer existed.
+ * The invariant is unchanged and these tests still hold it: a document in Trash must
+ * always have a home to land in, because Trash is durable and Restore has no expiry.
+ *
+ * WHAT CHANGED IS THE MECHANISM. Until 2026-08-27 the only way to hold that invariant
+ * was to REFUSE the delete, because delete was permanent — so a project holding
+ * anything, live or trashed, simply could not be removed at all (§G15's found defect).
+ * Now the project goes to Trash too: its trashed documents are recorded on its own
+ * Trash record and stay exactly where the writer put them, the project comes back with
+ * Restore, and only Erase — the explicit, confirmed, irreversible act — takes both.
  */
 describe('a project is not empty while its documents are in Trash', () => {
   const FORMAT = () => listFormats()[0]!
@@ -1243,34 +1247,69 @@ describe('a project is not empty while its documents are in Trash', () => {
     return { live, projectId: project.id, docId }
   }
 
-  it('refuses the delete, says why, and leaves the project standing', async () => {
+  it('the delete goes through — and the trashed document goes with the project', async () => {
     const { live, projectId, docId } = await aProjectHoldingOnlyTrash()
     expect(live.studio().trashedDocuments.map((d) => d.id)).toContain(docId)
-    // The live count really is zero — this is exactly the state the old guard waved through.
+    // The live count really is zero — this is exactly the state the old guard refused on.
     expect(live.studio().documents.filter((d) => d.projectId === projectId)).toHaveLength(0)
 
     await act(async () => { await live.studio().deleteProject(projectId) })
 
-    expect(live.studio().notice?.text).toMatch(/still has 1 document in Trash/)
-    expect(live.studio().notice?.text).toMatch(/Restore or erase it first/)
-    expect(live.studio().projects.map((p) => p.id)).toContain(projectId)
-  })
-
-  it('lets it go once Trash is empty again — the guard is the documents, not the project', async () => {
-    const { live, projectId, docId } = await aProjectHoldingOnlyTrash()
-    act(() => live.studio().eraseDocumentPermanently(docId))
-    await act(async () => { await live.studio().refreshLibrary() })
-    await act(async () => { await live.studio().deleteProject(projectId) })
+    expect(live.studio().notice?.text).toBe('Moved "Chernobyl" and its document to Trash')
     expect(live.studio().projects.map((p) => p.id)).not.toContain(projectId)
+    expect(live.studio().trashedProjects.map((p) => p.id)).toContain(projectId)
+    // The document is still in Trash, and now counted under the project it belonged to.
+    expect(live.studio().trashedProjects[0]?.documentCount).toBe(1)
+    expect(live.studio().trashedDocuments.map((d) => d.id)).toContain(docId)
   })
 
   it('so Restore always has a home to land in', async () => {
     const { live, projectId, docId } = await aProjectHoldingOnlyTrash()
     await act(async () => { await live.studio().deleteProject(projectId) })
-    await act(async () => { await live.studio().restoreDocument(docId) })
-    const restored = live.repository.docs.get(docId)
-    expect(restored?.projectId).toBe(projectId)
+
+    // Restoring the PROJECT brings the home back and leaves the document exactly where
+    // the writer put it — they deleted that one on purpose, and nothing undoes that.
+    await act(async () => { await live.studio().restoreProject(projectId) })
     expect(live.studio().projects.map((p) => p.id)).toContain(projectId)
+    expect(live.studio().trashedDocuments.map((d) => d.id)).toContain(docId)
+
+    // And now the document's own Restore has a project to land in, as it always must.
+    await act(async () => { await live.studio().restoreDocument(docId) })
+    expect(live.repository.docs.get(docId)?.projectId).toBe(projectId)
+    expect(live.studio().projects.map((p) => p.id)).toContain(projectId)
+  })
+
+  it('Erase is the only act that takes both — and it takes them together', async () => {
+    const { live, projectId, docId } = await aProjectHoldingOnlyTrash()
+    await act(async () => { await live.studio().deleteProject(projectId) })
+
+    await act(async () => { await live.studio().eraseProjectPermanently(projectId) })
+
+    expect(live.studio().trashedProjects).toEqual([])
+    // Nothing is stranded: a document left in Trash naming a project that can never come
+    // back is precisely the orphan this whole guard exists to prevent.
+    expect(live.studio().trashedDocuments.map((d) => d.id)).not.toContain(docId)
+  })
+
+  it('a project holding LIVE documents is deletable too — the dead end is gone (§G15)', async () => {
+    const project = createProject({ id: 'p-live', now: '2026-08-13T00:00:00.000Z', title: 'Live work' })
+    projectRecords.set(project.id, project)
+    const live = mountStudio()
+    harness = live
+    await act(async () => { await live.studio().refreshLibrary() })
+    await act(async () => { await live.studio().createDocument(FORMAT().id, project.id) })
+    const docId = live.studio().activeDocument!.id
+
+    await act(async () => { await live.studio().deleteProject(project.id) })
+
+    expect(live.studio().projects.map((p) => p.id)).not.toContain(project.id)
+    expect(live.studio().trashedProjects.map((p) => p.id)).toContain(project.id)
+    expect(live.repository.docs.has(docId)).toBe(false)
+
+    // And Restore brings the whole job back — project and the work that went with it.
+    await act(async () => { await live.studio().restoreProject(project.id) })
+    expect(live.studio().projects.map((p) => p.id)).toContain(project.id)
+    expect(live.repository.docs.get(docId)?.projectId).toBe(project.id)
   })
 })
 

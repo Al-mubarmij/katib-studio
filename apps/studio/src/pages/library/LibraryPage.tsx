@@ -17,10 +17,14 @@
  * launcher (Figma, Canva, Notion, Craft) offers "new" from a FIXED CORNER/header
  * control, never a tile or row inside the grid, deferring the type choice to a
  * second step rather than baking a type name into the button's own label.
+ *
+ * Precedent: research/trash-and-version-history-patterns.md, Part C (2026-08-27) for
+ * the Trash entry point below the grid — Notion, Figma and Google Drive all reach
+ * Trash through ONE fixed, named control that opens a page of its own, never through
+ * deleted things listed on the front door (ADR 0141). See `TrashPage.tsx`.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  groupDocumentsByProject,
   isDefaultProject,
   projectIdOf,
   projectTypeIdOf,
@@ -28,7 +32,7 @@ import {
 } from '@katib/core'
 import { listFormats, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
-import { CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
+import { CloseIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
 // The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
 // Same cross-page import ProjectRow already makes, within ADR 0002's enforced law
 // (layers import only downward); promoting the menu machinery into shared/ stays the
@@ -40,13 +44,25 @@ import { ProjectRow } from './ProjectRow'
 import { frontDoorProjects, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
 import { BackCatalogueImport } from './BackCatalogueImport'
-import { TrashCard } from './TrashCard'
+import { TrashPage } from './TrashPage'
 import './library.css'
 
 /** Wait for a pause in typing before hitting the search index. */
 const SEARCH_DEBOUNCE_MS = 250
 /** Below this, there isn't enough of a query to search on — show the normal library. */
 const SEARCH_MIN_CHARS = 2
+
+/**
+ * What the Trash card says it holds. "Empty" rather than "0 items" for the same reason
+ * the project cards say "No documents": a plain reading of the true state, never a
+ * badge, a score or a coloured dot (ADR 0004). No retention sentence rides here — this
+ * studio purges nothing, and stating a policy it does not enforce would be a false
+ * claim on screen (ADR 0141 §4).
+ */
+function trashCountLabel(count: number): string {
+  if (count === 0) return 'Empty'
+  return `${count} item${count === 1 ? '' : 's'}`
+}
 
 /**
  * THE FRONT DOOR — the studio with no project open (ADR 0049 §3).
@@ -89,8 +105,7 @@ export function LibraryPage() {
     openProject,
     renameProject,
     deleteProject,
-    restoreDocument,
-    eraseDocumentPermanently,
+    trashedProjects,
     exportProject,
     importProject,
     justCreatedProjectId,
@@ -110,6 +125,16 @@ export function LibraryPage() {
   // exactly one kind; the surface is a LIST so a second one needs no redesign here.
   const projectTypes = useMemo(() => listOfferedProjectTypes(), [])
   const formats = useMemo(() => listFormats(), [])
+
+  /**
+   * Is the Trash page showing? A drill-down INSIDE the launcher, not a third
+   * `StudioView`: the studio's views are "have a project open or not" (ADR 0049 §3),
+   * and Trash is somewhere you step into from the chooser and step straight back out
+   * of. Local state keeps it that way, and keeps exactly one `<main>` on the page —
+   * the launcher's own, swapped for the Trash page's, never both at once
+   * (`research/sub-surfaces-and-the-way-back.md` on the landmark rule).
+   */
+  const [showTrash, setShowTrash] = useState(false)
 
   const [searchInput, setSearchInput] = useState('')
   const [searchResults, setSearchResults] = useState<SearchHit[] | null>(null)
@@ -190,45 +215,43 @@ export function LibraryPage() {
   }, [importDestinations, activeProject])
 
   /**
-   * WHAT IS STILL IN TRASH, AND WHERE IT CAME FROM (the acceptance walkthrough's
-   * critical finding).
+   * WHAT IS IN TRASH — one number, and one way in (ADR 0141).
    *
-   * Deleting a project only ever refused while it held LIVE documents. Its trashed ones
-   * were invisible to that check, so a project could be deleted out from under work that
-   * was still restorable — and Restore then put the document back pointing at a project
-   * that no longer existed. Counting Trash here is half the fix; the provider refuses the
-   * same way, because a guard that lives only in the view is not a guard.
+   * The launcher used to LIST every trashed document as its own row, in its own inline
+   * section directly under the projects. That is the form the owner rejected ("don't
+   * invent things"), and no surveyed trash surface ships it: Notion, Figma and Google
+   * Drive each reach Trash through one fixed control that opens a page of its own. So
+   * the front door carries a COUNT and a way in; the things themselves live on
+   * `TrashPage`.
    *
-   * `groupDocumentsByProject` is used rather than a `projectId` loop for the reason
-   * `projectsView`'s own `heldBy` now spells out: it resolves a stale id to the fallback
-   * project, which is what makes an already-orphaned document visible in Trash under a
-   * real name instead of nowhere.
+   * A document that went to Trash WITH its project is counted once, under the project —
+   * the same fold the Trash page itself applies, for the same reason (restoring it alone
+   * would orphan it).
    */
-  const trashed = useMemo(() => {
-    const perProject = new Map<string, number>()
-    const projectTitleOf = new Map<string, string>()
-    for (const group of groupDocumentsByProject(trashedDocuments, projects)) {
-      if (group.documents.length > 0) perProject.set(group.project.id, group.documents.length)
-      for (const doc of group.documents) projectTitleOf.set(doc.id, group.project.title)
-    }
-    return { perProject, projectTitleOf }
-  }, [trashedDocuments, projects])
+  const trashCount = useMemo(() => {
+    const inTrashProjects = new Set(trashedProjects.map((record) => record.id))
+    const loose = trashedDocuments.filter(
+      (document) => !inTrashProjects.has(document.projectId ?? ''),
+    ).length
+    return trashedProjects.length + loose
+  }, [trashedDocuments, trashedProjects])
 
   /**
-   * Why a project cannot be deleted, or null when it can be (ADR 0047 — the button is
+   * Why a project cannot be deleted, or null when it can be (ADR 0047 — the row is
    * always rendered and says why it is greyed, rather than vanishing).
+   *
+   * There is exactly ONE reason left. Until ADR 0141 there were three, and the other two
+   * — live documents, and documents sitting in Trash — were not really reasons at all:
+   * they described a studio in which deleting a project was PERMANENT, so a project
+   * holding anything had to be refused. Delete now moves the project to Trash with its
+   * work, so there is nothing left to protect against, and the writer who wants a real
+   * project gone can finally have it gone. The default project stays, because there is
+   * nowhere for the writing inside it to go.
    */
-  const deleteBlockedReason = (projectId: string, liveCount: number): string | null => {
-    if (isDefaultProject(projectId)) {
-      return 'This is where writing with no project of its own lives — it cannot be deleted.'
-    }
-    if (liveCount > 0) return 'This project still holds its documents — move them out first.'
-    const inTrash = trashed.perProject.get(projectId) ?? 0
-    if (inTrash > 0) {
-      return `Something from this project is still in Trash — restore or erase it first.`
-    }
-    return null
-  }
+  const deleteBlockedReason = (projectId: string): string | null =>
+    isDefaultProject(projectId)
+      ? 'This is where writing with no project of its own lives — it cannot be deleted.'
+      : null
 
   // A project the writer just made opens with its name selected, ready to be typed
   // over — the Finder "New Folder" move. Cleared only once the project has actually
@@ -296,6 +319,10 @@ export function LibraryPage() {
     const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
     setNewProjectMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
   }
+
+  // The drill-down REPLACES the launcher rather than sitting under it — the way every
+  // surveyed trash surface opens, and what keeps exactly one `main` landmark live.
+  if (showTrash) return <TrashPage onBack={() => setShowTrash(false)} />
 
   return (
     <main className="library">
@@ -443,7 +470,7 @@ export function LibraryPage() {
                   <ProjectRow
                     key={row.project.id}
                     row={row}
-                    deleteBlockedReason={deleteBlockedReason(row.project.id, row.documentCount)}
+                    deleteBlockedReason={deleteBlockedReason(row.project.id)}
                     autoRename={row.project.id === justCreatedProjectId}
                     onOpen={() => void openProject(row.project.id)}
                     onRename={(title) => void renameProject(row.project.id, title)}
@@ -455,23 +482,36 @@ export function LibraryPage() {
             )}
           </section>
 
-          {trashedDocuments.length > 0 && (
-            <section className="library__section" aria-labelledby="trash-heading">
-              <div className="library__section-head">
-                <span id="trash-heading" className="w-card-title library__section-label">Trash</span>
-                <span className="w-meta library__section-count">{trashedDocuments.length}</span>
-              </div>
-              <ul className="doc-list">
-                {trashedDocuments.map((document) => (
-                  <TrashCard
-                    key={document.id}
-                    doc={document}
-                    projectTitle={trashed.projectTitleOf.get(document.id) ?? ''}
-                    onRestore={() => void restoreDocument(document.id)}
-                    onErase={() => void eraseDocumentPermanently(document.id)}
-                  />
-                ))}
-              </ul>
+          {/* THE TRASH — ONE CARD, NOT A LIST OF DELETED THINGS (ADR 0141; owner
+              register row 34, "don't invent things"). Every trash surface checked —
+              Notion's sidebar Trash, Figma's Deleted files, Google Drive's Trash —
+              is ONE fixed, named entry that opens a page of its own; none of them
+              spills the deleted things onto the front door, which is what this
+              screen used to do. A card is what a sidebar row is on a card-grid
+              launcher (ADR 0138), so the entry takes the card's own clothes.
+
+              It is FIXED, not generated: it does not appear once per deleted thing,
+              and it holds its position under the grid whether it is empty or full.
+              It is left off only on the true first run — a studio with no projects
+              and nothing thrown away has nothing to say about a bin, and NN/g's
+              first-run rule says orient before you offer anything else. */}
+          {(rows.length > 0 || trashCount > 0) && (
+            <section className="library__section library__trash">
+              <button
+                type="button"
+                className="trash-card"
+                onClick={() => setShowTrash(true)}
+                aria-label={`Trash, ${trashCountLabel(trashCount)}`}
+              >
+                <span className="trash-card__glyph" aria-hidden="true">
+                  <TrashIcon size={18} />
+                </span>
+                <span className="w-subject trash-card__name">Trash</span>
+                {/* A plain counted fact, never a badge or a coloured dot (ADR 0004) —
+                    and it says "Empty" rather than "0", which is the honest reading
+                    of a bin with nothing in it. */}
+                <span className="w-meta trash-card__count">{trashCountLabel(trashCount)}</span>
+              </button>
             </section>
           )}
         </>

@@ -249,6 +249,14 @@ import {
   trashSummaries,
   type TrashSummary,
 } from '@/shared/persistence/trashStore'
+import {
+  eraseProjectPermanently as eraseProjectFromTrash,
+  moveProjectToTrash,
+  projectTrashSummaries,
+  recoverProjectTrash,
+  restoreProjectFromTrash,
+  type ProjectTrashSummary,
+} from '@/shared/persistence/projectTrashStore'
 import { errorNotice, infoNotice, type Notice } from './notice'
 import {
   anyRedo,
@@ -497,10 +505,17 @@ export interface StudioValue {
   activeProject: Project | null
   renameProject: (id: string, title: string) => Promise<void>
   /**
-   * Remove a project. ONLY ever succeeds on an EMPTY one — a project never takes its
-   * documents down with it, so there is nothing to undo and nothing can be lost.
+   * Move a project to durable Trash, with the work inside it (ADR 0141). It succeeds on
+   * a project that still holds documents — that is the whole point — and never on the
+   * default project, which has nowhere for its contents to go.
    */
   deleteProject: (id: string) => Promise<void>
+  /** Projects in Trash, newest first — the other half of the one Trash page. */
+  trashedProjects: ProjectTrashSummary[]
+  /** Put a trashed project back, with the documents that went to Trash with it. */
+  restoreProject: (id: string) => Promise<void>
+  /** Erase a trashed project and every document of its own still in Trash. */
+  eraseProjectPermanently: (id: string) => Promise<void>
   /**
    * The project just made, so the library can open its name for editing straight away
    * (the Finder "New Folder" move). Read it once and clear it.
@@ -1008,6 +1023,8 @@ export function StudioProvider({
   )
   const [documents, setDocuments] = useState<DocumentSummary[]>([])
   const [trashedDocuments, setTrashedDocuments] = useState<TrashSummary[]>([])
+  /** Projects in Trash — the second half of one Trash home (ADR 0141). */
+  const [trashedProjects, setTrashedProjects] = useState<ProjectTrashSummary[]>([])
   // There is always at least the default project, from the very first render — a
   // momentarily EMPTY list would make the library think it had no home for anything.
   const [projects, setProjects] = useState<Project[]>(() => withDefaultProject([]))
@@ -1288,6 +1305,9 @@ export function StudioProvider({
     lifecycleRecoveryRef.current ??= (async () => {
       await recoverPendingKtbImport(repository, projectsRepo)
       await recoverTrash(repository)
+      // The project half of the same job (ADR 0141) — it finishes an interrupted
+      // project delete forward, and does nothing at all when there is none.
+      await recoverProjectTrash(projectsRepo)
     })()
     return lifecycleRecoveryRef.current
   }, [repository, projectsRepo])
@@ -1545,6 +1565,7 @@ export function StudioProvider({
       const list = await repository.list()
       setDocuments(list)
       setTrashedDocuments(trashSummaries())
+      setTrashedProjects(projectTrashSummaries())
     } catch {
       setNotice(errorNotice('Sorry, your documents could not be loaded.'))
     } finally {
@@ -2587,56 +2608,115 @@ export function StudioProvider({
   )
 
   /**
-   * Delete a project — and ONLY ever an empty one. There is no cascade anywhere in the
-   * studio: a project going away must never take writing with it, so a project that
-   * still holds anything is refused out loud with the one useful next move. That is
-   * also why this needs no undo: nothing was lost to put back.
+   * Delete a project — by moving it, and the work inside it, to durable Trash
+   * (ADR 0141). It is the same act `deleteDocument` above performs one level down, and
+   * it replaces a rule that had quietly become a dead end.
    *
-   * The count is taken from the WHOLE library, including a document inside its delete
-   * undo window — that document can still come back, so its shelf must still be there.
+   * WHAT THIS USED TO DO, and why it was a defect (§G15). There was no project
+   * soft-delete at all: this called `projectsRepo.delete(id)` — a real, permanent
+   * removal — and was therefore guarded to REFUSE whenever the project still held live
+   * documents OR documents in Trash, on the no-cascade reasoning that a project must
+   * never take writing with it. Both halves of that guard were right about the danger
+   * and wrong about the remedy, because the front door ALSO greyed the card's Delete…
+   * row with the same reasons: a writer who wanted a project with work in it gone had
+   * no gesture that removed it, and the greyed row's "move them out first" named a
+   * chore rather than an act. There was no way to delete a real project at all.
    *
-   * AND FROM TRASH, which it did not do until the acceptance walkthrough (2026-08-20).
-   * Trash is durable and Restore has no expiry, so a document sitting in it is exactly
-   * as "still in this project" as one inside an undo window — the reasoning above was
-   * already right, it was just applied to half the library. Deleting the project anyway
-   * orphaned it: Restore put it back pointing at a project that no longer existed, and
-   * it then appeared on no shelf at all. Both halves are counted here now, and both are
-   * refused out loud with the move that fixes it.
+   * Trash is the remedy the old comment was missing. Nothing is destroyed, so the
+   * cascade costs nothing: the documents go to the SAME durable Trash that ordinary
+   * document delete uses, the project goes to its own, and Restore puts back exactly
+   * what went down — never the documents the writer had already thrown away themselves
+   * (`projectTrashStore.ts`). The undo the old rule said was unnecessary is offered
+   * here for real, in the notice, the way document delete has always offered it.
+   *
+   * The default project is still never removable: it is where writing with no project
+   * of its own lives, so there is nowhere for its contents to go.
    *
    * `projectIdOf` is enough for the membership test even though the counts on the front
    * door go through `groupDocumentsByProject`: the two differ only in where a STALE id
    * lands, and a stale id resolves to the fallback project, which this function has
    * already returned for on its first line.
    */
+  const restoreProjectRef = useRef<(id: string) => Promise<void>>(() => Promise.resolve())
   const deleteProjectAction = useCallback(
     async (id: string) => {
       if (isDefaultProject(id)) return // the home for unfiled work; never removable
-      const held = documentsRef.current.filter((d) => projectIdOf(d) === id).length
-      if (held > 0) {
-        setNotice(
-          errorNotice(
-            `That project still has ${held} document${held === 1 ? '' : 's'} in it. Move them out first.`,
-          ),
-        )
-        return
-      }
-      const inTrash = trashSummaries().filter((d) => projectIdOf(d) === id).length
-      if (inTrash > 0) {
-        setNotice(
-          errorNotice(
-            `That project still has ${inTrash} document${inTrash === 1 ? '' : 's'} in Trash. Restore or erase ${inTrash === 1 ? 'it' : 'them'} first.`,
-          ),
-        )
-        return
-      }
+      const project = projectsRef.current.find((candidate) => candidate.id === id)
+      if (!project) return
       try {
-        await projectsRepo.delete(id)
-        await refreshProjects()
+        // The full records, not the summaries: Trash keeps a complete working copy, so
+        // a document that cannot be read is skipped rather than half-moved.
+        const held: StudioDocument[] = []
+        for (const summary of documentsRef.current.filter((d) => projectIdOf(d) === id)) {
+          const document = await repository.get(summary.id)
+          if (document) held.push(document)
+        }
+        const alreadyInTrash = trashSummaries()
+          .filter((d) => projectIdOf(d) === id)
+          .map((d) => d.id)
+        await moveProjectToTrash(project, held, alreadyInTrash, repository, projectsRepo, nowIso())
+        const moved = held.length + alreadyInTrash.length
+        setNotice({
+          kind: 'info',
+          text:
+            moved === 0
+              ? `Moved "${project.title}" to Trash`
+              : `Moved "${project.title}" and ${moved === 1 ? 'its document' : `its ${moved} documents`} to Trash`,
+          action: { label: 'Undo', run: () => void restoreProjectRef.current(id) },
+        })
       } catch {
-        setNotice(errorNotice('Sorry, that project could not be deleted.'))
+        setNotice(
+          errorNotice('Sorry, that project could not be moved to Trash. Your work was kept.'),
+        )
       }
+      await refreshLibrary()
+      await refreshProjects()
     },
-    [projectsRepo, refreshProjects],
+    [projectsRepo, repository, refreshLibrary, refreshProjects],
+  )
+
+  /** Put a trashed project back, with the documents that went to Trash with it. */
+  const restoreProject = useCallback(
+    async (id: string) => {
+      try {
+        await restoreProjectFromTrash(id, repository, projectsRepo)
+        setNotice(infoNotice('Restored from Trash.'))
+      } catch {
+        setNotice(errorNotice('Sorry, that project could not be restored. It remains in Trash.'))
+      }
+      await refreshLibrary()
+      await refreshProjects()
+    },
+    [projectsRepo, repository, refreshLibrary, refreshProjects],
+  )
+  useEffect(() => {
+    restoreProjectRef.current = restoreProject
+  }, [restoreProject])
+
+  /**
+   * Erase a trashed project for good — it and every document of its own still in Trash.
+   * The single most destructive act the studio has, which is why the Trash page puts the
+   * same two-step inline confirm in front of it that Erase permanently already has.
+   */
+  const eraseProjectPermanently = useCallback(
+    async (id: string) => {
+      // Read the name BEFORE erasing it — read fresh from the store rather than from
+      // React state, so the notice can never name a stale record.
+      const record = projectTrashSummaries().find((candidate) => candidate.id === id)
+      if (!record) return
+      try {
+        eraseProjectFromTrash(id)
+        setNotice(
+          infoNotice(
+            `Erased "${record?.title ?? ''}" permanently. Saved Lines copied to Library memory remain.`,
+          ),
+        )
+      } catch {
+        setNotice(errorNotice('Sorry, that project could not be erased. It remains in Trash.'))
+      }
+      await refreshLibrary()
+    },
+    [refreshLibrary],
   )
 
   /**
@@ -4273,6 +4353,9 @@ export function StudioProvider({
       renameProject: renameProjectAction,
       nameProject: nameProjectAction,
       deleteProject: deleteProjectAction,
+      trashedProjects,
+      restoreProject,
+      eraseProjectPermanently,
       justCreatedProjectId,
       clearJustCreatedProject,
       notice,
@@ -4419,6 +4502,9 @@ export function StudioProvider({
       renameProjectAction,
       nameProjectAction,
       deleteProjectAction,
+      trashedProjects,
+      restoreProject,
+      eraseProjectPermanently,
       justCreatedProjectId,
       clearJustCreatedProject,
       notice,
