@@ -621,3 +621,11 @@
     display: none;
   }
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.mr-pane__add:active {
+  transform: translateY(var(--w-press-shift));
+}
+.mr-pane-section__toggle:active {
+  background-color: var(--w-press-surface);
+}

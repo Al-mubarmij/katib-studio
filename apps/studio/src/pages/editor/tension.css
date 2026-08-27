@@ -245,3 +245,10 @@ button.ed-timeline-card:focus-visible {
   text-overflow: ellipsis;
   font-family: var(--w-font-reading);
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * The exposure-map segments stay out on purpose: they are chart marks whose position
+ * IS the data — a positional press cue would misstate it. */
+button.ed-timeline-card:active {
+  transform: translateY(var(--w-press-shift));
+}

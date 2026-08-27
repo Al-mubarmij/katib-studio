@@ -1591,6 +1591,29 @@ F6 below). What still needs the owner: only B6 (view transitions — plausibly o
 scope) and whether F6's small fix goes ahead; everything else in the lower-impact family
 audited clean, so no grounding money is owed on it.
 
+**► A2/F5 (PRESS STATES + DRAG CURSORS) SHIPPED, 2026-08-27 — the craft tail's item 1,
+closed pattern-level.** Recorded as
+[ADR 0146](../decisions/0146-press-states-and-drag-cursors.md), built from the
+continuation grounding's §Q1 with no re-research. Pressed is now its own state,
+distinct from hover, through a three-token `--w-press-*` family in `warraq.css` (the
+`--w-motion-*` shape): the 1px down-stroke `library.css` already shipped, promoted to
+a token and spread to every discrete control; the accent tint the app's `aria-pressed`
+idiom already wears, as the pressed ground for rows (never the hover sunken — the
+audit's exact complaint); and the accent's own deeper step for the splitter's held
+seam. 19 stylesheets swept, the three disagreeing `:active` rules rewritten, greyed
+controls excluded everywhere; text inputs, inline text actions, in-canvas annotations
+and chart marks left un-pressed on purpose, each with its reason in the ADR. Drag
+cursors: a reorderable tree row now wears `cursor: grab` at rest (scoped to
+`[draggable='true']`, so plain rows keep their click affordance — the cursor option
+was chosen over a new grip element, weighing in the ADR), and both `.is-dragging`
+rules declare `grabbing` with a comment recording the platform ceiling (browsers
+largely ignore cursor overrides during a native HTML5 drag). Guards:
+`app/pressStates.test.ts` walks EVERY stylesheet and fails any future hand-rolled
+press recipe; no `patterns.test.ts` row, honestly — it cannot read CSS. Proven red
+first, both halves: the e2e rest-state cursor check failed on all three engines
+against the pre-fix bundle (`pointer`, not `grab`), and the census failed against the
+pre-fix `mobileMenu.css`. Full gate green; studio tests 1974.
+
 ---
 
 ## Issues found along the way

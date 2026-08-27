@@ -444,3 +444,11 @@
 .hw-tutorial {
   margin-block-end: var(--w-space-2);
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * Both windows' sidebar rows take the shared pressed ground — their hover lifts to
+ * the card surface, so the pressed tint stays a distinct second step. */
+.pw-tab:active,
+.hw-page:active {
+  background-color: var(--w-press-surface);
+}

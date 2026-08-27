@@ -270,7 +270,8 @@
 }
 
 .library__new:active {
-  transform: translateY(1px);
+  /* The app's one pre-token physical press, now the shared token (ADR 0146). */
+  transform: translateY(var(--w-press-shift));
 }
 
 .library__new svg {
@@ -797,4 +798,19 @@
   .trash-card {
     min-block-size: var(--w-touch-target);
   }
+}
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * The 1px down-stroke `.library__new` already shipped, now the shared token, spread
+ * to the rest of the front door's discrete controls. The project card sinks only
+ * when its OPEN control is the thing pressed — a press on a card's kebab or rename
+ * field is not a press on the card. */
+.library__import:active,
+.library__back:active,
+.icon-btn:active,
+.library-search__clear:active,
+.search-result__btn:active,
+.trash-card:active,
+.project-card:has(.project-open:active) {
+  transform: translateY(var(--w-press-shift));
 }

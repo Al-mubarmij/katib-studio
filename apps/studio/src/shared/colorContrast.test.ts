@@ -334,6 +334,16 @@ const TEXT_PAIRS: Pair[] = [
   // not a mistake.
   { fg: '--w-tp-dark-ink', bg: '--w-tp-dark-selection-bg' },
   { fg: '--w-tp-light-ink', bg: '--w-tp-light-selection-bg' },
+  // The pressed ground (ADR 0146): `--w-press-surface` sits under a pressed row
+  // whose ink stays whatever the row already painted, so all three ink roles really
+  // meet it mid-press. It aliases `--w-accent-nile-tint` today — pairs already green
+  // via the ink × TINTS blanket above — but these entries are keyed to the PRESS
+  // token itself, so a future change to its value cannot slip below the minimum
+  // unguarded.
+  ...['--w-ink-primary', '--w-ink-secondary', '--w-ink-faint'].map((fg) => ({
+    fg,
+    bg: '--w-press-surface',
+  })),
 ]
 
 const FOCUS_RING_PAIRS: Pair[] = SURFACES.map((bg) => ({ fg: '--w-focus-ring', bg }))

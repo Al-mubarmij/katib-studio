@@ -55,6 +55,29 @@
   --w-motion-drawer: 240ms;
   --w-motion-easing: cubic-bezier(0.16, 0.84, 0.44, 1);
   --w-motion-pulse: 2400ms;
+  /*
+   * Press tokens (ADR 0146) — pressed/down is its own named state, distinct from
+   * hover (Adobe Spectrum's states registry; the app's own audit found its three
+   * pre-existing `:active` rules disagreeing with each other). Hand-added like the
+   * `--w-mark-*` family below, same shape as `--w-motion-*`: named once, consumed by
+   * every `:active` rule (`apps/studio/src/app/pressStates.test.ts` holds the census).
+   * No value here is invented: the shift is `library.css`'s own shipped 1px
+   * down-stroke promoted to a token; the surface is the studio's existing pressed
+   * idiom (the accent tint `aria-pressed` controls already wear), which is also what
+   * keeps it distinct from the `--w-surface-sunken` HOVER ground; the line is the
+   * accent's own already-shipped deeper step.
+   *   --w-press-shift    the down-stroke, used as transform: translateY(var(...)) on
+   *                      discrete controls (buttons, chips, cards, tabs, segments)
+   *   --w-press-surface  the pressed ground for full-width rows (menu, tree, list,
+   *                      palette rows and mobile tap feedback)
+   *   --w-press-line     the pressed strength of an accent-lit seam (the splitter)
+   * The shift is a held STATE, not motion, so reduced motion keeps it; anything that
+   * animates toward it must ride the `--w-motion-*` tokens above, which the central
+   * reduced-motion block at the end of this file zeroes.
+   */
+  --w-press-shift: 1px;
+  --w-press-surface: var(--w-accent-nile-tint);
+  --w-press-line: var(--w-accent-nile-hover);
   --w-max-content: 1440px;
   --w-reading-column: 70ch;
   --w-inspector-min: 400px;

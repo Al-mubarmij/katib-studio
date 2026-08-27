@@ -290,8 +290,25 @@
 
 /* Drag-reorder, carried over from the binder: the dragged row fades, and a hairline
    shows exactly where it will land. */
+/* The drag affordance at REST (ADR 0146). The whole row is the drag handle here —
+   unlike the binder, where a dedicated `.ed-grip` carries `cursor: grab` and the row
+   keeps `pointer` — so the cursor sits on the row itself, scoped to the rows that
+   really reorder; every other row keeps the tree's own click affordance, which makes
+   the cursor say something it never said before (this row can be picked up). A
+   visible grip element was weighed and not taken: it would be new row furniture on a
+   shipped surface, needing its own precedent pass, where the cursor states the same
+   fact with what the row already has. */
+.pt-row[draggable='true'] {
+  cursor: grab;
+}
 .pt-row.is-dragging {
   opacity: 0.5;
+  /* Best-effort only (ADR 0146): browsers largely IGNORE a CSS cursor override
+     during an active native HTML5 drag — Firefox/Safari/Edge reliably, Chrome
+     inconsistently (research/interaction-craft-and-polish.md, F5 extension). A
+     platform ceiling, not a studio bug: do not "fix" the unmoved cursor in those
+     browsers. */
+  cursor: grabbing;
 }
 .pt-row.drop-before {
   box-shadow: inset 0 2px 0 var(--w-accent-nile);
@@ -398,3 +415,14 @@
  *  - the tint is not the only carrier: a leading bar rides with it (WCAG 1.4.1);
  *  - the tint is translucent, so decorations underneath it stay visible.
  */
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * Rows take the shared pressed ground; the hover-revealed row buttons sink by the
+ * shared down-stroke. The empty-branch row is not a control, so it does not press. */
+.pt-row:active:not(.is-empty) {
+  background-color: var(--w-press-surface);
+}
+.pt-move-btn:active:not(:disabled),
+.pt-add-btn:active {
+  transform: translateY(var(--w-press-shift));
+}

@@ -1011,3 +1011,11 @@
 .dl-tr-dnt__remove:focus-visible {
   color: var(--w-ink-primary);
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * The overview rows are card-shaped controls, so they sink like cards. The inline
+ * `.dl-tr-dnt__remove` stays out on purpose: it is a word-sized action inside a text
+ * line, the family the sweep leaves un-pressed (like `.ed-link`). */
+.dl-overview__row:active {
+  transform: translateY(var(--w-press-shift));
+}

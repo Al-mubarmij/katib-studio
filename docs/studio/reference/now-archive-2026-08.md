@@ -9,6 +9,68 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-27 — REGISTER ISSUE 18 FIXED: THE "@" MENU — INLINE REACH INTO THE PROJECT
+(ADR 0145), gate green, three engines green.** The owner's "why don't we have inline
+commands like notion", answered by the evidence rather than by the literal ask, and
+grounded THREE times before a line was written (§T6 discovery, §T6b the wider family,
+§G8 the binding build spec). **"@" ships; "/" does not.** Every pure prose tool checked
+— Scrivener, Ulysses, iA Writer, Final Draft — ships NEITHER, and the one comparator
+that shares this studio's own document shape, **Google Docs, ships "@" and has never
+shipped "/"**: the family's members are independent choices, not one bundle. "/" is
+recorded as weighed-and-not-taken, an open owner call. Type "@" at the start of a word
+in the script and a menu opens at the caret and filters as you keep typing: **the
+sources this document has** (one row per material — the registry already emitted those
+rows for `Edit ▸ Link to source`, so §G8's "needs a new name index" turned out not to
+be needed) and **the marking acts** (the toolbar's own five, plus the breath mark, the
+one act that works from a plain caret). Enter takes the typed characters back out and
+runs the row; Escape closes and leaves the "@" as typed — the literal-"@" route; Tab is
+deliberately left alone, because it is the manuscript's keyboard way out (WCAG 2.1.1).
+A ProseMirror plugin at the canvas seam holds only a POSITION and a QUERY; the surface
+is a new caret-anchored combobox+listbox (both existing floating surfaces were weighed
+and each fails for the same reason — the keyboard must stay in the writing), declared as
+a `patterns.test.ts` row naming TWO homes for that contract, with placement reusing
+`shared/floatingMenu.ts`. **The RTL hazard was proved, not assumed:** "@" is the one
+trigger with a real dated bug report (Pachli #870 — a Latin "@name" flipping an RTL
+paragraph, and every canvas paragraph here is `dir="auto"`), so the typed trigger lives
+inside a real `<bdi>`, which HTML's own first-strong-character walk skips — and
+`e2e/atMenu.spec.ts` builds a POSITIVE CONTROL in the same page and engine (an identical
+paragraph without the fix, which must flip) before asserting the shipped one stays `rtl`,
+while open AND after the commit. 14 passed / 1 known-skip across Chromium, Firefox and
+WebKit; the skip is the Firefox Arabic-after-a-space scatter (§B12), not an "@" defect,
+and the RTL gate itself passes on Firefox. Studio tests 1956, core 1179; entry JS
+178.32 kB of 195. Deliberately open, named in the ADR: whether "/" joins it despite the
+evidence, and whether the silent input-rule half of the family (`**bold**` while typing,
+`--` → em dash) earns its own unit.
+
+**2026-08-27 — REGISTER ISSUE 16 FIXED: THE TEASER — THE EPISODE ANNOUNCED BEFORE IT
+AIRS (ADR 0144), gate green.** The last row of the owner's live-review register, and the
+first genuinely NEW feature of the pass. Grounded twice before a line was written (§T8
+discovery, §G7 build spec, `research/episode-teaser-and-announcement-assets.md`), and
+built to the split the platform itself makes. **The writing half** is one new deliverable
+— `deliverable.teaser`, "Teaser post" — declared as pack DATA on the long-video profile
+exactly like its neighbours, so a second project type that does not announce its episodes
+simply does not carry it (ADR 0002). It asks for exactly two things, because a YouTube
+community post IS exactly two things: the **picture** (which still goes in the slot, in
+words — never a file) and the **caption** (its own words; hashtags and the premiere time
+both live in there, because a post has no time field). **The structured half** — the
+Premiere page's scheduled date-time — joined **Packaging**, beside the title and
+description it is the same kind of fact as, declared per destination
+(`PackagingProfile.premiere`) so a destination with no premiere mechanism shows no field;
+the teaser page READS it back and never keeps a second copy (ADR 0013). The countdown
+length stays out on purpose: a platform setting, not written material. The frame is 16:9
+from YouTube's own published 1280×720 spec, drawn by the SAME mock plate the Shorts frame
+uses (ADR 0046), still saying it is a drawing (ADR 0024/0025's second cited instance).
+**Nothing derives** — a teaser announces the whole episode, so no line of the script is
+its natural source, and writing it would be inventing words. Two words went through the
+vocabulary table and one found a REAL collision: `helpContent.ts` already said
+"Premiere's marker colours", meaning Adobe's editor, so that sentence now names the
+product in full ("Premiere Pro") and the row's ban licenses only that form. Found along
+the way and fixed: the `.ktb` validator builds its records from scratch, so both new
+fields would have been silently DROPPED by a round trip — the test caught it on its first
+run. Studio tests 1915, core 1179; entry JS 178.18 kB of 195. Deliberately open, named in
+the ADR: whether the teaser belongs in the hand-off packet (an owner call — that folder is
+for the person who edits the video), and a human look at the date-time control in Arabic.
+
 **2026-08-27 — REGISTER ISSUE 19 FIXED: THE SCRIPT LEAVES AS PDF AND WORD (ADR
 0143), gate green, three engines green.** The last-but-one row of the owner's
 live-review register, grounded twice before a line was written (§T7 discovery, §G6

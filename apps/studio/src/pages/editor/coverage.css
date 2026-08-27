@@ -108,3 +108,8 @@
     transition: none;
   }
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.ed-cov-row:active {
+  background-color: var(--w-press-surface);
+}

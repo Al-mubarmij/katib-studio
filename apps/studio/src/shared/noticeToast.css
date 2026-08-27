@@ -111,3 +111,10 @@
   opacity: 0.75;
   font-size: var(--w-text-caption);
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * The underlined `.toast__undo` stays out on purpose — a word-sized text action,
+ * the family the sweep leaves un-pressed (like `.ed-link`). */
+.toast__dismiss:active {
+  transform: translateY(var(--w-press-shift));
+}

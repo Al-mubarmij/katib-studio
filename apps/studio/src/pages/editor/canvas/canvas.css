@@ -686,3 +686,14 @@
   border-radius: var(--w-radius-control);
   background-color: var(--w-surface-sunken);
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * The toolbar and format buttons sink by the shared down-stroke, never when greyed.
+ * The in-text markers (`.pc-marker`, `.pc-promise`) stay out on purpose: they are
+ * content annotations in the writing, not chrome controls. */
+.pc-toolbar-btn:active:not([aria-disabled='true']),
+.pc-format-btn:active:not([aria-disabled='true']),
+.pc-format-caret:active:not([aria-disabled='true']),
+.pc-swatch:active {
+  transform: translateY(var(--w-press-shift));
+}

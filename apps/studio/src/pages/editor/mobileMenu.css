@@ -158,8 +158,11 @@
 .mobile-menu__item--nested {
   padding-inline-start: var(--w-space-6);
 }
-.mobile-menu__item:active {
-  background: var(--w-surface-sunken);
+/* Pressed is its own state (ADR 0146): the shared pressed ground, no longer the
+   hover sunken — on a touch screen this is the row's whole tap flash — and never on
+   a greyed row. Census: app/pressStates.test.ts. */
+.mobile-menu__item:active:not([aria-disabled='true']) {
+  background: var(--w-press-surface);
 }
 .mobile-menu__item[aria-disabled='true'] {
   color: var(--w-ink-faint);

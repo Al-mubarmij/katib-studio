@@ -209,3 +209,9 @@
     transition: none;
   }
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * `.ed-reels-open` is an `.ed-control`, pressed in editor.css. */
+.ed-clips-row:active {
+  background-color: var(--w-press-surface);
+}

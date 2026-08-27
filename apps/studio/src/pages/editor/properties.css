@@ -769,3 +769,12 @@
   flex-wrap: wrap;
   gap: var(--w-space-2);
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.ed-tab:active,
+.ed-status-btn:active {
+  transform: translateY(var(--w-press-shift));
+}
+.ed-findings-row:active {
+  background-color: var(--w-press-surface);
+}

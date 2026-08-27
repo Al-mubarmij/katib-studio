@@ -255,3 +255,11 @@ code {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
+.cmdk-row:active {
+  background-color: var(--w-press-surface);
+}
+.studio-crash__reload:active {
+  transform: translateY(var(--w-press-shift));
+}

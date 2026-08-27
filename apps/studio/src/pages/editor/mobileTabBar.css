@@ -57,3 +57,9 @@
 .mobile-tabbar__label {
   line-height: 1;
 }
+
+/* Tap feedback (ADR 0146): a touch screen has no hover, so the shared pressed ground
+   is the one visible acknowledgement a tap gets. Census: app/pressStates.test.ts. */
+.mobile-tabbar__item:active {
+  background-color: var(--w-press-surface);
+}

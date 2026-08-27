@@ -229,3 +229,12 @@
 .ed-menu-flyout.ed-menu-drop--float {
   margin-inline-start: 0;
 }
+
+/* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
+ * Pressed is its own state, distinct from the sunken hover: the shared pressed
+ * ground — the accent flash a native menu row gives on activation — and never on a
+ * greyed row. */
+.ed-menu-top:active,
+.ed-menu-item:active:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--w-press-surface);
+}
