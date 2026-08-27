@@ -96,6 +96,29 @@ suspected defect proved already correct and is now pinned by tests.
   it for rename, three headings, both languages, every time. The exemption for
   `.pc-heading-text` runs before any of this phase's routing.
 
+## Addendum — 2026-08-27: the overlay rule 7 chose was itself a defect (G20, owner register row 40)
+
+Rule 7's fix ("the crash-restore banner is an overlay… nothing in flow moves") stopped the
+Save-click-lands-on-Duplicate shift, but it did so by covering the formatting toolbar while
+the banner showed — and the owner flagged that directly during the 2026-08-27 live-review
+pass: no real editor covers its own toolbar (OPEN-QUESTIONS §B7c, owner-confirmed;
+`reference/owner-feedback-2026-08-27.md` issue 40). Grounded against real precedents
+(Word/Excel's AutoRecover yellow bar, Chrome's restore infobar —
+`research/error-boundaries-and-recovery-ui.md` §7, `reference/build-wave-grounding-2026-08-27.md`
+§G20): every one of them reserves the notice its own slot BELOW the toolbar in normal flow,
+so the toolbar's layout already accounts for it and nothing is ever covered.
+
+`.ed-banner` is now that third shape — a normal-flow row `ProseCanvas.tsx` renders directly
+below `FormattingToolbar` and above the find bar / manuscript body, `flex: none` in the
+manuscript's own flex column. This is NOT a reversion to the original push-down bug: the
+formatting toolbar (and everything above it — the project bar, Navigator, Properties) still
+never moves, because the banner's slot sits entirely below it; only the find bar and the
+writing area shift, which is the exact distinction rule 7 itself did not yet have language
+for. Pinned by `editorBanner.test.ts` (the CSS mechanism: no more `position`/`z-index` on
+`.ed-banner`) and `e2e/recoveryBanner.spec.ts` (a real Chromium layout proof — the toolbar's
+own "Add comment" button stays hit-testable while the banner shows; verified as a positive
+control to fail against the pre-fix overlay CSS before landing).
+
 ## Refused
 
 - No modal confirmations anywhere (ADR 0003's spirit) — every confirm is inline on the

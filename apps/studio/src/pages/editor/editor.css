@@ -14,7 +14,7 @@
    through, and "just add a shadow" over it reads muddy rather than lifted. Only THIS
    background moves — the manuscript and the header bars keep page/card untouched. */
 .ed-root {
-  position: relative; /* anchors the crash-restore banner overlay below (C-021) */
+  position: relative;
   block-size: 100dvh;
   display: flex;
   flex-direction: column;
@@ -252,17 +252,28 @@
 }
 
 /* ---- crash-restore banner ---------------------------------------------- */
-/* RULE: appearing chrome never displaces content under the pointer (C-021). This used
-   to be a normal-flow row between the project bar and `.ed-body` — its mount/unmount
-   shifted every control beneath it, and a production Save-click landed on Duplicate
-   during exactly that shift. It is now an OVERLAY: absolutely positioned within
-   `.ed-root`, pinned below the project bar (`--w-topbar-height`), on the banner's own
-   depth token. Nothing in flow moves when it appears or leaves. */
+/* THE BANNER'S OWN RESERVED SLOT (G20, 2026-08-27; OPEN-QUESTIONS §B7c, owner register
+   row 40) — a pushed-down row, never an overlay, and not the row that caused C-021
+   either. Two shapes were tried and rejected before this one:
+   (1) the ORIGINAL bug — a normal-flow row between the project bar and `.ed-body`,
+       whose mount/unmount shifted the WHOLE body (Navigator, the formatting toolbar,
+       Properties) and put a production Save-click on Duplicate during exactly that
+       shift;
+   (2) the shape this replaces — an absolutely-positioned OVERLAY covering the
+       formatting toolbar while it showed, which fixed (1) by hiding a control surface
+       instead of moving it, and the owner flagged it directly: no real editor covers
+       its own toolbar (owner-feedback issue 40).
+   The real precedents (Word/Excel's AutoRecover yellow bar, Chrome's restore infobar —
+   `research/error-boundaries-and-recovery-ui.md` §7) all use a THIRD shape: a bar in
+   its own reserved slot the toolbar's layout already accounts for, so the toolbar
+   itself never moves and is never covered. `ProseCanvas.tsx` renders this banner in
+   normal flow directly below `FormattingToolbar` (`.pc-toolbar`, a `flex: none` row
+   ahead of it in `.ed-manuscript`'s own flex column) and above the find bar and the
+   manuscript's scroll body — so mounting or unmounting this banner only ever shifts
+   the find bar and the writing below an ALREADY-STABLE toolbar, never the toolbar's
+   own controls, which is the exact distinction that avoids re-creating C-021. */
 .ed-banner {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: var(--w-topbar-height);
-  z-index: var(--w-z-banner);
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--w-space-3);
@@ -270,7 +281,6 @@
   padding-inline: var(--w-space-4);
   background-color: var(--w-surface-sunken);
   border-block-end: 1px solid var(--w-line-hairline);
-  box-shadow: var(--w-shadow-overlay);
   color: var(--w-ink-secondary);
   font-size: var(--w-text-body-sm);
 }

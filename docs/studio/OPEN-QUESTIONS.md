@@ -506,6 +506,20 @@ ground the real form (push-down, not overlay — verify against the actual recov
 precedents before building) and fix. Queued as follow-up issue 40 in
 [`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md).
 
+**► CLOSED, 2026-08-27 (G20,
+[`reference/build-wave-grounding-2026-08-27.md`](reference/build-wave-grounding-2026-08-27.md)
+§G20).** Built per the survey against Word/Excel's AutoRecover yellow bar and Chrome's
+restore infobar — both reserve the notice its own slot BELOW the toolbar in normal flow,
+never an overlay on top of it. `.ed-banner` is now that reserved slot: `ProseCanvas.tsx`
+renders it as a normal-flow row directly below `FormattingToolbar` and above the find bar
+and manuscript body, so the toolbar (and the project bar, Navigator, Properties above it)
+never moves and is never covered — only the find bar and the writing shift when the banner
+mounts or unmounts. This does not reopen C-021 (ADR 0041 rule 7's original push-down bug,
+where the WHOLE body shifted): the toolbar's own position is unaffected either way. Pinned
+by `editorBanner.test.ts` (CSS mechanism) and `e2e/recoveryBanner.spec.ts` (real-Chromium
+proof, verified to fail against the pre-fix overlay as a positive control). Dated addendum
+in ADR 0041. Owner register row 40 stamped FIXED.
+
 ### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
 
 **CLOSED for the label-only pass, 2026-08-23 (ADR 0108).** Every RENDERED writer-facing

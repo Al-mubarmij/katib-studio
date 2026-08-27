@@ -3604,6 +3604,26 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     '--ed-measure': width.measure,
   } as CSSProperties
 
+  // THE SESSION-RECOVERY BANNER (G20; OPEN-QUESTIONS §B7c, owner register row 40).
+  // Built here, same as `findBar` below, and handed to `ProseCanvas` as a slot rendered
+  // below the formatting toolbar — never an overlay on top of it (C-021 reconciled:
+  // only the manuscript's own flex column shifts, the toolbar never moves).
+  const crashBanner = crashRestore.available ? (
+    <div className="ed-banner" role="status">
+      <span>
+        Unsaved changes from a previous session were found
+        {backedUpAt ? ` (backed up ${new Date(backedUpAt).toLocaleString()})` : ''}.
+      </span>
+      <span className="ed-banner-spacer" />
+      <button type="button" className="ed-banner-btn" onClick={crashRestore.onRestore}>
+        Restore
+      </button>
+      <button type="button" className="ed-banner-btn ghost" onClick={crashRestore.onDismiss}>
+        Dismiss
+      </button>
+    </div>
+  ) : null
+
   // ONE find bar above the manuscript, using the same core query and replace functions
   // as the provider-backed document (ADR 0014).
   const findBar = findOpen ? (
@@ -3655,22 +3675,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             : null
         }
       />
-
-      {crashRestore.available && (
-        <div className="ed-banner" role="status">
-          <span>
-            Unsaved changes from a previous session were found
-            {backedUpAt ? ` (backed up ${new Date(backedUpAt).toLocaleString()})` : ''}.
-          </span>
-          <span className="ed-banner-spacer" />
-          <button type="button" className="ed-banner-btn" onClick={crashRestore.onRestore}>
-            Restore
-          </button>
-          <button type="button" className="ed-banner-btn ghost" onClick={crashRestore.onDismiss}>
-            Dismiss
-          </button>
-        </div>
-      )}
 
       {/* The shelf's own ROW needs no class: it is `auto`, so with the shelf down it
           simply has nothing in it and takes no height. `.no-shelf` says something
@@ -3794,6 +3798,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               onReturn={() => transitionReadLens('manuscript')}
             />
           )}
+          banner={crashBanner}
           findBar={findBar}
           // Only a derived document has one; `LineageLine` returns null for every other,
           // so this costs an unstamped document nothing (ADR 0038).

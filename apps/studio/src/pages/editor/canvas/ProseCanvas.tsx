@@ -200,6 +200,14 @@ interface ProseCanvasProps {
   /** The one resolved, pace-aware spoken tempo (words a minute) the Preview clock times the script by. */
   tempo: number
   comparisonLens?: ReactNode
+  /**
+   * The session-recovery notice (G20, OPEN-QUESTIONS §B7c / owner register row 40).
+   * Rendered here, below the formatting toolbar and above the find bar and the
+   * manuscript body, so it pushes the writing down instead of covering the toolbar
+   * (Word's AutoRecover yellow bar — a reserved slot the toolbar's own layout already
+   * accounts for, not an overlay on top of it).
+   */
+  banner?: ReactNode
   /** Optional bar pinned to the top of the page (the find-bar slot). */
   findBar?: ReactNode
   /**
@@ -250,6 +258,7 @@ export function ProseCanvas({
   deliverableProfile,
   tempo,
   comparisonLens,
+  banner,
   findBar,
   lineage,
 }: ProseCanvasProps) {
@@ -763,6 +772,13 @@ export function ProseCanvas({
           selectionToken={selectionSpan.token}
         />
       )}
+      {/* THE SESSION-RECOVERY BANNER'S OWN SLOT (G20; C-021 reconciled) — a normal-flow
+          row directly BELOW the formatting toolbar above, never over it. The toolbar
+          stays a `flex: none` row ahead of this one in the manuscript's own flex column,
+          so its position never changes when this banner mounts or unmounts; only the
+          find bar and the writing below shift, the same way Word's AutoRecover yellow
+          bar sits in its own reserved slot under the ribbon without ever displacing it. */}
+      {banner}
       {findBar}
       {/* Not a control: this places the caret when the writer clicks the page's empty
           margin, resolved by ProseMirror itself (ADR 0028's smooth-page contract). The

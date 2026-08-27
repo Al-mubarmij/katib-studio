@@ -1167,22 +1167,32 @@ memory.
 
 ---
 
-### 40. The restore/dismiss recovery bar covers the toolbar and looks invented — P2 — QUEUED (owner-confirmed §B7c)
+### 40. The restore/dismiss recovery bar covers the toolbar and looks invented — P2 — FIXED
 
 **Owner's point (paraphrased):** the session-recovery bar (Restore / Dismiss) draws
 OVER the formatting toolbar and does not look like anything a real app ships.
 
-**Surface:** `apps/studio/src/pages/editor/EditorPage.tsx:3660-3670` (`.ed-banner`,
-`crashRestore`), `editor.css` (z-index 20 overlay).
+**Surface:** `apps/studio/src/pages/editor/EditorPage.tsx` (`.ed-banner` built as
+`crashBanner`, handed to `ProseCanvas` as its `banner` prop),
+`apps/studio/src/pages/editor/canvas/ProseCanvas.tsx` (renders it below
+`FormattingToolbar`), `editor.css` (`.ed-banner`, now normal flow).
 
 **Existing records:** **OPEN-QUESTIONS §B7c is exactly this** — recorded at F5 as "a
 notice that hides a control surface it is not about needs its own small design
 decision (push-down versus overlay)", deliberately not decided then. Now
 owner-confirmed (a dated line added to §B7c in this commit).
 
-**► QUEUED, P2.** Ground the real form — real editors PUSH the content down for a
-recovery notice rather than overlay it; verify against the actual precedents before
-the fix — then fix.
+**► FIXED, 2026-08-27 (G20,
+`reference/build-wave-grounding-2026-08-27.md` §G20).** Grounded against Word/Excel's
+AutoRecover yellow bar and Chrome's restore infobar — both reserve the banner its own
+slot BELOW the toolbar in normal flow, never an overlay. `.ed-banner` now renders as a
+normal-flow row directly below the formatting toolbar and above the find bar/manuscript
+body — the toolbar never moves and is never covered, only the writing below it shifts.
+Does not reopen C-021 (ADR 0041 rule 7, the original push-down bug, where the whole body
+shifted). Pinned by `editorBanner.test.ts` (CSS mechanism) and a new
+`e2e/recoveryBanner.spec.ts` (real-Chromium proof, confirmed to fail against the pre-fix
+overlay as a positive control). OPEN-QUESTIONS §B7c closed; ADR 0041 carries the dated
+addendum.
 
 ---
 

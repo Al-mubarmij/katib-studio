@@ -69,6 +69,22 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — REGISTER ROW 40 FIXED: THE RECOVERY BANNER PUSHES, NEVER COVERS (ADR
+0041 addendum), gate green.** Another follow-up off the owner's live-review register:
+`.ed-banner` (Restore/Dismiss) used to overlay the formatting toolbar while it showed
+— the owner flagged it directly, and OPEN-QUESTIONS §B7c had left the push-down-vs-
+overlay call open since F5. Grounded (§G20, `research/error-boundaries-and-recovery-
+ui.md` §7 against Word/Excel's AutoRecover yellow bar and Chrome's restore infobar):
+every real precedent reserves the notice its own slot BELOW the toolbar, never an
+overlay. `.ed-banner` is now that slot — a normal-flow row `ProseCanvas.tsx` renders
+directly below `FormattingToolbar` and above the find bar/manuscript body, so the
+toolbar (and everything above it) never moves and is never covered; only the writing
+below an already-stable toolbar shifts. Does not reopen C-021 (ADR 0041 rule 7's
+original bug, where the WHOLE body shifted). Pinned by `editorBanner.test.ts` (the
+CSS mechanism) and a new `e2e/recoveryBanner.spec.ts`, confirmed as a positive
+control to fail against the pre-fix overlay in real Chromium. OPEN-QUESTIONS §B7c
+closed.
+
 **2026-08-27 — REGISTER ROW 38 FIXED-IN-PART: COMMENTS READ AND WRITE PROPERLY (ADR
 0054 extended), gate green.** A follow-up build off the owner's live-review register
 below, grounded first (§G19, `research/comment-review-surfaces-and-add-flow.md`
@@ -130,101 +146,6 @@ verbatim), ADR 0127's closing addendum. The scratchpad measurement harness's met
 (seed shape, Event Timing observation, sourcemap-resolved profile) is recorded in
 ADR 0131 so the measurement is repeatable.
 
-**2026-08-26 — PERFORMANCE & RESILIENCE UNIT 4 SHIPPED: LARGE-PROJECT PERFORMANCE
-(ADR 0131), gate green + measured before AND after in real Chromium.** Last of the
-four units (ADR 0127). Measure-first, as adopted: a seeded 48-section / ~125k-char
-mixed-script project (6-project library, marks/comments/breath marks at scale)
-driven through the BUILT bundle. The measurement found exactly ONE real slow path —
-**typing cost p50 88 ms PER KEYSTROKE, every keystroke a long task** (save 65 ms,
-lens switches 83–204 ms, find, and the library were all fine and left untouched).
-The sourcemap-resolved profile named the mechanism: every keystroke re-derived
-identity-stable data across ALL sections — `graphemeBoundaries` (45.6% self-time,
-via `canvasSignature`/`normaliseTextMarks` running 2–3× per key over every section),
-`arabicScriptShare` over a fresh 125k-char manuscript join (18.3% + 3.9%), whole-doc
-`countWords` (2.6%). The fix (build agent, verified call chains first): bounded
-content-keyed LRU caches at four pure core leaves (`graphemeBoundaries`,
-`arabicLetterCounts`, `countWords`, `runtimeMinutesForText`) — string `===` is value
-equality, so ProseMirror's per-key POJO rebuilds still hit — plus
-`documentIsPredominantlyArabic` decomposed to a ratio of per-section sums (provably
-identical; the join is gone). **After: p50/p95 16 ms, max 24 ms, ZERO long tasks,
-profile 78% idle while typing at 25 cps**; save 39 ms, every lens switch faster. Core
-tests 1101 → 1113 (cache correctness, ratio-of-sums identity, section-identity pin).
-No new gate step — the numbers and the reproducible harness method live in the ADR.
-Full record: ADR 0131.
-
-**2026-08-26 — PERFORMANCE & RESILIENCE UNIT 3 SHIPPED: CODE-SPLITTING + LOADING
-(ADR 0130), gate green + live-verified.** Third of the four units (ADR 0127), built by
-the orchestrator. `React.lazy` at the app's ONE heavy seam — `AppShell`'s
-`studio.view` switch (tldraw's non-router precedent): `EditorPage` (all of
-ProseMirror + the editor-only core) and `HelpWindow` (whose eager import pinned the
-50 kB help content to the entry) now load on demand; HelpWindow mounts on first open
-and STAYS mounted, so ADR 0124's focus-return is untouched. Entry JS **1,150.54 →
-577.08 kB (346.66 → 174.58 kB gzip, −50%)**; throttled first-load usable **2,489 →
-1,487 ms (−40%)**; budgets re-tightened 380→195 kB entry. Honest loading: an
-immediate one-line "Opening…" fallback (the library's own loading-line form; no
-delayed spinner — that trick is for sub-300 ms dialog flashes), bare fallback for
-Help, `index.html` stays empty (Excalidraw's own convention). ONE recorded deviation
-from the spec, taken on live evidence: `vite:preloadError` → notice CANNOT work (the
-failed import throws to the root boundary, which unmounts the notice's own renderer
-— proved by deleting the chunk under a running tab), so the boundary's fallback
-itself names the cause ("may have been updated since this page opened") via a
-timestamped `markPreloadError()` wired in `main.tsx`. Live-verified against the
-built bundle: library fetches only the entry; project-open fetches EditorPage;
-Help-open fetches HelpWindow; chunk-removed failure shows the explaining fallback
-with Reload. Studio tests 1751 → 1755; six integration files wait for the lazy
-mount through one shared `testLazyReady.ts` (a global module-warm was tried and
-REJECTED — it silently defeats `vi.mock`; reason recorded in the helper). Full
-record: ADR 0130.
-
-**2026-08-26 — PERFORMANCE & RESILIENCE UNIT 2 SHIPPED: THE BUNDLE BUDGET IN THE GATE
-(ADR 0129), gate green.** Second of the four units (ADR 0127), built by the
-orchestrator. `size-limit` + `@size-limit/file` (v13, the corpus entry's
-registry-checked winner over bundlewatch) as its own gate step — `pnpm --filter
-@katib/studio run size`, wired into CLAUDE.md's gate sequence right after `build`
-(vitest never builds, so a budget can never live inside `test`; spec §1.4). Three
-gzip budgets in `apps/studio/.size-limit.json`, measure-then-gate at ~10% over the
-at-adoption sizes: entry JS 380 kB (measured 346.31), all JS summed 400 kB (348.66),
-CSS 30 kB (27.06). Proved by breaking: a 300 kB entry limit exits 1, restored exits 0
-(ADR 0046's practice). Landed BEFORE the split (ADR 0130) so the split's effect is
-provable by the gate; that unit re-tightens the entry limit from its own measured
-after. No writer-facing change; studio tests unchanged at 1751. Full record: ADR 0129.
-
-**2026-08-26 — PERFORMANCE & RESILIENCE UNIT 1 SHIPPED: ERROR RESILIENCE (ADR 0128),
-gate green.** First of the phase's four units (ADR 0127). `StudioErrorBoundary.tsx` —
-the hand-rolled Excalidraw/tldraw-convergent class boundary, wrapping `main.tsx`
-OUTSIDE every provider (the fallback must not depend on the thing that may have
-crashed); its own honest fallback (reload + "your last save is safe, and the studio
-will offer to restore anything typed since" — true under ADR 0011 + `crashBackup.ts`)
-deliberately does NOT copy Excalidraw's "clear local data" hatch (OPEN-QUESTIONS §A16,
-owner question). The audit re-verified the spec's own async-save diagnosis rather than
-building blind: `indexeddbRepo.ts`'s `save()` propagates fine to its callers, which
-already catch — the REAL gap was `writeProject` (the project-save path) being
-quota-blind while the document-save path already wasn't; fixed by sharing one
-`isQuotaExceededError`/`QUOTA_EXCEEDED_MESSAGE` between both. Tracing the same call
-sites surfaced a second, genuinely uncaught path the spec did not name: the Move
-action's own "Undo" button had no catch anywhere downstream of it — closed with the
-same message the move itself already uses. The export/hand-off audit found Hand-off's
-`run()` had no catch at all (closed, reusing the engine's own `'refused'`-outcome
-shape) while `.ktb` export (ADR 0107) and the automatic backup engine (ADR 0115) were
-both already correctly handled — confirmed, not redone. Studio tests 1740 → 1751
-(+11). Full record: ADR 0128.
-
-**2026-08-26 — PERFORMANCE & RESILIENCE PHASE ADOPTED + GROUNDED (ADR 0127), docs-only,
-gate green.** Owner directive (session goal): lift the assessment's §8.13 ceiling (one
-1,150.54 kB JS chunk, no code-splitting, no error boundary anywhere) and make the studio
-degrade honestly under a big project, a failed export, or storage pressure. ONE batched
-grounding pass produced three corpus entries (code-splitting/bundle budgets · editor
-large-document performance · error boundaries/recovery UI) and the binding spec
-`reference/perf-resilience-grounding-2026-08-26.md`. The orchestrator's own baseline is
-in the ADR: bundle composition attributed by sourcemap (editor+ProseMirror+editor-only
-core ≈ half the bundle; the first screen is always the library), first-load usable
-810 ms plain / 2,489 ms Fast-3G-class throttled. Four units follow (ADRs 0128–0131):
-the top-level error boundary (Excalidraw/tldraw's convergent hand-rolled pattern) +
-the `indexeddbRepo.save()` gap; `size-limit` as its own gate step BEFORE the split so
-the split is provable; `React.lazy` at the `studio.view` seam + lazy `HelpWindow` +
-`vite:preloadError` recovery through the existing notice; then measure-first
-large-project performance (fix only measured costs). Full record: ADR 0127.
-
 **2026-08-26 — A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126), closing pass, gate
 green.** The orchestrator's closing pass over the four shipped units. What holds now:
 runtime axe INSIDE the per-commit gate (jsdom, every surface family) with the
@@ -239,7 +160,8 @@ healthy state), and added the two lens scans unit 1 had deferred. Residuals live
 stop boundary above. Records: this entry, the roadmap flip (section archived verbatim),
 ADR 0122's closing addendum.
 
-**Before this window:** A11Y-HARDENING UNIT 4 + UNIT 1 ADDENDUM (ADRs 0126, 0123) · A11Y-HARDENING UNITS 1–2 (ADRs 0123–0124) · A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122) ·
+**Before this window:** PERFORMANCE & RESILIENCE UNITS 1–4 + PHASE ADOPTED/GROUNDED (ADRs 0127–0131) ·
+A11Y-HARDENING UNIT 4 + UNIT 1 ADDENDUM (ADRs 0126, 0123) · A11Y-HARDENING UNITS 1–2 (ADRs 0123–0124) · A11Y-HARDENING PHASE ADOPTED + GROUNDED (ADR 0122) ·
 LAUNCH-HYGIENE PHASE COMPLETE (ADRs 0116–0121) ·
 LAUNCH-HYGIENE UNITS 1–5 (ADRs 0117–0121) · DATA-SAFETY PHASE COMPLETE + LIVE-VERIFIED (ADRs 0111–0115) ·
 DATA-SAFETY UNITS 1–4 (ADRs 0112–0115) · MOBILE EDITING PHASE 6a (ADR 0110) ·
