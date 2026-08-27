@@ -5,6 +5,10 @@
  *    asserted through the DOM the writer sees (the `.pc-comment` decoration's own
  *    covered text), because in an RTL paragraph "the end of the range" and "the end
  *    of the visual line" point opposite ways and only a real engine resolves that;
+ *  · an edit made INSIDE the marked range — insert, replace, delete — keeps the
+ *    decoration attached and covering the edited run (ADR 0139 addendum, §G22, owner
+ *    register row 29: "when you modify it it becomes normal again"), English AND
+ *    Arabic;
  *  · a PLAIN click on a marked range only places the caret — nothing opens;
  *  · Cmd+click (the Word/VS Code follow-the-link chord; the suite runs on a macOS
  *    host, playwright.config.ts) opens the record's own home;
@@ -83,6 +87,36 @@ async function plainClickAtMarkEnd(page: Page, direction: 'ltr' | 'rtl'): Promis
   await expect(page.locator('section[aria-label="Comments"]')).toBeHidden()
 }
 
+/**
+ * Click STRICTLY INSIDE the mark and return the caret's LOGICAL offset in the mark's
+ * text, proven from the live selection before anything is typed. The pointer is the
+ * honest route here too: arrow-key caret movement through bidi text is engine-lore
+ * (at an RTL mark's logical end, ArrowLeft holds still and ArrowRight jumps past the
+ * paragraph start into the previous block — observed in all three engines), while a
+ * click resolves to a caret identically everywhere. Tries the box middle first, then
+ * nearby points, and only accepts a collapsed caret inside the mark's own single text
+ * node away from both edges — so the caller can compute the exact expected remap from
+ * the returned offset instead of guessing where the engine put the caret.
+ */
+async function clickInsideMark(page: Page, expectedText: string): Promise<number> {
+  const mark = page.locator('.pc-comment').first()
+  const box = await mark.boundingBox()
+  if (!box) throw new Error('mark not visible')
+  for (const fraction of [0.5, 0.4, 0.6]) {
+    await mark.click({ position: { x: box.width * fraction, y: box.height / 2 } })
+    await page.waitForFunction(() => !!document.activeElement?.closest('.ProseMirror'))
+    const offset = await page.evaluate((text) => {
+      const sel = window.getSelection()
+      if (!sel?.isCollapsed || !sel.anchorNode || sel.anchorNode.nodeType !== Node.TEXT_NODE) return -1
+      if (!sel.anchorNode.parentElement?.closest('.pc-comment')) return -1
+      if (sel.anchorNode.textContent !== text) return -1
+      return sel.anchorOffset > 0 && sel.anchorOffset < text.length ? sel.anchorOffset : -1
+    }, expectedText)
+    if (offset > 0) return offset
+  }
+  throw new Error('never clicked strictly inside the mark')
+}
+
 test('typing at a comment\'s edge grows the mark; plain click only places the caret (English)', async ({
   page,
 }) => {
@@ -106,6 +140,21 @@ test('typing at a comment\'s edge grows the mark; plain click only places the ca
   await page.keyboard.type('Z')
   await page.waitForTimeout(300)
   expect(await markText(page)).toBe('divesxy')
+
+  // An edit INSIDE the mark keeps it attached and covering the edited run (ADR 0139
+  // addendum — the owner's "when you modify it it becomes normal again", fixed).
+  // Insert inside, at whatever interior offset the engine's own caret took:
+  const at = await clickInsideMark(page, 'divesxy')
+  await page.keyboard.type('q')
+  const inserted = `${'divesxy'.slice(0, at)}q${'divesxy'.slice(at)}`
+  await expect.poll(() => markText(page)).toBe(inserted)
+  // Replace inside (select the typed letter, type over it):
+  await selectBack(page, 1)
+  await page.keyboard.type('Q')
+  await expect.poll(() => markText(page)).toBe(inserted.replace('q', 'Q'))
+  // Delete inside:
+  await page.keyboard.press('Backspace')
+  await expect.poll(() => markText(page)).toBe('divesxy')
 
   // The mark wears the modifier hint as its native tooltip (Word's own paired cue).
   const title = await page.locator('.pc-comment').first().getAttribute('title')
@@ -133,6 +182,37 @@ test('typing at a comment\'s edge grows the mark in an RTL Arabic paragraph', as
   await plainClickAtMarkEnd(page, 'rtl')
   await page.keyboard.type('ين')
   await expect.poll(() => markText(page)).toBe('ينقضين')
+
+  // An edit INSIDE the RTL mark keeps it attached and covering the edited run
+  // (ADR 0139 addendum). Replace the typed pair — a selection replacement whose edit
+  // region sits inside the range. A non-empty selection is not proof enough here:
+  // Firefox extends Shift+ArrowLeft FORWARD across the block boundary at an RTL
+  // paragraph end (observed in this suite), so the selection's CONTENT is verified
+  // before anything types over it — both keys tried, the caret re-placed between
+  // attempts.
+  let selectedPair = false
+  for (const key of ['Shift+ArrowRight', 'Shift+ArrowLeft'] as const) {
+    await plainClickAtMarkEnd(page, 'rtl')
+    await page.keyboard.press(key)
+    await page.keyboard.press(key)
+    const text = await page.evaluate(() => window.getSelection()?.toString() ?? '')
+    if (text === 'ين') { selectedPair = true; break }
+  }
+  expect(selectedPair, 'the typed pair was never selected').toBe(true)
+  await page.keyboard.type('وا')
+  await expect.poll(() => markText(page)).toBe('ينقضوا')
+  // Delete inside (the range's last character). The caret is re-placed first:
+  // Firefox parks it at the START of a replaced backward selection, not its end,
+  // so a bare Backspace here would delete OUTSIDE the range. Backspace itself is
+  // logically-previous in every engine — only the caret needed pinning.
+  await plainClickAtMarkEnd(page, 'rtl')
+  await page.keyboard.press('Backspace')
+  await expect.poll(() => markText(page)).toBe('ينقضو')
+  // And a strictly interior insertion, away from both edges, at whatever interior
+  // offset the engine's own caret took:
+  const at = await clickInsideMark(page, 'ينقضو')
+  await page.keyboard.type('ب')
+  await expect.poll(() => markText(page)).toBe(`${'ينقضو'.slice(0, at)}ب${'ينقضو'.slice(at)}`)
 
   // Cmd+click still follows the mark to its record.
   await page.locator('.pc-comment').first().click({ modifiers: ['Meta'] })

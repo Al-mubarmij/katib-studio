@@ -185,4 +185,30 @@ describe('typed at the boundary, through the updateSection funnel (ADR 0139)', (
     const ambiguous = updateSection(original, 'section', { body: 'مرحبًا / مرحبًا' })
     expect(ambiguous.comments?.[0]?.anchor).toMatchObject({ quote: 'مرحبًا', state: 'detached' })
   })
+
+  // ADR 0139 addendum (owner register row 29): an edit made strictly INSIDE the
+  // commented range remaps the range through the same funnel instead of detaching —
+  // the Word/Docs standard. Destroying the whole quoted run still detaches.
+  it('an edit INSIDE the comment keeps it attached over the edited run — English', () => {
+    const original = add(base('Before مرحبًا after.'), 0, 6)
+    expect(original.comments?.[0]?.anchor.quote).toBe('Before')
+    const edited = updateSection(original, 'section', { body: 'Befxore مرحبًا after.' })
+    expect(edited.comments?.[0]?.anchor).toMatchObject({
+      start: 0, end: 7, quote: 'Befxore', state: 'attached',
+    })
+  })
+
+  it('an edit INSIDE the comment keeps it attached over the edited run — Arabic', () => {
+    const original = add(base('قبل مرحبا بعد'), 4, 9)
+    const edited = updateSection(original, 'section', { body: 'قبل مركبا بعد' })
+    expect(edited.comments?.[0]?.anchor).toMatchObject({
+      start: 4, end: 9, quote: 'مركبا', state: 'attached',
+    })
+  })
+
+  it('rewriting the whole commented run still detaches, through the same funnel', () => {
+    const original = add(base('قبل مرحبا بعد'), 4, 9)
+    const destroyed = updateSection(original, 'section', { body: 'قبل سلام بعد' })
+    expect(destroyed.comments?.[0]?.anchor).toMatchObject({ quote: 'مرحبا', state: 'detached' })
+  })
 })

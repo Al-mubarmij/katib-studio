@@ -264,12 +264,83 @@ export function growDurableTextRangeAtEnd(
 }
 
 /**
+ * An edit made strictly INSIDE an attached range remaps the range instead of detaching
+ * it (ADR 0139 addendum, owner register row 29: "when you modify it it becomes normal
+ * again"). This is the Word/Google Docs standard the corpus records
+ * (`research/annotated-text-interaction.md`, 2026-08-27 G22): typing inside a commented
+ * run extends the highlight and keeps the comment attached; only destroying the whole
+ * anchored text detaches it.
+ *
+ * The rule: find the ONE edit region between the two bodies as longest common prefix
+ * (`p`) plus longest common suffix (`s`, capped so the windows never overlap). When
+ * that region sits inside the anchor — `p >= start` and the region's old end `<= end`
+ * — the range's end shifts by the edit's length delta and quote/prefix/suffix
+ * recapture as one coherent fact, grapheme-verified. "Genuinely destroyed" is the
+ * precise opposite: the edit region entirely CONTAINS the anchor (`p <= start` and the
+ * region's old end `>= end`), meaning no character of the quoted run survives in the
+ * diff's unchanged prefix or suffix — the function steps aside and the ordinary
+ * exact-match path detaches, exactly as today. Anything else returns the SAME anchor.
+ *
+ * Named honest limits, recorded rather than hidden (G22):
+ *  · A replacement SPANNING a boundary — crossing `start` or `end` without fully
+ *    containing the range — is not specially handled: the anchor falls through to the
+ *    ordinary exact match (which almost always detaches). This mirrors ADR 0139's own
+ *    START-edge precedent: no engine checked handles a boundary-crossing edit either.
+ *  · MULTI-EDIT diffs (a Replace-All touching several disjoint spots in one call) are
+ *    out of scope: prefix/suffix can only represent one contiguous edit region — the
+ *    same single-edit assumption `growDurableTextRangeAtEnd` already carries.
+ *  · A string diff cannot see the caret: an insertion whose characters repeat the
+ *    text around a boundary can read as inside or outside; the computed region is the
+ *    reading taken. A pure insertion landing exactly AT `start` stays outside — the
+ *    START boundary deliberately does not grow (ADR 0139).
+ */
+export function growOrRemapDurableTextRangeInterior(
+  anchor: DurableTextRange,
+  previousText: string,
+  nextText: string,
+): DurableTextRange {
+  if (anchor.state !== 'attached') return anchor
+  if (previousText === nextText) return anchor
+  const { start, end } = anchor
+  if (start < 0 || end > previousText.length) return anchor
+  // The stored offsets must still be TRUE of the old body — a stale anchor (one whose
+  // quote no longer sits at its offsets) gets the ordinary re-match, never a remap.
+  if (previousText.slice(start, end) !== anchor.quote) return anchor
+  const shorter = Math.min(previousText.length, nextText.length)
+  let p = 0
+  while (p < shorter && previousText[p] === nextText[p]) p += 1
+  let s = 0
+  while (
+    s < shorter - p &&
+    previousText[previousText.length - 1 - s] === nextText[nextText.length - 1 - s]
+  ) s += 1
+  const editEndOld = previousText.length - s
+  // Destroyed: the edit region contains the whole quoted run — step aside; the
+  // ordinary exact match will not find the old quote and detaches, exactly as today.
+  if (p <= start && editEndOld >= end) return anchor
+  // Boundary-spanning: crosses start or end without containing the range — named
+  // limit, not specially handled; the ordinary path decides.
+  if (p < start || editEndOld > end) return anchor
+  // A pure insertion exactly AT the start boundary stays outside (ADR 0139: the START
+  // edge does not grow); the ordinary re-match shifts the range, attached, as today.
+  if (p === editEndOld && p === start) return anchor
+  const delta = nextText.length - previousText.length
+  // Recapture at the remapped bounds so quote/prefix/suffix stay coherent as one fact —
+  // `captureDurableTextRange` also re-verifies both bounds sit on grapheme boundaries
+  // in the NEW text, refusing the remap rather than storing a split-grapheme range.
+  const remapped = captureDurableTextRange(nextText, start, end + delta, anchor.id)
+  return remapped ? { ...anchor, ...remapped } : anchor
+}
+
+/**
  * The reanchor step for the ONE call site that holds both the old and the new body
- * (`updateSection`): grow the end boundary first (ADR 0139), then let the ordinary
- * quote re-match verify uniqueness exactly as it always has. If the grown quote cannot
- * re-attach (a pathological ambiguity the longer quote itself creates), the ungrown
- * anchor takes the ordinary path instead — growth may never detach an anchor that
- * would have survived without it.
+ * (`updateSection`): try end-boundary growth first (ADR 0139), then the interior remap
+ * (ADR 0139 addendum, G22), then let the ordinary quote re-match verify uniqueness
+ * exactly as it always has — the same try-in-order shape, extended by one step. Each
+ * adjusted anchor is re-verified through `reanchorDurableTextRange` before it wins; if
+ * the adjusted quote cannot re-attach (a pathological ambiguity the new quote itself
+ * creates), the unadjusted anchor takes the ordinary path instead — an adjustment may
+ * never detach an anchor that would have survived without it.
  */
 export function reanchorDurableTextRangeAfterEdit(
   anchor: DurableTextRange,
@@ -277,10 +348,12 @@ export function reanchorDurableTextRangeAfterEdit(
   nextText: string,
 ): DurableTextRange {
   if (previousText !== undefined) {
-    const grown = growDurableTextRangeAtEnd(anchor, previousText, nextText)
-    if (grown !== anchor) {
-      const reanchored = reanchorDurableTextRange(grown, nextText)
-      if (reanchored.state === 'attached') return reanchored
+    for (const attempt of [growDurableTextRangeAtEnd, growOrRemapDurableTextRangeInterior]) {
+      const adjusted = attempt(anchor, previousText, nextText)
+      if (adjusted !== anchor) {
+        const reanchored = reanchorDurableTextRange(adjusted, nextText)
+        if (reanchored.state === 'attached') return reanchored
+      }
     }
   }
   return reanchorDurableTextRange(anchor, nextText)

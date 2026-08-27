@@ -1257,7 +1257,9 @@ export function updateSection(
   // The five RANGE families get `previousBody` too (ADR 0139): this funnel is the one
   // place holding both bodies, so it is the one place that can see "text typed exactly
   // at an anchor's end" and grow the range over it — the way a real inclusive mark
-  // behaves — before the ordinary quote re-match verifies uniqueness as it always has.
+  // behaves — and see an edit made strictly INSIDE a range and remap the range through
+  // it instead of detaching (ADR 0139 addendum, the Word/Docs standard), before the
+  // ordinary quote re-match verifies uniqueness as it always has.
   next = reanchorCommentsForSection(next, sectionId, patch.body, previousBody)
   next = reanchorPassageLinksForSection(next, sectionId, patch.body, previousBody)
   // On-screen text, quote cards, shot rows AND do-not-translate marks ride the same

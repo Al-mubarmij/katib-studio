@@ -856,12 +856,14 @@ grounding §G9.
 Cmd/Ctrl+click opens the record; text typed at a range's END joins the range, across
 every anchored family, proven in Chromium/Firefox/WebKit including RTL.
 
-**► NEW SUB-ISSUE — QUEUED, P1.** **Owner's words:** "when you modify it it becomes
-normal again" — an INTERIOR edit still detaches the annotation (the quote-re-match
-model in `packages/core/src/textRange.ts`; ADR 0139 itself states "typing INSIDE a
-range still detaches"). The annotation must SURVIVE interior edits by remapping the
-range through the edit, the way real editors keep a comment on text you correct a
-typo inside. Its own unit, not yet built.
+**► SUB-ISSUE FIXED 2026-08-27 (ADR 0139 addendum).** **Owner's words were:** "when
+you modify it it becomes normal again" — an INTERIOR edit used to detach the
+annotation. Now an edit made inside an attached range remaps the range through the
+edit (`growOrRemapDurableTextRangeInterior` in `packages/core/src/textRange.ts`,
+composed into the same funnel every anchored family shares), the Word/Docs standard
+per §G22; only destroying the whole quoted run still detaches. Proven in
+Chromium/Firefox/WebKit including RTL. Named limits (boundary-spanning replacements,
+multi-edit diffs) are in the addendum.
 
 ---
 
