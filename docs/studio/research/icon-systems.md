@@ -41,3 +41,54 @@ per-project ⋯ menu is in `research/startup-and-project-models.md`'s 2026-08-27
 section, §(d).
 
 Checked 2026-08-27.
+
+**Extended 2026-08-27 (G12, build-wave grounding): glyphs for the five toolbar-overflow
+actions, checked against Lucide's own published set (lucide.dev, fetched 2026-08-27) —
+the same icon vocabulary this file already draws `MoreIcon`/`DownloadIcon` from, kept as
+ONE house vocabulary rather than mixing in a second icon set.**
+
+| Studio action (command id) | Real-world object it draws | Lucide glyph, transcribed | Confidence |
+|---|---|---|---|
+| Add on-screen text (`edit.addOnScreenText`) | a lower-third/chyron | `captions` (a captioned-frame glyph; tagged "subhead," the broadcast-caption sense) — **not** `closed-caption` (a rounded "CC" badge, the ACCESSIBILITY-standard glyph, a different real object with an established different meaning) | Medium — no glyph anywhere is drawn specifically as "lower third"; `captions` is the closest real glyph whose own tag set names on-screen text over video, not the CC-badge sense |
+| Add quote card (`edit.addQuoteCard`) | a pull-quote/quote graphic | `quote` (Lucide ships a literal quotation-mark glyph, the same mark this file's own B/I/U pass already established real toolbars draw literally) | High — a direct visual match, the most literal glyph of the five |
+| Add to shot list (`edit.addShotRow`) | a camera shot / a clapperboard slate | `clapperboard` (tagged movie, film, video, camera, cinema, action — the standard film-production glyph) | High — the clapperboard is the one glyph in this set with an unambiguous, single real-world referent |
+| Keep as-is / do-not-translate (`edit.addDoNotTranslate`) | a locked/protected term | `lock` (Lucide's standard padlock; already this file's own house convention for "protected, do not change" everywhere else a studio needs it — no separate research needed, it is the generic glyph every icon set uses for this meaning) | High — universal, not genre-specific |
+| Add pronunciation guide (`edit.addPronunciation`) | how a word sounds | `volume-2` (a speaker-with-soundwaves glyph, tagged sound; the standard "hear it" glyph across every audio UI checked in this file's earlier passes) | Medium-high — real and common, but note it also means "turn up volume" generically; the ACTION context (attached to a single selected word, inside the overflow's own labelled row) disambiguates it the way this file's own B/I/U pass already established context does the disambiguating work for reused letterform glyphs |
+
+**Honest gap, named rather than invented:** no glyph anywhere in Lucide, Feather, or
+Material Symbols is drawn SPECIFICALLY for "lower third" or "on-screen text label" as a
+distinct concept from closed captioning — broadcast graphics software (Vizrt, NewBlue)
+uses its own proprietary iconography, unpublished and not a general icon-vocabulary
+source this corpus can transcribe from. `captions` is offered as the nearest honest
+option, not a confirmed established convention, and should carry a text label the first
+time a writer meets it (the toolbar's own `title`/tooltip, which every button here
+already carries per `FormattingToolbar.tsx`'s shipped pattern) rather than standing on
+the glyph alone.
+
+**The responsive-collapse rule — when a toolbar moves items into overflow.** Two real,
+dated, first-party mechanisms, neither of which this corpus had checked before:
+
+- **Microsoft's Fluent UI `CommandBar` "dynamic overflow"** (`IsDynamicOverflowEnabled`,
+  shipped Windows 10 version 1607 and on by default; Microsoft Learn, fetched
+  2026-08-27): primary commands move into the overflow menu automatically as the bar's
+  available width shrinks, and back out as it grows — the mechanism is live and
+  continuous, not a fixed breakpoint.
+- **PatternFly's Toolbar/Overflow-menu pattern** (already in this corpus's
+  `toolbars-and-formatting-controls.md`, seventh pass): the same shape, named as a
+  general design-system convention rather than one vendor's implementation.
+
+**Honest gap:** neither Google's nor Microsoft's own help pages state Google Docs'
+PARTICULAR collapse behaviour in citable terms — the search evidence available this pass
+describes Docs' toolbar shrinking/compressing under a narrow window rather than moving
+named items into a kebab, which is a DIFFERENT strategy (icons shrink/tighten spacing)
+from Word's ribbon (whole command GROUPS collapse into a single dropdown button showing
+the group's own icon) or Fluent's CommandBar (individual items move one at a time).
+**For this studio:** `FormattingToolbar.tsx` already ships the ADR 0136 "More actions"
+button as a FIXED, always-present overflow for the five low-frequency actions — the
+open half this section answers is that the SAME button is the correct target for
+narrow-width collapse too, following Fluent's dynamic-overflow shape (items move into
+the SAME menu, priority order = declaration order, least-frequent first) rather than
+inventing a second collapse mechanism — there is no case for two different overflow
+destinations on one bar.
+
+Checked 2026-08-27.

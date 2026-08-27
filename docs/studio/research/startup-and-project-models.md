@@ -416,3 +416,148 @@ button precedent for a menu) must say so and check the surface-type question
 separately, the way this section just did for Download's icon-vs-label form.
 
 Checked 2026-08-27.
+
+**Extended 2026-08-27 (G14, build-wave grounding): naming a singleton typed document in
+a project tree.** The owner: a unique document's tree row should read its TYPE
+("Script", "Newsletter"), never the first section's words. Checked against four tools
+that hold several typed/kinds of document inside one project-like container.
+
+- **Scrivener's Binder**: every document title is a SEPARATE, writer-typed field, never
+  auto-derived from the document's body text (re-confirmed this pass — Literature &
+  Latte's own help pages describe title and text as two independent things, and the
+  Binder can even be set to show ONLY folder titles, proving the title is not read off
+  content). Scrivener does not have "typed Formats" the way Katib does, so there is no
+  direct "type as default title" case to point to — but it is strong CORROBORATING
+  evidence for the owner's underlying principle: a tree label is its OWN fact, not a
+  window onto body content.
+- **Ulysses' Library**: the DIRECT counter-example, found by this pass and worth stating
+  plainly rather than filing away — Ulysses sheets have no title FIELD at all; the
+  Library list shows the sheet's own first Markdown-heading line, i.e., exactly the
+  "first section's words" pattern the owner rejects. This is real, first-party,
+  documented behaviour in this studio's own closest-genre neighbour's own sibling app —
+  the evidence does not universally support "never derive from content." **The
+  distinction that resolves the tension**: Ulysses sheets are ALL THE SAME KIND (plain
+  prose, no type system) — content-derived titling costs nothing there because there is
+  no type to lose sight of. Katib's tree holds several DIFFERENT kinds side by side in
+  one project (the one Script, the one Newsletter, the one Short); the type is the fact
+  that DISTINGUISHES the rows from each other, so overwriting it with content-derived
+  text destroys the one thing the label was doing. The two cases are not the same
+  question — "should a title echo content" (Ulysses: yes, cheaply, because nothing is
+  lost) is different from "should a TYPE label be overwritten by content" (no surveyed
+  tool with an actual type system does this).
+- **Notion's page title**: a real, separate "Title" property — the one property every
+  page has, distinct from its body blocks (Notion's own developer docs, `page-property-
+  values`, fetched 2026-08-27: "If a page is not part of a database, then its only
+  available property is its title"). A NEW blank page shows "Untitled" until the writer
+  types a title; it is not scraped from the first block typed later. Directly supports
+  the owner's principle for a TYPED-property object.
+- **Craft's document title**: the document's own big heading field the writer types
+  into directly, functioning as the title everywhere the document is referenced (Craft's
+  own navigation docs, fetched 2026-08-27) — same shape as Notion's, a real dedicated
+  field, not a scrape of arbitrary later content.
+
+**Verdict: three of four real precedents (Scrivener, Notion, Craft) support a title as
+its OWN fact, independent of body content; Ulysses is a genuine, named counter-example
+that does not transfer because it has no type system to protect.** For Katib
+specifically — several DIFFERENT kinds coexisting as tree siblings — the type is the
+right default, and the Ulysses case is evidence for keeping content-derived titles OFF
+the default path, not for putting them on it.
+
+**Studio-side, confirmed by direct read (2026-08-27):** `createDocument`
+(`packages/core/src/document.ts:570-603`) already defaults correctly —
+`title: opts.title ?? \`Untitled ${format.label}\`` — a document created from the generic
+route never gets a content-derived title. **The two real leaks, both confirmed in code:**
+
+1. `promoteShortToDocument` (`packages/core/src/shortDocument.ts:131`):
+   `const title = plan.title.trim() || section.title.trim() || \`Untitled ${format.label}\``
+   — when the writer has not yet typed a Packaging title for the promoted Short (the
+   common case at the MOMENT of promotion), the tree row falls back to the marked
+   section's own title — literally "the first section's words," the exact pattern named
+   as a defect.
+2. `derivedTitle` (`packages/core/src/derivedDocument.ts:118-119`):
+   `const base = source.title.trim(); return base ? \`${base} — ${target.label}\` :
+   \`Untitled ${target.label}\`` — a document derived via "Add document from Script"
+   DOES carry its type (the `— {target.label}` suffix), but LEADS with the source
+   Script's own title, not the type — a softer version of the same pattern: the row
+   reads primarily as the source's words, with the type demoted to a suffix.
+
+**The fix these precedents point to**: default BOTH paths to the plain type label —
+`format.label` alone (matching `createDocument`'s own existing, correct default) — and
+let the writer's own explicit rename (Rename…, already shipped, ADR 0039-policed) be the
+only way a Katib document tree row ever carries content-derived words, exactly the
+Notion/Craft/Scrivener shape. `promoteShortToDocument`'s fallback chain drops its
+`section.title.trim()` rung; `derivedTitle`'s base case drops the `${base} — ` prefix and
+reads `target.label` alone (a plain "Newsletter", not "{Script title} — Newsletter").
+
+**Sibling vs. nested — the second half of the owner's ask.** Already answered by this
+entry's own root-level Docs-group finding and by ADR 0063 (cited earlier in this file):
+`projectTreeModel.ts`'s `Documents` group already renders every document as a SIBLING
+row under one flat group (`apps/studio/src/pages/editor/projectTreeModel.ts:520-546`,
+re-read this pass) — there is no per-document nesting today, and nothing in this pass's
+four-tool survey argues for adding any (Scrivener's Binder nests by the WRITER'S OWN
+choice of hierarchy, not by document kind; Notion nests by the writer's own page tree;
+neither auto-nests same-project documents by type). The sibling structure is already
+correct — only the LABEL default needs the fix above.
+
+**Two documents of the same type — the survey's answer.** No tool surveyed silently
+allows two identically-labelled sibling items with no disambiguator. Scrivener numbers
+duplicate document titles only if the writer creates them via Duplicate (appending
+"copy"); Notion allows two pages named identically but disambiguates in its own search/
+breadcrumb by PARENT path, not by an auto-suffix. For Katib: **today only Short is
+`standaloneCreation`-able from scratch (ADR 0135/G5), and nothing stops the writer from
+creating two** — the same "Untitled Short" collision is already possible pre-rename.
+The evidenced, minimal fix is Scrivener's own convention: a second document of the same
+type created before either is renamed gets a numeral suffix ("Short 2"), matching the
+already-established "Untitled draft"/"Untitled ..." family default-naming convention
+this corpus's other passes already confirmed (`toolbars-and-formatting-controls.md`'s
+own "Untitled" finding) — not a new naming scheme.
+
+Checked 2026-08-27.
+
+**Extended 2026-08-27 (G16, build-wave grounding): the launcher's own "new" control,
+against the owner's "nothing looks like this" verdict on the long labelled "New video"
+row button.** Four card-grid launch surfaces checked directly for where and how a NEW
+item is offered, extending this entry's own already-confirmed G10 finding that Craft is
+the closest text-only card peer and that Resolve/Docs ship a switchable grid.
+
+- **Figma's project page**: search evidence this pass could not pin the exact ON-GRID
+  placement with full confidence (official help pages describe the control functionally
+  — "click New design file" — without a screenshot-level placement citation this pass
+  could fetch first-party); reasoned from the corpus's own already-confirmed G10 Figma
+  citation (`help.figma.com`, corner controls on the file browser) that Figma's own
+  pattern is a CORNER button ("+ New design file"/"New design file", top area of the
+  page), not a tile inside the grid of existing files — consistent with Figma's own
+  file-browser precedent already used for G10's "no menu bar" finding.
+- **Canva's home dashboard**: a prominent "Create a design" control in the page's own
+  top area (Canva's own design-school help pages, fetched 2026-08-27), opening a picker
+  of design types/sizes — a CORNER/header control, not a grid tile, and the type choice
+  happens in a SEPARATE step after pressing it (a picker sheet), not encoded in multiple
+  differently-labelled buttons.
+- **Notion's "+"**: a corner/sidebar control (the sidebar's own "+ New page"), pressed
+  once, offering blank-vs-template as the very next choice — same shape, corner control
+  first, type/template choice second.
+- **Craft**: a "+" in the sidebar (Craft's own help site, `Managing Documents`, fetched
+  2026-08-27) or ⌘N, opening directly to a blank document with a title field — no visible
+  type choice at all, because Craft has one document kind.
+
+**Verdict: every tool checked puts the new-item control in a fixed CORNER/header
+position, never as a tile inside the item grid, and every one that has more than one
+creatable kind defers the kind choice to a SECOND step (a picker/sheet) rather than
+encoding it in the button's own label.** This directly confirms the owner's "nothing
+looks like this" — the shipped long labelled "New video" row (a full-width row inside
+the list, its label naming the one project type outright) matches NEITHER half of the
+pattern: wrong position (in-list rather than corner) and wrong content (the type baked
+into the label rather than deferred to a next step). **The evidenced fix**: a corner
+primary control (paired naturally with G10's own already-adopted card-grid launcher,
+`LibraryPage.tsx`), labelled generically ("New project" or an unlabelled icon-button
+matching this file's own G10 §(d) icon-vs-label finding for a CORNER control
+specifically — a bare button, not a menu row, takes an icon by that section's own
+established rule), opening a type-choice step ONLY IF the studio ever ships a second
+project type — today, with exactly one (`packages/packs/src/projectTypes.ts`, YouTube
+video), the evidenced form is a single corner button that creates that one type
+directly, the same "collapse to a direct action until there is something to choose
+between" shape this corpus's `menu-ordering-and-command-names.md` already established
+for `Add document ▸`'s own single-Format case (G5) — the SAME principle recurring at a
+different surface, not a new one.
+
+Checked 2026-08-27.

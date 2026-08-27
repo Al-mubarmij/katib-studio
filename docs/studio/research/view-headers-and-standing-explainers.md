@@ -645,3 +645,54 @@ Help-page wording, or touch the header-block question Sections 1–4 already ans
 (the "For {title}" line, the four inconsistent phrasings). It is the classified
 inventory the brief asked for — the data a build brief for a removal pass would start
 from.
+
+## Extended 2026-08-27 (G12b, build-wave grounding): the state-echo label census
+
+**A second, distinct violation class from the ones above** — this file's own Sections
+1-4 census a STANDING EXPLANATION printed under a title; this section is the different
+pattern the register named (row 39): a plain-text state word sitting BESIDE a toggle/
+control whose own label or `aria-pressed` state already makes the current state legible.
+The same "no over-explaining" principle, a different surface shape, so it is recorded
+here rather than folded into the earlier table's own categories.
+
+**Method**: a grep-level sweep of `apps/studio/src` for (a) every ternary of the shape
+`condition ? 'StateWord' : 'OtherStateWord'` rendered as visible text (`'Marked'`/`'Not
+marked'`, `'On'`/`'Off'`, `'Enabled'`/`'Disabled'`, `'Open'`/`'Resolved'`, and a dozen
+neighbouring pairs), and (b) every `aria-pressed`-bearing control across
+`apps/studio/src/pages/editor` and `apps/studio/src/app`, with its surrounding markup
+read for an adjacent state-word `<span>`.
+
+**Result: the pattern is NOT widespread** — most of the studio's toggle controls already
+avoid it. Every `aria-pressed` site checked (`EditorPage.tsx`'s status-bar cluster,
+`PreviewLens.tsx`, `TeleprompterLens.tsx`, `FindReplaceBar.tsx`, `ManuscriptMasthead.tsx`,
+`MobileMenu.tsx`, `FindingsPanel.tsx`, `PackagingView.tsx`,
+`canvas/FormatMarkControls.tsx`) is either an ICON-ONLY button (state carried by
+`aria-pressed` plus a tooltip, no visible text echo at all) or a menu row whose own
+checked/label state is the only representation — the correct pattern, confirmed as
+already the norm rather than the exception.
+
+**Two candidates found, one clean, one mixed:**
+
+1. **Clean case — `InspectorTab.tsx:883`, `ReelRow`.** `<span className="w-value
+   ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>` sits directly beside a
+   button whose own label already states the opposite of the current state ("Mark as a
+   Short" when NOT marked, "Remove mark" when marked) and whose `aria-pressed` already
+   carries the state for assistive tech. The plain-text span adds nothing a sighted
+   reader cannot already infer from the button's own words — a clean removal candidate.
+2. **Mixed case — `InspectorTab.tsx:397`, `CommentsGroup`'s per-comment status line.**
+   `{comment.state === 'open' ? 'Open' : 'Resolved'} · {comment.anchor.state ===
+   'attached' ? 'Attached' : 'Detached — ...'}` sits above a Resolve/Reopen button pair.
+   The FIRST half (Open/Resolved) is arguably redundant with the button's own verb
+   (Resolve implies currently-open, Reopen implies currently-resolved) — a candidate.
+   The SECOND half (Attached/Detached) is NOT redundant — it states a fact with no other
+   on-screen representation at all (no button, no icon, nowhere else this state is
+   legible). **A removal pass must not delete the whole line** — only the Open/Resolved
+   half is a genuine candidate, and only after confirming the Resolve/Reopen button pair
+   is itself unambiguous enough to carry that meaning alone.
+
+**For a removal pass**: fix #1 outright (drop the `ed-reel-state` span, keep the button
+and its `aria-pressed`/label exactly as shipped). Treat #2 as a judgment call, not a
+mechanical removal — split the compound status line so the Attached/Detached half
+survives regardless of what happens to the Open/Resolved half.
+
+Checked 2026-08-27.

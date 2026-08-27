@@ -369,3 +369,76 @@ there rather than duplicated here, since that entry owns the launch-surface ques
 this menu lives on.
 
 Checked 2026-08-27.
+
+**Fifth pass, 2026-08-27 (G13, build-wave grounding): how real File/New menus nest
+TYPED creation**, on the owner's "a short should be a part of add a document not a
+separate one" — checked against the three tools this corpus already treats as the
+studio's own genre neighbours (Docs, Scrivener, Notion), plus Word for a fourth data
+point.
+
+- **Google Docs' own File ▸ New menu**: a flat list of DIFFERENT-TYPE Google Workspace
+  files (Document, Spreadsheet, Presentation, Form, …), each opening its OWN app — not a
+  same-app typed-content picker. Not a close structural match for this studio (Katib
+  makes several FORMATS inside ONE app, not several apps), named for completeness rather
+  than as the modelled precedent.
+- **Word's own File ▸ New**: a template GALLERY (search-aggregated, consistent across
+  every Word version checked) — blank document plus a searchable set of templates, no
+  typed-format submenu structure at all. Also not the modelled shape — Word has one
+  document type, not several.
+- **Scrivener's own binder-level creation** (already partly in this corpus via
+  `containers-inboxes-and-migration.md`, re-confirmed this pass): Project ▸ New From
+  Template for a whole new PROJECT, and, inside an open project, the Documents/Add-item
+  affordance the earlier passes of this same entry already found (a plus-button/menu on
+  the binder toolbar) creates a new BINDER ITEM of a chosen kind (Text, Folder, or a
+  custom template) — same-app, several typed things, one creation control. This is the
+  closer structural match: ONE control, its own menu of kinds, not a family of separately
+  labelled top-level commands.
+- **Notion's own "+" / "New page" menu**: a single control that, pressed, offers a choice
+  — a blank page, or "Templates" (opening a gallery) — with the created object always
+  becoming a PAGE (Notion's one universal object); there is no separate "kind" choice the
+  way Katib's Formats are separate kinds, because Notion pages are undifferentiated.
+  Named for completeness; the mapping onto Katib's typed-Format model is weak for the
+  same reason Docs' is.
+
+**The load-bearing finding**: of the four, only Scrivener has the SAME shape this
+studio needs an answer for — several genuinely different KINDS of creatable object
+living inside one project, offered from one control. Its answer is ONE menu (or, per
+this entry's own third pass — Microsoft's submenu-floor rule, already in this file —
+collapsed to a direct row when only one kind is live), not a family of separately-named
+top-level commands.
+
+**Two separate questions were tangled in the owner's ask, and the evidence splits them
+cleanly.** (1) **Should the File menu show ONE top-level "Add document" entry rather
+than two separate top-level rows?** Yes, evidenced plainly: no tool checked scatters
+several creation routes as separate top-level File-menu commands — Scrivener, Word and
+Notion each fund exactly ONE entry point, which then reveals whatever kinds/routes exist
+underneath. This part of the owner's literal ask is directly supported, not merely
+tolerated. (2) **Should CREATE-from-scratch (Add a Short) and DERIVE-from-source (Add
+document from Script) become the SAME gesture, indistinguishable inside one flat pick
+list?** No — every tool with the matching one-control shape (Scrivener, Notion) still
+keeps create-from-nothing and derive-from-existing-content as separately labelled acts
+UNDER that one entry point (Scrivener's binder-add vs. its own separate compile/split-
+derived documents; Notion's "+" vs. its separate Duplicate/template-instantiation) —
+ordinary menu composition (a leaf row and a nested submenu sitting as two SIBLING rows
+inside one dropdown) is standard practice everywhere, not a merge of the underlying
+mechanisms into one shared control.
+
+**The evidenced, and buildable, resolution**: ONE File-menu row, "Add document ▸",
+replacing today's two top-level rows (`file.addDocument.*`/"Add a Short" and "Add
+document from Script ▸"); opening it reveals BOTH as sibling rows inside the SAME
+dropdown — "Add a Short" as a direct leaf row (today's single `standaloneCreation`
+Format, per G5/ADR 0135's own filter), and "Add document from Script ▸" as a nested
+submenu beside it (unchanged internally). This satisfies the owner's literal structural
+ask — one entry point in the File menu, not two — while keeping the two ACTS
+distinguishable by their own labels and shapes exactly the way every real precedent with
+a matching one-control front door does. Microsoft's own submenu-floor rule (already in
+this file, third pass) does not block this: the floor concerns collapsing a submenu
+whose children are all the SAME kind of pick down to a direct row when there is only
+one; it says nothing against a parent menu holding a mix of one leaf row and one nested
+submenu, which is ordinary practice (Word's own File ▸ New mixes a direct "Blank
+document" row with further template rows in the same list). If a second Format is ever
+declared `standaloneCreation: true`, "Add a Short" simply grows into its own short list
+of leaf rows beside the still-nested "from Script ▸" submenu — the same data-driven
+growth ADR 0135 already built, one level deeper.
+
+Checked 2026-08-27.

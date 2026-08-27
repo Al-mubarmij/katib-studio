@@ -84,3 +84,130 @@ marked inline).
 CutsTab and VersionComparisonLens are solidly grounded (cite this entry). VersionsTab's
 two ingredients are each real but their combination is a studio-original synthesis —
 flagged for a light owner look, not a reshape.
+
+## Part C — a PROJECT-level Trash on the landing page (extended 2026-08-27, G15,
+build-wave grounding)
+
+**The owner:** deleted PROJECTS should live in one card that looks like a trash can,
+opening its own page of deleted-project cards — "don't invent things."
+
+### What exists today, confirmed by direct read (2026-08-27)
+
+**Documents already have real soft-delete, and it already leaks onto the landing page —
+this is the exact thing the owner is reacting to.** `apps/studio/src/shared/
+persistence/trashStore.ts` — a `TrashRecord` (`id`, `deletedAt`, `state: 'prepared' |
+'trashed'`, the full `document`, its `versions`/`cuts`/`takes`) keyed in
+`katib.trash.v1`, with `listTrash()`/`trashSummaries()` already read by
+`StudioProvider.tsx` (`trashedDocuments` state, line 1009; `trashSummaries()` called at
+1509/2106). **But `LibraryPage.tsx:409-427` renders every trashed document as its OWN
+row, in its OWN inline `<section aria-labelledby="trash-heading">`, directly on the main
+landing page** (`TrashCard.tsx`, one row per trashed document, each with its own
+Restore/Erase buttons right there) — real, working soft-delete, but presented as rows
+leaking onto the front door rather than tucked behind one entry point, which is
+precisely the "don't invent things... rows on the landing page" the owner names. This
+is Part A's own CutsTab precedent family, one level up — Notion's Trash pattern
+(already cited above) is the shipped MODEL for the data, but not yet the shipped FORM
+for the landing-page surface.
+
+**Projects do not have the same soft-delete, and today's project-delete gesture does
+not actually work when a project has documents.** `deleteProjectAction`
+(`apps/studio/src/features/session/StudioProvider.tsx:2581-2607`) calls
+`projectsRepo.delete(id)` directly — a real, permanent delete — but is guarded to REFUSE
+whenever the project still holds live documents OR still-trashed documents ("Restore or
+erase them first"), so pressing Delete on a non-empty project's card
+(`ProjectRow.tsx:83`'s inline two-click confirm, `useInlineConfirm`, "Delete “X”?
+[Delete] [Cancel]") shows an error notice rather than deleting anything — there is
+today no single gesture that removes a non-empty project at all, soft or hard. **This
+sharpens the owner's ask rather than contradicting it**: a project-level Trash (with its
+own soft-delete) is not just a nicer presentation of an existing capability, it would be
+the first way to actually delete a project that still holds work, cascading its
+documents into the same Trash rather than refusing outright. This is a real data-model
+gap, not a UI-only fix — the spec below needs a `TrashRecord`-shaped store for PROJECTS
+(or a project-level soft-delete flag), mirroring the document Trash's own already-proven
+shape rather than inventing a second one.
+
+### The launcher-surface form, checked against three real trash surfaces
+
+- **Notion's Trash** (already cited above, Part A): lives at the BOTTOM of the sidebar —
+  a fixed, always-present entry, not a card inside the main content grid — opens to a
+  flat, searchable list with a restore (curved-arrow icon) and a permanent-delete
+  (trash icon) action per row, 30-day default retention before auto-purge (Notion Help,
+  `duplicate-delete-and-restore-content`, fetched 2026-08-27).
+- **Figma's Trash** (Figma Help, `delete-and-restore-files`, fetched 2026-08-27): reached
+  from the file browser; each row offers Restore (to its original location, if the
+  folder still exists — full fidelity: permissions, comments, version history) or
+  Permanently delete (irreversible, explicit second confirm: "Permanently delete file").
+  No fixed retention window found in the fetched source — deleted files stay until
+  explicitly purged (a real difference from Notion's own auto-expiring 30 days, named
+  rather than assumed the same).
+- **Google Drive's Trash** (Google Drive Help, fetched 2026-08-27): a fixed 30-day
+  auto-purge (Google's own Workspace blog post dates this policy to 2020-10-13), a
+  one-click Restore inside the 30-day window, and a "Delete forever" action that bypasses
+  the window.
+
+**Verdict: every real trash surface checked is (a) ONE fixed, named entry point — not a
+card generated per deletion — that (b) opens to a flat list of the deleted items
+themselves, each carrying (c) a Restore action and a permanent-delete action, and (d)
+states its retention policy explicitly where one exists (two of three tools purge
+automatically; one does not).** This matches the owner's own description closely: "one
+card that looks like the trash" is the FIXED ENTRY POINT (Notion's sidebar row is the
+closest single-control precedent; this studio's own card-grid launcher, ADR 0138/G10,
+makes a CARD the natural equivalent object on a grid-shaped surface rather than a
+sidebar row), and "opening its own page of deleted-project cards" is the flat list every
+one of the three tools shows.
+
+### The spec
+
+1. **Data model** — a new `ProjectTrashRecord` (or a soft-delete flag directly on the
+   project record read by `projectsRepo`), mirroring `TrashRecord`'s own shape:
+   `id`, `deletedAt`, the project's own fields. `deleteProjectAction` moves the project
+   into this store instead of calling `projectsRepo.delete(id)` outright; a new
+   `restoreProjectAction`/`eraseProjectAction` pair (mirroring the document Trash's own
+   `restoreDocument`/`eraseDocument` shape, grepped this pass at
+   `StudioProvider.tsx`'s document-Trash call sites) completes the pair. **This is new
+   code, not a relabeling** — flagged plainly per the brief, since it is the one part of
+   this section that is not just a UI rearrangement.
+2. **The card** — ONE FIXED card at a stable position in `LibraryPage.tsx`'s own project
+   grid (not generated per deleted item; the trash-can icon this file's own
+   `icon-systems.md` entry already supplies via `TrashIcon`, already used on
+   `ProjectRow.tsx`'s per-row delete button, reused here as the card's own glyph),
+   showing a count (a plain fact, ADR 0004) and opening the Trash page on press —
+   matching Notion's fixed-entry-point shape, placed on the card grid because that is
+   this studio's own launcher's real surface (ADR 0138), not a sidebar Katib does not
+   have. **This one card replaces `LibraryPage.tsx:409-427`'s own existing inline
+   `trash-heading` section outright** — the already-working document Trash does not get
+   a second UI, it moves behind this same card (its count folds in alongside the new
+   project-Trash count, or the page shows both kinds in one list per point 3).
+3. **The Trash page** — a flat list/grid, reusing the SAME `TrashCard.tsx`/card
+   component `LibraryPage.tsx` already renders for documents (extended to also render a
+   deleted PROJECT'S row in the same list, per ADR 0046 — one pattern, one
+   implementation, rather than two visually different trash rows for the two object
+   kinds), each carrying `deletedAt` (the document Trash's own already-shipped
+   `deletedAt` field, `trashStore.ts`'s own comment already names the exact bug this
+   avoids: "two documents with the same name sat side by side with nothing to tell them
+   apart") and each keeping its own Restore/Delete-forever actions unchanged in meaning
+   from today's `TrashCard.tsx`. A back control returns to the main library (this
+   corpus's own `sub-surfaces-and-the-way-back.md` entry already covers this convention
+   — reuse, not new research).
+4. **Retention wording** — the survey splits (Notion/Drive auto-purge at 30 days; Figma
+   does not) — **no auto-purge is proposed for this pass**, matching the studio's own
+   already-conservative document-Trash behaviour (`trashStore.ts` has no purge timer
+   found in this pass's read) and ADR 0004's own honesty rule: stating a 30-day policy
+   the app does not enforce would be a false claim on screen. If a retention policy is
+   wanted later, it is a separate, explicit decision, not a default to copy silently.
+
+### Guard obligations
+
+- `precedents.test.ts` — the new Trash card and page are new writer-facing surfaces;
+  each needs a `Precedent:` line citing this entry (Notion/Figma/Drive, all three named
+  above).
+- `vocabulary.test.ts` — "Trash" is a candidate reserved word (the document-level
+  feature already uses it internally, `TRASH_KEY`/`TrashRecord`, but check whether
+  "Trash" reaches writer-facing prose anywhere else with a different sense before this
+  ships it as a second visible surface).
+- A new data-migration/compat check: existing `.ktb` archives and already-open projects
+  predate this store — `deleteProjectAction`'s new soft-delete path must read-forward
+  cleanly the same way `trashStore.ts`'s own `deletedAt` comment already documents doing
+  for documents.
+
+Checked 2026-08-27.

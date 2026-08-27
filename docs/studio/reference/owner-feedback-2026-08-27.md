@@ -1131,6 +1131,46 @@ it drives.
 
 ---
 
+### 43. Visual identity — the icon/logo and the studio's identity end to end — RESEARCHED — OWNER DECISION
+
+**Owner's words:** "get us the concept of the icon or logo of katib studio, should it
+be like only have the letters ktb or should it be like a logo design symbol or
+drawing or something, and in general think of the visual identity of this studio end
+to end... it should cover everything, in the app and outside because this studio
+will be there in github and google and linkedin and youtube and all social media, and
+it needs a visual identity."
+
+**Intent:** the shipped app icon (ADR 0113) is an explicit placeholder — a "K" in
+Fraunces 600 — and OPEN-QUESTIONS §A14 already named the real mark as an owner
+decision. This request widens the scope from "the app icon" to the full identity
+system across every surface the studio will have a presence on.
+
+**► RESEARCHED, DISCOVERY pass, 2026-08-27.** Landscape, genre survey (iA Writer,
+Notion, Obsidian, Figma, Linear, Descript, CapCut), the bilingual/Arabic-mark
+practice (Al Jazeera, Careem, Anghami), the real surface-spec inventory (PWA/favicon/
+GitHub/LinkedIn/YouTube/X/OG image), and five honestly-reasoned concept directions
+with one flagged recommendation are written up in:
+- [`docs/studio/research/visual-identity-and-brand-marks.md`](../research/visual-identity-and-brand-marks.md)
+  — the corpus entry (sources, dates, verdicts).
+- [`docs/studio/reference/visual-identity-concepts-2026-08-27.md`](visual-identity-concepts-2026-08-27.md)
+  — the concept document (landscape summary, surface inventory, the five directions,
+  the recommendation and its reasoning chain, name-collision flags per direction, and
+  the honest scope note that this pass produces CONCEPTS, not finished artwork).
+
+**Name-dependence flagged directly, tying back to §A15:** most directions (the "K"
+letterform matured, the k-t-b root, an Arabic-calligraphic كاتب/ك mark) carry some
+dependency on the current name; OPEN-QUESTIONS §A15's still-open trademark/rename
+question should probably be narrowed before real design hours go into a name-literal
+mark. One direction (a domain symbol, unattached to any precedent) is flagged as the
+most rename-proof but the least grounded in a real precedent.
+
+**OWNER DECISION NEEDED:** which of the five directions (or a blend, or none of
+them) to take forward into an actual design pass. This row and its deliverables do
+not choose for the owner — the concept document's own recommendation is stated as
+reasoning to weigh, not a decision made.
+
+---
+
 ## Issues found along the way
 
 Anything discovered while working through the register above gets appended here, with

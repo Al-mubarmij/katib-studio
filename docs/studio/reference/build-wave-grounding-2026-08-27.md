@@ -1110,7 +1110,942 @@ or a wiring move (which control calls which already-existing provider action) �
 
 ---
 
-## Files written this pass
+## G11 — repurposing that actually links
+
+**Corpus:** [`research/derived-content-sync-models.md`](../research/derived-content-sync-models.md)
+(new entry, this pass) — extends, without duplicating,
+[`research/seeded-section-templates-and-roles.md`](../research/seeded-section-templates-and-roles.md)
+(the role-matching read of `derivedDocument.ts`) and
+[`research/transcripts-captions-and-translation.md`](../research/transcripts-captions-and-translation.md)
+(the translation-memory staleness-flag precedent).
+
+**The question, verbatim (owner):** *"it now just copies the whole script into them
+when you create a newsletter or the other documents, but how does it relate to the
+script... if it's just a blank newsletter that has the script copied to it then it's as
+good as a google doc, we need those two things linked somehow, to make them really one
+project... when the main text changes the other documents should necessarily
+change... they should be linked somehow, because they are one project, maybe my idea is
+not good or too tight, then we should think of 20 things... research how do we make the
+repurposing actually useful and not just dumb the whole text there."*
+
+**This is a DISCOVERY question, not an implementation one — it names no winner.** The
+table and the two picks below are a recommendation flagged for the owner's decision, per
+the discovery-research rule (CLAUDE.md, Working rules): the corpus entry went wide
+first, and picked only after.
+
+### What ships today (re-read for this pass, not changed)
+
+`packages/core/src/derivedDocument.ts` (ADR 0038): `File ▸ New from Script` copies the
+source's sections into a new document **once**, matched by `SectionSlot.role` where two
+Formats agree, dropped into the target's one repeatable slot otherwise. A
+`DerivedAncestry` stamp records the source document and its newest SAVED version at
+copy time. `derivedSourceState()` compares that stamp to the source's current version
+history and returns `source-missing` / `unchanged` / `saved-since` — a plain sentence,
+never a diff, never automatic. **There is no update mechanism of any kind today** — not
+per-document, not per-section, not on request. That absence is exactly the owner's
+complaint: the stamp can say a save happened; it cannot help the writer carry anything
+over.
+
+### The landscape, in one table (full detail and citations in the corpus entry)
+
+| # | Model (tool) | Grain | On source change | Local-edit protection | Honest cost |
+|---|---|---|---|---|---|
+| 1 | This studio today (ADR 0038) | whole doc | passive "saved since" flag | total (nothing re-touches it) | no way to ever pull anything after copy |
+| 2 | Scrivener duplicate / Collections | whole doc / binder item | duplicate: none. Collection: same doc, always current | duplicate: total. Collection: n/a (one copy) | Collection ≠ a rewrite in a new voice |
+| 3 | Ulysses glue / duplicate | sheet | glue: shared read; duplicate: none | duplicate: total | same fork as Scrivener |
+| 4 | Descript compositions | recording | source read-only, compositions independent | total | source never itself gets rewritten |
+| 5 | Git cherry-pick `-x` | one commit | none — note only | total | provenance-only, matches ADR 0038's own stamp almost exactly |
+| 6 | Git submodule | pinned commit | never auto — explicit `update` only | n/a | silent staleness is the *default*, not a bug |
+| 7 | Confluence Excerpt/Include | marked section | **automatic, no accept step** | **none — not independently editable** | live works only because nothing is rewritten downstream |
+| 8 | Notion synced block | block | automatic, bidirectional | none until unsynced | same trade as #7 |
+| 9 | WordPress Synced Patterns | block | automatic, bidirectional | **"Detach" = explicit, irreversible fork** | names the exit hatch #7/#8 lack |
+| 10 | Obsidian transclusion | note/heading/block | automatic | **read-only at the embed site by design** | honest about being a mirror, not a copy |
+| 11 | DITA conref/conkeyref | fragment | automatic | none | "nothing to go stale" — pure rendering |
+| 12 | AsciiDoc/reST/LaTeX include | file/region | next BUILD, not live | n/a | assumes zero divergence between outputs |
+| 13 | Contentful External Reference | field | resolved fresh at delivery | none — never copied at all | nothing local to rewrite |
+| 14 | Word/Excel OLE Paste Link vs. Embed | whole object | Link: on open/F9. Embed: never | Embed: total | industry's own name for the fork ADR 0038 already made |
+| 15 | Google Sheets IMPORTRANGE | cell range | automatic (~30–60s) | none inside the range (extend beside it) | fine for values, not prose |
+| 16 | Airtable lookup/rollup | field | automatic | none | **broken link goes silently blank** — the one real anti-pattern found |
+| 17 | Zotero Word-plugin citation fields | one citation | explicit **Refresh**; irreversible **Unlink** | prose around the field is untouched | small, bounded, hybrid — a live FACT inside static prose |
+| 18 | Word field codes (`REF`/`TOC`) | one field | on demand (F9) / on open | same as #17 | the general mechanism #17 is built on |
+| 19 | Figma instance ← main component | **per property** | automatic, EXCEPT overridden properties | **per-property override, protected automatically**; explicit "push override to main" | finest-grained model found; a documented edge case (nested "slot" overrides can block sibling propagation) |
+| 20 | Adobe InCopy ↔ InDesign | linked story | check-in/check-out; changes **tracked, accept/reject** | human-reviewed, not silent | assumes a server workflow this studio doesn't have |
+| 21 | MadCap Flare snippets/conditions | any span | automatic; conditions vary OUTPUT without forking | n/a — never forks into a 2nd doc | the one model that isn't "sync" at all — outputs are views, not owned documents |
+| 22 | Mailchimp RSS-to-email | n/a | recomputed fresh at SEND time | n/a — no persistent draft | different AXIS (when, not how) — wrong fit, no authored rewrite step |
+| 23 | NLE relink (Premiere/Resolve) | external file | manual relink; loud "offline" state | n/a (asset pointer, not content) | closest sibling to this studio's own `MaterialPassageLink` attach/detach |
+
+### The strongest against-the-grain finding
+
+ADR 0038 already refused live transclusion, reasoning from this studio's own laws
+(ADR 0003's non-modal direct manipulation; the guard's own point requires a real gap to
+flag). This pass finds **independent, converging evidence for the SAME conclusion from
+five unrelated tools that all ship real, working, automatic live-sync** (#7, #8, #9,
+#10, #11): **every one of them achieves "automatic, no accept step" by giving up
+independent local editing at the destination.** Confluence's include is not
+separately editable; Notion's and Obsidian's are read-only or become a WordPress-style
+irreversible fork the moment someone needs one instance to diverge; DITA's conref has
+"nothing to go stale" because it renders the same words, not different ones. **Nobody
+in this landscape ships "automatic live update" AND "the copy is a real, independently
+rewritable document" at the same time.** That sharpens ADR 0038's reasoning with primary
+sources it didn't have, rather than merely repeating it — and it directly answers the
+owner's "maybe my idea is not good or too tight": the instinct that something should
+update automatically is exactly what every live-sync tool promises, and exactly what
+none of them combines with "and you can still rewrite it in your own voice." The two are
+in real, trade-wide tension, not a gap unique to this studio.
+
+The one model that escapes that tension is **Figma's override protection (#19)**: it
+gets automatic propagation AND local editing at the same time, but only by tracking
+divergence at a granularity FINER than "whole document" — per property. That is the
+seam the fit picks below actually use.
+
+### Fit picks — flagged for the owner's decision, not decided here
+
+**Pick 1 — section-grain, opt-in pull, protected by a local-edit flag.** Extend, don't
+replace, what already ships: `derivedDocument.ts` already knows, at copy time, which
+target section came from which source section (the role match, or position in the body
+slot — `seeded-section-templates-and-roles.md`'s own finding that this is the only
+behavioral use of `role` today). Keep that correspondence on the document (a small
+extra field, not a new mechanism) and add ONE per-section, explicit action — "Pull
+latest from Script" — visible only on a target section the writer has not edited since
+it was derived. The instant the writer types into that section, it silently becomes
+"touched" and the pull action for it disappears — the same automatic protection Figma's
+override gives a design property, applied to a section instead. This is Google Docs'
+own linked-object "Update" button (already ADR 0038's adopted precedent, #14/Google
+Docs family) moved down from whole-document grain to SECTION grain, using a
+correspondence the studio has already computed once and thrown away. No AI, no merge,
+no automatic write — every pull is a person clicking a button that says exactly what it
+does, which keeps ADR 0004 and ADR 0038's "never automatic" rule intact word for word.
+**Reasoning chain:** the owner's complaint is specifically that nothing can be pulled
+after the initial copy, not that the initial copy is wrong; the cheapest fix that is
+still honestly "linked" is a manual per-section pull, not a live merge; the studio
+already has the exact correspondence data this needs, unused since the moment of
+derivation.
+
+**Pick 2 — lift `MaterialPassageLink` (ADR 0020) cross-document, for FACTS, not whole
+sections.** ADR 0038 §3(c) already named this as "real, valuable, later" and never
+built. This pass adds the missing evidence: two independent tools (#17 Zotero, #23 NLE
+relink) both show the same shape working in production — a bounded, exact reference
+(one citation; one external file) that goes visibly stale/missing rather than silently
+wrong, repaired by one explicit act, and otherwise leaves 99% of the surrounding prose
+alone. Applied here: a specific stat, quote, or claim written into the newsletter could
+carry an exact link back to the words in the Script it came from (reusing ADR 0020's
+own attach/detach anchors, extended from within-document to cross-document) — "repair
+visibility, not a quality verdict," the studio's own phrase, unchanged. **Reasoning
+chain:** this is the only pick that gives the derived document a link finer than "the
+whole thing," it reuses a mechanism this codebase has already built and proven once, and
+it is the one option research already flagged as intentionally deferred rather than
+rejected — picking it up is not new invention, it's finishing a named thread.
+
+**Considered and set aside, with reasons stated (not silently dropped):** full live
+transclusion (#7/#8/#10/#11) — refused on the against-the-grain finding above, now with
+primary-source backing ADR 0038 didn't cite. Single-sourcing/conditional-text (#21,
+MadCap/DITA) — the single most architecturally different option found, and genuinely
+worth the owner's own look, but it would mean the newsletter/thread/article are VIEWS
+of the script rather than documents the writer owns, which contradicts ADR 0038's
+opening promise ("the moment the derived document exists it is an ordinary document the
+writer owns completely") — a bigger pivot than a sync-model change, named here rather
+than silently ruled out. Derive-at-export (#22, Mailchimp) — wrong axis: this studio's
+whole point is the writer REWRITING in a new voice over time, which a fresh-every-time
+recompute cannot support.
+
+### What this pass does NOT decide
+
+Neither pick is built. Whether to build either, both, or neither — and which fields of
+`DerivedAncestry`/`derivedDocument.ts` would carry the per-section correspondence — is
+an owner decision, not implied by this research. No app code was touched.
+
+---
+
+## G12 — toolbar actions as icons, not a text-labelled kebab menu
+
+**Corpus:** [`research/icon-systems.md`](../research/icon-systems.md) (extended
+2026-08-27, G12), [`research/toolbars-and-formatting-controls.md`](../research/toolbars-and-formatting-controls.md)
+(eighth pass, 2026-08-27, added this session).
+
+**One-line verdict:** the owner is right, and ADR 0136's own text-labelled kebab-menu
+reading of "all actions in the toolbar" was a narrower, over-conservative reading of the
+evidence than the corpus actually supports — real icon glyphs exist for four of the five
+overflowed actions (one an honest reach, named as such), and the kebab's real, evidenced
+job is the responsive-collapse target, exactly as the owner names it ("that's just for
+the library or when it collapses due to viewport").
+
+### The correction, stated plainly
+
+ADR 0136 (§G2 of this file's own first pass) built the five low-frequency selection
+actions as TEXT ROWS inside a `ContextMenu` behind a "More actions" kebab — reading
+"formatting + overflow" from the seven-pass toolbar survey correctly, but reading
+"overflow" as "an always-present menu" rather than "the responsive-collapse target"
+specifically. The owner's row-30 correction is precise: **"noooo why you made the
+toolbar buttons as a threedoted menu, that's just for the library or when it collapses
+due to viewport... it actually needs to be icons just like the other tools not this long
+labels."** Checked directly, `ContextMenu.tsx`'s own row renderer
+(`<span className="ed-menu-label">{item.label}</span>`, confirmed 2026-08-27) proves the
+five rows really are text-only today — the owner's "long labels" complaint is literal,
+not a misreading.
+
+### The five glyphs, transcribed from Lucide (icon-systems.md's own new table)
+
+| Action (command id) | Glyph | Confidence |
+|---|---|---|
+| Add on-screen text (`edit.addOnScreenText`) | `captions` | Medium — no glyph anywhere is drawn specifically for "lower third"; this is the nearest honest option, not a confirmed convention, so it should keep a tooltip |
+| Add quote card (`edit.addQuoteCard`) | `quote` | High — a literal quotation mark, the most direct match of the five |
+| Add to shot list (`edit.addShotRow`) | `clapperboard` | High — the standard film-production glyph |
+| Keep as-is / do-not-translate (`edit.addDoNotTranslate`) | `lock` | High — universal, already this studio's own "protected" convention elsewhere |
+| Add pronunciation guide (`edit.addPronunciation`) | `volume-2` | Medium-high — real and common, disambiguated by context (attached to one selected word) the same way this corpus's own B/I/U pass already found context does the work for reused letterform glyphs |
+
+### The shipped seam to change
+
+`apps/studio/src/pages/editor/canvas/FormattingToolbar.tsx:237-275` — the "More
+actions" `MoreIcon`+`ContextMenu` pair (ADR 0136) is REPLACED, for these five rows, by
+five real icon buttons appended to the SAME `<div role="toolbar">`, joining the existing
+roving-tabindex group (`toolbarItems()`, `:82-87`) exactly the way Link/Comment already
+do — no new keyboard mechanism, the same one the bar already runs. Each button keeps its
+OWN greyed-with-reason state, resolved from the SAME `commands.ts` rows the manuscript
+right-click menu already resolves (`edit.addOnScreenText`/`addQuoteCard`/`addShotRow`/
+`addDoNotTranslate`/`addPronunciation`) — `contextMenus.ts`'s `TOOLBAR_OVERFLOW_ROWS`
+constant (`:258-266`) is no longer the toolbar's overflow content but stays, unchanged
+in shape, as the resolver for the two surfaces that still legitimately need it (below).
+
+### The kebab's real, narrowed job — two places, both already named by the owner
+
+1. **The library card's ⋯ menu** (ADR 0138/G10, `ProjectRow.tsx`'s own Rename/Download/
+   Delete rows) — unaffected by this change; a different command SET, a different
+   surface, kept exactly as shipped.
+2. **The formatting toolbar's own responsive-collapse target**, when the viewport is too
+   narrow to show all five (now-icon) buttons plus the marks row plus Link/Comment.
+   `icon-systems.md`'s own new section names the mechanism: Fluent UI's `CommandBar`
+   "dynamic overflow" (items move into overflow as width shrinks, back out as it grows)
+   and PatternFly's own Toolbar/Overflow pattern — the SAME `MoreIcon`+`ContextMenu`
+   pair ADR 0136 already built is the correct component for THIS job, just re-scoped:
+   instead of being always-present with a fixed five-row content, it renders only when
+   a width measurement says the bar's own items do not fit, and its content is
+   whichever trailing items were pushed off — priority order = declaration order
+   (formatting first, the five action icons last, matching "the actions you reach for
+   least are the first to tuck away").
+
+### Data change
+
+None to pack data. Code change: `FormattingToolbar.tsx` gains five new
+`<button aria-haspopup="false">`-style icon buttons (plain buttons, not menu triggers)
+using the five glyphs above; `icons.tsx` gains whichever of `CaptionsIcon`/`QuoteIcon`/
+`ClapperboardIcon`/`LockIcon`/`VolumeIcon` do not already exist (checked: none of the
+five currently exist in `shared/icons.tsx`, confirmed by the file's own icon list read
+during G10's own pass). The always-present ADR 0136 overflow menu is replaced by a
+WIDTH-TRIGGERED one, a real behavioural change (new: a `ResizeObserver` or container-
+query-driven visibility check on the toolbar's own root, the studio's own first use of
+this specific mechanism — flagged as new, not reused, since no existing studio surface
+does responsive item-collapse today).
+
+### Guard obligations
+
+- `precedents.test.ts` — `FormattingToolbar.tsx`'s own citation (ADR 0136, PatternFly)
+  gets extended to the new icon sources (`icon-systems.md`'s G12 section) and the
+  Fluent UI dynamic-overflow citation.
+- `patterns.test.ts` — the five new icons must live in `shared/icons.tsx` (the
+  `elements: ['svg']` rule); the collapse menu, when it DOES render, must still be the
+  same `ContextMenu` shape (ADR 0046) — no second popover component for the narrow-width
+  case.
+- `vocabulary.test.ts` — no new writer-facing word (icon buttons keep their existing
+  `aria-label` text, unchanged from today's menu-row labels).
+- A new a11y/e2e check: at a narrow viewport, the five icon buttons collapse into the
+  kebab in a stable, testable order, and every button (visible or collapsed) keeps its
+  own accessible name and greyed-with-reason state — the exact contract ADR 0136 already
+  pinned, now asserted at TWO widths instead of one.
+- This directly supersedes ADR 0136's own "always-present kebab" build — the record
+  needs a dated owner-decision addendum (or a new ADR) per the standing "owner decisions
+  outrank records" rule: ADR 0136 was a considered, evidenced call at the time; the
+  owner's live correction is a real, stated reversal of its literal form, not a
+  contradiction of the underlying seven-pass survey (which never claimed a text-menu was
+  the ONLY evidenced shape — it under-specified the icon question, which this pass now
+  answers).
+
+---
+
+## G13 — one "Add document" entry, nesting both creation routes
+
+**Corpus:** [`research/menu-ordering-and-command-names.md`](../research/menu-ordering-and-command-names.md)
+(fifth pass, 2026-08-27, added this session).
+
+**One-line verdict:** the owner's ask splits into two questions the evidence answers
+differently — ONE top-level File-menu entry point is directly supported (every real tool
+checked funds exactly one), but folding create-from-scratch and derive-from-source into
+one INDISTINGUISHABLE gesture is not (no tool merges the two acts); the buildable
+resolution nests both as sibling rows inside one dropdown, which is ordinary menu
+composition, not a merge of the mechanisms.
+
+### What is shipped today, confirmed by code (2026-08-27)
+
+Two TOP-LEVEL File-menu rows: `file.addDocument.short-video` ("Add a Short," `commands.ts`,
+filtered by G5/ADR 0135's own `standaloneCreation` flag to the one Format that carries
+it) and `file.newFromScript` ("Add document from Script ▸," a submenu of derivable
+Formats). Two structurally different acts, two separate top-level entries.
+
+### The evidenced arrangement
+
+Checked against Docs' own several-different-apps New menu, Word's template gallery,
+Scrivener's binder-add control, and Notion's "+"/New page menu (full detail in the
+corpus entry). Only Scrivener shares Katib's real shape — several genuinely different
+KINDS of creatable object inside one project, offered from one control — and its own
+answer is ONE entry point revealing whatever kinds exist underneath, never a family of
+separately-named top-level commands; but even there, create-from-nothing and derive-
+from-existing content stay separately labelled acts under that one entry point (a leaf
+row beside a nested submenu), never merged into one indistinguishable pick.
+
+### The spec
+
+Replace today's two top-level rows with ONE: **"Add document ▸"**, opening to reveal:
+
+```
+Add document ▸
+  Add a Short              (today's file.addDocument.short-video, unchanged — a direct
+                             leaf row since exactly one Format is standaloneCreation
+                             today, per G5's own data-driven collapse rule)
+  Add document from Script ▸  (today's file.newFromScript, unchanged internally — a
+                                nested submenu, exactly as shipped)
+```
+
+This is a MENU-STRUCTURE change only — mixing one leaf row and one nested submenu inside
+a single parent dropdown is standard menu composition (Word's own File ▸ New mixes a
+direct "Blank document" row with further template rows in the same list; this is not a
+novel construction). Microsoft's own submenu-floor rule (already in this corpus, third
+pass — a submenu needs three-or-more SAME-KIND items or collapses to a direct row) does
+not block this: the floor concerns collapsing a list of same-shaped picks down to one
+row when there is only one; it says nothing against a parent holding a mix of one leaf
+and one nested submenu, which is what every precedent checked already does. If a second
+Format is ever declared `standaloneCreation: true`, "Add a Short" grows into its own
+short list of leaf rows beside the still-nested "from Script ▸" submenu — the same
+data-driven growth ADR 0135 already built, one level deeper.
+
+### Data change
+
+None. Both underlying commands (`file.addDocument.*`, `file.newFromScript`) keep their
+ids, behaviour and greyed-with-reason states exactly as shipped — this is a
+`commands.ts` MENU-TREE restructuring (nesting two existing top-level rows under one new
+parent id), not a data-model or provider-action change.
+
+### Guard obligations
+
+- `fileMenuNamesAndGroups.test.ts` (the existing File-menu guard) needs its expected
+  structure updated: two top-level rows collapse into one parent with two children.
+- `vocabulary.test.ts` — "Add document" is not a new word (it is the SAME label the cut
+  generic list used to carry, per ADR 0135's own history) — confirm it still resolves
+  cleanly as the new PARENT row's label before shipping.
+- No `precedents.test.ts` change beyond the existing File-menu citation — this is a
+  restructuring of already-cited rows, not a new surface.
+
+---
+
+## G14 — Navigator: a unique document's name is its type, and documents sit as siblings
+
+**Corpus:** [`research/startup-and-project-models.md`](../research/startup-and-project-models.md)
+(extended 2026-08-27, G14, added this session).
+
+**One-line verdict:** the sibling structure is already correct (ADR 0063, confirmed by
+direct read of `projectTreeModel.ts`); the naming default has two real, confirmed leaks
+— both traced to a fallback chain that reaches for content when the writer has not yet
+typed a real title — and three of four real precedents (Scrivener, Notion, Craft) back
+fixing them to the plain type label, with Ulysses named honestly as a real counter-
+example that does not transfer to a multi-type tree.
+
+### The two leaks, confirmed by direct read (2026-08-27)
+
+1. `promoteShortToDocument` (`packages/core/src/shortDocument.ts:131`):
+   `const title = plan.title.trim() || section.title.trim() || \`Untitled ${format.label}\`
+   ` — falls back to the marked SECTION's own title before falling back to the type
+   label, the literal "first section's words" pattern.
+2. `derivedTitle` (`packages/core/src/derivedDocument.ts:118-119`):
+   `return base ? \`${base} — ${target.label}\` : \`Untitled ${target.label}\`` — leads
+   with the source Script's own title, demoting the type to a trailing suffix.
+
+`createDocument` itself (`packages/core/src/document.ts:570-603`,
+`title: opts.title ?? \`Untitled ${format.label}\``) is already correct — the generic
+creation route never produces a content-derived title; only the two derived-creation
+paths above leak.
+
+### The evidenced fix
+
+Both fallback chains drop their content-derived rung and default to the plain
+`format.label` — `promoteShortToDocument` drops `section.title.trim()`;
+`derivedTitle`'s base case drops the `${base} — ` prefix, reading `target.label` alone.
+The writer's own explicit Rename… (already shipped, ADR 0039-policed) stays the only way
+a Katib tree row ever carries content-derived words — the Scrivener/Notion/Craft shape,
+confirmed against Ulysses' own real counter-example (sheet titles ARE content-derived
+there) by naming why it does not transfer: Ulysses holds one undifferentiated kind of
+sheet, so a content-derived title costs nothing; Katib's tree holds several DIFFERENT
+kinds side by side, and the type is the fact that tells the rows apart — overwriting it
+with content destroys the one thing the label does.
+
+### Siblings — already correct, no change needed
+
+`projectTreeModel.ts:520-546`'s `Documents` group already renders every document as a
+flat sibling row (ADR 0063, re-confirmed this pass); no precedent argues for adding
+per-document nesting.
+
+### Two documents of the same type
+
+The evidenced, minimal answer (Scrivener's own convention, corroborating the studio's
+already-established "Untitled ..." family default): a second same-type document created
+before either is renamed gets a numeral suffix ("Short 2") — not a new naming scheme.
+
+### Data/code change
+
+`shortDocument.ts:131` and `derivedDocument.ts:118-119`, two one-line fallback-chain
+edits. No data-model change; `title` stays a plain `string` field on `StudioDocument`.
+
+### Guard obligations
+
+- A unit test on `promoteShortToDocument` asserting the promoted title is `format.label`
+  (or the writer's own `plan.title`) when no Packaging title was set, never the marked
+  section's own words.
+- A unit test on `derivedTitle` asserting the blank-`plan.title` case reads the plain
+  target label, not the source-prefixed form.
+- No `vocabulary.test.ts`/`precedents.test.ts` change — this is a default-value fix
+  inside already-shipped functions, not a new surface or word.
+
+---
+
+## G15 — the Trash on the landing page
+
+**Corpus:** [`research/trash-and-version-history-patterns.md`](../research/trash-and-version-history-patterns.md)
+(Part C, 2026-08-27, added this session).
+
+**One-line verdict:** documents already have a real, working soft-delete
+(`trashStore.ts`) that leaks onto the landing page as inline rows instead of living
+behind one entry point; projects have NO soft-delete at all today — `deleteProjectAction`
+refuses (rather than trashes) a non-empty project, so a real project-level Trash store is
+new code, not a relabeling, and it is also the first mechanism that would let a
+non-empty project actually be deleted at all.
+
+### What is shipped today
+
+`apps/studio/src/shared/persistence/trashStore.ts` — a `TrashRecord` per trashed
+DOCUMENT, already read by `StudioProvider.tsx` (`trashedDocuments`), rendered as its own
+inline `<section aria-labelledby="trash-heading">` directly on `LibraryPage.tsx:409-427`
+— real rows leaking onto the front door, exactly what the owner's "don't invent things"
+is reacting to (his words describe the CURRENT form, `LibraryPage.tsx:413-418`).
+`deleteProjectAction` (`StudioProvider.tsx:2581-2607`) calls `projectsRepo.delete(id)`
+directly but is guarded to REFUSE whenever the project still holds live OR trashed
+documents — there is today no single gesture that removes a non-empty project, soft or
+hard.
+
+### The evidenced form
+
+Notion's Trash (a fixed sidebar entry, a flat searchable/restorable list, 30-day
+auto-purge), Figma's Trash (reached from the file browser, full-fidelity restore where
+the original folder still exists, no confirmed auto-purge), and Google Drive's Trash
+(30-day auto-purge, one-click restore, "Delete forever" bypass) all converge on: ONE
+fixed entry point (never a card generated per deletion), opening a flat list of the
+deleted items themselves, each with Restore and a permanent-delete action, retention
+policy stated where one exists.
+
+### The spec
+
+1. **Data model (new code)**: a `ProjectTrashRecord` (or a soft-delete flag on the
+   project record), mirroring `TrashRecord`'s own shape. `deleteProjectAction` moves the
+   project (and, per the owner's own "one unit" model already ruled in ADR 0135, its
+   documents) into this store instead of refusing outright; a
+   `restoreProjectAction`/`eraseProjectAction` pair completes it.
+2. **The card**: ONE fixed card in `LibraryPage.tsx`'s own project grid (the `TrashIcon`
+   already shipped, per `icon-systems.md`), showing a count, opening the Trash page —
+   this REPLACES the existing inline `trash-heading` section outright; the already-
+   working document Trash moves behind this same card rather than getting a second UI.
+3. **The Trash page**: reuses `TrashCard.tsx`, extended to also render a deleted
+   project's row in the same flat list (ADR 0046 — one pattern, not two visually
+   different trash rows for the two object kinds), each carrying `deletedAt` and its own
+   Restore/Delete-forever actions unchanged in meaning. A back control per this corpus's
+   own `sub-surfaces-and-the-way-back.md` convention.
+4. **Retention wording**: no auto-purge is proposed (the survey splits — Notion/Drive
+   purge at 30 days, Figma does not — and stating a policy the app does not enforce
+   would violate ADR 0004's honesty rule); a future retention policy is a separate,
+   explicit decision.
+
+### Guard obligations
+
+- `precedents.test.ts` — the new Trash card/page need a `Precedent:` line citing this
+  entry (Notion/Figma/Drive).
+- `vocabulary.test.ts` — "Trash" is already an internal name (`TRASH_KEY`); confirm no
+  collision before it becomes a second visible writer-facing surface.
+- A data-compat check: existing `.ktb` archives and already-open projects predate the
+  new store and must read-forward cleanly, the same way `trashStore.ts`'s own
+  `deletedAt` comment already documents doing for documents.
+
+---
+
+## G16 — the new-project control on the launcher
+
+**Corpus:** [`research/startup-and-project-models.md`](../research/startup-and-project-models.md)
+(extended 2026-08-27, G16, added this session).
+
+**One-line verdict:** every real card-grid launcher checked puts its "new" control in a
+fixed CORNER/header position, never as a tile inside the grid, and defers a type choice
+to a second step rather than encoding it in the button's own label — the shipped
+full-width in-list "New video" row matches neither half of the pattern, confirming the
+owner's "nothing looks like this" on both position and content.
+
+### What is shipped today
+
+`apps/studio/src/pages/library/LibraryPage.tsx:336-351`'s `.new-start__primary` — a
+long, full-width row button inside the project list, its label naming the one project
+type outright ("New video").
+
+### The evidenced form
+
+Figma (a corner "New design file" control, reasoned from the corpus's own already-
+confirmed G10 Figma citation on corner controls), Canva ("Create a design," a header
+control opening a type/size picker as a separate step), Notion (a sidebar "+ New page,"
+blank-vs-template as the next choice), and Craft (a sidebar "+"/⌘N, opening directly to
+a blank document since Craft has only one kind) — four for four on CORNER/HEADER
+position, and every one with more than one creatable kind defers the choice to a SECOND
+step rather than baking it into the button's own label.
+
+### The spec
+
+A corner primary control on `LibraryPage.tsx` (paired with G10's own already-adopted
+card-grid launcher), replacing the in-list row outright. Per this corpus's own G10 §(d)
+icon-vs-label rule for a bare corner control (a button, not a menu row, takes an icon):
+labelled generically ("New project") or icon-only with a tooltip. With exactly one
+project type shipped today (`packages/packs/src/projectTypes.ts`), the evidenced form
+creates that one type directly on press — the SAME "collapse to a direct action until
+there is something to choose between" principle this build wave's own G13/G5 already
+established for `Add document ▸`'s single-Format case, recurring at a different surface
+rather than being invented fresh here. If a second project type ships later, the control
+opens a type-choice step first, matching Canva/Notion's own precedent for that case.
+
+### Data change
+
+None. Presentational/wiring change only — same `createProject` provider action, a new
+corner control calling it.
+
+### Guard obligations
+
+- `precedents.test.ts` — the new corner control needs a `Precedent:` line citing this
+  entry (Figma/Canva/Notion/Craft).
+- No `vocabulary.test.ts` change if the label stays "New project" (check against
+  existing rows before shipping any other wording).
+
+---
+
+## G17 — Keywords: identity and UI, options for the owner
+
+**Corpus:** [`research/keyword-and-tag-systems-in-writing-tools.md`](../research/keyword-and-tag-systems-in-writing-tools.md)
+(new entry, this session).
+
+**One-line verdict:** shipped "Keywords" is genuinely two features wearing one name — a
+per-section tag (Inspector-assigned, `Section.threads`) and a document-wide filter
+dropdown (the masthead's "burger menu," the surface the owner is actually naming) — with
+a real, checked precedent for the CURRENT model (Scrivener's own Keywords panel +
+filterable Binder) and a real, already-recorded honest gap (`FR-U173`) that argues for
+either fixing the framing or cutting the feature; this section reports both, per the
+discovery rule, rather than picking.
+
+### The record and the code, read directly
+
+`FEATURE-REGISTER.md:62` (`FR-U023`) records only a LABEL rename to "Keywords," no
+design study. No ADR exists (grepped `docs/studio/decisions/` for "keyword"/"thread"/
+"lane" — none found). `FEATURE-REGISTER.md:64` (`FR-U173`) already, independently,
+states the gap: "every tool surveyed gives an open tag a PLACE to go where Katib gives
+it a toggle." The underlying field is `Section.threads?: string[]`
+(`packages/core/src/document.ts:105-119`, "a plain label the writer can later 'solo'").
+Two surfaces: assignment (`InspectorTab.tsx:237-`, a chip list + datalist input — this is
+NOT the burger menu) and soloing/filtering (`ManuscriptMasthead.tsx`'s `LanesMenuDrop`,
+`:38-`, the masthead dropdown — this IS the burger menu the owner names).
+
+### The real precedents
+
+Scrivener's Keywords panel (a dedicated HUD, per-document assignment, drives Binder
+search/Corkboard colour/Collections — the closest real match to Katib's own filter/
+organize use). Ulysses (a per-sheet Keywords field in the inspector, filtering in the
+Library's own filter bar — same assignment/filter split Katib already has). Notion's
+select/multi-select properties (a different job: status tracking and board-grouping, at
+a coarser per-PAGE grain, no sub-page tag equivalent).
+
+### Verdict — two options, not picked
+
+**Option 1**: re-ground the masthead control's own framing as a FILTER (the model is
+correct, Scrivener's own precedent backs it; the confusion is the control not reading as
+"filter by," conflatable with "assign here"). **Option 2**: cut it, per `FR-U173`'s own
+already-recorded gap, if the Reels/Shorts single-flag pattern already covers most of
+what a lightweight tag needs to do and Keywords is not earning its complexity.
+
+### Guard obligations (either path)
+
+- If kept and re-framed: no data change; a labelling/interaction fix to
+  `ManuscriptMasthead.tsx`'s own control, `precedents.test.ts` gains a citation to the
+  new corpus entry.
+- If cut: per the standing "cut with an ADR, never half-drop" rule — `Section.threads`,
+  its Inspector card, and the masthead control all go together, recorded in one ADR, not
+  left half-removed.
+
+---
+
+## G18 — Takes: tucked form, real labels, focus preservation, and the Inspector-wide pattern
+
+**Corpus:** [`research/alternate-versions-and-takes-across-tools.md`](../research/alternate-versions-and-takes-across-tools.md)
+(new entry, this session).
+
+**One-line verdict:** Final Draft's Alternate Dialogue supplies the exact tucked form the
+owner asked for (an "x of y" indicator + arrows, click-to-expand-menu); Scrivener
+Snapshots supplies the default-label convention (timestamp-first, never full text); the
+section grain is independently corroborated by both document-grain precedents; "why not
+whole" is already answered by the studio's own separate, already-shipped VersionsTab/
+History, not a Takes gap; and the tucked-summary-plus-expand shape is named as the
+reusable, Inspector-wide fix for every accumulating list, not a Takes-only patch.
+
+### The record
+
+`packages/core/src/takes.ts:1-27`'s own doc comment already names its precedent (Logic
+Pro take folder / Final Cut Audition); grain is per-SECTION only
+(`TakesGroup`'s props, `InspectorTab.tsx:699`).
+
+### The real precedents
+
+**Scrivener Snapshots**: per-DOCUMENT grain, a dedicated Inspector tab, rows labelled by
+date/time plus an OPTIONAL writer title (never full text), a "+" to add, Compare
+(red-strikethrough/blue-underline diff) and Roll Back (which offers to snapshot the
+CURRENT state first, so rolling back never destroys what is being left). Many snapshots
+stay a plain list in the tab; a separate Snapshots Manager is Scrivener's own answer for
+"many," not a tuck/collapse of the inline list. **Final Draft's Alternate Dialogue**: the
+genre's own closest precedent, and the exact tucked form — per DIALOGUE-PARAGRAPH grain
+(finer than a section), an "x of y" indicator with Previous/Next arrows beside the
+paragraph, **clicking "x of y" opens a menu listing every alt** (the alternates do not
+sit as visible rows — they live behind one compact control), "+"/"-" to add/remove, and
+the swap happens IN PLACE — no jump to a separate panel, so focus is never lost.
+
+### The spec
+
+**(a) The tucked form**: `InspectorTab.tsx`'s `ed-takes-list` (an always-expanded `<ul>`)
+becomes a compact "N of M" control (current take's ordinal / total) opening the full list
+via the SAME `ContextMenu` popover mechanism this build wave's G2/G16 sections already
+establish as the studio's one popover implementation (ADR 0046) — not a `<select>` (no
+precedent renders it that way) and not a new component. **(b) Default labels**: the
+tucked control's summary line leads with `relativeTime(take.createdAt)` (already
+computed, `InspectorTab.tsx:740`), matching Scrivener's timestamp-first convention; the
+capped `take.preview` (already capped by `takePreview()`, `takes.ts:71-80` — the "copies
+the whole section" complaint is most plausible against the unbounded LIVE-in-section
+preview span, not this field) is demoted to secondary/expanded-only text. **(c) Focus
+preservation**: neither precedent moves the writer's cursor/scroll out of the document on
+a swap — `chooseTake` must keep the canvas selection/scroll position untouched across a
+take switch, a behavioural fix, not a new UI element. **(d) The Inspector-wide pattern**:
+the tucked-summary-plus-expand-on-demand shape is the reusable answer for any other
+Inspector card that accumulates rows without bound (Comments, Promises, Sources — each
+currently a full always-expanded `<ul>`) — named here as the pattern a broader Inspector
+pass should adopt, not re-litigated per card in this section.
+
+### Data change
+
+None to `Take`'s shape. Presentational: `TakesGroup`'s own rendering changes from an
+always-expanded list to the tucked control; `chooseTake`'s own effect on canvas focus is
+a behavioural fix inside the existing provider function.
+
+### Guard obligations
+
+- `precedents.test.ts` — `TakesGroup`'s citation extends to this entry (Scrivener/Final
+  Draft).
+- `patterns.test.ts` — the tucked control's popover must be the shared `ContextMenu`
+  shape, not a new dropdown component.
+- A new unit/e2e test: switching a take does not move canvas scroll/selection away from
+  the section being switched.
+- No `vocabulary.test.ts` change — no new writer-facing word.
+
+---
+
+## G19 — comments: add from the Inspector, and a real review surface
+
+**Corpus:** [`research/comment-review-surfaces-and-add-flow.md`](../research/comment-review-surfaces-and-add-flow.md)
+(new entry, this session).
+
+**One-line verdict:** the add flow already matches the real convention (Google Docs
+itself has no way to start a comment from its own sidebar either — selection-first is
+standard, not a gap); the real fix is legibility of the Inspector's own already-gated
+compose form. A whole-document review view has real precedent (Docs' sidebar, Word's
+Review-pane List view — both RIGHT-docked) but its home is flagged, not decided, against
+two adjacent open records questions.
+
+### What is shipped today, confirmed by direct read
+
+Starting a comment is canvas-only (`edit.addComment`, the toolbar button, or
+`SelectionCommentBar` — all selection-first). `CommentsGroup`
+(`InspectorTab.tsx:420-`) DOES render a compose form, but only while a selection is
+already live (`:435-454`) — there is no button INSIDE the card that starts a comment
+from nothing. No file renders every comment in the document at once —
+`CommentsGroup` filters to one section (`:479-482`).
+
+### The real precedent
+
+Google Docs: selection-first (toolbar icon or Ctrl+Alt+M) — the SAME shape Katib already
+ships, and Docs has no sidebar-initiated add either, a direct structural match, not a
+gap unique to this studio. Docs' "Open all comments" sidebar (a persistent right panel,
+whole-document, filterable For you/Open/Resolved) and Word's Review pane (a Contextual-
+vs-List toggle, Word's own name for exactly this fork) are the real precedent for a
+whole-document view — both RIGHT-docked, neither bottom.
+
+### The spec
+
+**(a) The add flow — legibility, not a new entry point.** The Comments card should
+visibly light up / scroll into view the moment a selection goes live, reusing the
+EXISTING `reveal`/`onRevealed` mechanism (`:424-425`, which already moves focus to a
+specific EXISTING comment's card) pointed at the compose form instead — no new
+component. **(b) A whole-document view — flagged, not decided.** Removing
+`CommentsGroup`'s section filter and adding a per-comment "jump to section" locator
+(the Navigator's own existing `locator` action-kind convention) is all the DATA change
+needed — `activeDocument.comments` already carries everything. The HOME question is
+explicitly left open: it touches **OPEN-QUESTIONS §A11** (the Shelf/Findings naming and
+its own "checks dock right, not bottom" fork) and **§A13** (the Inspector dock itself
+under live owner review, "I'm questioning it") — this section names the real precedent
+(right-docked, contextual-or-list) for whoever resolves those two rows to weigh, rather
+than pre-empting them.
+
+### Data change
+
+None — a new rendering of existing data (remove the section filter, add a locator
+affordance), not a new store or field.
+
+### Guard obligations
+
+- Whichever surface hosts the whole-document view needs a `precedents.test.ts` citation
+  to this entry.
+- If it lands as a new Inspector tab, ADR 0013's container-4 tab budget ("anything after
+  this... needs its own ADR," OPEN-QUESTIONS §A13's own quote) is the binding constraint.
+- No `vocabulary.test.ts` change is anticipated unless the resolved surface introduces a
+  new label (e.g. "Review") — check at build time.
+
+---
+
+## G20 — the recovery banner: a fixed slot below the toolbar, not an overlay over it
+
+**Corpus:** [`research/error-boundaries-and-recovery-ui.md`](../research/error-boundaries-and-recovery-ui.md)
+(§7, 2026-08-27, added this session).
+
+**One-line verdict:** every real precedent checked keeps a recovery notice OUT of the
+toolbar's own space — a genuine side panel (Word's Document Recovery), a bar in its OWN
+reserved slot the toolbar's layout already accounts for (Word/Excel's AutoRecover yellow
+bar, Chrome's infobar), or a corner toast disconnected from the toolbar's axis (VS Code)
+— and NONE of the four ships the studio's current shape (an overlay covering an
+already-rendered toolbar); the fix reserves the banner's own slot BELOW the toolbar,
+which keeps the toolbar both stable and visible, closing the gap without reopening the
+real production bug (C-021) that made it an overlay in the first place.
+
+### The history that has to be reckoned with
+
+`.ed-banner`'s own code comment (`editor.css:255-260`) records that it used to be a
+normal-flow push-down row ABOVE the toolbar, and that shape caused a real bug — "a
+production Save-click landed on Duplicate during exactly that shift" (C-021) — so it was
+converted to an overlay. Any fix must not reintroduce a moving toolbar.
+
+### The real precedents
+
+Word's Document Recovery task pane: a genuine SIDE panel, not a top banner at all —
+structurally different, does not compete with the toolbar's own axis. Word/Excel's
+AutoRecover yellow bar: a push-down bar, but in its OWN reserved slot BETWEEN the ribbon
+and the document body — the ribbon never moves or gets covered, because its layout
+already accounts for the bar's slot. VS Code's restore notification: a corner toast,
+never over the editor chrome at all. Chrome's "Restore pages" infobar: reasoned (not
+citable this pass) to sit in its own reserved slot below the toolbar strip, consistent
+with the yellow-bar shape.
+
+### The spec
+
+Move `.ed-banner`'s anchor from directly below the project bar (ahead of the toolbar,
+`editor.css:261-` currently `inset-block-start: var(--w-topbar-height)`) to a slot
+reserved in normal flow BETWEEN `FormattingToolbar` and the manuscript body — the
+toolbar's own position never changes; only the manuscript pane below an ALREADY-STABLE
+toolbar shifts down when the banner mounts. This is a third position, distinct from
+both the original bug (banner ABOVE the toolbar, so the toolbar moved) and the current
+overlay (banner covering the toolbar) — evidenced by Word's own yellow-bar precedent.
+
+### Guard obligations
+
+- A new regression test asserting the formatting toolbar stays hit-testable/visible
+  while `.ed-banner` shows, mirroring this build wave's own menu-drop fix for a
+  structurally similar "something covers a control it isn't about" bug
+  (owner-feedback issue 7, `menubar.test.ts`/`e2e/menus.spec.ts`).
+- No `vocabulary.test.ts`/`precedents.test.ts` change — a layout fix to an existing
+  surface.
+
+---
+
+## G21 — promises and open loops: grounding ADR 0015 against real craft
+
+**Corpus:** [`research/promises-open-loops-and-story-craft.md`](../research/promises-open-loops-and-story-craft.md)
+(new entry, this session).
+
+**One-line verdict:** ADR 0015's own text confirms the owner's premise — the Promise
+tracker was decided as an engineering shape (reuse the marker pattern) with no craft
+citation. Real craft independently corroborates the SECTION grain and one-to-one
+setup→payoff pairing already shipped, but finds a genuine, evidenced gap: real scripts
+run a two-tier hierarchy (one spine-level loop from the hook, several nested/chained
+segment-level loops inside it) that the shipped FLAT list has no way to represent. No
+screenwriting or creator tool was found shipping a dedicated plant/payoff tracker — a
+real negative result naming why the UI form itself has no software precedent to check
+against.
+
+### The record
+
+`docs/studio/decisions/0015-honest-proxies.md`'s own words, quoted in full in the corpus
+entry: "a plain marker system... No proxy, no score, no decision needed... Building it
+now alongside the above." No craft source is cited anywhere in the ADR.
+
+### The craft findings
+
+The unit is CONFIRMED at SEGMENT grain (`humbleandbrag.com`'s own framework: "Each body
+segment follows a Setup-Tension-Payoff loop... a 10-15 minute video should contain five
+to seven of these loops") — the craft's own natural unit is closer to a Katib SECTION
+than to a sentence, paragraph, or the whole document, independently supporting ADR
+0015's own grain choice even though the ADR never cited this reasoning. How many are
+open at once is a real, structural TWO-TIER pattern, not a flat count: one spine-level
+loop (the hook/title, closed near the end) with several segment-level loops CHAINED
+inside it ("each resolved question is immediately replaced by a new one" — sequential,
+not many held open at the segment level simultaneously). Payoff patterns are one-to-one
+everywhere checked — no source describes one setup with multiple payoffs, or one payoff
+closing multiple unrelated setups; "more than one promise" is answered by the NESTING
+finding, not by payoff multiplicity. No software precedent exists for a dedicated
+plant/payoff tracker (StudioBinder's own notepad is freeform; Save the Cat's Story Suite
+structures around its 15 beats, a different concept) — a real, confirmed negative
+result.
+
+### The honest mapping
+
+**Matches**: section grain, one-to-one pairing, plain unscored marking (ADR 0004).
+**Does not match**: the FLAT single list — the shipped model has no way to mark a
+promise as SPINE-LEVEL (the hook) versus a smaller nested segment-level aside, nor any
+notion that one loop nests inside another.
+
+### Flagged for the owner — not pre-picked
+
+1. Whether a PRE-PRODUCTION planning tool (still-drafting stage) needs to model the same
+   spine/nested hierarchy real FINISHED scripts exhibit, or whether the flat list is an
+   acceptable simplification for a tool that helps decide structure rather than measure
+   a finished cut's pacing.
+2. This sits beside OPEN-QUESTIONS §A17 (the "Promise" naming split, `PromiseStrip.tsx`
+   vs. the setup/payoff feature) — any hierarchy rework should land after or alongside
+   that naming decision, since both touch the same surface.
+
+### Data/code notes
+
+No data change proposed in this pass — this is a DISCOVERY report; a hierarchy rebuild
+(if adopted) would need a new field on `StoryPromise` (e.g. a `spine: boolean` flag or a
+`parentPromiseId`) — named as the shape a future build would need, not specified further
+here, per the discovery rule.
+
+---
+
+## G22 — annotations must survive interior edits
+
+**Corpus:** [`research/annotated-text-interaction.md`](../research/annotated-text-interaction.md)
+(extended 2026-08-27, G22, added this session).
+
+**One-line verdict:** Word and Google Docs comments are widely, consistently documented
+as growing/shrinking with an edit made INSIDE the commented range rather than detaching
+— only destroying the whole quoted run detaches — and the studio's own
+`growDurableTextRangeAtEnd` (ADR 0139) is confirmed, by direct code read, to be scoped to
+END-of-range append only; a new diff-aware sibling function, composed the same way, is
+specified with its honest limits named rather than silently exceeded.
+
+### The real standard
+
+Search-aggregated Word/Docs end-user consensus (neither vendor publishes a formal spec
+for this specific behaviour): typing inside a commented/highlighted range extends the
+span and keeps the comment attached; only deleting the ENTIRE anchored text detaches it.
+Google's own Drive API docs describe an "anchored comment" as tied to "a specific
+location... within a specific version of a document" — consistent with re-resolving
+against the current version rather than pinning to a fixed byte offset.
+
+### The exact gap, confirmed by direct read
+
+`packages/core/src/textRange.ts`'s `growDurableTextRangeAtEnd` (`:243-264`) requires
+`previousText.slice(0, end) === nextText.slice(0, end)` — nothing before the anchor's
+old END changed. An INTERIOR edit fails this by construction (the new text at the old
+`end` offset now contains shifted content), so `reanchorDurableTextRangeAfterEdit`
+(`:274-287`) falls through to the plain exact-string `reanchorDurableTextRange`
+(`:178-215`), which cannot find the now-changed old quote and detaches — reproduced
+directly from the code, not inferred, and matching ADR 0139's own stated limit ("typing
+INSIDE a range still detaches").
+
+### The spec
+
+A new sibling function (`growOrRemapDurableTextRangeInterior`, beside
+`growDurableTextRangeAtEnd` in `textRange.ts`) that finds the single edit region via
+longest-common-prefix (`p`)/longest-common-suffix (`s`) between the two body strings.
+**Contained-interior case** (`p >= anchor.start && previousText.length - s <=
+anchor.end`): compute `delta`, `newEnd = anchor.end + delta`, recapture via the existing
+`captureDurableTextRange`, then re-verify uniqueness through the ordinary
+`reanchorDurableTextRange` — same compose-then-verify shape the end-growth path already
+uses. **"Destroyed"** is spelled out precisely: the edit region entirely CONTAINS the
+anchor (`p <= anchor.start && previousText.length - s >= anchor.end`) — no character of
+the original quoted text survives in the diff's unchanged prefix/suffix — and detaches
+with no special-casing, exactly as today. **Named honest limits**: a replacement
+spanning a boundary (crossing `start` or `end` without fully containing the range) is
+NOT specially handled, mirroring ADR 0139's own precedent for the START edge (no engine
+checked handles a boundary-crossing edit either); multi-edit diffs (e.g. a Replace-All
+touching several disjoint spots in one call) are out of scope, since the prefix/suffix
+technique can only represent one contiguous edit region — the same class of limit
+`growDurableTextRangeAtEnd`'s own doc comment already names for its single-edit
+assumption, extended honestly rather than silently exceeded.
+
+`reanchorDurableTextRangeAfterEdit` gains this as a second attempt between the existing
+end-growth call and the final exact-match fallback — try end-growth, then interior
+remap, then plain match, the same try-in-order shape extended by one step.
+
+### Data change
+
+None to `DurableTextRange`'s shape. The five existing call sites inside
+`patchSectionText` (`document.ts:1220-1270`) inherit the fix automatically through the
+shared composition function — no call site needs its own edit. Pronunciation terms stay
+excluded (a first-mention marker, not a range with meaningful interior content).
+
+### Guard obligations
+
+- Unit tests on the new function: interior edit grows/shrinks and re-verifies; whole-run
+  destruction still detaches; a boundary-spanning edit is not specially handled (falls
+  through, not silently wrong); a second, disjoint edit elsewhere does not corrupt an
+  unrelated anchor.
+- The SAME e2e boundary-typing suite this file's own prior G9 section specifies
+  (`apps/studio/e2e/marks.spec.ts`, `desktop-ar` Playwright project) gains a new case:
+  a MID-range replacement, in both an English and an Arabic section, asserting the mark
+  survives with correct new bounds.
+- No `vocabulary.test.ts`/`precedents.test.ts` change — a behavioural fix inside an
+  existing, already-cited mechanism.
+
+---
+
+## G12b — the redundant state-label sweep
+
+**Corpus:** [`research/view-headers-and-standing-explainers.md`](../research/view-headers-and-standing-explainers.md)
+(extended 2026-08-27, G12b, added this session).
+
+**One-line verdict:** a systematic grep census (every `aria-pressed` site plus every
+`condition ? 'StateWord' : 'OtherStateWord'` ternary across `apps/studio/src`) finds the
+pattern is NOT widespread — most toggles already avoid it — with one clean removal
+candidate and one mixed, partially-redundant candidate, listed for a removal pass rather
+than fixed here.
+
+### The two candidates
+
+**Clean — `InspectorTab.tsx:883` (`ReelRow`).** `<span className="w-value
+ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>` sits beside a button whose own
+label ("Mark as a Short"/"Remove mark") and `aria-pressed` already carry the state — the
+span adds nothing a sighted reader cannot already infer. **Mixed — `InspectorTab.tsx:397`
+(`CommentsGroup`'s status line).** `{comment.state === 'open' ? 'Open' : 'Resolved'} ·
+{comment.anchor.state === 'attached' ? 'Attached' : 'Detached — ...'}` — the Open/
+Resolved half is arguably redundant with the Resolve/Reopen button pair below it; the
+Attached/Detached half is NOT redundant — it is the only place that fact appears
+anywhere on screen. A removal pass must not delete the whole line.
+
+### What the sweep confirmed as already correct
+
+Every `aria-pressed` site checked across the status bar, Preview/Teleprompter lenses,
+Find/Replace, the masthead, mobile menu, Findings panel, Packaging, and
+`FormatMarkControls.tsx` is already either icon-only (state carried by `aria-pressed`
+plus a tooltip, no text echo) or a correctly-legible menu row — the norm, not the
+exception, per the owner's own global "no over-explaining" rule.
+
+### Guard obligations
+
+- No new guard; this is a removal-pass census. Whoever executes the removal should apply
+  it exactly as scoped above — fix #1 outright, split #2's compound line so the
+  Attached/Detached half survives regardless of what happens to the Open/Resolved half.
+
+## Files written — first batched pass (G1–G11)
 
 - `docs/studio/research/menu-ordering-and-command-names.md` — third pass (G1, G5);
   fourth pass (G10)
@@ -1122,8 +2057,44 @@ or a wiring move (which control calls which already-existing provider action) �
   2026-08-27 (G9)
 - `docs/studio/research/startup-and-project-models.md` — extended 2026-08-27 (G10)
 - `docs/studio/research/icon-systems.md` — extended 2026-08-27 (G10)
+- `docs/studio/research/derived-content-sync-models.md` — new entry (G11)
 - `docs/studio/research/INDEX.md` — ten bullets extended with one-line pointers to the
-  above
-- `docs/studio/reference/build-wave-grounding-2026-08-27.md` — this file
+  above, plus one new bullet for the new entry (G11)
+
+## Files written — second batched pass (G12–G22, G12b)
+
+Extended (new dated sections, same files as the first pass or the wider corpus):
+
+- `docs/studio/research/icon-systems.md` — extended again (G12: five real toolbar-action
+  glyphs, the responsive-collapse mechanism)
+- `docs/studio/research/toolbars-and-formatting-controls.md` — eighth pass (G12:
+  Fluent UI `CommandBar` dynamic overflow + PatternFly, the collapse-target correction)
+- `docs/studio/research/menu-ordering-and-command-names.md` — fifth pass (G13: File/New
+  nesting across Docs/Word/Scrivener/Notion, the two-question split)
+- `docs/studio/research/startup-and-project-models.md` — extended again (G14: singleton
+  document naming; G16: the launcher's own "new" control)
+- `docs/studio/research/trash-and-version-history-patterns.md` — Part C (G15: a
+  project-level Trash, the existing document-Trash leak, the missing project soft-delete)
+- `docs/studio/research/error-boundaries-and-recovery-ui.md` — §7 (G20: the recovery
+  banner's push-down-vs-overlay form, reconciled with C-021)
+- `docs/studio/research/annotated-text-interaction.md` — extended again (G22: annotations
+  surviving interior edits)
+- `docs/studio/research/view-headers-and-standing-explainers.md` — extended (G12b: the
+  redundant state-echo label census)
+
+New entries:
+
+- `docs/studio/research/keyword-and-tag-systems-in-writing-tools.md` (G17)
+- `docs/studio/research/alternate-versions-and-takes-across-tools.md` (G18)
+- `docs/studio/research/comment-review-surfaces-and-add-flow.md` (G19)
+- `docs/studio/research/promises-open-loops-and-story-craft.md` (G21)
+
+Index and this file:
+
+- `docs/studio/research/INDEX.md` — pointer sentences added to every extended entry
+  above, plus four new bullets for the four new entries, under the existing "Owner
+  live-review pass, 2026-08-27" heading
+- `docs/studio/reference/build-wave-grounding-2026-08-27.md` — this file, sections
+  G12–G22 and G12b appended
 
 Nothing else on disk was touched. No app code, no browser, no commit.

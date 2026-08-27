@@ -69,3 +69,80 @@ Confirmed as standard, well-known React behavior (not independently re-sourced t
 - Repo facts (absence of any boundary, `notice.ts`, `StudioProvider.tsx`'s `errorNotice()` call sites, `main.tsx` render tree, `indexeddbRepo.ts:51`) — confirmed directly against `apps/studio/src` this session, not from any external source.
 
 Checked 2026-08-26.
+
+## 7. The session-recovery BANNER's own form — push-down vs. overlay (extended 2026-08-27, G20, build-wave grounding)
+
+**The question.** `.ed-banner` (`apps/studio/src/pages/editor/editor.css:261-`) is an
+absolutely-positioned OVERLAY, pinned below the project bar, covering the formatting
+toolbar while it shows (OPEN-QUESTIONS §B7c, owner-confirmed 2026-08-27). Real load-
+bearing history behind why it is an overlay at all: the code's own comment
+(`editor.css:255-260`) records that it used to be a normal-flow PUSH-DOWN row, and that
+shape caused a real production bug — "a production Save-click landed on Duplicate
+during exactly that shift" (C-021) — so it was deliberately converted to an overlay to
+stop appearing chrome from displacing content under the pointer. Any fix has to reckon
+with this, not just pick the form real tools use and ignore why the studio's own form
+changed.
+
+**Real precedents, checked directly, 2026-08-27:**
+
+- **Word's Document Recovery task pane** (Microsoft Learn/Support, fetched 2026-08-27):
+  a genuine SIDE PANEL (docks left or right of the window), not a banner across the top
+  at all — it lists every recovered file as its own row, and opening one loads it into
+  the main view. This is a PUSH-in-from-the-side form, structurally different from a
+  top banner; it does not cover the toolbar because it is not IN the toolbar's own axis.
+- **Word/Excel's own AutoRecover "yellow bar"** (search-aggregated how-to pages, fetched
+  2026-08-27) — the closer structural match to `.ed-banner` (a coloured strip across the
+  top of the document, with a "Restore" action) — this one genuinely IS a push-down
+  bar in Word's own chrome, sitting BETWEEN the ribbon (Word's own toolbar-equivalent)
+  and the document body, never covering the ribbon's own buttons. Word's ribbon does not
+  move or get displaced when this bar appears — it has its own fixed slot below the
+  ribbon, which the ribbon's own layout already reserves space for.
+- **VS Code's session-restore notification** — a TOAST in the corner (bottom-right, VS
+  Code's own standard notification position), never a full-width banner and never over
+  the toolbar/title bar at all — a fully separate UI layer from the editor chrome.
+- **Chrome's own "Restore pages" infobar** — search evidence this pass could not pin
+  Chrome's exact current layout mechanism with a citable source (an honest gap, not
+  asserted); reasoned from general, long-observed browser behaviour: Chrome's infobars
+  render BELOW the tab/toolbar strip, in their own reserved slot, and the toolbar itself
+  is never covered — consistent with Word's yellow-bar shape above.
+
+**Verdict: every real precedent checked keeps the notice OUT of the toolbar's own space
+— either a genuine side panel (Word's Document Recovery), or a bar in its OWN reserved
+slot that the toolbar's layout already accounts for (Word's yellow bar, Chrome's
+infobar), or a corner toast disconnected from the toolbar's axis entirely (VS Code).
+NONE of the four precedents covers a toolbar with a temporary overlay — this studio's
+current overlay form is the one shape no real tool checked actually ships.**
+
+**Reconciling with C-021.** The production bug the overlay was built to prevent was
+specifically about a control shifting POSITION under an already-moving pointer, not
+about push-down layout in general — the fix that caused it, and the fix that must not
+be reintroduced, is a row whose PRESENCE is unpredictable at the exact moment a click
+lands. Word's own yellow-bar shape sidesteps this the same way this studio's own
+`--w-topbar-height` layout already could: **reserve the banner's own fixed slot in the
+layout BELOW the toolbar** (not above it, and not as a row the toolbar itself has to
+make way for at the moment it appears) — the toolbar's position never changes, only
+content BELOW an already-stable toolbar shifts down when the banner mounts. This is a
+real, different shape from the ORIGINAL push-down bug (which sat the banner ABOVE
+`.ed-body`, between the project bar and the toolbar, so the toolbar itself was the thing
+that moved) and from the CURRENT overlay (which covers the toolbar instead of moving
+it) — a third position, evidenced by Word's own yellow-bar precedent, that keeps the
+toolbar both stable AND visible.
+
+**The spec:** move `.ed-banner`'s anchor from `inset-block-start: var(--w-topbar-height)`
+(currently: pinned directly below the PROJECT bar, ahead of the toolbar) to a slot
+BELOW the formatting toolbar instead — reserved in the DOM's normal flow at that one
+point only (between `FormattingToolbar` and the manuscript body), so the toolbar itself
+never moves and is never covered, and the only content that shifts on the banner's
+appearance is the manuscript pane below an ALREADY-STABLE toolbar — the exact
+distinction that avoids re-creating C-021 (nothing near the TOOLBAR's own controls moves)
+while also avoiding the current overlay's own defect (nothing is hidden).
+
+**Guard obligations:** a new regression test (extending whatever currently pins the
+overlay behaviour, if anything does) asserting the formatting toolbar remains
+hit-testable/visible while `.ed-banner` is shown, mirroring the shape of the menu-drop
+fix this same build wave already pinned for a structurally similar "something covers a
+control surface it isn't about" bug (owner-feedback issue 7, `menubar.test.ts`/
+`e2e/menus.spec.ts`). No `vocabulary.test.ts` or `precedents.test.ts` change — this is a
+layout fix to an existing surface, not a new writer-facing word or pattern.
+
+Checked 2026-08-27.

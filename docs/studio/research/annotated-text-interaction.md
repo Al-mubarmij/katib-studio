@@ -788,3 +788,134 @@ precedent, reused verbatim rather than a new harness), per the standing verify-i
 languages rule.
 
 Checked 2026-08-27.
+
+## Extended 2026-08-27 (G22, build-wave grounding): annotations surviving INTERIOR edits
+
+**The question, from the owner, after ADR 0139 landed:** "when you modify it it becomes
+normal again" — an edit made INSIDE an already-marked range still detaches it today.
+ADR 0139 (commit `1f3e276`) deliberately fixed only the END-boundary-append case,
+naming interior edits as a known, un-built gap. This section grounds the fix.
+
+### The real standard: Word and Google Docs comments survive interior edits
+
+**General, well-documented, cross-source behaviour (search-aggregated end-user help and
+support-forum consensus, 2026-08-27, since neither vendor publishes a formal spec for
+this specific behaviour): typing INSIDE a commented/highlighted range in both Word and
+Google Docs extends the highlighted span to include the new text, and the comment stays
+attached — the anchor's boundaries move with the edit rather than breaking. Only
+deleting the ENTIRE anchored text detaches the comment** (Word shows it explicitly —
+Google's own Drive API docs, `manage-comments`, fetched 2026-08-27, describe an
+"anchored comment" as tied to "a specific location... within a specific version of a
+document," consistent with a comment that re-resolves against the current version rather
+than pinning to a byte offset). Google Docs' own "Resolved" behaviour (strikethrough,
+tucked into history, reopenable — `spellapp.com`, fetched 2026-08-27) is a SEPARATE
+mechanism (an explicit writer action, not a side effect of editing) and not evidence
+either way for the interior-edit question. **This is the standard to build to**: an
+edit strictly inside an annotated range should grow/shrink the range with the edit, not
+detach it — matching what every end user of Word or Docs already expects from years of
+using either tool.
+
+### The exact code gap, confirmed by direct read (2026-08-27)
+
+`packages/core/src/textRange.ts`'s `growDurableTextRangeAtEnd` (`:243-264`) is the ONLY
+diff-aware growth path today, and it is scoped to end-of-range append ONLY — its own
+three guard checks (`:252-257`) require `previousText.slice(0, end) === nextText.slice(
+0, end)` (nothing before the anchor's old END offset changed) and
+`previousText.slice(end) === nextText.slice(end + inserted)` (nothing after it changed,
+once the insertion length is accounted for). **An interior edit — anywhere strictly
+between `start` and `end` — fails BOTH checks by construction**: the first check fails
+because the new text at the old `end` offset now contains shifted content from the
+interior insertion; the function returns the anchor UNCHANGED, and
+`reanchorDurableTextRangeAfterEdit` (`:274-287`) falls straight through to the plain
+`reanchorDurableTextRange` (`:178-215`), which does an EXACT string search for the OLD
+`anchor.quote` in the new text. Once the interior edit has changed that literal string,
+the exact search finds nothing, and the anchor detaches — this IS "when you modify it it
+becomes normal again," reproduced directly from the code rather than inferred.
+
+### The fix — a diff-aware interior remap, composed the same way the end-growth already is
+
+**The shape**: a new sibling function (proposed name: `growOrRemapDurableTextRangeInterior`,
+matching the naming and placement of `growDurableTextRangeAtEnd` immediately above it in
+`textRange.ts`) that:
+
+1. Finds the SINGLE edit region between `previousText` and `nextText` via the
+   longest-common-prefix / longest-common-suffix technique already implicit in
+   `growDurableTextRangeAtEnd`'s own equality checks, generalized: let `p` = the length
+   of the longest common prefix of the two strings, `s` = the length of the longest
+   common suffix (with `p + s` capped so the two windows never overlap). The edited
+   region in the OLD text is `[p, previousText.length - s)`.
+2. **Contained-interior case (the one this section fixes):** if `p >= anchor.start` AND
+   `previousText.length - s <= anchor.end` — the whole edit sits strictly inside (or
+   exactly at the boundaries of) the anchored range — compute `delta = nextText.length -
+   previousText.length`, `newEnd = anchor.end + delta`, and recapture via the existing
+   `captureDurableTextRange(nextText, anchor.start, newEnd, anchor.id)` (the same
+   grapheme-boundary-safe recapture `growDurableTextRangeAtEnd` already calls at its own
+   line 262) — then hand the grown anchor to the ordinary `reanchorDurableTextRange` for
+   the SAME uniqueness re-verification every other path already gets (per
+   `reanchorDurableTextRangeAfterEdit`'s own existing compose-then-verify shape,
+   `:279-286`). This is the single most common real case: a writer editing a word or
+   phrase inside a passage they already commented on, linked, or marked.
+3. **"Destroyed" — spelled out, not left implicit:** the whole quoted run is destroyed,
+   and the anchor correctly detaches with NO special-casing (falls to the ordinary
+   exact-match path, which will not find the old quote and will detach exactly as it
+   does today), when the edit region ENTIRELY CONTAINS the anchor — `p <= anchor.start`
+   AND `previousText.length - s >= anchor.end` — i.e., every character of the original
+   quoted text was inside the changed region. This is the honest, evidenced boundary:
+   "genuinely destroyed" means the OLD anchored text does not survive anywhere in the
+   diff's unchanged prefix or suffix, not merely that SOME edit happened nearby.
+4. **Named honest limits, not silently dropped:**
+   - **A replacement spanning a boundary** (the edit region starts before `anchor.start`
+     but ends before `anchor.end`, or starts inside the range but ends after it) is
+     NEITHER the clean contained-interior case NOR the clean destroyed case — this
+     function does not attempt it; it returns the anchor unchanged, and the ordinary
+     exact-match path decides (grows/keeps if the old quote still happens to appear
+     unmodified elsewhere in the new text — unlikely — or detaches). This mirrors ADR
+     0139's own precedent exactly: the START edge already deliberately does not grow
+     backward for the same class of reason (no engine checked handles a boundary-
+     crossing edit specially either), so declining to special-case a boundary-crossing
+     REPLACEMENT is the same conservative posture already accepted for growth, applied
+     consistently rather than invented fresh for this case.
+   - **Multi-edit diffs** (e.g., a Find-and-Replace-All pass touching several disjoint
+     spots in one `updateSection` call) are out of scope: the longest-common-prefix/
+     suffix technique can only represent ONE contiguous edit region. A multi-region diff
+     either still passes the contained-interior test by coincidence (if the outer
+     bounding region of all edits happens to sit inside `[start, end)`) or falls through
+     to the ordinary path — no attempt is made to reconstruct multiple edit sites. This
+     is the same class of limit `growDurableTextRangeAtEnd`'s own doc comment already
+     names for ITS single-edit assumption ("most of its callers have no old body to diff
+     against"), extended honestly rather than silently exceeded.
+
+### Composition with the existing end-growth path
+
+`reanchorDurableTextRangeAfterEdit` (`textRange.ts:274-287`) gains a second attempt
+between its existing `growDurableTextRangeAtEnd` call and the final plain
+`reanchorDurableTextRange` fallback: try end-growth first (unchanged — it is the more
+common, cheaper case and already proven), then the new interior remap if end-growth did
+not apply, then the ordinary exact match as the final fallback — exactly the same
+try-in-order shape the function already uses, extended by one step rather than
+restructured.
+
+### Data change
+
+None to `DurableTextRange`'s shape. The change lives entirely in `textRange.ts` (one new
+function) and its five existing call sites inside `patchSectionText`
+(`packages/core/src/document.ts:1220-1270`) automatically inherit the new behaviour
+through the shared `reanchorDurableTextRangeAfterEdit` composition — no call site needs
+its own edit. Pronunciation terms stay excluded, unchanged from ADR 0139's own reasoning
+(a first-mention marker, not a range with meaningful interior content to preserve).
+
+### Test obligations
+
+- Unit tests on the new function directly: an edit strictly inside `[start, end)` grows/
+  shrinks the range and re-verifies uniqueness; an edit destroying the whole quoted run
+  detaches (unchanged from today); an edit spanning a boundary is NOT specially handled
+  (falls through, documented as a named limit, not silently wrong); a second, disjoint
+  edit elsewhere in the section does not corrupt an unrelated anchor.
+- The SAME e2e boundary-typing suite this entry's own prior G9 section already
+  specifies (`apps/studio/e2e/marks.spec.ts`, the `desktop-ar` Playwright project) gets
+  a new case: type a REPLACEMENT character in the MIDDLE of an existing marked
+  range, in both an English and an Arabic section, and assert the mark survives with
+  its new, correct bounds — the exact reproduction of "when you modify it it becomes
+  normal again," pinned so it cannot silently regress.
+
+Checked 2026-08-27.
