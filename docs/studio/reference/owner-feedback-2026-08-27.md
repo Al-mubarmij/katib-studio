@@ -631,6 +631,9 @@ Arabic-after-a-space scatter, OPEN-QUESTIONS §B12, not an "@" defect). Delibera
 OPEN as owner calls, named in the ADR: whether "/" should join it despite the
 evidence, and whether the silent input-rule half of the family (`**bold**` while
 typing, `--` → em dash) is worth its own unit.
+**► REOPENED 2026-08-27 by the second live-review batch (row 51):** the owner's
+counter — weigh the studio's FEATURE shape, not only its document shape — reopens
+the "/" call with direction. Decided and acted there.
 
 ---
 
@@ -1039,6 +1042,11 @@ than documents the writer owns — contradicting ADR 0038's opening promise), an
 derive-at-export (wrong axis: this studio's point is the writer REWRITING over time).
 No app code was touched.
 
+**► SUPERSEDED IN DIRECTION 2026-08-27 (second live-review batch, row 50):** the
+owner judged both fit picks too weak ("as good as a google doc") and directed a
+superior model designed for THIS studio — likely on paragraph identity. The
+landscape above stays valid as evidence; the design work moves to row 50.
+
 ---
 
 ### 33. Navigator: a unique document's name is its TYPE, and documents sit as siblings — P2 — FIXED
@@ -1211,7 +1219,9 @@ versions, Final Draft Alternate Dialogue), then built once at the pattern level.
   taken by Comments, Sources, Promises (open and paid off) and the Takes card's own
   Removed and Lost-their-place lists, and guarded by a new `patterns.test.ts` row.
   Held beats (already a `<details>`, and its rows edit in place) and Keywords (a
-  wrapping chip flow, not a stack) are named carve-outs, not oversights.
+  wrapping chip flow, not a stack) are named carve-outs, not oversights. **The
+  Held-beats carve-out was REVOKED by the owner on 2026-08-27 (second live-review
+  batch, row 49) — the card's list gets the same bound as everything else.**
 - **The grain — reported, not invented.** The survey answers "why not whole": no tool
   checked ships whole-document alternates as a mechanism separate from version history,
   and this studio already has that separately (`VersionsTab`/History), so the two stay
@@ -1613,6 +1623,198 @@ press recipe; no `patterns.test.ts` row, honestly — it cannot read CSS. Proven
 first, both halves: the e2e rest-state cursor check failed on all three engines
 against the pre-fix bundle (`pointer`, not `grab`), and the census failed against the
 pre-fix `mobileMenu.css`. Full gate green; studio tests 1974.
+
+---
+
+## Second live-review batch (2026-08-27, later message)
+
+The owner came back with a second batch after the continuation wave shipped. Per row
+42's rule, every item is captured here verbatim the moment it landed — including the
+pushbacks against this pass's own earlier work. Nothing below lives only in chat.
+
+---
+
+### 45. Explainer and disclaimer prose on shipped surfaces — CUT, studio-wide — P1 — DIRECTIVE
+
+**Owner's words:** "Premiere time: not set · set on the Packaging page / A drawing,
+not the real thing — and never a file. find those fucking labels and remove them and
+don't write to me any of this disclaimer or explanatory shit anywhere on the studio"
+
+**Intent:** no surface carries standing explainer or disclaimer sentences. Not the
+teaser page's premiere pointer, not the "a drawing…" captions, not their siblings
+anywhere. This OVERRULES the visible-caption half of ADR 0024/0025 ("the frame SAYS
+it is a drawing") — the owner's live decision outranks the record, so the record
+moves, not the app back. What stays: the never-a-file DATA rule itself (nothing
+becomes a file), honest VALUES (a real number, a real date — ADR 0004), and the facts
+those sentences carried keep quieter homes where one is genuinely needed (Help; a
+hover tooltip, the row-39 convention). What goes: the on-page sentence.
+
+**Surface:** `DeliverablesView.tsx:1562` (the premiere pointer line), `:1471` and the
+Shorts frame caption (the drawing captions), `PreviewLens.tsx:434/441/449` (three
+more), and `standingProse.test.ts` — the census that lists every kept explainer with
+its excuse; each excuse gets re-judged under this ruling, and the census table is the
+sweep's own map.
+
+**Existing records:** row 39 (the state-echo hunt — this widens it to standing
+prose), ADR 0004 (honest values — VALUES stay), ADR 0024/0025 (caption half
+overruled; a dated owner-decision note lands in the owning ADR).
+
+---
+
+### 46. Right-click on a selection jumps the page to the top — P1 — BUG
+
+**Owner's words:** "when you try to highlight and annotate a text by pressing right
+click the page jumps and the cursor goes back to the top of the page, when you try
+again it works, but this is so annoying, find this bug"
+
+**Intent:** right-click on selected text opens the menu in place, first time, every
+time — the page never scrolls, the caret never moves.
+
+**Surface:** `EditorPage.tsx:3159-3224` (the one delegated `onContextMenu` handler),
+the ContextMenu component's portal/measure/focus sequence. The first-open-only
+symptom smells of the hidden-until-measured-frame family (ADR 0044 addendum): a menu
+mounting unmeasured at the top of the page and taking focus there would scroll the
+scroller to the top; the second open finds a measured menu.
+
+**Existing records:** ADR 0044 addendum, the patterns guard's shared floating-menu
+hazard row.
+
+---
+
+### 47. The takes switcher is invented — make it the conventional control — P1 — RE-GROUND
+
+**Owner's words:** "the takes menu you did is just fucking made up, no conventional
+ui does it like that, and this fucking two word labeled button is just fucking
+disgusting, it's a take card, people moved past writing everything explicitly and not
+even writing at all you know why? because people follow pattern and conventions, and
+software is similar to each other, you know what's not similar? the fucking weird
+things you do"
+
+**Intent:** the takes card must look like the version controls people already know —
+compact, iconic, hover-named. ADR 0140's own deliberate deviation (dropping Final
+Draft's Previous/Next arrows because choosing a take re-files the outgoing body and
+breaks stable ordinals) is precisely where the control became unfamiliar: the
+deviation was the invention. The conventional form wins; if the ordinal semantics
+fight it, the semantics get rethought, not the convention.
+
+**Surface:** `InspectorTab.tsx` ~825–1047 (`TakesGroup`, the "1 of 4" opener, its
+worded buttons), `takes.css`.
+
+**Existing records:** ADR 0140,
+`research/alternate-versions-and-takes-across-tools.md` (Final Draft's real control
+is transcribed there — including the arrows ADR 0140 chose to drop).
+
+---
+
+### 48. Highlights are barely visible in dark mode — P1 — BUG
+
+**Owner's words:** "highlight of text is not visible in dark mode, it's so bad, who
+makes a highlighted color like that, use the common conventional things"
+
+**Intent:** a highlight must read like a real highlighter in BOTH themes, the way
+Docs and Word dark modes ship it.
+
+**Surface:** `marks.css:389-416` — the highlight washes are 26–30% translucent mixes
+of the `--w-mark-*` colours over the surface, which nearly vanishes on the dark
+ground; ink-theme `--w-mark-*` values sit at `warraq.css` ~:244-259.
+
+**Existing records:** ADR 0087 (rung-6 mark tokens), ADR 0048 (the colour grid),
+`colorContrast.test.ts` (the guard any new pair joins).
+
+---
+
+### 49. Held beats: invisible on the canvas, stacking rows, five worded buttons — P1 — RE-GROUND
+
+**Owner's words:** "this held beat card is so fucking weird, you don't know where it's
+added, you can't tell from the ui of the canvas if there's a fucking held beat or not,
+when you add they keep stacking like rows forever they're not tucked in, when you add
+one you see five fucking labelled buttons, ever heard of control buttons, why do you
+fucking write words on buttons... imagine if photoshop had his buttons labelled,
+there's something called hover ever heard of it? just fucking follow the conventions"
+
+**Intent, three parts:** (a) a held beat must be VISIBLE on the canvas at the place
+it holds — the writer can tell at a glance whether a section carries one; (b) the
+card's list is bounded/tucked like every other Inspector list — row 37's named
+carve-out for Held beats ("already a `<details>`") is REVOKED by the owner's own
+words; (c) card controls are ICON buttons named on hover (the studio ships the
+Tooltip primitive, ADR 0142), never worded rows — and this is pattern-level: any
+other card still wearing worded control buttons follows the same rule.
+
+**Surface:** `InspectorTab.tsx` ~1256+ (`HeldBeatForm`, `HeldBeatsGroup`), the canvas
+chrome (no held-beat trace exists today), `BoundedList.tsx` (row 37's pattern, to
+adopt).
+
+**Existing records:** the held-beats records in core/craft, row 37 (carve-out
+revoked), ADR 0142 (Tooltip), ADR 0133 addendum (the Setup/Payoff badge — the shipped
+precedent for a canvas trace that clicks through to its card).
+
+---
+
+### 50. Repurposing: aim higher — a link model designed for THIS studio, likely on paragraph identity — P1 — DESIGN DIRECTIVE
+
+**Owner's words:** "doesn't each paragraph in the studio has an id, like are
+paragraphs objects? if so, why not making the paragraphs the ways to link the texts
+through repurposing? and the repurposing discovery recommended the weakest model
+possible, what's the fucking point of a studio if it's only [that]... if a superior
+model that fits the studio doesn't exist on other platform that doesn't mean it
+can't, you have to believe in yourself and find a superior solution, you have all the
+info needed and you can do it."
+
+**Intent:** row 32's two fit picks are judged too weak — a per-section pull button is
+"as good as a google doc." The direction: design the studio's OWN linking model,
+starting from what the data model really has (are paragraphs stable objects with
+identity? if not, can they be?), so derived documents stay genuinely connected to the
+script. **This refines the no-invention rule's scope, on the owner's word:** product
+MECHANISMS may go beyond found precedent when designed from the studio's own data
+model and the full research landscape; UI FORM still follows conventions. The
+deliverable is a real design the owner can read from the user's side, then adopt.
+
+**Surface:** `packages/core` (the section/paragraph model, the durable text-range
+anchors, `derivedDocument.ts`'s thrown-away correspondence), then whatever the design
+names.
+
+**Existing records:** row 32 (its two fit picks now judged insufficient — stamp
+updated there), `research/derived-content-sync-models.md` (the landscape stays valid
+as EVIDENCE), §G11, ADR 0029/0037/0038.
+
+---
+
+### 51. "/" reopened: we are a studio, not a prose doc — adapt, don't copy — P2 — DIRECTIVE
+
+**Owner's words:** "as for the / and @ just think about it, are we more like google
+docs or are we studio that has alot of features and tools and multiple documents
+linked together and more? your job isn't just copying it's adapting and extending and
+finding solutions not just be passive."
+
+**Intent:** ADR 0145 weighed "/" by DOCUMENT shape (a continuous prose doc → Docs →
+"@" only). The owner's counter keys on FEATURE shape: a command-rich, multi-document,
+linked studio sits on Notion's side of that split. Think it through honestly and act
+on the conclusion. §B14 already scoped the build if the answer is yes: the same
+caret plugin, a second trigger, the command registry as its contents.
+
+**Existing records:** ADR 0145, OPEN-QUESTIONS §B14, §T6/§T6b.
+
+---
+
+### 52. PROCESS: pushbacks are documented the moment they land, and decisions are written from the user's seat — RULE
+
+**Owner's words:** "all i said has to be documented don't ignore my pushbacks or i
+find next sessions not aware of [it]" — and — "anything you mentioned i haven't
+answered it automatically means that it's written in a jargon that i haven't read or
+know about or doesn't picture it from the user side or how it effects the user or
+integrate with the studio"
+
+**Intent, two rules:** (a) every pushback — including pushback against this pass's
+own work — becomes a register row immediately; this section is that record for this
+batch. (b) Every decision put to the owner must be written in plain language FROM THE
+USER'S SIDE — what they would see on screen, what changes, how it fits the studio —
+never internal shorthand. **An unanswered decision item is evidence it was presented
+badly, and gets re-presented properly — never re-sent as-is and never treated as
+declined.**
+
+**► THIS SECTION IS THE RECORD FOR (a).** For (b): the open decision list gets
+re-presented from the user's side as this session's closing deliverable, and the rule
+joins the standing directions in the continuation playbook.
 
 ---
 

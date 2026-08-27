@@ -355,6 +355,34 @@ frames** with slots ("picture of X here") — never a finished, dynamic or inven
 visual, and never a file. And the studio's place is **pre-production**: it ends at Hand
 off, before the shoot, so a feature that needs the finished video is out of place.
 
+**Added 2026-08-27, second live-review batch (register rows 45–52) — three more
+standing directions, so the owner never has to repeat them:**
+
+**16. No disclaimer or explainer prose anywhere in the studio** (row 45, widening row
+39). *"don't write to me any of this disclaimer or explanatory shit anywhere on the
+studio."* No standing sentence explains a surface, points at another page, or
+disclaims what a drawing is. Honest VALUES stay values (ADR 0004); anything that must
+be said lives in Help or a hover tooltip. This overrules the visible-caption half of
+ADR 0024/0025 on the record.
+
+**17. Adapt and extend — never passively copy** (rows 50–51). *"your job isn't just
+copying it's adapting and extending and finding solutions not just be passive... if a
+superior model that fits the studio doesn't exist on other platform that doesn't mean
+it can't."* The split: UI FORM still follows real conventions (direction 2 stands —
+worded buttons, invented controls stay banned). Product MECHANISMS and models are
+designed for THIS studio's shape from its own data model plus the research landscape
+— found precedent is evidence, not a ceiling. And when weighing a comparator, weigh
+the studio's FEATURE shape (command-rich, multi-document, linked), not only its
+document shape.
+
+**18. Decisions are written from the user's seat** (row 52). *"anything you mentioned
+i haven't answered it automatically means that it's written in a jargon that i
+haven't read... or doesn't picture it from the user side."* Every decision put to the
+owner says what the USER would see and do on screen and how it fits the studio —
+never internal shorthand, record ids, or mechanism names alone. An unanswered item
+means it was presented badly: re-present it properly; never treat silence as an
+answer.
+
 ---
 
 **The launcher for the next session is
