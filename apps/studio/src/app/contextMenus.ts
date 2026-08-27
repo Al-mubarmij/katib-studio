@@ -148,25 +148,20 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    *
    * The rows are the File menu's own `Add document from Script` submenu, resolved live, so a Format
    * that turns into nothing shows the same single greyed row here that it shows there.
-   * Duplicate joins it because it is the neighbouring act on the same object — the other
-   * way one document becomes two — and it makes the difference between the two visible in
-   * one place: a duplicate is the same Format, a derived document is another one.
    *
-   * **`File ▸ Move to` was considered for this menu in ADR 0049 §2 and deliberately left
-   * out**, which is worth writing down so it is not "fixed" later by accident. Its rows
-   * are DATA (the projects the studio holds), so the only way to name them here is the
-   * PATH form — and a path row arrives FLAT, because this file's renderer has no
-   * submenus on purpose (`ContextMenu.tsx` says why). Flattened, a list of bare project
-   * names would sit under no heading directly beneath "Duplicate", in a menu that
-   * already opens with a flat list of bare Format names: two unlabelled dynamic groups
-   * in one menu, and no way for a writer to tell which names are formats and which are
-   * projects. That would make the group already here worse, not just the new one bad.
-   * So Move to keeps ONE home — the File menu, where a real submenu labels it — and the
-   * palette lists every destination with `File ▸ Move to` beside it.
+   * **Duplicate and `File ▸ Move to` are gone from here because the ACTS are gone
+   * (ADR 0135)**, not because this menu dropped them: the owner's 2026-08-27 ruling is
+   * that a project holds one video's job and its own related documents, so the two
+   * document-object acts that contradicted it — minting a second document of the same
+   * Format, and carrying a document to another job — were cut at every route at once
+   * (File menu, ⌘D, the palette, and this right-click). Deriving from the Script is the
+   * act that remains on a document row, so it is the whole menu now. (The older note
+   * that Move to was deliberately left OUT of this menu while it lived — ADR 0049 §2's
+   * flat-renderer reasoning — is preserved in that ADR; it is history, not a live rule.)
    */
   'tree-document': {
     label: 'Document',
-    rows: [{ menuPath: ['File', 'Add document from Script'] }, SEPARATOR, 'file.duplicate'],
+    rows: [{ menuPath: ['File', 'Add document from Script'] }],
   },
 
   /**

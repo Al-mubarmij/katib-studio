@@ -159,6 +159,13 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // N8 walkthrough found. It is not a fiction: a Short document has its own sections,
   // its own packaging and its own deliverables, and it really does produce these files.
   deliverableSetIds: ['publish.long-video'],
+  // A Short is the ONE Format a writer can add from scratch (ADR 0135): an original
+  // Short planned alongside the episode and shot with the video is part of the same
+  // job — related by production, not derivation — so the pack declares the capability
+  // here as DATA (ADR 0002). Every other Format omits the flag and is derive-only:
+  // the generic blank "Add document ▸ <any format>" list was cut with the owner's
+  // 2026-08-27 ruling that a project holds the script and its RELATED documents only.
+  standaloneCreation: true,
   methodTags: ['short-video'],
 }
 

@@ -238,3 +238,12 @@ script; a writer who asks for the newsletter is going to go and write it.
 - **`FR-U097` Prism/Rack of Forms is NOT answered by this.** A writer may now start
   several documents from one script, each a copy made once; that is not a rack that keeps
   several renderings of one piece in step. The decision gate stands.
+
+---
+
+**Dated note, 2026-08-27 (ADR 0135):** `repurposeTargets` gained a SIBLING field,
+`Format.standaloneCreation` — one field says what a document turns INTO, the new one
+says what can be made WITHOUT turning from anything (only the Short declares it). The
+derived route this ADR built is untouched; what changed around it is that the generic
+blank "Add document ▸" list is gone, so "Add document from Script ▸" now stands beside
+a single "Add a Short" row. Full record: ADR 0135.

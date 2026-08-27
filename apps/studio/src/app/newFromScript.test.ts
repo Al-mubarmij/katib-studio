@@ -31,12 +31,9 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: 'Chernobyl',
     exportEntries: [],
     editor: null,
-    moveTargets: [],
-    moveDocumentTo: () => {},
     newProjectOfType: () => {},
     addDocument: () => {},
     save: () => {},
-    duplicate: () => {},
     deleteDocument: () => {},
     close: () => {},
     exportProject: () => {},
@@ -147,10 +144,11 @@ describe('the document row’s right-click menu (ADR 0038)', () => {
     const labels = menu.items
       .filter((item) => item.kind === 'action')
       .map((item) => (item.kind === 'action' ? item.label : ''))
-    expect(labels.slice(0, 3)).toEqual(['Newsletter', 'Thread', 'Article'])
-    // And the neighbouring act on the same object, after a rule.
-    expect(labels).toContain('Duplicate')
-    expect(menu.items.some((item) => item.kind === 'separator')).toBe(true)
+    expect(labels).toEqual(['Newsletter', 'Thread', 'Article'])
+    // Deriving is the WHOLE menu now: Duplicate rode beside it here until ADR 0135
+    // cut that act everywhere (the one-job document model), so no second group and no
+    // separator remain.
+    expect(menu.items.some((item) => item.kind === 'separator')).toBe(false)
   })
 
   it('shows the same single greyed row a Format with no targets shows in the menu bar', () => {

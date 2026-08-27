@@ -71,3 +71,13 @@ The walkthrough (`reference/project-first-shell-walkthrough-2026-08-20.md`) pass
 - New guards that outlive the phase: the tree-roots guards (no row carries the project's name, four contiguous levels), `newProjectRows.test.ts` (pack and menu can never disagree about the offered types; hiding the blank type can never become deleting it), the vocabulary table's `youtube` row, the required-`projectId` source-parse guard, and the Move-to integration tests including the ADR 0016 refusal.
 - Deliberately not done, each with its reason on record: a capture inbox (`FR-U011`, with the corpus conventions ready); a recents list beyond the project list (`FR-U180`); deleting the blank type (it is the resolver fallback); renaming "Library" (the surface keeps its established name; "Your projects" is a heading); any silent data migration (the read-time resolver plus the writer's own Move are the whole story); other project types (the roadmap's later bucket, unchanged).
 - The owner's label preference ("YouTube", bare) is overridden by the studio's own law rather than by taste: ADR 0039 refuses a second meaning for a word that already means the Packaging destination, and the survey found no tool shipping a bare-platform project type. "YouTube video" is the adjectival form Google's own rule prescribes. If the owner still wants the bare word, the collision must be resolved first — that is the table doing its job.
+
+---
+
+**Dated note, 2026-08-27 (ADR 0135):** §2's re-homing of "Move to another project" —
+`File ▸ Move to ▸ <project>` — is superseded: the owner ruled that a project holds one
+video's job and its own related documents, so the cross-project move ACT itself was cut
+(the submenu, the palette rows, and `moveDocumentToProject` with its dependency rules
+and Undo), not merely un-homed. The rest of this ADR (the project-first shell, the
+front door, `offerableProjects`) stands; `offerableProjects` now feeds the front door
+and the import destinations only. Full record: ADR 0135.

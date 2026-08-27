@@ -94,10 +94,13 @@ function libraryCtx(): CommandContext {
     saving: false,
     canUndo: false,
     canRedo: false,
-    formats: listFormats().map((format) => ({ id: format.id, label: format.label })),
+    formats: listFormats().map((format) => ({
+      id: format.id,
+      label: format.label,
+      ...(format.standaloneCreation === true ? { standaloneCreation: true } : {}),
+    })),
     projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
-    moveTargets: [],
     projectTitle: null,
     exportEntries: [],
     editor: null,
@@ -106,8 +109,6 @@ function libraryCtx(): CommandContext {
     repurposeTargets: [],
     newFromScript: noop,
     save: noop,
-    duplicate: noop,
-    moveDocumentTo: noop,
     deleteDocument: noop,
     close: noop,
     exportProject: noop,
@@ -152,11 +153,16 @@ describe('nothing in the library view makes a loose document', () => {
     expect(submenus).toContain('New project')
   })
 
-  it('greys every Add document row, with the standing reason (ADR 0047)', () => {
+  it('greys every from-scratch add row, with the standing reason (ADR 0047)', () => {
+    // Since ADR 0135 the blank-add rows are only the Formats whose PACK declares
+    // `standaloneCreation` (the Short, today) — but however many the packs declare,
+    // in the library every one is greyed with the same standing sentence.
+    const declared = listFormats().filter((format) => format.standaloneCreation === true)
+    expect(declared.length).toBeGreaterThan(0)
     const rows = resolveCommands(libraryCtx()).filter((command) =>
       command.id.startsWith('file.addDocument.'),
     )
-    expect(rows.length).toBe(listFormats().length)
+    expect(rows.length).toBe(declared.length)
     for (const row of rows) {
       expect(row.enabled?.(libraryCtx())).toBe(false)
       expect(row.whyDisabled?.(libraryCtx())).toBe('Open a project first.')

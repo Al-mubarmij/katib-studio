@@ -77,7 +77,7 @@ import {
  */
 export interface ShortcutRow {
   id: string
-  /** The command's menu path, joined: 'File', 'File > Move to', … */
+  /** The command's menu path, joined: 'File', 'File > Export', … */
   path: string
   /** The command's own label, which may name the open document. */
   label: string

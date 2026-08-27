@@ -33,8 +33,6 @@ import {
   type StudioValue,
 } from './StudioProvider'
 import { type CanvasHistory } from './undoRoute'
-import { readTakes } from '@/shared/persistence/takesStore'
-import { listVersions } from '@/shared/persistence/versionsStore'
 import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import { appendCut, CUTS_KEY, listCuts, makeCut, replaceCutsVerified } from '@/shared/persistence/cutsStore'
 import { exportLibraryToKtb, importKtbIntoLibrary } from '@/shared/persistence/ktbArchive'
@@ -954,68 +952,6 @@ describe('nothing else moved', () => {
     expect(harness.repository.docs.get(id)?.sections[0]?.body).not.toBe('visible but not explicitly saved')
   })
 
-  it('duplicates visible state in the same scope with fresh attachments, ancestry, and a fresh History root', async () => {
-    const source = createDocument(listFormats()[0]!, { id: 'source', now: '2026-08-13T00:00:00.000Z', title: 'الأصل Source' })
-    source.projectId = 'series'
-    harness = mountStudio(new MemoryDocuments())
-    harness.repository.docs.set(source.id, source)
-    await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().openDocument(source.id) })
-    const sectionId = source.sections[0]!.id
-    act(() => {
-      harness?.studio().editSection(sectionId, { body: 'visible English وعربي' })
-      harness?.studio().addTake(sectionId)
-    })
-    await act(async () => { await harness?.studio().duplicateDocument(source.id) })
-    const copy = harness.studio().activeDocument!
-    expect(copy.id).not.toBe(source.id)
-    expect(copy.projectId).toBe('series')
-    expect(copy.sections[0]?.body).toBe('visible English وعربي')
-    expect(copy.ancestry).toMatchObject({ kind: 'duplicate', sourceDocumentId: source.id })
-    expect(harness.studio().takes.takes).toHaveLength(1)
-    expect(harness.studio().takes.takes[0]?.id).not.toBe(readTakes(source.id).takes[0]?.id)
-    expect(listVersions(copy.id)).toHaveLength(1)
-    expect(harness.repository.docs.get(source.id)).toEqual(source)
-  })
-
-  it('clears the original\'s crash backup once its dirty text is safely saved in the copy, and announces the switch (C-025)', async () => {
-    const source = createDocument(listFormats()[0]!, { id: 'source-c025', now: '2026-08-13T00:00:00.000Z', title: 'Original' })
-    harness = mountStudio(new MemoryDocuments())
-    harness.repository.docs.set(source.id, source)
-    await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().openDocument(source.id) })
-    const sectionId = source.sections[0]!.id
-    act(() => { harness?.studio().editSection(sectionId, { body: 'dirty text not yet saved' }) })
-    // `protectVisibleWork` writes the ORIGINAL's crash backup synchronously as the first
-    // thing `duplicateDocument` does (it is dirty and visible) — so it exists, however
-    // briefly, before the switch clears it below.
-    await act(async () => { await harness?.studio().duplicateDocument(source.id) })
-    const copy = harness.studio().activeDocument!
-    // The dirty text travelled into the copy and was saved there...
-    expect(copy.sections[0]?.body).toBe('dirty text not yet saved')
-    expect(harness.repository.docs.get(copy.id)?.sections[0]?.body).toBe('dirty text not yet saved')
-    // ...so the ORIGINAL's now-redundant backup must be gone, or reopening it later
-    // would raise a false "unsaved changes from a previous session" banner.
-    expect(readBackup(source.id)).toBeNull()
-    expect(harness.studio().notice).toEqual({
-      kind: 'info',
-      text: `Now editing "${copy.title}". "Original" keeps its last save.`,
-    })
-  })
-
-  it('announces the switch and writes no backup at all when there was nothing dirty to protect', async () => {
-    const source = createDocument(listFormats()[0]!, { id: 'source-clean', now: '2026-08-13T00:00:00.000Z', title: 'Clean source' })
-    harness = mountStudio(new MemoryDocuments())
-    harness.repository.docs.set(source.id, source)
-    await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().openDocument(source.id) })
-    expect(readBackup(source.id)).toBeNull()
-    await act(async () => { await harness?.studio().duplicateDocument(source.id) })
-    expect(readBackup(source.id)).toBeNull()
-    const copy = harness.studio().activeDocument!
-    expect(harness.studio().notice).toEqual({
-      kind: 'info',
-      text: `Now editing "${copy.title}". "Clean source" keeps its last save.`,
-    })
-  })
-
   it('moves ordinary Delete to durable Trash, then restores after a reload-shaped refresh', async () => {
     harness = mountStudio()
     await openDocument(harness)
@@ -1030,89 +966,6 @@ describe('nothing else moved', () => {
     await act(async () => { await harness?.studio().refreshLibrary(); await harness?.studio().restoreDocument(id) })
     expect(harness.repository.docs.has(id)).toBe(true)
     expect(harness.studio().trashedDocuments).toEqual([])
-  })
-
-  it('blocks a cross-Project Move while a Project-shared dependency is unresolved', async () => {
-    const sourceProject = { ...createProject({ id: 'source-project', now: '2026-08-13T00:00:00.000Z' }), sharedMaterials: [{ id: 'shared', title: 'Shared', source: '', body: 'context' }] }
-    const destination = createProject({ id: 'destination', now: '2026-08-13T00:00:00.000Z' })
-    projectRecords.set(sourceProject.id, sourceProject)
-    projectRecords.set(destination.id, destination)
-    const document = createDocument(listFormats()[0]!, { id: 'shared-doc', now: '2026-08-13T00:00:00.000Z' })
-    document.projectId = sourceProject.id
-    document.links = [{ id: 'shared-link', materialId: 'shared', sectionId: document.sections[0]!.id, createdAt: document.createdAt }]
-    harness = mountStudio(new MemoryDocuments())
-    harness.repository.docs.set(document.id, document)
-    await act(async () => { await harness?.studio().refreshLibrary(); await Promise.resolve() })
-    expect(harness.studio().projects.map((project) => project.id)).toContain(sourceProject.id)
-    expect((await noProjects.list()).find((project) => project.id === sourceProject.id)?.sharedMaterials).toHaveLength(1)
-    expect(harness.repository.docs.get(document.id)?.links).toHaveLength(1)
-    await act(async () => { await harness?.studio().moveDocumentToProject(document.id, destination.id) })
-    expect(harness.repository.docs.get(document.id)?.projectId).toBe(sourceProject.id)
-    expect(harness.studio().notice?.text).toMatch(/Project-shared material/)
-  })
-
-  it('keeps identity and membership unchanged when the Move destination write fails', async () => {
-    class FailingMoveDocuments extends MemoryDocuments {
-      override save(document: StudioDocument): Promise<void> {
-        if (document.projectId === 'destination') return Promise.reject(new Error('destination failed'))
-        return super.save(document)
-      }
-    }
-    const sourceProject = createProject({ id: 'source-project', now: '2026-08-13T00:00:00.000Z' })
-    const destination = createProject({ id: 'destination', now: '2026-08-13T00:00:00.000Z' })
-    projectRecords.set(sourceProject.id, sourceProject)
-    projectRecords.set(destination.id, destination)
-    const document = createDocument(listFormats()[0]!, { id: 'move-failure', now: '2026-08-13T00:00:00.000Z' })
-    document.projectId = sourceProject.id
-    harness = mountStudio(new FailingMoveDocuments())
-    harness.repository.docs.set(document.id, document)
-    await act(async () => { await harness?.studio().refreshLibrary(); await Promise.resolve() })
-    await act(async () => { await harness?.studio().moveDocumentToProject(document.id, destination.id) })
-    expect(harness.repository.docs.get(document.id)).toEqual(document)
-    expect(harness.studio().notice?.text).toMatch(/could not be moved/i)
-  })
-
-  it('says so when the Move’s own Undo write fails, rather than an unhandled rejection (ADR 0128)', async () => {
-    // The Undo button's `run()` fires long after `moveDocumentToProject`'s own `try`
-    // has already returned — reached this pass while auditing the async-save gap: it
-    // had no catch of its own, so a failed write there was genuinely invisible to the
-    // writer (Excalidraw-shaped "silent failure", not the honest notice every other
-    // save failure in this file already gets).
-    class FailingUndoDocuments extends MemoryDocuments {
-      failNextSourceWrite = false
-      override save(document: StudioDocument): Promise<void> {
-        if (this.failNextSourceWrite && document.projectId === 'source-project') {
-          this.failNextSourceWrite = false
-          return Promise.reject(new Error('undo write failed'))
-        }
-        return super.save(document)
-      }
-    }
-    const sourceProject = createProject({ id: 'source-project', now: '2026-08-13T00:00:00.000Z' })
-    const destination = createProject({ id: 'destination', now: '2026-08-13T00:00:00.000Z' })
-    projectRecords.set(sourceProject.id, sourceProject)
-    projectRecords.set(destination.id, destination)
-    const document = createDocument(listFormats()[0]!, { id: 'undo-failure', now: '2026-08-13T00:00:00.000Z' })
-    document.projectId = sourceProject.id
-    const documents = new FailingUndoDocuments()
-    harness = mountStudio(documents)
-    harness.repository.docs.set(document.id, document)
-    await act(async () => { await harness?.studio().refreshLibrary(); await Promise.resolve() })
-
-    await act(async () => { await harness?.studio().moveDocumentToProject(document.id, destination.id) })
-    expect(harness.repository.docs.get(document.id)?.projectId).toBe(destination.id)
-    const moved = harness.studio().notice
-    expect(moved?.action?.label).toBe('Undo')
-
-    documents.failNextSourceWrite = true
-    await act(async () => {
-      moved?.action?.run()
-      await new Promise((resolve) => setTimeout(resolve, 0))
-    })
-    // The write failed, so the document stays in the project Undo was trying to leave —
-    // and the writer is told, rather than the button silently doing nothing.
-    expect(harness.repository.docs.get(document.id)?.projectId).toBe(destination.id)
-    expect(harness.studio().notice?.text).toBe('Sorry, that document could not be moved.')
   })
 
   it('blocks Close when dirty visible work cannot be synchronously protected', async () => {

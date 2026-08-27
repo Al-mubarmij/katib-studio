@@ -42,7 +42,6 @@ import {
   documentPlayableRuntimeMinutes,
   documentTwoClocks,
   documentWordCount,
-  duplicateDocument as duplicateDocumentPure,
   emptyTakes,
   fileDocumentInProject,
   formatHeldSeconds,
@@ -161,7 +160,6 @@ import {
   type DocumentSummary,
   type DocumentVersion,
   type Format,
-  type HeldBeat,
   type Brief,
   type Deliverables,
   type Packaging,
@@ -169,7 +167,6 @@ import {
   type ScreenNoteKind,
   type ShotRowField,
   type Project,
-  type RangeComment,
   type ProjectRepository,
   type SavedLine,
   type SceneCard,
@@ -227,7 +224,6 @@ import {
   clearVersions,
   getVersion,
   listVersions,
-  replaceVersionsVerified,
   updateVersionLabel,
 } from '@/shared/persistence/versionsStore'
 import {
@@ -235,7 +231,6 @@ import {
   listCuts,
   makeCut,
   removeCutVerified,
-  replaceCutsVerified,
   replaceCutsVerifiedAtomic,
   type Cut,
 } from '@/shared/persistence/cutsStore'
@@ -243,7 +238,6 @@ import {
   lostTakesMessage,
   readTakes,
   writeTakes,
-  writeTakesVerified,
 } from '@/shared/persistence/takesStore'
 import {
   eraseTrashPermanently,
@@ -456,8 +450,6 @@ export interface StudioValue {
   /** Permanently erase a record that is already inside Trash. */
   eraseDocumentPermanently: (id: string) => void
   renameDocument: (id: string, title: string) => Promise<void>
-  /** Make a copy ("Duplicate") of a document, then open the fresh copy. */
-  duplicateDocument: (id: string) => Promise<void>
   /** Search every document's text ("have I written this before?"). */
   searchLibrary: (query: string) => Promise<SearchHit[]>
   /** Save one selected Project and its related state as a portable `.ktb` copy. */
@@ -508,8 +500,6 @@ export interface StudioValue {
    * documents down with it, so there is nothing to undo and nothing can be lost.
    */
   deleteProject: (id: string) => Promise<void>
-  /** File a document under another project. Reversible through the notice's Undo. */
-  moveDocumentToProject: (docId: string, projectId: string) => Promise<void>
   /**
    * The project just made, so the library can open its name for editing straight away
    * (the Finder "New Folder" move). Read it once and clear it.
@@ -770,9 +760,10 @@ export interface StudioValue {
   save: () => Promise<void>
   lastSavedAt: string | null
   /**
-   * Counts EXPLICIT saves that wrote (⌘S / File ▸ Save) — never an open, a duplicate
-   * or a crash backup, all of which also move `lastSavedAt`. The editor watches it to
-   * ask an unnamed project for its name at the moment Word, Pages and TextEdit ask.
+   * Counts EXPLICIT saves that wrote (⌘S / File ▸ Save) — never an open, a
+   * document-creating act or a crash backup, all of which also move `lastSavedAt`. The
+   * editor watches it to ask an unnamed project for its name at the moment Word, Pages
+   * and TextEdit ask.
    */
   savedTick: number
   /**
@@ -1757,8 +1748,9 @@ export function StudioProvider({
    * once, on purpose: the marked section stays marked, its plan stays written, and the
    * script is not touched at all. The new document lands in the SAME project, because a
    * project is one video's job and a short cut from the script is part of that job
-   * (ADR 0029) — `File ▸ Add document ▸ Video script` is the only row a job caps, and a
-   * Short was never one of them.
+   * (ADR 0029) — the job caps only its Script at one, and a Short was never capped
+   * (which is also why the Short is the one Format the File menu still adds from
+   * scratch, ADR 0135).
    *
    * Everything about WHICH Format it becomes is pack DATA
    * (`deliverablesProfile.shortDocument`), so nothing here knows the id
@@ -2176,167 +2168,6 @@ export function StudioProvider({
     [repository, refreshLibrary, commitEdit],
   )
 
-  const duplicateDocument = useCallback(
-    async (id: string) => {
-      if (!protectVisibleWork('duplicate this document')) return
-      let copyId: string | null = null
-      try {
-        const active = activeDocRef.current
-        const src = active?.id === id ? active : await repository.get(id)
-        if (!src) {
-          setNotice(errorNotice("Couldn't duplicate — it may have been deleted"))
-          await refreshLibrary()
-          return
-        }
-        if (!reportHeldBeatIntegrity(src)) return
-        const copiedAt = nowIso()
-        const sourceTakes = active?.id === id ? takesRef.current : readTakes(id)
-        const sourceCuts = listCuts(id)
-        const heldBeatIds = new Map<string, string>()
-        const mapHeldBeat = (beatId: string): string => {
-          const existing = heldBeatIds.get(beatId)
-          if (existing) return existing
-          const fresh = crypto.randomUUID()
-          heldBeatIds.set(beatId, fresh)
-          return fresh
-        }
-        const mappedIds = new Map<string, string>()
-        const mapOwned = (oldId: string): string => {
-          const existing = mappedIds.get(oldId)
-          if (existing) return existing
-          const fresh = crypto.randomUUID()
-          mappedIds.set(oldId, fresh)
-          return fresh
-        }
-        const copy = duplicateDocumentPure(src, {
-          now: copiedAt,
-          id: crypto.randomUUID(),
-          sectionId: () => crypto.randomUUID(),
-          linkId: mapOwned,
-          ownedId: () => crypto.randomUUID(),
-          heldBeatId: mapHeldBeat,
-          commentId: mapOwned,
-          rangeAnchorId: mapOwned,
-          passageLinkId: mapOwned,
-          passageMaterialAnchorId: mapOwned,
-          passageManuscriptAnchorId: mapOwned,
-          breathMarkId: mapOwned,
-        })
-        copyId = copy.id
-        const sectionIds = new Map(src.sections.map((section, index) => [section.id, copy.sections[index]?.id ?? crypto.randomUUID()]))
-        const mapSection = (sectionId: string): string => {
-          const existing = sectionIds.get(sectionId)
-          if (existing) return existing
-          const fresh = crypto.randomUUID()
-          sectionIds.set(sectionId, fresh)
-          return fresh
-        }
-        const materialIds = new Map(src.materials?.map((material, index) => [material.id, copy.materials?.[index]?.id ?? crypto.randomUUID()]) ?? [])
-        const mapMaterial = (materialId: string): string => materialIds.get(materialId) ?? materialId
-        const anchorIds = new Map(sourceTakes.anchors.map((anchor) => [anchor.id, crypto.randomUUID()]))
-        const copiedTakes: DocTakes = {
-          anchors: sourceTakes.anchors.map((anchor) => ({
-            ...anchor,
-            id: anchorIds.get(anchor.id)!,
-            sectionId: anchor.sectionId === null ? null : mapSection(anchor.sectionId),
-          })),
-          takes: sourceTakes.takes.map((take) => ({
-            ...take,
-            id: crypto.randomUUID(),
-            anchorId: anchorIds.get(take.anchorId)!,
-          })),
-        }
-        const copiedCuts = sourceCuts.map((cut) => ({
-          ...structuredClone(cut),
-          id: crypto.randomUUID(),
-          docId: copy.id,
-          section: { ...structuredClone(cut.section), id: mapSection(cut.section.id) },
-          ...(cut.heldBeats && cut.heldBeats.length > 0
-            ? {
-                heldBeats: cut.heldBeats.map((beat: HeldBeat) => ({
-                  ...structuredClone(beat),
-                  id: mapHeldBeat(beat.id),
-                  sectionId: mapSection(beat.sectionId),
-                })),
-            }
-          : {}),
-          ...(cut.comments && cut.comments.length > 0
-            ? {
-                comments: cut.comments.map((comment) => ({
-                  ...structuredClone(comment),
-                  id: mapOwned(comment.id),
-                  anchor: {
-                    ...structuredClone(comment.anchor),
-                    id: mapOwned(comment.anchor.id),
-                    sectionId: mapSection(comment.anchor.sectionId),
-                  },
-                } satisfies RangeComment)),
-              }
-            : {}),
-          ...(cut.links && cut.links.length > 0
-            ? { links: cut.links.map((link) => ({ ...structuredClone(link), id: mapOwned(link.id), materialId: mapMaterial(link.materialId), sectionId: mapSection(link.sectionId) })) }
-            : {}),
-          ...(cut.passageLinks && cut.passageLinks.length > 0
-            ? {
-                passageLinks: cut.passageLinks.map((link) => ({
-                  ...structuredClone(link),
-                  id: mapOwned(link.id),
-                  material: { ...structuredClone(link.material), id: mapOwned(link.material.id), materialId: mapMaterial(link.material.materialId) },
-                  manuscript: { ...structuredClone(link.manuscript), id: mapOwned(link.manuscript.id), sectionId: mapSection(link.manuscript.sectionId) },
-                })),
-              }
-            : {}),
-        }))
-        await repository.save(copy)
-        writeTakesVerified(copy.id, copiedTakes)
-        replaceCutsVerified(copy.id, copiedCuts)
-        const initialVersion = makeVersion(copy, copiedAt)
-        replaceVersionsVerified(copy.id, [initialVersion])
-        const stored = await repository.get(copy.id)
-        if (
-          JSON.stringify(stored) !== JSON.stringify(copy) ||
-          JSON.stringify(readTakes(copy.id)) !== JSON.stringify(copiedTakes) ||
-          JSON.stringify(listCuts(copy.id)) !== JSON.stringify(copiedCuts) ||
-          JSON.stringify(listVersions(copy.id)) !== JSON.stringify([initialVersion])
-        ) throw new Error('duplicate could not be verified')
-        currentVersionIdRef.current = initialVersion.id
-        resetHistory()
-        takesRef.current = copiedTakes
-        setTakes(takesRef.current)
-        // Land the writer in the fresh copy, clean + saved (same end-state as New).
-        activeDocRef.current = copy
-        setActiveDocument(copy)
-        setLastSavedAt(copy.updatedAt)
-        setDirty(false)
-        setBackup(null)
-        // `protectVisibleWork` above may have written a crash backup of the ORIGINAL's
-        // dirty state before copying it — that text now lives, SAVED, in the copy, so
-        // the original's backup is redundant. Left in place it is a landmine: reopening
-        // the original later would read it as newer than the (untouched) save and raise
-        // a false "unsaved changes from a previous session" restore banner (C-025).
-        // Clear exactly that key; a harmless no-op if the original was never dirty.
-        clearBackup(src.id)
-        setView('editor')
-        // The switch itself is silent otherwise — say it out loud, so the writer knows
-        // which document their next keystroke lands in and that the original kept its
-        // own last save untouched.
-        setNotice(infoNotice(`Now editing "${copy.title}". "${src.title}" keeps its last save.`))
-      } catch {
-        if (copyId) {
-          try { await repository.delete(copyId) } catch { /* fresh copy remains recoverable if cleanup fails */ }
-          try { replaceVersionsVerified(copyId, []) } catch { /* reported below */ }
-          try { replaceCutsVerified(copyId, []) } catch { /* reported below */ }
-          try { writeTakesVerified(copyId, emptyTakes()) } catch { /* reported below */ }
-        }
-        setNotice(errorNotice('Sorry, that document could not be duplicated.'))
-        return
-      }
-      await refreshLibrary()
-      await refreshProjects()
-    },
-    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork, reportHeldBeatIntegrity],
-  )
-
   // Search never rejects: it answers with an empty result and a visible notice instead.
   // That matters because the caller settles its own "searching…" flag on the resolve
   // path — a rejection here would leave the library spinning forever.
@@ -2628,9 +2459,10 @@ export function StudioProvider({
    * with and which one you land in, so nothing here is hardcoded per production kind.
    *
    * Seeding reuses `createDocumentAction` unchanged, so a seeded document is created,
-   * filed, persisted and opened by exactly the same route as File ▸ Add document — one path, one
-   * set of guarantees. A type that seeds nothing simply drops a project into the
-   * library, which is what File ▸ New project has always done.
+   * filed, persisted and opened by exactly the same route as the File menu's
+   * from-scratch add (`Add a Short`, ADR 0135) — one path, one set of guarantees. A
+   * type that seeds nothing simply drops a project into the library, which is what
+   * File ▸ New project has always done.
    */
   const createProjectOfType = useCallback(
     async (typeId: string): Promise<void> => {
@@ -2775,119 +2607,6 @@ export function StudioProvider({
       }
     },
     [projectsRepo, refreshProjects],
-  )
-
-  /**
-   * The move itself, with no announcement — shared by the move and by its Undo, so
-   * the way back is the very same code path as the way there.
-   *
-   * A document that is OPEN is filed in memory too, so an explicit save later cannot
-   * quietly put it back on the old shelf. That in-memory update is a NORMALIZATION,
-   * not an edit: no undo step, no dirty flag, no `updatedAt` — filing a piece is not
-   * writing it (the same posture as `migrateLegacyNotes` on open).
-   */
-  const fileDocument = useCallback(
-    async (docId: string, projectId: string): Promise<boolean> => {
-      const stored = await repository.get(docId)
-      if (!stored) {
-        setNotice(errorNotice("Couldn't move — it may have been deleted"))
-        await refreshLibrary()
-        return false
-      }
-      const next = fileDocumentInProject(stored, projectId)
-      if (next !== stored) {
-        await repository.save(next)
-        const verified = await repository.get(docId)
-        if (!verified || projectIdOf(verified) !== projectId) {
-          throw new Error('move destination could not be verified')
-        }
-      }
-
-      const active = activeDocRef.current
-      if (active?.id === docId) {
-        const inMemory = fileDocumentInProject(active, projectId)
-        if (inMemory !== active) {
-          activeDocRef.current = inMemory
-          setActiveDocument(inMemory)
-        }
-      }
-      return true
-    },
-    [repository, refreshLibrary],
-  )
-
-  const moveDocumentToProject = useCallback(
-    async (docId: string, projectId: string) => {
-      if (!protectVisibleWork('move this document')) return
-      const summary = documentsRef.current.find((d) => d.id === docId)
-
-      try {
-        if (!projectsRef.current.some((project) => project.id === projectId)) {
-          setNotice(errorNotice("Couldn't move — the destination Project no longer exists"))
-          return
-        }
-        const source = activeDocRef.current?.id === docId
-          ? activeDocRef.current
-          : await repository.get(docId)
-        if (!source) {
-          setNotice(errorNotice("Couldn't move — it may have been deleted"))
-          return
-        }
-        const from = projectIdOf(source)
-        if (from === projectId) return
-        const persistedProjects = withDefaultProject(await projectsRepo.list())
-        const sourceProject = persistedProjects.find((project) => project.id === from)
-        const sharedIds = new Set(sourceProject?.sharedMaterials.map((material) => material.id) ?? [])
-        const unresolved = source?.links?.some((link) => sharedIds.has(link.materialId)) ?? false
-        if (unresolved) {
-          setNotice(
-            errorNotice(
-              'This document still uses Project-shared material. Remove or replace those links before moving it.',
-            ),
-          )
-          return
-        }
-        if (!(await fileDocument(docId, projectId))) return
-        await refreshLibrary()
-        await refreshProjects()
-
-        const title = summary?.title ?? 'Untitled'
-        const to = projectsRef.current.find((p) => p.id === projectId)?.title ?? 'another project'
-        // Sticky, like the delete's Undo: an offer to reverse a move must not fade out
-        // from under the writer. Undo runs the identical path in the other direction.
-        const moved: Notice = {
-          kind: 'info',
-          text: `Moved "${title}" to ${to}`,
-          sticky: true,
-          action: {
-            label: 'Undo',
-            run: () => {
-              // This runs long after the `try` around the move above has already
-              // exited, so its own failure was genuinely uncaught until ADR 0128:
-              // `fileDocument` can throw (a rejected `repository.save`, a failed
-              // verification read) with nothing downstream of this button to catch
-              // it — an unhandled rejection, not a message the writer could act on.
-              // Same message the move's own catch below already uses, since Undo is
-              // the identical move in the other direction.
-              void (async () => {
-                try {
-                  await fileDocument(docId, from)
-                  await refreshLibrary()
-                  await refreshProjects()
-                  setNotice((cur) => (cur === moved ? null : cur))
-                } catch {
-                  setNotice(errorNotice('Sorry, that document could not be moved.'))
-                }
-              })()
-            },
-          },
-        }
-        setNotice(moved)
-      } catch {
-        setNotice(errorNotice('Sorry, that document could not be moved.'))
-      }
-    },
-    [fileDocument, refreshLibrary, refreshProjects, repository, projectsRepo, protectVisibleWork],
   )
 
   /**
@@ -4509,7 +4228,6 @@ export function StudioProvider({
       restoreDocument,
       eraseDocumentPermanently,
       renameDocument,
-      duplicateDocument,
       searchLibrary,
       exportProject,
       importProject,
@@ -4525,7 +4243,6 @@ export function StudioProvider({
       renameProject: renameProjectAction,
       nameProject: nameProjectAction,
       deleteProject: deleteProjectAction,
-      moveDocumentToProject,
       justCreatedProjectId,
       clearJustCreatedProject,
       notice,
@@ -4657,7 +4374,6 @@ export function StudioProvider({
       restoreDocument,
       eraseDocumentPermanently,
       renameDocument,
-      duplicateDocument,
       searchLibrary,
       exportProject,
       importProject,
@@ -4673,7 +4389,6 @@ export function StudioProvider({
       renameProjectAction,
       nameProjectAction,
       deleteProjectAction,
-      moveDocumentToProject,
       justCreatedProjectId,
       clearJustCreatedProject,
       notice,

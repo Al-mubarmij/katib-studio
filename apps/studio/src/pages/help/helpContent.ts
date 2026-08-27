@@ -975,7 +975,7 @@ function formatsPage(): HelpPage {
       {
         kind: 'facts',
         // Read from the pack rather than listed here, so adding a format adds a row and
-        // this page cannot fall behind what File ▸ Add document actually offers. A format has no
+        // this page cannot fall behind what the studio actually ships. A format has no
         // blurb of its own to borrow, so the sentence states the two things it really
         // declares: what its length is measured in, and the pace it is counted at — plus
         // (ADR 0042 §1) where that pace comes from, the same citation `tempoSource`
@@ -991,7 +991,7 @@ function formatsPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'A YouTube video project holds exactly one Script — the job is one video. File > Add document greys the Video script row once that Script exists, while every other format stays offered, because a short, a newsletter version and a draft all belong in the same project. A follow-up video is a new project.',
+        text: 'A YouTube video project holds exactly one Script and the documents that belong to the same video’s job — the job is one video. A Short can be added two ways, because both are part of the job: mark a passage in the script and promote it, or start an original one with File > Add a Short, planned alongside the episode and shot with it. The newsletter, thread and article versions come from File > Add document from Script, so they always start from your own words. A follow-up video is a new project.',
       },
       {
         kind: 'para',

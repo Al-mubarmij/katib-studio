@@ -468,12 +468,9 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: 'Why Chernobyl Exploded',
     exportEntries: [],
     editor: null,
-    moveTargets: [],
-    moveDocumentTo: () => {},
     newProjectOfType: () => {},
     addDocument: () => {},
     save: () => {},
-    duplicate: () => {},
     deleteDocument: () => {},
     close: () => {},
     exportProject: () => {},
@@ -535,8 +532,9 @@ describe('the command registry speaks the same word', () => {
       for (const command of resolveCommands(context)) {
         said.push(commandLabel(command, context), ...command.menu)
       }
-      // The menus too, including the flyout rows under File ▸ Add document — the
-      // labels a writer actually reads, after grouping and separators.
+      // The menus too, including every flyout's rows (File ▸ Export, File ▸ Add
+      // document from Script) — the labels a writer actually reads, after grouping
+      // and separators.
       for (const menu of buildMenus(context)) {
         said.push(menu.label)
         for (const item of menu.items) {

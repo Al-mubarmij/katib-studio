@@ -2,7 +2,6 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import {
   exportDocument,
   exportMenuEntries,
-  isDefaultProject,
   openPromises,
   projectIdOf,
   projectTypeIdOf,
@@ -27,7 +26,6 @@ import { MenuBar } from '@/pages/editor/MenuBar'
 import { MobileMenu } from '@/pages/editor/MobileMenu'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
-import { offerableProjects } from '@/pages/library/projectsView'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
 
@@ -117,7 +115,17 @@ export function AppShell() {
   const [editorBridge, setEditorBridge] = useState<EditorCommandBridge | null>(null)
 
   // The formats are DATA (the packs), read once — File ▸ Add document is never hardcoded.
-  const formats = useMemo(() => listFormats().map((f) => ({ id: f.id, label: f.label })), [])
+  // `standaloneCreation` rides along because it is the pack's own declaration of which
+  // Formats can be created from scratch (ADR 0135) — the registry filters on it.
+  const formats = useMemo(
+    () =>
+      listFormats().map((f) => ({
+        id: f.id,
+        label: f.label,
+        ...(f.standaloneCreation === true ? { standaloneCreation: true } : {}),
+      })),
+    [],
+  )
   // The project types are DATA too (ADR 0023) — File ▸ New project is one row per
   // production kind, and adding a kind adds a row with no code change here. It reads
   // the OFFERED types rather than every registered one, so the tutorial type (which is
@@ -140,63 +148,6 @@ export function AppShell() {
       .map((summary) => summary.formatId)
     return formatsAtDocumentLimit(projectTypeFor(projectTypeIdOf(project)), formatIds)
   }, [studio.activeProject, studio.documents])
-
-  /**
-   * WHERE THE OPEN DOCUMENT CAN GO (ADR 0049 §2) — one row per destination under
-   * `File ▸ Move to`, from the same `offerableProjects` rule the front door's list and
-   * the import panel's destination list both read, so three surfaces cannot answer
-   * "which projects do we put in front of the writer?" three different ways.
-   *
-   * Two projects are dropped on top of that rule. The one the document is already in,
-   * obviously. And the FALLBACK, always: "Writing" is a place work is read out of, never
-   * a place a writer chooses to put work into (core's own reasoning on
-   * `projectIsWorthShowing`). It still appears on the front door while it holds
-   * documents, and this is the surface that empties it.
-   */
-  const moveTargets = useMemo(() => {
-    const here = studio.activeProject?.id ?? null
-    // What each project already holds, so a destination can answer the one-Script
-    // question for itself. Read from the summaries, like `formatsAtLimit` above — no
-    // document load, and the type is pack DATA so a type with no cap contributes
-    // nothing and every destination stays offered.
-    const formatsByProject = new Map<string, string[]>()
-    for (const summary of studio.documents) {
-      const id = projectIdOf(summary)
-      const held = formatsByProject.get(id)
-      if (held) held.push(summary.formatId)
-      else formatsByProject.set(id, [summary.formatId])
-    }
-    const movingFormatId = studio.activeDocument?.formatId ?? null
-    const movingFormatLabel = studio.activeFormat?.label ?? null
-
-    return offerableProjects(
-      studio.projects,
-      studio.documents,
-      (project) => isDefaultProject(project.id) || project.id === here,
-    ).map((project) => {
-      const atLimit = formatsAtDocumentLimit(
-        projectTypeFor(projectTypeIdOf(project)),
-        formatsByProject.get(project.id) ?? [],
-      )
-      const blocked =
-        movingFormatId !== null && movingFormatLabel !== null && atLimit.includes(movingFormatId)
-      return {
-        id: project.id,
-        title: project.title,
-        // Deliberately "That project" rather than the project's own name: the name is
-        // already the row's label, and a writer's title can be Arabic — dropping it into
-        // an English sentence inside a `title` tooltip is the one place this studio has
-        // no bidi isolation to give it.
-        ...(blocked ? { blockedReason: `That project already has its ${movingFormatLabel}.` } : {}),
-      }
-    })
-  }, [
-    studio.projects,
-    studio.documents,
-    studio.activeProject,
-    studio.activeDocument,
-    studio.activeFormat,
-  ])
 
   /**
    * How a marked short can be promoted right now (ADR 0037 §4) — DATA, so the Edit
@@ -326,21 +277,12 @@ export function AppShell() {
         const projectId = studio.activeProject?.id
         if (projectId) void studio.createDocument(formatId, projectId)
       },
-      moveTargets,
-      moveDocumentTo: (projectId) => {
-        const docId = studio.activeDocument?.id
-        if (docId) void studio.moveDocumentToProject(docId, projectId)
-      },
       // What this document turns into, and the act itself (ADR 0038). Both come straight
       // from the provider: the list is the open Format's own pack declaration, and the
       // action files the seeded copy in the same project and opens it.
       repurposeTargets: studio.repurposeTargets,
       newFromScript: (formatId) => void studio.newFromScript(formatId),
       save: () => void studio.save(),
-      duplicate: () => {
-        const id = studio.activeDocument?.id
-        if (id) void studio.duplicateDocument(id)
-      },
       deleteDocument: () => {
         const id = studio.activeDocument?.id
         if (id) studio.requestDeleteDocument(id)
@@ -391,7 +333,6 @@ export function AppShell() {
       formats,
       projectTypes,
       formatsAtLimit,
-      moveTargets,
       exportEntries,
       editorBridge,
       promiseRows,

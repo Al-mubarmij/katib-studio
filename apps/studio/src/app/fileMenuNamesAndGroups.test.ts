@@ -97,6 +97,10 @@ function fullCtx(): CommandContext {
     canRedo: false,
     formats: [
       { id: 'format.long-video', label: 'Video script' },
+      // The one Format whose pack declares from-scratch creation (ADR 0135) — the
+      // File menu's collapsed "Add a Short" row comes from this flag, so the fullest
+      // menu this file tests carries it.
+      { id: 'format.short-video', label: 'Short', standaloneCreation: true },
       { id: 'format.newsletter', label: 'Newsletter' },
     ],
     projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
@@ -106,12 +110,9 @@ function fullCtx(): CommandContext {
     projectTitle: 'Why Chernobyl Exploded',
     exportEntries: [{ id: 'export.markdown', label: 'Markdown', preset: 'export.markdown' }],
     editor: editorBridge(),
-    moveTargets: [{ id: 'project-2', title: 'The other job' }],
-    moveDocumentTo: () => {},
     newProjectOfType: () => {},
     addDocument: () => {},
     save: () => {},
-    duplicate: () => {},
     deleteDocument: () => {},
     close: () => {},
     exportProject: () => {},
@@ -188,18 +189,17 @@ describe('the hazardous rows stand alone in their group (C-049)', () => {
     })
   }
 
-  it('and Save is nowhere near Duplicate — no separator-free run joins them', () => {
-    const items = fileMenu().items
-    const save = items.findIndex((item) => item.kind !== 'separator' && item.id === 'file.save')
-    const duplicate = items.findIndex(
-      (item) => item.kind !== 'separator' && item.id === 'file.duplicate',
-    )
-    expect(duplicate).toBeGreaterThan(save)
-    const between = items.slice(save, duplicate)
-    expect(
-      between.some((item) => item.kind === 'separator'),
-      'Save and Duplicate are in one separator-free run again',
-    ).toBe(true)
+  it('and the cut document-scope acts stay cut — no Duplicate, no Move to, anywhere (ADR 0135)', () => {
+    // The Lion-mis-pick guard above used to keep Save AWAY from Duplicate; ADR 0135
+    // removed Duplicate (and Move to ▸) outright — the acts, not just the rows — so
+    // the pin now is absence: neither id may come back through any menu or generator.
+    const ids = buildMenus(fullCtx())
+      .flatMap((menu) => menu.items)
+      .flatMap((item) =>
+        item.kind === 'separator' ? [] : item.kind === 'submenu' ? item.items.map((row) => row.id) : [item.id],
+      )
+    expect(ids).not.toContain('file.duplicate')
+    expect(ids.filter((id) => id.startsWith('file.moveTo'))).toEqual([])
   })
 })
 
@@ -214,12 +214,13 @@ describe('the hazardous rows stand alone in their group (C-049)', () => {
  */
 const LEADING_WORD_EXCEPTIONS: Record<string, string> = {
   add:
-    'Two of the three are ONE deliberate pair — "Add document ▸" and "Add document from ' +
-    'Script ▸" share a stem and differ by a modifier, which is Microsoft rule 1 working ' +
-    'as intended. The third, "Add a Project Copy (.ktb)…", sits four groups away behind ' +
-    'three separators and keeps the name the front door\'s own button and the records ' +
-    'already use. Closing this exception would take a third menu level, which the ' +
-    'registry\'s `menu: string[]` shape does not have.',
+    'Two of the three are ONE deliberate creation pair — "Add a Short" (the collapsed ' +
+    'from-scratch row, ADR 0135) and "Add document from Script ▸" — sharing the verb ' +
+    'that means "put a document into the project you are in" and differing by their ' +
+    'modifiers, which is Microsoft rule 1 working as intended. The third, "Add a ' +
+    'Project Copy (.ktb)…", sits groups away behind separators and keeps the name the ' +
+    'front door\'s own button and the records already use. Closing this exception would ' +
+    'take a third menu level, which the registry\'s `menu: string[]` shape does not have.',
 }
 
 const leadingWord = (label: string): string => (label.trim().split(/\s+/)[0] ?? '').toLowerCase()
@@ -281,22 +282,22 @@ describe('one leading word, one idea (C-049)', () => {
   })
 
   it('the two routes that make a document share one stem', () => {
-    // Blank or seeded from the script, both put a document into the project you are in,
-    // so both say so in the same words and differ only in the modifier (rule 1). The
-    // leading verbs stay split on purpose: New brings a PROJECT into being, Add puts a
-    // document into one.
+    // From scratch or seeded from the script, both put a document into the project you
+    // are in, so both lead with Add and differ by their modifiers (rule 1). The leading
+    // verbs stay split on purpose: New brings a PROJECT into being, Add puts a document
+    // into one. Since ADR 0135 the from-scratch route is a single collapsed row named
+    // for the one thing it makes — "Add a Short" — never a generic any-format submenu.
     const submenus = fileMenu().items.filter((item) => item.kind === 'submenu')
     const labels = submenus.map((item) => labelOf(item))
-    expect(labels).toContain('Add document')
     expect(labels).toContain('Add document from Script')
     expect(labels).toContain('New project')
-    // …and every creating row really lives under the submenu its name promises.
+    expect(labels).not.toContain('Add document')
+    const actionLabels = fileMenu().items.map((item) => labelOf(item))
+    expect(actionLabels).toContain('Add a Short')
+    // …and every creating row really lives where its name promises.
     for (const submenu of submenus) {
       if (submenu.kind !== 'submenu') continue
       const ids = submenu.items.map((row) => row.id)
-      if (labelOf(submenu) === 'Add document') {
-        expect(ids.every((id) => id.startsWith('file.addDocument.'))).toBe(true)
-      }
       if (labelOf(submenu) === 'Add document from Script') {
         expect(ids.every((id) => id.startsWith('file.newFromScript.'))).toBe(true)
       }
@@ -304,6 +305,66 @@ describe('one leading word, one idea (C-049)', () => {
         expect(ids.every((id) => id.startsWith('file.newProject.'))).toBe(true)
       }
     }
+    const addAShort = fileMenu().items.find(
+      (item) => item.kind === 'action' && item.label === 'Add a Short',
+    )
+    expect(addAShort?.kind === 'action' && addAShort.id).toBe('file.addDocument.format.short-video')
+  })
+
+  it('the from-scratch rows never form a submenu below three items (ADR 0135)', () => {
+    // Microsoft's own floor: "the submenu would have three or more items". The pack
+    // data decides the count, so this pins the FORM at each side of the floor rather
+    // than today's instance alone (the lesson vocabulary/patterns taught).
+    const declare = (
+      rows: { id: string; label: string; standaloneCreation?: boolean }[],
+    ): CommandContext => {
+      const base = fullCtx()
+      return { ...base, formats: rows }
+    }
+    const addRows = (context: CommandContext) => {
+      const items = buildMenus(context).find((m) => m.label === 'File')?.items ?? []
+      return {
+        direct: items.filter(
+          (item) => item.kind === 'action' && item.id.startsWith('file.addDocument.'),
+        ),
+        submenu: items.find((item) => item.kind === 'submenu' && item.label === 'Add document'),
+      }
+    }
+
+    // One declared Format (today's data): a direct named row, no submenu.
+    const one = addRows(
+      declare([{ id: 'format.short-video', label: 'Short', standaloneCreation: true }]),
+    )
+    expect(one.direct.map((item) => labelOf(item))).toEqual(['Add a Short'])
+    expect(one.submenu).toBeUndefined()
+
+    // Two declared: still direct rows — two is below the floor.
+    const two = addRows(
+      declare([
+        { id: 'format.short-video', label: 'Short', standaloneCreation: true },
+        { id: 'format.newsletter', label: 'Newsletter', standaloneCreation: true },
+      ]),
+    )
+    expect(two.direct.map((item) => labelOf(item))).toEqual(['Add a Short', 'Add a Newsletter'])
+    expect(two.submenu).toBeUndefined()
+
+    // Three declared: the submenu earns its place back, one bare Format label per row.
+    const three = addRows(
+      declare([
+        { id: 'format.short-video', label: 'Short', standaloneCreation: true },
+        { id: 'format.newsletter', label: 'Newsletter', standaloneCreation: true },
+        { id: 'format.thread', label: 'Thread', standaloneCreation: true },
+      ]),
+    )
+    expect(three.direct).toEqual([])
+    expect(three.submenu?.kind === 'submenu' && three.submenu.items.map((row) => row.label)).toEqual(
+      ['Short', 'Newsletter', 'Thread'],
+    )
+
+    // No declared Format: no creation row at all — a data fact, not a greyed state.
+    const none = addRows(declare([{ id: 'format.long-video', label: 'Video script' }]))
+    expect(none.direct).toEqual([])
+    expect(none.submenu).toBeUndefined()
   })
 
   it('the archive pair no longer reads as one sentence with a word swapped', () => {

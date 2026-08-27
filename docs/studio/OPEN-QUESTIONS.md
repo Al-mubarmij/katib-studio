@@ -52,6 +52,18 @@ This is the evidence, not a recommendation — the answer decides the menu, not 
 way around (register issue 8's own framing). Until ruled, all three rows stay as
 shipped.
 
+**► DECIDED by the owner, 2026-08-27 — built the same day as ADR 0135 (the answer's
+home).** The ruling: a project holds the script and the documents RELATED to it, and a
+Short is related BOTH ways — derived from the script (promotion, untouched) AND added
+from scratch (an original Short planned alongside the episode and shot with the video —
+related by production, not derivation). Built as: from-scratch creation became per-Format
+pack DATA (`standaloneCreation`, only the Short declares it); the generic
+"Add document ▸ <any format>" list is gone and the one surviving row is the direct
+"Add a Short"; **Duplicate and Move to are CUT — the acts, every route** (rows, ⌘D, the
+tree right-click, the palette, the provider functions), with the deletions on record in
+the ADR. Existing projects holding any document mix keep opening, editing and exporting
+forever — only creation routes changed. ADR 0029/0037 stand, refined not reversed.
+
 ### A17. The word "Promise" means two things, and the promise marks' canvas trace waits on the split (NEW, 2026-08-27)
 
 The owner's live review (register issue 6) found the promise marks gave no visible

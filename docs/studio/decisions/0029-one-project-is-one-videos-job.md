@@ -141,6 +141,17 @@ cap (a Short, while the Script is at its limit). The stray documents already on 
 owner's disk keep working and are the owner's to delete; nothing is rewritten. Closes
 OPEN-QUESTIONS A2f.
 
+**Dated note, 2026-08-27 (ADR 0135 — owner ruling, refines not reverses):** this ADR's
+model stands, and its "no extra documents" reading is REFINED by `standaloneCreation`,
+a per-Format pack flag: a project holds the script and the documents RELATED to the one
+video's job, and an original Short (planned alongside the episode, shot with the video)
+is related by production, not derivation — so the Short is the one Format still
+creatable from scratch. The generic `File ▸ Add document ▸ <any format>` list this ADR's
+enforcement section names is gone, and **Duplicate and Move to were cut outright — the
+acts, every route — so the A2f addendum above and its `oneScript.test.ts` pins died with
+Duplicate** (the `formatsAtLimit` seam itself lives on under the surviving "Add a Short"
+row). Full record: ADR 0135.
+
 ## Consequences
 
 - The tree, the records and `.ktb` are untouched by this ADR. `document.projectId`

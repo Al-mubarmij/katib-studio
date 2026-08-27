@@ -3,11 +3,11 @@
  * pages stay thin and the rules can be tested on their own.
  *
  * It began as the front door's list rules and is now the one home for all of them
- * (ADR 0049 §2): the front door's own rows, the destinations "Import older writing"
- * offers, and the destinations `File ▸ Move to` offers. Three surfaces asking "which
- * projects should I put in front of the writer?" must not answer it three ways — that
- * is how the fallback project ended up pre-selected in the import panel while the front
- * door was already hiding it.
+ * (ADR 0049 §2): the front door's own rows and the destinations "Import older writing"
+ * offers. (`File ▸ Move to` read this list too until ADR 0135 cut that act.) Surfaces
+ * asking "which projects should I put in front of the writer?" must not answer it in
+ * different ways — that is how the fallback project ended up pre-selected in the import
+ * panel while the front door was already hiding it.
  *
  * Everything here is plain, honest text (ADR 0004): counts are words, never a badge,
  * a pill or a coloured dot.
@@ -85,9 +85,9 @@ function heldBy(
  * rewritten and nothing is hidden while it still holds the writer's work — but the
  * fallback is never the place new work is steered into.
  *
- * `exclude` is for the destination lists: `File ▸ Move to` drops the project the
- * document is already in, and drops the fallback outright, because nobody chooses to
- * move something INTO the container they never asked for (core's own reasoning on
+ * `exclude` is for the destination lists — a caller drops the rows that make no sense
+ * as a destination, above all the fallback, because nobody chooses to put something
+ * INTO the container they never asked for (core's own reasoning on
  * `projectIsWorthShowing`).
  *
  * Pure: neither input array is mutated.

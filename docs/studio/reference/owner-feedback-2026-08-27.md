@@ -282,6 +282,13 @@ worded. The model half — should a project carry companion documents at all —
 §A18, an owner decision framed with the evidence and the load-bearing dependents
 (Shorts promotion creates documents; Add-document-from-Script derives them).
 
+**► FIXED 2026-08-27 (ADR 0135).** The owner ruled the model: a project holds the
+script and the documents RELATED to it. The generic blank "Add document ▸" (any format)
+is CUT; from-scratch creation is now per-Format pack data (`standaloneCreation`), which
+only the Short declares — an original Short is related by production — so the menu
+reads "Add a Short" · "Add document from Script ▸", and the two rows can no longer
+blur. Existing projects with any document mix keep opening forever.
+
 ---
 
 ### 9. "Duplicate" does not belong inside the project — P2 — REDUNDANCY
@@ -306,6 +313,13 @@ its existence.
 (Notion/Apple's own "Duplicate", Docs' "Make a copy") and stays; the owner's real
 objection is SCOPE, which is §A18's model question — decided there, not by renaming.
 
+**► CUT 2026-08-27 (ADR 0135).** The owner's ruling landed on the act, not the word:
+Duplicate is gone — the File row, ⌘D, the tree right-click, the palette and the
+provider act all together. On the one document a writer lives in (the Script, capped at
+one) it was permanently greyed anyway, and a same-format copy inside a one-job project
+is the second Script the model forbids. The core data-layer copy function stays,
+unreachable from any surface.
+
 ---
 
 ### 10. "Move to" is unnecessary — P2 — REDUNDANCY
@@ -325,6 +339,12 @@ No row questions its existence.
 verb and stays; whether the ACT belongs in a one-unit model is §A18, carrying the
 survey's corroborating finding (Obsidian ships no built-in cross-vault move) beside
 what the shipped act has that the precedent lacks (dependency checks, Undo).
+
+**► CUT 2026-08-27 (ADR 0135).** The owner is right and the precedent agrees
+(Obsidian: no built-in cross-vault move): a document that is part of one video's job
+has nowhere else to belong, so the act is gone — the submenu, the palette rows, and
+the provider function with its dependency check and Undo. Deleted on record in the
+ADR, tests included.
 
 ---
 

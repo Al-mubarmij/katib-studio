@@ -15,17 +15,28 @@ import {
 /**
  * ONE PROJECT IS ONE VIDEO'S JOB (ADR 0029 — D1), the enforcement half.
  *
- * A YouTube video project holds exactly one Script. The job around it is wider — a short,
- * a newsletter version, a draft all belong in the same project — so every OTHER Format
- * stays offered, and the Script row is GREYED rather than hidden, which is the command
- * registry's own rule for a command that does not apply (ADR 0013).
+ * A YouTube video project holds exactly one Script, and (since ADR 0135) only the
+ * documents RELATED to that one video's job. Two seams enforce it here:
+ *
+ *  1. The cap is pack DATA (`singleDocumentFormatIds` → `formatsAtDocumentLimit`), and
+ *     a capped Format the project already holds is GREYED rather than hidden on any
+ *     creation row that offers it (ADR 0013's own rule).
+ *  2. From-scratch creation itself is pack DATA (`standaloneCreation`, ADR 0135): only
+ *     a Format that declares it gets a blank-add row at all. The old generic
+ *     `Add document ▸ <every format>` list — where the Script row was the one this
+ *     file originally greyed — is gone; a Format with no declaration has NO creation
+ *     row, which is a data fact, not a disabled state.
+ *
+ * (`File ▸ Duplicate` read the same cap seam until ADR 0135 cut the act itself — its
+ * A2f pins died with it and are recorded there.)
  */
 
 const SCRIPT = 'format.long-video'
-// The Script Format's real label, so the Duplicate tests mirror production: AppShell sets
-// `formatLabel` from the open document's own Format, which is the same label the Add row
-// prints — hardcoding it here would let the two drift apart in the test but not in the app.
-const SCRIPT_LABEL = listFormats().find((format) => format.id === SCRIPT)?.label ?? SCRIPT
+const SHORT = 'format.short-video'
+// The Short Format's real label, so these tests mirror production: the collapsed row's
+// label is built from the pack's own label ("Add a Short"), and hardcoding it here
+// would let the two drift apart in the test but not in the app.
+const SHORT_LABEL = listFormats().find((format) => format.id === SHORT)?.label ?? SHORT
 
 function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
   return {
@@ -38,7 +49,11 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     saving: false,
     canUndo: false,
     canRedo: false,
-    formats: listFormats().map((format) => ({ id: format.id, label: format.label })),
+    formats: listFormats().map((format) => ({
+      id: format.id,
+      label: format.label,
+      ...(format.standaloneCreation === true ? { standaloneCreation: true } : {}),
+    })),
     projectTypes: [],
     formatsAtLimit: [],
     repurposeTargets: [],
@@ -46,12 +61,9 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     projectTitle: 'Why Chernobyl Exploded',
     exportEntries: [],
     editor: null,
-    moveTargets: [],
-    moveDocumentTo: () => {},
     newProjectOfType: () => {},
     addDocument: () => {},
     save: () => {},
-    duplicate: () => {},
     deleteDocument: () => {},
     close: () => {},
     exportProject: () => {},
@@ -116,86 +128,47 @@ describe('the limit is pack DATA, not a rule in the code', () => {
   })
 })
 
-describe('File ▸ Add document offers the job, never a second Script', () => {
-  it('offers every Format while the project has no Script yet', () => {
+describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
+  it('offers ONLY the Formats whose pack declares standaloneCreation — the Short, today', () => {
+    // The pack is the source of truth: the row list is the declaration, resolved.
+    const declared = listFormats()
+      .filter((format) => format.standaloneCreation === true)
+      .map((format) => format.id)
+    expect(declared).toEqual([SHORT])
     const rows = addDocumentRows(ctx())
-    expect(rows.length).toBeGreaterThan(1)
+    expect(rows.map((row) => row.id)).toEqual(declared)
     expect(rows.every((row) => row.enabled)).toBe(true)
+    // The Script (and every other derive-only Format) has NO blank-add row at all —
+    // that is a data fact of the pack, not a greyed state (ADR 0135).
+    expect(rows.some((row) => row.id === SCRIPT)).toBe(false)
   })
 
-  it('greys the Script row once the project holds one, and leaves the rest alone', () => {
-    const rows = addDocumentRows(ctx({ formatsAtLimit: [SCRIPT] }))
-    const script = rows.find((row) => row.id === SCRIPT)
-    expect(script?.enabled).toBe(false)
-    // The row is still THERE — greyed, never hidden, so the writer can see the limit
-    // rather than wonder where the row went.
-    expect(script).toBeDefined()
-    expect(rows.filter((row) => row.id !== SCRIPT).every((row) => row.enabled)).toBe(true)
+  it('names the collapsed row for the thing it makes, from the pack\'s own label', () => {
+    // One declared Format sits below Microsoft's three-item submenu floor, so the row
+    // collapses out of the `Add document ▸` submenu into a direct, named File row.
+    const command = resolveCommands(ctx()).find((entry) => entry.id === `file.addDocument.${SHORT}`)
+    expect(command).toBeDefined()
+    expect(command?.label).toBe(`Add a ${SHORT_LABEL}`)
+    expect(command?.menu).toEqual(['File'])
   })
 
-  it('greys every Add document row in the library, cap or no cap', () => {
-    const rows = addDocumentRows(ctx({ view: 'library' }))
-    expect(rows.every((row) => !row.enabled)).toBe(true)
-  })
-})
-
-/**
- * File ▸ Duplicate obeys the SAME cap (A2f, 2026-08-20).
- *
- * N3 put the one-Script limit on the two SURFACES that make a document — Add document and
- * Move to — but Duplicate makes another document of the open one's Format and read neither
- * seam, so it minted a second Script freely (the owner found three `Video script` documents
- * in one project). Duplicate now reads the SAME `formatsAtLimit` the Add rows read, against
- * the open document's own Format, and greys with the Add row's own sentence. No new
- * decision — ADR 0029 already made it.
- */
-function commandNamed(context: CommandContext, id: string) {
-  const command = resolveCommands(context).find((entry) => entry.id === id)
-  if (!command) throw new Error(`no command ${id} resolved`)
-  return command
-}
-
-describe('File ▸ Duplicate refuses a second Script exactly where Add document does (A2f)', () => {
-  const scriptOpen = { hasDocument: true, formatId: SCRIPT, formatLabel: SCRIPT_LABEL } as const
-
-  it('greys Duplicate when the project already holds its one Script — the same state, the same sentence as Add document', () => {
-    const context = ctx({ ...scriptOpen, formatsAtLimit: [SCRIPT] })
-    const duplicate = commandNamed(context, 'file.duplicate')
-    const addScript = commandNamed(context, `file.addDocument.${SCRIPT}`)
-    // Duplicate refuses exactly where Add refuses…
-    expect(commandEnabled(duplicate, context)).toBe(false)
-    expect(commandEnabled(addScript, context)).toBe(false)
-    // …in the Add row's OWN words, so the two can never drift to two sentences.
-    expect(commandUnavailableReason(duplicate, context)).toBe(
-      commandUnavailableReason(addScript, context),
+  it('greys a declared Format its project type caps and already holds, in the Add row\'s own sentence', () => {
+    // The cap seam (`formatsAtLimit`) still guards the surviving row: no type caps the
+    // Short today, but the check is DATA, so a pack that ever does gets the greying free.
+    const context = ctx({ formatsAtLimit: [SHORT] })
+    const rows = addDocumentRows(context)
+    const short = rows.find((row) => row.id === SHORT)
+    expect(short).toBeDefined()
+    expect(short?.enabled).toBe(false)
+    const command = resolveCommands(context).find((entry) => entry.id === `file.addDocument.${SHORT}`)
+    expect(commandUnavailableReason(command!, context)).toBe(
+      `This project already has its ${SHORT_LABEL}.`,
     )
-    expect(commandUnavailableReason(duplicate, context)).toContain(SCRIPT_LABEL)
   })
 
-  it('leaves Duplicate enabled for a document whose Format the project does NOT cap, even while the Script is at its limit', () => {
-    // The open document is a Short; the project's one-Script cap is full, but a Short is
-    // not what would be duplicated. This is the whole reason Duplicate checks the OPEN
-    // document's own Format rather than "is anything in this project at its limit".
-    const context = ctx({
-      hasDocument: true,
-      formatId: 'format.short-video',
-      formatLabel: 'Short',
-      formatsAtLimit: [SCRIPT],
-    })
-    const duplicate = commandNamed(context, 'file.duplicate')
-    expect(commandEnabled(duplicate, context)).toBe(true)
-    expect(commandUnavailableReason(duplicate, context)).toBeNull()
-  })
-
-  it('leaves Duplicate enabled for a Script in a project type that caps nothing', () => {
-    const context = ctx({ ...scriptOpen, formatsAtLimit: [] })
-    expect(commandEnabled(commandNamed(context, 'file.duplicate'), context)).toBe(true)
-  })
-
-  it('greys Duplicate with the plain reason when there is no document to copy', () => {
-    const context = ctx({ hasDocument: false, formatId: null, formatLabel: null })
-    const duplicate = commandNamed(context, 'file.duplicate')
-    expect(commandEnabled(duplicate, context)).toBe(false)
-    expect(commandUnavailableReason(duplicate, context)).toBe('Open a document first.')
+  it('greys the row in the library, where there is no project to add into', () => {
+    const rows = addDocumentRows(ctx({ view: 'library' }))
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((row) => !row.enabled)).toBe(true)
   })
 })

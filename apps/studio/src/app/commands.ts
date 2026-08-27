@@ -14,9 +14,10 @@
  *  - anything later (a command palette, a context menu) plugs into the same list.
  *
  * Two things the list must handle that a plain array cannot:
- *  - rows that come from DATA, not code — File ▸ Add document (one row per format) and
- *    File ▸ Export (one row per the active format's presets). A registry entry may
- *    therefore be a FUNCTION that contributes rows from the live context.
+ *  - rows that come from DATA, not code — the from-scratch add (one row per Format
+ *    that declares `standaloneCreation`) and File ▸ Export (one row per the active
+ *    format's presets). A registry entry may therefore be a FUNCTION that contributes
+ *    rows from the live context.
  *  - labels that name what they act on ("Delete \"My essay\"") — a label may be a
  *    function of the context too.
  *
@@ -80,18 +81,23 @@ export interface CommandContext {
    */
   formatLabel: string | null
   /**
-   * The open document's Format id — the companion to `formatLabel`, for the rows that
-   * must ask whether the project can take ANOTHER document of this kind. Duplicate reads
-   * it against `formatsAtLimit` so it obeys the one-Script limit the Add-document and
-   * Move-to rows already enforce (ADR 0029; OPEN-QUESTIONS A2f). Null in the library.
+   * The open document's Format id — the companion to `formatLabel`, for any row that
+   * must ask whether the project can take ANOTHER document of this kind against
+   * `formatsAtLimit` (ADR 0029). Null in the library. (Its historical readers —
+   * Duplicate and Move to — were cut by ADR 0135; the field stays because it is the
+   * open document's identity, not those rows' property.)
    */
   formatId: string | null
   dirty: boolean
   saving: boolean
   canUndo: boolean
   canRedo: boolean
-  /** The formats a document can be written in — DATA, so the rows are never hardcoded. */
-  formats: readonly { id: string; label: string }[]
+  /**
+   * The formats a document can be written in — DATA, so the rows are never hardcoded.
+   * `standaloneCreation` is the Format's own pack declaration (ADR 0135): only a Format
+   * that declares it gets a from-scratch creation row in the File menu.
+   */
+  formats: readonly { id: string; label: string; standaloneCreation?: boolean }[]
   /**
    * The project types that can be started — DATA (a pack), so File ▸ New project is one
    * row per production kind with no code change when another is added (ADR 0023).
@@ -109,26 +115,6 @@ export interface CommandContext {
   exportEntries: readonly ExportMenuEntry[]
   /** What the editor screen contributes; null while the library is showing. */
   editor: EditorCommandBridge | null
-
-  /**
-   * Where the OPEN document can be moved — DATA, exactly like `repurposeTargets`:
-   * one row per destination project, with no code change when the writer makes
-   * another. The list is already filtered (`offerableProjects`): the project the
-   * document is in is not in it, and neither is the fallback "Writing", because
-   * nobody chooses to move work INTO the container they never asked for
-   * (ADR 0049 §2). Empty in the library and for a studio with one project.
-   */
-  moveTargets: readonly {
-    id: string
-    title: string
-    /**
-     * Why this destination cannot take the document, or absent when it can — one
-     * project's job holds one Script (ADR 0029), and a destination that already has
-     * its own is greyed with the same sentence `File ▸ Add document` uses rather than
-     * letting the move break the rule the Add rows enforce.
-     */
-    blockedReason?: string
-  }[]
 
   // The studio actions themselves (all from the provider, wired by the AppShell).
   /**
@@ -151,13 +137,6 @@ export interface CommandContext {
    */
   newFromScript: (formatId: string) => void
   save: () => void
-  duplicate: () => void
-  /**
-   * File the open document under another project (ADR 0016's rules still apply — a
-   * document still using Project-shared material refuses to move and says so). The
-   * move announces itself with an Undo, so there is no confirmation step (ADR 0003).
-   */
-  moveDocumentTo: (projectId: string) => void
   deleteDocument: () => void
   close: () => void
   exportProject: () => void
@@ -451,12 +430,12 @@ const REGISTRY: CommandEntry[] = [
   // outside a project. Dropping one and keeping the other would have left the fiction
   // standing in the harder-to-notice place, so both went together.
   //
-  // Formats stay equal starting points (ADR 0007's rule, ADR 0049 §3's stated cut):
-  // `File ▸ Add document ▸ <format>` below is the same one-row-per-Format list, built
-  // from the same pack DATA, and it makes the document inside the project you are in.
-  // What was removed is only the idea that a Format is a place to start living outside
-  // one — which is also why there are not two near-identical Format submenus in this
-  // menu, one greyed in the library and one greyed in the editor (ADR 0013).
+  // What was removed there is the idea that a Format is a place to start living outside
+  // a project — which is also why there are not two near-identical Format submenus in
+  // this menu, one greyed in the library and one greyed in the editor (ADR 0013). The
+  // in-project blank-add that replaced it was one row per Format until ADR 0135 narrowed
+  // it to the Formats whose PACK declares from-scratch creation (see the generator
+  // below) — from-scratch creation is a capability, and capability is DATA (ADR 0002).
   //
   // A project is a WORKSPACE YOU OPEN AND WORK INSIDE (ADR 0023, superseding the
   // earlier "a shelf in the library, never something you are inside" rule). So these
@@ -473,18 +452,47 @@ const REGISTRY: CommandEntry[] = [
       group: 'new',
       run: (c: CommandContext) => c.newProjectOfType(type.id),
     })),
-  // Add a blank document to the project you are already inside — the "+ by Documents"
-  // action, as a menu row (ledger §1.6). One row per format, again from the DATA.
-  //
-  // A Format the project's TYPE caps at one, and already has, is GREYED rather than
-  // hidden (ADR 0029; ADR 0013's own rule): a YouTube video project is one video's job and
-  // holds one Script, and a row that vanished would leave the writer wondering where it
-  // went instead of telling them the limit exists. Every other Format stays offered.
-  (ctx): Command[] =>
-    ctx.formats.map((format) => ({
+  /**
+   * ADD A DOCUMENT FROM SCRATCH — only the Formats whose PACK declares the capability
+   * (ADR 0135; `standaloneCreation`, per-Format DATA per ADR 0002).
+   *
+   * This used to be `File ▸ Add document ▸ <every format>` — a generic blank-add of any
+   * Format into any project. The owner's 2026-08-27 ruling cut that list at the model:
+   * a YouTube video project holds the script and the documents RELATED to that one
+   * video's job (ADR 0029's own logic, carried through), so a free-standing unrelated
+   * companion — a blank Newsletter beside a Script that never derived it — has no
+   * creation route any more. What SURVIVES from-scratch creation is a per-Format
+   * declaration: a Short is legitimately born blank, because an original Short is
+   * planned alongside the episode and shot with the video — related by production, not
+   * derivation. Today the Short is the only Format that declares it, so this generator
+   * resolves to ONE row.
+   *
+   * The FORM follows Microsoft's own submenu floor ("the submenu would have three or
+   * more items", `research/menu-ordering-and-command-names.md`, third pass): with fewer
+   * than three declared Formats there is NO submenu — each row collapses to a direct
+   * File-menu row named for the thing it makes ("Add a Short"), the same
+   * collapse-a-single-item-submenu move the guide's own Insert example performs. If
+   * packs ever declare three or more, the rows regroup under `File ▸ Add document ▸`
+   * mechanically — the data makes the transition, not a hand edit.
+   *
+   * A declared Format the project's TYPE caps at one, and already has, is GREYED rather
+   * than hidden (ADR 0029; ADR 0013's own rule) — the same `formatsAtLimit` seam as
+   * before. Ids never moved (ADR 0039): the surviving row is still
+   * `file.addDocument.<formatId>`.
+   *
+   * EXISTING documents are untouched: this cut is at the CREATION route only. A project
+   * already holding a blank companion made under the old list keeps opening, editing
+   * and exporting forever (ADR 0135's tolerant-data promise).
+   */
+  (ctx): Command[] => {
+    const creatable = ctx.formats.filter((format) => format.standaloneCreation === true)
+    const asSubmenu = creatable.length >= 3
+    return creatable.map((format) => ({
       id: `file.addDocument.${format.id}`,
-      label: format.label,
-      menu: ['File', 'Add document'],
+      label: asSubmenu
+        ? format.label
+        : `Add ${/^[aeiou]/i.test(format.label) ? 'an' : 'a'} ${format.label}`,
+      menu: asSubmenu ? ['File', 'Add document'] : ['File'],
       group: 'new',
       enabled: (c: CommandContext) =>
         c.view === 'editor' && !c.formatsAtLimit.includes(format.id),
@@ -493,14 +501,15 @@ const REGISTRY: CommandEntry[] = [
           ? 'Open a project first.'
           : `This project already has its ${format.label}.`,
       run: (c: CommandContext) => c.addDocument(format.id),
-    })),
+    }))
+  },
   /**
    * ADD DOCUMENT FROM SCRIPT (N9, ADR 0038) — one script, many outputs.
    *
    * One row per Format the OPEN document's Format declares it turns into. The list is
    * pack DATA read through `repurposeTargets`, the field ADR 0007 declared and nothing
-   * ever read; adding a target is adding an id to a pack, exactly as File ▸ Add document
-   * already works.
+   * ever read; adding a target is adding an id to a pack, exactly as the from-scratch
+   * creation row above already works (`standaloneCreation`, ADR 0135).
    *
    * **It was labelled "New from Script ▸" until F6 (C-049's naming half).** Three creation
    * submenus stood in one group under two leading verbs for one idea — New project ▸ ·
@@ -526,11 +535,12 @@ const REGISTRY: CommandEntry[] = [
    * classes never move with a rename), which is why `contextMenus.ts` names the menu PATH
    * and had to follow, while nothing in the provider changed.
    *
-   * It is NOT "Add document" with a copy step. Add document makes a BLANK document of any
-   * Format; this one copies the words, records where they came from, and is offered only
-   * where the pack says the two Formats are related. Keeping them apart is what lets the
-   * blank route stay blank — and it is why the modifier says "from Script" rather than
-   * the two rows being merged into one.
+   * It is NOT the blank-add row with a copy step. "Add a Short" makes a BLANK document
+   * of a Format whose pack declares from-scratch creation (ADR 0135); this one copies
+   * the words, records where they came from, and is offered only where the pack says
+   * the two Formats are related. Keeping them apart is what lets the blank route stay
+   * blank — and it is why the modifier says "from Script" rather than the two rows
+   * being merged into one.
    *
    * GREYED, NEVER HIDDEN, in both off states. A submenu whose rows all vanished is a
    * submenu that vanished, so when a document turns into nothing the group still shows —
@@ -592,9 +602,16 @@ const REGISTRY: CommandEntry[] = [
     whyDisabled: (c) => (c.saving ? 'Saving now…' : 'Everything here is already saved.'),
     run: (c) => c.save(),
   },
-  // THE DOCUMENT AS AN OBJECT — rename it, copy it, move it to another job. Three acts on
-  // the document rather than on its words, and their own group since F6: nothing in here
-  // saves anything, which is exactly what the separator above now says.
+  // THE DOCUMENT AS AN OBJECT — rename it. This group held three acts (Rename ·
+  // Duplicate · Move to ▸) until ADR 0135 cut the other two WITH their acts, on the
+  // owner's 2026-08-27 ruling that a project holds one video's job and its own related
+  // documents: Duplicate existed to mint a second document of the open one's Format —
+  // permanently greyed on the one document a writer actually lives in (the Script, capped
+  // at one since ADR 0029/A2f) — and Move to carried documents between jobs, an act the
+  // closest closed-unit precedent (Obsidian: no built-in cross-vault move) does not ship
+  // at all. Every route went together: these rows, ⌘D, the tree right-click, the palette
+  // (which reads this registry), and the provider acts behind them. Existing projects
+  // are untouched — the cut is at the acting routes, never at open/edit/export.
   {
     id: 'file.rename',
     label: 'Rename…',
@@ -602,86 +619,6 @@ const REGISTRY: CommandEntry[] = [
     group: 'document',
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.rename(),
-  },
-  {
-    id: 'file.duplicate',
-    label: 'Duplicate',
-    menu: ['File'],
-    group: 'document',
-    shortcut: 'Mod+D',
-    // Duplicate makes ANOTHER document of the open one's Format, so it obeys the same
-    // one-Script limit `File ▸ Add document` and `Move to` do (ADR 0029 — one project is
-    // one video's job). N3 enforced the cap at those two SURFACES and left Duplicate a
-    // free second Script (OPEN-QUESTIONS A2f, confirmed from the owner's live tree). It
-    // reads the SAME seam the Add rows read — `formatsAtLimit`, the Formats the project
-    // may not take another of — against the open document's own `formatId`, and greys with
-    // the Add row's own sentence. The label-null guard mirrors `Move to`: no document (or
-    // a Format that resolves to no label) leaves the plain "Open a document first." reason.
-    enabled: (c) =>
-      c.hasDocument &&
-      !(c.formatId !== null && c.formatLabel !== null && c.formatsAtLimit.includes(c.formatId)),
-    whyDisabled: (c) =>
-      c.hasDocument
-        ? `This project already has its ${c.formatLabel}.`
-        : 'Open a document first.',
-    run: (c) => c.duplicate(),
-  },
-  /**
-   * MOVE TO ▸ <project> — the document changes job (ADR 0016, re-homed by ADR 0049 §2).
-   *
-   * The act itself never went anywhere: `moveDocumentToProject` has been in the provider
-   * since ADR 0016, with its dependency rule (a document still using Project-shared
-   * material refuses to move) and its Undo. What it lost was its SURFACE — the old
-   * document-first library listed every document with a "Move to ▸" pull-down on the row,
-   * and the front door lists projects, not documents. Without a new home the studio would
-   * have shipped a fallback project it asks writers to empty and no way to empty it.
-   *
-   * Its home is HERE, in the File menu, beside Rename and Duplicate — the other two acts
-   * on the document as an object rather than on its words. Being a registry command is
-   * what gives it three routes at once: the menu bar, the palette, and the project tree's
-   * right-click on the document row, which names this menu PATH (`contextMenus.ts`) and
-   * so cannot drift from it. That path form is the same one `File ▸ Add document from Script`
-   * uses
-   * and it exists precisely for a group whose rows are DATA — which is why this did not
-   * need a submenu inside the context menu, a thing that file deliberately does not have.
-   *
-   * One row per destination, from `moveTargets`. GREYED, NEVER HIDDEN when there is
-   * nowhere to go: a writer with one project is told that moving needs a second one
-   * rather than finding an empty flyout (ADR 0013's rule, the shape
-   * `Add document from Script` and `Link to source` already take).
-   */
-  (ctx): Command[] => {
-    if (ctx.moveTargets.length === 0) {
-      return [
-        {
-          id: 'file.moveTo.none',
-          label: inEditor(ctx) ? 'No other project to move it to' : 'Open a project first',
-          menu: ['File', 'Move to'],
-          group: 'document',
-          ...NOT_BUILT_YET(
-            inEditor(ctx)
-              ? 'Make another project first — File > New project.'
-              : 'Open a project first.',
-          ),
-          run: () => {},
-        },
-      ]
-    }
-    return ctx.moveTargets.map((target) => ({
-      id: `file.moveTo.${target.id}`,
-      label: target.title.trim() || 'Untitled project',
-      menu: ['File', 'Move to'],
-      group: 'document',
-      // ONE PROJECT, ONE SCRIPT — ON THE WAY IN TOO (ADR 0029). `File ▸ Add document`
-      // has greyed the Script row on a project that already has one since N3; Move to
-      // shipped without the same check and would happily carry a second Script into a
-      // job that already had one, breaking D1 from the other direction. Same rule, same
-      // sentence family, so a writer meets one explanation rather than two.
-      enabled: (c: CommandContext) => c.hasDocument && target.blockedReason === undefined,
-      whyDisabled: (c: CommandContext) =>
-        !c.hasDocument ? 'Open a document first.' : (target.blockedReason ?? 'Open a document first.'),
-      run: (c: CommandContext) => c.moveDocumentTo(target.id),
-    }))
   },
   // PROMISE 2 — "one document, one file, for another program to read."
   // Format-aware: the rows come from the active format's `shipPresets` (DATA) resolved

@@ -122,6 +122,18 @@ export interface Format {
   deliverableSetIds?: string[]
   /** Format ids this can derive into — the optional repurpose action reads these (ADR 0007). */
   repurposeTargets: string[]
+  /**
+   * Whether a document of this Format can be created from scratch inside a project —
+   * a blank document, not derived from anything (ADR 0135). A project holds one video's
+   * job (ADR 0029), so from-scratch creation is a per-Format CAPABILITY the pack
+   * declares, never a menu offered for every Format: a Short declares it because an
+   * original Short is planned alongside the episode and shot with it (related by
+   * production, not derivation); every other Format is derive-only by omission. The
+   * sibling of `repurposeTargets` above — that field says what a document turns INTO,
+   * this one says what can be made WITHOUT turning from anything. DATA per Format
+   * (ADR 0002), the same optional shape as `aspectRatio` and `deliverableSetIds`.
+   */
+  standaloneCreation?: boolean
   methodTags: string[]
 }
 

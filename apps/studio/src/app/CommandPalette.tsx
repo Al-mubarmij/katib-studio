@@ -33,7 +33,7 @@ interface PaletteRow {
 }
 
 interface PaletteGroup {
-  /** The command's menu path, joined for display: 'File', 'File ▸ Move to', … */
+  /** The command's menu path, joined for display: 'File', 'File ▸ Export', … */
   path: string
   rows: PaletteRow[]
 }
@@ -75,7 +75,7 @@ export function fuzzyMatchScore(query: string, target: string): number | null {
   return 100 + (ti - first)
 }
 
-/** The menu path a command lives at, for display: ['File', 'Move to'] → 'File > Move to'. */
+/** The menu path a command lives at, for display: ['File', 'Export'] → 'File > Export'. */
 function groupPath(command: Command): string {
   return command.menu.join(' > ')
 }
