@@ -1,0 +1,45 @@
+/**
+ * G23/B5 fix — the audit found two hardcoded transitions (`150ms`/`200ms`, plain `ease`)
+ * in the teleprompter that sat OUTSIDE the app's one central reduced-motion mechanism
+ * (`packages/ui/src/tokens/warraq.css`, which zeroes `--w-motion-overlay` etc. under
+ * `prefers-reduced-motion: reduce` in ONE place, so every TOKEN-based transition respects
+ * it automatically with no per-component media query). That made these two transitions
+ * the one real accessibility regression the audit found (`docs/studio/research/
+ * interaction-craft-and-polish.md`, B5). Read from the stylesheets themselves, the same
+ * reasoning `menubar.test.ts` gives for why a rule this easy to silently lose needs a
+ * test that reads the actual CSS, not a comment.
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const read = (path: string): string => readFileSync(resolve(process.cwd(), path), 'utf8')
+
+const teleprompter = read('src/pages/editor/teleprompter.css')
+const warraq = read('../../packages/ui/src/tokens/warraq.css')
+
+describe('the teleprompter routes its transitions through the central motion tokens', () => {
+  it('.tp-line fades opacity via the app-wide duration/easing tokens, not a hardcoded value', () => {
+    const rule = /\.tp-line\s*\{[^}]*\}/.exec(teleprompter)?.[0] ?? ''
+    expect(rule).toContain('transition: opacity var(--w-motion-overlay) var(--w-motion-easing);')
+    expect(rule).not.toMatch(/transition:\s*opacity\s*\d+ms/)
+  })
+
+  it('.tp-head--reading fades opacity via the same tokens, not a hardcoded value', () => {
+    const rule = /\.tp-head--reading\s*\{[^}]*\}/.exec(teleprompter)?.[0] ?? ''
+    expect(rule).toContain('transition: opacity var(--w-motion-overlay) var(--w-motion-easing);')
+    expect(rule).not.toMatch(/transition:\s*opacity\s*\d+ms/)
+  })
+
+  it('no hardcoded ms transition/animation duration remains anywhere in the file', () => {
+    // Guards against a future edit reintroducing a bespoke duration instead of reaching
+    // for the shared tokens above.
+    expect(teleprompter).not.toMatch(/transition:[^;]*\d+ms/)
+    expect(teleprompter).not.toMatch(/animation:[^;]*\d+ms/)
+  })
+
+  it('the central mechanism these tokens rely on actually zeroes them under reduced motion', () => {
+    const query = /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/.exec(warraq)?.[0] ?? ''
+    expect(query).toContain('--w-motion-overlay: 0ms;')
+  })
+})

@@ -53,4 +53,16 @@ describe('mobile foundation seam (ADR 0110)', () => {
     expect(coarseAt).toBeGreaterThanOrEqual(0)
     expect(overscrollAt).toBeGreaterThan(coarseAt)
   })
+
+  // G23/A6 fix: the audit found no `-webkit-tap-highlight-color` suppression anywhere in
+  // the codebase despite this exact foundation file already gating other touch-only rules
+  // the same way (interaction-craft-and-polish.md, A6). Added at this seam, gated the
+  // same coarse-pointer way as the rule above, so desktop stays untouched by construction.
+  it('suppresses the default tap-highlight flash, gated on pointer: coarse like its sibling', () => {
+    const coarseAt = MOBILE_CSS.indexOf('@media (pointer: coarse)')
+    const tapHighlightAt = MOBILE_CSS.indexOf('-webkit-tap-highlight-color')
+    expect(MOBILE_CSS).toMatch(/-webkit-tap-highlight-color:\s*transparent;/)
+    expect(coarseAt).toBeGreaterThanOrEqual(0)
+    expect(tapHighlightAt).toBeGreaterThan(coarseAt)
+  })
 })

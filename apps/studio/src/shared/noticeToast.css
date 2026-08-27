@@ -27,6 +27,26 @@
   box-shadow: var(--w-shadow-overlay);
   font-family: var(--w-font-ui);
   font-size: var(--w-text-meta);
+  /* Arrives with a soft rise-and-fade rather than a hard cut (F2/G23 fix) — the studio's
+     calm register, so no bounce/spring, matching the restraint already stated for every
+     other motion in this app (ADR 0090). React mounts this element fresh each time
+     (NoticeToast.tsx has no persistent node to toggle a class on), so this has to be a
+     keyframe `animation`, not a `transition`, to play automatically on mount. Duration and
+     easing still read from the app's own motion tokens (warraq.css), so
+     `prefers-reduced-motion` zeroes this via the same central mechanism every compliant
+     transition in this app already relies on — no separate override needed here. */
+  animation: toast-enter var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--w-space-2));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Something went wrong: the message stays until it is dismissed, and a quiet ring in

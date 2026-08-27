@@ -175,8 +175,12 @@
   /* Logical alignment, set inline from the Text alignment control — start/center, never
      left/center, so each dir="auto" line aligns to its own reading edge (ADR 0083 §12b). */
   text-align: var(--tp-align, start);
-  /* Focus/dim (§3) fades a line in and out; a soft change, not a hard cut. */
-  transition: opacity 150ms ease;
+  /* Focus/dim (§3) fades a line in and out; a soft change, not a hard cut. Duration and
+     easing read from the app's own motion tokens (warraq.css), the same shape every other
+     compliant transition in this app uses — so `prefers-reduced-motion` zeroes this
+     automatically via the ONE central mechanism (warraq.css:324-331), with no local media
+     query needed here (G23/B5 fix). */
+  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
 
 /* Focus current line (§3): CSS dims EVERY line when the mode is on, and only the one line
@@ -332,7 +336,9 @@
 .tp-head--reading {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 200ms ease;
+  /* Same motion-token routing as `.tp-line` above (G23/B5 fix) — reduced motion zeroes
+     this via warraq.css's central mechanism, not a hardcoded duration here. */
+  transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
 .tp-head--reading:hover,
 .tp-head--reading:focus-within {

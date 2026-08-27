@@ -137,3 +137,32 @@ point (register F2) is preserved — carried now by the pressed state and the co
 face rather than a borrowed glyph. Pinned by `e2e/teleprompter.spec.ts` ("the
 transport is the icon pair"): the numeral during the countdown, the pause icon only
 after it clears.
+
+## Addendum 3 — 2026-08-27: the two opacity transitions now route through the central reduced-motion tokens (G23/B5)
+
+The build-wave craft audit
+([`reference/build-wave-grounding-2026-08-27.md`](../reference/build-wave-grounding-2026-08-27.md)
+§G23, grounded by
+[`research/interaction-craft-and-polish.md`](../research/interaction-craft-and-polish.md)'s
+B5 finding) found the one real accessibility regression in the whole 34-dimension
+craft audit sitting in this lens: `teleprompter.css:179` (`.tp-line`'s focus/dim fade)
+and `teleprompter.css:335` (`.tp-head--reading`'s auto-hide fade) each hardcoded a
+plain `150ms ease` / `200ms ease` transition, sitting entirely outside the app's own
+central reduced-motion mechanism (`packages/ui/src/tokens/warraq.css:324-331`, which
+zeroes `--w-motion-overlay` under `prefers-reduced-motion: reduce` in ONE place so
+every token-based transition respects it automatically). A user with the OS
+reduced-motion preference set still got both fades.
+
+**The fix**, a mechanical swap, not a redesign: both transitions now read
+`transition: opacity var(--w-motion-overlay) var(--w-motion-easing);` — the exact
+shape every other compliant transition in this app already uses (`preview.css`,
+`clips.css`, `coverage.css`). No other behaviour changes: the fade still runs at the
+same 150/240ms-scale pace it always has (`--w-motion-overlay` is 150ms), only its
+source moved from a literal to the shared token, and reduced motion now silences it
+the same way it silences everything else.
+
+Pinned by `apps/studio/src/pages/editor/teleprompterReducedMotion.test.ts`, which
+reads `teleprompter.css` directly (jsdom cannot observe a real transition) and
+asserts both rules use the token pair, no hardcoded `Nms` duration remains anywhere
+in the file, and the token itself really does zero under
+`prefers-reduced-motion: reduce` in `warraq.css`.

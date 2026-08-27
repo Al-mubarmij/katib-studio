@@ -35,5 +35,9 @@
   body,
   .app-shell__view {
     overscroll-behavior: contain;
+    /* Suppress WebKit/Blink's own default gray tap-flash (A6/G23 fix) — it fights every
+       custom `:active`/press state this app already builds per control. Gated the same
+       coarse-pointer way as the rule above, so desktop is provably unchanged (AC-0.1). */
+    -webkit-tap-highlight-color: transparent;
   }
 }

@@ -1253,6 +1253,33 @@ tap highlight, text selection, then pattern-level press-state/drag-cursor fixes)
 reasoning to weigh, ranked by owner-visible impact and cost to close, not a decision
 made.
 
+**► FIRST FIXES SHIPPED, 2026-08-27.** The three cheapest items from §G23's own
+proposed order — B5, F2, A6 — are built, tested and committed, per the audit's own
+"cheap enough to close without a separate grounding pass" framing for these three:
+
+- **B5, the reduced-motion bypass (the one real accessibility regression).**
+  `teleprompter.css:179,335`'s two hardcoded `150ms`/`200ms` transitions now read
+  `var(--w-motion-overlay)`/`var(--w-motion-easing)`, the same shape every other
+  compliant transition already uses, so `prefers-reduced-motion` zeroes them via
+  the ONE central mechanism (`packages/ui/src/tokens/warraq.css:324-331`) instead
+  of sitting outside it. Recorded as ADR 0132's Addendum 3.
+- **F2, the toast has zero motion.** `apps/studio/src/shared/noticeToast.css`'s
+  `.toast` now plays a calm rise-and-fade entrance (`@keyframes toast-enter`,
+  opacity + an 8px `translateY`, no bounce/scale) timed off the SAME
+  `--w-motion-overlay`/`--w-motion-easing` tokens, so reduced motion zeroes it the
+  same central way.
+- **A6, no mobile tap-highlight suppression.** `apps/studio/src/app/mobile.css`
+  gains `-webkit-tap-highlight-color: transparent`, added inside the file's
+  existing `@media (pointer: coarse)` block (ADR 0110) beside the overscroll
+  guard it already gates the same way — desktop stays untouched by construction.
+
+Tests: `apps/studio/src/pages/editor/teleprompterReducedMotion.test.ts` (new),
+`apps/studio/src/shared/noticeToastMotion.test.ts` (new), and a new case in
+`apps/studio/src/app/mobile.test.ts` — all read the shipped CSS directly, the
+`menubar.test.ts` style. The remaining §G23 items (tooltips, text selection, the
+pattern-level press-state/drag-cursor sweep, and everything flagged "not audited
+this pass") are still open and still need the owner's pick of what grounds next.
+
 ---
 
 ## Issues found along the way
