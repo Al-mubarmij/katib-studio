@@ -102,7 +102,7 @@ const RESERVED: ReservedWord[] = [
     banned: /\breels?\b/i,
     literals: new Set(['edit.toggleReel', 'view.lens.reels', 'reels', 'reel', '.reel']),
     classes: new Set([
-      'ed-reel-chip', 'ed-reel-val', 'ed-reel-state', 'ed-reel-toggle', 'ed-reels',
+      'ed-reel-chip', 'ed-reel-val', 'ed-reel-toggle', 'ed-reels',
       'ed-reels-head', 'ed-reels-readout', 'ed-reels-clip', 'ed-reels-heading',
       'ed-reels-title', 'ed-reels-clock', 'ed-reels-position', 'ed-reels-open',
       'ed-reels-body', 'ed-reels-none',

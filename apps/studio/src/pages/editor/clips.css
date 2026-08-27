@@ -14,11 +14,14 @@
 
 /* ---- the Inspector's Reel row ------------------------------------------ */
 /* Sits inside .ed-insp-row, so the key column is already aligned with Words and
-   Runtime above it. The value column carries the state word and the one action. */
+   Runtime above it. The value column carries the one action — no separate state
+   word; the button's own label and `aria-pressed` already say whether the section
+   is marked (owner register row 39, no over-explaining a control that already says
+   its state). End-aligned like every other row's value column. */
 .ed-reel-val {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--w-space-2);
 }
 /* Shape, size, hover and focus from `.ed-control` (see editor.css) — this button's

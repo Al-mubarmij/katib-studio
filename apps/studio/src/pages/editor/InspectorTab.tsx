@@ -440,8 +440,13 @@ function CommentCard({
       data-comment-id={comment.id}
       aria-label={`${comment.state} ${accessibleSubject}`}
     >
+      {/* Open/Resolved dropped (owner register row 39): the Resolve/Reopen button pair
+          below already says which one this is, and the article's own aria-label
+          carries `comment.state` for assistive tech. Attached/Detached stays — it is
+          the only place on screen that fact appears at all (ADR 0004: an honest value,
+          not an echo). */}
       <div className="w-meta ed-comment-status">
-        {comment.state === 'open' ? 'Open' : 'Resolved'} · {comment.anchor.state === 'attached' ? 'Attached' : 'Detached — the original words no longer have one clear place'}
+        {comment.anchor.state === 'attached' ? 'Attached' : 'Detached — the original words no longer have one clear place'}
       </div>
       <Bidi className="w-prose ed-comment-quote">“{comment.anchor.quote}”</Bidi>
       <textarea
@@ -1078,7 +1083,10 @@ function ReelRow({ section, tempo }: { section: Section; tempo: number }) {
       <div className="ed-insp-row">
         <span className="w-label ed-insp-key">Short</span>
         <span className="w-value ed-insp-val ed-reel-val">
-          <span className="w-value ed-reel-state">{marked ? 'Marked' : 'Not marked'}</span>
+          {/* No separate "Marked"/"Not marked" readout (owner register row 39): the
+              button's own label ("Mark as a Short"/"Remove mark") plus its
+              `aria-pressed` already carry the state — a plain-text echo beside it told
+              the reader nothing new. */}
           <button
             type="button"
             className="ed-control ed-reel-toggle"

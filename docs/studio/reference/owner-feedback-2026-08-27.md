@@ -1210,7 +1210,7 @@ this row asked.
 
 ---
 
-### 39. Redundant state labels — and the GLOBAL rule: no AI-over-explaining anywhere — P2 — QUEUED
+### 39. Redundant state labels — and the GLOBAL rule: no AI-over-explaining anywhere — P2 — FIXED
 
 **Owner's words:** the "marked and not marked" label beside a toggle whose state is
 already obvious.
@@ -1223,10 +1223,25 @@ this a studio-wide hunt pass, not a one-label fix.
 : 'Not marked'}`) is the named instance; the hunt covers every surface.
 
 **Existing records:** ADR 0004 (honest labeled values — the hunt must distinguish an
-HONEST value from a redundant echo of visible state); the rule is saved to standing
-memory.
+HONEST value from a redundant echo of visible state, dated addendum added in this
+commit); the rule is saved to standing memory.
 
-**► QUEUED, P2.** One pass, whole studio, with the ADR 0004 line drawn explicitly.
+**► FIXED, 2026-08-27 (G12b, `reference/build-wave-grounding-2026-08-27.md` §G12b).**
+The whole-studio hunt the row asked for ran as a systematic grep census — every
+`aria-pressed` site plus every `condition ? 'X' : 'Y'` state-word ternary across
+`apps/studio/src` (`research/view-headers-and-standing-explainers.md`, G12b addendum) —
+and found the pattern was already the exception, not the norm: every other toggle
+(status bar, Preview/Teleprompter lenses, Find/Replace, the masthead, mobile menu,
+Findings panel, Packaging, `FormatMarkControls.tsx`) already carries its state through
+`aria-pressed` plus its own label or a tooltip alone. Two candidates surfaced, and both
+are now resolved: the named instance (`ReelRow`'s `Marked`/`Not marked` span) is removed
+outright — the "Mark as a Short"/"Remove mark" button carries its own state. The
+per-comment status line (`CommentCard`) was mixed: its `Open`/`Resolved` half echoed the
+Resolve/Reopen button pair beneath it and is removed; its `Attached`/`Detached` half is
+the only on-screen representation of that fact and stays, per ADR 0004's honest-value
+line. **Remaining watch:** this census covered `apps/studio/src/pages/editor` and
+`apps/studio/src/app` — a later surface added outside that sweep should still be checked
+against the same rule by eye; no guard makes this pattern mechanically detectable.
 
 ---
 
