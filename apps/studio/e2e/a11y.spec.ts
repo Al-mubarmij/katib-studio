@@ -30,7 +30,7 @@ async function expectClean(page: Page, label: string, disable: string[] = []) {
 
 test('library front door is axe-clean', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: /YouTube video/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible()
   await expectClean(page, 'library')
 })
 

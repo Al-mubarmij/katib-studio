@@ -56,7 +56,9 @@ const CENSUS: readonly string[] = [
   // The project-first front door — eleven-tool launch-surface survey (ADR 0049);
   // re-formed as text-only press-anywhere cards by ADR 0138, the citation extended to
   // the corpus's 2026-08-27 (G10) section (Craft's text-only card, Inclusive
-  // Components' heading-control card pattern, Figma's bar-less file browser).
+  // Components' heading-control card pattern, Figma's bar-less file browser) and to
+  // its (G16) section for the corner New control (Figma/Canva/Notion/Craft: "new" is
+  // a fixed corner/header control, the type choice a second step — ADR 0138 addendum).
   // ProjectRow.tsx stays outside the suffix net and is covered by this page's citation.
   'pages/library/LibraryPage.tsx',
   // The research reading surface — icon-only Add/Close, one renameable title in the

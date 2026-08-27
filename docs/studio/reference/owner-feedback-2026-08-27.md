@@ -973,7 +973,7 @@ Notion's Trash) and restructure — restore/erase semantics unchanged.
 
 ---
 
-### 35. The "New video" long row is invented UI — P1 — QUEUED
+### 35. The "New video" long row is invented UI — P1 — FIXED
 
 **Owner's words:** "i don't want these rows... nothing looks like this"
 
@@ -987,8 +987,13 @@ ships. The new-project control must take the form the launcher survey actually f
 **Existing records:** ADR 0138 explicitly did not cover it (its scope was the project
 rows, the ⋯ menu and the menu bar).
 
-**► QUEUED, P1.** Transcribe the new-project control's form from the launcher
-precedents already in the corpus (Craft/Figma/Docs' front doors) — no invented row.
+**► FIXED 2026-08-27 (ADR 0138 addendum).** The row took the surveyed corner form
+(§G16: Figma/Canva/Notion/Craft — "new" is a fixed corner/header control, the type
+choice a second step, never a type name baked into the label): a "+ New project"
+button in the header's own corner cluster, creating the one offered kind directly
+(the G5 collapse rule) and opening a type menu the day pack data offers a second
+kind. The long row, its section heading and its blurb caption are gone; the two
+import buttons joined the same corner cluster.
 
 ---
 

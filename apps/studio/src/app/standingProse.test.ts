@@ -257,12 +257,6 @@ const TABLE: StandingNoteRow[] = [
     reason: 'Help rendering a page’s own "source" block — this IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
-    file: 'apps/studio/src/pages/library/LibraryPage.tsx',
-    line: 348,
-    classes: 'w-note new-start__caption',
-    reason: 'A project type’s own one-line caption under its "New project" button — the template-picker-caption shape.',
-  },
-  {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
     line: 140,
     classes: 'w-note pw-choice-blurb',

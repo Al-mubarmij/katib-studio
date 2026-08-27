@@ -12,7 +12,11 @@
  * (the real control on the heading, hit area stretched, the nested ⋯ menu kept
  * independently operable), each card's acts behind the studio's own kebab + menu
  * pair (ADR 0136), and no menu bar on the launcher (Figma's file-browser precedent:
- * a launch surface carries its own controls, not the editor's bar).
+ * a launch surface carries its own controls, not the editor's bar) — and by that
+ * entry's 2026-08-27 (G16) section for the "new" control: every surveyed card-grid
+ * launcher (Figma, Canva, Notion, Craft) offers "new" from a FIXED CORNER/header
+ * control, never a tile or row inside the grid, deferring the type choice to a
+ * second step rather than baking a type name into the button's own label.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -25,6 +29,12 @@ import {
 import { listFormats, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
 import { CloseIcon, PlusIcon, SearchIcon } from '@/shared/icons'
+// The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
+// Same cross-page import ProjectRow already makes, within ADR 0002's enforced law
+// (layers import only downward); promoting the menu machinery into shared/ stays the
+// named follow-up in ADR 0138 if a third page ever needs it.
+import { ContextMenu } from '@/pages/editor/ContextMenu'
+import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { ProjectRow } from './ProjectRow'
 import { frontDoorProjects, offerableProjects } from './projectsView'
@@ -61,10 +71,10 @@ const SEARCH_MIN_CHARS = 2
  * all (that is the surveyed convention) — and neither is the editor's MENU BAR
  * (ADR 0138, revising ADR 0049 §3's reading): a launch surface carries its own
  * controls, the Figma file-browser shape. Everything genuinely usable from here keeps
- * a route: the ⌘K palette works everywhere (Preferences, Help), Add a Project Copy
- * and Import older writing are on-page buttons below, and every project act lives on
- * its own card. Apple's dim-don't-remove rule (ADR 0047) still governs menus INSIDE
- * the workspace; it was never a claim about the chooser screen.
+ * a route: the ⌘K palette works everywhere (Preferences, Help), New project plus the
+ * two import acts sit in the header's own corner cluster (§G16), and every project
+ * act lives on its own card. Apple's dim-don't-remove rule (ADR 0047) still governs
+ * menus INSIDE the workspace; it was never a claim about the chooser screen.
  */
 export function LibraryPage() {
   const {
@@ -248,20 +258,112 @@ export function LibraryPage() {
   const hasWriting = !loadingLibrary && documents.length > 0
   const isFirstRun = !loadingLibrary && rows.length === 0
 
+  // THE LAUNCHER'S "NEW" CONTROL (§G16; owner register row 35). Every surveyed
+  // card-grid launcher — Figma, Canva, Notion, Craft — puts "new" in a FIXED
+  // corner/header control, never a tile or row inside the grid, and defers the TYPE
+  // choice to a second step rather than baking a type name into the button's own
+  // label. With one offered kind the button creates it directly — the same
+  // collapse-to-a-direct-action rule `File ▸ Add document ▸` follows with a single
+  // Format (G5); a second kind in the pack DATA makes the SAME button open a type
+  // menu (Canva/Notion's own second step) through the studio's one popover
+  // implementation (ADR 0046). The data makes the transition, not a hand edit
+  // (ADR 0002) — the registry's `file.newProject.<type>` rows are untouched.
+  const hasTypeChoice = projectTypes.length > 1
+  const [newProjectMenuAt, setNewProjectMenuAt] = useState<{ x: number; y: number } | null>(null)
+  const newProjectButtonRef = useRef<HTMLButtonElement | null>(null)
+  const suppressReopenRef = useRef(false)
+  const newProjectMenuItems: MenuBarItem[] = projectTypes.map((type) => ({
+    kind: 'action',
+    id: `library-new-${type.id}`,
+    label: type.label,
+    run: () => void createProjectOfType(type.id),
+  }))
+  const onNewProject = () => {
+    if (!hasTypeChoice) {
+      const only = projectTypes[0]
+      if (only) void createProjectOfType(only.id)
+      return
+    }
+    // The toolbar's own close-then-reopen latch (ADR 0136): clicking the trigger
+    // while its menu is open must CLOSE it (the document mousedown already did), not
+    // reopen it on the click that follows.
+    if (suppressReopenRef.current) {
+      suppressReopenRef.current = false
+      return
+    }
+    const rect = newProjectButtonRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    setNewProjectMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
+  }
+
   return (
     <main className="library">
       <header className="library__header">
-        <p className="w-stamp w-stamp--accent library__kicker">Katib Studio</p>
-        <h1 className="w-page-title library__title">Your projects</h1>
-        {isFirstRun && (
-          // NN/g's first-run rule: an empty screen must ORIENT before it asks for
-          // anything. The sentence is the product's own — it was the caption on the old
-          // home's New project card, and it is the truest one line about what this is.
-          <p className="w-note library__lead">
-            A workspace for one job — its writing, its research, and what goes out with it.
-          </p>
-        )}
+        <div className="library__heading">
+          <p className="w-stamp w-stamp--accent library__kicker">Katib Studio</p>
+          <h1 className="w-page-title library__title">Your projects</h1>
+          {isFirstRun && (
+            // NN/g's first-run rule: an empty screen must ORIENT before it asks for
+            // anything. The sentence is the product's own — it was the caption on the
+            // old home's New project card, and it is the truest one line about what
+            // this is.
+            <p className="w-note library__lead">
+              A workspace for one job — its writing, its research, and what goes out with it.
+            </p>
+          )}
+        </div>
+
+        {/* THE LAUNCHER'S OWN CORNER CONTROLS (§G16 + ADR 0138 §5: a launch surface
+            carries its own controls). The primary sits at the inline-end corner —
+            Figma's "New design file", Canva's "Create a design", Notion's "+ New
+            page", all corner/header controls — and the two import acts are the quiet
+            half of the same cluster, the way Resolve's Project Manager (this front
+            door's own structural precedent) keeps New Project and Import Project in
+            one fixed control row. Both import buttons run the same commands the File
+            menu registry ships (ADR 0138 gave them their on-page home when the menu
+            bar left this screen). */}
+        <div className="library__controls">
+          <button type="button" className="library__import" onClick={() => void importProject()}>
+            Add a Project Copy (.ktb)…
+          </button>
+          <button
+            type="button"
+            className="library__import"
+            onClick={openBackCatalogueImport}
+          >
+            Import older writing (.txt, .md)…
+          </button>
+          <button
+            type="button"
+            className="library__new"
+            ref={newProjectButtonRef}
+            aria-haspopup={hasTypeChoice ? 'menu' : undefined}
+            aria-expanded={hasTypeChoice ? newProjectMenuAt !== null : undefined}
+            onMouseDown={() => {
+              if (hasTypeChoice && newProjectMenuAt !== null) suppressReopenRef.current = true
+            }}
+            onClick={onNewProject}
+          >
+            <PlusIcon size={14} />
+            New project
+          </button>
+        </div>
       </header>
+
+      {/* The type-choice second step — rendered only when the packs offer more than
+          one kind (today they offer one, so the button above creates it directly).
+          ContextMenu ITSELF, never a second menu implementation (ADR 0046). */}
+      {newProjectMenuAt && (
+        <ContextMenu
+          key={`library-new-menu-${newProjectMenuAt.x}-${newProjectMenuAt.y}`}
+          label="New project"
+          items={newProjectMenuItems}
+          x={newProjectMenuAt.x}
+          y={newProjectMenuAt.y}
+          onClose={() => setNewProjectMenuAt(null)}
+        />
+      )}
 
       {hasWriting && (
         <div className="library-search" role="search">
@@ -321,60 +423,6 @@ export function LibraryPage() {
         </section>
       ) : (
         <>
-          {/* THE TWO WAYS IN (ADR 0049 §3). One button per production kind the packs
-              OFFER — one today, and a second one adds a button rather than a redesign —
-              and beside them the import half of the same job, which is the studio's own
-              `.ktb` copy rather than a promise of a file dialog the browser cannot keep
-              (the File System Access API does not exist in Firefox or Safari). Both are
-              the commands the File menu already runs; this is the same act with the
-              weight a front door gives it. */}
-          <section className="library__section">
-            <div className="library__section-head">
-              <span className="w-card-title library__section-label">New project</span>
-            </div>
-            <div className="new-start">
-              {projectTypes.map((type) => (
-                <button
-                  key={type.id}
-                  type="button"
-                  className="new-start__primary"
-                  onClick={() => void createProjectOfType(type.id)}
-                >
-                  <span className="new-start__icon" aria-hidden="true">
-                    <PlusIcon size={20} />
-                  </span>
-                  <span className="new-start__text">
-                    <span className="w-subject new-start__label">{type.label}</span>
-                    <span className="w-note new-start__caption">{type.blurb}</span>
-                  </span>
-                </button>
-              ))}
-
-              {/* The import half's OTHER act, given its on-page home by ADR 0138: with
-                  no menu bar on this screen, "Import older writing" would otherwise be
-                  reachable only through the palette — a pointer must be actionable,
-                  not just findable. Same words as its `file.importWriting` registry
-                  row, same `import`-group neighbourhood, same quiet form as the
-                  sibling button beside it. */}
-              <div className="new-start__secondaries">
-                <button
-                  type="button"
-                  className="new-start__secondary"
-                  onClick={() => void importProject()}
-                >
-                  Add a Project Copy (.ktb)…
-                </button>
-                <button
-                  type="button"
-                  className="new-start__secondary"
-                  onClick={openBackCatalogueImport}
-                >
-                  Import older writing (.txt, .md)…
-                </button>
-              </div>
-            </div>
-          </section>
-
           <section className="library__section">
             <div className="library__section-head">
               <span className="w-card-title library__section-label">Projects</span>

@@ -126,3 +126,58 @@ what shipped and why, ruling by ruling.
 - No data change: pack/format data, `ProjectRowModel`, `projectsView.ts` and every
   provider action are untouched — the whole unit is presentational form and wiring
   moves.
+
+## Addendum — the launcher's New control takes the corner form (2026-08-27)
+
+**Authority:** owner register row 35 ("i don't want these rows... nothing looks like
+this"). **Grounding:** build-wave grounding §G16 and
+`research/startup-and-project-models.md`'s 2026-08-27 (G16) section. This ADR's own
+scope note said the New control was not covered by the card pass; this addendum closes
+that gap.
+
+**The evidence.** Four card-grid launchers checked: Figma ("New design file"), Canva
+("Create a design"), Notion ("+ New page"), Craft (the sidebar "+"). Four for four,
+"new" is a FIXED CORNER/header control — never a tile or row inside the grid — and
+every tool with more than one creatable kind defers the type choice to a SECOND step
+(a picker/menu) rather than baking a type name into the button's own label. The
+shipped full-width in-list "New video" row matched neither half: wrong position and
+wrong content, exactly as the owner said.
+
+**What shipped.**
+
+1. **The corner control.** The long `.new-start__primary` row and its "New project"
+   section heading are gone. The header is now the launcher's own control surface: the
+   name block at the inline-start, a control cluster at the inline-end corner
+   (`.library__controls` in `library.css`; logical flex, so RTL mirrors it). The
+   primary is one filled button, "+ New project" (`.library__new`) — the generic act,
+   never a production kind's name.
+2. **The type choice is a second step, and the data makes the transition.** With one
+   OFFERED kind (`listOfferedProjectTypes` — today just the YouTube video), pressing
+   the button creates it directly: the same collapse-to-a-direct-action rule
+   `File ▸ Add document ▸` follows with a single Format (G5). The moment pack data
+   offers a second kind, the SAME button opens a type menu (one row per kind) through
+   `ContextMenu`, the studio's one popover implementation (ADR 0046) — no code change
+   needed at that day, and no hardcoded type anywhere in the page (ADR 0002).
+   `LibraryFrontDoor.test.tsx` pins both branches, widening the offer at the pack
+   seam in the second one. The registry's `file.newProject.<type>` rows are untouched
+   (ids never move, ADR 0039); the phone still reaches New through the compact
+   shell's Menu sheet (§5) as well as this on-page control.
+3. **The import buttons joined the corner cluster.** "Add a Project Copy (.ktb)…" and
+   "Import older writing (.txt, .md)…" keep their exact words and quiet form
+   (`.library__import`, formerly `.new-start__secondary`) but now sit beside the
+   primary in the same fixed cluster — Resolve's Project Manager, this front door's
+   own structural precedent, keeps New Project and Import Project in one fixed
+   control row the same way. With the section gone they had no on-page home left, and
+   §5's rule stands: a pointer must be actionable, not just findable.
+4. **What went with the row.** The type's `blurb` caption is no longer rendered on
+   the front door (its standing-prose exemption row was removed with it); the blurb
+   remains pack data and still serves the File menu row and the tree's project node.
+   The first-run screen keeps its orienting sentence and its "make your first one
+   above" empty state — the one filled control is now the corner button.
+
+**Consequences.** `e2e/helpers.ts`'s `newProject` (and the three specs that clicked
+the row directly) now click the button named "New project" — the locator followed the
+accessible name, which is the suite's own stated rule. `colorContrast.test.ts`'s tint
+pairs are unchanged (`--w-accent-nile-tint` is still painted, now by `.library__new`).
+The precedents census citation for `LibraryPage.tsx` extends to the corpus's G16
+section.

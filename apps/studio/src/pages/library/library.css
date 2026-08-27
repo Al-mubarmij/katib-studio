@@ -11,8 +11,21 @@
   padding-inline: var(--w-space-8);
 }
 
+/* The header is the launcher's own control surface (§G16 + ADR 0138 §5): the name
+   block at the inline-start, the corner control cluster at the inline-end — the fixed
+   position every surveyed launcher (Figma, Canva, Notion, Craft) gives its "new"
+   control. Logical flex, so RTL mirrors it for free. */
 .library__header {
   margin-block-end: var(--w-space-12);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--w-space-4) var(--w-space-6);
+}
+
+.library__heading {
+  min-inline-size: 0;
 }
 
 .library__kicker {
@@ -210,105 +223,64 @@
   font-family: var(--w-font-reading);
 }
 
-/* ---- New project: the two ways in (ADR 0049 §3) -------------------------
- * One filled tile per production kind the packs OFFER, and one quiet control for the
- * import half. The sort-and-filter toolbar that used to sit here went with the document
- * list it controlled, and the five loose-document format tiles went with the fiction
- * that a format is a place to start outside a project. */
+/* ---- The corner control cluster (§G16; ADR 0138 addendum) ----------------------
+ * The launcher's "new" control is a FIXED CORNER/header button — Figma's "New design
+ * file", Canva's "Create a design", Notion's "+ New page", Craft's sidebar "+"
+ * (research/startup-and-project-models.md, 2026-08-27 G16) — never a tile or row
+ * inside the grid, and never a label naming one production kind. The two import acts
+ * sit beside it as the quiet half of the same cluster, the way Resolve's Project
+ * Manager (the front door's own structural precedent) keeps New Project and Import
+ * Project in one fixed control row. */
 
-.new-start {
+.library__controls {
   display: flex;
-  flex-direction: column;
-  gap: var(--w-space-4);
-}
-
-/* The one filled control on the page — the studio's own accent, not a tile among
-   tiles. */
-.new-start__primary {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--w-space-3);
-  padding: var(--w-space-4);
+}
+
+/* The page's one filled control — the studio's own accent.
+ *
+ * The hover is an OPAQUE `color-mix(in oklab, …, var(--w-surface-card))` — the same
+ * form the resting `--w-accent-nile-tint` is built from, one step stronger than
+ * rest's 12%. The 13% figure was COMPUTED, not guessed (verification pass,
+ * 2026-08-26; ADR 0123 addendum): a translucent wash here once composited to a
+ * background that dropped `.w-note` ink under 4.5:1, and 13% is the strongest opaque
+ * step that kept every ink painted on the tint above the minimum. The tint pairs in
+ * `shared/colorContrast.test.ts` keep it fixed. */
+.library__new {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-4);
   border: 1px solid var(--w-accent-nile);
-  border-radius: var(--w-radius-card);
+  border-radius: var(--w-radius-control);
   background-color: var(--w-accent-nile-tint);
   color: var(--w-ink-primary);
-  text-align: start;
-  font-family: inherit;
+  font-family: var(--w-font-ui);
   cursor: pointer;
   transition:
     background-color var(--w-motion-overlay) var(--w-motion-easing),
     transform var(--w-motion-overlay) var(--w-motion-easing);
 }
 
-/*
- * A TRANSLUCENT wash used to sit here — `color-mix(in srgb, var(--w-accent-nile) 18%,
- * transparent)` — which composites over whatever is BEHIND the button (the page,
- * `--w-surface-page` #F6F3EC) rather than over the button's own resting tint. Measured
- * (verification pass, 2026-08-26; ADR 0123 addendum): that composites to #E7D2C8, and
- * the `.w-note` caption inside this button (`--w-ink-faint`) read only ~3.9:1 on it —
- * under 4.5:1, even with the fixed, lighter `--w-ink-faint` this same pass landed.
- *
- * Fixed the way the RESTING background above is already built — an OPAQUE
- * `color-mix(in oklab, …, var(--w-surface-card))`, `--w-accent-nile-tint`'s own form —
- * one step stronger than rest's 12%. Computed, not guessed (a small node script using
- * the WCAG luminance formula plus a CSS-Color-4 oklab mix, verified against Björn
- * Ottosson's own published oklab worked example first): the ink-faint text stays
- * readable only up to ~13.3% before it drops under 4.5:1 again — the accent itself is
- * dark and saturated, so a stronger wash closes the gap fast. 13% clears it at a
- * computed 4.53:1 (`#F3E2DA`), a real step up from the resting 12% (`#F4E4DC`) with a
- * safe margin above the minimum.
- */
-.new-start__primary:hover {
+.library__new:hover {
   background-color: color-mix(in oklab, var(--w-accent-nile) 13%, var(--w-surface-card));
 }
 
-.new-start__primary:active {
+.library__new:active {
   transform: translateY(1px);
 }
 
-.new-start__icon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--w-chip-height);
-  block-size: var(--w-chip-height);
-  border-radius: var(--w-radius-full);
-  background-color: var(--w-surface-card);
+.library__new svg {
   color: var(--w-accent-nile);
 }
 
-.new-start__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--w-space-1);
-  min-inline-size: 0;
-}
-
-.new-start__label {
-  font-family: var(--w-font-reading);
-}
-
-.new-start__caption {
-  font-family: var(--w-font-ui);
-}
-
-/* The two import acts side by side — the `.ktb` copy and older writing — the same
-   `import` neighbourhood the File menu's registry kept them in (ADR 0138 gave the
-   second its on-page home when the menu bar left this screen). */
-.new-start__secondaries {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--w-space-3);
-}
-
 /* The other way in: bringing writing you already have back into the studio. Quiet,
-   flat and word-only — it is the same act as the tile above, not a smaller one, but a
-   writer who has no copy to add should not be asked to read past it. Sized to its own
-   words rather than stretched across the column. */
-.new-start__secondary {
-  align-self: start;
+   flat and word-only — the same act, not a smaller one, but a writer who has no copy
+   to add should not be asked to read past it. */
+.library__import {
   padding-block: var(--w-space-2);
   padding-inline: var(--w-space-3);
   border: 1px solid var(--w-line-hairline);
@@ -321,7 +293,7 @@
   transition: border-color var(--w-motion-overlay) var(--w-motion-easing);
 }
 
-.new-start__secondary:hover {
+.library__import:hover {
   border-color: var(--w-line-strong);
 }
 
@@ -676,8 +648,8 @@
 
 /* ---- Focus-visible: keyboard-usable everywhere (no mouse-only affordances) ---- */
 
-.new-start__primary:focus-visible,
-.new-start__secondary:focus-visible,
+.library__new:focus-visible,
+.library__import:focus-visible,
 .icon-btn:focus-visible,
 .project-name-input:focus-visible {
   outline: 2px solid var(--w-focus-ring);
@@ -731,5 +703,11 @@
   }
   .project-actions .icon-btn {
     min-inline-size: var(--w-touch-target);
+  }
+  /* The corner cluster's word-labelled buttons grow to the same 44px floor in the
+     block direction only — their words already give them width. */
+  .library__new,
+  .library__import {
+    min-block-size: var(--w-touch-target);
   }
 }

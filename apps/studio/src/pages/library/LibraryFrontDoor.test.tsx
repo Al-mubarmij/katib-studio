@@ -11,11 +11,33 @@
  * the way in is a TYPED project (the untyped route that produced "Untitled project" is
  * gone, and this fails if it ever comes back), the import half has a place, and a studio
  * with nothing in it says what it is before it asks for anything.
+ *
+ * The way in took the surveyed CORNER form on 2026-08-27 (§G16; ADR 0138 addendum;
+ * owner register row 35): a fixed header control named for the generic act ("New
+ * project"), never a row or tile naming one production kind — with one offered kind it
+ * creates directly, with more it opens the type menu as a second step.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatFor, listOfferedProjectTypes } from '@katib/packs'
+
+/**
+ * The corner control's type-choice branch (§G16) only appears once a SECOND kind is
+ * offered, and the packs ship exactly one today — so the offer is widened here, at the
+ * very seam the page reads (`listOfferedProjectTypes`), never by hardcoding a type in
+ * the page (ADR 0002). With `extra` empty (the default), every other test sees the
+ * real pack data untouched.
+ */
+const offered = vi.hoisted(() => ({ extra: [] as unknown[] }))
+vi.mock('@katib/packs', async (importOriginal) => {
+  const real = await importOriginal<Record<string, unknown>>()
+  const realList = real.listOfferedProjectTypes as () => unknown[]
+  return {
+    ...real,
+    listOfferedProjectTypes: () => [...realList(), ...offered.extra],
+  }
+})
 import {
   createDocument,
   createProject,
@@ -97,6 +119,7 @@ afterEach(() => {
   host?.remove()
   host = null
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
+  offered.extra = []
   vi.unstubAllGlobals()
 })
 
@@ -117,9 +140,9 @@ async function openTheFrontDoor(projects = new Projects(), documents = new Docum
   return { projects, documents }
 }
 
-/** One button per production kind the packs offer — today exactly one. */
-function newProjectButtons(): HTMLButtonElement[] {
-  return [...document.querySelectorAll<HTMLButtonElement>('.new-start__primary')]
+/** The launcher's ONE "new" control — the fixed corner button (§G16). */
+function newProjectControl(): HTMLButtonElement | null {
+  return document.querySelector<HTMLButtonElement>('.library__new')
 }
 
 function projectRows(): HTMLElement[] {
@@ -136,21 +159,64 @@ function click(element: HTMLElement): Promise<void> {
 }
 
 describe('the front door offers exactly the three things a chooser offers', () => {
-  it('leads with one button per OFFERED production kind, named and described by the pack', async () => {
+  /**
+   * THE CORNER FORM (§G16; owner register row 35, "nothing looks like this"). Every
+   * surveyed card-grid launcher — Figma, Canva, Notion, Craft — puts "new" in a fixed
+   * corner/header control, never a tile or row inside the grid, and none bakes a
+   * production kind into the button's own label.
+   */
+  it('offers ONE corner "New project" control — generic name, in the header, no long row', async () => {
     await openTheFrontDoor()
-    const offered = listOfferedProjectTypes()
-    expect(newProjectButtons()).toHaveLength(offered.length)
-    expect(newProjectButtons().map((b) => b.querySelector('.new-start__label')?.textContent)).toEqual(
-      offered.map((type) => type.label),
+    const control = newProjectControl()
+    expect(control).not.toBeNull()
+    // The accessible name is the generic act, not a production kind: the type choice
+    // is a SECOND step wherever a surveyed launcher has one to offer.
+    expect(control?.textContent?.trim()).toBe('New project')
+    // Fixed corner position: inside the header's own control cluster.
+    expect(control?.closest('.library__header')).not.toBeNull()
+    // The invented full-width in-list row is gone…
+    expect(document.querySelector('.new-start__primary')).toBeNull()
+    // …and no button on the page carries the one offered kind's label as its text.
+    const typeLabel = listOfferedProjectTypes()[0]!.label
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('.library button')]
+    expect(buttons.map((b) => b.textContent?.trim())).not.toContain(typeLabel)
+  })
+
+  /**
+   * THE TYPE CHOICE IS A SECOND STEP (§G16: Canva's picker, Notion's blank-vs-
+   * template). Today the packs offer ONE kind, so the button collapses to a direct
+   * action — the same rule `File ▸ Add document ▸` follows with a single Format (G5).
+   * A second OFFERED kind (widened at the pack seam, see the mock above) makes the
+   * SAME control open the type menu instead.
+   */
+  it('with one offered kind the control is a plain button; a second kind makes it a menu', async () => {
+    await openTheFrontDoor()
+    expect(newProjectControl()?.getAttribute('aria-haspopup')).toBeNull()
+
+    act(() => root?.unmount())
+    host?.remove()
+    offered.extra = [
+      { ...listOfferedProjectTypes()[0]!, id: 'projectType.second-kind', label: 'Second kind' },
+    ]
+    const { projects } = await openTheFrontDoor()
+
+    const control = newProjectControl()
+    expect(control?.getAttribute('aria-haspopup')).toBe('menu')
+    await click(control!)
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')]
+    expect(rows.map((row) => row.querySelector('.ed-menu-label')?.textContent)).toEqual(
+      listOfferedProjectTypes().map((type) => type.label),
     )
-    expect(newProjectButtons()[0]?.querySelector('.new-start__caption')?.textContent).toBe(
-      offered[0]?.blurb,
-    )
+    // The composed state — corner control + open type menu — scans clean.
+    await expectAxeClean(host!)
+    // Choosing a kind creates it, through the same provider route as the direct press.
+    await click(rows[0]!)
+    expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(listOfferedProjectTypes()[0]!.id)
   })
 
   it('gives the import half its place — Add a Project Copy reaches the .ktb picker', async () => {
     await openTheFrontDoor()
-    const add = [...document.querySelectorAll<HTMLButtonElement>('.new-start__secondary')].find(
+    const add = [...document.querySelectorAll<HTMLButtonElement>('.library__import')].find(
       (b) => b.textContent?.includes('Add a Project Copy'),
     )
     expect(add).not.toBeUndefined()
@@ -163,12 +229,13 @@ describe('the front door offers exactly the three things a chooser offers', () =
    * THE IMPORT ROW'S ON-PAGE HOME (ADR 0138). With no menu bar on the launcher,
    * "Import older writing" would otherwise be reachable only through the palette — a
    * pointer must be actionable, not just findable. Same words as its
-   * `file.importWriting` registry row, beside its `import`-group sibling.
+   * `file.importWriting` registry row, beside its `import`-group sibling in the
+   * corner cluster.
    */
   it('Import older writing has its own on-page button, and it opens the import panel', async () => {
     await openTheFrontDoor()
     const importOlder = [
-      ...document.querySelectorAll<HTMLButtonElement>('.new-start__secondary'),
+      ...document.querySelectorAll<HTMLButtonElement>('.library__import'),
     ].find((b) => b.textContent?.includes('Import older writing'))
     expect(importOlder?.textContent).toBe('Import older writing (.txt, .md)…')
     await click(importOlder!)
@@ -185,9 +252,9 @@ describe('the front door offers exactly the three things a chooser offers', () =
 })
 
 describe('making a project', () => {
-  it('makes a TYPED project and seeds what that kind starts with', async () => {
+  it('makes a TYPED project and seeds what that kind starts with — one press, no menu step', async () => {
     const { projects, documents } = await openTheFrontDoor()
-    await click(newProjectButtons()[0]!)
+    await click(newProjectControl()!)
 
     const offered = listOfferedProjectTypes()[0]!
     expect(projects.saved).toHaveLength(1)
@@ -304,8 +371,8 @@ describe('a studio with nothing in it (NN/g\'s first-run rule)', () => {
     expect(document.querySelector('.library__lead')?.textContent).toContain(
       'A workspace for one job',
     )
-    // ONE CLEAR ACTION: the single filled control on the page.
-    expect(newProjectButtons()).toHaveLength(1)
+    // ONE CLEAR ACTION: the single filled control on the page — the corner button.
+    expect(newProjectControl()).not.toBeNull()
     // And no list of nothing, and no search field over nothing.
     expect(projectRows()).toHaveLength(0)
     expect(document.querySelector('.library-empty')?.textContent).toContain('No projects yet')
@@ -314,7 +381,7 @@ describe('a studio with nothing in it (NN/g\'s first-run rule)', () => {
 
   it('drops the orienting sentence and offers search once there is work to find', async () => {
     await openTheFrontDoor()
-    await click(newProjectButtons()[0]!)
+    await click(newProjectControl()!)
     expect(document.querySelector('.library__lead')).toBeNull()
     expect(document.querySelector('.library-search')).not.toBeNull()
   })
@@ -326,7 +393,7 @@ describe('a studio with nothing in it (NN/g\'s first-run rule)', () => {
    */
   it('the search field requests the mobile search keyboard (inputmode/enterkeyhint)', async () => {
     await openTheFrontDoor()
-    await click(newProjectButtons()[0]!) // seeds a script → `hasWriting` → the search renders
+    await click(newProjectControl()!) // seeds a script → `hasWriting` → the search renders
     const search = document.querySelector<HTMLInputElement>('#library-search-input')
     expect(search).not.toBeNull()
     expect(search!.getAttribute('inputmode')).toBe('search')

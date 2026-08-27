@@ -24,8 +24,9 @@ import { describe, expect, it } from 'vitest'
  * ADR 0043's own pairs covered the four flat `--w-surface-*` backgrounds only. It missed
  * the three `color-mix(in oklab, …, --w-surface-card)` TINT backgrounds (`--w-accent-
  * nile-tint`, `--w-status-block-tint`, `--w-status-warn-tint`) — real backgrounds text is
- * actually painted on (`.new-start__primary`'s own `.w-note` caption, in `--w-ink-faint`,
- * sits directly on `--w-accent-nile-tint`) — because nothing computed what a `color-mix`
+ * actually painted on (at the time, the old `.new-start__primary`'s own `.w-note` caption,
+ * in `--w-ink-faint`, sat directly on `--w-accent-nile-tint`; today the tint carries the
+ * corner `.library__new` control's text) — because nothing computed what a `color-mix`
  * token actually resolves to. Paper's `--w-ink-faint` failed there too (4.45:1 on the
  * block tint), unnoticed until this pass extended the guard to compute them (see
  * `colorMixOklab` below) — the same shape as ADR 0043 itself: one token value fixed
@@ -283,7 +284,7 @@ const SURFACES = ['--w-surface-page', '--w-surface-card', '--w-surface-sunken', 
 /**
  * The three `color-mix(in oklab, …, --w-surface-card)` TINT backgrounds actually used
  * as a background in the app (grepped the same way the header comment describes for
- * every other pair here): `--w-accent-nile-tint` (`.new-start__primary`, marks,
+ * every other pair here): `--w-accent-nile-tint` (`.library__new`, marks,
  * properties…), `--w-status-block-tint` (a duration/status badge), `--w-status-warn-
  * tint` (Packaging's own warn card). `--w-status-pass-tint` / `-info-tint` / `-hold-
  * tint` are never painted as a background anywhere in `apps/studio/src`, so — same

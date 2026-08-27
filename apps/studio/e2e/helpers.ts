@@ -5,10 +5,13 @@
  */
 import { expect, type Page } from '@playwright/test'
 
-/** Fresh project from the front door; lands in the editor with the canvas ready. */
+/** Fresh project from the front door; lands in the editor with the canvas ready.
+ * The way in is the launcher's corner "New project" control (§G16; ADR 0138 addendum)
+ * — generically named, because the type choice is a second step and with one offered
+ * kind the button creates it directly. */
 export async function newProject(page: Page): Promise<void> {
   await page.goto('/')
-  await page.getByRole('button', { name: /YouTube video/ }).click()
+  await page.getByRole('button', { name: 'New project' }).click()
   await expect(page.locator('.ProseMirror').first()).toBeVisible()
 }
 

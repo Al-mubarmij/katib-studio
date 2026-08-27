@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test'
 
 test('the mobile menu sheet opens, traps focus, and hands focus back (ADR 0124)', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /YouTube video/ }).tap()
+  await page.getByRole('button', { name: 'New project' }).tap()
   await page.locator('.ProseMirror').first().waitFor()
   const trigger = page.getByRole('button', { name: /^Menu$/ })
   await trigger.tap()

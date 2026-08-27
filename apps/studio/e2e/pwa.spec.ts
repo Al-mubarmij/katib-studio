@@ -43,7 +43,7 @@ test('the service worker registers, activates, and controls the page after a rel
 
 test('storage: the app tells the truth about persistence (ADR 0114)', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /YouTube video/ }).click()
+  await page.getByRole('button', { name: 'New project' }).click()
   await page.locator('.ProseMirror').first().waitFor()
   const persisted = await page.evaluate(() => navigator.storage.persisted())
   const statusText = await page.locator('.ed-statusbar').textContent()
