@@ -7,7 +7,16 @@ green, and every row below carries its own ► stamp (fixed, settled, grounded, 
 waiting on the owner). This file is the durable record so nothing in the message is
 lost. **Follow-ups are captured through the owner's latest message of 2026-08-27**
 — every issue raised after the first sweep is a numbered row in "Follow-up issues"
-below (rows 20–42), stamped where the build wave already acted.
+below (rows 20–44), stamped where the build wave already acted.
+
+**► THE SESSION CLOSED 2026-08-27.** The wave ran from this register's first sweep to
+row 44's craft tail: **ADRs 0132–0145** plus addenda, each its own full-gate commit.
+**This file stays the live work queue** — a row without a closing stamp is still open.
+Where to pick up, how the session worked, how to brief an agent, and the owner's
+standing directions are all in
+[`continuation-playbook-2026-08-27.md`](continuation-playbook-2026-08-27.md); the
+launcher prompt for the next session is
+[`next-session-launcher-2026-08-27.md`](next-session-launcher-2026-08-27.md).
 
 ## The operating rules the owner stated for this pass
 
@@ -998,6 +1007,28 @@ one video's job).
 discovery rule, the brief carries the open question and the quality bar, NOT a
 candidate answer list. Build waits for the findings and the owner's read of them.
 
+**► RESEARCHED 2026-08-27 — the findings are in; the pick is an OWNER DECISION.** The
+landscape is [`research/derived-content-sync-models.md`](../research/derived-content-sync-models.md)
+(23 real mechanisms in one table) and its condensed read is
+[`build-wave-grounding-2026-08-27.md`](build-wave-grounding-2026-08-27.md) §G11. Two
+**fit picks** are flagged and NEITHER is built, because neither is this pass's to pick:
+**(1) section-grain, opt-in pull, protected by a local-edit flag** — keep the
+source→target section correspondence `derivedDocument.ts` already computes and throws
+away, and add ONE per-section "Pull latest from Script" action that appears only on a
+section the writer has not edited since it was derived (Google Docs' own linked-object
+Update button, moved from whole-document grain down to section grain; no AI, no merge,
+nothing automatic). **(2) lift `MaterialPassageLink` (ADR 0020) cross-document, for
+FACTS not whole sections** — a specific stat or quote in the newsletter carries an exact
+link back to the words in the Script it came from, going visibly stale rather than
+silently wrong (Zotero and NLE relink both show the shape working in production; ADR
+0038 §3(c) already named this "real, valuable, later"). **Set aside with reasons
+stated, not silently dropped:** full live transclusion (refused on the pass's own
+against-the-grain finding), single-sourcing / conditional text (the biggest pivot found
+and worth the owner's own look, but it would make the derived documents VIEWS rather
+than documents the writer owns — contradicting ADR 0038's opening promise), and
+derive-at-export (wrong axis: this studio's point is the writer REWRITING over time).
+No app code was touched.
+
 ---
 
 ### 33. Navigator: a unique document's name is its TYPE, and documents sit as siblings — P2 — FIXED
@@ -1111,6 +1142,19 @@ name them); no record answers "where did this idea come from" in craft terms.
 
 **► QUEUED, P1.** Feature-identity discovery research (open question, wide), then
 re-ground or cut — never keep a feature that cannot say what it is.
+
+**► RESEARCHED 2026-08-27 — two options, and the pick is an OWNER DECISION.** The
+landscape is [`research/keyword-and-tag-systems-in-writing-tools.md`](../research/keyword-and-tag-systems-in-writing-tools.md)
+and the read is [`build-wave-grounding-2026-08-27.md`](build-wave-grounding-2026-08-27.md)
+§G17. The research deliberately does not pick. **Option 1 — re-frame it as a FILTER.**
+The MODEL is correct and Scrivener's own precedent backs it; what confuses is the
+masthead control not reading as "filter by", so it is conflatable with "assign here".
+That path is a labelling/interaction fix to `ManuscriptMasthead.tsx`'s own control with
+no data change, plus a `precedents.test.ts` citation to the new corpus entry. **Option
+2 — CUT it**, per `FR-U173`'s own already-recorded gap, if the Reels/Shorts single-flag
+pattern already covers what a lightweight tag needs to do and Keywords is not earning
+its complexity. A cut takes `Section.threads`, its Inspector card AND the masthead
+control together in ONE ADR — the standing "cut with an ADR, never half-drop" rule.
 
 ---
 
@@ -1295,6 +1339,21 @@ the Inspector's Promises card, `packages/core` promise fields.
 **► QUEUED, P1.** Discovery research into open-loop/promise craft in video scripting
 (open question, wide — per the discovery rule, no pre-loaded answer), then re-ground
 ADR 0015's grain and multiplicity against the findings.
+
+**► RESEARCHED 2026-08-27 — the craft answer is in; the design call is an OWNER
+DECISION.** The findings are
+[`research/promises-open-loops-and-story-craft.md`](../research/promises-open-loops-and-story-craft.md),
+read into [`build-wave-grounding-2026-08-27.md`](build-wave-grounding-2026-08-27.md)
+§G21, which answers exactly what the owner asked — what an open loop is, what unit of
+text it lives on, and how many can be in play — and then flags the one thing research
+cannot settle: **does a PRE-PRODUCTION planning tool need to model the spine/nested
+hierarchy that real FINISHED scripts exhibit, or is a flat list an honest simplification
+for a tool that helps DECIDE structure rather than measure a finished cut's pacing?**
+§G21 proposes no data change: a hierarchy rebuild, if adopted, would need a new field on
+`StoryPromise` (a `spine` flag or a `parentPromiseId`), named as the shape a future build
+would take, not specified further. It also flags the ordering: this sits beside
+OPEN-QUESTIONS §A17 (the "Promise" naming split), and any hierarchy rework should land
+after or alongside that naming decision, since both touch the same surface.
 
 ---
 
@@ -1534,3 +1593,26 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   `distance <= 0` flips playing off with no message (rare in practice — the feed's own
   headers give even one sentence some scroll room — but it is the exact
   control-does-nothing family F4/F6 exist to close). Same home as F2.
+- **F4. The back arrow does not mirror for an RTL UI — P3, and it is a STUDIO-WIDE
+  CONVENTION call, not one file.** `ProjectBar.tsx:190` renders a literal `←` inside an
+  `aria-hidden` span. Unlike `>`, which UAX #9 mirrors by itself (already proved by the
+  corpus for the path separator, OPEN-QUESTIONS §B7e), **Unicode does NOT auto-mirror
+  arrow characters** — so an Arabic UI would show a back control pointing the wrong way.
+  Nothing is wrong today, because the studio's UI is English (§B8 makes the same point
+  about the B/I/U letterforms). **What this needs is one decision applied everywhere:**
+  how directional glyphs behave in an RTL UI — mirrored by CSS transform, swapped by
+  character, or replaced with an icon that flips with `dir`. Two neighbours belong in
+  the same pass: `publishRecipeVocab.ts:176`'s hand-mirrored `◀`, which solves by hand
+  what `>` already does alone (§B7e, research done 2026-08-24), and §B7e's still-unbuilt
+  accessible `>` form (`aria-label="and then"`). Found 2026-08-27 by the closing records
+  pass.
+- **F5. The recovery banner cannot be seen from a project view — P3, flagged not
+  diagnosed.** ADR 0041's addendum correctly gave `.ed-banner` its own normal-flow slot
+  below the formatting toolbar (row 40). But the banner is handed to `ProseCanvas` as its
+  `banner` prop (`EditorPage.tsx:3803`), and the canvas does not render while a project
+  view — Brief, Packaging, Deliverables — is up. So a writer sitting on a project view is
+  never told there is work to restore, and Restore/Dismiss are unreachable until they go
+  back to the script. Whether that is a real defect or the correct scope (the banner is
+  about the MANUSCRIPT, and the manuscript is not on screen) is a small design call, not
+  a bug fix — recorded here rather than decided. Found 2026-08-27 by the closing records
+  pass.

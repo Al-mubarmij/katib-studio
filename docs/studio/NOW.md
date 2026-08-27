@@ -69,6 +69,38 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — THE OWNER-REVIEW SESSION CLOSED: ADRs 0132–0145 AND ADDENDA, EACH ITS
+OWN FULL-GATE COMMIT.** The owner used the app and kept reporting; every complaint went
+into one durable register,
+[`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md) —
+**rows 1–44 plus the found items**, each stamped as it moved. What the wave shipped, in
+one breath: the teleprompter transport re-grounded and its Safari float fix; promise
+marks that confirm themselves and wear a heading badge; the File menu's standard words;
+the model ruling that cut Duplicate and Move to and made from-scratch creation pack
+DATA; the toolbar as icon buttons with a responsive-only kebab; the bottom bar as the
+view rail; the library front door as cards with a corner New control; annotated text
+that edits like text and survives interior edits; the Navigator's type-named documents;
+a real project Trash; tucked takes and a bounded Inspector list; comments that read and
+write properly; a recovery banner that pushes instead of covering; PDF and Word export;
+the teaser deliverable; the "@" menu; the tooltip primitive; and the first five craft
+fixes off the audit. **The closing suite verdict: `pnpm run studio:e2e` — 131 passed, 2
+skipped, 6.1 min, exit 0**, across Chromium, Firefox, WebKit and the Pixel-7 profile.
+Both skips are the SAME known row, §B12 (ProseMirror + Firefox scatters per-key Arabic
+after a space), carried as `test.fixme` so an upstream fix flags itself rather than
+sitting silent. **What is NOT closed** is the point of the handoff: nine new owner
+decisions plus five older ones (row 32's two repurposing fit picks · row 36 Keywords,
+re-frame or cut · row 41 the Promises grain · row 43 the identity direction · §A11 the
+bottom-bar names · §A13 the Inspector tab · §A17 the "Promise" word split · §A19 the
+teaser in the packet · §B14 whether "/" joins "@" · §A16 · §A14 · §A15 · §A12 · and the
+older §A tail), and queued work that needs no decision at all (§G23's craft tail from
+press states onward, the found loose ends, and the coverage map's build candidates).
+**The handoff is two files:**
+[`reference/continuation-playbook-2026-08-27.md`](reference/continuation-playbook-2026-08-27.md)
+— where to continue, how the session worked, how to brief an agent, and the owner's
+standing directions consolidated so they are never repeated — and
+[`reference/next-session-launcher-2026-08-27.md`](reference/next-session-launcher-2026-08-27.md),
+the launcher prompt to paste.
+
 **2026-08-27 — REGISTER ISSUE 18 FIXED: THE "@" MENU — INLINE REACH INTO THE PROJECT
 (ADR 0145), gate green, three engines green.** The owner's "why don't we have inline
 commands like notion", answered by the evidence rather than by the literal ask, and
@@ -131,66 +163,9 @@ run. Studio tests 1915, core 1179; entry JS 178.18 kB of 195. Deliberately open,
 the ADR: whether the teaser belongs in the hand-off packet (an owner call — that folder is
 for the person who edits the video), and a human look at the date-time control in Arabic.
 
-**2026-08-27 — REGISTER ISSUE 19 FIXED: THE SCRIPT LEAVES AS PDF AND WORD (ADR
-0143), gate green, three engines green.** The last-but-one row of the owner's
-live-review register, grounded twice before a line was written (§T7 discovery, §G6
-build spec, `research/script-export-pdf-word.md`). Both are DATA at the one export
-seam. **PDF** is a print stylesheet, not a library: `Export > PDF (.pdf)` renders the
-MANUSCRIPT into one element, states each block's direction, offers the script's own
-slug as the dialog's filename, and calls `window.print()` — the only zero-cost
-mechanism found, since every real client-side PDF library weighs a serious fraction of
-the whole 195 kB entry budget (jsPDF ~95–230 kB; pdfmake's own "makes my bundle size
-huge" issue). The studio hands over the page and stops, as it does at every other
-hand-off (ADR 0027). **Word** is real OOXML from the `docx` package behind ADR 0130's
-lazy seam: measured at **99.59 kB gzip in its own chunk**, with the always-loaded entry
-up **0.92 kB** (177.49 / 195). Arabic was checked, not assumed — `w:bidi` paired with
-an explicit right alignment against the open upstream bug `dolanmiu/docx#3419`, pinned
-by a test that unzips a real export and reads `word/document.xml`. Direction is decided
-per BLOCK, so an English quote inside an Arabic script stays LTR. ADR 0129's `all JS`
-row is amended in place: renamed `all JS a writer loads (gzip)` with the on-demand
-encoder excluded and given its own 110 kB row — excluded is not unwatched. Studio tests
-1901, core 1164; `e2e/scriptExport.spec.ts` green on Chromium, Firefox and WebKit.
-Deliberately open, named in the ADR: the two-column AV-script shape, PDF/Word on the
-written Formats (a one-id data edit), DOCX IMPORT (its own roadmap row), and two human
-looks — a printed page, and an Arabic `.docx` opened in real Word.
-
-**2026-08-27 — REGISTER ROW 40 FIXED: THE RECOVERY BANNER PUSHES, NEVER COVERS (ADR
-0041 addendum), gate green.** Another follow-up off the owner's live-review register:
-`.ed-banner` (Restore/Dismiss) used to overlay the formatting toolbar while it showed
-— the owner flagged it directly, and OPEN-QUESTIONS §B7c had left the push-down-vs-
-overlay call open since F5. Grounded (§G20, `research/error-boundaries-and-recovery-
-ui.md` §7 against Word/Excel's AutoRecover yellow bar and Chrome's restore infobar):
-every real precedent reserves the notice its own slot BELOW the toolbar, never an
-overlay. `.ed-banner` is now that slot — a normal-flow row `ProseCanvas.tsx` renders
-directly below `FormattingToolbar` and above the find bar/manuscript body, so the
-toolbar (and everything above it) never moves and is never covered; only the writing
-below an already-stable toolbar shifts. Does not reopen C-021 (ADR 0041 rule 7's
-original bug, where the WHOLE body shifted). Pinned by `editorBanner.test.ts` (the
-CSS mechanism) and a new `e2e/recoveryBanner.spec.ts`, confirmed as a positive
-control to fail against the pre-fix overlay in real Chromium. OPEN-QUESTIONS §B7c
-closed.
-
-**2026-08-27 — REGISTER ROW 38 FIXED-IN-PART: COMMENTS READ AND WRITE PROPERLY (ADR
-0054 extended), gate green.** A follow-up build off the owner's live-review register
-below, grounded first (§G19, `research/comment-review-surfaces-and-add-flow.md`
-against Google Docs and Word). The add flow already matched the real convention —
-neither Docs nor Word can start a comment from their own sidebar either,
-selection-first is the standard, and this studio already does that — so the real gap
-was legibility: the Comments card's compose form now scrolls-then-pulses ITSELF
-(ADR 0054's own reveal voice, pointed at a new target) the instant a selection lands,
-and both comment fields — an existing comment's own field and the compose form's —
-grow to their real content height (`useAutoGrow`, the same mechanism
-`MaterialReader.tsx`'s reading body already uses) instead of hiding a long comment
-behind a fixed well. The dedicated whole-document review surface (Docs' sidebar /
-Word's List view — a real, right-docked precedent) stays PARKED: its home sits on
-§A11/§A13, both already awaiting the owner directly, and building ahead of that would
-mean guessing an answer the owner is about to give. Found along the way:
-`FindingsPanel.tsx` already renders a partial (open-only, bottom-docked, mixed with
-other finding kinds) whole-document comments list today — real, but not the
-precedent-matched surface — noted for whoever resolves those two rows. Studio tests
-1850.
-
-**Before this window:** OWNER LIVE-REVIEW PASS — EIGHT UNITS (ADRs 0132–0134, 0091
+**Before this window:** THE SCRIPT LEAVES AS PDF AND WORD (ADR 0143) · THE RECOVERY
+BANNER PUSHES, NEVER COVERS (ADR 0041 addendum) · COMMENTS READ AND WRITE PROPERLY
+(ADR 0054 extended) · OWNER LIVE-REVIEW PASS — EIGHT UNITS (ADRs 0132–0134, 0091
 addendum) · PERFORMANCE & RESILIENCE PHASE COMPLETE (ADRs 0127–0131) ·
 A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126) ·
 PERFORMANCE & RESILIENCE UNITS 1–4 + PHASE ADOPTED/GROUNDED (ADRs 0127–0131) ·

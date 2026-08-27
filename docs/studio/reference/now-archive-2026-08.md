@@ -9,6 +9,65 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-27 — REGISTER ISSUE 19 FIXED: THE SCRIPT LEAVES AS PDF AND WORD (ADR
+0143), gate green, three engines green.** The last-but-one row of the owner's
+live-review register, grounded twice before a line was written (§T7 discovery, §G6
+build spec, `research/script-export-pdf-word.md`). Both are DATA at the one export
+seam. **PDF** is a print stylesheet, not a library: `Export > PDF (.pdf)` renders the
+MANUSCRIPT into one element, states each block's direction, offers the script's own
+slug as the dialog's filename, and calls `window.print()` — the only zero-cost
+mechanism found, since every real client-side PDF library weighs a serious fraction of
+the whole 195 kB entry budget (jsPDF ~95–230 kB; pdfmake's own "makes my bundle size
+huge" issue). The studio hands over the page and stops, as it does at every other
+hand-off (ADR 0027). **Word** is real OOXML from the `docx` package behind ADR 0130's
+lazy seam: measured at **99.59 kB gzip in its own chunk**, with the always-loaded entry
+up **0.92 kB** (177.49 / 195). Arabic was checked, not assumed — `w:bidi` paired with
+an explicit right alignment against the open upstream bug `dolanmiu/docx#3419`, pinned
+by a test that unzips a real export and reads `word/document.xml`. Direction is decided
+per BLOCK, so an English quote inside an Arabic script stays LTR. ADR 0129's `all JS`
+row is amended in place: renamed `all JS a writer loads (gzip)` with the on-demand
+encoder excluded and given its own 110 kB row — excluded is not unwatched. Studio tests
+1901, core 1164; `e2e/scriptExport.spec.ts` green on Chromium, Firefox and WebKit.
+Deliberately open, named in the ADR: the two-column AV-script shape, PDF/Word on the
+written Formats (a one-id data edit), DOCX IMPORT (its own roadmap row), and two human
+looks — a printed page, and an Arabic `.docx` opened in real Word.
+
+**2026-08-27 — REGISTER ROW 40 FIXED: THE RECOVERY BANNER PUSHES, NEVER COVERS (ADR
+0041 addendum), gate green.** Another follow-up off the owner's live-review register:
+`.ed-banner` (Restore/Dismiss) used to overlay the formatting toolbar while it showed
+— the owner flagged it directly, and OPEN-QUESTIONS §B7c had left the push-down-vs-
+overlay call open since F5. Grounded (§G20, `research/error-boundaries-and-recovery-
+ui.md` §7 against Word/Excel's AutoRecover yellow bar and Chrome's restore infobar):
+every real precedent reserves the notice its own slot BELOW the toolbar, never an
+overlay. `.ed-banner` is now that slot — a normal-flow row `ProseCanvas.tsx` renders
+directly below `FormattingToolbar` and above the find bar/manuscript body, so the
+toolbar (and everything above it) never moves and is never covered; only the writing
+below an already-stable toolbar shifts. Does not reopen C-021 (ADR 0041 rule 7's
+original bug, where the WHOLE body shifted). Pinned by `editorBanner.test.ts` (the
+CSS mechanism) and a new `e2e/recoveryBanner.spec.ts`, confirmed as a positive
+control to fail against the pre-fix overlay in real Chromium. OPEN-QUESTIONS §B7c
+closed.
+
+**2026-08-27 — REGISTER ROW 38 FIXED-IN-PART: COMMENTS READ AND WRITE PROPERLY (ADR
+0054 extended), gate green.** A follow-up build off the owner's live-review register
+below, grounded first (§G19, `research/comment-review-surfaces-and-add-flow.md`
+against Google Docs and Word). The add flow already matched the real convention —
+neither Docs nor Word can start a comment from their own sidebar either,
+selection-first is the standard, and this studio already does that — so the real gap
+was legibility: the Comments card's compose form now scrolls-then-pulses ITSELF
+(ADR 0054's own reveal voice, pointed at a new target) the instant a selection lands,
+and both comment fields — an existing comment's own field and the compose form's —
+grow to their real content height (`useAutoGrow`, the same mechanism
+`MaterialReader.tsx`'s reading body already uses) instead of hiding a long comment
+behind a fixed well. The dedicated whole-document review surface (Docs' sidebar /
+Word's List view — a real, right-docked precedent) stays PARKED: its home sits on
+§A11/§A13, both already awaiting the owner directly, and building ahead of that would
+mean guessing an answer the owner is about to give. Found along the way:
+`FindingsPanel.tsx` already renders a partial (open-only, bottom-docked, mixed with
+other finding kinds) whole-document comments list today — real, but not the
+precedent-matched surface — noted for whoever resolves those two rows. Studio tests
+1850.
+
 **2026-08-27 — OWNER LIVE-REVIEW PASS: eight units shipped, gate green each,
 three-engine suite green (72 passed / 1 known-skip).** The owner used the app and gave
 19 issues in one message; the register
