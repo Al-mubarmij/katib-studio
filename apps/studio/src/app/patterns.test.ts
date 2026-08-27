@@ -84,6 +84,15 @@ interface SharedPattern {
    */
   keyComparisons?: string[]
   /**
+   * The exact literal of a JSX `aria-label=` attribute that means this pattern —
+   * added by ADR 0147 for the one pattern whose whole signature is an accessible
+   * NAME rather than a role or a class: Google's path-separator recipe is exact
+   * markup, `<span aria-label="and then">></span>`, and "and then" is the one
+   * literal any hand-rolled copy must write, the way a hand-rolled focus trap
+   * must write `'Tab'`.
+   */
+  ariaLabels?: string[]
+  /**
    * A pair of property names a relational comparison is made between, spelled
    * `left:right` (either side order matches) — added by the ADR 0137 addendum for the
    * one pattern that is a MEASUREMENT CONTRACT: a responsive overflow-collapse must
@@ -314,6 +323,20 @@ const PATTERNS: SharedPattern[] = [
     from: 'useOverflowCollapse / useKebabMenu (shared/overflowCollapse.ts) — the converging measure loop, the ResizeObserver reset, and the kebab anchor-and-latch, extracted from FormattingToolbar when the status bar became its second consumer (ADR 0136 addendum; ADR 0137 addendum)',
     homes: [/^apps\/studio\/src\/shared\/overflowCollapse\.ts$/],
   },
+  {
+    pattern: "a path separator's accessible form",
+    // The accessible NAME is the whole signature. ADR 0108 standardised the rendered
+    // menu-path separator to a spaced `>` and deferred Google's accessible form —
+    // `<span aria-label="and then">></span>`, so a screen reader does not read
+    // "Menu > Go To > Folders" as "Menu Go To Folders" (Microsoft's own named risk).
+    // ADR 0147 built it once; a twelfth hand-rolled copy of the span would have to
+    // write this exact label, and that is what this row watches for.
+    roles: [],
+    classes: [],
+    ariaLabels: ['and then'],
+    from: "PathSeparator / withPathSeparators (shared/PathSeparator.tsx) — Google's documented accessible path separator: the visible ` > ` wrapped so its accessible name is \"and then\" (ADR 0147, closing ADR 0108's deferred half)",
+    homes: [/^apps\/studio\/src\/shared\/PathSeparator\.tsx$/],
+  },
 ]
 
 /** Is this file the ONE place this pattern may come from? */
@@ -354,10 +377,10 @@ const isTestFile = (relativePath: string): boolean => /\.(test|spec)\.tsx?$/.tes
 
 interface Use {
   /** What kind of thing was found. */
-  kind: 'role' | 'class' | 'style' | 'element' | 'keyComparison' | 'propertyComparison'
+  kind: 'role' | 'class' | 'style' | 'element' | 'keyComparison' | 'propertyComparison' | 'ariaLabel'
   /** The role or class name, a `prop:value` style pair, a JSX tag name, the literal
-   *  string an `event.key` comparison was made against, or the guarded `left:right`
-   *  pair of a relational property comparison. */
+   *  string an `event.key` comparison was made against, the guarded `left:right`
+   *  pair of a relational property comparison, or a guarded `aria-label` literal. */
   value: string
   line: number
 }
@@ -438,9 +461,16 @@ function parseFile(file: string, relativePath: string): ParsedFile {
         }
         // A native radio is the platform's own widget, not a hand-rolled copy of it.
         if (name === 'type' && value === 'radio') hasNativeRadio = true
+        // A guarded accessible name, for the `ariaLabels` rows (ADR 0147): only the
+        // literals a row actually watches for are recorded — most aria-labels are
+        // ordinary control names and mean no pattern at all.
+        if (name === 'aria-label' && GUARDED_ARIA_LABELS.includes(value)) {
+          uses.push({ kind: 'ariaLabel', value, line: lineOf(node) })
+        }
       }
     }
-    // The one escape hatch out of JSX: `element.setAttribute('role', 'tab')`.
+    // The one escape hatch out of JSX: `element.setAttribute('role', 'tab')` — and
+    // the same hatch for a guarded accessible name, `setAttribute('aria-label', …)`.
     if (ts.isCallExpression(node) && node.arguments.length >= 2) {
       const [first, second] = node.arguments
       if (
@@ -449,6 +479,13 @@ function parseFile(file: string, relativePath: string): ParsedFile {
         ts.isStringLiteral(second)
       ) {
         uses.push({ kind: 'role', value: second.text.trim(), line: lineOf(node) })
+      }
+      if (
+        first && second &&
+        ts.isStringLiteral(first) && first.text === 'aria-label' &&
+        ts.isStringLiteral(second) && GUARDED_ARIA_LABELS.includes(second.text)
+      ) {
+        uses.push({ kind: 'ariaLabel', value: second.text, line: lineOf(node) })
       }
     }
     // An object-literal property, for the style rows: `{ visibility: 'hidden' }`.
@@ -524,6 +561,9 @@ const GUARDED_STYLES = PATTERNS.flatMap((p) => p.styles ?? [])
 /** Every `left:right` property pair any row guards, for the comparison sweep. */
 const GUARDED_PROPERTY_COMPARISONS = PATTERNS.flatMap((p) => p.propertyComparisons ?? [])
 
+/** Every `aria-label` literal any row guards, for the accessible-name sweep. */
+const GUARDED_ARIA_LABELS = PATTERNS.flatMap((p) => p.ariaLabels ?? [])
+
 /**
  * A class token belongs to a guarded pattern when it IS the base class or one of its
  * BEM modifiers. The modifier half matters more than the base: a second splitter would
@@ -545,6 +585,7 @@ function matches(pattern: SharedPattern, use: Use): boolean {
   if (use.kind === 'keyComparison') return (pattern.keyComparisons ?? []).includes(use.value)
   if (use.kind === 'propertyComparison')
     return (pattern.propertyComparisons ?? []).includes(use.value)
+  if (use.kind === 'ariaLabel') return (pattern.ariaLabels ?? []).includes(use.value)
   return pattern.classes.some((c) => use.value === c || use.value.startsWith(`${c}--`))
 }
 
@@ -579,7 +620,9 @@ function offencesIn(file: ParsedFile): Offence[] {
                   ? `event.key === '${use.value}'`
                   : use.kind === 'propertyComparison'
                     ? `.${use.value.split(':')[0]} measured against .${use.value.split(':')[1]}`
-                    : `.${use.value}`,
+                    : use.kind === 'ariaLabel'
+                      ? `aria-label="${use.value}"`
+                      : `.${use.value}`,
         pattern,
       })
     }
@@ -637,6 +680,9 @@ describe('one pattern, one implementation (ADR 0044)', () => {
     // And for `propertyComparisons` (ADR 0137 addendum), for the same coin-toss reason.
     const propertyComparisons = PATTERNS.flatMap((p) => p.propertyComparisons ?? [])
     expect(propertyComparisons).toEqual([...new Set(propertyComparisons)])
+    // And for `ariaLabels` (ADR 0147), for the same coin-toss reason again.
+    const ariaLabels = PATTERNS.flatMap((p) => p.ariaLabels ?? [])
+    expect(ariaLabels).toEqual([...new Set(ariaLabels)])
     for (const pattern of PATTERNS) {
       expect(pattern.from.length).toBeGreaterThan(0)
       expect(pattern.homes.length).toBeGreaterThan(0)
@@ -646,7 +692,8 @@ describe('one pattern, one implementation (ADR 0044)', () => {
           (pattern.styles ?? []).length +
           (pattern.elements ?? []).length +
           (pattern.keyComparisons ?? []).length +
-          (pattern.propertyComparisons ?? []).length,
+          (pattern.propertyComparisons ?? []).length +
+          (pattern.ariaLabels ?? []).length,
       ).toBeGreaterThan(0)
       for (const exception of pattern.exceptions ?? []) {
         // An excuse with no reason is just a hole with better manners.

@@ -44,6 +44,7 @@ import {
   SPEAKING_WPM,
   normalisePace,
 } from '@katib/core'
+import { PathSeparator, withPathSeparators } from '@/shared/PathSeparator'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
@@ -402,8 +403,8 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 onChange={(editorWidth) => setPreferences({ editorWidth })}
               />
               <p className="w-note pw-note">
-                The same setting as View &gt; Editor width — changing it in either place
-                changes it in both.
+                The same setting as View <PathSeparator /> Editor width — changing it in
+                either place changes it in both.
               </p>
               <ChoiceGroup<TextSizeId>
                 legend="Text size"
@@ -417,8 +418,8 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 onChange={(textSize) => setPreferences({ textSize })}
               />
               <p className="w-note pw-note">
-                The same setting as View &gt; Text size — changing it in either place changes
-                it in both.
+                The same setting as View <PathSeparator /> Text size — changing it in
+                either place changes it in both.
               </p>
               <ChoiceGroup<RightClickChoice>
                 legend="Right-click in the writing"
@@ -500,7 +501,9 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
               ) : (
                 shortcutGroups.map((group) => (
                   <div key={group.path} className="pw-keys-group">
-                    <h4 className="w-card-title pw-keys-path">{group.path}</h4>
+                    {/* Wrapped for the accessibility tree (ADR 0147): the heading reads
+                        "File, and then, Export", never "File Export". */}
+                    <h4 className="w-card-title pw-keys-path">{withPathSeparators(group.path)}</h4>
                     <table className="pw-keys">
                       <tbody>
                         {group.rows.map((row) => (
@@ -531,9 +534,9 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
               <dl className="pw-facts">
                 <dt className="w-label pw-fact-term">You save</dt>
                 <dd className="w-note pw-fact-note">
-                  ⌘S, or File &gt; Save. It writes durably and records a version at the same
-                  time, so every save is also a point you can go back to in Properties &gt;
-                  History.
+                  ⌘S, or File <PathSeparator /> Save. It writes durably and records a
+                  version at the same time, so every save is also a point you can go back
+                  to in Properties <PathSeparator /> History.
                 </dd>
                 <dt className="w-label pw-fact-term">The studio backs up in between</dt>
                 <dd className="w-note pw-fact-note">
@@ -555,7 +558,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                     autosave) stays. */}
                 <dt className="w-label pw-fact-term">What is not here</dt>
                 <dd className="w-note pw-fact-note">
-                  No autosave. ⌘S, or File &gt; Save, is still the only way this studio
+                  No autosave. ⌘S, or File <PathSeparator /> Save, is still the only way this studio
                   writes durably — an automatic backup folder (below) is a safety copy
                   written alongside your saves, never a replacement for one.
                 </dd>

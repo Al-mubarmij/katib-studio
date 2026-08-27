@@ -36,8 +36,8 @@ import { useMemo } from 'react'
 import { groupDocumentsByProject } from '@katib/core'
 import { projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
+import { BackControl } from '@/shared/BackControl'
 import { NoticeToast } from '@/shared/NoticeToast'
-import { Tooltip } from '@/shared/Tooltip'
 import { TrashCard, type TrashEntry } from './TrashCard'
 import './library.css'
 
@@ -106,21 +106,16 @@ export function TrashPage({ onBack }: TrashPageProps) {
     <main className="library">
       <header className="library__header">
         <div className="library__heading">
-          {/* The arrow is `aria-hidden` and the whole sentence rides in `aria-label` —
-              a bare "←" reads out as "leftwards arrow", and the destination's name alone
-              does not say what pressing it does. Same markup as the project bar's own
-              back control (`ProjectBar.tsx`), never a second implementation. */}
-          <Tooltip label="Back to your projects">
-            <button
-              type="button"
-              className="library__back"
-              onClick={onBack}
-              aria-label="Back to your projects"
-            >
-              <span aria-hidden="true">←</span>
-              <span className="library__back-label">Your projects</span>
-            </button>
-          </Tooltip>
+          {/* The one shared back control (shared/BackControl.tsx, ADR 0147) — the same
+              implementation the project bar uses, actually shared now. This comment
+              used to CLAIM "never a second implementation" over a hand-written copy. */}
+          <BackControl
+            className="library__back"
+            accessibleName="Back to your projects"
+            onBack={onBack}
+          >
+            <span className="library__back-label">Your projects</span>
+          </BackControl>
           <h1 className="w-page-title library__title">Trash</h1>
         </div>
       </header>

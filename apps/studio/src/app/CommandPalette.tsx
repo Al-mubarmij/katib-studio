@@ -238,6 +238,12 @@ export function CommandPalette({ open, ctx, onClose }: CommandPaletteProps) {
         >
           {groups.map((group) => (
             <div key={group.path} className="cmdk-group">
+              {/* DELIBERATELY NOT wrapped with PathSeparator (ADR 0147's one named
+                  in-app exclusion): this label sits inside the `role="listbox"`
+                  composite, where a named generic span is an INVALID child — axe
+                  flags it as `aria-required-children`, critical, on all three
+                  engines (measured). ARIA composites constrain their subtree; the
+                  accessible form belongs in prose and headings, not here. */}
               <div className="w-card-title cmdk-group-label">{group.path}</div>
               {group.rows.map((row) => {
                 const isActive = activeRow?.command.id === row.command.id

@@ -8,6 +8,7 @@ import {
 import { Bidi } from '@katib/ui'
 import { cn } from '@katib/ui'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
+import { withPathSeparators } from '@/shared/PathSeparator'
 import { type TreeRow } from './projectTreeModel'
 
 /**
@@ -400,8 +401,12 @@ export function ProjectTree({
             {/* An empty-state row takes the studio's one empty-state face (`.w-empty`,
                 `type.css`), so the tree says "nothing here" in the same voice as the
                 Timeline lanes, the Inspector cards and the beside pane. */}
+            {/* ONLY the studio-authored empty-state note gets its menu-path separator
+                wrapped for the accessibility tree (ADR 0147) — an ordinary row's label
+                is the writer's own title, and a writer's `>` is their text, never a
+                menu path. */}
             <span className={cn('pt-label', empty && 'w-empty')} id={labelId}>
-              <Bidi>{row.label}</Bidi>
+              <Bidi>{empty ? withPathSeparators(row.label) : row.label}</Bidi>
             </span>
 
             {/* A plain count and a plain qualifier — facts, never verdicts (ADR 0004). */}

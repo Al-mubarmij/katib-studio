@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { cn } from '@katib/ui'
+import { withPathSeparators } from './PathSeparator'
 import { Tooltip } from './Tooltip'
 import './noticeToast.css'
 
@@ -54,7 +55,11 @@ export function NoticeToast({ notice, onDismiss, children }: NoticeToastProps) {
     <div className="toast-stack" role="status" aria-live="polite">
       {notice && (
         <div className={cn('toast', notice.kind === 'error' && 'is-error')}>
-          <span className="toast__text">{notice.text}</span>
+          {/* Notices are studio-authored chrome, and several name a menu path
+              ("Added under Deliverables > …", "Use File > …") — wrapped at render
+              so the live region announces "and then" instead of running the words
+              together (ADR 0147). Visible text is exactly `notice.text`. */}
+          <span className="toast__text">{withPathSeparators(notice.text)}</span>
           {/* The way back out, when the message carries one (Undo, Retry). The notice's
               owner decides what it does — and when it goes away. */}
           {notice.action && (

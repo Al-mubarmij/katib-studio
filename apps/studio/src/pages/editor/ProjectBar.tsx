@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Bidi } from '@katib/ui'
 import { type VideoPromise } from '@katib/core'
+import { BackControl } from '@/shared/BackControl'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
 import {
@@ -181,16 +182,12 @@ export function ProjectBar({
 
   return (
     <header className="ed-topbar">
-      {/* The arrow is `aria-hidden` and the whole sentence rides in `aria-label`: a bare
-          "←" in a button's text is read out as "leftwards arrow" beside the destination,
-          and the destination's name alone ("Script") does not say what pressing it does.
-          The label is also the tooltip, so the sentence is reachable by pointer too. */}
-      <Tooltip label={back.accessibleName}>
-        <button type="button" className="ed-back" onClick={back.onBack} aria-label={back.accessibleName}>
-          <span aria-hidden="true">←</span>
-          <Bidi className="ed-back__label">{back.label}</Bidi>
-        </button>
-      </Tooltip>
+      {/* The one shared back control (shared/BackControl.tsx, ADR 0147): the
+          aria-hidden `←`, the whole-sentence aria-label and the tooltip live there,
+          with the RTL mirroring convention recorded in its head comment (F4). */}
+      <BackControl className="ed-back" accessibleName={back.accessibleName} onBack={back.onBack}>
+        <Bidi className="ed-back__label">{back.label}</Bidi>
+      </BackControl>
       <span className="ed-sep" aria-hidden="true" />
 
       {rename.isEditing ? (

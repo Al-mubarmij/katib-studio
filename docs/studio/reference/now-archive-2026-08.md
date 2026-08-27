@@ -9,6 +9,25 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-27 — REGISTER ROW 17 CLOSED: THE STATUS BAR OVERFLOWS INTO A KEBAB INSTEAD
+OF CLIPPING (ADR 0137 addendum), gate green, three engines green.** The row's last
+open suspect: at narrow widths the bar's trailing buttons fell off the window's edge
+with no way to reach them. The grounding (§Q2, now the view-switchers corpus's fourth
+addendum) refuted its own premise — VS Code's status bar and macOS's menu bar both
+just CLIP, with no first-party overflow to copy — so the fix reuses the studio's own
+proven mechanism: the formatting toolbar's dynamic overflow, extracted into ONE
+shared module (`shared/overflowCollapse.ts`) that both bars now consume, with a new
+`patterns.test.ts` row so a third hand-rolled copy fails the build (ADR 0046). The
+thirteen cluster toggles are data; the trailing ones tuck into a "More actions"
+kebab — panel toggles first, never Navigator, never the readouts — and a collapsed
+row keeps its label, glyph, checked state, per-type greyed reason and its run.
+Proven red-then-green: `e2e/statusBar.spec.ts` failed on all three engines against
+the old code (601px, no kebab, Properties wholly outside the viewport at right edge
+633), and passes on all three after. Found on the way: the observer attached only on
+mount, so a page that renders nothing until its document loads would never have been
+watched — fixed in the shared hook, caught by the new integration test. Studio tests
+1964, core 1179; entry JS 178.31 kB of 195.
+
 **2026-08-27 — REGISTER ISSUE 18 FIXED: THE "@" MENU — INLINE REACH INTO THE PROJECT
 (ADR 0145), gate green, three engines green.** The owner's "why don't we have inline
 commands like notion", answered by the evidence rather than by the literal ask, and

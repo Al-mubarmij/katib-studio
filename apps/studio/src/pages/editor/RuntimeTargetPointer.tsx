@@ -29,6 +29,8 @@
  * form for the section-role fact: "Set it in Properties ▸ Inspector".
  */
 
+import { withPathSeparators } from '@/shared/PathSeparator'
+
 /** The Inspector row's own label. Read by the row and by the pointer's control. */
 export const RUNTIME_TARGET_LABEL = 'Runtime target'
 
@@ -57,7 +59,9 @@ interface RuntimeTargetPointerProps {
 export function RuntimeTargetPointer({ className, onShow }: RuntimeTargetPointerProps) {
   return (
     <p className={`w-note ${className}`}>
-      {RUNTIME_TARGET_HOME}{' '}
+      {/* The constant stays a plain string (tests read it); the separator is wrapped
+          at render for the accessibility tree (ADR 0147). */}
+      {withPathSeparators(RUNTIME_TARGET_HOME)}{' '}
       <button type="button" className="ed-link" onClick={onShow}>
         {RUNTIME_TARGET_SHOW}
       </button>

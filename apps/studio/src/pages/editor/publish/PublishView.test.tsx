@@ -757,6 +757,21 @@ describe('the recipe’s own words, translated for the chosen language (ADR 0102
     expect(publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'fr')).toBe(LONG_VIDEO_PUBLISH_RECIPE)
   })
 
+  it('the Arabic Versions reason writes its menu path with the plain `>`, never a hand-mirrored glyph (ADR 0147)', () => {
+    // The plain `>` is a registered Bidi_Mirrored character (UAX #9 rule L4): inside
+    // RTL-resolved Arabic prose the renderer flips the glyph itself, so the Arabic
+    // string reuses its English sibling's separator exactly — the convention
+    // Microsoft's own live Arabic support prose follows
+    // (research/rtl-path-separator-conventions.md, checked 2026-08-24). The shipped
+    // `◀` (U+25C0) solved by hand what `>` does alone, and is retired.
+    const translated = publishRecipeFor(LONG_VIDEO_PUBLISH_RECIPE, 'ar')
+    const versions = translated.neverIncluded.find((entry) => entry.label === 'الإصدارات')
+    expect(versions?.reason).toContain('(ملف > نسخ هذا المشروع إلى ملف)')
+    for (const entry of translated.neverIncluded) {
+      expect(entry.reason).not.toContain('◀')
+    }
+  })
+
   it('the Arabic overlay names every item id and folder name the recipe actually has — no drift', () => {
     const overlay = publishRecipeVocabFor(LONG_VIDEO_PUBLISH_RECIPE.id, 'ar')
     if (!overlay) throw new Error('no Arabic overlay for the long-video recipe')

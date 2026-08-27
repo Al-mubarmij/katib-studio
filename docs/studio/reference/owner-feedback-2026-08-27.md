@@ -1663,6 +1663,17 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   mirror RULE is recorded, not built; the buildable pieces now are the `◀` → `>` string
   fix, the §B7e accessible separator form, and unifying the two hand-rolled back
   controls into one (ADR 0046).
+  **► SHIPPED 2026-08-27 (ADR 0147) — the two buildable neighbours plus the shared
+  control; the arrow flip itself deliberately waits for an RTL UI chrome.** The `◀`
+  is now the plain self-mirroring `>` (test-pinned); Google's accessible separator
+  form is built once in `shared/PathSeparator.tsx` and adopted at 49 of ADR 0108's
+  62 occurrences (the exclusions named in the ADR with reasons — including one found
+  by measurement: a named span inside the palette's `role="listbox"` is an
+  axe-critical invalid child), with a new `patterns.test.ts` row and a three-engine
+  e2e proof carrying its own raw-`>` positive control; and both back arrows now come
+  from ONE `shared/BackControl.tsx`, whose head comment is the recorded home for the
+  mirror convention. OPEN-QUESTIONS §B15 keeps the deliberately-unbuilt flip from
+  dropping; the Arabic string's stale wording stays with F8/§A12.
 - **F5. The recovery banner cannot be seen from a project view — P3, flagged not
   diagnosed.** ADR 0041's addendum correctly gave `.ed-banner` its own normal-flow slot
   below the formatting toolbar (row 40). But the banner is handed to `ProseCanvas` as its

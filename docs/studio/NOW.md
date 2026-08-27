@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-27)
 
-- Everything is on `main`, tree clean, full gate green: **1179 core + 1974 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1179 core + 1978 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -69,6 +69,29 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — REGISTER FOUND-ITEM F4's BUILDABLE PIECES SHIPPED: THE PATH SEPARATOR
+SPEAKS, AND THE BACK CONTROL HAS ONE HOME (ADR 0147), gate green, three engines
+green.** ADR 0108's one deferred piece is built: Google's accessible separator form —
+`<span aria-label="and then">></span>`, so a screen reader says "File, and then,
+Export" instead of running the words together — lives once in
+`shared/PathSeparator.tsx` and is adopted at 49 of that ADR's 62 occurrences through
+six render sites (Help, Preferences prose and Shortcuts headings, notices, the
+runtime-target pointer, the tree's empty rows, the Hand-off reasons). The exclusions
+are named in the ADR with reasons — one found by measurement, not assumption: a named
+span inside the palette's `role="listbox"` composite is an axe-critical invalid child
+on all three engines, so the palette keeps its plain string. A new `patterns.test.ts`
+row (carried by a new `ariaLabels` signature kind) fails a twelfth hand-rolled copy.
+Proven red first: `e2e/pathSeparator.spec.ts` failed on all three engines against the
+pre-fix bundle (no wrapped span existed anywhere) while its raw-`>` positive control
+passed; 9/9 after, full suite 152 passed / 2 skipped (the §B12 fixmes). The Arabic
+Hand-off reason drops its hand-mirrored `◀` for the plain `>` that mirrors itself
+under UAX #9 (test-pinned; its stale wording deliberately left for §A12/F8). And the
+two hand-written back arrows became ONE `shared/BackControl.tsx` — identical look,
+classes unmoved, both surfaces' tests passing unchanged — whose head comment records
+the RTL convention Material and Apple agree on (directional icons mirror in RTL; `←`
+is not Bidi_Mirrored so nothing is free; the flip itself deliberately waits for a
+real RTL chrome — §B15 says what closing it takes). Studio tests 1978, core 1179.
+
 **2026-08-27 — REGISTER ROW 44's CRAFT TAIL ITEM 1 CLOSED: PRESS STATES AND DRAG
 CURSORS, PATTERN-LEVEL (ADR 0146), gate green, three engines green.** Only 3 of 29
 stylesheets had a `:active` rule at all, and the three disagreed — one identical to
@@ -112,25 +135,6 @@ after. `editorBanner.test.ts` became `.tsx` and pins the CSS mechanism and the
 structure, including one Dismiss clearing both render sites. Studio tests 1967, core
 1179.
 
-**2026-08-27 — REGISTER ROW 17 CLOSED: THE STATUS BAR OVERFLOWS INTO A KEBAB INSTEAD
-OF CLIPPING (ADR 0137 addendum), gate green, three engines green.** The row's last
-open suspect: at narrow widths the bar's trailing buttons fell off the window's edge
-with no way to reach them. The grounding (§Q2, now the view-switchers corpus's fourth
-addendum) refuted its own premise — VS Code's status bar and macOS's menu bar both
-just CLIP, with no first-party overflow to copy — so the fix reuses the studio's own
-proven mechanism: the formatting toolbar's dynamic overflow, extracted into ONE
-shared module (`shared/overflowCollapse.ts`) that both bars now consume, with a new
-`patterns.test.ts` row so a third hand-rolled copy fails the build (ADR 0046). The
-thirteen cluster toggles are data; the trailing ones tuck into a "More actions"
-kebab — panel toggles first, never Navigator, never the readouts — and a collapsed
-row keeps its label, glyph, checked state, per-type greyed reason and its run.
-Proven red-then-green: `e2e/statusBar.spec.ts` failed on all three engines against
-the old code (601px, no kebab, Properties wholly outside the viewport at right edge
-633), and passes on all three after. Found on the way: the observer attached only on
-mount, so a page that renders nothing until its document loads would never have been
-watched — fixed in the shared hook, caught by the new integration test. Studio tests
-1964, core 1179; entry JS 178.31 kB of 195.
-
 **2026-08-27 — THE OWNER-REVIEW SESSION CLOSED: ADRs 0132–0145 AND ADDENDA, EACH ITS
 OWN FULL-GATE COMMIT.** The owner used the app and kept reporting; every complaint went
 into one durable register,
@@ -163,7 +167,8 @@ standing directions consolidated so they are never repeated — and
 [`reference/next-session-launcher-2026-08-27.md`](reference/next-session-launcher-2026-08-27.md),
 the launcher prompt to paste.
 
-**Before this window:** THE "@" MENU — INLINE REACH INTO THE PROJECT (ADR 0145) ·
+**Before this window:** THE STATUS BAR OVERFLOWS INTO A KEBAB (ADR 0137 addendum) ·
+THE "@" MENU — INLINE REACH INTO THE PROJECT (ADR 0145) ·
 THE TEASER — THE EPISODE ANNOUNCED BEFORE IT AIRS (ADR 0144) ·
 THE SCRIPT LEAVES AS PDF AND WORD (ADR 0143) · THE RECOVERY
 BANNER PUSHES, NEVER COVERS (ADR 0041 addendum) · COMMENTS READ AND WRITE PROPERLY

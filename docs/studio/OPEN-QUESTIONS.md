@@ -486,6 +486,27 @@ what stays open is one deliberately-kept design decision, restated below.**
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
 
+### B15. Directional glyphs in a future RTL UI — deliberately not built — ADR 0147 (NEW, 2026-08-27)
+
+The convention is decided and recorded; only the code is deliberately absent. Material
+and Apple state the same first-party rule — icons that show direction of movement
+(back/forward arrows) mirror under an RTL layout direction; clocks, physical objects
+and media-transport glyphs do not — and `←`/`→` are NOT Bidi_Mirrored characters, so
+nothing happens for free (unlike the path separator's `>`). The studio's UI chrome is
+English-only today: no `document.dir` toggle exists anywhere, only CONTENT goes RTL
+via `<Bidi>`. So there is no live RTL state to build a mirror rule against, and
+building one now would be unverifiable motion. The one place the fix lands is already
+prepared: BOTH back arrows now come from one shared control
+(`shared/BackControl.tsx`, ADR 0147), whose head comment carries the convention.
+
+**To close it, when an RTL UI chrome ships:** a shared transform rule keyed to the
+resolved UI direction (the `scaleX(-1)` mechanism `teleprompter.css`'s
+`.tp-scroll--mirrored` already uses), applied in `BackControl` and to whichever
+`shared/icons.tsx` glyphs are genuinely directional; a real-browser test forcing the
+RTL chrome and asserting the computed transform, with the un-mirrored glyph as the
+failing positive control; and a `patterns.test.ts` classes row naming the mirror
+rule's one home.
+
 ### B14. Two members of the inline-affordance family left unbuilt ON PURPOSE — ADR 0145 (NEW, 2026-08-27)
 
 The `@` menu shipped (register issue 18). Two neighbours did not, each for a stated
@@ -611,6 +632,16 @@ disclosure chevron (confirmed a chevron, not a path separator).
 accessible form, `<span aria-label="and then">></span>`, so a screen reader does not
 read "Menu > Go To > Folders" as "Menu Go To Folders" (Microsoft's own named risk). That
 is a rendering refactor, not a label change, and needs its own unit.
+**► CLOSED 2026-08-27 (ADR 0147).** The accessible form is built:
+`shared/PathSeparator.tsx` renders Google's exact span, six render sites adopt it
+(49 of ADR 0108's 62 occurrences — Help, Preferences prose and Shortcuts headings,
+notices, the runtime-target pointer, the tree's empty rows, the Hand-off reasons),
+and a new `patterns.test.ts` row fails a twelfth hand-rolled copy. Proven in all
+three real engines with the raw-`>` positive control kept in
+`e2e/pathSeparator.spec.ts`. The named exclusions (the palette's `role="listbox"`
+composite — a named span there is an axe-critical invalid child, measured; the
+landmark `aria-label`; the tutorial's own document text) are in the ADR with their
+reasons.
 
 **A related finding, flagged not fixed:** an Arabic string
 (`packages/packs/src/publishRecipeVocab.ts:176`) uses a different, RTL-mirrored glyph
@@ -623,6 +654,10 @@ itself automatically inside RTL-resolved text — confirmed from the primary sou
 original screenshotted browser test, and Microsoft's own Arabic support prose, which
 writes paths as literal `>`. The hand-mirrored `◀` solves by hand what `>` already does
 alone. The one-line string fix is a separate small unit, still not made here.**
+**► The string fix landed 2026-08-27 (ADR 0147):** the Arabic reason now uses the
+plain spaced `>`, matching its English sibling exactly, pinned by a
+`PublishView.test.tsx` assertion. Its stale WORDING stays with the §A12 Arabic
+sitting (register found-item F8).
 
 _(B7f — the three reveal copies — closed 2026-08-21 by ADR 0054: the fourth caller
 arrived exactly as the row predicted, and `revealInProperties` now carries all four.

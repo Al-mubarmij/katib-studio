@@ -35,6 +35,7 @@ import {
 } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
+import { withPathSeparators } from '@/shared/PathSeparator'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { Tooltip } from '@/shared/Tooltip'
@@ -809,9 +810,13 @@ export function PublishView(props: PublishViewProps) {
         <div className="pb-folder pb-folder--never">
           <h3 className="w-row-title pb-folder__name">Never in the folder</h3>
           <ul className="w-note pb-never">
+            {/* The reason's menu-path separator wrapped for the accessibility tree
+                (ADR 0147). This applies to whichever language the recipe is showing;
+                the accessible name is Google's English "and then" in both — the
+                Arabic wording for it belongs to the §A12 Arabic sitting. */}
             {recipe.neverIncluded.map((entry) => (
               <li key={entry.label}>
-                <strong>{entry.label}</strong> — {entry.reason}
+                <strong>{entry.label}</strong> — {withPathSeparators(entry.reason)}
               </li>
             ))}
           </ul>

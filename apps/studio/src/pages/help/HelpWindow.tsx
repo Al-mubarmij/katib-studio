@@ -22,6 +22,7 @@
  * Code" specifically, corrected here per that entry's own finding.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { withPathSeparators } from '@/shared/PathSeparator'
 import { StudioWindow } from '@/shared/StudioWindow'
 import {
   buildHelpPages,
@@ -32,16 +33,22 @@ import {
 
 const pageButtonId = (id: string) => `hw-page-${id}`
 
+/**
+ * Help prose is data (`helpContent.ts` strings), so its menu-path separators are
+ * wrapped at render time (`withPathSeparators`, ADR 0147): the visible text is
+ * exactly the string, and each ` > ` gains the accessible name "and then". Search
+ * (`searchHelpPages`) still works over the plain strings — only rendering changes.
+ */
 function Block({ block }: { block: HelpBlock }) {
   switch (block.kind) {
     case 'para':
-      return <p className="w-prose hw-para">{block.text}</p>
+      return <p className="w-prose hw-para">{withPathSeparators(block.text)}</p>
     case 'list':
       return (
         <ul className="hw-list">
           {block.items.map((item) => (
             <li key={item} className="w-prose hw-list-item">
-              {item}
+              {withPathSeparators(item)}
             </li>
           ))}
         </ul>
@@ -63,9 +70,9 @@ function Block({ block }: { block: HelpBlock }) {
                     aria-hidden="true"
                   />
                 ) : null}
-                {item.term}
+                {withPathSeparators(item.term)}
               </dt>
-              <dd className="w-note hw-fact-note">{item.note}</dd>
+              <dd className="w-note hw-fact-note">{withPathSeparators(item.note)}</dd>
             </div>
           ))}
         </dl>
@@ -73,7 +80,7 @@ function Block({ block }: { block: HelpBlock }) {
     case 'source':
       // Somebody else's published words. Set apart so it reads as their statement
       // rather than the studio's opinion — the same posture the packs take.
-      return <p className="w-note hw-source">{block.text}</p>
+      return <p className="w-note hw-source">{withPathSeparators(block.text)}</p>
     default:
       return null
   }
