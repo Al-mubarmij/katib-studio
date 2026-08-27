@@ -527,6 +527,29 @@
   inline-size: 3rem;
 }
 
+/* ---- the teaser post's frame (ADR 0144) -------------------------------------
+   The same drawing, one shape wider: a post is read at page width, not at a phone's
+   vertical column, and its 16:9 plate would look like a stamp at the short's 11rem.
+   Everything else — the plate, the grey chrome, the clamped caption — is the short's
+   own, inherited rather than restated. */
+.dl-tframe .dl-sframe__plate,
+.dl-tframe__body {
+  max-inline-size: 18rem;
+}
+
+/* ---- the teaser's two written fields ---------------------------------------- */
+
+.dl-teaser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+  max-inline-size: var(--w-max-content);
+  min-inline-size: 0;
+}
+.dl-teaser__premiere {
+  margin: 0;
+}
+
 /* ---- on-screen text and quote cards ----------------------------------------- */
 
 /* THE LIST, AND ONE PREVIEW BESIDE IT — the same two areas `.dl-shorts-layout` already

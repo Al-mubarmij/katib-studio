@@ -96,6 +96,13 @@
 .pk-textarea--tall {
   min-block-size: 12rem;
 }
+/* The premiere moment (ADR 0144). A date and a time is a short, fixed-width fact, so
+   the control is sized to what it holds rather than stretched across the column the
+   way a paragraph field is. `fit-content` keeps it honest at any font size. */
+.pk-premiere {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
 
 /* ---- the count ----------------------------------------------------------- */
 

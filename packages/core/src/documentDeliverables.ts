@@ -263,6 +263,46 @@ export interface ShortPlan {
 
 export const EMPTY_SHORT_PLAN: ShortPlan = { title: '', hook: '', coverLine: '', caption: '' }
 
+/* ---- the teaser post (ADR 0144) --------------------------------------------
+ *
+ * The announcement a creator posts BEFORE the episode airs: on YouTube, a Community
+ * post — an image plus a caption. Both halves are confirmed real and confirmed
+ * UNSTRUCTURED by the platform: YouTube templatizes nothing about the content, so what
+ * a pre-production tool can help with is exactly what is written down
+ * (`research/episode-teaser-and-announcement-assets.md` §1a, §3).
+ *
+ * DOCUMENT-LEVEL, not keyed by section, and that is the grain the record itself has: a
+ * teaser announces the whole episode, the way `ShortPlan` is one fact about one marked
+ * moment. There is exactly one per document.
+ *
+ * TWO FIELDS, and the boundaries are the ones the research drew:
+ *
+ *  · `picture` is the SLOT, in words — which still, thumbnail or behind-the-scenes shot
+ *    goes in the frame. It is the same rule `ShortPlan.coverLine` already follows: this
+ *    studio holds the decision, never the picture (ADR 0025 + the owner directive on
+ *    static template frames). It is never a file, a crop or an image.
+ *  · `caption` is the post's own words. **The premiere time is typed in HERE** when the
+ *    writer wants it announced, because that is what the platform does — a Community
+ *    post has no premiere-time field, only caption text (§1a). The structured premiere
+ *    date-time itself is a fact about the VIDEO and lives in Packaging
+ *    (`packaging.premiereAt`), which this page reads back rather than copying.
+ *
+ * NOTHING IS DERIVED. The research found no precedent for deriving a teaser's words
+ * from the script — a teaser announces the EPISODE, not one passage, so there is no
+ * natural source in the manuscript the way a Short's opening line is its own section's
+ * first words. The caption is written fresh, which is also what every real creator
+ * account of the artifact describes. Deriving one would be inventing a fact (ADR 0004).
+ */
+
+export interface TeaserPlan {
+  /** Which picture goes in the slot, in words. Never an image, a file or a frame. */
+  picture: string
+  /** The post's own words. Hashtags and the premiere time both live in here. */
+  caption: string
+}
+
+export const EMPTY_TEASER_PLAN: TeaserPlan = { picture: '', caption: '' }
+
 /* ---- do-not-translate (LEX-037, ADR 0072) ----------------------------------
  *
  * A passage the writer marks "keep as-is (do not translate)" — a brand, a legal name, a
@@ -298,6 +338,9 @@ export interface Deliverables {
   terms?: PronunciationTerm[]
   /** Hook and caption per marked short candidate, keyed by section. */
   shorts?: Record<string, ShortPlan>
+  /** The one teaser post for this episode — the picture slot and the caption (ADR 0144).
+   *  Absent, never blank: a document nobody has written a teaser on carries no key. */
+  teaser?: TeaserPlan
   /** Passages marked "keep as-is (do not translate)", anchored to the phrase each covers,
    *  in the order they were added (LEX-037, ADR 0072). The fifth anchored kind. */
   doNotTranslate?: DoNotTranslate[]
@@ -395,6 +438,14 @@ function readShortPlan(value: unknown): ShortPlan | null {
     caption: readText(raw.caption),
   }
   return isBlankShortPlan(plan) ? null : plan
+}
+
+/** The teaser post, read with the same tolerance and the same residue rule (ADR 0144). */
+function readTeaser(value: unknown): TeaserPlan | null {
+  if (typeof value !== 'object' || value === null) return null
+  const raw = value as Record<string, unknown>
+  const plan: TeaserPlan = { picture: readText(raw.picture), caption: readText(raw.caption) }
+  return isBlankTeaserPlan(plan) ? null : plan
 }
 
 function readKeyed<T>(value: unknown, read: (item: unknown) => T | null): Record<string, T> | undefined {
@@ -551,6 +602,8 @@ export function deliverablesOf(doc: { deliverables?: unknown }): Deliverables {
   if (terms) next.terms = terms
   const shorts = readKeyed(value.shorts, readShortPlan)
   if (shorts) next.shorts = shorts
+  const teaser = readTeaser(value.teaser)
+  if (teaser) next.teaser = teaser
   const doNotTranslate = readDoNotTranslate(value.doNotTranslate)
   if (doNotTranslate) next.doNotTranslate = doNotTranslate
   return next
@@ -572,6 +625,11 @@ export function isBlankShortPlan(plan: ShortPlan): boolean {
   )
 }
 
+/** True when neither half of the teaser has been written (ADR 0144). */
+export function isBlankTeaserPlan(plan: TeaserPlan): boolean {
+  return plan.picture.trim() === '' && plan.caption.trim() === ''
+}
+
 export function isBlankTerm(term: PronunciationTerm): boolean {
   return (
     term.term.trim() === '' &&
@@ -588,6 +646,7 @@ export function isDeliverablesEmpty(deliverables: Deliverables): boolean {
     deliverables.screenNotes === undefined &&
     deliverables.terms === undefined &&
     deliverables.shorts === undefined &&
+    deliverables.teaser === undefined &&
     deliverables.doNotTranslate === undefined
   )
 }
@@ -659,6 +718,32 @@ export function setShortPlanField(
   if (isBlankShortPlan(plan)) delete map[sectionId]
   else map[sectionId] = plan
   return withKeyed(deliverables, 'shorts', map)
+}
+
+/* ---- the teaser post (ADR 0144) -------------------------------------------- */
+
+/** This document's teaser post, or a blank one. */
+export function teaserPlanOf(deliverables: Deliverables): TeaserPlan {
+  return deliverables.teaser ?? EMPTY_TEASER_PLAN
+}
+
+/**
+ * Rewrite one half of the teaser. Residue-free like every field beside it: blanking
+ * both halves DELETES the key rather than storing two empty strings, so a document
+ * nobody has written a teaser on carries nothing.
+ */
+export function setTeaserField(
+  deliverables: Deliverables,
+  field: keyof TeaserPlan,
+  value: string,
+): Deliverables {
+  const current = teaserPlanOf(deliverables)
+  if (current[field] === value) return deliverables
+  const plan: TeaserPlan = { ...current, [field]: value }
+  const next: Deliverables = { ...deliverables }
+  if (isBlankTeaserPlan(plan)) delete next.teaser
+  else next.teaser = plan
+  return next
 }
 
 /* ---- pronunciation list ---------------------------------------------------- */
@@ -1492,6 +1577,11 @@ export function remapDeliverables(
   }
   const shorts = remapKeyed(deliverables.shorts)
   if (shorts) next.shorts = shorts
+  // The teaser owns no id and points at no section — it is one fact about the whole
+  // document — so a copy carries it across unchanged. It still has to be NAMED here:
+  // this function builds a fresh record, so a field nobody copies is a field a
+  // Duplicate or a `.ktb` import silently drops.
+  if (deliverables.teaser) next.teaser = { ...deliverables.teaser }
   if (deliverables.shots) {
     next.shots = deliverables.shots.map((row) => ({
       ...structuredClone(row),

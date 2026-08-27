@@ -443,7 +443,7 @@ const CRAFT: HelpPage = {
     },
     {
       kind: 'para',
-      text: 'No colour here is a verdict: amber does not mean "warning" and none of them is chosen from the studio’s pass/warn/block palette. Each one names a KIND, the way Premiere’s marker colours and Word’s per-reviewer colours do — never a rank.',
+      text: 'No colour here is a verdict: amber does not mean "warning" and none of them is chosen from the studio’s pass/warn/block palette. Each one names a KIND, the way Premiere Pro’s marker colours and Word’s per-reviewer colours do — never a rank.',
     },
     /**
      * The breath mark (ADR 0091, piece 2) is furniture beside the writing, like the
@@ -792,6 +792,37 @@ function shortsPage(): HelpPage {
       {
         kind: 'para',
         text: 'The 9:16 frame beside a short is a drawing. It has no image, grey bars stand where the channel and the counts would be, and it never becomes a file.',
+      },
+    ],
+  }
+}
+
+function teaserPage(): HelpPage {
+  return {
+    id: 'deliverable.teaser',
+    title: 'Teaser post',
+    summary: 'The photo and caption that announce the episode before it airs.',
+    section: 'Deliverables',
+    keywords: ['community post', 'announcement', 'coming soon', 'premiere', 'caption', 'photo'],
+    blocks: [
+      {
+        kind: 'para',
+        text: 'Creators announce an episode ahead of time with a post on their channel: a picture and some words. YouTube gives that post no structure at all — there is no title field, no tag field and no time field, only an image and a caption box — so this page asks for the two things that are really written, and asks for nothing else.',
+      },
+      {
+        kind: 'facts',
+        items: [
+          { term: 'Picture', note: 'Which still or thumbnail goes in the slot, in your own words. The studio holds the decision, never the picture — the frame beside it is a drawing with your words in it, and it never becomes a file.' },
+          { term: 'Caption', note: 'The words you post it with. Hashtags go in here, and so does the premiere time: a community post has no field for a time, so creators simply write it into the caption.' },
+        ],
+      },
+      {
+        kind: 'para',
+        text: 'Nothing here is written for you. A teaser announces the whole episode rather than one passage, so there is no line of the script that is its natural source — unlike a short, whose opening line comes from the section you marked.',
+      },
+      {
+        kind: 'para',
+        text: 'The premiere time itself is set on the Packaging page, beside the title and the description, because it is a fact about the video rather than about the post. This page reads it back so you have it in front of you while you write.',
       },
     ],
   }
@@ -1270,6 +1301,7 @@ export function buildHelpPages(): HelpPage[] {
     captionsPage(),
     pronunciationPage(),
     shortsPage(),
+    teaserPage(),
     editorHandoffPage(),
     SAVING,
     MENUS_AND_KEYS,

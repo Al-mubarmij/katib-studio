@@ -513,11 +513,30 @@ publish, so it likely fits, but that check is part of the grounding.
 
 **Existing records:** none — the idea atlas has no community-post/teaser row.
 
-**► GROUNDED 2026-08-27, awaiting owner adoption.** The discovery is in the grounding
-spec §T8 plus the YouTube episode coverage map
-(`reference/youtube-episode-coverage-map-2026-08-27.md`). The Premiere-page fields are
-the structured sibling of this teaser — the same announce-before-publish family. No
-build until the owner adopts it (ADR 0006).
+**► GROUNDED 2026-08-27** — the discovery is in the grounding spec §T8 plus the YouTube
+episode coverage map (`reference/youtube-episode-coverage-map-2026-08-27.md`). The
+Premiere-page fields are the structured sibling of this teaser — the same
+announce-before-publish family.
+
+**► FIXED 2026-08-27 (ADR 0144), gate green.** Built to §G7's spec, which split the
+artifact the way the platform really splits it. **The writing half** is one new
+deliverable, `deliverable.teaser` ("Teaser post"), declared as pack DATA on the
+long-video profile like every other deliverable — a second project type that does not
+announce its episodes simply does not carry it. It holds exactly two things, because a
+YouTube community post IS exactly two things: the **picture** (which still goes in the
+slot, in words — never a file, ADR 0025) and the **caption** (its own words; hashtags
+and the premiere time both live in there, because the platform has no time field on a
+post). **The structured half** — the Premiere page's scheduled date-time — joined
+**Packaging** instead, beside the title and description it is the same kind of fact as,
+declared per destination (`PackagingProfile.premiere`) so a destination with no premiere
+mechanism shows no field; the teaser page reads it back and never keeps a second copy.
+The frame is 16:9 from YouTube's own published 1280×720 spec, drawn by the SAME mock
+plate the Shorts frame uses, and it still says it is a drawing. Nothing is derived: a
+teaser announces the whole episode, so no line of the script is its natural source.
+Found along the way and fixed: the `.ktb` validator builds its records from scratch, so
+both new fields would have been silently DROPPED by a round trip — caught by the test on
+its first run. Deliberately open in the ADR: the packet/hand-off question, and a human
+look at the date-time control in Arabic.
 
 ---
 

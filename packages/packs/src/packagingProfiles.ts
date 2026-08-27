@@ -151,6 +151,29 @@ export interface PackagingProfile {
   sponsorFields: readonly BriefField[]
   /** How the destination treats a pinned comment. */
   pinnedCommentNote: string
+  /**
+   * The destination's own SCHEDULED-START mechanism, when it has one (ADR 0144).
+   *
+   * OPTIONAL, and that is the point (ADR 0002, the feature-availability-is-data rule):
+   * a destination that does not premiere a video at an announced moment declares
+   * nothing here and the field never appears — the same posture `shortDocument` takes
+   * one file over. It is DATA rather than a field in the view because the mechanism is
+   * the destination's, not this studio's: another place would name it differently, or
+   * not have it at all.
+   *
+   * It lives in PACKAGING and not with the teaser deliverable on purpose. A premiere
+   * moment is a structured platform fact about the VIDEO, the same kind of thing as
+   * the title, the description and the tags beside it — one fact, one home (ADR 0013).
+   * The teaser page reads it back; it never keeps a second copy.
+   */
+  premiere?: {
+    /** The writer-facing name of the field. Never an internal id. */
+    label: string
+    /** One plain sentence: what the moment is, and what the studio does and does not do with it. */
+    note: string
+    /** Where the mechanism is published, quoted the way every `limitSource` here is. */
+    source: string
+  }
 }
 
 /**
@@ -312,6 +335,17 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
   ],
   pinnedCommentNote:
     'A normal comment you pin after publishing. Only one can be pinned at a time, and on a phone viewers have to open the comments to see it.',
+  // ADR 0144. YouTube's own scheduled-start mechanism, from Google's own Help pages
+  // "Premiere a new video" and "Customise your Premiere" (checked 2026-08-27;
+  // `research/episode-teaser-and-announcement-assets.md` §1b). The countdown length is
+  // deliberately NOT a field here: it is a platform setting, not written material (§3
+  // item 4 of the same entry).
+  premiere: {
+    label: 'Premiere time',
+    note: 'The moment the video goes live and its page starts counting down. You set it on YouTube when you schedule the upload; writing it here is how the teaser post knows what to announce.',
+    source:
+      'YouTube Help: scheduling a Premiere publishes a watch page straight away, and plays a countdown of one to five minutes at the time you set.',
+  },
 }
 
 const PROFILES: Record<string, PackagingProfile> = {

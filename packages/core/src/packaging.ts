@@ -74,6 +74,20 @@ export interface Packaging {
    * below). Residue-free: blanking a field deletes its key.
    */
   sponsor?: Record<string, string>
+  /**
+   * When the video premieres, if the destination has such a mechanism at all
+   * (`PackagingProfile.premiere` declares that; ADR 0144).
+   *
+   * A LOCAL wall-clock moment as `YYYY-MM-DDTHH:mm` — exactly what the browser's own
+   * date-time control produces and reads back, with no zone and no seconds. That is
+   * deliberate rather than lazy: a premiere is announced in the local time of whoever
+   * schedules it, and inventing a time zone the writer never stated would be inventing
+   * a fact (ADR 0004). The studio never converts it, never counts down to it, and never
+   * schedules anything — it holds what the writer wrote, and the teaser post reads it.
+   *
+   * Absent rather than empty, like `sponsor` and `chapterLabels` above.
+   */
+  premiereAt?: string
 }
 
 /**
@@ -207,6 +221,8 @@ export function packagingOf(doc: { packaging?: unknown }): Packaging {
   if (chapterLabels) packaging.chapterLabels = chapterLabels
   const sponsor = readLabels(value.sponsor)
   if (sponsor) packaging.sponsor = sponsor
+  const premiereAt = readText(value.premiereAt).trim()
+  if (premiereAt) packaging.premiereAt = premiereAt
   return packaging
 }
 
@@ -219,7 +235,8 @@ export function isPackagingEmpty(packaging: Packaging): boolean {
     packaging.tags.trim() === '' &&
     packaging.pinnedComment.trim() === '' &&
     packaging.chapterLabels === undefined &&
-    packaging.sponsor === undefined
+    packaging.sponsor === undefined &&
+    packaging.premiereAt === undefined
   )
 }
 
@@ -329,6 +346,45 @@ export function setPackagingText(
 }
 
 /**
+ * Set or clear the premiere moment (ADR 0144). Residue-free: clearing the control
+ * DELETES the key rather than storing an empty string, the same rule a chapter-label
+ * override and a sponsor field already follow.
+ */
+export function setPremiereAt(packaging: Packaging, value: string): Packaging {
+  const next = value.trim()
+  if ((packaging.premiereAt ?? '') === next) return packaging
+  const updated: Packaging = { ...packaging }
+  if (next) updated.premiereAt = next
+  else delete updated.premiereAt
+  return updated
+}
+
+/**
+ * The premiere moment written out for a reader, or an empty string when there is none.
+ *
+ * It reads back the LOCAL wall-clock parts the writer typed and never converts them —
+ * the date is built from those same five numbers, so the hour that comes out is the
+ * hour that went in. A value that is not a moment at all prints ITSELF rather than
+ * becoming "Invalid Date": the studio would rather show you exactly what it holds.
+ *
+ * The reader's own locale decides the words and the numerals, which is the same
+ * `toLocaleString` convention every other date the studio prints already follows
+ * (`VersionsTab`, `LineageLine`, the save stamp) — one pattern, not a second one.
+ */
+export function premiereTimeText(value: string | undefined): string {
+  const raw = (value ?? '').trim()
+  if (!raw) return ''
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(raw)
+  if (!match) return raw
+  const [, year, month, day, hour, minute] = match
+  const at = new Date(
+    Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute),
+  )
+  if (Number.isNaN(at.getTime())) return raw
+  return at.toLocaleString([], { dateStyle: 'long', timeStyle: 'short' })
+}
+
+/**
  * Override one chapter's label. Blanking it DELETES the key rather than storing an
  * empty string, so a chapter with no override goes back to following its section's
  * title — the same residue-free posture as `reel` and the scene-card fields.
@@ -429,6 +485,9 @@ export function remapPackaging(
   // section or option id that a duplicate remints — carried through unchanged, the same
   // way `Brief.fields` needs no remap at all.
   if (packaging.sponsor) next.sponsor = packaging.sponsor
+  // The premiere moment is a plain fact with no id and no section behind it, so a copy
+  // carries it unchanged — named here only because this function builds a fresh record.
+  if (packaging.premiereAt) next.premiereAt = packaging.premiereAt
   return next
 }
 

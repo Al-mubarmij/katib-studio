@@ -14,6 +14,7 @@ import {
   primaryOptionId,
   setChapterLabel,
   setPackagingText,
+  setPremiereAt,
   setPrimaryPackagingOption,
   setSponsorField,
   sourceLines,
@@ -544,6 +545,33 @@ export function PackagingView({
                 and counting against a number nobody can cite would be inventing one. */}
 
           </section>
+
+          {/* ---- premiere time (ADR 0144) ------------------------------------ */}
+          {profile.premiere ? (
+            <section className="pk-field" aria-labelledby="pk-premiere-label">
+              <h2 className="w-view-title pk-field__title" id="pk-premiere-label">
+                {profile.premiere.label}
+              </h2>
+              <p className="w-meta pk-field__meta">{profile.premiere.note}</p>
+              {/* The browser's own date-time control, because the fact is a date and a
+                  time: no invented picker, no parsing of typed prose, and the writer's
+                  own locale decides how it reads. It is stored exactly as this control
+                  produces it — local wall-clock, no zone (ADR 0144). */}
+              <input
+                type="datetime-local"
+                className="ed-input ed-input--well pk-premiere"
+                value={packaging.premiereAt ?? ''}
+                aria-labelledby="pk-premiere-label"
+                aria-describedby="pk-premiere-source"
+                onChange={(event) =>
+                  onEdit((current) => setPremiereAt(current, event.target.value), 'packaging:premiereAt')
+                }
+              />
+              <p className="w-note pk-field__note" id="pk-premiere-source">
+                {profile.premiere.source}
+              </p>
+            </section>
+          ) : null}
 
           {/* ---- Arabic rendering check (ROOM-007, P6) ----------------------- */}
           <section className="pk-field" aria-labelledby="pk-bidi-label">

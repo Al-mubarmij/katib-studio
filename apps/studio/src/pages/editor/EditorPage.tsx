@@ -3902,6 +3902,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             format={activeFormat}
             profile={deliverablesProfile}
             deliverables={deliverables}
+            // Read-only there (ADR 0144): the teaser page says WHEN the video premieres,
+            // and Packaging's own view is the only place that moment can be set.
+            packaging={packaging}
+            packagingProfile={packagingProfile}
             activeId={activeDeliverableId}
             onEdit={editDeliverables}
             onEditScreenNote={editScreenNote}

@@ -5,6 +5,9 @@ import {
   createScreenNote,
   createShotRow,
   deliverablesOf,
+  emptyPackaging,
+  premiereTimeText,
+  setPremiereAt,
   editScreenNote,
   editShotRow,
   setShortPlanField,
@@ -14,7 +17,7 @@ import {
   type StudioDocument,
   type Translation,
 } from '@katib/core'
-import { LONG_VIDEO_DELIVERABLES_PROFILE } from '@katib/packs'
+import { LONG_VIDEO_DELIVERABLES_PROFILE, YOUTUBE_PACKAGING_PROFILE } from '@katib/packs'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { expectAxeClean } from '@/testA11y'
 import { DeliverablesView } from './DeliverablesView'
@@ -52,6 +55,8 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           format={null}
           profile={PROFILE}
           deliverables={deliverablesOf(document)}
+          packaging={null}
+          packagingProfile={null}
           activeId={activeId}
           onEdit={() => {}}
           onEditScreenNote={() => {}}
@@ -1330,5 +1335,126 @@ describe('the Pronunciation row carries a stress hint and a Variant field (ADR 0
     const variant = host.querySelector<HTMLInputElement>('input[aria-label="Variant"]')!
     setValue(variant, 'US')
     expect(edits).toContain('deliverables:term:t1:variant')
+  })
+})
+
+/* ---- the teaser post (ADR 0144) --------------------------------------------- */
+
+describe('the teaser post announces the episode, and invents nothing', () => {
+  const teaserDoc = (teaser?: { picture: string; caption: string }): StudioDocument =>
+    teaser ? withDeliverables(doc(), { teaser }) : doc()
+
+  it('is DATA on the profile, not a hardcoded page — the node and its 16:9 frame', () => {
+    // The feature-availability rule (ADR 0002): a project type that does not announce
+    // its episodes carries neither the node nor the frame, and nothing in the view
+    // knows either by heart.
+    const node = PROFILE.nodes.find((candidate) => candidate.id === 'deliverable.teaser')
+    expect(node?.label).toBe('Teaser post')
+    // The aspect is YouTube's own published premiere-thumbnail spec, 1280×720.
+    expect(PROFILE.teaserFrame).toEqual({ aspectWidth: 16, aspectHeight: 9 })
+    // And it stays ahead of the hand-off page, which gathers "everything above".
+    const ids = PROFILE.nodes.map((candidate) => candidate.id)
+    expect(ids.indexOf('deliverable.teaser')).toBeLessThan(ids.indexOf('deliverable.handoff'))
+  })
+
+  it('asks for exactly two written things — the picture in words, and the caption', () => {
+    render(teaserDoc(), 'deliverable.teaser')
+    const labels = [...host.querySelectorAll('.dl-teaser .w-label')].map((el) => el.textContent)
+    // A community post has no title, no tags and no time field, so neither has this.
+    expect(labels).toEqual(['Picture', 'Caption'])
+  })
+
+  it('writes each half through onEdit under its own field key', () => {
+    const edits: string[] = []
+    render(teaserDoc(), 'deliverable.teaser', {
+      onEdit: (_change: unknown, tag?: string) => {
+        if (tag) edits.push(tag)
+      },
+    })
+    setValue(host.querySelector<HTMLInputElement>('.dl-teaser input')!, 'The control room still')
+    setValue(host.querySelector<HTMLTextAreaElement>('.dl-teaser textarea')!, 'Friday, 7pm.')
+    expect(edits).toEqual(['deliverables:teaser:picture', 'deliverables:teaser:caption'])
+  })
+
+  it('draws a 16:9 frame with the writer’s words in it, and says it is a drawing', () => {
+    render(
+      teaserDoc({ picture: 'The control room still', caption: 'New episode Friday. #chernobyl' }),
+      'deliverable.teaser',
+    )
+    const plate = host.querySelector<HTMLElement>('.dl-tframe .dl-sframe__plate')
+    expect(plate?.style.getPropertyValue('--dl-sframe-aspect')).toBe(
+      `${PROFILE.teaserFrame?.aspectWidth} / ${PROFILE.teaserFrame?.aspectHeight}`,
+    )
+    expect(host.querySelector('.dl-sframe__cover')?.textContent).toContain('The control room still')
+    expect(host.querySelector('.dl-sframe__caption')?.textContent).toContain('#chernobyl')
+    expect(host.textContent).toContain('A drawing, not the real thing')
+    // Never a picture, and no invented title or clock: the post has neither.
+    expect(host.querySelectorAll('img')).toHaveLength(0)
+    expect(host.querySelector('.dl-tframe .dl-sframe__title')).toBeNull()
+    expect(host.querySelector('.dl-tframe .dl-sframe__badge')).toBeNull()
+  })
+
+  it('names its empty slots honestly rather than drawing a blank frame', () => {
+    render(teaserDoc(), 'deliverable.teaser')
+    const text = host.textContent ?? ''
+    expect(text).toContain('No picture chosen yet')
+    expect(text).toContain('No caption yet')
+  })
+
+  it('carries Arabic in both halves, isolated the way every other field is', () => {
+    render(
+      teaserDoc({ picture: 'لقطة من غرفة التحكم', caption: 'حلقة جديدة الجمعة ٧ مساءً' }),
+      'deliverable.teaser',
+    )
+    const picture = host.querySelector<HTMLInputElement>('.dl-teaser input')!
+    const caption = host.querySelector<HTMLTextAreaElement>('.dl-teaser textarea')!
+    // `dir="auto"` is what lets an Arabic caption sit right-to-left in a left-to-right
+    // page without the writer setting anything — the same rule every field here follows.
+    expect(picture.getAttribute('dir')).toBe('auto')
+    expect(caption.getAttribute('dir')).toBe('auto')
+    expect(picture.value).toBe('لقطة من غرفة التحكم')
+    expect(caption.value).toBe('حلقة جديدة الجمعة ٧ مساءً')
+    // And the frame draws them through the shared `Bidi` isolate (a `<bdi>`), not raw —
+    // so Arabic words next to English chrome cannot reorder each other.
+    expect(host.querySelector('.dl-sframe__cover bdi')?.textContent).toBe('لقطة من غرفة التحكم')
+    expect(host.querySelector('.dl-sframe__caption bdi')?.textContent).toBe(
+      'حلقة جديدة الجمعة ٧ مساءً',
+    )
+  })
+
+  it('says nothing about a premiere when the project type declares no destination', () => {
+    render(teaserDoc(), 'deliverable.teaser')
+    expect(host.querySelector('.dl-teaser__premiere')).toBeNull()
+  })
+
+  it('READS the premiere moment back from Packaging and never keeps a second copy', () => {
+    const packaging = setPremiereAt(emptyPackaging(), '2026-09-04T19:00')
+    render(teaserDoc(), 'deliverable.teaser', {
+      packaging,
+      packagingProfile: YOUTUBE_PACKAGING_PROFILE,
+    })
+    const line = host.querySelector('.dl-teaser__premiere')?.textContent ?? ''
+    // The destination's own word for the field, then the moment as the reader's own
+    // locale writes it, then where it is set. The page offers no control of its own.
+    expect(line).toContain(YOUTUBE_PACKAGING_PROFILE.premiere?.label)
+    expect(line).toContain(premiereTimeText('2026-09-04T19:00'))
+    expect(line).toContain('set on the Packaging page')
+    expect(host.querySelector('.dl-teaser input[type="datetime-local"]')).toBeNull()
+  })
+
+  it('is axe-clean (ADR 0123)', async () => {
+    render(teaserDoc({ picture: 'A still', caption: 'Friday.' }), 'deliverable.teaser', {
+      packaging: emptyPackaging(),
+      packagingProfile: YOUTUBE_PACKAGING_PROFILE,
+    })
+    await expectAxeClean(host)
+  })
+
+  it('says the moment is not set rather than inventing one', () => {
+    render(teaserDoc(), 'deliverable.teaser', {
+      packaging: emptyPackaging(),
+      packagingProfile: YOUTUBE_PACKAGING_PROFILE,
+    })
+    expect(host.querySelector('.dl-teaser__premiere')?.textContent).toContain('not set')
   })
 })

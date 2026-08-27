@@ -255,6 +255,70 @@ const RESERVED: ReservedWord[] = [
       /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
     ],
   },
+  {
+    word: 'teaser',
+    means:
+      'the TEASER POST deliverable — the photo and caption a creator posts to announce ' +
+      'an episode before it airs (ADR 0144), always said as "Teaser post"',
+    // Checked before the row was written: `grep -rni teaser apps/studio/src packages/*/src`
+    // found ZERO occurrences at HEAD, so this word arrives free of any second sense.
+    banned: /\bteasers?\b/i,
+    // The stored node id, and the two undo-coalescing keys that name the field being
+    // typed into. Never renamed: a document's Deliverables tree names the first, and
+    // the other two only ever reach the undo stack.
+    literals: new Set([
+      'deliverable.teaser',
+      'deliverables:teaser:picture',
+      'deliverables:teaser:caption',
+      // The archive-field path a `.ktb` validation error names — it must match the
+      // STORED field, not the writer's word for it (the `thread` row's `.threads`).
+      '.teaser',
+    ]),
+    // `dl-teaser` alone trips the ban and is licensed here. Its BEM children
+    // (`dl-teaser__premiere`) never do: an underscore is a word character, so `\b`
+    // never closes after "teaser" — stated because the difference is not obvious.
+    classes: new Set(['dl-teaser']),
+    homes: [
+      // The node's own record — its label and its blurb.
+      /^packages\/packs\//,
+      // The page that explains the deliverable to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
+    word: 'premiere',
+    means:
+      'the DESTINATION\'s scheduled-start moment — when the video goes live and its ' +
+      'page starts counting down (ADR 0144), always said as "Premiere time", never the ' +
+      'bare noun. The film-editing application is a DIFFERENT thing and is written by ' +
+      'its full product name, "Premiere Pro", which this row lets through',
+    /**
+     * The real collision this row exists for, found by grep before the field was
+     * designed: `helpContent.ts` already said "Premiere's marker colours" — Adobe's
+     * editing app, a genuinely different meaning from a scheduled premiere. Rather
+     * than license two senses, that one sentence now names the product in full
+     * ("Premiere Pro"), and the `(?!\s+pro)` lookahead is what lets it through —
+     * exactly the technique the `youtube` row uses for the licensed "YouTube video"
+     * adjective form, and the `emphasis` row for "Emphasis mark".
+     */
+    banned: /\bpremieres?\b(?!\s+pro)/i,
+    // The stored packaging field and the ids built from it — the undo-coalescing key
+    // and the two `aria-*` targets, none of which a writer ever reads.
+    literals: new Set([
+      'premiereAt',
+      'packaging:premiereAt',
+      'pk-premiere-label',
+      'pk-premiere-source',
+    ]),
+    classes: new Set(['pk-premiere']),
+    homes: [
+      // The destination's own record: the field's label, what it is, and the Help
+      // sentence it is quoted from.
+      /^packages\/packs\//,
+      // The pages that explain the field and the teaser to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
 ]
 
 /**
@@ -445,6 +509,43 @@ describe('one word, one thing (ADR 0030; ADR 0039)', () => {
     expect(isHome(youtube, 'packages/packs/src/packagingProfiles.ts')).toBe(true)
     expect(isHome(youtube, 'apps/studio/src/pages/help/helpContent.ts')).toBe(true)
     expect(isHome(youtube, 'apps/studio/src/pages/editor/packaging/CharacterCount.tsx')).toBe(false)
+  })
+
+  it('keeps the two announcement words apart from the film editor and from each other', () => {
+    // ADR 0144's two new words. The interesting half is `premiere`, because a real
+    // second meaning was already shipped: `helpContent.ts` said "Premiere's marker
+    // colours", meaning Adobe's editing application. That sentence now names the
+    // product in full, and the row licenses only that full form.
+    const premiere = RESERVED.find((r) => r.word === 'premiere')!
+    expect(premiere.banned.test('Premiere time')).toBe(true)
+    expect(premiere.banned.test('When the premiere starts')).toBe(true)
+    expect(premiere.banned.test('Premieres this Friday')).toBe(true)
+    // The application, by its full product name — the one licensed form.
+    expect(premiere.banned.test('the way Premiere Pro’s marker colours do')).toBe(false)
+    expect(premiere.banned.test('Premiere Pro')).toBe(false)
+    // The stored field and the ids built from it.
+    expect(isTechnical(premiere, 'premiereAt')).toBe(true)
+    expect(isTechnical(premiere, 'packaging:premiereAt')).toBe(true)
+    expect(isTechnical(premiere, 'ed-input ed-input--well pk-premiere')).toBe(true)
+    expect(isTechnical(premiere, 'When the premiere starts')).toBe(false)
+    // The destination's own record, and the page that explains it. Nowhere else.
+    expect(isHome(premiere, 'packages/packs/src/packagingProfiles.ts')).toBe(true)
+    expect(isHome(premiere, 'apps/studio/src/pages/help/helpContent.ts')).toBe(true)
+    expect(isHome(premiere, 'apps/studio/src/pages/editor/packaging/PackagingView.tsx')).toBe(false)
+
+    const teaser = RESERVED.find((r) => r.word === 'teaser')!
+    expect(teaser.banned.test('Teaser post')).toBe(true)
+    expect(teaser.banned.test('Write the teaser')).toBe(true)
+    expect(teaser.banned.test('teasers')).toBe(true)
+    expect(isTechnical(teaser, 'deliverable.teaser')).toBe(true)
+    expect(isTechnical(teaser, 'dl-teaser')).toBe(true)
+    // And the BEM child never trips the ban in the first place — `\b` cannot close
+    // before an underscore — so it needs no row of its own.
+    expect(teaser.banned.test('w-note dl-teaser__premiere')).toBe(false)
+    expect(isHome(teaser, 'packages/packs/src/deliverableSpecs.ts')).toBe(true)
+    expect(isHome(teaser, 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx')).toBe(
+      false,
+    )
   })
 })
 

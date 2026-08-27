@@ -219,11 +219,11 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     act(() => treeRow('Captions').click())
     expect(host?.querySelector('.dl-head__stamp')?.textContent).toBe('Untimed draft')
 
-    // The parent opens the overview, which lists every output. Eight since
-    // de-personalization #6 added Translations (shot list · on-screen text · quote cards
-    // · captions · translations · pronunciation · shorts export · editor handoff).
+    // The parent opens the overview, which lists every output. Nine since ADR 0144 added
+    // the teaser post (shot list · on-screen text · quote cards · captions ·
+    // translations · pronunciation · shorts export · teaser post · editor handoff).
     act(() => treeRow('Deliverables').click())
-    expect(host?.querySelectorAll('.dl-overview__row').length).toBe(8)
+    expect(host?.querySelectorAll('.dl-overview__row').length).toBe(9)
 
     // Back to the script and the manuscript returns.
     act(() => treeRow('Script').click())

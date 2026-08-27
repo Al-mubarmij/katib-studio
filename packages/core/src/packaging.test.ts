@@ -14,10 +14,12 @@ import {
   isPackagingEmpty,
   packagingCount,
   packagingOf,
+  premiereTimeText,
   primaryOptionText,
   remapPackaging,
   setChapterLabel,
   setPackagingText,
+  setPremiereAt,
   setPrimaryPackagingOption,
   setSponsorField,
   sourceLines,
@@ -622,5 +624,61 @@ describe('storySpineTrace (PUB-017, P6) — a plain list, no comparison logic', 
     expect(storySpineTrace(doc(), emptyPackaging(ids('o')), EMPTY_DELIVERABLES).some((r) => r.id.startsWith('quote:'))).toBe(
       false,
     )
+  })
+})
+
+/* ---- the premiere moment (ADR 0144) ----------------------------------------- */
+
+describe('the premiere moment is a plain fact Packaging holds', () => {
+  it('is absent on a fresh record, and absence keeps the record empty', () => {
+    const fresh = emptyPackaging()
+    expect(fresh.premiereAt).toBeUndefined()
+    expect(isPackagingEmpty(fresh)).toBe(true)
+  })
+
+  it('stores exactly what the date-time control produced — local wall clock, no zone', () => {
+    const set = setPremiereAt(emptyPackaging(), '2026-09-04T19:00')
+    expect(set.premiereAt).toBe('2026-09-04T19:00')
+    // A record with a premiere in it is no longer empty: it is a real decision.
+    expect(isPackagingEmpty(set)).toBe(false)
+  })
+
+  it('is residue-free, and returns the SAME record on a no-op', () => {
+    const set = setPremiereAt(emptyPackaging(), '2026-09-04T19:00')
+    expect(setPremiereAt(set, '2026-09-04T19:00')).toBe(set)
+    const cleared = setPremiereAt(set, '')
+    expect('premiereAt' in cleared).toBe(false)
+    expect(setPremiereAt(cleared, '')).toBe(cleared)
+  })
+
+  it('reads back through packagingOf, and a damaged value simply does not arrive', () => {
+    expect(packagingOf({ packaging: { premiereAt: '2026-09-04T19:00' } }).premiereAt).toBe(
+      '2026-09-04T19:00',
+    )
+    expect(packagingOf({ packaging: { premiereAt: 7 } }).premiereAt).toBeUndefined()
+    expect(packagingOf({ packaging: { premiereAt: '   ' } }).premiereAt).toBeUndefined()
+  })
+
+  it('travels with a Duplicate — no id behind it, so the copy premieres at the same moment', () => {
+    const set = setPremiereAt(emptyPackaging(ids('o')), '2026-09-04T19:00')
+    expect(remapPackaging(set, (id) => `${id}-copy`, (id) => id).premiereAt).toBe(
+      '2026-09-04T19:00',
+    )
+  })
+
+  it('writes the moment out at the hour it was written, and never invents one', () => {
+    // The hour that goes in is the hour that comes out — no zone conversion anywhere.
+    const written = premiereTimeText('2026-09-04T19:00')
+    expect(written).toContain('2026')
+    expect(written).not.toContain('Invalid')
+    expect(new Date(2026, 8, 4, 19, 0).toLocaleString([], {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    })).toBe(written)
+    // Nothing to say is said as nothing.
+    expect(premiereTimeText(undefined)).toBe('')
+    expect(premiereTimeText('')).toBe('')
+    // And a value that is not a moment prints ITSELF rather than "Invalid Date".
+    expect(premiereTimeText('sometime Friday')).toBe('sometime Friday')
   })
 })

@@ -42,6 +42,12 @@
  * BGN/PCGN (research/transliteration-and-romanization.md) — plain `<input>`s, no new control. Captions/shorts precedents
  * are per-surface work the feedback pass has not reached yet — see
  * app/precedents.test.ts for the standing rule this line answers to.
+ * Precedent: the teaser post (ADR 0144) is the YouTube community post as the platform
+ * really ships it (research/episode-teaser-and-announcement-assets.md §1a, §3) — an
+ * image plus free caption text and nothing else, so the page asks for a picture SLOT in
+ * words and for the caption, draws no title and no clock, and reads the premiere moment
+ * back from Packaging rather than keeping a second copy of it. The same entry's §1b is
+ * where the frame's 16:9 comes from — YouTube's own published 1280×720 spec.
  * Precedent: the shared `Head` is title plus one contextual device, never a generated
  * context sentence or a standing explanation (research/view-headers-and-standing-explainers.md
  * — VS Code's panel guidance, Notion's conditional breadcrumb, Premiere's header bar; no
@@ -94,7 +100,10 @@ import {
   shotListHtml,
   shotListRows,
   paceBasis,
+  premiereTimeText,
+  setTeaserField,
   spokenWpm,
+  teaserPlanOf,
   type Deliverables,
   type DoNotTranslatePhrase,
   type ExportedFile,
@@ -102,16 +111,17 @@ import {
   type ScreenNote,
   type ShotRowField,
   type SourceMarkRef,
+  type Packaging,
   type StudioDocument,
   type TimeSpanSeconds,
   type Translation,
 } from '@katib/core'
-import { type DeliverablesProfile } from '@katib/packs'
+import { type DeliverablesProfile, type PackagingProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
 import { HandoffView } from './HandoffView'
-import { ShortFrame } from './ShortFrame'
+import { ShortFrame, TeaserFrame } from './ShortFrame'
 import { exportLabelsFor } from './exportLabels'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
@@ -141,6 +151,18 @@ export interface DeliverablesViewProps {
   format: Format | null
   profile: DeliverablesProfile
   deliverables: Deliverables
+  /**
+   * The document's packaging and its destination profile — READ-ONLY here (ADR 0144),
+   * and only so the teaser page can say WHEN the video premieres. That moment is a
+   * structured fact about the video, so Packaging owns it and Packaging's own view is
+   * the only place it can be set; one fact, one home (ADR 0013). The mirror image of
+   * `PackagingView`'s own read-only `deliverables` prop.
+   *
+   * Null when the project type declares no destination — the teaser then simply says
+   * nothing about a premiere, rather than inventing one.
+   */
+  packaging: Packaging | null
+  packagingProfile: PackagingProfile | null
   /** Which child node is showing; null for the overview. */
   activeId: string | null
   onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
@@ -263,6 +285,8 @@ export function DeliverablesView(props: DeliverablesViewProps) {
       return <Pronunciation {...props} node={node} />
     case 'deliverable.shorts':
       return <Shorts {...props} node={node} />
+    case 'deliverable.teaser':
+      return <Teaser {...props} node={node} />
     case 'deliverable.handoff':
       return <HandoffView {...props} node={node} />
     default:
@@ -1461,6 +1485,102 @@ function Shorts({
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/* ---- the teaser post (ADR 0144) --------------------------------------------- */
+
+/**
+ * The announcement a creator posts BEFORE the episode airs — the writing half of it.
+ *
+ * TWO FIELDS AND NOTHING ELSE, which is what the artifact really is: on YouTube a
+ * community post is an image plus free caption text, with no title, no tags and no
+ * structured field of any kind — the creator writes the message each time. So the page
+ * asks for the picture (in words, as a slot) and the caption, and asks for nothing it
+ * would then have to invent.
+ *
+ * NOTHING IS DERIVED here, and that is a finding rather than an omission: a teaser
+ * announces the whole EPISODE, so no passage of the manuscript is its natural source
+ * the way a Short's own section is the source of its opening line. Writing one for the
+ * writer would be the studio inventing words (ADR 0004).
+ *
+ * The PREMIERE MOMENT is read back from Packaging, never kept twice. On a real
+ * community post the time is simply part of the caption — the platform has no field
+ * for it — so the writer types it into their own words, and this line is what they
+ * type it FROM.
+ */
+function Teaser({
+  profile,
+  packaging,
+  packagingProfile,
+  deliverables,
+  node,
+  onEdit,
+}: NodeProps) {
+  const plan = teaserPlanOf(deliverables)
+  const premiere = packagingProfile?.premiere
+  const premiereAt = premiere ? premiereTimeText(packaging?.premiereAt) : ''
+
+  return (
+    <div className="dl-view">
+      <Head title={node.label} helpTopic="deliverable.teaser" />
+
+      <div className="dl-shorts-layout">
+        <div className="dl-teaser">
+          <label className="dl-labelled">
+            <span className="w-label">Picture</span>
+            <input
+              className="ed-input ed-input--well dl-input"
+              dir="auto"
+              value={plan.picture}
+              onChange={(event) =>
+                onEdit(
+                  (current) => setTeaserField(current, 'picture', event.target.value),
+                  'deliverables:teaser:picture',
+                )
+              }
+            />
+          </label>
+          <label className="dl-labelled">
+            <span className="w-label">Caption</span>
+            <textarea
+              className="ed-input ed-input--well dl-input"
+              dir="auto"
+              rows={5}
+              value={plan.caption}
+              onChange={(event) =>
+                onEdit(
+                  (current) => setTeaserField(current, 'caption', event.target.value),
+                  'deliverables:teaser:caption',
+                )
+              }
+            />
+          </label>
+          {premiere ? (
+            <p className="w-note dl-teaser__premiere">
+              {premiere.label}: {premiereAt || 'not set'} · set on the Packaging page
+            </p>
+          ) : null}
+        </div>
+
+        {profile.teaserFrame && (
+          <aside className="dl-preview" aria-labelledby="dl-tframe-label">
+            <h2 className="w-view-title dl-preview__title" id="dl-tframe-label">
+              Preview
+            </h2>
+            {/* ADR 0024's rule, applied again: the frame SAYS it is a drawing. */}
+            <p className="w-note dl-preview__note">
+              A drawing, not the real thing — and never a file.
+            </p>
+            <TeaserFrame
+              frame={profile.teaserFrame}
+              picture={plan.picture}
+              caption={plan.caption}
+            />
+          </aside>
+        )}
+      </div>
     </div>
   )
 }

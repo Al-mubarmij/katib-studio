@@ -289,6 +289,25 @@ export interface DeliverablesProfile {
     // own meaning; this field is the dead half.
   }
   /**
+   * The teaser post's own mock frame (ADR 0144), the second instance of the same
+   * preview law `shortFrame` above states — and deliberately not a second MECHANISM:
+   * `ShortFrame.tsx` draws both from one shared plate.
+   *
+   * OPTIONAL, and that is the whole feature-availability rule (ADR 0002): a profile
+   * that carries no `deliverable.teaser` node declares no frame either, so a project
+   * type that does not announce its episodes ahead of time simply has none of this.
+   *
+   * The aspect belongs to the destination, exactly as 9:16 does above: **16:9**, from
+   * YouTube's own published premiere-thumbnail spec of 1280×720 — the same number
+   * `research/packaging-safe-area-and-crop-zones.md` already uses for thumbnail work,
+   * not a new figure (`research/episode-teaser-and-announcement-assets.md` §1b, §3.1).
+   */
+  teaserFrame?: {
+    /** The frame's aspect, as two numbers so the drawing can compute its own box. */
+    aspectWidth: number
+    aspectHeight: number
+  }
+  /**
    * Promoting a marked short into its OWN document — the item ADR 0023 logged as
    * deferred and ADR 0029 sequenced into N8.
    *
@@ -360,6 +379,17 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       label: 'Shorts export',
       blurb:
         'The moments already marked in the script, with the title, opening line, cover line and description each one would be posted with, and how long each is estimated to run.',
+    },
+    {
+      // ADR 0144. The writing half of the announcement a creator posts before the
+      // episode airs: an image SLOT described in words, and the caption itself. The
+      // premiere date and time is NOT here — it is a structured platform fact about the
+      // video, so it lives with the other structured platform facts in Packaging
+      // (`PackagingProfile.premiere`), and this page only reads it back.
+      id: 'deliverable.teaser',
+      label: 'Teaser post',
+      blurb:
+        'The photo and caption creators post to announce an episode before it airs — the words and the slot, never a finished image.',
     },
     {
       id: 'deliverable.handoff',
@@ -489,6 +519,11 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     label: 'Short',
     aspectWidth: 9,
     aspectHeight: 16,
+  },
+  // 16:9 — YouTube Help's own premiere-thumbnail spec, 1280×720 (ADR 0144).
+  teaserFrame: {
+    aspectWidth: 16,
+    aspectHeight: 9,
   },
   // A short cut from this script becomes a document in the Short Format — the peer
   // Format that has existed since ADR 0007, not a new kind of thing (R7: "a Short is

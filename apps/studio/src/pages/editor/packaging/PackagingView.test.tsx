@@ -638,3 +638,31 @@ describe('the story spine (PUB-017, P6, ADR 0082)', () => {
     )
   })
 })
+
+describe('the premiere moment (ADR 0144)', () => {
+  it('offers the destination’s own scheduled-start field, as a real date-time control', async () => {
+    await openPackaging()
+    const field = q<HTMLInputElement>('.pk-premiere')
+    expect(field.type).toBe('datetime-local')
+    // The field's NAME comes from the destination profile, never from the view.
+    expect(q('#pk-premiere-label').textContent).toBe('Premiere time')
+    // And it says where the mechanism is published, the way every limit here does.
+    expect(q('#pk-premiere-source').textContent).toContain('YouTube Help')
+    expect(field.getAttribute('aria-describedby')).toBe('pk-premiere-source')
+  })
+
+  it('stores exactly what was typed, and clearing it leaves nothing behind', async () => {
+    await openPackaging()
+    setValue(q<HTMLInputElement>('.pk-premiere'), '2026-09-04T19:00')
+    expect(packagingOf(studio().activeDocument!).premiereAt).toBe('2026-09-04T19:00')
+    setValue(q<HTMLInputElement>('.pk-premiere'), '')
+    expect(packagingOf(studio().activeDocument!).premiereAt).toBeUndefined()
+  })
+
+  it('offers no countdown length — that is a platform setting, not written material', async () => {
+    await openPackaging()
+    expect(all('input, select, textarea').some((el) =>
+      (el.getAttribute('aria-labelledby') ?? '').includes('countdown'),
+    )).toBe(false)
+  })
+})

@@ -63,8 +63,8 @@ way").
 
 | Item | Covered? | Inside pre-production boundary? | Where it would live |
 | --- | --- | --- | --- |
-| **Community-post teaser** (image slot + caption + premiere-time text) | Absent (issue 16's own trigger; grounded in full, not built) | Yes — prepared before/at publish | `deliverableSpecs.ts` `DeliverablesProfile.nodes`, a new `deliverable.teaser` node (per project type) |
-| **Premiere page fields** (thumbnail 1280×720, scheduled date-time, countdown length) | Absent | Yes — structured fields prepared ahead of the scheduled moment | Same seam; could ride the same node as the teaser, or Packaging directly, since it is field-shaped like Packaging's other rows |
+| **Community-post teaser** (image slot + caption + premiere-time text) | **► SHIPPED 2026-08-27 (ADR 0144)** — built exactly where this row said it would live | Yes — prepared before/at publish | `deliverableSpecs.ts` `DeliverablesProfile.nodes`, the `deliverable.teaser` node (per project type) |
+| **Premiere page fields** (thumbnail 1280×720, scheduled date-time, countdown length) | **► PARTLY SHIPPED 2026-08-27 (ADR 0144)**: the scheduled date-time is a Packaging field (`PackagingProfile.premiere`, per destination) and the 1280×720 thumbnail is the teaser frame's aspect. The countdown length stays OUT on purpose — a platform setting, not written material | Yes — structured fields prepared ahead of the scheduled moment | Packaging directly, as this row's second option guessed: it is field-shaped like Packaging's other rows |
 | **Playlist assignment** (which playlist(s) this episode joins) | Absent | Yes, as a WRITTEN decision ("this belongs in playlist X") even though the playlist OBJECT itself is channel-level | A field on Packaging, or the "series and episode management across projects" later-bucket row already named in `roadmap.md` |
 | **Title/thumbnail A/B-test candidates** (up to 3, YouTube's own first-party mechanism) | Absent, but a matching row is ALREADY named, unbuilt: `roadmap.md`'s "title/hook + thumbnail-text pack (candidates + length meter)" | Yes | Packaging, as a "candidates" list beside the single Title field |
 | **Category** (incl. Education's own sub-fields) | Absent | Yes — a one-time classification choice made before publish | Packaging, a single select field; Education-style sub-fields would need their own per-category data shape, a real precedent for ADR 0002 |
@@ -131,9 +131,10 @@ adopted, and what needs a boundary call first.
 
 ### Absent + clearly inside the pre-production boundary (a build candidate if prioritized)
 
-1. The community-post teaser (issue 16 itself) — already grounded in full.
-2. The Premiere page's thumbnail+date-time+countdown fields — grounded in full,
-   structurally close to Packaging's existing shape.
+1. ~~The community-post teaser (issue 16 itself)~~ — **BUILT, ADR 0144 (2026-08-27).**
+2. ~~The Premiere page's thumbnail+date-time+countdown fields~~ — **BUILT in part, ADR
+   0144:** the date-time is a Packaging field and the thumbnail is the teaser frame's
+   aspect; the countdown length was deliberately left out as a platform setting.
 3. Playlist assignment (which playlist this episode joins) — a small field, though it
    references a channel-level object the studio does not otherwise model.
 4. Title/thumbnail A/B-test candidates — corroborates the roadmap's own

@@ -35,11 +35,13 @@ import {
   setScreenNoteHold,
   setShortPlanField,
   setShotRowField,
+  setTeaserField,
   shortPlanFor,
   shortRows,
   shotListRows,
   sliceDeliverablesForSection,
   sourceMarksByParagraph,
+  teaserPlanOf,
   type Deliverables,
 } from './documentDeliverables'
 
@@ -1117,5 +1119,75 @@ describe('typed at an anchor\'s end, through updateSection (ADR 0139)', () => {
     expect(deliverablesOf(typed).terms?.[0]?.anchor).toMatchObject({
       start: 4, end: 11, quote: 'reactor', state: 'attached',
     })
+  })
+})
+
+/* ---- the teaser post (ADR 0144) --------------------------------------------- */
+
+describe('the teaser post is one record about the whole episode', () => {
+  it('reads blank on a document nobody has written one on, and stores no key', () => {
+    const document = doc()
+    expect(teaserPlanOf(deliverablesOf(document))).toEqual({ picture: '', caption: '' })
+    expect(document.deliverables).toBeUndefined()
+    expect(isDeliverablesEmpty(deliverablesOf(document))).toBe(true)
+  })
+
+  it('holds the picture SLOT in words and the caption, and nothing else', () => {
+    const written = edit(doc(), (record) =>
+      setTeaserField(setTeaserField(record, 'picture', 'The control room still'), 'caption', 'Friday, 7pm.'),
+    )
+    expect(teaserPlanOf(deliverablesOf(written))).toEqual({
+      picture: 'The control room still',
+      caption: 'Friday, 7pm.',
+    })
+    // ONE record for the whole document — never keyed by section, the way shorts are.
+    expect(Array.isArray(deliverablesOf(written).teaser)).toBe(false)
+  })
+
+  it('is residue-free: blanking both halves deletes the key rather than storing blanks', () => {
+    const written = edit(doc(), (record) => setTeaserField(record, 'caption', 'Friday.'))
+    expect(deliverablesOf(written).teaser).toBeDefined()
+    const cleared = edit(written, (record) => setTeaserField(record, 'caption', ''))
+    expect(deliverablesOf(cleared).teaser).toBeUndefined()
+    expect(cleared.deliverables).toBeUndefined()
+  })
+
+  it('returns the SAME record on a no-op, so a caller can skip the write', () => {
+    const record = deliverablesOf(edit(doc(), (r) => setTeaserField(r, 'caption', 'Friday.')))
+    expect(setTeaserField(record, 'caption', 'Friday.')).toBe(record)
+  })
+
+  it('reads a damaged or half-written field as far as it can, never throwing', () => {
+    expect(deliverablesOf({ deliverables: { teaser: 'Friday.' } }).teaser).toBeUndefined()
+    expect(deliverablesOf({ deliverables: { teaser: { caption: 7 } } }).teaser).toBeUndefined()
+    expect(deliverablesOf({ deliverables: { teaser: { caption: 'Friday.' } } }).teaser).toEqual({
+      picture: '',
+      caption: 'Friday.',
+    })
+  })
+
+  it('survives a Duplicate — it owns no id, so the copy carries the same words', () => {
+    const written = edit(doc(), (record) =>
+      setTeaserField(setTeaserField(record, 'picture', 'A still'), 'caption', 'حلقة جديدة الجمعة'),
+    )
+    let seq = 0
+    const copy = duplicateDocument(written, {
+      id: 'doc-2',
+      now: NOW,
+      sectionId: () => `copy-s${(seq += 1)}`,
+    })
+    expect(teaserPlanOf(deliverablesOf(copy))).toEqual({
+      picture: 'A still',
+      caption: 'حلقة جديدة الجمعة',
+    })
+  })
+
+  it('does not follow a section into the Cut tray — it belongs to the whole document', () => {
+    const written = edit(doc(), (record) => setTeaserField(record, 'caption', 'Friday.'))
+    const slice = sliceDeliverablesForSection(deliverablesOf(written), 's1')
+    expect(slice.teaser).toBeUndefined()
+    // And removing that section leaves the teaser exactly where it was.
+    const without = removeDeliverablesForSection(written, 's1')
+    expect(deliverablesOf(without).teaser).toEqual({ picture: '', caption: 'Friday.' })
   })
 })

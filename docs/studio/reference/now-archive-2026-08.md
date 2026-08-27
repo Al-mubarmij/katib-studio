@@ -9,6 +9,21 @@
 
 ## Entries (2026-08-25 and older, newest first)
 
+**2026-08-26 — PERFORMANCE & RESILIENCE PHASE COMPLETE (ADRs 0127–0131), closing
+pass, gate green.** The orchestrator's closing pass over the four shipped units. What
+holds now: a component fault shows an honest recoverable screen naming the real cause
+where one is known, never a blank page (ADR 0128 + 0130's boundary-reported chunk
+failure); export/packet/save failures all surface through the one notice pattern with
+quota named specifically; the bundle ships split at its one real seam with the budget
+in the per-commit gate (entry 174.58 kB gzip against a 195 kB limit, all-JS 385,
+CSS 30 — regression now fails the gate); and a 125k-char project types at 16 ms/key
+with zero long tasks, measured in real Chromium before and after. The assessment's
+§8.13 row is closed in place. Residuals: §A16 (owner), and ADR-recorded
+owner-overridables. Records: this entry, the roadmap flip (section archived
+verbatim), ADR 0127's closing addendum. The scratchpad measurement harness's method
+(seed shape, Event Timing observation, sourcemap-resolved profile) is recorded in
+ADR 0131 so the measurement is repeatable.
+
 **2026-08-26 — A11Y-HARDENING PHASE COMPLETE (ADRs 0122–0126), closing pass, gate
 green.** The orchestrator's closing pass over the four shipped units. What holds now:
 runtime axe INSIDE the per-commit gate (jsdom, every surface family) with the

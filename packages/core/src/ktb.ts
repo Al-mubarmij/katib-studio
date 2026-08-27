@@ -247,6 +247,11 @@ function parsePackaging(value: unknown, path: string): Packaging | undefined {
     }
     if (Object.keys(sponsor).length > 0) packaging.sponsor = sponsor
   }
+  // The premiere moment (ADR 0144) — a plain string, exactly as the date-time control
+  // produced it. Named here for the same reason every field above is: this function
+  // builds the record from scratch, so an unparsed field is a field the file drops.
+  const premiereAt = text(value.premiereAt, 'premiereAt').trim()
+  if (premiereAt) packaging.premiereAt = premiereAt
   const empty =
     titles.length === 0 &&
     thumbnailTexts.length === 0 &&
@@ -254,7 +259,8 @@ function parsePackaging(value: unknown, path: string): Packaging | undefined {
     packaging.tags === '' &&
     packaging.pinnedComment === '' &&
     packaging.chapterLabels === undefined &&
-    packaging.sponsor === undefined
+    packaging.sponsor === undefined &&
+    packaging.premiereAt === undefined
   return empty ? undefined : packaging
 }
 
@@ -374,6 +380,22 @@ function parseDeliverables(
     caption: text(item.caption, `${itemPath}.caption`),
   }))
   if (shorts) next.shorts = shorts
+
+  // The teaser post (ADR 0144) — ONE record for the whole document, so it is not keyed
+  // and there is no section to check it against. Same posture as everything above:
+  // strict about SHAPE (a non-object, or a field that is not a string, is refused), and
+  // an absent field reads as '' so an archive written before this feature validates
+  // unchanged. Named HERE because this function builds `next` from scratch: a field
+  // nobody parses is a field the file silently drops (caught by ktb.test.ts).
+  if (value.teaser !== undefined) {
+    const teaserPath = `${path}.teaser`
+    if (!isPlainObject(value.teaser)) invalidArchiveField(teaserPath)
+    const teaser = {
+      picture: text(value.teaser.picture, `${teaserPath}.picture`),
+      caption: text(value.teaser.caption, `${teaserPath}.caption`),
+    }
+    if (teaser.picture.trim() || teaser.caption.trim()) next.teaser = teaser
+  }
 
   if (value.screenNotes !== undefined) {
     const notesPath = `${path}.screenNotes`

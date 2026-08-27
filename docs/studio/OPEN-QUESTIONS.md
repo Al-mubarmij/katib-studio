@@ -22,6 +22,24 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
+### A19. Does the teaser post belong in the hand-off packet? (NEW, 2026-08-27)
+
+ADR 0144 built the teaser and deliberately did NOT add it to the publish recipes or to
+the Editor-handoff page. Neither grounding spec put it there (§T8, §G7), and there is a
+real reason to leave it: the `.zip` a writer hands over is aimed at **the person who
+EDITS the video**, and an announcement post is not something an editor acts on — it is
+the creator's own marketing artifact, more like Packaging than like a shot list. But
+Packaging IS in the packet (`02-packaging`), so the argument cuts both ways.
+
+**What it would take if the answer is yes:** one item in
+`packages/packs/src/publishRecipes.ts` (its folder, its `nature`, its file), one
+serializer id in core's publish registry — the registry REFUSES a file nobody writes, so
+the two must land together — and the packet round-trip test. Small, and entirely a
+question of whose folder it is.
+
+**Until ruled:** the teaser lives on its own Deliverables page and travels in the `.ktb`
+file like every other record. Nothing is lost either way.
+
 ### A18. The File menu's document-scope acts, and the multi-document model — the owner is questioning them (NEW, 2026-08-27)
 
 The owner's live review (register issues 8–10) asked a product question underneath

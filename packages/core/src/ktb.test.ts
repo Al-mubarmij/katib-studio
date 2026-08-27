@@ -26,6 +26,7 @@ import {
   deliverablesOf,
   setPronunciationField,
   setShortPlanField,
+  setTeaserField,
 } from './documentDeliverables'
 import {
   emptyPackaging,
@@ -34,6 +35,7 @@ import {
   setChapterLabel,
   setPackagingText,
   setSponsorField,
+  setPremiereAt,
   setPrimaryPackagingOption,
   updatePackagingOption,
 } from './packaging'
@@ -462,6 +464,7 @@ describe('packaging survives a .ktb round-trip (ADR 0024)', () => {
     record = setPackagingText(record, 'pinnedComment', 'Timestamps below.')
     record = setChapterLabel(record, 'section', 'Why I quit')
     record = setSponsorField(record, 'funder', 'Acme Co.')
+    record = setPremiereAt(record, '2026-09-04T19:00')
     document.packaging = (packaging ?? record) as typeof record
     return {
       ktbFormatVersion: 1,
@@ -485,6 +488,20 @@ describe('packaging survives a .ktb round-trip (ADR 0024)', () => {
     expect(packaging.pinnedComment).toBe('Timestamps below.')
     expect(packaging.chapterLabels).toEqual({ section: 'Why I quit' })
     expect(packaging.sponsor).toEqual({ funder: 'Acme Co.' })
+    // The premiere moment (ADR 0144) — the file keeps the exact local wall-clock
+    // string the writer's own control produced, converting nothing.
+    expect(packaging.premiereAt).toBe('2026-09-04T19:00')
+  })
+
+  it('refuses a premiere moment that is not a string, and invents none when absent', () => {
+    expect(() =>
+      validateKtbAggregate(parseKtb(serializeKtb(packagedBundle({ premiereAt: 7 })))),
+    ).toThrow(KtbFormatError)
+    // A packaging record that holds ONLY a premiere is still a real record.
+    const only = validateKtbAggregate(
+      parseKtb(serializeKtb(packagedBundle({ premiereAt: '2026-09-04T19:00' }))),
+    )
+    expect(packagingOf(only.documents[0]!).premiereAt).toBe('2026-09-04T19:00')
   })
 
   it('refuses a chosen mark that names an option the file does not contain', () => {
@@ -532,6 +549,10 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     value = setShortPlanField(value, 'section', 'hook', 'It was already too late.')
     value = setShortPlanField(value, 'section', 'title', 'The 2 a.m. test')
     value = setShortPlanField(value, 'section', 'coverLine', 'The clock on the wall.')
+    // The teaser post (ADR 0144) — one record about the whole document, Arabic on the
+    // caption side so the file's own encoding is exercised, not only ASCII.
+    value = setTeaserField(value, 'picture', 'The control room still')
+    value = setTeaserField(value, 'caption', 'حلقة جديدة الجمعة #تشيرنوبل')
     value = addPronunciationTerm(value, 'term')
     value = setPronunciationField(value, 'term', 'term', 'Pripyat')
     value = setPronunciationField(value, 'term', 'ipa', 'ˈprɪpjətʲ')
@@ -564,6 +585,12 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
       coverLine: 'The clock on the wall.',
       caption: '',
     })
+    // The teaser travels whole — it owns no id and points at no section, so the only
+    // thing that could lose it is a reader that never names it (ADR 0144).
+    expect(record.teaser).toEqual({
+      picture: 'The control room still',
+      caption: 'حلقة جديدة الجمعة #تشيرنوبل',
+    })
     expect(record.terms).toEqual([{ id: 'term', term: 'Pripyat', respelling: '', ipa: 'ˈprɪpjətʲ' }])
     const note = record.screenNotes?.[0]
     expect(note?.kind).toBe('lower-third')
@@ -575,6 +602,23 @@ describe('deliverables survive a .ktb round-trip (ADR 0025)', () => {
     expect(mark?.id).toBe('dnt')
     expect(mark?.anchor.quote).toBe('line')
     expect(mark?.anchor.sectionId).toBe('section')
+  })
+
+  it('refuses a teaser that is not a record of strings, and keeps no key for a blank one', () => {
+    const value = deliverablesOf(deliverableBundle().documents[0]!)
+    expect(() =>
+      validateKtbAggregate(
+        parseKtb(serializeKtb(deliverableBundle({ ...value, teaser: { caption: 7 } }))),
+      ),
+    ).toThrow(KtbFormatError)
+    expect(() =>
+      validateKtbAggregate(parseKtb(serializeKtb(deliverableBundle({ ...value, teaser: 'Friday.' })))),
+    ).toThrow(KtbFormatError)
+    // A teaser both of whose halves are blank is residue, and reads back as absent.
+    const blank = validateKtbAggregate(
+      parseKtb(serializeKtb(deliverableBundle({ ...value, teaser: { picture: '', caption: '' } }))),
+    )
+    expect(deliverablesOf(blank.documents[0]!).teaser).toBeUndefined()
   })
 
   it('refuses a do-not-translate mark whose attached anchor lies about its phrase (LEX-037)', () => {
