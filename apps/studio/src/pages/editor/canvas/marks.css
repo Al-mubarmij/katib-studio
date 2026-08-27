@@ -383,8 +383,14 @@
  * marks their own token family instead of sharing the chart palette's amber).
  *
  * Highlight and Text colour share the SAME six ids (Google Docs' pattern, ADR 0087):
- * a translucent wash here for Highlight, full-strength ink for Text colour — ONE token
- * per id, read twice, same mechanism this file already used before the switch.
+ * a wash for Highlight, full-strength ink for Text colour. The wash is its OWN token
+ * per id (`--w-mark-*-wash`, register row 48 / ADR 0087 addendum), no longer a
+ * translucent mix of the ink token computed here: the ink values are tuned per theme
+ * for legibility AS TEXT, and on the dark theme a 26–30% mix of those lightened inks
+ * over a near-black page left the highlight barely visible. The light themes' wash
+ * tokens keep the original translucent formula; the dark theme's are independently
+ * authored dark tints (Notion's practice — see warraq.css and
+ * research/highlight-colors-in-dark-mode.md).
  */
 .w-mark-highlight-red,
 .w-mark-highlight-yellow,
@@ -398,22 +404,22 @@
   padding: 0 0.05em;
 }
 .w-mark-highlight-red {
-  background-color: color-mix(in srgb, var(--w-mark-red) 30%, transparent);
+  background-color: var(--w-mark-red-wash);
 }
 .w-mark-highlight-yellow {
-  background-color: color-mix(in srgb, var(--w-mark-yellow) 30%, transparent);
+  background-color: var(--w-mark-yellow-wash);
 }
 .w-mark-highlight-green {
-  background-color: color-mix(in srgb, var(--w-mark-green) 30%, transparent);
+  background-color: var(--w-mark-green-wash);
 }
 .w-mark-highlight-blue {
-  background-color: color-mix(in srgb, var(--w-mark-blue) 28%, transparent);
+  background-color: var(--w-mark-blue-wash);
 }
 .w-mark-highlight-teal {
-  background-color: color-mix(in srgb, var(--w-mark-teal) 26%, transparent);
+  background-color: var(--w-mark-teal-wash);
 }
 .w-mark-highlight-purple {
-  background-color: color-mix(in srgb, var(--w-mark-purple) 26%, transparent);
+  background-color: var(--w-mark-purple-wash);
 }
 .w-mark-color-red {
   color: var(--w-mark-red);

@@ -555,7 +555,7 @@
    0087 — the studio's own dedicated highlight/text-colour tokens, not `--w-chart-*`) for
    the picker's own chip, so the swatch you pick and the mark it paints are always the one
    fact, never two numbers that can drift apart. Solid here rather than the highlight
-   mark's own translucent wash (`marks.css`'s `color-mix(... 26–30%, transparent)`),
+   mark's own wash (the `--w-mark-*-wash` tokens, ADR 0087 addendum),
    because a picker chip shows the ink at full strength — the same trade Word's and
    TinyMCE's own swatch grids make; the wash is right for text sitting UNDER it, not for a
    small square standing for the colour on its own. Yellow's highlight chip reads

@@ -143,6 +143,20 @@
   --w-mark-teal: #0E5F63;
   --w-mark-blue: #2E5AA8;
   --w-mark-purple: #6B5CA8;
+  /*
+   * The wash tokens — the highlight BACKGROUND reading of the same six ids (register
+   * row 48, ADR 0087 addendum). In the light themes the wash stays what marks.css
+   * always computed: a 26–30% translucent mix of the mark ink over whatever it sits
+   * on. In the dark theme that formula is NOT reused — see `[data-theme='ink']`'s own
+   * comment — so the wash is a token each theme authors, not a formula fixed in
+   * marks.css.
+   */
+  --w-mark-red-wash: color-mix(in srgb, var(--w-mark-red) 30%, transparent);
+  --w-mark-yellow-wash: color-mix(in srgb, var(--w-mark-yellow) 30%, transparent);
+  --w-mark-green-wash: color-mix(in srgb, var(--w-mark-green) 30%, transparent);
+  --w-mark-blue-wash: color-mix(in srgb, var(--w-mark-blue) 28%, transparent);
+  --w-mark-teal-wash: color-mix(in srgb, var(--w-mark-teal) 26%, transparent);
+  --w-mark-purple-wash: color-mix(in srgb, var(--w-mark-purple) 26%, transparent);
   --w-shadow-overlay: 0 4px 16px rgb(28 27 26 / 0.10), 0 1px 3px rgb(28 27 26 / 0.08);
   --w-shadow-popover: 0 2px 8px rgb(28 27 26 / 0.10);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -201,6 +215,12 @@
   --w-mark-teal: #0E5F63;
   --w-mark-blue: #2E5AA8;
   --w-mark-purple: #6B5CA8;
+  --w-mark-red-wash: color-mix(in srgb, var(--w-mark-red) 30%, transparent);
+  --w-mark-yellow-wash: color-mix(in srgb, var(--w-mark-yellow) 30%, transparent);
+  --w-mark-green-wash: color-mix(in srgb, var(--w-mark-green) 30%, transparent);
+  --w-mark-blue-wash: color-mix(in srgb, var(--w-mark-blue) 28%, transparent);
+  --w-mark-teal-wash: color-mix(in srgb, var(--w-mark-teal) 26%, transparent);
+  --w-mark-purple-wash: color-mix(in srgb, var(--w-mark-purple) 26%, transparent);
   --w-shadow-overlay: 0 4px 16px rgb(28 27 26 / 0.10), 0 1px 3px rgb(28 27 26 / 0.08);
   --w-shadow-popover: 0 2px 8px rgb(28 27 26 / 0.10);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -257,6 +277,24 @@
   --w-mark-teal: #4FB3B8;
   --w-mark-blue: #7DA2E8;
   --w-mark-purple: #A99BE0;
+  /*
+   * The wash tokens are AUTHORED here, not computed (register row 48, ADR 0087
+   * addendum). The mark tokens above are lightened for their TEXT job; a 26–30%
+   * translucent mix of them over this theme's near-black manuscript ground read at
+   * 1.56–2.07:1 against it — a highlight the owner reported as barely visible. Notion
+   * ships its dark-mode highlight backgrounds the same way these are shipped now: a
+   * different colour authored per theme, never a percentage of the light value
+   * (research/highlight-colors-in-dark-mode.md). Each value is the mark hue held at a
+   * uniform presence over `--w-surface-card`: body ink reads 5.0–5.2:1 on every one,
+   * and every one stands >= 2.6:1 off the manuscript ground — both floors guarded in
+   * colorContrast.test.ts.
+   */
+  --w-mark-red-wash: #924C46;
+  --w-mark-yellow-wash: #686236;
+  --w-mark-green-wash: #41684F;
+  --w-mark-blue-wash: #4D6086;
+  --w-mark-teal-wash: #36696E;
+  --w-mark-purple-wash: #635D82;
   --w-shadow-overlay: 0 4px 20px rgb(0 0 0 / 0.44), 0 1px 3px rgb(0 0 0 / 0.32);
   --w-shadow-popover: 0 2px 10px rgb(0 0 0 / 0.40);
   --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));
@@ -308,6 +346,12 @@
     --w-mark-teal: #4FB3B8;
     --w-mark-blue: #7DA2E8;
     --w-mark-purple: #A99BE0;
+    --w-mark-red-wash: #924C46;
+    --w-mark-yellow-wash: #686236;
+    --w-mark-green-wash: #41684F;
+    --w-mark-blue-wash: #4D6086;
+    --w-mark-teal-wash: #36696E;
+    --w-mark-purple-wash: #635D82;
     --w-shadow-overlay: 0 4px 20px rgb(0 0 0 / 0.44), 0 1px 3px rgb(0 0 0 / 0.32);
     --w-shadow-popover: 0 2px 10px rgb(0 0 0 / 0.40);
     --w-status-pass-tint: color-mix(in oklab, var(--w-status-pass) 12%, var(--w-surface-card));

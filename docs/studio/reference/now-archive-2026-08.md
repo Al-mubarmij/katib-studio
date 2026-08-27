@@ -9,6 +9,38 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-27 — THE OWNER-REVIEW SESSION CLOSED: ADRs 0132–0145 AND ADDENDA, EACH ITS
+OWN FULL-GATE COMMIT.** The owner used the app and kept reporting; every complaint went
+into one durable register,
+[`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md) —
+**rows 1–44 plus the found items**, each stamped as it moved. What the wave shipped, in
+one breath: the teleprompter transport re-grounded and its Safari float fix; promise
+marks that confirm themselves and wear a heading badge; the File menu's standard words;
+the model ruling that cut Duplicate and Move to and made from-scratch creation pack
+DATA; the toolbar as icon buttons with a responsive-only kebab; the bottom bar as the
+view rail; the library front door as cards with a corner New control; annotated text
+that edits like text and survives interior edits; the Navigator's type-named documents;
+a real project Trash; tucked takes and a bounded Inspector list; comments that read and
+write properly; a recovery banner that pushes instead of covering; PDF and Word export;
+the teaser deliverable; the "@" menu; the tooltip primitive; and the first five craft
+fixes off the audit. **The closing suite verdict: `pnpm run studio:e2e` — 131 passed, 2
+skipped, 6.1 min, exit 0**, across Chromium, Firefox, WebKit and the Pixel-7 profile.
+Both skips are the SAME known row, §B12 (ProseMirror + Firefox scatters per-key Arabic
+after a space), carried as `test.fixme` so an upstream fix flags itself rather than
+sitting silent. **What is NOT closed** is the point of the handoff: nine new owner
+decisions plus five older ones (row 32's two repurposing fit picks · row 36 Keywords,
+re-frame or cut · row 41 the Promises grain · row 43 the identity direction · §A11 the
+bottom-bar names · §A13 the Inspector tab · §A17 the "Promise" word split · §A19 the
+teaser in the packet · §B14 whether "/" joins "@" · §A16 · §A14 · §A15 · §A12 · and the
+older §A tail), and queued work that needs no decision at all (§G23's craft tail from
+press states onward, the found loose ends, and the coverage map's build candidates).
+**The handoff is two files:**
+[`reference/continuation-playbook-2026-08-27.md`](reference/continuation-playbook-2026-08-27.md)
+— where to continue, how the session worked, how to brief an agent, and the owner's
+standing directions consolidated so they are never repeated — and
+[`reference/next-session-launcher-2026-08-27.md`](reference/next-session-launcher-2026-08-27.md),
+the launcher prompt to paste.
+
 **2026-08-27 — REGISTER ROW 17 CLOSED: THE STATUS BAR OVERFLOWS INTO A KEBAB INSTEAD
 OF CLIPPING (ADR 0137 addendum), gate green, three engines green.** The row's last
 open suspect: at narrow widths the bar's trailing buttons fell off the window's edge

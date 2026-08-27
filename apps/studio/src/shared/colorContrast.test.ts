@@ -228,6 +228,30 @@ const COLOR_MIX_OKLAB =
   /^color-mix\(in oklab,\s*var\(\s*(--w-[a-z0-9-]+)\s*\)\s+(\d+(?:\.\d+)?)%,\s*var\(\s*(--w-[a-z0-9-]+)\s*\)\s*\)$/
 
 /**
+ * `color-mix(in srgb, X P%, transparent)` — the second mix form the token files carry:
+ * the light themes' highlight-wash tokens (`--w-mark-*-wash`, ADR 0087 addendum). CSS
+ * resolves it to X at alpha P/100, and what a reader actually sees is that translucent
+ * colour COMPOSITED over whatever sits underneath — for these six tokens, always the
+ * manuscript (`.ed-manuscript`, editor.css: `--w-surface-card`). Both the `in srgb`
+ * interpolation and browser alpha compositing are per-channel linear blends of the
+ * GAMMA-ENCODED sRGB channels, so one blend computes the visible result exactly:
+ * P% of X plus (100−P)% of the card, channel by channel, no colour-space round trip.
+ * This branch hard-codes the card as the backdrop because the wash tokens are the only
+ * srgb/transparent mixes in the token files (grep-checked) and the manuscript is the
+ * one place the highlight classes paint; a new translucent token painted somewhere
+ * else must extend this, not reuse it silently.
+ */
+const COLOR_MIX_SRGB_TRANSPARENT =
+  /^color-mix\(in srgb,\s*var\(\s*(--w-[a-z0-9-]+)\s*\)\s+(\d+(?:\.\d+)?)%,\s*transparent\s*\)$/
+
+function colorMixSrgbOverCard(theme: Theme, hexA: string, pctA: number): string {
+  const a = hex255(hexA)
+  const card = hex255(tokenHex(theme, '--w-surface-card'))
+  const t = pctA / 100
+  return rgbHex([0, 1, 2].map((i) => a[i]! * t + card[i]! * (1 - t)) as [number, number, number])
+}
+
+/**
  * Resolves a raw value that may be a live `var(--w-other-token)` reference (e.g.
  * `--w-focus-ring: var(--w-accent-nile);`) or a `color-mix(in oklab, …)` expression
  * (the tint tokens) to its final hex colour, following the SAME final map a browser
@@ -243,6 +267,11 @@ function resolveValue(raw: string, theme: Theme, seen: Set<string> = new Set()):
     const hexA = tokenHex(theme, refA)
     const hexB = tokenHex(theme, refB)
     return colorMixOklab(hexA, Number(pct), hexB)
+  }
+  const wash = raw.match(COLOR_MIX_SRGB_TRANSPARENT)
+  if (wash) {
+    const [, ref = '', pct = '0'] = wash
+    return colorMixSrgbOverCard(theme, tokenHex(theme, ref), Number(pct))
   }
   const match = raw.match(/^var\(\s*(--w-[a-z0-9-]+)\s*\)$/)
   if (!match) return raw
@@ -305,6 +334,17 @@ const SURFACES = ['--w-surface-page', '--w-surface-card', '--w-surface-sunken', 
  */
 const TINTS = ['--w-accent-nile-tint', '--w-status-block-tint', '--w-status-warn-tint']
 
+/** The six highlight-wash backgrounds (register row 48, ADR 0087 addendum) — the
+ *  `--w-mark-*-wash` tokens `marks.css`'s `.w-mark-highlight-*` rules paint. */
+const WASHES = [
+  '--w-mark-red-wash',
+  '--w-mark-yellow-wash',
+  '--w-mark-green-wash',
+  '--w-mark-teal-wash',
+  '--w-mark-blue-wash',
+  '--w-mark-purple-wash',
+]
+
 interface Pair {
   fg: string
   bg: string
@@ -344,9 +384,50 @@ const TEXT_PAIRS: Pair[] = [
     fg,
     bg: '--w-press-surface',
   })),
+  // The highlight washes (register row 48, ADR 0087 addendum): running text keeps its
+  // own ink over a highlight (`color: inherit`, marks.css — Notion's model, the body
+  // ink is never recoloured to match the swatch), so `--w-ink-primary` really sits on
+  // every one of the six `--w-mark-*-wash` backgrounds. The light themes' washes are
+  // translucent and resolve through the srgb branch above, composited over the
+  // manuscript card; the dark theme's are authored opaque values. NOTE, recorded
+  // because the grounding spec expected otherwise: these pairs were GREEN against the
+  // shipped bug too (a too-faint dark wash has excellent text contrast — 6.6–8.7:1 —
+  // precisely because it is barely different from the dark page). The assertion that
+  // actually catches row 48's failure shape is the distinctness floor below.
+  ...WASHES.map((bg) => ({ fg: '--w-ink-primary', bg })),
 ]
 
 const FOCUS_RING_PAIRS: Pair[] = SURFACES.map((bg) => ({ fg: '--w-focus-ring', bg }))
+
+/**
+ * THE ROW-48 FLOOR — a dark-theme highlight must STAND OFF the manuscript it marks.
+ *
+ * The shipped bug (owner register row 48): Ink's washes were computed as 26–30%
+ * translucent mixes of the mark tokens — values tuned for a DIFFERENT job, legibility
+ * as text — so over the near-black manuscript they resolved to 1.56–2.07:1 against the
+ * card: a highlight the owner reported as barely visible. No text pair could see that
+ * (see the note on the wash TEXT_PAIRS above): the failure is the wash against its
+ * GROUND, not the ink against the wash.
+ *
+ * The floor is 2.4:1, ink theme only, and both halves of that are deliberate:
+ *
+ * · 2.4 is a pinned regression budget in the bundle-budget's sense (ADR 0129), not a
+ *   claimed WCAG number: the authored values land at 2.63–2.71:1 (a uniform family)
+ *   and the floor sits under them with headroom, while every one of the six failing
+ *   shipped values (1.56–2.07:1) is comfortably below it. WCAG's own 3:1 non-text bar
+ *   is arithmetically out of reach here: a wash light enough for 3:1 against Ink's
+ *   card leaves `--w-ink-primary` less than ~4.7:1 on top of it — a window too thin
+ *   to pin — and Notion's own dark swatches sit at ~1.3:1, so 3:1 is not the
+ *   convention's bar either.
+ * · Paper is exempt BY MECHANISM, not oversight: on a light ground a highlighter wash
+ *   is carried by chroma, not luminance — Paper's owner-accepted washes measure
+ *   1.15–1.64:1 by this formula yet read plainly as marker strokes (real highlighters
+ *   do the same: pure yellow on white is 1.07:1). Luminance ratio under-reads chroma
+ *   on light grounds; on dark grounds the eye loses chroma and lightness has to carry
+ *   the mark, which is exactly what this floor holds in place.
+ */
+const WASH_DISTINCTNESS_MIN = 2.4
+const WASH_GROUND = '--w-surface-card'
 
 /*
  * Empty since 2026-08-26 (the phase's closing pass lifted the one entry it ever held:
@@ -391,5 +472,20 @@ describe('Paper and Ink meet WCAG contrast minimums', () => {
 
   it.each(THEMES)('--w-focus-ring clears 3:1 against every surface (%s)', (theme) => {
     expect(failingPairs(theme, FOCUS_RING_PAIRS, 3)).toEqual([])
+  })
+
+  it('ink highlight washes stand off the manuscript ground (row 48 floor)', () => {
+    // See WASH_DISTINCTNESS_MIN's own comment for the bar and the paper exemption.
+    const groundHex = tokenHex('ink', WASH_GROUND)
+    const failures = WASHES.map((wash) => {
+      const washHex = tokenHex('ink', wash)
+      return { wash, washHex, ratio: contrastRatio(washHex, groundHex) }
+    })
+      .filter((r) => r.ratio < WASH_DISTINCTNESS_MIN)
+      .map(
+        (r) =>
+          `ink: ${r.wash} (${r.washHex}) on ${WASH_GROUND} (${groundHex}) = ${r.ratio.toFixed(2)}:1, needs ${WASH_DISTINCTNESS_MIN}:1`,
+      )
+    expect(failures).toEqual([])
   })
 })

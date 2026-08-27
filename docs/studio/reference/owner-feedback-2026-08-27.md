@@ -1742,6 +1742,20 @@ ground; ink-theme `--w-mark-*` values sit at `warraq.css` ~:244-259.
 **Existing records:** ADR 0087 (rung-6 mark tokens), ADR 0048 (the colour grid),
 `colorContrast.test.ts` (the guard any new pair joins).
 
+**► FIXED 2026-08-27 (ADR 0087 addendum).** The wash was the text-tuned `--w-mark-*`
+token at 26–30% over a near-black ground — the ground dominated (1.56–2.07:1 against
+the manuscript card, measured). The dark theme's highlight backgrounds are now six
+independently AUTHORED dark tints (`--w-mark-*-wash`, Notion's own dark-swatch
+practice): every wash stands 2.63–2.71:1 off the ground and body ink reads 5.0–5.2:1
+on top of it; Paper's rendering is unchanged to the byte (its formula moved into the
+same tokens). Proven red first: the new `colorContrast.test.ts` distinctness floor
+(2.4:1, Ink only) failed all six shipped values with those exact numbers before any
+value changed. One honest note against the grounding spec: §P1(e)'s expected red
+control (ink-primary text pairs on the washes) was GREEN against the shipped bug
+(6.6–8.7:1 — a wash that is nearly the page carries text perfectly); the pairs
+shipped anyway as the forward guard, and the distinctness floor is what catches this
+row's failure shape.
+
 ---
 
 ### 49. Held beats: invisible on the canvas, stacking rows, five worded buttons — P1 — RE-GROUND

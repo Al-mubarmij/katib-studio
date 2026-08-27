@@ -231,3 +231,83 @@ every prior N7-adjacent change has left `FR-U023` alone.
   theme-safe, contrast-checked token pairs for a want the corpus did not independently
   confirm as missing the way it confirmed yellow — a later, separate ADR is the right
   place to revisit this if the owner wants fuller Word parity.
+
+---
+
+## Addendum (2026-08-27) — the dark theme's highlight wash is authored, not computed (register row 48)
+
+**Owner report (register row 48):** "highlight of text is not visible in dark mode,
+it's so bad, who makes a highlighted color like that, use the common conventional
+things." Grounded in `reference/second-batch-grounding-2026-08-27.md` §P1 and the
+corpus entry `research/highlight-colors-in-dark-mode.md` (checked 2026-08-27).
+
+**The mechanism of the bug, measured.** This ADR's original design read each mark
+token twice: full strength for Text colour, and `color-mix(in srgb, var(--w-mark-*)
+26–30%, transparent)` for Highlight's wash — the same formula in both themes. The Ink
+values of `--w-mark-*` are deliberately LIGHTENED for their text job, so on Ink the
+wash resolved to 26–30% of a light colour over a near-black manuscript: the ground
+dominated the result. This ADR's own contrast table only ever checked TEXT legibility
+("body ink read over a 26–30% wash… 7.15:1 dark") — a number that stays excellent
+precisely because the wash is barely different from the dark page. Nobody checked the
+wash against its GROUND, and that is where the highlight lives or dies on a dark
+surface.
+
+**The red run (positive control), against the shipped values.** The wash formulas were
+first moved verbatim into six new tokens (`--w-mark-*-wash`) so the guard could see
+them — rendering byte-identical to the shipped app — and the new
+`colorContrast.test.ts` assertions were run BEFORE any value changed:
+
+- The new distinctness floor (wash vs `--w-surface-card`, Ink, minimum 2.4:1)
+  **failed on all six**, with the shipped values' own numbers: red `#573535` 1.56:1 ·
+  yellow `#555131` 2.07:1 · green `#324A3E` 1.73:1 · teal `#29454A` 1.62:1 · blue
+  `#37435B` 1.68:1 · purple `#413F55` 1.64:1.
+- The grounding spec's six text pairs (`--w-ink-primary` on each resolved wash)
+  **passed against the same shipped values** (6.6–8.7:1) — a stated divergence from
+  §P1(e), which expected them to be the red control. A too-faint dark wash has
+  excellent text contrast BECAUSE it is nearly the page; the pairs are kept as the
+  forward guard against the opposite failure (Word's documented "highlighted text
+  becomes invisible" class), but the assertion that actually catches row 48's shape is
+  the distinctness floor.
+
+**What shipped.** Per the corpus verdict (Notion authors a different dark swatch per
+colour; Word's forum and Docs' extension bugs both document what breaks when a dark
+highlight is derived from a light value by a uniform transform):
+
+- Six new tokens, `--w-mark-red/yellow/green/blue/teal/purple-wash`, in all four theme
+  blocks of `warraq.css`. In `:root` and `[data-theme='paper']` the value is the exact
+  formula `marks.css` always computed (Paper's rendering is unchanged to the byte). In
+  `[data-theme='ink']` and the auto-dark block the values are independently authored
+  dark tints: red `#924C46` · yellow `#686236` · green `#41684F` · teal `#36696E` ·
+  blue `#4D6086` · purple `#635D82` — each the mark's own hue held at a uniform
+  presence over the manuscript card, so the family reads as one system: body ink
+  (`--w-ink-primary`) 5.0–5.2:1 on every wash, and every wash 2.63–2.71:1 off the
+  ground (up from 1.56–2.07:1). Deliberately a notch more present than Notion's own
+  swatches (~1.3:1 off its page): the complaint being fixed is invisibility.
+- `marks.css`'s six `.w-mark-highlight-*` rules now read the tokens; classes, ids and
+  `color: inherit` unmoved (Notion's model — the body ink is never recoloured over a
+  highlight, so the swatch alone had to carry the visibility).
+- A second stated divergence from §P1(c)1: the spec said "Ink-only" tokens. The tokens
+  exist in all four blocks, with Paper's value being the original formula — the theme
+  fork belongs at the token seam, where every other themed colour in this file already
+  forks, rather than in a class-level `[data-theme]` override duplicated for the auto
+  block. This is also where the spec's "third reading of the same id" concern lands:
+  the wash is now its own token, not a third reading of the ink token.
+- `colorContrast.test.ts` grew the srgb branch §P1(d) asked for (translucent washes
+  resolve composited over `--w-surface-card`, the manuscript ground — a gamma-space
+  per-channel blend, which is what both `in srgb` interpolation and browser alpha
+  compositing do), the six ink-primary text pairs, and the Ink-only distinctness floor
+  at 2.4:1. The floor is a pinned regression budget in the bundle-budget's sense (ADR
+  0129), not a claimed WCAG number: WCAG's 3:1 non-text bar is arithmetically out of
+  reach (a wash light enough for 3:1 against Ink's card leaves body ink under ~4.7:1
+  on top — too thin a window to pin), and Paper is exempt by mechanism, not oversight
+  (its owner-accepted washes measure 1.15–1.64:1 by luminance yet read plainly as
+  marker strokes — chroma carries a highlight on a light ground; real highlighter
+  yellow on white is 1.07:1).
+
+**Untouched on purpose:** Paper's rendered wash (the owner's complaint is Ink-only);
+the picker chips (`canvas.css` — they read the full-strength mark tokens, correct for
+a chip standing for the colour); the literal-hex export mirrors
+(`deliverableExports.ts`, `export.ts` — light-ground documents baking Paper's tints
+onto white); `--w-mark-*` themselves (their text job was always tuned correctly).
+No e2e test: every claim here is token arithmetic the jsdom-free guard computes
+itself; nothing rests on real-browser layout, timing or keys.
