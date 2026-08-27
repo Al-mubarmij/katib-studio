@@ -76,7 +76,10 @@ function rowsUnder(context: CommandContext, path: readonly string[]) {
   )
 }
 
-const NEW_FROM_SCRIPT = ['File', 'Add document from Script'] as const
+// Nested one level deeper since ADR 0135's 2026-08-27 addendum (owner register row
+// 31): "Add document from Script ▸" now sits inside the File menu's own
+// "Add document ▸" parent rather than at the top level.
+const NEW_FROM_SCRIPT = ['File', 'Add document', 'Add document from Script'] as const
 
 describe('File ▸ Add document from Script — the rows are pack data', () => {
   it('is one row per Format the open document’s Format declares it turns into', () => {
@@ -165,6 +168,6 @@ describe('the document row’s right-click menu (ADR 0038)', () => {
     const spec = CONTEXT_MENUS['tree-document']
     const paths = spec.rows.filter((row) => typeof row !== 'string')
     expect(paths).toHaveLength(1)
-    expect(paths[0]).toEqual({ menuPath: ['File', 'Add document from Script'] })
+    expect(paths[0]).toEqual({ menuPath: ['File', 'Add document', 'Add document from Script'] })
   })
 })

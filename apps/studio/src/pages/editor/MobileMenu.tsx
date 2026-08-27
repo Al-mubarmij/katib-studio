@@ -115,21 +115,27 @@ export function MobileMenu({ menus, onOpenChange, inert }: MobileMenuProps) {
     )
   }
 
+  // `sub.items` can itself hold a further submenu since ADR 0135's 2026-08-27 addendum
+  // ("Add document ▸" nests "Add document from Script ▸" inside it) — `renderItem` and
+  // `renderSubmenu` recurse into each other rather than assuming a submenu's rows are
+  // always plain actions. A nested submenu renders as its own further subgroup, one
+  // heading after another, in keeping with this file's own stated design: flatten
+  // rather than drill down, since a phone has the vertical room to show them inline.
   const renderSubmenu = (sub: MenuBarSubmenu) => (
     <div key={sub.id} className="mobile-menu__subgroup">
       <h4 className="mobile-menu__subhead">{sub.label}</h4>
-      {sub.items.map((item) => renderAction(item, true))}
+      {sub.items.map((item) => renderItem(item, true))}
     </div>
   )
 
-  const renderItem = (item: MenuBarItem) => {
+  const renderItem = (item: MenuBarItem, nested = false) => {
     switch (item.kind) {
       case 'separator':
         return <div key={item.id} className="mobile-menu__sep" aria-hidden="true" />
       case 'submenu':
         return renderSubmenu(item)
       case 'action':
-        return renderAction(item, false)
+        return renderAction(item, nested)
     }
   }
 

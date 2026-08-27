@@ -894,7 +894,7 @@ widths (`e2e/toolbar.spec.ts`, 9/9).
 
 ---
 
-### 31. "Add a Short" belongs INSIDE one "Add document" entry — P2 — QUEUED
+### 31. "Add a Short" belongs INSIDE one "Add document" entry — P2 — FIXED
 
 **Owner's point (paraphrased):** the File menu should carry ONE "Add document" entry,
 with "Add a Short" (and the from-Script derivations) inside it — not "Add a Short"
@@ -905,8 +905,15 @@ sitting beside a second add row at the top level.
 **Existing records:** ADR 0135 (this revises its menu SHAPE, not its model — what can
 be created and from what stays exactly as ruled in row 25).
 
-**► QUEUED, P2.** A menu-structure merge: one "Add document ▸" submenu holding both
-the standalone Short and the from-Script derivations.
+**► FIXED 2026-08-27 (ADR 0135 addendum, §G13).** One "Add document ▸" submenu now
+holds both routes: "Add a Short" as a direct leaf row, "Add document from Script ▸" as
+a nested submenu beside it — two distinguishable acts under one entry point, per §G13's
+evidence that no real tool merges create-from-scratch and derive-from-source into one
+indistinguishable pick. `MenuBar.tsx` and `buildMenus` generalized to render a submenu
+nested inside another; every declared standalone-creation Format is a plain leaf row at
+any count, with the old ≥3-format further-nesting collapse retired (it would have
+repeated the new parent's own label two levels deep). Full record: ADR 0135's
+2026-08-27 addendum.
 
 ---
 

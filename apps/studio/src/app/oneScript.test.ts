@@ -143,13 +143,14 @@ describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
     expect(rows.some((row) => row.id === SCRIPT)).toBe(false)
   })
 
-  it('names the collapsed row for the thing it makes, from the pack\'s own label', () => {
-    // One declared Format sits below Microsoft's three-item submenu floor, so the row
-    // collapses out of the `Add document ▸` submenu into a direct, named File row.
+  it('names the leaf row for the thing it makes, from the pack\'s own label', () => {
+    // Nested one level inside "Add document ▸" since ADR 0135's 2026-08-27 addendum
+    // (owner register row 31) — a direct, named leaf row beside the still-nested "Add
+    // document from Script ▸" sibling, never a further submenu of its own.
     const command = resolveCommands(ctx()).find((entry) => entry.id === `file.addDocument.${SHORT}`)
     expect(command).toBeDefined()
     expect(command?.label).toBe(`Add a ${SHORT_LABEL}`)
-    expect(command?.menu).toEqual(['File'])
+    expect(command?.menu).toEqual(['File', 'Add document'])
   })
 
   it('greys a declared Format its project type caps and already holds, in the Add row\'s own sentence', () => {

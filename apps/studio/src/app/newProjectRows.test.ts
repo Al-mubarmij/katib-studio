@@ -95,7 +95,10 @@ function newProjectRows(context: CommandContext): string[] {
   for (const item of file!.items) {
     if (item.kind !== 'submenu') continue
     if (item.label !== 'New project') continue
-    rows.push(...item.items.map((row) => row.label))
+    // `item.items` is `MenuBarItem[]` (a submenu's own row can now be a further
+    // submenu — ADR 0135's 2026-08-27 addendum), so a separator is filtered rather
+    // than assumed absent; "New project" never actually carries one.
+    rows.push(...item.items.flatMap((row) => (row.kind === 'separator' ? [] : [row.label])))
   }
   return rows
 }

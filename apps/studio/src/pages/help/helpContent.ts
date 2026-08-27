@@ -991,7 +991,7 @@ function formatsPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'A YouTube video project holds exactly one Script and the documents that belong to the same video’s job — the job is one video. A Short can be added two ways, because both are part of the job: mark a passage in the script and promote it, or start an original one with File > Add a Short, planned alongside the episode and shot with it. The newsletter, thread and article versions come from File > Add document from Script, so they always start from your own words. A follow-up video is a new project.',
+        text: 'A YouTube video project holds exactly one Script and the documents that belong to the same video’s job — the job is one video. A Short can be added two ways, because both are part of the job: mark a passage in the script and promote it, or start an original one with File > Add document > Add a Short, planned alongside the episode and shot with it. The newsletter, thread and article versions come from File > Add document > Add document from Script, so they always start from your own words. A follow-up video is a new project.',
       },
       {
         kind: 'para',
@@ -1021,7 +1021,7 @@ function repurposingPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'File > Add document from Script — or right-click the Script in the project tree — makes a new document in the same project, already holding the script’s own sections. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.',
+        text: 'File > Add document > Add document from Script — or right-click the Script in the project tree — makes a new document in the same project, already holding the script’s own sections. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.',
       },
       {
         kind: 'facts',

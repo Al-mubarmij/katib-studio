@@ -26,7 +26,10 @@ import './menubar.css'
  *    one (the universal menu-bar behaviour on macOS and Windows alike),
  *  - click-outside or Escape closes,
  *  - Up/Down move within a menu, Left/Right move between menus, Enter/Space activate,
- *  - a submenu (New ▸, Export ▸) opens with Right/Enter and closes with Left,
+ *  - a submenu (New ▸, Export ▸) opens with Right/Enter and closes with Left, and a
+ *    submenu's own row may itself be a further submenu (File ▸ Add document ▸ Add
+ *    document from Script ▸, ADR 0135's 2026-08-27 addendum) — the same Right/Enter/
+ *    Left mechanics apply one level deeper,
  *  - items that don't apply are disabled (greyed), never hidden,
  *  - each row shows its keyboard shortcut in a quiet trailing column.
  *
@@ -62,12 +65,22 @@ export interface MenuBarAction {
   run: () => void
 }
 
-/** A row that opens a flyout of further rows (New ▸, Export ▸). */
+/**
+ * A row that opens a flyout of further rows (New ▸, Export ▸).
+ *
+ * `items` is `MenuBarItem[]`, not `MenuBarAction[]` — ADR 0135's 2026-08-27 addendum
+ * merged the File menu's two creation entries under one "Add document ▸" parent that
+ * holds a plain leaf row AND a further-nested submenu ("Add document from Script ▸"),
+ * so a submenu's own rows can themselves be a submenu. Nothing else declares a menu
+ * path three deep today; the type (and `MenuBar`'s rendering below) is general because
+ * the DATA that builds it already is (`buildMenus`, `commands.ts`), not because more
+ * nesting is expected.
+ */
 export interface MenuBarSubmenu {
   kind: 'submenu'
   id: string
   label: string
-  items: MenuBarAction[]
+  items: MenuBarItem[]
   disabled?: boolean
   /** Why the whole submenu is greyed — built from its children (F4, C-041). */
   disabledReason?: string
@@ -278,7 +291,13 @@ function focusMenuItem(el: HTMLButtonElement): void {
 
 export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
   const [openTop, setOpenTop] = useState<string | null>(null)
-  const [openSub, setOpenSub] = useState<string | null>(null)
+  // The chain of open submenu ids below the top level, outermost first. `[]` means
+  // none open; `['add-document']` means one flyout open; `['add-document',
+  // 'add-document-from-script']` means a flyout open INSIDE that flyout — the nested
+  // shape ADR 0135's 2026-08-27 addendum added. A single id used to be enough because
+  // a submenu could only ever hold plain actions; now a submenu's own row can be
+  // another submenu, so "what is open" is a PATH, not one id.
+  const [openSubPath, setOpenSubPath] = useState<string[]>([])
   // Which top menu is the menu bar's single tab stop (roving tabindex).
   const [tabStop, setTabStop] = useState<string>(() => menus[0]?.id ?? '')
 
@@ -333,6 +352,27 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
     return menus[n]?.id ?? id
   }
 
+  /** One item's roving-focus key, at whatever depth it sits: `topId` alone for a
+   *  top-level row, `topId/path…/itemId` for a row inside one or more submenus. */
+  const keyFor = (topId: string, path: readonly string[], itemId: string): string =>
+    [topId, ...path, itemId].join('/')
+
+  /** The items array that sits at `path` (the top-level menu itself when `path` is
+   *  empty), walking down through however many nested submenus the path names. */
+  const itemsAt = (topId: string, path: readonly string[]): MenuBarItem[] => {
+    const menu = menuById(topId)
+    if (!menu) return []
+    let items: MenuBarItem[] = menu.items
+    for (const segId of path) {
+      const sub = items.find(
+        (it): it is MenuBarSubmenu => it.kind === 'submenu' && it.id === segId,
+      )
+      if (!sub) return []
+      items = sub.items
+    }
+    return items
+  }
+
   /**
    * The ordered keys of the focusable items at a level — DISABLED ROWS INCLUDED.
    *
@@ -342,37 +382,48 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
    * activated, which is what `activate` and the two open-a-submenu paths now enforce.
    * Separators are still skipped: they are not items.
    */
-  const levelKeys = (topId: string, subId?: string): string[] => {
-    const menu = menuById(topId)
-    if (!menu) return []
-    if (subId) {
-      const sub = menu.items.find(
-        (it): it is MenuBarSubmenu => it.kind === 'submenu' && it.id === subId,
-      )
-      if (!sub) return []
-      return sub.items.map((it) => `${topId}/${subId}/${it.id}`)
-    }
-    return menu.items
+  const levelKeys = (topId: string, path: readonly string[] = []): string[] =>
+    itemsAt(topId, path)
       .filter((it) => it.kind !== 'separator')
-      .map((it) => `${topId}/${it.id}`)
-  }
+      .map((it) => keyFor(topId, path, it.id))
 
   const close = () => {
     setOpenTop(null)
-    setOpenSub(null)
+    setOpenSubPath([])
   }
 
   const openTopMenu = (id: string, toLast = false) => {
     const keys = levelKeys(id)
     setOpenTop(id)
-    setOpenSub(null)
+    setOpenSubPath([])
     setTabStop(id)
     requestFocus(toLast ? (keys[keys.length - 1] ?? null) : (keys[0] ?? null))
   }
 
-  const openSubmenu = (topId: string, subId: string, focusFirst = true) => {
-    setOpenSub(subId)
-    if (focusFirst) requestFocus(levelKeys(topId, subId)[0] ?? null)
+  /**
+   * Open the submenu named `subId`, one level below wherever `path` already is.
+   *
+   * Re-entering a trigger whose own flyout (or a flyout nested inside IT) is already
+   * open is a no-op on the path — otherwise the pointer sliding back onto "Add
+   * document" while "Add document from Script ▸" is showing beside it would collapse
+   * that inner flyout for no reason, which no real menu does. Switching to a
+   * DIFFERENT submenu at the same level still replaces the path outright, closing
+   * whatever was open under the old one — the same hover-to-switch rule the top-level
+   * bar already follows.
+   */
+  const openSubmenu = (
+    topId: string,
+    path: readonly string[],
+    subId: string,
+    focusFirst = true,
+  ) => {
+    const nextPath = [...path, subId]
+    setOpenSubPath((current) =>
+      current.length >= nextPath.length && nextPath.every((id, i) => current[i] === id)
+        ? current
+        : nextPath,
+    )
+    if (focusFirst) requestFocus(levelKeys(topId, nextPath)[0] ?? null)
   }
 
   const activate = (topId: string, item: MenuBarAction) => {
@@ -385,38 +436,40 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
   }
 
   /**
-   * Walking the PARENT menu closes any open flyout — the same rule the pointer already
-   * follows (`onMouseEnter` on a plain row does exactly this). Without it the keyboard
-   * could leave two levels open at once, with focus in one and a stray flyout hanging
-   * beside the other (WAI-ARIA APG's Menubar pattern: moving to another item in the
-   * parent closes the submenu).
+   * Walking a PARENT level closes any flyout open deeper than it — the same rule the
+   * pointer already follows (`onMouseEnter` on a plain row does exactly this). Without
+   * it the keyboard could leave two levels open at once, with focus in one and a stray
+   * flyout hanging beside the other (WAI-ARIA APG's Menubar pattern: moving to another
+   * item in the parent closes the submenu). Generalized from "close the one open
+   * submenu" to "close anything open past THIS level", so it holds at any depth: at
+   * the top level (`path` = `[]`) it behaves exactly as it always did.
    */
-  const leaveSubmenuLevel = (subId: string | undefined) => {
-    if (!subId) setOpenSub(null)
+  const truncateOpenPath = (path: readonly string[]) => {
+    setOpenSubPath((current) => (current.length > path.length ? [...path] : current))
   }
 
   const moveWithin = (
     topId: string,
-    subId: string | undefined,
+    path: readonly string[],
     currentKey: string,
     dir: 1 | -1,
   ) => {
-    const keys = levelKeys(topId, subId)
+    const keys = levelKeys(topId, path)
     if (keys.length === 0) return
     const i = keys.indexOf(currentKey)
     const n = i === -1 ? 0 : (i + dir + keys.length) % keys.length
     const key = keys[n]
     if (!key) return
-    leaveSubmenuLevel(subId)
+    truncateOpenPath(path)
     const el = itemRefs.current.get(key)
     if (el) focusMenuItem(el)
   }
 
-  const moveEdge = (topId: string, subId: string | undefined, edge: 'first' | 'last') => {
-    const keys = levelKeys(topId, subId)
+  const moveEdge = (topId: string, path: readonly string[], edge: 'first' | 'last') => {
+    const keys = levelKeys(topId, path)
     const key = edge === 'first' ? keys[0] : keys[keys.length - 1]
     if (!key) return
-    leaveSubmenuLevel(subId)
+    truncateOpenPath(path)
     const el = itemRefs.current.get(key)
     if (el) focusMenuItem(el)
   }
@@ -456,41 +509,49 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
     }
   }
 
+  /** Close the deepest open submenu and return focus to ITS OWN trigger — Escape's
+   *  and ArrowLeft's shared "step back one level" move, at whatever depth. */
+  const stepOutOneLevel = (topId: string, path: readonly string[]) => {
+    const parentPath = path.slice(0, -1)
+    const closingId = path[path.length - 1]!
+    setOpenSubPath(parentPath)
+    requestFocus(keyFor(topId, parentPath, closingId))
+  }
+
   const onItemKeyDown = (
-    ctx: { topId: string; subId?: string; item: MenuBarAction | MenuBarSubmenu },
+    ctx: { topId: string; path: readonly string[]; item: MenuBarAction | MenuBarSubmenu },
     e: ReactKeyboardEvent<HTMLButtonElement>,
   ) => {
-    const { topId, subId, item } = ctx
-    const currentKey = subId ? `${topId}/${subId}/${item.id}` : `${topId}/${item.id}`
+    const { topId, path, item } = ctx
+    const currentKey = keyFor(topId, path, item.id)
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
-        moveWithin(topId, subId, currentKey, 1)
+        moveWithin(topId, path, currentKey, 1)
         break
       case 'ArrowUp':
         e.preventDefault()
-        moveWithin(topId, subId, currentKey, -1)
+        moveWithin(topId, path, currentKey, -1)
         break
       case 'Home':
         e.preventDefault()
-        moveEdge(topId, subId, 'first')
+        moveEdge(topId, path, 'first')
         break
       case 'End':
         e.preventDefault()
-        moveEdge(topId, subId, 'last')
+        moveEdge(topId, path, 'last')
         break
       case 'Enter':
       case ' ':
         e.preventDefault()
         if (item.disabled) break
-        if (item.kind === 'submenu') openSubmenu(topId, item.id)
+        if (item.kind === 'submenu') openSubmenu(topId, path, item.id)
         else activate(topId, item)
         break
       case 'Escape':
         e.preventDefault()
-        if (subId) {
-          setOpenSub(null)
-          requestFocus(`${topId}/${subId}`)
+        if (path.length > 0) {
+          stepOutOneLevel(topId, path)
         } else {
           close()
           topRefs.current.get(topId)?.focus()
@@ -498,17 +559,16 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
         break
       case 'ArrowRight':
         e.preventDefault()
-        if (!subId && item.kind === 'submenu') {
-          if (!item.disabled) openSubmenu(topId, item.id)
+        if (item.kind === 'submenu') {
+          if (!item.disabled) openSubmenu(topId, path, item.id)
         } else {
           openTopMenu(adjacentTop(topId, 1))
         }
         break
       case 'ArrowLeft':
         e.preventDefault()
-        if (subId) {
-          setOpenSub(null)
-          requestFocus(`${topId}/${subId}`)
+        if (path.length > 0) {
+          stepOutOneLevel(topId, path)
         } else {
           openTopMenu(adjacentTop(topId, -1))
         }
@@ -526,7 +586,7 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
     const onDown = (e: MouseEvent) => {
       if (!isWithinMenuBar(rootRef.current, e.target as Node)) {
         setOpenTop(null)
-        setOpenSub(null)
+        setOpenSubPath([])
       }
     }
     document.addEventListener('mousedown', onDown)
@@ -541,8 +601,8 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
     if (!isWithinMenuBar(rootRef.current, e.relatedTarget)) close()
   }
 
-  const renderAction = (topId: string, subId: string | undefined, item: MenuBarAction) => {
-    const key = subId ? `${topId}/${subId}/${item.id}` : `${topId}/${item.id}`
+  const renderAction = (topId: string, path: readonly string[], item: MenuBarAction) => {
+    const key = keyFor(topId, path, item.id)
     const checkable = item.checked !== undefined
     return (
       <button
@@ -565,10 +625,8 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
           itemRefs.current.set(key, el)
         }}
         onClick={() => activate(topId, item)}
-        onKeyDown={(e) => onItemKeyDown({ topId, subId, item }, e)}
-        onMouseEnter={() => {
-          if (!subId) setOpenSub(null)
-        }}
+        onKeyDown={(e) => onItemKeyDown({ topId, path, item }, e)}
+        onMouseEnter={() => truncateOpenPath(path)}
       >
         {checkable ? (
           <span className="ed-menu-check" aria-hidden="true">
@@ -587,15 +645,19 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
     )
   }
 
-  const renderSubmenu = (topId: string, item: MenuBarSubmenu) => {
-    const key = `${topId}/${item.id}`
-    const isOpen = openSub === item.id
+  const renderSubmenu = (topId: string, path: readonly string[], item: MenuBarSubmenu) => {
+    const key = keyFor(topId, path, item.id)
+    const childPath = [...path, item.id]
+    // This submenu is open when the live path is at least one deeper than THIS one's
+    // own context and names this id at that depth — true whether nothing, or a
+    // further-nested submenu of its own, is open past it.
+    const isOpen = openSubPath.length > path.length && openSubPath[path.length] === item.id
     return (
       <div
         key={item.id}
         className="ed-submenu"
         onMouseEnter={() => {
-          if (!item.disabled) openSubmenu(topId, item.id, false)
+          if (!item.disabled) openSubmenu(topId, path, item.id, false)
         }}
       >
         <button
@@ -611,9 +673,9 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
             itemRefs.current.set(key, el)
           }}
           onClick={() => {
-            if (!item.disabled) openSubmenu(topId, item.id)
+            if (!item.disabled) openSubmenu(topId, path, item.id)
           }}
-          onKeyDown={(e) => onItemKeyDown({ topId, item }, e)}
+          onKeyDown={(e) => onItemKeyDown({ topId, path, item }, e)}
         >
           <span className="ed-menu-label">{item.label}</span>
           <span className="ed-menu-arrow" aria-hidden="true">
@@ -628,21 +690,25 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
             label={item.label}
             onPlaced={applyPendingFocus}
           >
-            {item.items.map((sub) => renderAction(topId, item.id, sub))}
+            {item.items.map((child) => renderItem(topId, childPath, child))}
           </MenuDropPortal>
         ) : null}
       </div>
     )
   }
 
-  const renderItem = (topId: string, item: MenuBarItem): ReactElement => {
+  const renderItem = (
+    topId: string,
+    path: readonly string[],
+    item: MenuBarItem,
+  ): ReactElement => {
     switch (item.kind) {
       case 'separator':
         return <div key={item.id} className="ed-menu-sep" role="separator" />
       case 'submenu':
-        return renderSubmenu(topId, item)
+        return renderSubmenu(topId, path, item)
       case 'action':
-        return renderAction(topId, undefined, item)
+        return renderAction(topId, path, item)
     }
   }
 
@@ -674,7 +740,7 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
                 if (isOpen) close()
                 else {
                   setOpenTop(menu.id)
-                  setOpenSub(null)
+                  setOpenSubPath([])
                   setTabStop(menu.id)
                 }
               }}
@@ -689,7 +755,7 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
                 // the whole thing again.
                 topRefs.current.get(menu.id)?.focus()
                 setOpenTop(menu.id)
-                setOpenSub(null)
+                setOpenSubPath([])
                 setTabStop(menu.id)
               }}
               onKeyDown={(e) => onTopKeyDown(menu.id, e)}
@@ -704,7 +770,7 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
                 label={menu.label}
                 onPlaced={applyPendingFocus}
               >
-                {menu.items.map((item) => renderItem(menu.id, item))}
+                {menu.items.map((item) => renderItem(menu.id, [], item))}
               </MenuDropPortal>
             ) : null}
           </div>

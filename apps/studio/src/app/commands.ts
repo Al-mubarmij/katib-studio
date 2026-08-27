@@ -30,7 +30,7 @@ import {
   type ExportPresetId,
 } from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
-import type { MenuBarAction, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
+import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import {
   ADD_COMMENT_SHORTCUT,
   BREATH_MARK_SURFACE_WHY,
@@ -462,6 +462,33 @@ const REGISTRY: CommandEntry[] = [
       run: (c: CommandContext) => c.newProjectOfType(type.id),
     })),
   /**
+   * ADD A DOCUMENT — ONE File-menu entry point, holding both ways a document is born
+   * (ADR 0135's 2026-08-27 addendum, owner register row 31: "Add a Short should be a
+   * part of Add a document, not a separate one" — grounded in
+   * `research/menu-ordering-and-command-names.md`'s 2026-08-27 pass, §G13 of
+   * `reference/build-wave-grounding-2026-08-27.md`).
+   *
+   * Until this addendum, the two creation acts below each had their OWN top-level File
+   * row — a collapsed "Add a Short" beside a separately-named "Add document from
+   * Script ▸". The evidence checked what real tools do with several genuinely
+   * different KINDS of creatable object inside one project (Scrivener's own binder-add
+   * is the one close precedent): ONE entry point revealing whatever kinds exist
+   * underneath, never a family of separately-named top-level commands — but even
+   * there, create-from-nothing and derive-from-existing stay two DISTINGUISHABLE rows
+   * under that one entry, never merged into one indistinguishable pick. So the fix is
+   * a MENU-STRUCTURE change only, nesting both under one parent:
+   *
+   * ```
+   * Add document ▸
+   *   Add a Short                 (this generator, unchanged act and id)
+   *   Add document from Script ▸  (the generator below, unchanged act and id)
+   * ```
+   *
+   * Mixing one leaf row and one nested submenu inside a single parent dropdown is
+   * ordinary menu composition (Word's own File ▸ New mixes a direct "Blank document"
+   * row with further template rows in the same list) — not a new construction, and not
+   * a merge of the two ACTS, which stay exactly as ADR 0135 ruled them (below).
+   *
    * ADD A DOCUMENT FROM SCRATCH — only the Formats whose PACK declares the capability
    * (ADR 0135; `standaloneCreation`, per-Format DATA per ADR 0002).
    *
@@ -476,13 +503,17 @@ const REGISTRY: CommandEntry[] = [
    * derivation. Today the Short is the only Format that declares it, so this generator
    * resolves to ONE row.
    *
-   * The FORM follows Microsoft's own submenu floor ("the submenu would have three or
-   * more items", `research/menu-ordering-and-command-names.md`, third pass): with fewer
-   * than three declared Formats there is NO submenu — each row collapses to a direct
-   * File-menu row named for the thing it makes ("Add a Short"), the same
-   * collapse-a-single-item-submenu move the guide's own Insert example performs. If
-   * packs ever declare three or more, the rows regroup under `File ▸ Add document ▸`
-   * mechanically — the data makes the transition, not a hand edit.
+   * Every declared Format is now a DIRECT leaf row inside the "Add document" parent,
+   * however many there are — Microsoft's submenu floor (three-or-more before a further
+   * submenu earns its place, `research/menu-ordering-and-command-names.md`, third
+   * pass) governed the OLD choice between a bare File-menu row and a further-nested
+   * `File ▸ Add document ▸ <formats>` submenu; now that every from-scratch row already
+   * lives one level inside "Add document ▸" (the parent this addendum adds), a SECOND
+   * nested "Add document ▸" for the format list would repeat the same label two levels
+   * deep, which no cited precedent does. "Add a Short" growing to "Add a Short" +
+   * "Add a Newsletter" as two plain siblings beside "Add document from Script ▸" is the
+   * data-driven growth ADR 0135 built, one level deeper, exactly as its addendum says —
+   * this generator simply never re-collapses them into a further submenu.
    *
    * A declared Format the project's TYPE caps at one, and already has, is GREYED rather
    * than hidden (ADR 0029; ADR 0013's own rule) — the same `formatsAtLimit` seam as
@@ -495,13 +526,10 @@ const REGISTRY: CommandEntry[] = [
    */
   (ctx): Command[] => {
     const creatable = ctx.formats.filter((format) => format.standaloneCreation === true)
-    const asSubmenu = creatable.length >= 3
     return creatable.map((format) => ({
       id: `file.addDocument.${format.id}`,
-      label: asSubmenu
-        ? format.label
-        : `Add ${/^[aeiou]/i.test(format.label) ? 'an' : 'a'} ${format.label}`,
-      menu: asSubmenu ? ['File', 'Add document'] : ['File'],
+      label: `Add ${/^[aeiou]/i.test(format.label) ? 'an' : 'a'} ${format.label}`,
+      menu: ['File', 'Add document'],
       group: 'new',
       enabled: (c: CommandContext) =>
         c.view === 'editor' && !c.formatsAtLimit.includes(format.id),
@@ -534,11 +562,15 @@ const REGISTRY: CommandEntry[] = [
    * are already inside. That is Microsoft's fourth naming rule (one name, one command,
    * across the menu bar) applied to the verb, which is ADR 0039's law one level down.
    *
-   * The guide's own remedy for three commands sharing a leading word — make that word a
-   * submenu label — is **structurally unavailable here**: `Command.menu` is two levels
-   * (`['File', 'Add document from Script']`), so `File ▸ Add ▸ document from Script ▸`
-   * would need a third. Recorded rather than silently skipped; rule 1 is the remedy that
-   * fits the model we have.
+   * **Nested one level deeper since ADR 0135's 2026-08-27 addendum (owner register row
+   * 31).** The guide's own remedy for three commands sharing a leading word — make that
+   * word a submenu label — used to be recorded as structurally unavailable, because
+   * `Command.menu` carried only two segments. It now carries three
+   * (`['File', 'Add document', 'Add document from Script']`): this submenu sits INSIDE
+   * the "Add document ▸" parent the generator above also feeds, beside its sibling leaf
+   * row(s), rather than at the top level. `MenuBar.tsx`'s rendering is general over
+   * however many segments a command names, so this is a data change to the path alone
+   * — the act, the id and the greyed states below are untouched.
    *
    * **LABEL-ONLY.** Every id still says `file.newFromScript.*` (ADR 0039: ids, fields and
    * classes never move with a rename), which is why `contextMenus.ts` names the menu PATH
@@ -549,7 +581,7 @@ const REGISTRY: CommandEntry[] = [
    * the words, records where they came from, and is offered only where the pack says
    * the two Formats are related. Keeping them apart is what lets the blank route stay
    * blank — and it is why the modifier says "from Script" rather than the two rows
-   * being merged into one.
+   * being merged into one indistinguishable pick (§G13's own distinction).
    *
    * GREYED, NEVER HIDDEN, in both off states. A submenu whose rows all vanished is a
    * submenu that vanished, so when a document turns into nothing the group still shows —
@@ -564,7 +596,7 @@ const REGISTRY: CommandEntry[] = [
         {
           id: 'file.newFromScript.none',
           label: from ? `A ${from} is not made into anything else` : 'Open a document first',
-          menu: ['File', 'Add document from Script'],
+          menu: ['File', 'Add document', 'Add document from Script'],
           group: 'new',
           ...NOT_BUILT_YET(
             from ? 'Only a script is made into other documents.' : 'Open a document first.',
@@ -576,7 +608,7 @@ const REGISTRY: CommandEntry[] = [
     return ctx.repurposeTargets.map((target) => ({
       id: `file.newFromScript.${target.id}`,
       label: target.label,
-      menu: ['File', 'Add document from Script'],
+      menu: ['File', 'Add document', 'Add document from Script'],
       group: 'new',
       ...NEEDS_EDITOR_VIEW,
       run: (c: CommandContext) => c.newFromScript(target.id),
@@ -2076,14 +2108,26 @@ const menuId = (label: string): string => label.toLowerCase().replace(/[^a-z0-9]
  * Turn the registry into the plain data the menu bar renders: top-level menus in the
  * order their first command appears, submenus where a command names one, and a
  * separator wherever the `group` changes. The bar knows nothing about commands.
+ *
+ * `command.menu` is a PATH, not a fixed `[top]` / `[top, sub]` pair — since ADR 0135's
+ * 2026-08-27 addendum it can name a submenu nested inside another submenu
+ * (`['File', 'Add document', 'Add document from Script']`), so this walks however many
+ * segments a command actually declares, creating each named submenu on first sight and
+ * reusing it for every later command that names the same path.
  */
 export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
   const menus: MenuBarMenu[] = []
-  const submenus = new Map<string, MenuBarSubmenu>()
-  const lastGroup = new Map<string, string>()
+  // Keyed by the joined LABEL path to one submenu ('File/Add document/Add document
+  // from Script') → the submenu node itself, so a second command naming the same path
+  // appends into it rather than creating a sibling copy.
+  const submenusByPath = new Map<string, MenuBarSubmenu>()
+  // Keyed by the joined ID path to whichever items array separators get drawn into
+  // ('file' for File's own top-level rows, 'file/add-document' for rows placed
+  // directly inside "Add document ▸") → the group of the last thing placed there.
+  const lastGroupInContainer = new Map<string, string>()
 
   for (const command of resolveCommands(ctx)) {
-    const [topLabel, subLabel] = command.menu
+    const [topLabel, ...subLabels] = command.menu
     if (!topLabel) continue // unlisted: a shortcut with no home in the menus
 
     let top = menus.find((m) => m.label === topLabel)
@@ -2106,35 +2150,48 @@ export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
       },
     }
 
-    // A separator marks where one group of rows ends and the next begins.
-    const key = `${top.id}/${subLabel ?? ''}`
     const group = command.group ?? ''
-    const previous = lastGroup.get(key)
-    const changedGroup = previous !== undefined && previous !== group
 
-    if (subLabel) {
-      let sub = submenus.get(key)
+    // Walk down (creating as needed) each named submenu on the way to wherever this
+    // row actually lands. A separator is only ever drawn in the CONTAINER a row is
+    // placed directly into — a submenu's own rows are one flat run (New ▸ formats,
+    // Export ▸ presets, and now the mixed leaf-row-plus-nested-submenu shape "Add
+    // document ▸" holds) — so the group bookkeeping below tracks one container at a
+    // time, the same as before, just walked one more step for a nested path.
+    let containerId = top.id
+    let containerItems = top.items
+    let labelPath = topLabel
+    for (const subLabel of subLabels) {
+      labelPath = `${labelPath}/${subLabel}`
+      let sub = submenusByPath.get(labelPath)
       if (!sub) {
         sub = { kind: 'submenu', id: menuId(subLabel), label: subLabel, items: [] }
-        submenus.set(key, sub)
-        // The submenu takes its place in the parent where its FIRST row was declared.
-        const parentGroup = lastGroup.get(`${top.id}/`)
+        submenusByPath.set(labelPath, sub)
+        // The submenu takes its place in ITS OWN parent container where its first row
+        // was declared, exactly like a plain row does below.
+        const parentGroup = lastGroupInContainer.get(containerId)
         if (parentGroup !== undefined && parentGroup !== group) {
-          top.items.push({ kind: 'separator', id: `sep-${top.id}-${top.items.length}` })
+          containerItems.push({
+            kind: 'separator',
+            id: `sep-${containerId}-${containerItems.length}`,
+          })
         }
-        lastGroup.set(`${top.id}/`, group)
-        top.items.push(sub)
+        lastGroupInContainer.set(containerId, group)
+        containerItems.push(sub)
       }
-      // Submenus are one flat run of rows (New ▸ formats, Export ▸ presets) — no
-      // groups inside them, so no separators to draw.
-      sub.items.push(item)
-    } else {
-      if (changedGroup) {
-        top.items.push({ kind: 'separator', id: `sep-${top.id}-${top.items.length}` })
-      }
-      top.items.push(item)
+      containerId = `${containerId}/${sub.id}`
+      containerItems = sub.items
     }
-    lastGroup.set(key, group)
+
+    // The row itself lands in whichever container the walk above ended at — a
+    // separator only when it sits DIRECTLY there (not inside a submenu just created
+    // for it, which starts empty and needs none).
+    const previous = lastGroupInContainer.get(containerId)
+    if (previous !== undefined && previous !== group) {
+      containerItems.push({ kind: 'separator', id: `sep-${containerId}-${containerItems.length}` })
+    }
+    lastGroupInContainer.set(containerId, group)
+    containerItems.push(item)
   }
 
   /**
@@ -2149,14 +2206,27 @@ export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
    * unavailable by definition here, so when they all give the same reason that reason
    * is the submenu's; when they disagree, no single child's sentence is the whole
    * truth and saying so plainly beats picking one arbitrarily.
+   *
+   * Walked BOTTOM-UP (a submenu's own nested submenu is greyed before the outer one is
+   * judged), so a submenu nested inside another — "Add document from Script ▸" inside
+   * "Add document ▸" — greys its parent correctly by its own already-computed state,
+   * not its unresolved default.
    */
-  for (const sub of submenus.values()) {
-    sub.disabled = sub.items.length > 0 && sub.items.every((it) => it.disabled === true)
-    if (!sub.disabled) continue
-    const reasons = [...new Set(sub.items.map((it) => it.disabledReason ?? ''))]
-    sub.disabledReason =
-      reasons.length === 1 && reasons[0] ? reasons[0] : 'Nothing in here applies right now.'
+  const greyOutSubmenus = (items: MenuBarItem[]): void => {
+    for (const it of items) {
+      if (it.kind !== 'submenu') continue
+      greyOutSubmenus(it.items)
+      const children = it.items.filter(
+        (child): child is MenuBarAction | MenuBarSubmenu => child.kind !== 'separator',
+      )
+      it.disabled = children.length > 0 && children.every((child) => child.disabled === true)
+      if (!it.disabled) continue
+      const reasons = [...new Set(children.map((child) => child.disabledReason ?? ''))]
+      it.disabledReason =
+        reasons.length === 1 && reasons[0] ? reasons[0] : 'Nothing in here applies right now.'
+    }
   }
+  for (const top of menus) greyOutSubmenus(top.items)
 
   return menus
 }

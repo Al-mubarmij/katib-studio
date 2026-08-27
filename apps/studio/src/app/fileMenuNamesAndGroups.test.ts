@@ -207,21 +207,17 @@ describe('the hazardous rows stand alone in their group (C-049)', () => {
 
 /**
  * Microsoft's third naming rule — three or more commands beginning with the same word
- * should become a submenu with that word as its label — is the one rule here the studio
- * CANNOT apply: `Command.menu` is two levels (`['File', 'Add document from Script']`), so
- * `File ▸ Add ▸ document from Script ▸` would need a third. Where that leaves a pile-up,
- * the pile-up is written down with what closing it would take, never left unstated.
+ * should become a submenu with that word as its label — used to be one the studio
+ * COULD NOT apply to its two document-creation rows, because `Command.menu` only ever
+ * carried two segments. ADR 0135's 2026-08-27 addendum (owner register row 31) is that
+ * fix: "Add a Short" and "Add document from Script ▸" both moved one level deeper,
+ * under a real "Add document ▸" submenu, so at the TOP LEVEL "Add" now heads only that
+ * one submenu plus "Add a Project Copy (.ktb)…" — two rows, below the pile-up floor.
+ * No exception is needed for "add" any more; this table stays for whatever word piles
+ * up next. Where a pile-up remains, it is written down with what closing it would
+ * take, never left unstated.
  */
-const LEADING_WORD_EXCEPTIONS: Record<string, string> = {
-  add:
-    'Two of the three are ONE deliberate creation pair — "Add a Short" (the collapsed ' +
-    'from-scratch row, ADR 0135) and "Add document from Script ▸" — sharing the verb ' +
-    'that means "put a document into the project you are in" and differing by their ' +
-    'modifiers, which is Microsoft rule 1 working as intended. The third, "Add a ' +
-    'Project Copy (.ktb)…", sits groups away behind separators and keeps the name the ' +
-    'front door\'s own button and the records already use. Closing this exception would ' +
-    'take a third menu level, which the registry\'s `menu: string[]` shape does not have.',
-}
+const LEADING_WORD_EXCEPTIONS: Record<string, string> = {}
 
 const leadingWord = (label: string): string => (label.trim().split(/\s+/)[0] ?? '').toLowerCase()
 
@@ -270,101 +266,122 @@ describe('one leading word, one idea (C-049)', () => {
     // named thing for later, which is what Save means here. What could not stand was two
     // Save-headed rows in ONE menu where only one of them saved.
     const saving: string[] = []
-    for (const item of fileMenu().items) {
-      if (item.kind === 'separator') continue
-      if (leadingWord(labelOf(item)) === 'save') saving.push(labelOf(item))
-      if (item.kind !== 'submenu') continue
-      for (const row of item.items) {
-        if (leadingWord(row.label) === 'save') saving.push(`${item.label} ▸ ${row.label}`)
+    // Walks every depth, not just one level in — a submenu's own row can now be a
+    // FURTHER submenu ("Add document from Script ▸" nested inside "Add document ▸",
+    // ADR 0135's 2026-08-27 addendum), and "Save" must not head a row at any depth.
+    const walk = (items: MenuBarItem[], trail: string): void => {
+      for (const it of items) {
+        if (it.kind === 'separator') continue
+        const path = trail ? `${trail} ▸ ${it.label}` : it.label
+        if (leadingWord(it.label) === 'save') saving.push(path)
+        if (it.kind === 'submenu') walk(it.items, path)
       }
     }
+    walk(fileMenu().items, '')
     expect(saving).toEqual(['Save'])
   })
 
-  it('the two routes that make a document share one stem', () => {
+  it('the two routes that make a document share one stem, nested under one "Add document ▸" (ADR 0135, 2026-08-27 addendum, owner register row 31)', () => {
     // From scratch or seeded from the script, both put a document into the project you
     // are in, so both lead with Add and differ by their modifiers (rule 1). The leading
     // verbs stay split on purpose: New brings a PROJECT into being, Add puts a document
-    // into one. Since ADR 0135 the from-scratch route is a single collapsed row named
-    // for the one thing it makes — "Add a Short" — never a generic any-format submenu.
-    const submenus = fileMenu().items.filter((item) => item.kind === 'submenu')
-    const labels = submenus.map((item) => labelOf(item))
-    expect(labels).toContain('Add document from Script')
-    expect(labels).toContain('New project')
-    expect(labels).not.toContain('Add document')
-    const actionLabels = fileMenu().items.map((item) => labelOf(item))
-    expect(actionLabels).toContain('Add a Short')
-    // …and every creating row really lives where its name promises.
-    for (const submenu of submenus) {
-      if (submenu.kind !== 'submenu') continue
-      const ids = submenu.items.map((row) => row.id)
-      if (labelOf(submenu) === 'Add document from Script') {
-        expect(ids.every((id) => id.startsWith('file.newFromScript.'))).toBe(true)
-      }
-      if (labelOf(submenu) === 'New project') {
-        expect(ids.every((id) => id.startsWith('file.newProject.'))).toBe(true)
-      }
-    }
-    const addAShort = fileMenu().items.find(
+    // into one. The 2026-08-27 addendum nests BOTH routes under one "Add document ▸"
+    // entry point — a plain leaf row ("Add a Short") beside a nested submenu ("Add
+    // document from Script ▸"), never merged into one indistinguishable pick (§G13).
+    const topItems = fileMenu().items
+    const topSubmenus = topItems.filter((item) => item.kind === 'submenu')
+    const topLabels = topSubmenus.map((item) => labelOf(item))
+    expect(topLabels).toContain('Add document')
+    expect(topLabels).toContain('New project')
+    // Neither creation row lives at the top level any more — both moved one level in.
+    expect(topLabels).not.toContain('Add document from Script')
+    expect(topItems.map((item) => labelOf(item))).not.toContain('Add a Short')
+
+    const newProject = topSubmenus.find((item) => labelOf(item) === 'New project')
+    expect(
+      newProject?.kind === 'submenu' &&
+        newProject.items.every((row) => row.kind !== 'separator' && row.id.startsWith('file.newProject.')),
+    ).toBe(true)
+
+    const addDocument = topSubmenus.find((item) => labelOf(item) === 'Add document')
+    if (addDocument?.kind !== 'submenu') throw new Error('"Add document" is not a submenu')
+
+    const addAShort = addDocument.items.find(
       (item) => item.kind === 'action' && item.label === 'Add a Short',
     )
     expect(addAShort?.kind === 'action' && addAShort.id).toBe('file.addDocument.format.short-video')
+
+    const fromScript = addDocument.items.find((item) => labelOf(item) === 'Add document from Script')
+    if (fromScript?.kind !== 'submenu') {
+      throw new Error('"Add document from Script" is not nested inside "Add document"')
+    }
+    expect(
+      fromScript.items.every((row) => row.kind !== 'separator' && row.id.startsWith('file.newFromScript.')),
+    ).toBe(true)
   })
 
-  it('the from-scratch rows never form a submenu below three items (ADR 0135)', () => {
-    // Microsoft's own floor: "the submenu would have three or more items". The pack
-    // data decides the count, so this pins the FORM at each side of the floor rather
-    // than today's instance alone (the lesson vocabulary/patterns taught).
+  it('every declared from-scratch Format is a direct leaf row inside "Add document ▸" (ADR 0135, 2026-08-27 addendum)', () => {
+    // Microsoft's own submenu floor ("the submenu would have three or more items")
+    // used to govern a DIFFERENT choice: a bare File-menu row (fewer than three
+    // declared Formats) versus a further-nested `File ▸ Add document ▸ <formats>`
+    // submenu (three or more). Now that every from-scratch row already lives one
+    // level inside the "Add document ▸" parent the addendum adds, a SECOND nested
+    // "Add document ▸" for the format list would repeat the parent's own label two
+    // levels deep — no cited precedent does that — so the generator never re-collapses
+    // them: at ANY declared count they are plain leaf rows beside the still-nested
+    // "Add document from Script ▸" sibling. Pinned at 0 / 1 / 2 / 3 declared Formats,
+    // the way ADR 0135 originally pinned its own (now-retired) collapse.
     const declare = (
       rows: { id: string; label: string; standaloneCreation?: boolean }[],
     ): CommandContext => {
       const base = fullCtx()
       return { ...base, formats: rows }
     }
-    const addRows = (context: CommandContext) => {
+    const addDocumentChildren = (context: CommandContext): MenuBarItem[] => {
       const items = buildMenus(context).find((m) => m.label === 'File')?.items ?? []
-      return {
-        direct: items.filter(
-          (item) => item.kind === 'action' && item.id.startsWith('file.addDocument.'),
-        ),
-        submenu: items.find((item) => item.kind === 'submenu' && item.label === 'Add document'),
-      }
+      const addDocument = items.find(
+        (item) => item.kind === 'submenu' && item.label === 'Add document',
+      )
+      return addDocument?.kind === 'submenu' ? addDocument.items : []
     }
+    const fromScratchLabels = (context: CommandContext): string[] =>
+      addDocumentChildren(context)
+        .filter((item) => item.kind === 'action' && item.id.startsWith('file.addDocument.'))
+        .map((item) => labelOf(item))
 
-    // One declared Format (today's data): a direct named row, no submenu.
-    const one = addRows(
-      declare([{ id: 'format.short-video', label: 'Short', standaloneCreation: true }]),
-    )
-    expect(one.direct.map((item) => labelOf(item))).toEqual(['Add a Short'])
-    expect(one.submenu).toBeUndefined()
+    // Zero declared: no from-scratch row at all — a data fact, not a greyed state —
+    // but "Add document ▸" still exists, holding its "from Script ▸" sibling alone.
+    const none = declare([{ id: 'format.long-video', label: 'Video script' }])
+    expect(fromScratchLabels(none)).toEqual([])
+    expect(addDocumentChildren(none).map((item) => labelOf(item))).toEqual([
+      'Add document from Script',
+    ])
 
-    // Two declared: still direct rows — two is below the floor.
-    const two = addRows(
-      declare([
-        { id: 'format.short-video', label: 'Short', standaloneCreation: true },
-        { id: 'format.newsletter', label: 'Newsletter', standaloneCreation: true },
-      ]),
-    )
-    expect(two.direct.map((item) => labelOf(item))).toEqual(['Add a Short', 'Add a Newsletter'])
-    expect(two.submenu).toBeUndefined()
+    // One declared (today's data): one direct leaf row.
+    const one = declare([{ id: 'format.short-video', label: 'Short', standaloneCreation: true }])
+    expect(fromScratchLabels(one)).toEqual(['Add a Short'])
 
-    // Three declared: the submenu earns its place back, one bare Format label per row.
-    const three = addRows(
-      declare([
-        { id: 'format.short-video', label: 'Short', standaloneCreation: true },
-        { id: 'format.newsletter', label: 'Newsletter', standaloneCreation: true },
-        { id: 'format.thread', label: 'Thread', standaloneCreation: true },
-      ]),
-    )
-    expect(three.direct).toEqual([])
-    expect(three.submenu?.kind === 'submenu' && three.submenu.items.map((row) => row.label)).toEqual(
-      ['Short', 'Newsletter', 'Thread'],
-    )
+    // Two declared: still two direct leaf rows, no further nesting.
+    const two = declare([
+      { id: 'format.short-video', label: 'Short', standaloneCreation: true },
+      { id: 'format.newsletter', label: 'Newsletter', standaloneCreation: true },
+    ])
+    expect(fromScratchLabels(two)).toEqual(['Add a Short', 'Add a Newsletter'])
 
-    // No declared Format: no creation row at all — a data fact, not a greyed state.
-    const none = addRows(declare([{ id: 'format.long-video', label: 'Video script' }]))
-    expect(none.direct).toEqual([])
-    expect(none.submenu).toBeUndefined()
+    // Three declared: the OLD floor would have regrouped these into a FURTHER-nested
+    // submenu. The addendum retires that special case — three (or more) still land as
+    // plain leaf rows, and no second "Add document" submenu appears inside the first.
+    const three = declare([
+      { id: 'format.short-video', label: 'Short', standaloneCreation: true },
+      { id: 'format.newsletter', label: 'Newsletter', standaloneCreation: true },
+      { id: 'format.thread', label: 'Thread', standaloneCreation: true },
+    ])
+    expect(fromScratchLabels(three)).toEqual(['Add a Short', 'Add a Newsletter', 'Add a Thread'])
+    expect(
+      addDocumentChildren(three).some(
+        (item) => item.kind === 'submenu' && item.label === 'Add document',
+      ),
+    ).toBe(false)
   })
 
   it('the archive pair no longer reads as one sentence with a word swapped', () => {

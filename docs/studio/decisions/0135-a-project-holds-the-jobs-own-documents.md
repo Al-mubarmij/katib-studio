@@ -182,3 +182,78 @@ greying, and the library greying.
   FIXED/CUT 2026-08-27, this ADR.
 - FEATURE-REGISTER.md — checked: no `FR-U###` row covers the generic add, Duplicate or
   Move to, so no row moves; the mechanical guard ran green.
+
+## Addendum, 2026-08-27 — one "Add document" entry point (§G13, owner register row 31)
+
+**Owner's point:** "Add a Short" should be a part of "Add document", not a separate
+one — the File menu should carry ONE creation entry point, not two top-level rows for
+one idea. Closes **register row 31**
+(`reference/owner-feedback-2026-08-27.md`).
+
+**Grounded by:** `reference/build-wave-grounding-2026-08-27.md` §G13, its corpus
+extension in `research/menu-ordering-and-command-names.md` (fifth pass, 2026-08-27).
+Checked against Docs' own several-different-apps New menu, Word's template gallery,
+Scrivener's binder-add control (the closest precedent — several genuinely different
+KINDS of creatable object offered from one control), and Notion's "+"/New page menu.
+
+**The model is untouched — this is a MENU-STRUCTURE revision only.** Every real tool
+checked funds exactly one entry point for "make something new here," so ONE File-menu
+row is evidenced; but no tool merges create-from-scratch and derive-from-source into
+one INDISTINGUISHABLE gesture — even Scrivener keeps a leaf row and a nested submenu
+apart under its one entry point. So the fix nests both of this ADR's own creation acts
+as distinguishable sibling rows under one new parent, `Add document ▸`, rather than
+merging the two mechanisms into one pick:
+
+```
+Add document ▸
+  Add a Short              (file.addDocument.format.short-video — this ADR's own
+                             standaloneCreation row, unchanged act and id)
+  Add document from Script ▸  (file.newFromScript.* — this ADR's own repurposeTargets
+                                rows, unchanged act, id and greyed states)
+```
+
+**What changed, precisely:**
+
+- `apps/studio/src/app/commands.ts` — both generators' `menu` paths grew one segment:
+  `file.addDocument.*` now declares `['File', 'Add document']` (was `['File']` or
+  `['File', 'Add document']` depending on the old ≥3-format floor); `file.newFromScript.*`
+  now declares `['File', 'Add document', 'Add document from Script']` (was
+  `['File', 'Add document from Script']`). No id, label, `run`, `enabled` or
+  `whyDisabled` moved.
+- **The old ≥3-declared-Format collapse is retired, not relocated.** Before this
+  addendum, Microsoft's submenu floor governed a bare-row-versus-further-nested-submenu
+  choice for the from-scratch rows sitting directly in File. Now that they already live
+  one level inside the new `Add document ▸` parent, a SECOND nested `Add document ▸` for
+  the format list would repeat the parent's own label two levels deep — no precedent
+  does that — so every declared Format is now a plain leaf row inside the one parent, at
+  any count (pinned at 0/1/2/3 in `fileMenuNamesAndGroups.test.ts`).
+- `apps/studio/src/pages/editor/MenuBar.tsx`, `commands.ts`'s `buildMenus`, and
+  `apps/studio/src/pages/editor/MobileMenu.tsx` — generalized from a fixed two-level
+  menu (top level, one submenu of plain actions) to an arbitrary-depth PATH, because a
+  submenu's own row can now be a further submenu. `MenuBarSubmenu.items` widened from
+  `MenuBarAction[]` to `MenuBarItem[]`; the bar's open/close state moved from a single
+  `openSub` id to an `openSubPath` chain; keyboard (Enter/Right opens one level deeper,
+  Escape/Left closes one level and returns focus to its own trigger), hover-to-switch,
+  and the "grey a submenu whose children are all unavailable" pass all walk however
+  many levels a command's `menu` actually names. Nothing else in the studio declares a
+  path deeper than two segments today — the mechanism is general because the DATA that
+  drives it already is (ADR 0002), not because more nesting is expected.
+- `apps/studio/src/app/contextMenus.ts` — the `tree-document` right-click's `menuPath`
+  grew the same one segment, so it still matches the (relocated) `file.newFromScript.*`
+  rows; the menu it renders is unchanged.
+- `apps/studio/src/pages/help/helpContent.ts` — the two prose paragraphs naming the old
+  flat paths ("File > Add a Short", "File > Add document from Script") now read
+  "File > Add document > Add a Short" / "File > Add document > Add document from
+  Script" (ADR 0108's plain `>` convention).
+
+**Guards.** `fileMenuNamesAndGroups.test.ts` re-pins the merged shape: the top level
+carries one `Add document ▸` submenu (not two rows), holding a leaf `Add a Short` beside
+a nested `Add document from Script ▸`; the from-scratch leaf rows are pinned at 0/1/2/3
+declared Formats the way the original ADR pinned its now-retired collapse; the
+`LEADING_WORD_EXCEPTIONS` "add" row is DELETED — the merge is exactly what removes the
+three-top-level-row pile-up it used to excuse, so the guard's own "a stale licence
+cannot outlive its need" check now holds it to zero. `newFromScript.test.ts` and
+`vocabulary.test.ts` updated for the deeper path; `precedents.test.ts` unchanged (a
+restructuring of already-cited rows, not a new surface, per §G13). Context menus and the
+command palette are unaffected in what they show — both already read `command.menu`
+generically.

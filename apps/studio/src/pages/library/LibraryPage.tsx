@@ -286,11 +286,12 @@ export function LibraryPage() {
   // corner/header control, never a tile or row inside the grid, and defers the TYPE
   // choice to a second step rather than baking a type name into the button's own
   // label. With one offered kind the button creates it directly — the same
-  // collapse-to-a-direct-action rule `File ▸ Add document ▸` follows with a single
-  // Format (G5); a second kind in the pack DATA makes the SAME button open a type
-  // menu (Canva/Notion's own second step) through the studio's one popover
-  // implementation (ADR 0046). The data makes the transition, not a hand edit
-  // (ADR 0002) — the registry's `file.newProject.<type>` rows are untouched.
+  // collapse-to-a-direct-action rule `File ▸ Add document ▸`'s own from-scratch rows
+  // follow with a single declared Format (G5, and ADR 0135's 2026-08-27 addendum);
+  // a second kind in the pack DATA makes the SAME button open a type menu (Canva/
+  // Notion's own second step) through the studio's one popover implementation
+  // (ADR 0046). The data makes the transition, not a hand edit (ADR 0002) — the
+  // registry's `file.newProject.<type>` rows are untouched.
   const hasTypeChoice = projectTypes.length > 1
   const [newProjectMenuAt, setNewProjectMenuAt] = useState<{ x: number; y: number } | null>(null)
   const newProjectButtonRef = useRef<HTMLButtonElement | null>(null)

@@ -161,7 +161,11 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    */
   'tree-document': {
     label: 'Document',
-    rows: [{ menuPath: ['File', 'Add document from Script'] }],
+    // Nested one level deeper since ADR 0135's 2026-08-27 addendum (owner register row
+    // 31): "Add document from Script ▸" now sits inside the File menu's own
+    // "Add document ▸" parent rather than at the top level, so the path this row
+    // matches against has to name that parent too — the act and its rows are unchanged.
+    rows: [{ menuPath: ['File', 'Add document', 'Add document from Script'] }],
   },
 
   /**

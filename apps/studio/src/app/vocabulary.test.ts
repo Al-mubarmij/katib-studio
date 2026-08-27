@@ -3,6 +3,7 @@ import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+import type { MenuBarItem } from '@/pages/editor/MenuBar'
 import { buildMenus, commandLabel, resolveCommands, type CommandContext } from './commands'
 
 /**
@@ -533,15 +534,21 @@ describe('the command registry speaks the same word', () => {
         said.push(commandLabel(command, context), ...command.menu)
       }
       // The menus too, including every flyout's rows (File ▸ Export, File ▸ Add
-      // document from Script) — the labels a writer actually reads, after grouping
-      // and separators.
-      for (const menu of buildMenus(context)) {
-        said.push(menu.label)
-        for (const item of menu.items) {
+      // document ▸ Add document from Script) — the labels a writer actually reads,
+      // after grouping and separators. Walked at EVERY depth, not just one level in —
+      // a submenu's own row can now be a further submenu (ADR 0135's 2026-08-27
+      // addendum nests "Add document from Script ▸" inside "Add document ▸"), and a
+      // reserved word could just as easily hide two levels down as one.
+      const walkMenuItems = (items: MenuBarItem[]): void => {
+        for (const item of items) {
           if (item.kind === 'separator') continue
           said.push(item.label)
-          if (item.kind === 'submenu') said.push(...item.items.map((row) => row.label))
+          if (item.kind === 'submenu') walkMenuItems(item.items)
         }
+      }
+      for (const menu of buildMenus(context)) {
+        said.push(menu.label)
+        walkMenuItems(menu.items)
       }
     }
     // Every reserved word, against every label a writer can read — the registry is
