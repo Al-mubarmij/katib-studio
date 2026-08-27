@@ -937,7 +937,7 @@ candidate answer list. Build waits for the findings and the owner's read of them
 
 ---
 
-### 33. Navigator: a unique document's name is its TYPE, and documents sit as siblings — P2 — QUEUED
+### 33. Navigator: a unique document's name is its TYPE, and documents sit as siblings — P2 — FIXED
 
 **Owner's point (paraphrased):** in the Navigator, a document that is the only one of
 its kind should be NAMED by its type (Script, Brief…), not by the first words of its
@@ -948,8 +948,17 @@ nested as if one belonged to another.
 
 **Existing records:** ADR 0013 (Navigator container), ADR 0029 (the document model).
 
-**► QUEUED, P2.** Ground the naming rule against real launchers/binders (Scrivener's
-Binder, Docs' outline) before the change.
+**► FIXED 2026-08-27 (ADR 0063 addendum, §G14).** Siblings were already correct
+(`projectTreeModel.ts`'s `Documents` group, re-confirmed). The naming half had two real
+leaks, both traced to creation-time fallback chains reaching for content instead of the
+Format's own label: `promoteShortToDocument` (`packages/core/src/shortDocument.ts`) fell
+back to the marked section's own title; `derivedTitle`
+(`packages/core/src/derivedDocument.ts`) led with the source document's own title. Both
+now default to the plain type label, matching `createDocument`'s own already-correct
+convention. A second document of the same type made before either is renamed gets a
+numeral suffix (`disambiguateDocumentTitle`, Scrivener's own convention) rather than
+colliding. The tree's own format badge (ADR 0063) now skips repeating the type when the
+title already says it. Full record: ADR 0063's 2026-08-27 addendum.
 
 ---
 

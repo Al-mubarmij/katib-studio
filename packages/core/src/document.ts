@@ -615,6 +615,32 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
   }
 }
 
+/**
+ * Give a fresh document title a numeral suffix when it would collide with a sibling's —
+ * "Short 2" for the second same-type document created before either is renamed (G14,
+ * build-wave grounding 2026-08-27, corpus `startup-and-project-models.md`).
+ *
+ * No tool the corpus surveyed silently allows two identically-titled sibling items with
+ * no disambiguator; Scrivener numbers a duplicate title exactly this way. Only the
+ * COLLIDING candidate is touched — the document that already holds that title keeps it
+ * untouched, and a title that does not collide is returned exactly as given, so this is
+ * a no-op for the overwhelming common case (a project's one Script, or any document
+ * whose name the writer has already made distinct).
+ *
+ * PURE: reads the candidate and the sibling titles already in the project, decides, and
+ * returns a string — it writes nothing and mints no id.
+ */
+export function disambiguateDocumentTitle(
+  candidate: string,
+  formatLabel: string,
+  siblingTitles: readonly string[],
+): string {
+  if (!siblingTitles.includes(candidate)) return candidate
+  let n = 2
+  while (siblingTitles.includes(`${formatLabel} ${n}`)) n += 1
+  return `${formatLabel} ${n}`
+}
+
 export interface DuplicateDocumentOptions {
   /** ISO timestamp for the copy's createdAt/updatedAt. Injected so the function stays deterministic for tests. */
   now: string

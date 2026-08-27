@@ -541,6 +541,15 @@ function pushDocuments(
   for (const doc of input.documents) {
     const active = doc.id === input.activeDocumentId
     const nodeId = documentNodeId(doc.id)
+    // G14 (build-wave grounding 2026-08-27, ADR 0063 addendum): a singleton document's
+    // stored title is now its Format's own label by default ("Newsletter", "Script") —
+    // the two title-generating leak sites this pass closed (`shortDocument.ts`,
+    // `derivedDocument.ts`) stop deriving it from content. When the row's own label
+    // ALREADY reads as the type, appending the same word again as a note is the exact
+    // redundancy the section-role note above this file already refuses (`note` there is
+    // omitted when it repeats the title, line ~591) — the same rule, applied here.
+    const titleAlreadyNamesTheFormat =
+      doc.title.trim().toLowerCase() === doc.formatLabel.trim().toLowerCase()
     push({
       id: nodeId,
       label: doc.title || 'Untitled',
@@ -550,7 +559,7 @@ function pushDocuments(
       // and versions are loaded state, not library summary. A closed document expands
       // to nothing, so the tree never implies it knows something it has not read.
       expandable: active,
-      note: showFormatNote ? doc.formatLabel : undefined,
+      note: showFormatNote && !titleAlreadyNamesTheFormat ? doc.formatLabel : undefined,
       // Currency is "whose view fills the middle", and exactly one row may hold it.
       // While a project view is showing, the document is open but is not what you are
       // looking at, so it keeps its open state without claiming the page.

@@ -128,7 +128,15 @@ export function promoteShortToDocument(options: PromoteShortOptions): StudioDocu
     body: section.body,
   })
   const packaging = promotedPackaging(plan)
-  const title = plan.title.trim() || section.title.trim() || `Untitled ${format.label}`
+  // The writer's own Packaging title candidate is a real title field (ADR 0030) — kept.
+  // The marked SECTION's own title used to be the next fallback, which is exactly the
+  // "first section's words" pattern the owner named as a defect (G14, build-wave
+  // grounding 2026-08-27): a section title is content, not a name the writer chose for
+  // this document, so a promoted Short with no Packaging title yet fell back to reading
+  // as its source material rather than as what it IS. It now falls straight to the same
+  // "Untitled <Format>" default `createDocument` already uses, so an unnamed document
+  // always reads as its TYPE, never as a scrap of body text (ADR 0063 addendum).
+  const title = plan.title.trim() || `Untitled ${format.label}`
   return {
     id: mintId(),
     title,

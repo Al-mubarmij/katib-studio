@@ -33,6 +33,7 @@ import {
   chooseTakeForSection,
   clockTempos,
   createDocument,
+  disambiguateDocumentTitle,
   type DocumentSeedContent,
   createProject as createProjectPure,
   backCatalogueFailureMessage,
@@ -1082,6 +1083,43 @@ export function StudioProvider({
     projectsRef.current = projects
   }, [projects])
 
+  /**
+   * A project's documents, in the order the PROJECT itself lists them — the answer to
+   * "which document does this project land on?".
+   *
+   * BOTH HALVES OF MEMBERSHIP, from core's one function. `groupDocumentsByProject`
+   * buckets by `projectIdOf` AND resolves an id no project answers to into the fallback,
+   * then orders each bucket by `project.documentIds` with anything unlisted falling to
+   * the end. Doing it any other way is what the front door's counts got wrong: a
+   * hand-written `projectIdOf(doc) === projectId` filter here would say the fallback
+   * project holds nothing while its own row on the front door says "1 document", and the
+   * row would refuse to open. Found exactly that way, live, restoring a document whose
+   * project had been deleted.
+   *
+   * `openProject` had the ordering comparator written out inline; `deleteDocument` needs
+   * the same answer, and two copies of "which one is first" is how two surfaces start
+   * disagreeing about it. Defined here, ahead of every document-creating action, so a
+   * fresh document's own title can be checked against its project's siblings before it
+   * is ever saved (`disambiguateDocumentTitle`, G14).
+   */
+  const documentsInProjectOrder = useCallback(
+    (projectId: string, exclude?: string): DocumentSummary[] => {
+      const groups = groupDocumentsByProject(
+        documentsRef.current.filter((doc) => doc.id !== exclude),
+        projectsRef.current,
+      )
+      return (
+        groups.find((group) => group.project.id === projectId)?.documents ??
+        // An id no record answers to means the same here as it means for a document:
+        // the fallback. `deleteDocument` reaches this when the document it just trashed
+        // named a project that has since been deleted.
+        groups.find((group) => isDefaultProject(group.project.id))?.documents ??
+        []
+      )
+    },
+    [],
+  )
+
   /* ---- the JOB's own record, as the edit ledger needs to see it (ADR 0037) -------
    *
    * The brief lives on the project now, and the writer types into it, so the project
@@ -1710,7 +1748,8 @@ export function StudioProvider({
     ) => {
       if (!protectVisibleWork('start a new document')) return
       try {
-        const created = createDocument(formatFor(formatId), {
+        const format = formatFor(formatId)
+        const created = createDocument(format, {
           now: nowIso(),
           ...(content ? { content } : {}),
         })
@@ -1718,7 +1757,16 @@ export function StudioProvider({
         // as the production rather than as three "Untitled"s. A blank New still uses
         // the format's own default title — this only overrides when a name is given.
         const named = title?.trim() ? { ...created, title: title.trim() } : created
-        const doc = fileDocumentInProject(named, projectId)
+        // A second document of the same type, made before either is renamed, would
+        // otherwise collide on the same "Untitled <Format>" default — the tree's own
+        // naming rule gives it a numeral suffix instead (G14, build-wave grounding
+        // 2026-08-27; ADR 0063 addendum).
+        const siblingTitles = documentsInProjectOrder(projectId).map((sibling) => sibling.title)
+        const deduped = {
+          ...named,
+          title: disambiguateDocumentTitle(named.title, format.label, siblingTitles),
+        }
+        const doc = fileDocumentInProject(deduped, projectId)
         await repository.save(doc)
         currentVersionIdRef.current = null // a fresh document: its first save is a root
         resetHistory()
@@ -1738,7 +1786,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
+    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork, documentsInProjectOrder],
   )
 
   /**
@@ -1785,7 +1833,15 @@ export function StudioProvider({
           now: nowIso(),
           mintId: () => crypto.randomUUID(),
         })
-        const filed = fileDocumentInProject(promoted, projectIdOf(doc))
+        // Same numeral-suffix rule as every other creation route (G14, ADR 0063
+        // addendum): a second same-type document made before either is renamed does not
+        // silently collide on the shared "Untitled <Format>" default.
+        const siblingTitles = documentsInProjectOrder(projectIdOf(doc)).map((sibling) => sibling.title)
+        const deduped = {
+          ...promoted,
+          title: disambiguateDocumentTitle(promoted.title, format.label, siblingTitles),
+        }
+        const filed = fileDocumentInProject(deduped, projectIdOf(doc))
         await repository.save(filed)
         setNotice({
           kind: 'info',
@@ -1812,7 +1868,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, projectOf],
+    [repository, refreshLibrary, refreshProjects, projectOf, documentsInProjectOrder],
   )
 
   /**
@@ -1867,7 +1923,15 @@ export function StudioProvider({
           now: nowIso(),
           mintId: () => crypto.randomUUID(),
         })
-        filed = fileDocumentInProject(derived, projectIdOf(doc))
+        // Same numeral-suffix rule as every other creation route (G14, ADR 0063
+        // addendum): a second same-type document made before either is renamed does not
+        // silently collide on the shared type-label default.
+        const siblingTitles = documentsInProjectOrder(projectIdOf(doc)).map((sibling) => sibling.title)
+        const deduped = {
+          ...derived,
+          title: disambiguateDocumentTitle(derived.title, target.label, siblingTitles),
+        }
+        filed = fileDocumentInProject(deduped, projectIdOf(doc))
         await repository.save(filed)
       } catch {
         setNotice(errorNotice(`Sorry, a ${target.label} could not be made from this document.`))
@@ -1891,7 +1955,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork],
+    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork, documentsInProjectOrder],
   )
 
   /**
@@ -1955,40 +2019,6 @@ export function StudioProvider({
     [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity],
   )
 
-  /**
-   * A project's documents, in the order the PROJECT itself lists them — the answer to
-   * "which document does this project land on?".
-   *
-   * BOTH HALVES OF MEMBERSHIP, from core's one function. `groupDocumentsByProject`
-   * buckets by `projectIdOf` AND resolves an id no project answers to into the fallback,
-   * then orders each bucket by `project.documentIds` with anything unlisted falling to
-   * the end. Doing it any other way is what the front door's counts got wrong: a
-   * hand-written `projectIdOf(doc) === projectId` filter here would say the fallback
-   * project holds nothing while its own row on the front door says "1 document", and the
-   * row would refuse to open. Found exactly that way, live, restoring a document whose
-   * project had been deleted.
-   *
-   * `openProject` had the ordering comparator written out inline; `deleteDocument` needs
-   * the same answer, and two copies of "which one is first" is how two surfaces start
-   * disagreeing about it.
-   */
-  const documentsInProjectOrder = useCallback(
-    (projectId: string, exclude?: string): DocumentSummary[] => {
-      const groups = groupDocumentsByProject(
-        documentsRef.current.filter((doc) => doc.id !== exclude),
-        projectsRef.current,
-      )
-      return (
-        groups.find((group) => group.project.id === projectId)?.documents ??
-        // An id no record answers to means the same here as it means for a document:
-        // the fallback. `deleteDocument` reaches this when the document it just trashed
-        // named a project that has since been deleted.
-        groups.find((group) => isDefaultProject(group.project.id))?.documents ??
-        []
-      )
-    },
-    [],
-  )
   useEffect(() => {
     openDocumentRef.current = openDocument
   }, [openDocument])

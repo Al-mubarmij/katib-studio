@@ -323,11 +323,15 @@ describe('deriveDocumentFromSource — where the words land', () => {
     expect(a).toEqual(b)
   })
 
-  it('names itself after the source and the Format, and falls back for an untitled one', () => {
+  it('names itself after the TARGET FORMAT, never the source — the type is the fact that tells documents apart (G14)', () => {
+    // A titled source used to lead the name ("Why Chernobyl exploded — Newsletter"),
+    // demoting the type to a trailing suffix — the softer half of the "first section's
+    // words" defect the owner named (register row 33, build-wave grounding 2026-08-27,
+    // ADR 0063 addendum). The row now reads as what the document IS.
     expect(
       deriveDocumentFromSource({ source: script(), target: LETTER_FORMAT, now: NOW, mintId: counter() })
         .title,
-    ).toBe('Why Chernobyl exploded — Newsletter')
+    ).toBe('Newsletter')
     expect(
       deriveDocumentFromSource({
         source: script({ title: '   ' }),

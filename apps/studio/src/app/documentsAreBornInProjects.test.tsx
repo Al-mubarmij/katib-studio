@@ -241,3 +241,49 @@ describe('the one creating route the front door offers files inside its own proj
     }
   })
 })
+
+/**
+ * G14 (build-wave grounding 2026-08-27, ADR 0063 addendum) — a second document of the
+ * same type, made before either is renamed, gets a numeral suffix rather than silently
+ * colliding on the shared "Untitled <Format>" default. Short is the one Format a writer
+ * can add from scratch today (ADR 0135), so it is the live route this can happen through.
+ */
+describe('a second same-type document does not collide on the shared default title', () => {
+  it('numbers the SECOND "Add a Short" — the first keeps its default untouched', async () => {
+    const documents = new MemoryDocuments()
+    const projects = new MemoryProjects()
+    function Probe() {
+      latest = useStudio()
+      return null
+    }
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    act(() =>
+      root?.render(
+        <StudioProvider repository={documents} projectRepository={projects}>
+          <Probe />
+        </StudioProvider>,
+      ),
+    )
+    if (!latest) throw new Error('Studio did not mount')
+
+    await act(async () => {
+      await latest?.createProjectOfType('project.long-video')
+    })
+    const projectId = latest.activeProject!.id
+
+    await act(async () => {
+      await latest?.createDocument('format.short-video', projectId)
+    })
+    await act(async () => {
+      await latest?.createDocument('format.short-video', projectId)
+    })
+
+    const shortTitles = [...documents.docs.values()]
+      .filter((doc) => doc.formatId === 'format.short-video')
+      .map((doc) => doc.title)
+      .sort()
+    expect(shortTitles).toEqual(['Short 2', 'Untitled Short'])
+  })
+})

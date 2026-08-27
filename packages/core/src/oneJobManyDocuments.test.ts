@@ -221,10 +221,16 @@ describe('a marked short becomes its own document (ADR 0037 §4)', () => {
     expect(promoted.status).toBe('draft')
   })
 
-  it('takes the short’s own title, and falls back to the section’s', () => {
+  it('takes the short’s own title, and falls back to the FORMAT — never the marked section’s own words (G14)', () => {
     expect(promote().title).toBe('The test that failed')
-    expect(promote({ ...PLAN, title: '  ' }).title).toBe('The turn')
-    expect(promote({ title: '', hook: '', coverLine: '', caption: '' }).title).toBe('The turn')
+    // No Packaging title yet: the row reads as its TYPE, not as the section it was cut
+    // from — the exact "first section's words" defect the owner named (register row 33,
+    // build-wave grounding 2026-08-27, ADR 0063 addendum). "The turn" (the marked
+    // section's own title) must never appear here.
+    expect(promote({ ...PLAN, title: '  ' }).title).toBe(`Untitled ${SHORT_VIDEO_FORMAT.label}`)
+    expect(promote({ title: '', hook: '', coverLine: '', caption: '' }).title).toBe(
+      `Untitled ${SHORT_VIDEO_FORMAT.label}`,
+    )
   })
 
   it('carries the words verbatim — which is what carries the DURATION', () => {

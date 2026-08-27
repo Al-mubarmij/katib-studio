@@ -208,7 +208,9 @@ describe('Add document from Script (ADR 0038)', () => {
     expect(made.id).not.toBe(scriptId)
     expect(made.formatId).toBe('format.newsletter')
     expect(made.projectId).toBe(script.projectId)
-    expect(made.title).toBe('Why Chernobyl exploded — Newsletter')
+    // The row reads as its TYPE, not as the script it was cut from (G14, ADR 0063
+    // addendum) — the source's own title used to lead here and no longer does.
+    expect(made.title).toBe('Newsletter')
     // The words travelled, and only the words: the counts agree exactly, because the
     // Newsletter's own empty Subject and P.S. add none.
     expect(documentWordCount(made)).toBe(documentWordCount(script))
@@ -243,7 +245,7 @@ describe('Add document from Script (ADR 0038)', () => {
       await Promise.resolve()
     })
     // Level 2 — Documents is the root now, so a document row sits one level shallower.
-    expect(labelsAtLevel('2')).toContain('Why Chernobyl exploded — Newsletter')
+    expect(labelsAtLevel('2')).toContain('Newsletter')
     // The N8 re-homing applies to it exactly as it does to the Script: its own Packaging
     // and Deliverables hang under it, because it is a document like any other.
     expect(labelsAtLevel('3')).toContain('Packaging')
@@ -363,7 +365,9 @@ describe('an Arabic script, seeded', () => {
     const made = studio().activeDocument!
     const bodies = made.sections.map((section) => section.body).filter(Boolean)
     expect(bodies).toEqual([ARABIC.hook, ARABIC.context, ARABIC.cta])
-    expect(made.title).toBe(`${ARABIC.title} — Newsletter`)
+    // The type label, in English — Format labels are chrome vocabulary (ADR 0002), not
+    // translated content, so this stays "Newsletter" even for an Arabic source.
+    expect(made.title).toBe('Newsletter')
     expect(documentWordCount(made)).toBe(documentWordCount(documents.docs.get(scriptId)!))
   })
 

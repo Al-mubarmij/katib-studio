@@ -212,9 +212,26 @@ describe('the project tree model', () => {
     // regardless of child count — the other half of A2e, already how the model behaves.
     expect(find(oneFormat, 'Documents')).not.toBeUndefined()
 
-    // A second document of ANOTHER format: now the badge differentiates, so every document
-    // row carries its own format again.
+    // A second document of ANOTHER format, RENAMED away from its type label: now the
+    // badge differentiates, so a row whose title no longer says the type carries it.
     const twoFormats = buildProjectTree(
+      input({
+        documents: [
+          { id: DOC_ID, title: 'Script', formatLabel: 'Video script' },
+          { id: 'doc-2', title: 'My weekly update', formatLabel: 'Newsletter' },
+        ],
+      }),
+    )
+    expect(find(twoFormats, 'Script')?.note).toBe('Video script')
+    expect(find(twoFormats, 'My weekly update')?.note).toBe('Newsletter')
+  })
+
+  it('omits the badge when the title ALREADY names the format — a second printing of the same word is not a qualifier (G14, ADR 0063 addendum)', () => {
+    // A singleton document's default title IS the Format's own label now (the two
+    // title-generating leak sites G14 closed both default to it, never to content) — so
+    // in the common multi-document case, a row titled plainly "Newsletter" carrying a
+    // note that ALSO reads "Newsletter" is pure duplication, not a qualifier.
+    const rows = buildProjectTree(
       input({
         documents: [
           { id: DOC_ID, title: 'Script', formatLabel: 'Video script' },
@@ -222,8 +239,10 @@ describe('the project tree model', () => {
         ],
       }),
     )
-    expect(find(twoFormats, 'Script')?.note).toBe('Video script')
-    expect(find(twoFormats, 'Newsletter')?.note).toBe('Newsletter')
+    expect(find(rows, 'Newsletter')?.note).toBeUndefined()
+    // A sibling whose title differs from its own format still earns the badge — the
+    // qualifier logic itself is unchanged, only a redundant repeat is skipped.
+    expect(find(rows, 'Script')?.note).toBe('Video script')
   })
 
   it('gives currency to exactly one row, and never to a project view AND a document', () => {

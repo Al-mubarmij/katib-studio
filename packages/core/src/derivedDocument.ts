@@ -109,14 +109,25 @@ function copySection(section: Section, role: string | undefined, mintId: () => s
 }
 
 /**
- * The new document's name. The source's own words plus the target Format's label, because
- * two rows in one project tree that both read "Why Chernobyl exploded" would be a puzzle
- * the writer has to solve — and because this is the name every tool gives a derivative
- * ("… copy", "… (Newsletter)"). The writer renames it like any other document.
+ * The new document's name — the target Format's own label, so the tree row reads as
+ * what the document IS rather than as the script it was cut from.
+ *
+ * This used to lead with the source's own title ("Why Chernobyl exploded — Newsletter"),
+ * which is the softer half of the "first section's words" defect the owner named (G14,
+ * build-wave grounding 2026-08-27): the row read primarily as the SOURCE's words, with
+ * the type demoted to a trailing suffix. Three of the four real precedents checked
+ * (Scrivener, Notion, Craft) hold a document's title as its OWN fact, independent of
+ * body content — only Ulysses derives a title from content, and it does so because it
+ * has no type system to protect; Katib's tree holds several different KINDS side by
+ * side, so the type is the fact that tells the rows apart (ADR 0063 addendum).
+ *
+ * A source with no title of its own still reads "Untitled <Format>" — the same
+ * "Untitled …" family every other from-scratch document uses (`createDocument`) — so a
+ * derived document is never truly nameless either.
  */
 function derivedTitle(source: StudioDocument, target: Format): string {
   const base = source.title.trim()
-  return base ? `${base} — ${target.label}` : `Untitled ${target.label}`
+  return base ? target.label : `Untitled ${target.label}`
 }
 
 /**

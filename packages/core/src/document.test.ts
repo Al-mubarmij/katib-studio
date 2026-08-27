@@ -26,6 +26,7 @@ import {
   documentThreads,
   sectionsWithThread,
   documentWordCount,
+  disambiguateDocumentTitle,
   duplicateDocument,
   heldBeatIntegrity,
   heldBeatSeconds,
@@ -336,6 +337,29 @@ describe('duplicateDocument', () => {
     // section array + objects are new references, not shared with the source
     expect(copy.sections).not.toBe(src.sections)
     expect(copy.sections[0]).not.toBe(src.sections[0])
+  })
+})
+
+describe('disambiguateDocumentTitle — the numeral suffix for a second same-type document (G14)', () => {
+  it('returns the candidate unchanged when nothing else in the project holds it', () => {
+    expect(disambiguateDocumentTitle('Untitled Short', 'Short', [])).toBe('Untitled Short')
+    expect(disambiguateDocumentTitle('Untitled Short', 'Short', ['Script'])).toBe('Untitled Short')
+  })
+
+  it('gives a colliding candidate a numeral suffix, Scrivener’s own convention', () => {
+    expect(disambiguateDocumentTitle('Untitled Short', 'Short', ['Untitled Short'])).toBe('Short 2')
+  })
+
+  it('counts up past every numeral already taken, so a third collision still lands somewhere free', () => {
+    expect(
+      disambiguateDocumentTitle('Untitled Short', 'Short', ['Untitled Short', 'Short 2']),
+    ).toBe('Short 3')
+  })
+
+  it('never touches the document that already holds the title — only the fresh one', () => {
+    const siblingTitles = ['Untitled Short']
+    disambiguateDocumentTitle('Untitled Short', 'Short', siblingTitles)
+    expect(siblingTitles).toEqual(['Untitled Short'])
   })
 })
 
