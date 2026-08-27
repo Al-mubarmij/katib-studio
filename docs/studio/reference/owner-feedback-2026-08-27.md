@@ -1566,6 +1566,21 @@ The remaining §G23 items (the pattern-level press-state/drag-cursor sweep, view
 transitions, print styles, and everything flagged "not audited this pass") are still open
 and still need the owner's pick of what grounds next.
 
+**► THE SEVEN "NOT AUDITED" DIMENSIONS ARE NOW AUDITED, 2026-08-27 (docs-only).** The
+audit that completes the list the owner asked for ("first you'll see what completes this
+list") ran over B3, C2, C3, D3, E2, G3 and G6, corpus-first, with file:line evidence —
+the full write-up is the dated "Audit completed 2026-08-27" section of
+`research/interaction-craft-and-polish.md`, and §G23's table now carries the real
+verdicts. The short version: the studio is mostly FINE here — C2 (optimistic UI), C3
+(debounce discipline), D3 (scroll anchoring) and E2 (native editing feel) are DONE WELL;
+B3 folds into A2/F5 as a diagnostic, not a surface; G6 has nothing to mirror today. Two
+things moved: **G4 (print styles) is re-scored NOT DONE → DONE WELL**, because ADR 0143
+shipped a real print stylesheet the same day the old verdict was written; and **G3 is
+confirmed DONE PARTIALLY with one real gap — the first-paint theme flash** (found item
+F6 below). What still needs the owner: only B6 (view transitions — plausibly out of
+scope) and whether F6's small fix goes ahead; everything else in the lower-impact family
+audited clean, so no grounding money is owed on it.
+
 ---
 
 ## Issues found along the way
@@ -1616,3 +1631,20 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   about the MANUSCRIPT, and the manuscript is not on screen) is a small design call, not
   a bug fix — recorded here rather than decided. Found 2026-08-27 by the closing records
   pass.
+- **F6. The first paint flashes the wrong theme — P3, confirmed by the completed craft
+  audit (G3).** `apps/studio/index.html` hardcodes `data-theme="paper"` on the root, and
+  the persisted theme preference is applied only in a post-mount `useEffect` — so a
+  writer using the dark theme sees a paper-coloured flash on every load before React
+  mounts. The toggle-time half of G3 is fine (an instant snap is the convention). The
+  standard fix is small and well-precedented: a tiny inline script in `<head>` that reads
+  the persisted preference and stamps the attribute BEFORE first paint. Sits in the
+  lower-impact family §G23 item 7 reserved for an owner scope call, so it waits for that
+  one-line confirmation rather than shipping unasked. Found 2026-08-27 by the
+  audit-completion pass.
+- **F7. `index.html`'s head comment promises a pre-paint dir/lang script that does not
+  exist — P3, records/code mismatch.** The comment says the app "will set them from a
+  persisted preference before first paint, as the Deewan app does," but no such pre-paint
+  script exists for `dir`/`lang` — the same shape as F6, found beside it. Nothing is
+  wrong for a writer today (the UI is English/LTR), but the comment claims a mechanism
+  the code does not ship; whichever unit answers F6 should either build the dir/lang half
+  too or correct the comment. Found 2026-08-27 by the audit-completion pass.

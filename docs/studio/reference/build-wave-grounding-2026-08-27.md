@@ -2129,12 +2129,42 @@ stopped at those two.
 
 | Verdict | Count | Dimensions |
 |---|---|---|
-| DONE WELL | 15 | A1, A3, A4, A5 (mostly), B2, B4, C1, D1, D2, D4, F3, F4, G1, G2, G5 |
-| DONE PARTIALLY | 3 | A2, B1, F5 |
-| NOT DONE | 7 | A6, B6, E1, E3, F1, F2, G4 |
+| DONE WELL | 20 | A1, A3, A4, A5 (mostly), B2, B4, C1, C2, C3, D1, D2, D3, D4, E2, F3, F4, G1, G2, G4, G5 |
+| DONE PARTIALLY | 4 | A2, B1, F5, G3 |
+| NOT DONE | 6 | A6, B6, E1, E3, F1, F2 |
 | DONE WRONG | 1 | B5 |
-| N/A — assessed, not a real gap | 1 | D5 |
-| Not audited this pass (flagged open) | 7 | B3 (diagnostic, not a surface), C2, C3, D3, E2, G3, G6 |
+| N/A — assessed, not a real gap | 3 | B3 (diagnostic, not a surface), D5, G6 |
+| Not audited this pass (flagged open) | 0 | — none remaining, see the 2026-08-27 audit note below |
+
+**Audit completed 2026-08-27:** the seven previously-open dimensions (B3, C2, C3, D3, E2, G3,
+G6) were each given the studio-side audit (real CSS/components, file:line) the canon-side
+already had in `research/interaction-craft-and-polish.md`'s own Part 1; full reasoning, cited
+sources, and file:line evidence for all seven in that entry's own new "Audit completed
+2026-08-27" section. Short version: six came back clean (C2, C3, D3, E2 all DONE WELL; B3
+confirmed diagnostic-only, folding into A2/F5 rather than standing alone; G6 confirmed N/A —
+no directional motion ships anywhere in the app today for bidi to mirror incorrectly). One
+real, newly-confirmed gap: **G3 (theme transition) is DONE PARTIALLY** — `index.html` hardcodes
+`data-theme="paper"` with no pre-paint script, and `PreferencesProvider.tsx` only corrects it
+inside a `useEffect` (after first paint), so a writer using the dark theme sees a flash of the
+light theme on every load; the toggle-snaps-rather-than-animates half is fine. Cost to close is
+small (an inline pre-paint script reusing the already-written `resolveTheme`/`prefersDarkNow`
+logic) but not decided here — the owner picks what grounds next, per this section's own
+standing rule.
+
+**G4 re-checked and moved**, same date: the "NOT DONE" verdict was written before ADR 0143
+shipped a real `@media print` stylesheet the same day
+(`apps/studio/src/shared/printSheet.css`) for the new PDF export. Re-read directly: it hides
+app chrome, sets print margins without forcing paper size, and deliberately keeps the writer's
+highlight/text-colour marks via `print-color-adjust: exact` (a reasoned, stated exception to
+"minimize ink," not an oversight) — G4 now reads **DONE WELL**, moved out of NOT DONE into
+DONE WELL above.
+
+**Also worth naming, though out of this pass's own assignment to re-score:** five of the "five
+worst findings" below — F1, F2, B5, E1, A6 — have themselves already been built and shipped in
+commits since the original discovery pass (`bf6b633`, `29cc703`, `9834184`), confirmed by
+reading the shipped code. The list immediately below is accordingly the historical record of
+what THIS discovery pass found, not the app's current state — see the corpus entry's own
+"Audit completed" section for what's now shipped.
 
 **The five worst findings** (full reasoning in the corpus entry's own closing section):
 

@@ -530,3 +530,321 @@ label or its accessible name. Recorded as a stated limit rather than a gap.
   was **52**, the difference being component props named `title` (`<Head title=…>`,
   `<StudioWindow title=…>`, `<SectionCard title=…>`). Recorded because the same mistake is
   available to any future count made the same way.
+
+---
+
+## Audit completed 2026-08-27 — B3, C2, C3, D3, E2, G3, G6, and the G4 re-check
+
+_Closes the "not audited this pass" row this entry's own Part 2 table left open, per
+`../reference/build-wave-grounding-2026-08-27.md` §G23. Corpus-first checked: Part 1 above
+already carries a dated, cited canon statement for every one of these seven dimensions — the
+gap was always the STUDIO-SIDE half (real CSS/components, file:line), never the canon-side
+half. No new web research was performed for this pass: nothing here needed it. The one new
+fact this pass adds beyond Part 1's own citations is the confirmation, read directly from
+`preferences.ts`/`PreferencesProvider.tsx`, that the studio already has the resolveTheme/
+prefersDark plumbing G3's fix would need — cited inline below, not fetched from the web._
+
+**Also folded in here, because reading the real CSS while auditing these seven surfaced it
+directly:** since the original 2026-08-27 discovery pass, five of its own "worst findings" —
+F1 (tooltip), F2 (toast motion), B5 (reduced-motion bypass), E1 (text selection), A6
+(tap-highlight) — have already been built and shipped (commits `bf6b633`, `29cc703`,
+`9834184`, all 2026-08-27, all visible in `git log`). This pass did not re-verify or re-score
+those five — they are outside its assignment — but leaving them unmentioned here would be
+misleading given how directly it bears on reading the rest of this audit. Confirmed by
+reading the shipped code: `apps/studio/src/shared/tooltip.css`, `noticeToast.css`'s
+`toast-enter` keyframe, `teleprompter.css:183,356` (now token-driven, no hardcoded ms),
+`apps/studio/src/app/selection.test.ts` + `base.css:409`'s `::selection` rule, and
+`apps/studio/src/app/mobile.css:41`'s `-webkit-tap-highlight-color: transparent`.
+
+### B3 — Micro-interactions and their four honest parts (Saffer's trigger/rules/feedback/
+loop framework)
+
+**Verdict: N/A as a standalone build surface — CONFIRMED diagnostic-only, by actually running
+it, not just asserting it.** The canon (Saffer 2013, cited in Part 1) was applied to three
+real, current studio interactions to see whether it surfaces anything A-letter/F-letter
+dimensions had not already caught:
+
+1. **Press/active state (A2).** Trigger = pointer/key down (real). Rules = whatever the 3 of
+   29 CSS files with `:active` define. **Feedback is the missing part** in the other 26 —
+   exactly Saffer's own most common failure mode, named in Part 1. This is not a new finding;
+   it is A2's own already-recorded gap, restated in Saffer's vocabulary.
+2. **Drag-reorder cursor (A5/F5).** Trigger = mousedown+move on a drag handle. Rules = reorder
+   is allowed. Feedback = an opacity fade + a hairline drop indicator (`editor.css:986-993`) —
+   present — but the cursor never switches `grab`→`grabbing` for the ongoing drag (loop/mode),
+   confirmed still zero matches for `grabbing` anywhere in the app. Again, this is A5/F5's own
+   already-recorded gap, not a new one.
+3. **The toast's repeat-trigger behavior (a genuine "loop/mode" question Saffer's framework
+   asks that no A/F dimension names directly).** `StudioProvider.tsx:1091` holds `notice` as a
+   single `useState<Notice | null>` slot, not a queue — a second notice arriving while the
+   first is showing REPLACES it. Read in isolation this looks like a gap (Sonner's own
+   stacking, cited in F1/F2's own Part 1 entries, is the named alternative). But reading
+   `NoticeToast.tsx:33-41` shows this was a considered choice, not an oversight: a `children`
+   slot exists specifically "for the editor's per-removal Undo rows," the one real case that
+   needs more than one row at once, while the general system notice stays singular because
+   only one current-status message makes sense at a time. Applying the diagnostic here does
+   not find a gap; it finds a already-reasoned design once actually read.
+
+**Conclusion:** exactly as flagged going in, B3 is a lens for explaining WHY a gap feels
+unfinished, not a lever that finds new gaps on its own. It folds into A2 and F5 (both still
+open, unchanged by this pass) and confirms one apparent gap (the toast's single slot) is not
+one. **In scope:** trivially — it is a diagnostic method, not a UI to build, so none of the
+studio's standing boundaries (pre-production, no-invented-UI, the motion mechanism, bidi)
+apply to it directly; they apply to whatever A2/F5 eventually build. **Cost to close:** none —
+there is nothing to close; A2/F5 already carry the real cost.
+
+### C2 — Optimistic UI (the interface updates before the async operation confirms)
+
+**Canon (Part 1, unchanged):** practitioner-lore, high confidence — near-universal for
+reversible, low-risk actions in modern frontend practice (React Query/SWR's documented
+optimistic-update pattern); no single canonical source states it as a rule.
+
+**Where the studio stands, read directly from `StudioProvider.tsx`:**
+- **The highest-frequency case — typing — is already optimistic by construction.** ProseMirror
+  holds the document in memory and renders every keystroke synchronously; there is no async
+  step in the loop the writer feels at all. Durable persistence happens on a **400ms debounce
+  in the background** (`StudioProvider.tsx:1763-1768`: `setTimeout(() => writeBackup(doc,
+  doc.updatedAt), 400)`, cancelled via the effect's own cleanup on every keystroke) — the
+  writer never waits for it.
+- **Discrete storage actions (create/rename/delete/list-refresh) are deliberately NOT
+  optimistic — they wait, verify, and roll back on failure.** `StudioProvider.tsx:1580-1585`
+  states the reasoning directly in a comment: "a storage call CAN fail (a full disk, a blocked
+  or evicted database) and the writer must never be left with a spinner that never stops or a
+  button that silently does nothing." `persistBackCatalogueDocument`/
+  `rollbackBackCatalogueDocument` (`StudioProvider.tsx:352-420`) save, then read back to
+  verify, then roll back and surface a notice if either step disagrees.
+
+**Verdict: DONE WELL.** The split matches the convention better than a blanket "always
+optimistic" reading of it would: the one truly high-frequency, reversible action (typing) is
+instant by construction, and the discrete actions that use real persistence and CAN fail get a
+confirm-then-reflect contract with rollback — the same honesty-over-guess posture the corpus
+already recorded for C1's no-spinner policy, applied consistently to a second dimension.
+Because the persistence layer here is local IndexedDB, not a network round trip, "wait for
+confirm" costs single-digit milliseconds, not the network latency C2's canon is normally
+warning about. **In scope:** yes, ordinary local-first architecture question, no pre-production
+or invented-UI issue. **Cost to close:** none — nothing here needs building.
+
+### C3 — Debounce/throttle discipline on expensive interactions
+
+**Canon (Part 1, unchanged):** practitioner-lore, high confidence, settled engineering
+practice.
+
+**Where the studio stands:** two real, confirmed debounce sites beyond the C2 one above:
+- `StudioProvider.tsx:1763-1768` — the same 400ms crash-backup debounce cited under C2 is
+  itself a direct instance of this dimension (a storage write that must not fire on every
+  keystroke).
+- `apps/studio/src/pages/editor/packaging/CharacterCount.tsx:75` —
+  `setTimeout(() => setAnnounced(latest.current), ANNOUNCE_PAUSE_MS)`: the character-count
+  screen-reader announcement is paused rather than firing on every keystroke, so `aria-live`
+  does not spam a screen reader mid-sentence.
+- Checked and confirmed absent: `useDeferredValue`/`useTransition` — zero matches anywhere in
+  `apps/studio/src` (grepped directly). The one BIG-document recommendation the corpus already
+  carries (`editor-large-document-performance.md`'s viewport-culling/`useDeferredValue`
+  finding) remains a recorded recommendation, not shipped code — no measured perf problem is
+  on record forcing it yet.
+
+**Verdict: DONE WELL**, with one honestly-named residual: the large-document techniques
+`editor-large-document-performance.md` already researched are not yet built, but that entry
+never claimed they were — this pass just confirms the gap between "researched" and "shipped"
+is real and unclosed, not a new finding. **In scope:** yes. **Cost to close:** none for the
+confirmed-done half; the large-document techniques' own cost is already stated in that entry,
+not repeated here.
+
+### D3 — Scroll anchoring / position preservation
+
+**Canon (Part 1, unchanged):** CSS Scroll Anchoring is a real, specified, on-by-default
+browser behavior (Chromium/Firefox); a page opts a container out via `overflow-anchor: none`
+when it fights a custom scroll mechanism. No new source fetched for this pass — Part 1's
+statement is not in dispute and nothing about the studio's own code requires re-checking it
+against a fresh citation.
+
+**Where the studio stands:** `grep -rn "overflow-anchor"` across `apps/studio/src` and
+`packages/ui/src` returns zero matches — the browser default is inherited, untouched, in every
+container. Checked for the one scenario that actually stresses this mechanism — content being
+inserted ABOVE a viewport the reader is not actively scrolling, from a source other than their
+own typing — and found none: this is a single-writer, local-first editor with no live
+collaboration and no shipped virtualization/viewport-culling (confirmed under C3 above), so
+the only thing that ever changes height above the fold is the writer's own typing at the
+position they are already looking at, which is not the failure mode this mechanism guards
+against.
+
+**Verdict: DONE WELL, by a correct default with nothing to override.** Not scored N/A (unlike
+D5) because the mechanism is genuinely live and doing its job, just never called on to do
+anything — the moment a live-collaboration or content-streaming feature ships (neither exists
+today, and both would be new architecture, not open questions this pass answers), this
+dimension needs a second look, named here so it is not forgotten. **In scope:** yes, and
+nothing here touches the pre-production boundary or invents UI. **Cost to close:** none today.
+
+### E2 — Native text-editing feel
+
+**Canon:** already fully covered by two existing corpus entries this pass reused rather than
+re-derived — `rtl-chrome-hardening-and-logical-css.md` and `mobile-text-editing-and-rtl.md` —
+plus `rtl-and-localization.md`'s own bidi-caret finding (Murray Sargent, Microsoft RichEdit:
+caret direction at a mixed-run boundary follows the KEYBOARD language, not the surrounding
+text).
+
+**Where the studio stands, read directly:**
+- `apps/studio/src/pages/editor/canvas/canvas.css:16-27` — the canvas draws NO custom caret
+  and NO custom focus outline; the native caret IS the focus indicator, "the way it is in iA
+  Writer, Ulysses and any word processor" (the file's own comment, ADR 0013) — correctly
+  deferring to the platform exactly as `rtl-and-localization.md` already concluded is the right
+  call ("we do not draw our own caret... nothing here is actionable today").
+- `canvas.css:29-34` — `caret-color: transparent` exists, but is correctly SCOPED to
+  `.ProseMirror-hideselection` (ProseMirror's own node-selection state, where there is no text
+  caret to show) — not a general override. This is the one place a naive reading might call a
+  bug; reading the selector shows it is not.
+- No `caret-color` override anywhere else — the native caret inherits `currentColor` by
+  default, which already tracks the studio's own themed ink tokens with no extra work.
+- Two real platform risks are already documented (not code gaps, testing risks):
+  `mobile-text-editing-and-rtl.md` Q5's ProseMirror/Android IME-plus-marks composition-bug
+  history (three named GitHub issues against exactly this studio's own bold/italic/highlight
+  mark model), and Q2's confirmed-open iOS `contenteditable` scrollable-container caret-
+  ghosting bug (`ueberdosis/tiptap#2629`, no known public workaround as of filing).
+
+**Verdict: DONE WELL** — correctly and deliberately inherited from the platform, which is
+itself the right call for this dimension (drawing a custom caret would be inventing UI over a
+mechanism the browser and ProseMirror already own correctly). The two named platform bugs stay
+open risk items for real-device testing, already recorded in the corpus, not re-scored here.
+**In scope:** yes — and the "no invented UI" rule is exactly why deferring to the platform here
+is the RIGHT answer, not a gap dressed up as one. **Cost to close:** none for the studio's own
+code; the two platform bugs' cost (if they ever bite) belongs to real-device QA, not a CSS/
+component fix.
+
+### G3 — Dark-mode/theme transition: no first-paint flash, and a smooth toggle
+
+**Canon (Part 1, unchanged):** (a) the first-paint flash is fixed by resolving the theme
+SYNCHRONOUSLY before first paint (an inline `<head>` script, or reading storage before React
+hydrates) — a well-documented flicker class (Cruip; Jim Nielsen's blog, both already cited in
+Part 1). (b) an explicit toggle animating vs. snapping is practitioner-lore, mixed — no settled
+convention either way.
+
+**Where the studio stands, read directly:**
+- `apps/studio/index.html:7` — `<html lang="en" dir="ltr" data-theme="paper">` is a STATIC,
+  hardcoded value. There is no inline script anywhere in `index.html`'s `<head>` that reads a
+  persisted theme or the OS preference before paint.
+- `apps/studio/src/main.tsx` — mounts React with no pre-render theme step of any kind; the
+  first thing that touches `data-theme` is inside a provider, after mount.
+- `apps/studio/src/features/preferences/PreferencesProvider.tsx:80-86` — the ONLY place
+  `data-theme` is ever set: inside a `useEffect`, which runs after React commits and the
+  browser has already painted the static `"paper"` value from the HTML.
+- **The consequence, confirmed by reading the code, not observed in a browser (this pass is
+  docs-only, no browser was opened):** a writer who has persisted `'ink'`, or whose preference
+  is `'auto'` with a dark OS, will see the light "paper" theme flash for one frame (or more,
+  depending on hydration timing) on every load, before the effect corrects it.
+- (b) is confirmed DONE: `warraq.css`'s `[data-theme='paper']`/`[data-theme='ink']` blocks
+  carry no transition tied to the swap, so a mid-session toggle snaps — an accepted choice
+  under the "mixed" convention, not a gap.
+- **The fix would be cheap, and the pieces already exist**: `preferences.ts:286`'s
+  `resolveTheme(choice, prefersDark)` and `PreferencesProvider.tsx:58-61`'s `prefersDarkNow()`
+  are pure, synchronous functions already reading `localStorage`/`matchMedia` — the same logic
+  an inline pre-paint script would need is already written, just not called early enough.
+
+**Verdict: DONE PARTIALLY** — (b) is a real, correct, deliberate choice; (a) is **NOT DONE**, a
+genuine, citable, confirmed defect (not merely unaudited, as the original table had it) that a
+writer using the dark theme will see on every single load. **In scope:** yes, and this fix
+touches neither the reduced-motion mechanism (nothing here is an animation — it is attribute
+timing) nor the pre-production boundary nor invented UI — it reuses functions that already
+ship. **Cost to close:** small — one inline synchronous script in `index.html`'s `<head>`
+(or an equivalent early synchronous read before `createRoot().render()` in `main.tsx`) calling
+the same `resolveTheme`/`prefersDarkNow`-shaped logic and setting `data-theme` before paint.
+
+**Incidental finding, flagged not scored (outside G3's own definition, which is about theme,
+not language direction):** `index.html`'s own head comment claims "dir + lang default to
+English chrome... the real app will set them from a persisted preference before first paint,
+as the Deewan app does" — but no inline script exists in `index.html` to do that either, for
+`dir`/`lang` any more than for `data-theme`. Whether this is a broken promise or a
+forward-looking comment for a UI-language switch that has not shipped yet was not checked (it
+belongs to `rtl-and-localization.md`'s territory, not G3's), and is reported here for the
+orchestrator to route rather than scored under this dimension.
+
+### G6 — RTL/bidi motion mirroring
+
+**Canon (Part 1, unchanged):** not covered by any general craft source (checked directly in
+the original pass); the studio's own bilingual EN/AR reality makes any DIRECTIONAL motion (a
+slide, a swipe, a drag arrow) a logical/physical hazard class, sharpened by the corpus's own
+prior finding of a real, dated bug in exactly this family
+(`inline-slash-commands.md`'s Pachli/Mastodon #870).
+
+**Where the studio stands — every shipped motion/transform in the app was checked for a
+directional (left/right-carrying) component:**
+- `noticeToast.css:10`, `mobileMenu.css:79`, `canvas.css:484` — the app's only three
+  `translateX` uses are all `translateX(-50%)` paired with `inset-inline-start: 50%`, i.e.
+  horizontal CENTERING. This is direction-symmetric by construction (-50% centers a
+  center-anchored element the same way regardless of LTR/RTL) — not a directional slide.
+- `apps/studio/src/shared/tooltip.css:34-52` (the newly-shipped tooltip, F1) — a plain opacity
+  fade, no transform at all; positioned via `inset-inline-start`/`inset-block-start` (already
+  logical, per the file's own comment: "the logical inset properties keep RTL correct without
+  a mirrored rule").
+- `noticeToast.css:41-48` (the newly-shipped toast motion, F2) — `opacity` +
+  `translateY(var(--w-space-2))` → `translateY(0)`: vertical only, direction-neutral regardless
+  of language.
+- `apps/studio/src/pages/editor/mobileMenu.css` — grepped for `transition`/`transform`/
+  `left`/`right`: the only match is the same centering rule above; there is no slide-in/
+  drawer-open animation shipped for the mobile menu at all.
+- The drag-reorder hairline indicators (`editor.css:986-993`, `projectTree.css:289-300`) were
+  already confirmed logical (block-start/end, not left/right) in the original 2026-08-27 pass;
+  not re-derived here.
+- No swipe-to-dismiss, no view-transition (B6, confirmed NOT DONE, zero matches for
+  `startViewTransition`), and no other directional gesture ships anywhere in the app today.
+
+**Verdict: N/A — assessed, not a real gap, TODAY.** Every motion and every positioning rule
+currently shipped is either symmetric (centering), vertical, opacity-only, or already logical —
+there is currently NO directional motion anywhere in the app for bidi to mirror incorrectly.
+This is a genuine, checked negative result, not an assumption. **The standing caution stays
+live, not resolved**: the FIRST feature that ships a slide-in drawer, a swipe-dismiss, or a
+direction-carrying drag affordance is the one that needs this dimension re-audited against
+real code, not assumed safe by extension from this finding. **In scope:** yes, definitionally —
+this is the studio's own bilingual/bidi reality. **Cost to close:** none today; the cost
+belongs to whichever future feature introduces the first directional motion.
+
+### G4 (re-check) — Print styles
+
+**Original verdict (this same entry, same date, earlier in this file): NOT DONE** — "no
+`@media print` rule anywhere," written before ADR 0143 shipped the same day.
+
+**What shipped since, read directly:**
+- `apps/studio/src/shared/printSheet.css` — a full, real `@media print` block (line 33
+  onward): hides every app element except the print sheet
+  (`body > *:not(.pr-sheet) { display: none !important; }`), sets `@page { margin: 20mm; }`
+  (deliberately not forcing A4/Letter — "the print dialog already asks; forcing one would
+  override a choice the writer has made," per the file's own comment), and applies
+  `print-color-adjust: exact` to keep the writer's own highlight/text-colour marks instead of
+  letting the browser strip backgrounds by default.
+- `docs/studio/decisions/0143-the-script-leaves-as-pdf-and-word.md` — ADR 0143, Accepted,
+  2026-08-27: `File > Export > PDF (.pdf)` builds this print sheet and calls `window.print()`;
+  the browser's own print driver is the actual PDF mechanism (MDN's Printing guide, already
+  the named precedent in `research/script-export-pdf-word.md`, reused not re-derived here).
+- G4's own citable canon (Part 1, unchanged) named three things a print stylesheet should do:
+  hide non-content chrome (done, the `display: none !important` rule), minimize color/ink use
+  (the studio makes a DELIBERATE, reasoned exception here — `print-color-adjust: exact` keeps
+  colour ON, because the writer's own highlight/text marks are content, not decoration, and the
+  file's own comment states the reasoning explicitly), and zero `animation-duration`/
+  `transition-duration` for print (no explicit zeroing rule exists, but none is needed: the
+  print sheet itself defines no animations or transitions, and every element that DOES animate
+  in the app is inside the hidden `body > *:not(.pr-sheet)` subtree, so nothing animated is
+  ever in the print render tree to begin with).
+
+**Verdict: DONE WELL** (revised from NOT DONE). The one canon point the studio's shipped sheet
+diverges from on its face — color use — is a considered, reasoned, in-comment exception for a
+content reason (preserving the writer's own marks), not an oversight; the other two canon
+points are met exactly. **In scope:** confirmed cleanly — this is squarely a pre-production
+hand-off artifact (the writer's script leaving as a document another person reads, marks up,
+or reads aloud), consistent with ADR 0027's defer-at-the-hand-off-boundary rule, not a
+post-production feature. **Cost to close:** none — already shipped and accepted.
+
+### Summary table — the eight verdicts this pass produced
+
+| # | Dimension | Verdict (this pass) | Was (before this pass) |
+|---|---|---|---|
+| B3 | Micro-interaction completeness | N/A (diagnostic, confirmed by running it) | Not audited |
+| C2 | Optimistic UI | DONE WELL | Not audited |
+| C3 | Debounce/throttle discipline | DONE WELL | Not audited |
+| D3 | Scroll anchoring | DONE WELL (correct default, unused) | Not audited |
+| E2 | Native text-editing feel | DONE WELL (correctly deferred to platform) | Not audited |
+| G3 | Theme transition | DONE PARTIALLY ((a) NOT DONE, real flash; (b) DONE) | Not audited |
+| G6 | RTL/bidi motion mirroring | N/A (no directional motion ships today) | Not audited |
+| G4 | Print styles | DONE WELL (ADR 0143 shipped it same day) | NOT DONE (stale) |
+
+No app code was touched to produce this section; no browser was opened (G3's first-paint flash
+is confirmed by reading `index.html`/`main.tsx`/`PreferencesProvider.tsx` directly, not by
+observing it render). The one real, newly-confirmed gap is G3(a) — everything else in this
+pass either confirms a deliberate, reasoned studio choice or finds nothing to fix.
