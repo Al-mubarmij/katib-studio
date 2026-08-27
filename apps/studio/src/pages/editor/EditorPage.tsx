@@ -11,7 +11,11 @@
  * its buttons never grey by the current view and pressing one always goes there, per
  * research/view-switchers-and-window-chrome.md (third addendum, 2026-08-27 — Resolve's
  * page bar, Premiere's header tabs; panel-toggle placement per its "Where dock and panel
- * toggles live" section).
+ * toggles live" section). At narrow widths that cluster overflows into a "More actions"
+ * kebab instead of clipping, per the SAME entry's fourth addendum (2026-08-27 — VS Code's
+ * status bar and macOS's menu bar both just clip, with no first-party overflow to
+ * transcribe, so the evidenced mechanism is the formatting toolbar's own shipped dynamic
+ * overflow, shared via shared/overflowCollapse.ts; ADR 0137 addendum).
  */
 import {
   useCallback,
@@ -19,6 +23,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -93,6 +98,11 @@ import {
 } from '@/shared/commandFacts'
 import { storagePersistedSentence, type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import {
+  useKebabMenu,
+  useOverflowCollapse,
+  withoutOrphanSeparators,
+} from '@/shared/overflowCollapse'
+import {
   BookIcon,
   BriefIcon,
   ClipIcon,
@@ -100,6 +110,7 @@ import {
   EyeIcon,
   FocusIcon,
   LinkIcon,
+  MoreIcon,
   PackagingIcon,
   PanelLeftIcon,
   PanelRightIcon,
@@ -413,6 +424,26 @@ function storageStatusLabel(status: StoragePersistedStatus): string | null {
   if (status === 'unsupported') return 'Storage status unknown'
   return null
 }
+
+/**
+ * One control of the status bar's trailing cluster, as DATA (ADR 0137 addendum): the
+ * same row renders as the bar's own button while it fits, or as a row of the "More
+ * actions" kebab menu when the bar's width forces it to tuck away — one declaration,
+ * two faces, so the two can never drift. Icon-only toggles carry `Icon`; Shelf and
+ * Findings stay TEXT buttons (C-055) and render their label as content.
+ */
+interface StatusToggleEntry {
+  kind: 'toggle'
+  label: string
+  /** Hover words when they differ from the label (Shelf's ⌘J, Findings' reveal). */
+  tooltip?: string
+  Icon?: ComponentType<{ className?: string; size?: number }>
+  pressed: boolean
+  disabled?: boolean
+  disabledReason?: string
+  press: () => void
+}
+type StatusClusterEntry = StatusToggleEntry | { kind: 'separator'; id: string }
 
 /** A section that was just removed and is still recoverable via the undo toast. */
 interface PendingRemoval {
@@ -3539,6 +3570,119 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     }
   }, [sectionKey])
 
+  // ── The status bar's trailing cluster, as data (ADR 0137 + its addendum) ─────────
+  // The thirteen toggles in the bar's own pinned order — what each one MEANS is the
+  // footer's own comment block below; here is only the wiring. Rebuilt every render so
+  // pressed and greyed states stay as live as the menu rows always were. When the bar
+  // cannot fit them, the trailing entries tuck into a "More actions" kebab instead of
+  // clipping off the window's edge — the SAME shared mechanism the formatting toolbar
+  // ships (`shared/overflowCollapse.ts`; the view-switchers corpus's fourth addendum:
+  // VS Code's status bar and macOS's menu bar both just clip, so the studio's own
+  // proven collapse is the evidenced form). Priority order = declaration order,
+  // trailing first: the panel toggles go before any view switcher, and the Navigator
+  // toggle (the bar's leading corner, outside this cluster) and the readouts never
+  // collapse — they are structurally different citizens (ADR 0137).
+  const statusClusterEntries: StatusClusterEntry[] = [
+    { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, press: pressFocusLens },
+    { kind: 'toggle', label: 'Skim', Icon: EyeIcon, pressed: manuscriptOnScreen && skimLens, press: () => pressReadLens('skim', skimLens) },
+    { kind: 'toggle', label: 'Shorts', Icon: ClipIcon, pressed: manuscriptOnScreen && reelsLens, press: () => pressReadLens('reels', reelsLens) },
+    { kind: 'toggle', label: 'Coverage', Icon: LinkIcon, pressed: manuscriptOnScreen && coverageLens, press: () => pressReadLens('coverage', coverageLens) },
+    { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && prompterLens, press: () => pressReadLens('prompter', prompterLens) },
+    { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewLens, press: () => pressReadLens('preview', previewLens) },
+    { kind: 'separator', id: 'sep-views' },
+    ...(
+      [
+        { view: 'brief', label: 'Brief', Icon: BriefIcon, why: NO_BRIEF_WHY },
+        { view: 'packaging', label: 'Packaging', Icon: PackagingIcon, why: NO_PACKAGING_WHY },
+        { view: 'deliverables', label: 'Deliverables', Icon: DeliverablesIcon, why: NO_DELIVERABLES_WHY },
+      ] as const
+    ).map(({ view, label, Icon, why }): StatusToggleEntry => ({
+      kind: 'toggle',
+      label,
+      Icon,
+      pressed: projectView === view,
+      disabled: !declaredProjectViews[view],
+      disabledReason: why,
+      press: () => showProjectView(view),
+    })),
+    { kind: 'separator', id: 'sep-panels' },
+    { kind: 'toggle', label: 'Materials', Icon: BookIcon, pressed: besideOpen, press: toggleBesidePane },
+    {
+      kind: 'toggle',
+      label: 'Shelf',
+      tooltip: 'Show or hide the shelf (⌘J)',
+      pressed: shelfOnScreen,
+      press: () => setShowShelf((open) => !open),
+    },
+    {
+      kind: 'toggle',
+      label: 'Findings',
+      tooltip: 'Show the writing checks',
+      // Pressed only when Findings is the tab actually on screen — with the shelf
+      // down, or up on Rhythm, this is not what you are looking at.
+      pressed: shelfOnScreen && shelfTab === 'findings',
+      press: () => {
+        // Raises the shelf on Findings. It does NOT run the checks: running them
+        // is its own act, with its own Run button inside the panel, and
+        // View ▸ Review writing is the row that does both. A reveal affordance
+        // that also started work would be doing something the label did not say.
+        if (shelfOnScreen && shelfTab === 'findings') {
+          setShowShelf(false)
+          return
+        }
+        setShowShelf(true)
+        setShelfTab('findings')
+      },
+    },
+    { kind: 'toggle', label: 'Properties', Icon: PanelRightIcon, pressed: showProperties, press: () => setShowProperties((v) => !v) },
+  ]
+  const statusCollapsible = statusClusterEntries.filter((e) => e.kind === 'toggle').length
+  // The whole FOOTER is the measured root: the readouts shrink first (their own
+  // min-inline-size/ellipsis rule), and the moment the bar's rigid content no longer
+  // fits its box, one more trailing cluster entry tucks away per pass.
+  const { rootRef: statusBarRef, hiddenCount: statusHiddenCount } =
+    useOverflowCollapse<HTMLElement>(statusCollapsible)
+  const statusVisibleTarget = Math.max(0, statusCollapsible - statusHiddenCount)
+  // Split the cluster: toggles up to the visible quota stay the bar's own buttons; the
+  // rest become the kebab's menu rows. A separator follows whichever side its
+  // predecessor took, and the orphans a cut leaves behind are stripped on both sides
+  // (the FormattingToolbar split, same shape).
+  const statusBarSlice: StatusClusterEntry[] = []
+  const statusMenuSlice: StatusClusterEntry[] = []
+  {
+    let placed = 0
+    let side = statusBarSlice
+    for (const entry of statusClusterEntries) {
+      if (entry.kind === 'separator') {
+        side.push(entry)
+        continue
+      }
+      side = placed < statusVisibleTarget ? statusBarSlice : statusMenuSlice
+      if (side === statusBarSlice) placed += 1
+      side.push(entry)
+    }
+  }
+  const statusBarRows = withoutOrphanSeparators(statusBarSlice)
+  const statusMenuRows: MenuBarItem[] = withoutOrphanSeparators(statusMenuSlice).map((entry) =>
+    entry.kind === 'separator'
+      ? { kind: 'separator', id: entry.id }
+      : {
+          kind: 'action',
+          id: `statusbar.overflow.${entry.label}`,
+          label: entry.label,
+          // A collapsed toggle stays a TOGGLE: the row is checkable, ticked while its
+          // surface is the one showing — and it keeps its per-TYPE greyed reason, the
+          // only grey this cluster may carry (never the current view — ADR 0137).
+          checked: entry.pressed,
+          disabled: entry.disabled,
+          disabledReason: entry.disabledReason,
+          icon: entry.Icon ? <entry.Icon /> : undefined,
+          run: entry.press,
+        },
+  )
+  const statusKebabNeeded = statusMenuRows.some((i) => i.kind === 'action')
+  const statusKebab = useKebabMenu(statusKebabNeeded)
+
   if (!activeDocument) return null
 
   const unit = activeFormat?.lengthUnit ?? 'read-min'
@@ -4261,7 +4405,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           labels for one fact, not two facts (N6 fixed the two disagreeing; the
           duplication itself survived). So a spoken Format shows Reading alone here and
           leaves the speaking figure to the ticker; every other Format is unchanged. */}
-      <footer className="ed-statusbar">
+      <footer className="ed-statusbar" ref={statusBarRef}>
         {/* The Navigator toggle sits at the bar's LEADING corner — the owner's decision
             (2026-08-21), over the majority one-cluster convention and recorded as such
             in the ADR 0033 §3 addendum: the edge-mirroring family (Scrivener's binder
@@ -4405,113 +4549,83 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             NAVIGATOR AND PROPERTIES DO NOT GREY EITHER, on the same posture as Materials
             just above: the two docks exist on EVERY view — Brief, Packaging,
             Deliverables, the manuscript itself — so showing or hiding either always
-            does something visible, whichever screen is up. */}
+            does something visible, whichever screen is up.
+
+            AND THE CLUSTER NEVER CLIPS (ADR 0137 addendum — the deferral that ADR
+            recorded, closed): when the bar runs out of width, trailing entries tuck
+            into the "More actions" kebab instead of falling off the window's edge —
+            the panel toggles first, the readouts and the Navigator toggle never (see
+            `statusClusterEntries` above and `shared/overflowCollapse.ts`). The kebab
+            and its menu are part of the SAME one trailing slot, not a seventh: it
+            only ever holds what the cluster already counted. */}
         <span className="ed-statusbar-toggles">
-          {[
-            { label: 'Focus', Icon: FocusIcon, on: focusLens, press: pressFocusLens },
-            { label: 'Skim', Icon: EyeIcon, on: skimLens, press: () => pressReadLens('skim', skimLens) },
-            { label: 'Shorts', Icon: ClipIcon, on: reelsLens, press: () => pressReadLens('reels', reelsLens) },
-            { label: 'Coverage', Icon: LinkIcon, on: coverageLens, press: () => pressReadLens('coverage', coverageLens) },
-            { label: 'Teleprompter', Icon: PrompterIcon, on: prompterLens, press: () => pressReadLens('prompter', prompterLens) },
-            { label: 'Preview', Icon: PlayIcon, on: previewLens, press: () => pressReadLens('preview', previewLens) },
-          ].map(({ label, Icon, on, press }) => (
-            <Tooltip key={label} label={label}>
+          {/* The cluster's rows come from `statusClusterEntries` above — one
+              declaration for the bar's buttons AND the kebab's menu rows, split live
+              by the shared overflow collapse. */}
+          {statusBarRows.map((entry) =>
+            entry.kind === 'separator' ? (
+              <span key={entry.id} className="ed-statusbar-sep" aria-hidden="true" />
+            ) : (
+              <Tooltip
+                key={entry.label}
+                label={
+                  entry.disabled
+                    ? (entry.disabledReason ?? entry.label)
+                    : (entry.tooltip ?? entry.label)
+                }
+              >
+                <button
+                  type="button"
+                  className={
+                    entry.Icon
+                      ? 'ed-statusbar-toggle ed-statusbar-toggle--icon'
+                      : 'ed-statusbar-toggle'
+                  }
+                  aria-pressed={entry.pressed}
+                  aria-label={entry.Icon ? entry.label : undefined}
+                  aria-disabled={entry.disabled || undefined}
+                  onClick={() => {
+                    if (!entry.disabled) entry.press()
+                  }}
+                >
+                  {entry.Icon ? <entry.Icon /> : entry.label}
+                </button>
+              </Tooltip>
+            ),
+          )}
+          {statusKebabNeeded && (
+            <Tooltip label="More actions">
               <button
                 type="button"
                 className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-                aria-pressed={manuscriptOnScreen && on}
-                aria-label={label}
-                onClick={press}
+                aria-label="More actions"
+                aria-haspopup="menu"
+                aria-expanded={statusKebab.at !== null}
+                ref={statusKebab.buttonRef}
+                onMouseDown={statusKebab.onKebabMouseDown}
+                onClick={statusKebab.onKebabClick}
               >
-                <Icon />
+                <MoreIcon />
               </button>
             </Tooltip>
-          ))}
-          <span className="ed-statusbar-sep" aria-hidden="true" />
-          {[
-            { view: 'brief' as const, label: 'Brief', Icon: BriefIcon, why: NO_BRIEF_WHY },
-            { view: 'packaging' as const, label: 'Packaging', Icon: PackagingIcon, why: NO_PACKAGING_WHY },
-            {
-              view: 'deliverables' as const,
-              label: 'Deliverables',
-              Icon: DeliverablesIcon,
-              why: NO_DELIVERABLES_WHY,
-            },
-          ].map(({ view, label, Icon, why }) => {
-            const declared = declaredProjectViews[view]
-            return (
-              <Tooltip key={view} label={declared ? label : why}>
-                <button
-                  type="button"
-                  className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-                  aria-pressed={projectView === view}
-                  aria-label={label}
-                  aria-disabled={!declared || undefined}
-                  onClick={() => {
-                    if (declared) showProjectView(view)
-                  }}
-                >
-                  <Icon />
-                </button>
-              </Tooltip>
-            )
-          })}
-          <span className="ed-statusbar-sep" aria-hidden="true" />
-          <Tooltip label="Materials">
-            <button
-              type="button"
-              className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-              aria-pressed={besideOpen}
-              aria-label="Materials"
-              onClick={toggleBesidePane}
-            >
-              <BookIcon />
-            </button>
-          </Tooltip>
-          <Tooltip label="Show or hide the shelf (⌘J)">
-            <button
-              type="button"
-              className="ed-statusbar-toggle"
-              aria-pressed={shelfOnScreen}
-              onClick={() => setShowShelf((open) => !open)}
-            >
-              Shelf
-            </button>
-          </Tooltip>
-          <Tooltip label="Show the writing checks">
-            <button
-              type="button"
-              className="ed-statusbar-toggle"
-              // Pressed only when Findings is the tab actually on screen — with the shelf
-              // down, or up on Rhythm, this is not what you are looking at.
-              aria-pressed={shelfOnScreen && shelfTab === 'findings'}
-              onClick={() => {
-                // Raises the shelf on Findings. It does NOT run the checks: running them
-                // is its own act, with its own Run button inside the panel, and
-                // View ▸ Review writing is the row that does both. A reveal affordance
-                // that also started work would be doing something the label did not say.
-                if (shelfOnScreen && shelfTab === 'findings') {
-                  setShowShelf(false)
-                  return
-                }
-                setShowShelf(true)
-                setShelfTab('findings')
-              }}
-            >
-              Findings
-            </button>
-          </Tooltip>
-          <Tooltip label="Properties">
-            <button
-              type="button"
-              className="ed-statusbar-toggle ed-statusbar-toggle--icon"
-              aria-pressed={showProperties}
-              aria-label="Properties"
-              onClick={() => setShowProperties((v) => !v)}
-            >
-              <PanelRightIcon />
-            </button>
-          </Tooltip>
+          )}
+          {/* The kebab's popup — `ContextMenu` itself, never a second menu
+              implementation (ADR 0046). Anchored under the button; the menu clamps
+              itself back inside the viewport, which at the window's bottom edge means
+              it opens upward over the bar. Its rows are recomputed from the entries on
+              every render while open, so pressed and greyed states stay live. */}
+          {statusKebabNeeded && statusKebab.at && (
+            <ContextMenu
+              // A fresh opening is a fresh menu, the same keying rule the page's
+              // right-click menu uses.
+              key={`statusbar-overflow-${statusKebab.at.x}-${statusKebab.at.y}`}
+              label="More actions"
+              items={statusMenuRows}
+              x={statusKebab.at.x}
+              y={statusKebab.at.y}
+              onClose={statusKebab.close}
+            />
+          )}
         </span>
       </footer>
     </div>

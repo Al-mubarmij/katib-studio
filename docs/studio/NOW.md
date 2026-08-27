@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-27)
 
-- Everything is on `main`, tree clean, full gate green: **1179 core + 1915 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1179 core + 1964 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,25 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-27 — REGISTER ROW 17 CLOSED: THE STATUS BAR OVERFLOWS INTO A KEBAB INSTEAD
+OF CLIPPING (ADR 0137 addendum), gate green, three engines green.** The row's last
+open suspect: at narrow widths the bar's trailing buttons fell off the window's edge
+with no way to reach them. The grounding (§Q2, now the view-switchers corpus's fourth
+addendum) refuted its own premise — VS Code's status bar and macOS's menu bar both
+just CLIP, with no first-party overflow to copy — so the fix reuses the studio's own
+proven mechanism: the formatting toolbar's dynamic overflow, extracted into ONE
+shared module (`shared/overflowCollapse.ts`) that both bars now consume, with a new
+`patterns.test.ts` row so a third hand-rolled copy fails the build (ADR 0046). The
+thirteen cluster toggles are data; the trailing ones tuck into a "More actions"
+kebab — panel toggles first, never Navigator, never the readouts — and a collapsed
+row keeps its label, glyph, checked state, per-type greyed reason and its run.
+Proven red-then-green: `e2e/statusBar.spec.ts` failed on all three engines against
+the old code (601px, no kebab, Properties wholly outside the viewport at right edge
+633), and passes on all three after. Found on the way: the observer attached only on
+mount, so a page that renders nothing until its document loads would never have been
+watched — fixed in the shared hook, caught by the new integration test. Studio tests
+1964, core 1179; entry JS 178.31 kB of 195.
 
 **2026-08-27 — THE OWNER-REVIEW SESSION CLOSED: ADRs 0132–0145 AND ADDENDA, EACH ITS
 OWN FULL-GATE COMMIT.** The owner used the app and kept reporting; every complaint went

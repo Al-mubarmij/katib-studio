@@ -134,7 +134,8 @@ one fact one home, status bar ≤ 6 slots. This ADR refines two readings of it:
   with no overflow handling when the window is narrow — §G3 specs no fix, and the
   register's issue 17 row names that clipping as its second candidate, still waiting
   on the owner's pointing. Adding three icon buttons makes the threshold slightly
-  wider; recorded here rather than silently absorbed.
+  wider; recorded here rather than silently absorbed. _(Closed by the addendum below,
+  2026-08-27.)_
 - **§A11 (the bottom-container NAMES) stays open.** This unit changed placement and
   behaviour only; every word on the bar ("Shelf", "Findings", the view names) is as it
   was, and the owner's naming row remains theirs. §A13 (the Inspector tab question) is
@@ -160,3 +161,74 @@ one fact one home, status bar ≤ 6 slots. This ADR refines two readings of it:
   view-switchers corpus's third addendum beside its existing citations.
 - The `.ed-statusbar-toggle[aria-disabled]` CSS stays (rewritten comment): the only
   grey left in the cluster is the per-TYPE one on an undeclared view button.
+
+## Addendum, 2026-08-27 — the bar overflows into a kebab instead of clipping
+
+This closes the deferral recorded above ("the bar's narrow-width clipping is NOT
+fixed here") — the last open suspect on the owner's register row 17 ("the bottom bar
+doesn't have all the buttons").
+
+**Grounding, and a refuted premise on record.** The grounding pass
+(`reference/continuation-grounding-2026-08-27.md` §Q2, written into the
+view-switchers corpus as its fourth addendum) went looking for a real status bar's
+own overflow handling and found there is none to copy: VS Code's status bar silently
+clips items off its right edge (its own tracker asked for an overflow design in 2016
+and never got one), and macOS's menu bar hides icons that don't fit with no
+indicator at all — the familiar chevron is third-party software. The pass's own
+starting assumption ("VS Code has a documented priority/hiding behaviour") was
+checked directly and does not hold. So the evidenced mechanism is the studio's OWN:
+the formatting toolbar's dynamic overflow (the ADR 0136 addendum), already live and
+proven in a real browser.
+
+**What ships.**
+
+- The cluster's thirteen toggles are now DATA (`statusClusterEntries` in
+  `EditorPage.tsx`): one declaration renders as the bar's buttons while they fit,
+  and as rows of a "More actions" kebab menu when the bar runs out of width. The
+  kebab opens the same `ContextMenu` every other menu here is (ADR 0046).
+- Priority order = declaration order, trailing first: Properties, Findings, Shelf,
+  Materials — the panel toggles — tuck away before any view switcher; the lenses go
+  last. The Navigator toggle (outside the cluster) and the readouts never collapse.
+- A collapsed row keeps everything its button had: its label, its glyph, its
+  pressed state (a checkable menu row, ticked while its surface shows), its run,
+  and its per-TYPE greyed reason. Nothing greys by the current view, on the bar or
+  in the menu — this ADR's own contract, unchanged.
+- The mechanism moved to ONE shared module, `shared/overflowCollapse.ts`
+  (`useOverflowCollapse` + `useKebabMenu`), consumed by both the formatting toolbar
+  and the status bar. `patterns.test.ts` gained a row for it, keyed on the one
+  question every hand-rolled copy must ask (`scrollWidth` measured against
+  `clientWidth`), so a third copy fails the build. `EditorPage.tsx`'s head
+  `Precedent:` line now cites the corpus entry's fourth addendum.
+
+**The red run first, because a test that has never failed proves nothing.** The new
+real-browser spec (`e2e/statusBar.spec.ts`) was written and run against the code
+BEFORE this fix: at 601×720 — the narrowest width at which this bar exists, since
+the mobile shell replaces it at 600 and below — the narrow test failed on all three
+engines (no "More actions" button anywhere), and the probe measured the bar's rigid
+content at ~633px with the Properties button entirely outside the 601px viewport
+(right edge 633). After the fix the same spec passes on chromium, firefox and
+webkit: the kebab appears, nothing on the bar pokes past the viewport, all thirteen
+controls are reachable once each across bar and menu, a collapsed row still runs
+(Findings raises the shelf), and widening back to 1280 brings every button back
+with no kebab.
+
+**Found and fixed on the way.** The toolbar's observer attached once on mount; this
+page renders nothing until its document loads, so the status bar's observer would
+never have attached at all. The shared hook now attaches whenever the measured
+element actually appears or changes — caught by
+`ViewRail.integration.test.tsx`'s new collapse test before it ever shipped.
+
+**Honest limits, stated.** The readouts keep their standing shrink-with-ellipsis
+rule and give up their width before the collapse starts — the collapse answers
+"does the bar's rigid content fit", the same question the toolbar asks, so at
+middling widths the readouts still truncate first; that behaviour predates this
+unit and is unchanged. And the greyed-reason-inside-the-menu path is proven at the
+mechanism level (the toolbar's own kebab test drives the same `ContextMenu` row
+shape); the one shipped project type declares all three views, so no live surface
+currently greys in this cluster's menu.
+
+**Tests.** `shared/overflowCollapse.test.tsx` (the measure loop, the reset, the
+kebab latch, the separator stripping), `ViewRail.integration.test.tsx` (the full
+page collapses at the mocked seam: thirteen checkable rows in order, states intact,
+a row runs), `e2e/statusBar.spec.ts` (the geometry, three engines), and
+`e2e/toolbar.spec.ts` still green over the extracted mechanism.

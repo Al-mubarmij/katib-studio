@@ -253,3 +253,81 @@ describe('the lens buttons go there from anywhere (ADR 0137)', () => {
     expect(editor().skimLens).toBe(false)
   })
 })
+
+describe('the cluster overflows into the kebab instead of clipping (ADR 0137 addendum)', () => {
+  const CLUSTER_ORDER = [
+    'Focus',
+    'Skim',
+    'Shorts',
+    'Coverage',
+    'Teleprompter',
+    'Preview',
+    'Brief',
+    'Packaging',
+    'Deliverables',
+    'Materials',
+    'Shelf',
+    'Findings',
+    'Properties',
+  ]
+
+  it('an overflowing bar tucks every cluster toggle into "More actions" — labels, checked states and a working run intact', async () => {
+    // A DRIVING observer stub in place of the suite's no-op one, tracking which
+    // element each instance observes so only the status bar's own observer fires —
+    // `autoGrow`'s shared observer reads its entries argument and must not be poked.
+    const fires: { cb: () => void; targets: Element[] }[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        targets: Element[] = []
+        constructor(cb: () => void) {
+          fires.push({ cb, targets: this.targets })
+        }
+        observe(el: Element) {
+          this.targets.push(el)
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    await openScript()
+    const bar = host!.querySelector<HTMLElement>('.ed-statusbar')!
+    // The seam the shared collapse measures through (jsdom has no layout): a bar that
+    // never fits, so the loop converges at the jsdom-stable endpoint — everything
+    // tucked away. Partial tucks are geometry, the e2e suite's claim (statusBar.spec.ts).
+    Object.defineProperty(bar, 'scrollWidth', { configurable: true, get: () => 2000 })
+    Object.defineProperty(bar, 'clientWidth', { configurable: true, get: () => 100 })
+    act(() => fires.filter((f) => f.targets.includes(bar)).forEach((f) => f.cb()))
+
+    // The cluster's own span holds ONLY the kebab now; Navigator, outside the
+    // cluster at the bar's leading corner, never collapses (ADR 0137).
+    const clusterButtons = all<HTMLButtonElement>('.ed-statusbar-toggles button')
+    expect(clusterButtons).toHaveLength(1)
+    const more = clusterButtons[0]!
+    expect(more.getAttribute('aria-label')).toBe('More actions')
+    expect(more.getAttribute('aria-haspopup')).toBe('menu')
+    expect(railButton('Navigator')).toBeTruthy()
+
+    act(() => more.click())
+    const menu = host!.querySelector<HTMLElement>('[role="menu"][aria-label="More actions"]')!
+    expect(menu).toBeTruthy()
+    // Every collapsed toggle is a CHECKABLE row in its on-bar order, ticked while its
+    // surface shows (Properties' dock is open on a fresh project) — and none is
+    // greyed: the never-grey-by-current-view contract holds inside the kebab, and the
+    // only grey this cluster may carry (a per-TYPE undeclared view) does not apply to
+    // this project, which declares all three.
+    const rows = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitemcheckbox"]')]
+    expect(rows.map((r) => r.querySelector('.ed-menu-label')?.textContent)).toEqual(CLUSTER_ORDER)
+    expect(menu.querySelectorAll('[role="separator"]')).toHaveLength(2)
+    const rowNamed = (label: string) =>
+      rows.find((r) => r.querySelector('.ed-menu-label')?.textContent === label)!
+    expect(rowNamed('Properties').getAttribute('aria-checked')).toBe('true')
+    expect(rowNamed('Focus').getAttribute('aria-checked')).toBe('false')
+    for (const row of rows) expect(row.getAttribute('aria-disabled')).toBeNull()
+
+    // A collapsed row still RUNS its own press: Brief goes there, and the menu closes.
+    act(() => rowNamed('Brief').click())
+    expect(editor().projectViewOnScreen).toBe('brief')
+    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeNull()
+  })
+})

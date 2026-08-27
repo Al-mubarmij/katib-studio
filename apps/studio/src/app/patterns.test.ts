@@ -84,6 +84,15 @@ interface SharedPattern {
    */
   keyComparisons?: string[]
   /**
+   * A pair of property names a relational comparison is made between, spelled
+   * `left:right` (either side order matches) — added by the ADR 0137 addendum for the
+   * one pattern that is a MEASUREMENT CONTRACT: a responsive overflow-collapse must
+   * ask "does the content overflow its box" by comparing `scrollWidth` against
+   * `clientWidth`, the way every hand-rolled focus trap must write its `'Tab'`
+   * comparison. That question is the signature this kind watches for.
+   */
+  propertyComparisons?: string[]
+  /**
    * Does this row apply to TEST files too?
    *
    * Test files are skipped by default, and that is right for the ARIA rows: a test
@@ -289,6 +298,22 @@ const PATTERNS: SharedPattern[] = [
       /^apps\/studio\/src\/pages\/editor\/canvas\/AtMenu\.tsx$/,
     ],
   },
+  {
+    pattern: 'a responsive item-collapse (dynamic overflow into a kebab)',
+    // Neither markup nor a style — a MEASUREMENT CONTRACT. `FormattingToolbar` shipped
+    // the one correct implementation (ADR 0136 addendum: a ResizeObserver resets a
+    // hidden-count, a layout effect collapses one trailing item per pass while the
+    // content overflows its box, the tucked items land in a "More actions" kebab
+    // opening `ContextMenu`); when the status bar became the SECOND surface that
+    // collapses instead of clipping (ADR 0137 addendum), the mechanism moved to the
+    // shared module and this row closes the third copy. The `scrollWidth`-against-
+    // `clientWidth` question is the one literal every hand-rolled copy must ask.
+    roles: [],
+    classes: [],
+    propertyComparisons: ['scrollWidth:clientWidth'],
+    from: 'useOverflowCollapse / useKebabMenu (shared/overflowCollapse.ts) — the converging measure loop, the ResizeObserver reset, and the kebab anchor-and-latch, extracted from FormattingToolbar when the status bar became its second consumer (ADR 0136 addendum; ADR 0137 addendum)',
+    homes: [/^apps\/studio\/src\/shared\/overflowCollapse\.ts$/],
+  },
 ]
 
 /** Is this file the ONE place this pattern may come from? */
@@ -329,9 +354,10 @@ const isTestFile = (relativePath: string): boolean => /\.(test|spec)\.tsx?$/.tes
 
 interface Use {
   /** What kind of thing was found. */
-  kind: 'role' | 'class' | 'style' | 'element' | 'keyComparison'
-  /** The role or class name, a `prop:value` style pair, a JSX tag name, or the
-   *  literal string an `event.key` comparison was made against. */
+  kind: 'role' | 'class' | 'style' | 'element' | 'keyComparison' | 'propertyComparison'
+  /** The role or class name, a `prop:value` style pair, a JSX tag name, the literal
+   *  string an `event.key` comparison was made against, or the guarded `left:right`
+   *  pair of a relational property comparison. */
   value: string
   line: number
 }
@@ -448,6 +474,25 @@ function parseFile(file: string, relativePath: string): ParsedFile {
         const literal = keyComparisonLiteral(node.left, node.right) ?? keyComparisonLiteral(node.right, node.left)
         if (literal !== null) uses.push({ kind: 'keyComparison', value: literal, line: lineOf(node) })
       }
+      // A relational comparison between two guarded property names — added by the ADR
+      // 0137 addendum for the overflow-collapse row: `x.scrollWidth > y.clientWidth`
+      // is the one question every hand-rolled dynamic overflow must ask, whichever
+      // side each property is written on and whichever relational operator carries it.
+      const relational =
+        op === ts.SyntaxKind.GreaterThanToken ||
+        op === ts.SyntaxKind.LessThanToken ||
+        op === ts.SyntaxKind.GreaterThanEqualsToken ||
+        op === ts.SyntaxKind.LessThanEqualsToken
+      if (
+        relational &&
+        ts.isPropertyAccessExpression(node.left) &&
+        ts.isPropertyAccessExpression(node.right)
+      ) {
+        const forward = `${node.left.name.text}:${node.right.name.text}`
+        const backward = `${node.right.name.text}:${node.left.name.text}`
+        const guarded = GUARDED_PROPERTY_COMPARISONS.find((p) => p === forward || p === backward)
+        if (guarded) uses.push({ kind: 'propertyComparison', value: guarded, line: lineOf(node) })
+      }
     }
     // A string carrying a guarded class outside a `className=` attribute —
     // `classList.add('ed-resizer')`, a `cn()` argument, a className built by hand.
@@ -476,6 +521,9 @@ const GUARDED_CLASSES = PATTERNS.flatMap((p) => p.classes)
 /** Every `prop:value` any row guards, for the style sweep. */
 const GUARDED_STYLES = PATTERNS.flatMap((p) => p.styles ?? [])
 
+/** Every `left:right` property pair any row guards, for the comparison sweep. */
+const GUARDED_PROPERTY_COMPARISONS = PATTERNS.flatMap((p) => p.propertyComparisons ?? [])
+
 /**
  * A class token belongs to a guarded pattern when it IS the base class or one of its
  * BEM modifiers. The modifier half matters more than the base: a second splitter would
@@ -495,6 +543,8 @@ function matches(pattern: SharedPattern, use: Use): boolean {
   if (use.kind === 'style') return (pattern.styles ?? []).includes(use.value)
   if (use.kind === 'element') return (pattern.elements ?? []).includes(use.value)
   if (use.kind === 'keyComparison') return (pattern.keyComparisons ?? []).includes(use.value)
+  if (use.kind === 'propertyComparison')
+    return (pattern.propertyComparisons ?? []).includes(use.value)
   return pattern.classes.some((c) => use.value === c || use.value.startsWith(`${c}--`))
 }
 
@@ -527,7 +577,9 @@ function offencesIn(file: ParsedFile): Offence[] {
                 ? `<${use.value}>`
                 : use.kind === 'keyComparison'
                   ? `event.key === '${use.value}'`
-                  : `.${use.value}`,
+                  : use.kind === 'propertyComparison'
+                    ? `.${use.value.split(':')[0]} measured against .${use.value.split(':')[1]}`
+                    : `.${use.value}`,
         pattern,
       })
     }
@@ -582,6 +634,9 @@ describe('one pattern, one implementation (ADR 0044)', () => {
     // `'Tab'` would make the focus-trap failure message a coin toss too.
     const keyComparisons = PATTERNS.flatMap((p) => p.keyComparisons ?? [])
     expect(keyComparisons).toEqual([...new Set(keyComparisons)])
+    // And for `propertyComparisons` (ADR 0137 addendum), for the same coin-toss reason.
+    const propertyComparisons = PATTERNS.flatMap((p) => p.propertyComparisons ?? [])
+    expect(propertyComparisons).toEqual([...new Set(propertyComparisons)])
     for (const pattern of PATTERNS) {
       expect(pattern.from.length).toBeGreaterThan(0)
       expect(pattern.homes.length).toBeGreaterThan(0)
@@ -590,7 +645,8 @@ describe('one pattern, one implementation (ADR 0044)', () => {
           pattern.classes.length +
           (pattern.styles ?? []).length +
           (pattern.elements ?? []).length +
-          (pattern.keyComparisons ?? []).length,
+          (pattern.keyComparisons ?? []).length +
+          (pattern.propertyComparisons ?? []).length,
       ).toBeGreaterThan(0)
       for (const exception of pattern.exceptions ?? []) {
         // An excuse with no reason is just a hole with better manners.

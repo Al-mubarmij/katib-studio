@@ -40,16 +40,15 @@
  * ── HOW THE COLLAPSE DECIDES (the studio's first responsive item-collapse) ─────────
  *
  * Priority order = declaration order: the trailing action is the first to tuck away,
- * matching "the actions you reach for least are the first to go" (§G12). After every
- * render a layout effect asks one plain question — does the bar's content overflow
- * its box (`scrollWidth > clientWidth`)? If yes, one more trailing action collapses
- * and the question is asked again: a converging loop, at most one pass per action,
- * synchronous before paint. The other direction is the `ResizeObserver`'s job: any
- * width change resets the count to zero and lets the same effect re-collapse to the
- * new width's truth. jsdom has neither layout nor `ResizeObserver` (HANDOFF
- * constraint 7, blindness 6), so there the count stays 0 and every button renders —
- * the geometry claim is proven in the real-browser suite (`e2e/toolbar.spec.ts`),
- * never here.
+ * matching "the actions you reach for least are the first to go" (§G12). The
+ * mechanism — the converging measure loop, the `ResizeObserver` reset, the kebab's
+ * anchor-and-latch state — began here and now lives in `shared/overflowCollapse.ts`
+ * (its head comment carries the full story), extracted when the status bar became
+ * the second surface that collapses instead of clipping (ADR 0137 addendum) and
+ * guarded by `patterns.test.ts` so a third copy fails the build. jsdom has neither
+ * layout nor `ResizeObserver` (HANDOFF constraint 7, blindness 6), so there the
+ * count stays 0 and every button renders — the geometry claim is proven in the
+ * real-browser suite (`e2e/toolbar.spec.ts`), never here.
  *
  * That order is GOOGLE DOCS' arrangement, adopted as this studio's choice — it is not an
  * industry common core, and saying it was is the claim F5's own research pass refuted.
@@ -90,11 +89,7 @@
  * `disabled`: a control a writer cannot reach cannot tell them why it is greyed.
  */
 import {
-  useCallback,
   useEffect,
-  useLayoutEffect,
-  useReducer,
-  useRef,
   useState,
   type ComponentType,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -111,6 +106,11 @@ import {
   QuoteIcon,
   VolumeIcon,
 } from '@/shared/icons'
+import {
+  useKebabMenu,
+  useOverflowCollapse,
+  withoutOrphanSeparators,
+} from '@/shared/overflowCollapse'
 import { formatShortcut, tooltipWith } from '@/shared/shortcutLabel'
 import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu, type BuiltContextMenu } from '../ContextMenu'
@@ -131,22 +131,6 @@ const ACTION_ICONS: Record<string, ComponentType<{ className?: string; size?: nu
   'edit.addShotRow': ClapperboardIcon,
   'edit.addDoNotTranslate': LockIcon,
   'edit.addPronunciation': VolumeIcon,
-}
-
-/**
- * Strip the separators a slice boundary orphans: never leading, never trailing, never
- * doubled — the same rules `contextMenus.ts`'s own `buildRows` applies when it builds
- * a whole menu, applied here because splitting a built list can strand one at an edge.
- */
-function withoutOrphanSeparators(items: readonly MenuBarItem[]): MenuBarItem[] {
-  const out: MenuBarItem[] = []
-  for (const item of items) {
-    if (item.kind === 'separator' && (out.length === 0 || out[out.length - 1]?.kind === 'separator'))
-      continue
-    out.push(item)
-  }
-  while (out.length > 0 && out[out.length - 1]?.kind === 'separator') out.pop()
-  return out
 }
 
 export interface FormattingToolbarProps {
@@ -201,32 +185,17 @@ export function FormattingToolbar({
   emphasisAllowed,
   overflowMenu,
 }: FormattingToolbarProps) {
-  const rootRef = useRef<HTMLDivElement>(null)
   const [tabStop, setTabStop] = useState(0)
-
-  // The kebab's menu (ADR 0136 addendum): where it is open, or null. The button's own
-  // rect decides the point, so `ContextMenu` — a pointer-anchored component — opens
-  // under the button the way a menu-bar drop opens under its title.
-  const [overflowAt, setOverflowAt] = useState<{ x: number; y: number } | null>(null)
-  const overflowButtonRef = useRef<HTMLButtonElement>(null)
-  // `ContextMenu` closes itself on any outside MOUSEDOWN — including the one starting
-  // a click on this very button — so without this latch the click that follows would
-  // reopen the menu the writer just closed.
-  const suppressReopenRef = useRef(false)
-  const closeOverflow = useCallback(() => setOverflowAt(null), [])
-
-  // ── The responsive collapse (head comment; §G12) ────────────────────────────────
-  // How many trailing glyph-wearing actions are tucked into the kebab right now.
-  const [hiddenCount, setHiddenCount] = useState(0)
-  // The observer's way of forcing a fresh look even when the count is already 0 —
-  // a bare reset would bail out of rendering and the layout effect would never re-ask.
-  const [, remeasure] = useReducer((n: number) => n + 1, 0)
 
   // Resolved fresh on every render — the buttons' labels and greyed states must stay
   // as live as the menu rows always were (the right-click menu's own refresh rule).
   const built = overflowMenu ? overflowMenu() : null
   const rows = built?.items ?? []
   const glyphActionCount = rows.filter((i) => i.kind === 'action' && ACTION_ICONS[i.id]).length
+
+  // ── The responsive collapse (head comment; §G12) — the shared mechanism, since the
+  // status bar became its second consumer (`shared/overflowCollapse.ts`) ────────────
+  const { rootRef, hiddenCount } = useOverflowCollapse<HTMLDivElement>(glyphActionCount)
   const visibleTarget = Math.max(0, glyphActionCount - hiddenCount)
 
   // Split the rows: glyph-wearing actions up to the visible quota render as the bar's
@@ -259,41 +228,11 @@ export function FormattingToolbar({
   })
   const kebabNeeded = menuRows.some((i) => i.kind === 'action')
 
-  // The converging collapse: one more trailing action tucks away per pass while the
-  // bar's content overflows its box. Deliberately no dependency array — the question
-  // is about what was JUST rendered (the same reasoning as the tab-stop effect
-  // below), and a dependency list would miss the observer's remeasure bumps and any
-  // content change that widens the bar without resizing it. The count guard below
-  // makes the chain converge: at most one pass per action, then it stops asking.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    const rootEl = rootRef.current
-    if (!rootEl) return
-    if (rootEl.scrollWidth > rootEl.clientWidth && hiddenCount < glyphActionCount) {
-      setHiddenCount(hiddenCount + 1)
-    }
-  })
-
-  // Width changes re-open the question from zero — grow and shrink look the same from
-  // here: show everything, and the layout effect above collapses back down before
-  // paint. Guarded because jsdom has no `ResizeObserver` (and no layout to measure);
-  // there the count simply stays 0 and every button renders (HANDOFF constraint 7).
-  useEffect(() => {
-    const rootEl = rootRef.current
-    if (!rootEl || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      setHiddenCount(0)
-      remeasure()
-    })
-    observer.observe(rootEl)
-    return () => observer.disconnect()
-  }, [])
-
-  // A kebab that vanished mid-open (the bar widened) must not leave a stale menu
-  // position armed — the next collapse would reopen a menu nobody asked for.
-  useEffect(() => {
-    if (!kebabNeeded) setOverflowAt(null)
-  }, [kebabNeeded])
+  // The kebab's menu (ADR 0136 addendum): the shared anchor-and-latch state —
+  // `ContextMenu`, a pointer-anchored component, opens under the button the way a
+  // menu-bar drop opens under its title, and a kebab that vanished mid-open (the bar
+  // widened) takes its menu with it.
+  const kebab = useKebabMenu(kebabNeeded)
 
   // The roving tab stop, written onto the DOM rather than passed down as a prop: the
   // buttons come from two components and the set changes as Link, Comment and the swatch
@@ -436,27 +375,12 @@ export function FormattingToolbar({
             className="pc-toolbar-btn"
             aria-label="More actions"
             aria-haspopup="menu"
-            aria-expanded={overflowAt !== null}
-            ref={overflowButtonRef}
-            onMouseDown={(event) => {
-              // Keep the manuscript selection — the rows act on it — same as every
-              // button on this bar; and latch an already-open menu (see the ref).
-              event.preventDefault()
-              if (overflowAt !== null) suppressReopenRef.current = true
-            }}
-            onClick={() => {
-              if (suppressReopenRef.current) {
-                suppressReopenRef.current = false
-                return
-              }
-              const rect = overflowButtonRef.current?.getBoundingClientRect()
-              if (!rect) return
-              // Start edges aligned to the button, the way a menu-bar drop aligns to
-              // its title: the toolbar mirrors with the UI language (the same question
-              // `onKeyDown` above asks), so in RTL the anchor is the button's right edge.
-              const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
-              setOverflowAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
-            }}
+            aria-expanded={kebab.at !== null}
+            ref={kebab.buttonRef}
+            // Keep the manuscript selection — the rows act on it — same as every
+            // button on this bar (the hook's own preventDefault does it).
+            onMouseDown={kebab.onKebabMouseDown}
+            onClick={kebab.onKebabClick}
           >
             <MoreIcon />
           </button>
@@ -470,15 +394,15 @@ export function FormattingToolbar({
           menu's rows stay out of the bar's roving arrow order, and `onKeyDown` already
           stands aside for them; the menu is `position: fixed`, so where it sits in the
           DOM does not move it. */}
-      {built && kebabNeeded && overflowAt && (
+      {built && kebabNeeded && kebab.at && (
         <ContextMenu
           // A fresh opening is a fresh menu, the same keying rule `EditorPage` uses.
-          key={`overflow-${overflowAt.x}-${overflowAt.y}`}
+          key={`overflow-${kebab.at.x}-${kebab.at.y}`}
           label={built.label}
           items={menuRows}
-          x={overflowAt.x}
-          y={overflowAt.y}
-          onClose={closeOverflow}
+          x={kebab.at.x}
+          y={kebab.at.y}
+          onClose={kebab.close}
         />
       )}
     </div>

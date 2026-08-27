@@ -575,6 +575,16 @@ meant. The CLIPPING candidate remains open and unfixed (§G3 specs no overflow
 handling; ADR 0137 records the deferral) — if buttons still read as missing after
 the rail, that is the remaining suspect.
 
+**► CLIPPING CANDIDATE FIXED 2026-08-27 (ADR 0137 addendum).** The second and last
+suspect is closed: at narrow widths the bar's trailing cluster now tucks into a
+"More actions" kebab instead of clipping off the window's edge — the same overflow
+mechanism the formatting toolbar already shipped, extracted into one shared module
+(`shared/overflowCollapse.ts`) and proven red-then-green in a real browser
+(`e2e/statusBar.spec.ts`, three engines: before the fix, at 601px the Properties
+button sat entirely outside the window with no way to reach it). Both candidates on
+this row are now resolved; if buttons STILL read as missing, it is a new report,
+not this one.
+
 ---
 
 ### 18. MISSING: inline slash commands like Notion — P3 — MISSING FEATURE
