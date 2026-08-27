@@ -2098,3 +2098,116 @@ Index and this file:
   G12–G22 and G12b appended
 
 Nothing else on disk was touched. No app code, no browser, no commit.
+
+---
+
+## G23 — the craft-dimension list and audit
+
+**Owner's words, verbatim:** "research the animation and hover and other css that actually
+make this a professional app and not this generic webpage that feels vibecoded, i want what
+real products do. listen clearly, i mentioned two things animation and hover, and i mean
+EVERYTHING that has to be done that is not done well or not done or not implemented right, i
+swear if you only look for those two things and not the other things professional developers
+do we are going to have a problem, first you'll see what completes this list and then we will
+research based on that and ground."
+
+**What this is.** A DISCOVERY pass, not implementation grounding — the owner asked for the
+LIST first. Full write-up, every dimension with citations and confidence marking:
+[`research/interaction-craft-and-polish.md`](../research/interaction-craft-and-polish.md).
+This section is the short pointer + the audit table + the proposed order for whoever grounds
+the next phase.
+
+**The count.** **34 dimensions**, grouped into seven families: feedback states (A1–A6),
+motion/timing/restraint (B1–B6), perceived performance (C1–C3), scroll/viewport (D1–D5),
+text/selection (E1–E3), transient UI/overlays (F1–F5), and structural/system-level polish
+(G1–G6, this studio's own bidi-motion dimension included as G6 since no general source
+covers it). The owner's two named examples (animation, hover) map onto exactly two of the
+34 — B1/B2 and A1 — confirming the brief's own worry would have been founded had this pass
+stopped at those two.
+
+**The audit, condensed** (full table with file:line evidence in the corpus entry):
+
+| Verdict | Count | Dimensions |
+|---|---|---|
+| DONE WELL | 15 | A1, A3, A4, A5 (mostly), B2, B4, C1, D1, D2, D4, F3, F4, G1, G2, G5 |
+| DONE PARTIALLY | 3 | A2, B1, F5 |
+| NOT DONE | 7 | A6, B6, E1, E3, F1, F2, G4 |
+| DONE WRONG | 1 | B5 |
+| N/A — assessed, not a real gap | 1 | D5 |
+| Not audited this pass (flagged open) | 7 | B3 (diagnostic, not a surface), C2, C3, D3, E2, G3, G6 |
+
+**The five worst findings** (full reasoning in the corpus entry's own closing section):
+
+1. **F1 — no tooltip system.** 76 native `title=` call sites across the app; zero dedicated
+   Tooltip component despite custom overlay primitives (`CommandPalette`, `ContextMenu`,
+   `MenuDropPortal`) existing for everything else.
+2. **F2 — the toast has zero motion.** `noticeToast.css` — the one shared component every
+   async action surfaces through — has no `transition`/`animation` at all; hard-cut appear/
+   disappear, despite the exact token it needs (`--w-motion-overlay`) already existing and
+   being used correctly elsewhere in the same app.
+3. **B5 — `prefers-reduced-motion` bypassed, `teleprompter.css:179,335`.** The only real
+   accessibility regression found: two hardcoded `150ms`/`200ms` transitions sit outside the
+   otherwise-elegant central mechanism (`warraq.css:324-331` zeroes the shared motion tokens
+   in ONE place) the rest of the app correctly relies on.
+4. **E1 — no `::selection` styling, in a writing app.** Text selection is one of the single
+   most frequent interactions in the whole product; it renders in the browser's unstyled
+   default (OS blue) against the studio's own warm paper/dark-ink palettes in both themes.
+5. **A6 — no tap-highlight suppression** despite a real mobile foundation (`mobile.css`,
+   ADR 0110) already gating other touch-only rules correctly — a small addition to an
+   already-built seam, not a new one.
+
+**What this pass also found, and is worth naming here because it cuts the other way:** the
+studio's scrollbar treatment (`scrollbars.css`) is, on the evidence gathered across every
+source checked in this pass, MORE deeply reasoned than most published design-system guidance
+on the same question — a fully standards-based implementation with its own from-first-
+principles argument for why `::-webkit-scrollbar` and `scrollbar-width: none` are both traps,
+citing the spec and the W3C accessibility group directly. The reduced-motion token mechanism
+(`warraq.css`), the deliberate no-spinner policy (`EditorPage.tsx`/`AppShell.tsx`), and the
+motion-restraint carve-out (ADR 0090) are three more places this pass found the studio ahead
+of, not behind, the general canon. **The audit is not "the studio is unpolished" — it is
+uneven**: a small number of real, concrete, cheap-to-close gaps (tooltips, toast motion, one
+reduced-motion bypass, text selection, tap highlight) sitting alongside some of the most
+carefully reasoned CSS this pass's research surfaced anywhere, including in the cited canon.
+
+**Proposed grounding order for the next pass, by owner-visible impact and cost to close**
+(not decided — the owner's/orchestrator's menu):
+
+1. **F1 (tooltips)** — highest surface count, most visible on every hover-capable control;
+   needs a real design pass (a shared `Tooltip` component, NN/g's delay numbers, a
+   `patterns.test.ts` entry so it doesn't re-fragment).
+2. **B5 (the reduced-motion bypass)** — smallest fix of the whole list (two lines, swap
+   hardcoded values for the existing tokens), and the only accessibility-obligation violation
+   found; cheap enough to close without a separate grounding pass.
+3. **F2 (toast motion)** — one shared component, the token to use already exists elsewhere in
+   the same codebase; largely a "finish what's already started" fix, not a new pattern.
+4. **A6 (tap highlight)** — same shape as B5: a small, mechanically simple addition to an
+   already-built seam (`mobile.css`).
+5. **E1 (text selection)** — needs a real per-theme color decision (contrast-checked against
+   both the paper and ink palettes) more than deep research; a short grounding pass, not a
+   long one.
+6. **A2/F5 (press states, `grabbing` cursor)** — pattern-level fixes across many existing
+   controls rather than one surface; likely batched with whichever other pass touches
+   `patterns.test.ts` next.
+7. **B6 (view transitions), G4 (print), G3 (theme-flash), D3 (scroll anchoring), G6 (bidi
+   motion), C2 (optimistic UI)** — genuinely lower owner-visible impact today, or (B6, G4)
+   plausibly out of scope by the studio's own pre-production/no-invented-feature rules;
+   worth a owner confirmation of scope before spending a grounding pass on any of them.
+
+### Guard obligations
+
+None yet — this is a discovery pass with no shipped code. Whichever dimension is picked next
+inherits the studio's own standing rules: implementation grounding names the real source AND
+the exact shipped control it reuses (file:line) before any code is written; a new shared
+component (Tooltip) needs a `patterns.test.ts` row; any new motion needs its reduced-motion
+answer verified, not assumed, given B5's own finding in this same pass.
+
+### Files written
+
+- `docs/studio/research/interaction-craft-and-polish.md` — new corpus entry (the full
+  31-dimension list, citations, confidence marks, and the detailed per-dimension audit with
+  file:line evidence)
+- `docs/studio/research/INDEX.md` — one new bullet
+- `docs/studio/reference/build-wave-grounding-2026-08-27.md` — this section (G23)
+- `docs/studio/reference/owner-feedback-2026-08-27.md` — row 44
+
+No app code, no browser, no commit.

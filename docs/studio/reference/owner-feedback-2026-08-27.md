@@ -1182,6 +1182,51 @@ reasoning to weigh, not a decision made.
 
 ---
 
+### 44. The interaction/visual craft that separates a shipped product from a generic webpage — RESEARCHED — LIST DELIVERED, GROUNDING NEXT
+
+**Owner's words:** "research the animation and hover and other css that actually make
+this a professional app and not this generic webpage that feels vibecoded, i want what
+real products do. listen clearly, i mentioned two things animation and hover, and i
+mean EVERYTHING that has to be done that is not done well or not done or not
+implemented right, i swear if you only look for those two things and not the other
+things professional developers do we are going to have a problem, first you'll see
+what completes this list and then we will research based on that and ground."
+
+**Intent:** animation and hover were two EXAMPLES, not the scope. The ask is the full
+dimension landscape of interaction/visual craft — everything a real, professional
+product does that a generic webpage doesn't — with an honest audit of where the
+studio stands on each, before any deep grounding or building happens.
+
+**► RESEARCHED — LIST DELIVERED, GROUNDING NEXT, DISCOVERY pass, 2026-08-27.** 31
+craft dimensions across seven families (feedback states, motion/timing/restraint,
+perceived performance, scroll/viewport, text/selection, transient UI/overlays,
+structural polish, plus one dimension specific to this studio's own bilingual EN/AR
+audience), each cited to a real, dated source or honestly marked as practitioner-lore
+where no design system states it as a rule — written up in:
+- [`docs/studio/research/interaction-craft-and-polish.md`](../research/interaction-craft-and-polish.md)
+  — the corpus entry (the full list, citations, confidence marks, and a per-dimension
+  audit of the real CSS/components with file:line evidence).
+- [`docs/studio/reference/build-wave-grounding-2026-08-27.md`](build-wave-grounding-2026-08-27.md)
+  §G23 — the condensed audit table, the five worst findings, and a proposed (not
+  decided) grounding order for the next pass.
+
+**The headline, both directions.** The studio is UNEVEN, not uniformly behind: real,
+concrete gaps exist (no tooltip system — 76 native `title=` call sites; the shared
+toast has zero motion; one real accessibility regression — `teleprompter.css` bypasses
+the app's own reduced-motion token mechanism; no text-selection styling anywhere in a
+writing app; no mobile tap-highlight suppression) — but sit alongside CSS this pass
+found more deeply reasoned than most of the published canon it surveyed (the
+scrollbar treatment, the centralized reduced-motion token mechanism, the deliberate
+no-spinner policy, ADR 0090's motion-restraint carve-out).
+
+**OWNER DECISION NEEDED:** which dimensions to ground and build next. This row does
+not choose — §G23's proposed order (tooltips, the reduced-motion fix, toast motion,
+tap highlight, text selection, then pattern-level press-state/drag-cursor fixes) is
+reasoning to weigh, ranked by owner-visible impact and cost to close, not a decision
+made.
+
+---
+
 ## Issues found along the way
 
 Anything discovered while working through the register above gets appended here, with
