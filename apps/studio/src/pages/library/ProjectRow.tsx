@@ -1,6 +1,13 @@
-import { type RefObject } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { Bidi, cn } from '@katib/ui'
-import { PencilIcon, TrashIcon } from '@/shared/icons'
+import { DownloadIcon, MoreIcon } from '@/shared/icons'
+// The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
+// It still LIVES under pages/editor (its types and stylesheet are entangled with the
+// menu bar's); a same-layer import is within ADR 0002's enforced law (layers import
+// only downward), and promoting the menu machinery into shared/ the way
+// useInlineRename moved is named in ADR 0138 as the follow-up if a third page needs it.
+import { ContextMenu } from '@/pages/editor/ContextMenu'
+import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { relativeTime } from './library-format'
 import { projectCountLabel, type ProjectRowModel } from './projectsView'
 import { useInlineRename } from '@/shared/useInlineRename'
@@ -13,9 +20,8 @@ interface ProjectRowProps {
    *
    * It was `canDelete: boolean`, and the button simply VANISHED when it was false —
    * against ADR 0047's law that a control which does not apply is greyed and says why,
-   * never hidden. A writer looking for the bin on a project full of documents was told
-   * nothing at all; worse, a project whose only documents were in Trash showed
-   * "No documents" AND no bin, with no way to learn either fact.
+   * never hidden. The rule survives the move into the ⋯ menu: the Delete row stays in
+   * the menu, greyed (`aria-disabled`), carrying this sentence as its `title`.
    *
    * A sentence rather than a flag, because the reasons are genuinely different — live
    * documents, documents in Trash, or the fallback project, which can never go.
@@ -31,27 +37,37 @@ interface ProjectRowProps {
 }
 
 /**
- * ONE PROJECT ON THE FRONT DOOR (ADR 0049 §3) — its name, what kind of production it
- * is, how much is in it, when it was last worked on, and what you can do to it.
+ * ONE PROJECT ON THE FRONT DOOR (ADR 0049 §3, re-formed as a CARD by ADR 0138) — its
+ * name, what kind of production it is, how much is in it, when it was last worked on,
+ * and a ⋯ menu holding what you can do to it.
  *
- * This was `ProjectHeader`, the header ABOVE one project's documents on the old
- * document-first home. The front door lists projects and nothing else, so the header
- * became a row — DaVinci Resolve's Project Manager shape, which is the structural match
- * for a studio whose projects are database records rather than files
- * (`docs/studio/research/startup-and-project-models.md`). Everything a writer could do
- * to a project from the old header they can still do from here, in the same order.
+ * The owner's 2026-08-27 ruling: cards, opened by pressing anywhere, with the
+ * per-project acts behind a standard ⋯ menu. The FORM is transcribed, not composed
+ * (`research/startup-and-project-models.md`, 2026-08-27 G10 section):
  *
- * Renaming works exactly like renaming a document: double-click the name or press the
- * pencil, type, Enter (or click away) to keep it, Escape to put it back. Deleting is
- * offered only when the project is empty — there is no DOCUMENT to lose — but the
- * project itself still goes away with no undo, so a stray click still deserves a beat to
- * back out of: the bin swaps this row's actions to an inline "Delete “X”? [Delete]
- * [Cancel]" rather than acting on the first click (C-026, `useInlineConfirm`).
+ *  · TEXT-ONLY CARD — Craft's own answer for a writing tool with no rendered visual:
+ *    the same facts the old row carried (title, type label, count, last-worked time),
+ *    in a bounded card, with NO image slot (a script has no honest thumbnail, and the
+ *    studio never invents a visual — ADR 0025 + the owner's standing rule).
+ *  · PRESS ANYWHERE OPENS — Heydon Pickering's Inclusive Components "Cards" pattern,
+ *    followed exactly: the real control is a button on the card's HEADING, carrying
+ *    the unique accessible name ("Open ⟨title⟩", the old Open button's own name); a
+ *    stretched `::after` on that button makes the whole card pointer-clickable
+ *    without adding a tab stop or widening the name; the nested ⋯ button sits
+ *    `position: relative` above the stretch so it keeps its own clicks. There is no
+ *    separate Open button any more — the heading IS the way in.
+ *  · THE ⋯ MENU — `MoreIcon` + `ContextMenu`, the studio's ONE kebab-and-popover pair
+ *    (ADR 0136/0046 — never a second menu implementation), holding Rename… /
+ *    Download a copy (.ktb)… / ⎯ / Delete… — Material 3's card-overflow rule plus the
+ *    house destructive-last-fenced rule. Download keeps ADR 0134's exact words as a
+ *    menu ROW (the surface type Excalidraw's precedent was actually checked on) with
+ *    Lucide's download glyph as decorative reinforcement.
  *
- * "Open" is the row's PRIMARY action (ADR 0023): a project is a workspace you go inside,
- * so the row that names one must offer the way in. It is a button of its own rather than
- * a click on the name, because the name already owns double-click-to-rename and one
- * target must not mean two things.
+ * Renaming still works like renaming a document: the menu's Rename… row (or a
+ * double-click on the name), type, Enter to keep it, Escape to put it back. Deleting
+ * still takes two clicks, never one and never a modal: the menu's Delete… row swaps
+ * the card's own corner to "Delete “X”? [Delete] [Cancel]" (C-026, `useInlineConfirm`
+ * — the same hook, its new host).
  */
 export function ProjectRow({
   row,
@@ -66,9 +82,50 @@ export function ProjectRow({
   const rename = useInlineRename(project.title, onRename, autoRename)
   const del = useInlineConfirm(onDelete)
 
+  // The ⋯ menu is anchored to its trigger the way the toolbar's overflow is
+  // (FormattingToolbar.tsx, ADR 0136): measured from the button's rect, start-edge
+  // aligned for the UI direction, and latched against the close-then-reopen race —
+  // clicking the trigger while its menu is open must CLOSE it (the document mousedown
+  // already did), not reopen it on the click that follows.
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null)
+  const suppressReopenRef = useRef(false)
+
+  const menuItems: MenuBarItem[] = [
+    {
+      kind: 'action',
+      id: 'project-rename',
+      // The registry's own word for the same act (`file.rename`, "Rename…") — the
+      // ellipsis because the row opens the name field first (the house ellipsis rule).
+      label: 'Rename…',
+      run: rename.start,
+    },
+    {
+      kind: 'action',
+      id: 'project-export',
+      // ADR 0134's exact label, unchanged — this pass changes the row's FORM, not its
+      // word. The glyph is decorative reinforcement inside the row (icon-systems.md,
+      // G10): a menu row keeps its text.
+      label: 'Download a copy (.ktb)…',
+      icon: <DownloadIcon size={15} />,
+      run: onExport,
+    },
+    { kind: 'separator', id: 'project-menu-sep' },
+    {
+      kind: 'action',
+      id: 'project-delete',
+      // "…" because a confirm step comes first (unlike document Delete, which is
+      // undoable and correctly takes none — commands.ts's own recorded rule).
+      label: 'Delete…',
+      disabled: deleteBlockedReason !== null,
+      disabledReason: deleteBlockedReason ?? undefined,
+      run: del.request,
+    },
+  ]
+
   return (
-    <li className={cn('project-row', rename.isEditing && 'project-row--editing')}>
-      <div className="project-main">
+    <li className={cn('project-card', rename.isEditing && 'project-card--editing')}>
+      <div className="project-card__head">
         {rename.isEditing ? (
           <input
             ref={rename.inputRef}
@@ -81,99 +138,108 @@ export function ProjectRow({
             aria-label="Project name"
           />
         ) : (
-          <h2 className="w-subject project-name" onDoubleClick={rename.start}>
-            <Bidi>{project.title}</Bidi>
+          <h2 className="w-subject project-name">
+            {/* The one real "open" control, on the heading (Inclusive Components) —
+                Tab lands here, the name is unique, and the stretched ::after makes the
+                whole card its pointer target. Double-click keeps the rename gesture. */}
+            <button
+              type="button"
+              className="project-open"
+              aria-label={`Open ${project.title}`}
+              onClick={onOpen}
+              onDoubleClick={rename.start}
+            >
+              <Bidi>{project.title}</Bidi>
+            </button>
           </h2>
         )}
 
-        {/* The facts a chooser row carries, in plain words: what kind of production
-            this is, how much is in it, and — ONLY IF IT HOLDS ANYTHING — when it was
-            last worked on. The type label is the pack's own (ADR 0002).
-
-            THE TIME IS OMITTED FOR AN EMPTY PROJECT, and that is the honesty rule this
-            module's own comment sets, applied to the one case it had missed.
-            `lastWorkedAt` is the newest of the project's DOCUMENTS precisely because the
-            project record's own `updatedAt` is stamped by renames and never by writing.
-            With no documents there is nothing to read it from, so the row fell back to
-            exactly the field the comment forbids — and it showed: emptying a project made
-            its time jump BACKWARDS, from this morning's writing to whenever the record
-            was last touched. There is no true answer to "last worked on" for a project
-            nobody has written in, so the row does not invent one. "No documents" beside
-            it already says the whole state. The model keeps the fallback because it is
-            still needed as a SORT KEY. */}
-        <span className="w-meta project-meta">
-          <span className="w-stamp w-stamp--accent tag">{typeLabel}</span>
-          <span className="project-count">{projectCountLabel(documentCount)}</span>
-          {documentCount > 0 && (
-            <>
-              <span className="sep" aria-hidden="true">
-                ·
-              </span>
-              <span className="project-updated">{relativeTime(lastWorkedAt)}</span>
-            </>
-          )}
-        </span>
+        {del.isConfirming ? (
+          <div
+            className="project-actions project-actions--confirm"
+            ref={del.ref as RefObject<HTMLDivElement>}
+          >
+            <span className="w-meta project-confirm-text">
+              Delete <Bidi>{project.title}</Bidi>?
+            </span>
+            <button type="button" className="icon-btn icon-btn--danger" onClick={del.confirm}>
+              Delete
+            </button>
+            <button type="button" className="icon-btn" onClick={del.cancel}>
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <div className="project-actions">
+            <button
+              type="button"
+              className="icon-btn"
+              ref={menuButtonRef}
+              aria-label={`More actions for ${project.title}`}
+              title="More actions"
+              aria-haspopup="menu"
+              aria-expanded={menuAt !== null}
+              onMouseDown={() => {
+                if (menuAt !== null) suppressReopenRef.current = true
+              }}
+              onClick={() => {
+                if (suppressReopenRef.current) {
+                  suppressReopenRef.current = false
+                  return
+                }
+                const rect = menuButtonRef.current?.getBoundingClientRect()
+                if (!rect) return
+                const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+                setMenuAt({ x: rtl ? rect.right : rect.left, y: rect.bottom + 4 })
+              }}
+            >
+              <MoreIcon size={15} />
+            </button>
+          </div>
+        )}
       </div>
 
-      {del.isConfirming ? (
-        <div
-          className="project-actions project-actions--confirm"
-          ref={del.ref as RefObject<HTMLDivElement>}
-        >
-          <span className="w-meta project-confirm-text">
-            Delete <Bidi>{project.title}</Bidi>?
-          </span>
-          <button type="button" className="icon-btn icon-btn--danger" onClick={del.confirm}>
-            Delete
-          </button>
-          <button type="button" className="icon-btn" onClick={del.cancel}>
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <div className="project-actions">
-          <button
-            type="button"
-            className="icon-btn icon-btn--primary"
-            aria-label={`Open ${project.title}`}
-            onClick={onOpen}
-          >
-            Open
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={`Download a copy of ${project.title}`}
-            onClick={onExport}
-          >
-            Download a copy
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={`Rename ${project.title}`}
-            onClick={rename.start}
-          >
-            <PencilIcon size={15} />
-          </button>
-          {/* GREYED, NEVER HIDDEN (ADR 0047). `aria-disabled` rather than the `disabled`
-              attribute for the reason the menu bar already documents: a natively
-              disabled button takes no pointer events, so its `title` never appears and
-              a screen reader skips it — the reason would be present and unreadable,
-              which is the defect over again. The click is refused here instead. */}
-          <button
-            type="button"
-            className="icon-btn icon-btn--danger"
-            aria-label={`Delete ${project.title}`}
-            aria-disabled={deleteBlockedReason !== null || undefined}
-            title={deleteBlockedReason ?? undefined}
-            onClick={() => {
-              if (deleteBlockedReason === null) del.request()
-            }}
-          >
-            <TrashIcon size={15} />
-          </button>
-        </div>
+      {/* The facts a chooser card carries, in plain words: what kind of production
+          this is, how much is in it, and — ONLY IF IT HOLDS ANYTHING — when it was
+          last worked on. The type label is the pack's own (ADR 0002).
+
+          THE TIME IS OMITTED FOR AN EMPTY PROJECT, and that is the honesty rule this
+          module's own comment sets, applied to the one case it had missed.
+          `lastWorkedAt` is the newest of the project's DOCUMENTS precisely because the
+          project record's own `updatedAt` is stamped by renames and never by writing.
+          With no documents there is nothing to read it from, so the card fell back to
+          exactly the field the comment forbids — and it showed: emptying a project made
+          its time jump BACKWARDS, from this morning's writing to whenever the record
+          was last touched. There is no true answer to "last worked on" for a project
+          nobody has written in, so the card does not invent one. "No documents" beside
+          it already says the whole state. The model keeps the fallback because it is
+          still needed as a SORT KEY. */}
+      <span className="w-meta project-meta">
+        <span className="w-stamp w-stamp--accent tag">{typeLabel}</span>
+        <span className="project-count">{projectCountLabel(documentCount)}</span>
+        {documentCount > 0 && (
+          <>
+            <span className="sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="project-updated">{relativeTime(lastWorkedAt)}</span>
+          </>
+        )}
+      </span>
+
+      {/* The ⋯ popup is ContextMenu ITSELF — never a second menu implementation
+          (ADR 0046). A fresh opening is a fresh menu (the toolbar's own keying rule),
+          and the rows are rebuilt on every render while open, so the Delete row's
+          greyed state stays live. */}
+      {menuAt && (
+        <ContextMenu
+          key={`project-menu-${menuAt.x}-${menuAt.y}`}
+          label="Project"
+          items={menuItems}
+          x={menuAt.x}
+          y={menuAt.y}
+          onClose={() => setMenuAt(null)}
+        />
       )}
     </li>
   )

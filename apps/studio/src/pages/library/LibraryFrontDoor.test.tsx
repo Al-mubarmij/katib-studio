@@ -123,7 +123,7 @@ function newProjectButtons(): HTMLButtonElement[] {
 }
 
 function projectRows(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('.project-row')]
+  return [...document.querySelectorAll<HTMLElement>('.project-card')]
 }
 
 function click(element: HTMLElement): Promise<void> {
@@ -150,11 +150,29 @@ describe('the front door offers exactly the three things a chooser offers', () =
 
   it('gives the import half its place — Add a Project Copy reaches the .ktb picker', async () => {
     await openTheFrontDoor()
-    const add = document.querySelector<HTMLButtonElement>('.new-start__secondary')
-    expect(add?.textContent).toContain('Add a Project Copy')
+    const add = [...document.querySelectorAll<HTMLButtonElement>('.new-start__secondary')].find(
+      (b) => b.textContent?.includes('Add a Project Copy'),
+    )
+    expect(add).not.toBeUndefined()
     await click(add!)
     // The Firefox/Safari path of the picker: a hidden `.ktb` file input on the page.
     expect(document.querySelector('input[type="file"][accept=".ktb"]')).not.toBeNull()
+  })
+
+  /**
+   * THE IMPORT ROW'S ON-PAGE HOME (ADR 0138). With no menu bar on the launcher,
+   * "Import older writing" would otherwise be reachable only through the palette — a
+   * pointer must be actionable, not just findable. Same words as its
+   * `file.importWriting` registry row, beside its `import`-group sibling.
+   */
+  it('Import older writing has its own on-page button, and it opens the import panel', async () => {
+    await openTheFrontDoor()
+    const importOlder = [
+      ...document.querySelectorAll<HTMLButtonElement>('.new-start__secondary'),
+    ].find((b) => b.textContent?.includes('Import older writing'))
+    expect(importOlder?.textContent).toBe('Import older writing (.txt, .md)…')
+    await click(importOlder!)
+    expect(document.querySelector('.library-import')).not.toBeNull()
   })
 
   it('the five loose-document format tiles are GONE (a stated cut against ADR 0007)', async () => {
@@ -226,8 +244,11 @@ describe('the list of projects', () => {
     for (const row of projectRows()) {
       expect(row.querySelector('.tag')?.textContent).toBe(type.label)
       expect(row.querySelector('.project-count')?.textContent).toBe('1 document')
-      // "Open" is the way IN, and it is the one action visible without hovering.
-      expect(row.querySelector('.icon-btn--primary')?.textContent).toBe('Open')
+      // The way IN is the card itself (ADR 0138): the heading carries the one open
+      // control with the old Open button's unique name, and no separate button exists.
+      const open = row.querySelector('.project-name .project-open')
+      expect(open?.getAttribute('aria-label')).toMatch(/^Open /)
+      expect(row.querySelector('.icon-btn--primary')).toBeNull()
     }
   })
 
@@ -252,8 +273,26 @@ describe('the list of projects', () => {
     const seeded = aStudioWithWork()
     await openTheFrontDoor(seeded.projects, seeded.documents)
     // heading-order override is gone (ADR 0123 addendum, 2026-08-26): ProjectRow.tsx's
-    // project-name is now a plain `<h2>` directly under LibraryPage's `<h1>`, so this
-    // proves the fix with the real axe defaults.
+    // project-name is an `<h2>` (now holding the card's one open control, ADR 0138)
+    // directly under LibraryPage's `<h1>`, so this proves the fix with the real axe
+    // defaults — including nested-interactive over the press-anywhere card, the exact
+    // failure mode Inclusive Components' pattern exists to avoid.
+    await expectAxeClean(host!)
+  })
+
+  /**
+   * The same scan with a card's ⋯ menu OPEN (ADR 0138): the menu is the shared
+   * ContextMenu, but its HOST is new, so the composed state — card + stretched open
+   * control + popup menu — is scanned as it really renders. Scoped to `document.body`
+   * because the menu is position: fixed at body scope in the a11y tree's terms.
+   */
+  it('is axe-clean with a card\'s ⋯ menu open', async () => {
+    const seeded = aStudioWithWork()
+    await openTheFrontDoor(seeded.projects, seeded.documents)
+    const kebab = document.querySelector<HTMLButtonElement>('[aria-label^="More actions for"]')
+    expect(kebab).not.toBeNull()
+    await click(kebab!)
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
     await expectAxeClean(host!)
   })
 })
@@ -439,12 +478,27 @@ describe('a document whose project is gone', () => {
 })
 
 /**
- * The bin on a project row is GREYED, never hidden (ADR 0047) — and the reason it gives
- * is the true one for that project, including the case the walkthrough found: a project
- * reading "No documents" whose only documents are in Trash.
+ * The Delete act is GREYED, never hidden (ADR 0047) — the rule moved into the card's
+ * ⋯ menu with the act itself (ADR 0138) — and the reason it gives is the true one for
+ * that project, including the case the walkthrough found: a project reading
+ * "No documents" whose only documents are in Trash.
  */
 describe('the front door’s own delete guard', () => {
-  it('says a project still holding documents cannot go, rather than hiding its bin', async () => {
+  /** Open a card's ⋯ menu and return its Delete… row. */
+  async function deleteRowFor(title: string): Promise<HTMLButtonElement> {
+    const kebab = document.querySelector<HTMLButtonElement>(
+      `[aria-label="More actions for ${title}"]`,
+    )
+    expect(kebab, `no ⋯ button for ${title}`).not.toBeNull()
+    await click(kebab!)
+    const row = [
+      ...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]'),
+    ].find((el) => el.querySelector('.ed-menu-label')?.textContent === 'Delete…')
+    expect(row, 'no Delete… row in the ⋯ menu').not.toBeUndefined()
+    return row!
+  }
+
+  it('says a project still holding documents cannot go, rather than hiding its Delete row', async () => {
     const projects = new Projects()
     const documents = new Documents()
     void projects.save(
@@ -458,13 +512,12 @@ describe('the front door’s own delete guard', () => {
       projectId: 'rome',
     })
     await openTheFrontDoor(projects, documents)
-    const bin = document.querySelector<HTMLButtonElement>('[aria-label="Delete Rome’s roads"]')
-    expect(bin).not.toBeNull()
-    expect(bin?.getAttribute('aria-disabled')).toBe('true')
-    expect(bin?.getAttribute('title')).toBe('This project still holds its documents — move them out first.')
+    const del = await deleteRowFor('Rome’s roads')
+    expect(del.getAttribute('aria-disabled')).toBe('true')
+    expect(del.getAttribute('title')).toBe('This project still holds its documents — move them out first.')
   })
 
-  it('offers the bin for real on an empty project the writer made', async () => {
+  it('offers Delete for real on an empty project the writer made', async () => {
     const projects = new Projects()
     void projects.save(
       withProjectType(
@@ -473,9 +526,9 @@ describe('the front door’s own delete guard', () => {
       ),
     )
     await openTheFrontDoor(projects, new Documents())
-    const bin = document.querySelector<HTMLButtonElement>('[aria-label="Delete Nothing yet"]')
-    expect(bin?.getAttribute('aria-disabled')).toBeNull()
-    // And with nothing in it, the row states no "last worked on" time it cannot know.
+    const del = await deleteRowFor('Nothing yet')
+    expect(del.getAttribute('aria-disabled')).toBeNull()
+    // And with nothing in it, the card states no "last worked on" time it cannot know.
     expect(document.querySelector('.project-updated')).toBeNull()
   })
 })

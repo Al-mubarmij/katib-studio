@@ -136,6 +136,13 @@
   text-align: center;
   color: var(--w-accent-nile);
 }
+/* A row's decorative leading glyph (ADR 0138): sits in the row's own gap rhythm and
+   greys with the row — it inherits the button's ink, so the disabled grey covers it. */
+.ed-menu-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
 .ed-menu-label {
   flex: 1;
   min-inline-size: 0;

@@ -13,12 +13,19 @@ test('a long Arabic title flows through the chrome isolated, on the correct visu
 }) => {
   await newProject(page)
   await page.goto('/')
-  const name = page.locator('.project-row .project-name').first()
-  await name.dblclick()
+  // Rename through the card's ⋯ menu (ADR 0138) — the card's own quiet corner control,
+  // revealed on hover, opening the shared menu with the Rename… row.
+  const card = page.locator('.project-card').first()
+  await card.hover()
+  await card.getByRole('button', { name: /^More actions for/ }).click()
+  await page.getByRole('menuitem', { name: 'Rename…' }).click()
   await page.locator('.project-name-input').fill(LONG_AR)
   await page.keyboard.press('Enter')
-  await expect(page.locator('.project-row .project-name')).toContainText('حلقة تجريبية')
-  await page.locator('.project-row .icon-btn--primary').first().click()
+  await expect(page.locator('.project-card .project-name')).toContainText('حلقة تجريبية')
+  // Press ANYWHERE on the card to open (ADR 0138): click the CARD, not the heading —
+  // the real click lands on the heading control's stretched hit area, which is
+  // exactly what this proves.
+  await card.click()
   await page.locator('.ProseMirror').first().waitFor()
   // The project bar renders the title through the shared <Bidi> isolate with resolved
   // RTL — which is also what puts the truncation ellipsis on the correct logical end

@@ -484,6 +484,23 @@ export function MoreIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
+/**
+ * The download glyph — the "arrow into a tray" form near-universally recognised for
+ * the act. Path data transcribed verbatim from Lucide's own `download` icon source
+ * (tagged "import · export · save"); transcribed for ADR 0138's library card menu;
+ * research/icon-systems.md, 2026-08-27 (G10) section. Decorative like every glyph
+ * here: the NAME lives on the menu row's own text or the wearing control's label.
+ */
+export function DownloadIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M12 15V3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m7 10 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 /** Text colour's "A" over a colour bar — the convention Word, Docs and Pages all share. */
 export function ColourIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (

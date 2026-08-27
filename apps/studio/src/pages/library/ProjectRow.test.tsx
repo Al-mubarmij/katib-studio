@@ -6,10 +6,14 @@ import { ProjectRow } from './ProjectRow'
 import { type ProjectRowModel } from './projectsView'
 
 /**
- * One project on the front door: what it says about itself, and its bin — a two-step
- * inline confirm, never a one-click delete and never a modal (C-026). First click swaps
- * the row's actions to "Delete “X”? [Delete] [Cancel]"; Escape, an outside click, or
- * Cancel back out with nothing done.
+ * One project on the front door — a CARD since ADR 0138 (owner rulings 2026-08-27):
+ * what it says about itself, press-anywhere-to-open through the ONE control on the
+ * heading (Inclusive Components' Cards pattern — the separate Open button is gone),
+ * and the per-project acts behind the ⋯ menu (Rename… / Download a copy (.ktb)… /
+ * ⎯ / Delete…). Deleting stays a two-step inline confirm, never a one-click delete
+ * and never a modal (C-026): the menu's Delete… row swaps the card's corner to
+ * "Delete “X”? [Delete] [Cancel]"; Escape, an outside click, or Cancel back out with
+ * nothing done.
  */
 
 const NOW = '2026-08-13T00:00:00.000Z'
@@ -37,32 +41,68 @@ afterEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
-function renderRow(
-  onDelete: () => void,
-  model: ProjectRowModel = row,
-  deleteBlockedReason: string | null = null,
-) {
+interface RenderOptions {
+  model?: ProjectRowModel
+  deleteBlockedReason?: string | null
+  onOpen?: () => void
+  onExport?: () => void
+  onRename?: (title: string) => void
+}
+
+function renderRow(onDelete: () => void, options: RenderOptions = {}) {
   act(() => {
     root!.render(
       <ul>
         <ProjectRow
-          row={model}
-          deleteBlockedReason={deleteBlockedReason}
-          onOpen={() => undefined}
-          onRename={() => undefined}
+          row={options.model ?? row}
+          deleteBlockedReason={options.deleteBlockedReason ?? null}
+          onOpen={options.onOpen ?? (() => undefined)}
+          onRename={options.onRename ?? (() => undefined)}
           onDelete={onDelete}
-          onExport={() => undefined}
+          onExport={options.onExport ?? (() => undefined)}
         />
       </ul>,
     )
   })
 }
 
-describe('what a project row says about itself', () => {
+/** The card's ⋯ trigger. */
+function kebab(): HTMLButtonElement {
+  const btn = host.querySelector<HTMLButtonElement>('[aria-label="More actions for Empty Series"]')
+  if (!btn) throw new Error('no ⋯ button on the card')
+  return btn
+}
+
+/** Open the ⋯ menu and return its rows (the shared ContextMenu's own menuitems). */
+function openMenu(): HTMLButtonElement[] {
+  act(() => kebab().click())
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')]
+}
+
+function menuRow(label: string): HTMLButtonElement {
+  const item = openMenuRows().find(
+    (el) => el.querySelector('.ed-menu-label')?.textContent === label,
+  )
+  if (!item) {
+    throw new Error(
+      `no "${label}" row — have: ${openMenuRows()
+        .map((el) => el.querySelector('.ed-menu-label')?.textContent)
+        .join(', ')}`,
+    )
+  }
+  return item
+}
+
+/** The rows of an ALREADY-open menu (menuRow's own lookup, shared). */
+function openMenuRows(): HTMLButtonElement[] {
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')]
+}
+
+describe('what a project card says about itself', () => {
   it('names the project, its production kind, what it holds and when it was last worked on', () => {
-    renderRow(() => undefined, { ...row, documentCount: 3 })
+    renderRow(() => undefined, { model: { ...row, documentCount: 3 } })
     expect(host.querySelector('.project-name')?.textContent).toBe('Empty Series')
-    // The type label is the pack's own word, passed in — never spelled by the row.
+    // The type label is the pack's own word, passed in — never spelled by the card.
     expect(host.querySelector('.tag')?.textContent).toBe('YouTube video')
     expect(host.querySelector('.project-count')?.textContent).toBe('3 documents')
     expect(host.querySelector('.project-updated')?.textContent).not.toBe('')
@@ -70,18 +110,13 @@ describe('what a project row says about itself', () => {
 
   it('isolates the name for bidi, so an Arabic project reads correctly in English chrome', () => {
     renderRow(() => undefined, {
-      ...row,
-      project: createProject({ id: 'ar', title: 'مشروع الفيديو', now: NOW }),
+      model: {
+        ...row,
+        project: createProject({ id: 'ar', title: 'مشروع الفيديو', now: NOW }),
+      },
     })
     const name = host.querySelector('.project-name bdi')
     expect(name?.textContent).toBe('مشروع الفيديو')
-  })
-
-  it('offers the way IN as the row\'s primary action (ADR 0023)', () => {
-    renderRow(() => undefined)
-    expect(host.querySelector('[aria-label="Open Empty Series"]')).not.toBeNull()
-    expect(host.querySelector('[aria-label="Download a copy of Empty Series"]')).not.toBeNull()
-    expect(host.querySelector('[aria-label="Rename Empty Series"]')).not.toBeNull()
   })
 
   /**
@@ -90,11 +125,11 @@ describe('what a project row says about itself', () => {
    * `lastWorkedAt` is the newest of the project's DOCUMENTS precisely because the
    * project record's own `updatedAt` is stamped by renames and never by writing — the
    * module's own comment calls printing it "confident-but-wrong". With no documents the
-   * model has nothing else to fall back to, and the row was printing exactly that: the
+   * model has nothing else to fall back to, and the card was printing exactly that: the
    * observed symptom was a time jumping BACKWARDS when the last document left.
    */
   it('prints no time at all for a project holding nothing — "No documents" is the state', () => {
-    renderRow(() => undefined, { ...row, documentCount: 0 })
+    renderRow(() => undefined, { model: { ...row, documentCount: 0 } })
     expect(host.querySelector('.project-count')?.textContent).toBe('No documents')
     expect(host.querySelector('.project-updated')).toBeNull()
     // And no orphaned separator left hanging after it.
@@ -102,91 +137,184 @@ describe('what a project row says about itself', () => {
   })
 
   it('prints the time again the moment it holds something', () => {
-    renderRow(() => undefined, { ...row, documentCount: 1 })
+    renderRow(() => undefined, { model: { ...row, documentCount: 1 } })
     expect(host.querySelector('.project-updated')?.textContent).not.toBe('')
     expect(host.querySelector('.project-meta .sep')).not.toBeNull()
   })
 })
 
 /**
- * GREYED, NEVER HIDDEN (ADR 0047). The bin used to VANISH on any project that was not
- * empty, so the rule it enforces — a project never takes documents down with it — was
- * invisible at the one moment a writer wanted to know it. Worse for the case the
- * walkthrough found: a project whose only documents were in Trash read "No documents"
- * AND had no bin, so neither fact was reachable from the row.
+ * PRESS ANYWHERE OPENS (ADR 0138, Inclusive Components' Cards pattern). The one real
+ * control is a button ON the heading carrying the old Open button's own unique name;
+ * the whole-card pointer target is that button's CSS stretch, so nothing else on the
+ * card is (or needs to be) interactive for opening — and the nested ⋯ button stays a
+ * SIBLING of the open control, never swallowed inside it (the nested-interactive
+ * failure the pattern exists to avoid; axe's own rule runs over the front door in
+ * LibraryFrontDoor.test.tsx).
  */
-describe('the bin on a project that cannot be deleted', () => {
+describe('the way in — the card itself', () => {
+  it('the open control is the heading, wearing the old Open button\'s unique name', () => {
+    const onOpen = vi.fn()
+    renderRow(() => undefined, { onOpen })
+    const open = host.querySelector<HTMLButtonElement>('.project-name .project-open')
+    expect(open).not.toBeNull()
+    expect(open?.getAttribute('aria-label')).toBe('Open Empty Series')
+    act(() => open!.click())
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    // The separate Open button is GONE — the heading is the way in.
+    expect(host.querySelector('.icon-btn--primary')).toBeNull()
+    expect(
+      [...host.querySelectorAll('button')].filter((b) => b.textContent === 'Open'),
+    ).toHaveLength(0)
+  })
+
+  it('keeps the ⋯ button OUTSIDE the open control, independently pressable', () => {
+    const onOpen = vi.fn()
+    renderRow(() => undefined, { onOpen })
+    // Not nested: pressing the ⋯ must never also be a press on the open control.
+    expect(kebab().closest('.project-open')).toBeNull()
+    act(() => kebab().click())
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
+  })
+
+  it('double-click on the name still starts the rename, exactly as before', () => {
+    renderRow(() => undefined)
+    act(() => {
+      host
+        .querySelector('.project-open')!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    expect(host.querySelector<HTMLInputElement>('.project-name-input')).not.toBeNull()
+  })
+})
+
+/**
+ * THE ⋯ MENU (ADR 0138) — the studio's own ContextMenu, never a second menu
+ * implementation (ADR 0046), holding the card's three acts in Material's
+ * card-overflow order with the destructive row fenced last.
+ */
+describe('the card\'s ⋯ menu', () => {
+  it('opens the shared menu with Rename… / Download a copy (.ktb)… / ⎯ / Delete…', () => {
+    renderRow(() => undefined)
+    expect(kebab().getAttribute('aria-haspopup')).toBe('menu')
+    expect(kebab().getAttribute('aria-expanded')).toBe('false')
+    const labels = openMenu().map((el) => el.querySelector('.ed-menu-label')?.textContent)
+    expect(labels).toEqual(['Rename…', 'Download a copy (.ktb)…', 'Delete…'])
+    expect(kebab().getAttribute('aria-expanded')).toBe('true')
+    // The destructive row is fenced from the rest (the house separator rule).
+    expect(document.querySelector('[role="menu"] [role="separator"]')).not.toBeNull()
+  })
+
+  it('the Download row keeps ADR 0134\'s words and wears the download glyph as decoration', () => {
+    renderRow(() => undefined)
+    openMenu()
+    const download = menuRow('Download a copy (.ktb)…')
+    const icon = download.querySelector('.ed-menu-icon')
+    expect(icon).not.toBeNull()
+    expect(icon?.getAttribute('aria-hidden')).toBe('true')
+    expect(icon?.querySelector('svg')).not.toBeNull()
+  })
+
+  it('Download a copy runs the export; Rename… opens the name field', () => {
+    const onExport = vi.fn()
+    renderRow(() => undefined, { onExport })
+    openMenu()
+    act(() => menuRow('Download a copy (.ktb)…').click())
+    expect(onExport).toHaveBeenCalledTimes(1)
+    // The menu closed itself (a menu row acts once, then goes away).
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+
+    openMenu()
+    act(() => menuRow('Rename…').click())
+    expect(host.querySelector<HTMLInputElement>('.project-name-input')).not.toBeNull()
+  })
+})
+
+/**
+ * GREYED, NEVER HIDDEN (ADR 0047) — the rule moved into the menu WITH the act. The
+ * Delete… row stays in the menu on a project that cannot go, greyed, carrying the
+ * true reason; the click is refused rather than opening the confirm step.
+ */
+describe('the Delete… row on a project that cannot be deleted', () => {
   const WHY = 'This project still holds its documents — move them out first.'
 
-  it('stays on the row, greyed, carrying the reason', () => {
-    renderRow(() => undefined, { ...row, documentCount: 3 }, WHY)
-    const bin = host.querySelector<HTMLButtonElement>('[aria-label="Delete Empty Series"]')
-    expect(bin).not.toBeNull()
-    expect(bin?.getAttribute('aria-disabled')).toBe('true')
-    expect(bin?.getAttribute('title')).toBe(WHY)
+  it('stays in the menu, greyed, carrying the reason', () => {
+    renderRow(() => undefined, {
+      model: { ...row, documentCount: 3 },
+      deleteBlockedReason: WHY,
+    })
+    openMenu()
+    const del = menuRow('Delete…')
+    expect(del.getAttribute('aria-disabled')).toBe('true')
+    expect(del.getAttribute('title')).toBe(WHY)
   })
 
   it('refuses the click rather than opening the confirm step', () => {
     const onDelete = vi.fn()
-    renderRow(onDelete, { ...row, documentCount: 3 }, WHY)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Delete Empty Series"]')!.click())
+    renderRow(onDelete, { model: { ...row, documentCount: 3 }, deleteBlockedReason: WHY })
+    openMenu()
+    act(() => menuRow('Delete…').click())
     expect(onDelete).not.toHaveBeenCalled()
     expect(host.querySelector('.project-actions--confirm')).toBeNull()
   })
 
   it('carries no aria-disabled and no reason when the project CAN go', () => {
     renderRow(() => undefined)
-    const bin = host.querySelector<HTMLButtonElement>('[aria-label="Delete Empty Series"]')
-    expect(bin?.getAttribute('aria-disabled')).toBeNull()
-    expect(bin?.getAttribute('title')).toBeNull()
+    openMenu()
+    const del = menuRow('Delete…')
+    expect(del.getAttribute('aria-disabled')).toBeNull()
+    expect(del.getAttribute('title')).toBeNull()
   })
 })
 
-describe('the project row bin: two clicks, never one', () => {
-  it('does nothing on the first click — it only opens the confirm step', () => {
+describe('deleting: two clicks, never one', () => {
+  /** Through the real route: ⋯ menu → Delete… row → the card's confirm step. */
+  function requestDelete(onDelete: () => void, options: RenderOptions = {}) {
+    renderRow(onDelete, options)
+    openMenu()
+    act(() => menuRow('Delete…').click())
+  }
+
+  it('the Delete… row does nothing by itself — it only opens the confirm step', () => {
     const onDelete = vi.fn()
-    renderRow(onDelete)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Delete Empty Series"]')!.click())
+    requestDelete(onDelete)
     expect(onDelete).not.toHaveBeenCalled()
-    expect(host.textContent).toContain('Delete')
     expect(host.querySelector('.project-actions--confirm')).not.toBeNull()
+    expect(host.textContent).toContain('Delete')
   })
 
   it('acts only on the second click, on the Delete button of the confirm step', () => {
     const onDelete = vi.fn()
-    renderRow(onDelete)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Delete Empty Series"]')!.click())
+    requestDelete(onDelete)
     const buttons = [...host.querySelectorAll<HTMLButtonElement>('.project-actions--confirm button')]
     const confirmBtn = buttons.find((b) => b.textContent === 'Delete')!
     act(() => confirmBtn.click())
     expect(onDelete).toHaveBeenCalledTimes(1)
   })
 
-  it('Cancel backs out with nothing done, and the ordinary row actions come back', () => {
+  it('Cancel backs out with nothing done, and the card\'s ⋯ control comes back', () => {
     const onDelete = vi.fn()
-    renderRow(onDelete)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Delete Empty Series"]')!.click())
+    requestDelete(onDelete)
     const cancelBtn = [...host.querySelectorAll<HTMLButtonElement>('.project-actions--confirm button')]
       .find((b) => b.textContent === 'Cancel')!
     act(() => cancelBtn.click())
     expect(onDelete).not.toHaveBeenCalled()
     expect(host.querySelector('.project-actions--confirm')).toBeNull()
-    expect(host.querySelector('[aria-label="Delete Empty Series"]')).not.toBeNull()
+    expect(host.querySelector('[aria-label="More actions for Empty Series"]')).not.toBeNull()
   })
 
   it('Escape cancels the confirm step exactly like Cancel does', () => {
     const onDelete = vi.fn()
-    renderRow(onDelete)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Delete Empty Series"]')!.click())
+    requestDelete(onDelete)
     act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
     expect(onDelete).not.toHaveBeenCalled()
     expect(host.querySelector('.project-actions--confirm')).toBeNull()
   })
 
-  it('a click outside the row cancels the confirm step', () => {
+  it('a click outside the card cancels the confirm step', () => {
     const onDelete = vi.fn()
-    renderRow(onDelete)
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Delete Empty Series"]')!.click())
+    requestDelete(onDelete)
     act(() => {
       document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
     })

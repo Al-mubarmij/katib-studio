@@ -52,6 +52,13 @@ export interface MenuBarAction {
   disabledReason?: string
   /** When defined the row renders as a checkable toggle (a ✓ when true). */
   checked?: boolean
+  /**
+   * A decorative leading glyph for the row (Material's own menu-row form: the icon
+   * reinforces the row's text, never replaces it). Rendered `aria-hidden` by
+   * `ContextMenu` (ADR 0138 — the library card's Download row wears one); the menu
+   * bar's own drops carry no icons today and simply ignore it.
+   */
+  icon?: ReactNode
   run: () => void
 }
 

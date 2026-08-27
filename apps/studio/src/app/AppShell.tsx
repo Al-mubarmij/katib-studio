@@ -444,11 +444,24 @@ export function AppShell() {
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
       <div className="app-shell">
+        {/* NO MENU BAR ON THE LAUNCHER (ADR 0138, revising ADR 0049 §3's reading;
+            owner ruling 2026-08-27). The library is a chooser, and every surveyed
+            launch surface carries its OWN controls rather than the editor's bar
+            (Figma's file browser is the checked precedent). Nothing reachable is
+            lost: the ⌘K palette works everywhere (this file's own listener above —
+            it reaches Preferences and Help), and the two import acts have on-page
+            buttons on the library itself. Apple's dim-don't-remove rule (ADR 0047)
+            still governs the bar INSIDE the workspace — it was never a claim about
+            the chooser. The COMPACT shell keeps its Menu sheet on the library on
+            purpose: a phone has no ⌘K, so hiding the sheet would orphan Preferences
+            and Help there — and the launch-surface evidence was checked on the
+            DESKTOP surface type only (G10's own rule: a precedent citation is valid
+            only for the surface type it was checked on). */}
         {isCompact ? (
           <MobileMenu menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} />
-        ) : (
+        ) : studio.view === 'editor' ? (
           <MenuBar menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} />
-        )}
+        ) : null}
         <div className="app-shell__view" inert={modalOpen}>
           {studio.view === 'editor' ? (
             // Opening a project puts you INSIDE it (ADR 0023): the editor page is the

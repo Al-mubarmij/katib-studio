@@ -124,6 +124,24 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     expect(host?.querySelector('.promise-strip')).not.toBeNull()
   })
 
+  /**
+   * NO MENU BAR ON THE LAUNCHER (ADR 0138, revising ADR 0049 §3's reading; owner
+   * ruling 2026-08-27). The library is a chooser carrying its own controls (Figma's
+   * file-browser precedent); the editor's bar belongs to the workspace and appears
+   * with it. The ⌘K palette (this shell's own unconditional listener) and the
+   * library's on-page import buttons keep every genuinely-usable act reachable.
+   */
+  it('carries no menu bar on the library, and the full bar inside a project', async () => {
+    mount()
+    expect(host?.querySelector('[role="menubar"]')).toBeNull()
+    expect(host?.querySelector('.ed-menubar')).toBeNull()
+
+    await act(async () => { await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID) })
+    await lazyViewReady(() => host)
+
+    expect(host?.querySelector('[role="menubar"]')).not.toBeNull()
+  })
+
   it('the promise strip is an honest, empty placeholder (no invented title)', async () => {
     await openDocument()
     const strip = host?.querySelector('.promise-strip')

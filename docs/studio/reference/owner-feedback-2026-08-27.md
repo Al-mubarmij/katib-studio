@@ -624,6 +624,21 @@ gets its stamp here as its unit ships, the same way the numbered issues above do
   bounded family, panel toggles (Materials/Shelf/Findings/Navigator/Properties,
   which augment any view) stay the other. Hand off keeps its one standing home on
   the project bar (F6, C-044) rather than gaining a second.
+- **The library front door: cards, press-anywhere-to-open, the ⋯ menu, Download as
+  an icon, no menu bar on the launcher.** ► SHIPPED 2026-08-27 (ADR 0138, spec §G10).
+  The project rows are text-only CARDS (Craft's form — no invented image slot, per
+  the studio's own visuals rule); the whole card opens the project through the one
+  control on its heading (Inclusive Components' Cards pattern, the Open button
+  retired); Rename… / Download a copy (.ktb)… / Delete… live behind the card's ⋯
+  menu — ADR 0136's own kebab + ContextMenu pair, no new menu implementation, the
+  Delete row still greyed-with-reason (ADR 0047) and still two-click confirmed; the
+  Download row keeps ADR 0134's exact words with Lucide's download glyph as
+  decoration (the labelled text button was the §G10(f) root-cause finding: a menu-row
+  precedent had been cited for a button's form); and the desktop launcher no longer
+  renders the editor's menu bar (Figma's file-browser precedent; revises ADR 0049
+  §3's reading) — "Import older writing (.txt, .md)…" got the on-page button that
+  kept it reachable, the ⌘K palette covers Preferences/Help, and the compact shell
+  keeps its Menu sheet (a phone has no ⌘K).
 
 ## Issues found along the way
 

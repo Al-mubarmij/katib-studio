@@ -294,7 +294,16 @@
   font-family: var(--w-font-ui);
 }
 
-/* The other way in: bringing a project you already have back into the studio. Quiet,
+/* The two import acts side by side — the `.ktb` copy and older writing — the same
+   `import` neighbourhood the File menu's registry kept them in (ADR 0138 gave the
+   second its on-page home when the menu bar left this screen). */
+.new-start__secondaries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-3);
+}
+
+/* The other way in: bringing writing you already have back into the studio. Quiet,
    flat and word-only — it is the same act as the tile above, not a smaller one, but a
    writer who has no copy to add should not be asked to read past it. Sized to its own
    words rather than stretched across the column. */
@@ -316,15 +325,14 @@
   border-color: var(--w-line-strong);
 }
 
-/* ---- The row card: one shape, two lists ---------------------------------
-   A project on the front door and a document in the Trash are the same object on
-   screen — a hairline card holding a name, a line of plain facts, and actions that
-   appear on hover. They are grouped rather than copied so the two lists can never
-   drift apart. (The document ROW this shape was written for went with the
-   document-first home; ADR 0049 §3.) */
+/* ---- The Trash row -------------------------------------------------------
+   A document in the Trash is a hairline row: a name, a line of plain facts, and
+   actions that appear on hover. (Projects wore this same row shape until ADR 0138
+   made them CARDS — see "Projects: the front door's own grid" below; the Trash keeps
+   the row, because a trashed document is a line in a holding tray, not a workspace
+   you go inside.) */
 
-.doc-list,
-.project-list {
+.doc-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -333,8 +341,7 @@
   gap: var(--w-space-2);
 }
 
-.doc-row,
-.project-row {
+.doc-row {
   display: flex;
   align-items: center;
   gap: var(--w-space-4);
@@ -345,16 +352,8 @@
   transition: border-color var(--w-motion-overlay) var(--w-motion-easing);
 }
 
-.doc-row:hover,
-.project-row:hover {
+.doc-row:hover {
   border-color: var(--w-line-strong);
-}
-
-/* The row tints while its name is being edited, and the input opens already focused,
-   so the row highlight + the focus-visible ring are the editing cues. */
-.project-row--editing {
-  border-color: var(--w-accent-nile);
-  background-color: var(--w-accent-nile-tint);
 }
 
 .doc-main,
@@ -486,14 +485,99 @@
   font-family: var(--w-font-ui);
 }
 
-/* ---- Projects: the front door's own list (ADR 0049 §3) ----
-   Quiet by design: a plain name, the production kind, a plain count in words, when it
-   was last worked on, and actions that appear on hover like every other row's. No
-   badges, no dots, no colour-as-meaning (ADR 0004). */
+/* ---- Projects: the front door's own grid (ADR 0049 §3, cards per ADR 0138) ----
+   TEXT-ONLY CARDS — Craft's form for a writing tool with no rendered visual
+   (research/startup-and-project-models.md, 2026-08-27 G10): a bounded card holding
+   the plain name, the production kind, a count in words and a last-worked time. No
+   image slot, no badges, no dots, no colour-as-meaning (ADR 0004). Pressing anywhere
+   on the card opens the project: the real control is the button on the HEADING
+   (Inclusive Components' Cards pattern), and its ::after stretch below is what makes
+   the whole card the pointer target without touching what is focusable or named. */
+
+.project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--w-space-4);
+}
+
+.project-card {
+  /* The anchor box the heading button's ::after stretches across. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding: var(--w-space-4);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-card);
+  background-color: var(--w-surface-card);
+  transition: border-color var(--w-motion-overlay) var(--w-motion-easing);
+}
+
+.project-card:hover {
+  border-color: var(--w-line-strong);
+}
+
+/* The card tints while its name is being edited, and the input opens already focused,
+   so the card highlight + the focus-visible ring are the editing cues. */
+.project-card--editing {
+  border-color: var(--w-accent-nile);
+  background-color: var(--w-accent-nile-tint);
+}
+
+/* Name on the leading edge, the ⋯ corner control on the trailing edge (Material's own
+   card-overflow placement). The confirm step replaces the corner in place, so the head
+   may wrap on a narrow card rather than clip it. */
+.project-card__head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
 
 .project-name {
   margin: 0;
+  flex: 1;
+  min-inline-size: 0;
   font-family: var(--w-font-reading);
+}
+
+/* The way in (Inclusive Components: the link lives on the heading). A button in the
+   heading's own clothes — the name is text, not chrome. */
+.project-open {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  /* A button resets the UA font; each longhand goes back to the heading's own type
+     role (the shorthand is banned here because it silently resets the rest). */
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The stretch: the whole card becomes the pointer target of the ONE heading control.
+   Focus and the accessible name stay on the heading; only the clickable area grows. */
+.project-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--w-radius-card);
+}
+
+/* The keyboard's landing on the heading rings the CARD — the card is what the press
+   opens, so the card is what the ring should draw. */
+.project-open:focus-visible {
+  outline: none;
+}
+.project-open:focus-visible::after {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
 }
 
 /* The count is plain words ("3 documents"), never a pill or a number-in-a-circle. */
@@ -519,34 +603,36 @@
   padding: 0;
 }
 
-/* Quiet until you're on the row — the same progressive disclosure as .doc-actions. */
+/* The card's corner control cluster — the ⋯ menu button, or the confirm step in its
+   place. `position: relative` lifts it above the heading button's ::after stretch
+   (Inclusive Components' own "just the positioning is needed"), so the nested control
+   keeps receiving its own clicks. */
 .project-actions {
   flex: none;
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--w-space-1);
   margin-inline-start: auto;
 }
 
-/* The secondary actions still appear on hover, like every other row's. Open does not:
-   it is the way INTO the project (ADR 0023), and the primary route must be visible
-   without hunting for it — the same discoverability rule the comment entry learned. */
-.project-actions .icon-btn:not(.icon-btn--primary) {
+/* Quiet until you're on the card — the same progressive disclosure as .doc-actions.
+   Keyboard reach is unaffected: `pointer-events` says nothing about focus, so Tab
+   still lands on the ⋯ button, and landing fires :focus-within, which reveals it.
+   (Invisible must also mean unclickable — see `.doc-actions` above.) */
+.project-actions .icon-btn {
   opacity: 0;
-  /* Invisible must also mean unclickable — see `.doc-actions` above for the whole
-     reasoning. Keyboard reach is unaffected: Tab still lands here, and landing fires
-     :focus-within, which reveals the row's actions. */
   pointer-events: none;
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
-.project-row:hover .project-actions .icon-btn,
-.project-row:focus-within .project-actions .icon-btn {
+.project-card:hover .project-actions .icon-btn,
+.project-card:focus-within .project-actions .icon-btn {
   opacity: 1;
   pointer-events: auto;
 }
 
-/* A project action whose label is WORDS sizes to its words, like the trash actions —
-   the square glyph box would otherwise clip them. */
+/* A corner action whose label is WORDS (the confirm step's Delete/Cancel) sizes to its
+   words, like the trash actions — the square glyph box would otherwise clip them. */
 .project-actions .icon-btn {
   inline-size: auto;
   min-inline-size: var(--w-control-height-sm);
@@ -554,33 +640,20 @@
   white-space: nowrap;
 }
 
-.project-actions .icon-btn--primary {
-  color: var(--w-ink-secondary);
-  border-color: var(--w-line-hairline);
-}
-
-/* The inline danger-confirm step (C-026): "Delete "X"? [Delete] [Cancel]" replaces the
-   row's ordinary actions in place — no modal. It must stay visible on its own; the
-   hover-only rule above exists for the QUIET actions, and this is the opposite of quiet
-   (the row that requested it just unmounted, taking hover/focus-within with it). */
+/* The inline danger-confirm step (C-026): "Delete “X”? [Delete] [Cancel]" replaces the
+   card's corner control in place — no modal (the ⋯ menu's Delete… row requests it,
+   ADR 0138; the same hook, its new host). It must stay visible on its own; the
+   hover-only rule above exists for the QUIET control, and this is the opposite of
+   quiet (the button that requested it just unmounted, taking hover/focus-within with
+   it). */
 .project-actions--confirm .icon-btn {
   opacity: 1;
   pointer-events: auto;
 }
 
-/* GREYED, NEVER HIDDEN (ADR 0047). The project bin used to disappear on a project that
-   still held documents, so the rule it enforces was invisible. It stays on the row now,
-   dimmed, carrying its reason in `title` — and `aria-disabled` rather than the attribute
-   is what keeps that reason readable at all: a natively disabled button shows no
-   tooltip and is skipped by a screen reader. The click is refused in the component. */
-.project-actions .icon-btn[aria-disabled='true'] {
-  color: var(--w-ink-faint);
-  cursor: default;
-}
-.project-actions .icon-btn[aria-disabled='true']:hover {
-  color: var(--w-ink-faint);
-  background: transparent;
-}
+/* GREYED, NEVER HIDDEN (ADR 0047) moved into the ⋯ menu WITH the act (ADR 0138): the
+   Delete… row stays in the menu, `aria-disabled`, carrying its reason in `title` —
+   menubar.css's own greyed-row rules cover it, and no card control greys any more. */
 .project-confirm-text {
   white-space: nowrap;
   font-family: var(--w-font-ui);
@@ -611,42 +684,37 @@
   outline-offset: 2px;
 }
 
-/* ---- Mobile: the row card on a phone (ADR 0110 Phase 2) ------------------
+/* ---- Mobile: the front door on a phone (ADR 0110 Phase 2; cards per ADR 0138) ----
    Precedent: reference/mobile-ux-acceptance-criteria-2026-08-25.md (AC-5.1/5.2) +
-   research/touch-targets-and-responsive-strategy.md. The card is a horizontal flex row
-   (name | hover-revealed actions) — good with a mouse and room, but at phone width the
-   actions squeeze the name until a long Arabic title wraps one letter per line, and the
-   hover-reveal is unreachable on a touch screen. Three grounded, desktop-safe moves, each
-   on its own gate (AC-1.1): STACK on width, REVEAL on narrow-OR-touch, size TARGETS on
-   coarse pointer. A wide mouse desktop matches none of these queries, so it is unchanged. */
+   research/touch-targets-and-responsive-strategy.md. Three grounded, desktop-safe
+   moves, each on its own gate (AC-1.1): STACK the Trash row on width, REVEAL the
+   quiet controls on narrow-OR-touch, size TARGETS on coarse pointer. A wide mouse
+   desktop matches none of these queries, so it is unchanged. (The project CARD needs
+   no stack of its own any more: the auto-fill grid already collapses to one column at
+   phone width, and the card is stacked by construction.) */
 
-/* Stack: the name block full width on top, actions across the row below. WIDTH only — a
-   wide touch tablet keeps the horizontal card. 37.5rem is Material's Compact upper bound
-   (600px), the studio's phone/compact line (research/…responsive-strategy §5). */
+/* Stack: the Trash row's name block full width on top, actions across the row below.
+   WIDTH only — a wide touch tablet keeps the horizontal row. 37.5rem is Material's
+   Compact upper bound (600px), the studio's phone/compact line
+   (research/…responsive-strategy §5). */
 @media (max-width: 37.5rem) {
-  .doc-row,
-  .project-row {
+  .doc-row {
     flex-direction: column;
     align-items: stretch;
     gap: var(--w-space-2);
   }
-  /* was margin-inline-start: auto, to push the cluster to the right of a row; the actions
-     own their own full-width row now, so the auto-margin has no work to do. */
-  .project-actions {
-    margin-inline-start: 0;
-  }
 }
 
 /* Reveal the quiet actions where there is no hover to reveal them (touch) OR where the
-   card has stacked (narrow) and they cost no horizontal space. `,` is OR in a media query.
-   Keyboard reach was never gated; this restores the mouse-hover affordance to those two
-   contexts only, leaving the wide mouse desktop's hover-to-reveal intact. */
+   screen is narrow. `,` is OR in a media query. Keyboard reach was never gated; this
+   restores the mouse-hover affordance to those two contexts only, leaving the wide
+   mouse desktop's hover-to-reveal intact. */
 @media (max-width: 37.5rem), (pointer: coarse) {
   .doc-actions {
     opacity: 1;
     pointer-events: auto;
   }
-  .project-actions .icon-btn:not(.icon-btn--primary) {
+  .project-actions .icon-btn {
     opacity: 1;
     pointer-events: auto;
   }

@@ -53,7 +53,11 @@ const CENSUS: readonly string[] = [
   // (the trade's numbered scene-grouped table) — both re-grounded by the owner's
   // 2026-08-21 feedback pass with their corpus entries cited in the file head.
   'pages/editor/deliverables/DeliverablesView.tsx',
-  // The project-first front door — eleven-tool launch-surface survey (ADR 0049).
+  // The project-first front door — eleven-tool launch-surface survey (ADR 0049);
+  // re-formed as text-only press-anywhere cards by ADR 0138, the citation extended to
+  // the corpus's 2026-08-27 (G10) section (Craft's text-only card, Inclusive
+  // Components' heading-control card pattern, Figma's bar-less file browser).
+  // ProjectRow.tsx stays outside the suffix net and is covered by this page's citation.
   'pages/library/LibraryPage.tsx',
   // The research reading surface — icon-only Add/Close, one renameable title in the
   // pane, a derived-stamp tooltip, and cutting a duplicate toggle — all transcribed

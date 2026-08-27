@@ -341,6 +341,13 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
                 {item.checked ? '✓' : ''}
               </span>
             ) : null}
+            {item.icon ? (
+              // Decorative reinforcement beside the row's own text (Material's menu-row
+              // form) — the NAME stays the label, so the glyph is hidden from readers.
+              <span className="ed-menu-icon" aria-hidden="true">
+                {item.icon}
+              </span>
+            ) : null}
             <span className="ed-menu-label">{item.label}</span>
             {item.shortcut ? (
               <span className="w-meta ed-menu-shortcut" aria-hidden="true">

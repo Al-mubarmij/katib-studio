@@ -1,10 +1,18 @@
 /**
- * The front door — the project list a writer lands on (ADR 0049 §3).
+ * The front door — the project cards a writer lands on (ADR 0049 §3, re-formed by
+ * ADR 0138 on the owner's 2026-08-27 rulings).
  *
  * Precedent: the project-first launch surface of tools whose projects are database
  * records, DaVinci Resolve's Project Manager the structural match, from the
  * eleven-tool survey in research/startup-and-project-models.md (chooser in front,
- * workspace hidden until chosen; first-run empty state doing NN/g's three jobs).
+ * workspace hidden until chosen; first-run empty state doing NN/g's three jobs) —
+ * extended by that entry's 2026-08-27 (G10) section for the card form: text-only
+ * cards (Craft, the closest text-tool peer — no invented image slot), opened by
+ * pressing anywhere per Heydon Pickering's Inclusive Components "Cards" pattern
+ * (the real control on the heading, hit area stretched, the nested ⋯ menu kept
+ * independently operable), each card's acts behind the studio's own kebab + menu
+ * pair (ADR 0136), and no menu bar on the launcher (Figma's file-browser precedent:
+ * a launch surface carries its own controls, not the editor's bar).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -50,9 +58,13 @@ const SEARCH_MIN_CHARS = 2
  * `.ktb` copy the File menu already ships.
  *
  * Nothing is greyed out here and nothing needs to be. The workspace is not on screen at
- * all (that is the surveyed convention); the MENU BAR is, and it dims its own rows
- * through the standing precondition that already carries the sentence "Open a project
- * first." (ADR 0047), which is Apple's dim-don't-remove rule already built.
+ * all (that is the surveyed convention) — and neither is the editor's MENU BAR
+ * (ADR 0138, revising ADR 0049 §3's reading): a launch surface carries its own
+ * controls, the Figma file-browser shape. Everything genuinely usable from here keeps
+ * a route: the ⌘K palette works everywhere (Preferences, Help), Add a Project Copy
+ * and Import older writing are on-page buttons below, and every project act lives on
+ * its own card. Apple's dim-don't-remove rule (ADR 0047) still governs menus INSIDE
+ * the workspace; it was never a claim about the chooser screen.
  */
 export function LibraryPage() {
   const {
@@ -76,6 +88,7 @@ export function LibraryPage() {
     notice,
     dismissNotice,
     backCatalogueImportOpen,
+    openBackCatalogueImport,
     closeBackCatalogueImport,
     importBackCatalogue,
   } = useStudio()
@@ -118,10 +131,10 @@ export function LibraryPage() {
     return () => window.clearTimeout(timerId)
   }, [trimmedQuery, searchLibrary])
 
-  // The studio's one status line, shown here too — the menu bar works from this screen
-  // (File ▸ New project, Add a Project Copy, Import older writing), so its results must
-  // be visible here and not only in the editor. `NoticeToast` (shared with EditorPage)
-  // owns the sticky rule and the auto-dismiss timer (C-027).
+  // The studio's one status line, shown here too — this screen runs real acts (create,
+  // import, download, delete, and whatever the ⌘K palette reaches), so their results
+  // must be visible here and not only in the editor. `NoticeToast` (shared with
+  // EditorPage) owns the sticky rule and the auto-dismiss timer (C-027).
 
   // Every project the studio holds, most recently worked on first, each with its
   // production kind, what it holds and when it was last written in. The empty fallback
@@ -337,13 +350,28 @@ export function LibraryPage() {
                 </button>
               ))}
 
-              <button
-                type="button"
-                className="new-start__secondary"
-                onClick={() => void importProject()}
-              >
-                Add a Project Copy (.ktb)…
-              </button>
+              {/* The import half's OTHER act, given its on-page home by ADR 0138: with
+                  no menu bar on this screen, "Import older writing" would otherwise be
+                  reachable only through the palette — a pointer must be actionable,
+                  not just findable. Same words as its `file.importWriting` registry
+                  row, same `import`-group neighbourhood, same quiet form as the
+                  sibling button beside it. */}
+              <div className="new-start__secondaries">
+                <button
+                  type="button"
+                  className="new-start__secondary"
+                  onClick={() => void importProject()}
+                >
+                  Add a Project Copy (.ktb)…
+                </button>
+                <button
+                  type="button"
+                  className="new-start__secondary"
+                  onClick={openBackCatalogueImport}
+                >
+                  Import older writing (.txt, .md)…
+                </button>
+              </div>
             </div>
           </section>
 
