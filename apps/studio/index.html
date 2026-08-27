@@ -1,12 +1,25 @@
 <!doctype html>
 <!--
-  dir + lang default to English chrome (Charter principle 7); the real app will set
-  them from a persisted preference before first paint, as the Deewan app does.
-  data-theme='paper' selects the light Warraq token set.
+  dir + lang are the English chrome (Charter principle 7) — the UI has no persisted
+  dir/lang preference; only CONTENT goes RTL, via <Bidi>. data-theme='paper' is the
+  pre-React default only: the head script below re-stamps it from the persisted theme
+  preference before first paint (register F6, ADR 0034 addendum), so a dark-theme
+  writer never sees a paper-coloured flash. It mirrors preferences.ts (parse +
+  resolveTheme); firstPaintTheme.test.ts pins the key and the theme names to that file.
 -->
 <html lang="en" dir="ltr" data-theme="paper">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      try {
+        var p = JSON.parse(localStorage.getItem('katib.preferences') || '{}')
+        var t = p.theme === 'ink' || p.theme === 'paper' || p.theme === 'system' ? p.theme : 'paper'
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'ink' : 'paper'
+        document.documentElement.dataset.theme = t
+      } catch (e) {
+        /* a blocked or corrupt store paints the shipped default, same as preferences.ts */
+      }
+    </script>
     <!-- viewport-fit=cover lets the app draw edge-to-edge on a phone so the safe-area
          insets become live; the shell pads by env(safe-area-inset-*) to keep chrome clear
          of notches and the home indicator (ADR 0110 Phase 1; app/mobile.css). No effect on

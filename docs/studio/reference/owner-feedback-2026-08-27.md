@@ -2162,11 +2162,17 @@ audited against the findings and corrected where it diverges — and the packet
 inclusion ships in that same unit** (one item in `publishRecipes.ts` + the core
 serializer id + the packet round-trip test, per §A19's own sizing).
 
-### 59. The first-paint theme flash — GO — P3 — APPROVED TO BUILD
+### 59. The first-paint theme flash — GO — P3 — FIXED
 
-**Owner's words:** "go". F6 + F7 build now, by the main session (direction 19): a
-pre-paint script stamps the persisted theme before first paint, and `index.html`'s
-false dir/lang head comment is corrected in the same unit.
+**Owner's words:** "go". F6 + F7 built the same day, by the main session (direction
+19): a pre-paint script stamps the persisted theme before first paint, and
+`index.html`'s false dir/lang head comment is corrected in the same unit.
+
+**► FIXED 2026-08-28 (ADR 0034 addendum).** The inline head script reads
+`katib.preferences`, resolves `system` via the same media query `resolveTheme` uses,
+and stamps `data-theme` before first paint; storage failure paints the shipped
+default. `firstPaintTheme.test.ts` pins the script to `preferences.ts`'s own key so
+the two files cannot drift apart silently, and pins F7's false comment as gone.
 
 ### 60. Hover, motion and press polish: wanted everywhere it earns its place — from conventions only — P2 — DIRECTIVE, GROUNDING QUEUED
 

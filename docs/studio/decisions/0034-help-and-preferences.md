@@ -102,3 +102,32 @@ Removal never precedes its replacement — Help shipped first, in the same commi
 ## Addendum (2026-08-24) — the Appearance refusals written down, one supersession noted, one dangling reference resolved
 
 The 2026-08-24 boundary audit (ADR 0109 records pass) found three refusals this phase made that its own text never recorded — ADR 0035 §2 even cites one of them ("N6's boundary already refused an accent picker") as an established fact this file nowhere states. Written in: **no custom colour palette, no per-project theme, and no accent-colour picker** — Appearance is the two shipped themes plus follow-the-system, and a colour the writer picks is the first brick of the theming system this studio deliberately does not have. One boundary from the same era is **part-superseded and says so**: "no font setting" held until ADR 0057 (2026-08-21, the owner's own test-feedback pass) made TEXT SIZE the writer's own (View ▸ Text size, mirrored in Preferences ▸ Editor); the type FACES remain one set, not a setting. And one mechanical defect: §5's phrase "the guard in §6" points at a section this file never had — the guard it means is `helpContent.test.ts` (named correctly under Acceptance), which re-asserts every moved sentence against the Help page it moved to.
+
+## Addendum (2026-08-28) — the first paint wears the writer's own theme (register F6 + F7, owner "go")
+
+The theme preference this phase shipped was applied only after React mounted
+(`PreferencesProvider`'s effect), while `index.html` hardcodes `data-theme="paper"` —
+so a writer using the Ink theme saw a paper-coloured flash on every load. Found by the
+2026-08-27 craft audit (register found-item F6), confirmed as the standard
+first-paint-theme problem with the standard, well-precedented fix: a tiny inline
+script in `<head>` that reads the persisted preference and stamps the attribute
+BEFORE first paint. The owner said "go" on 2026-08-28 (register row 59), and per
+direction 19 the main session built it directly.
+
+What shipped: the inline head script in `apps/studio/index.html` reads
+`localStorage['katib.preferences']`, accepts exactly the three `ThemeChoice` values,
+resolves `system` through `matchMedia('(prefers-color-scheme: dark)')` — the same
+resolution `resolveTheme` performs — and stamps `document.documentElement.dataset.theme`;
+any storage failure paints the shipped default, the same posture `readPreferences`
+takes. The provider is untouched and still owns the live value (theme changes, the
+system listener, persistence); the script only closes the gap between navigation and
+mount. `firstPaintTheme.test.ts` pins the cross-file contract — the script exists in
+`<head>`, reads the SAME key `preferences.ts` persists under (extracted from that
+file's own source, so a key drift fails the build), and knows the same three choices
+and media query.
+
+**F7 closed with it:** the head comment promised a pre-paint dir/lang script "as the
+Deewan app does" that never existed. No dir/lang preference exists to read (the UI
+chrome is English/LTR; only content goes RTL), so the comment was corrected to the
+truth rather than the mechanism invented — and the test asserts the false promise
+stays gone.

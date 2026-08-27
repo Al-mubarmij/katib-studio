@@ -9,9 +9,9 @@
 > `records.test.ts` (apps/studio) enforces the size budget; when it fails, archive old
 > entries — never answer it by thinning the writing.
 
-## Current verified state (2026-08-27)
+## Current verified state (2026-08-28)
 
-- Everything is on `main`, tree clean, full gate green: **1179 core + 1978 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1179 core + 1986 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,18 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-28 — REGISTER F6 + F7 FIXED: THE FIRST PAINT WEARS THE WRITER'S OWN THEME
+(ADR 0034 addendum), gate green.** The owner's "go" (row 59) landed the standard fix:
+an inline head script in `index.html` stamps `data-theme` from the persisted
+preference before first paint — same key, same three choices, same system resolution
+as `preferences.ts`, storage failure painting the shipped default — so a dark-theme
+writer never sees the paper flash while React mounts. The provider still owns the
+live value; the script only closes the navigation-to-mount gap. F7 with it: the head
+comment's false promise of a pre-paint dir/lang script was corrected to the truth
+(no such preference exists; content-only RTL). `firstPaintTheme.test.ts` pins the
+cross-file contract by reading both sources, so a key or name drift fails the build.
+Built by the main session per direction 19.
 
 **2026-08-28 — THE THIRD OWNER BATCH: THIRTEEN REPLIES CAPTURED, TWO RULINGS CLOSED,
 THE COLOUR THEME REOPENED, RESEARCH DISPATCHED.** The owner answered the re-presented
