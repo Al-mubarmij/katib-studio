@@ -69,6 +69,22 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-28 — REGISTER ROW 54 FIXED: ONE TOGGLE PER PANEL — FINDINGS FOLDS INTO
+SHELF (ADR 0137 addendum), gate green, three engines green on the bar's own spec.**
+The owner: "the bottom bar has two buttons that do the same thing, they need to be
+one" — and mechanically they did: with Findings the shelf's default tab, the Shelf
+and Findings toggles raised the same panel on most presses, side by side, the
+cluster's only two worded buttons. The cluster's panel section now toggles PANELS
+(Materials · Shelf · Properties) and the tab is chosen inside the panel: the Findings
+toggle is gone, Shelf wears the new `PanelBottomIcon` (VS Code's own Panel glyph, the
+shipped PanelLeft/PanelRight family and citation), the cluster is twelve toggles,
+fully icon-only. Findings keeps its tab, Tools ▸ Review writing and its palette rows;
+§A11's naming/placement question stays open. Proven red first (3 order-pin assertions
+against the two-button bar), then 1986 studio tests green — and a measured bonus in
+all three engines: the twelve-toggle bar now FITS at 601px, the narrowest width the
+bar exists at, so the overflow kebab (still armed for growth) has nothing to hold on
+any desktop width. Built by the main session per direction 19.
+
 **2026-08-28 — REGISTER F6 + F7 FIXED: THE FIRST PAINT WEARS THE WRITER'S OWN THEME
 (ADR 0034 addendum), gate green.** The owner's "go" (row 59) landed the standard fix:
 an inline head script in `index.html` stamps `data-theme` from the persisted

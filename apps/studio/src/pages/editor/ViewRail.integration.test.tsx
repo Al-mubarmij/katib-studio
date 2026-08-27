@@ -267,7 +267,6 @@ describe('the cluster overflows into the kebab instead of clipping (ADR 0137 add
     'Deliverables',
     'Materials',
     'Shelf',
-    'Findings',
     'Properties',
   ]
 

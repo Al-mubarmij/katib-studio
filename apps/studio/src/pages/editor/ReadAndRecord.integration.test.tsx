@@ -185,15 +185,17 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       'Packaging',
       'Deliverables',
       'Materials',
+      // Shelf joined the icon-only family when the owner's 2026-08-28 merge (register
+      // row 54, ADR 0137 addendum) folded the Findings toggle into it — the cluster's
+      // panel section toggles PANELS; the tab is chosen inside the panel.
+      'Shelf',
       'Properties',
     ])
   })
 
   it('is bracketed by Navigator at the bar\'s leading corner and Properties at the cluster\'s end', async () => {
     await withScript()
-    // The WHOLE bar's toggle order, icon-only and text buttons together — Shelf and
-    // Findings (N5) keep their words, so they are matched by textContent the way
-    // `button()` above does. The Navigator toggle sits at the status bar's LEADING
+    // The WHOLE bar's toggle order. The Navigator toggle sits at the status bar's LEADING
     // corner — the owner's decision (2026-08-21), recorded in the ADR 0033 §3
     // addendum: the edge-mirroring family (Scrivener's binder toggle, Final Cut's
     // sidebar control) puts a left panel's control at the left edge, chosen over the
@@ -220,7 +222,6 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       'Deliverables',
       'Materials',
       'Shelf',
-      'Findings',
       'Properties',
     ])
   })

@@ -105,21 +105,28 @@ test('a mouse press leaves no hint behind; a Tab brings one at once', async ({
   // Tab on WebKit" — fixed upstream, so what remains is Safari's real policy, not a
   // Playwright bug). ADR 0142 records the diagnosis in full.
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  // "At once" means faster than the 400ms pointer delay could ever allow: the bubble
+  // gets less than that to appear, and its wiring is read only once it shows. (The
+  // bare next-tick read this replaces raced React's own commit — latent all along,
+  // surfaced when the row-54 merge changed which control follows Shelf in the bar.)
+  await expect(bubble(page)).toBeVisible({ timeout: 350 })
   const focused = await page.evaluate(() => {
     const el = document.activeElement as HTMLElement | null
-    const id = el?.getAttribute('aria-describedby') ?? null
-    const hint = id ? document.getElementById(id) : null
     return {
-      name: el?.textContent?.trim() ?? '',
-      role: hint?.getAttribute('role') ?? null,
-      said: hint?.textContent ?? null,
+      name: el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? '',
+      describedby: el?.getAttribute('aria-describedby') ?? null,
     }
   })
-  // The APG's own wiring: the control DESCRIBES itself with the bubble, and the bubble
-  // is a real `role="tooltip"`, not a styled div pretending.
-  expect(focused.role).toBe('tooltip')
-  expect(focused.said).toBeTruthy()
-  await expect(bubble(page)).toHaveText(focused.said!)
+  // Tab landed on the next control along (Properties, since the row-54 merge), the
+  // bubble is a real `role="tooltip"` saying that control's name — and the trigger
+  // deliberately carries NO `aria-describedby`, because this tip merely repeats the
+  // accessible name and a name read twice is noise (the component's own recorded
+  // rule; both wiring branches are pinned in jsdom by `Tooltip.test.tsx`, which is
+  // where a describing tip's `aria-describedby` is proven).
+  expect(focused.name).toBe('Properties')
+  expect(focused.describedby).toBeNull()
+  await expect(bubble(page)).toHaveText('Properties')
+  expect(await bubble(page).getAttribute('role')).toBe('tooltip')
 })
 
 test('the bubble never covers the control it is explaining, even at the bottom edge', async ({

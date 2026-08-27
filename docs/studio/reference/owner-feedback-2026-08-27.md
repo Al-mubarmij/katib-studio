@@ -2087,6 +2087,15 @@ Findings toggle goes; Findings stays one press away via the shelf's own tabs, Vi
 Review writing, and the palette. The §A11 naming/placement question (what "Shelf" and
 "Findings" are ultimately called, bottom vs right) is untouched and still open.
 
+**► FIXED 2026-08-28 (ADR 0137 addendum).** One toggle per panel: the Findings toggle
+is removed; Shelf keeps its label, ⌘J tooltip and press, and joins the cluster's icon
+family wearing the new `PanelBottomIcon` (VS Code's own Panel glyph, the
+`PanelLeftIcon`/`PanelRightIcon` family's citation). Proven red first — the order pins
+in `ReadAndRecord`/`ViewRail` failed against the two-button bar (3 assertions), green
+after. Measured bonus, three engines: the twelve-toggle bar now FITS at 601px (the
+narrowest width the bar exists at), so the overflow kebab has nothing to hold on any
+desktop width — it stays armed for future growth.
+
 ### 55. The link model is approved — with three feature-availability conditions — P1 — MODEL RULING, GROUNDING QUEUED
 
 **Owner's words:** "i agree with your direction, however, now the newsletter have the

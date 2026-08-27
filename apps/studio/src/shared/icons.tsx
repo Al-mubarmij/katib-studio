@@ -437,6 +437,20 @@ export function PanelRightIcon({ className, size = DEFAULT_ICON_SIZE }: IconProp
   )
 }
 
+/** The bottom member of the same family — the LOWER third filled: VS Code's own Panel
+ *  toggle in its title-bar layout controls draws this shape (same citation as
+ *  {@link PanelLeftIcon}). The merged Shelf toggle wears it — one toggle per panel
+ *  since the Findings toggle folded into it (ADR 0137 addendum, register row 54). */
+export function PanelBottomIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 15h18" />
+      <rect x="4" y="16" width="16" height="3" rx="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 /**
  * The universal padlock — "protected, do not change". The formatting toolbar's
  * "Keep as-is (do not translate)" button wears it (ADR 0136 addendum, G12): every icon

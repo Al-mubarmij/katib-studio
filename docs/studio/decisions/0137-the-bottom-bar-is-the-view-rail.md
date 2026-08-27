@@ -232,3 +232,49 @@ kebab latch, the separator stripping), `ViewRail.integration.test.tsx` (the full
 page collapses at the mocked seam: thirteen checkable rows in order, states intact,
 a row runs), `e2e/statusBar.spec.ts` (the geometry, three engines), and
 `e2e/toolbar.spec.ts` still green over the extracted mechanism.
+
+## Addendum (2026-08-28) — one toggle per panel: Findings folds into Shelf (owner directive, register row 54)
+
+The owner, on the re-presented decision list: **"the bottom bar has two buttons that
+do the same thing, they need to be one."** They were right about the mechanism, not
+just the impression: the cluster shipped a "Shelf" toggle (show or hide the bottom
+panel) AND a "Findings" toggle (raise the panel on Findings; hide it when already
+there). The shelf holds two tabs and Findings is its default, so on most presses the
+two buttons did exactly the same visible thing — and they sat side by side, the
+cluster's only two worded buttons (the C-055 stragglers).
+
+**The ruling this addendum records: the cluster's panel section toggles PANELS —
+Materials · Shelf · Properties — and the tab is chosen inside the panel.** The
+Findings toggle is removed. The Shelf toggle keeps its label, its ⌘J tooltip and its
+press, and joins the cluster's icon family wearing the new `PanelBottomIcon` — the
+lower-third-filled member of the exact family `PanelLeftIcon`/`PanelRightIcon`
+already ship, VS Code's own Panel-toggle glyph (the same citation:
+`research/view-switchers-and-window-chrome.md`, "Where dock and panel toggles live —
+checked 2026-08-21"). The cluster is now TWELVE toggles, fully icon-only, and the
+one-slot budget arithmetic is unchanged.
+
+**What Findings keeps:** its tab in the shelf, its Tools ▸ Review writing menu row
+(which runs the checks AND raises the tab — a distinct act the toggle never
+performed), and its palette rows. Nothing about the checks themselves moved. The
+§A11 question — what "Shelf" and "Findings" are ultimately CALLED, and whether the
+checks belong bottom or right — is untouched and still the owner's.
+
+**Proven red first.** The order pins in `ReadAndRecord.integration.test.tsx` (the
+whole-bar order and the icon-family census, which now includes Shelf) and
+`ViewRail.integration.test.tsx`'s kebab order ran against the pre-merge code and
+failed — 3 assertions, both files — then green after the merge, full studio suite
+1986.
+
+**A second, measured win the merge paid out on its own:** the thirteen-toggle bar's
+rigid content measured ~633px and needed the overflow kebab at 601px — the narrowest
+width at which this bar exists (mobile replaces it at 600). The twelve-toggle,
+fully-icon cluster FITS at 601, confirmed in all three engines: `statusBar.spec.ts`'s
+narrow test flipped its claim from "overflows into the kebab, every control
+reachable" to "everything fits, nothing clips, no kebab" — with the clip check still
+measured, not assumed. The collapse mechanism stays armed for future growth; its live
+geometry remains proven by `toolbar.spec.ts` over the same shared `overflowCollapse`,
+and the cluster's menu contract stays pinned at `ViewRail`'s mocked seam. One latent
+test race surfaced and was fixed alongside: `tooltip.spec.ts`'s Tab-brings-a-hint
+read ran on the bare next tick and raced React's commit — it now waits for the bubble
+with a sub-400ms ceiling, which keeps the "faster than the pointer delay" claim
+honest.

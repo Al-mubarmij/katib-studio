@@ -112,6 +112,7 @@ import {
   LinkIcon,
   MoreIcon,
   PackagingIcon,
+  PanelBottomIcon,
   PanelLeftIcon,
   PanelRightIcon,
   PlayIcon,
@@ -429,13 +430,16 @@ function storageStatusLabel(status: StoragePersistedStatus): string | null {
  * One control of the status bar's trailing cluster, as DATA (ADR 0137 addendum): the
  * same row renders as the bar's own button while it fits, or as a row of the "More
  * actions" kebab menu when the bar's width forces it to tuck away — one declaration,
- * two faces, so the two can never drift. Icon-only toggles carry `Icon`; Shelf and
- * Findings stay TEXT buttons (C-055) and render their label as content.
+ * two faces, so the two can never drift. Every toggle is icon-only (C-055's own
+ * convention; the last two text stragglers, Shelf and Findings, resolved when the
+ * owner's 2026-08-28 merge folded Findings into an icon-wearing Shelf — ADR 0137
+ * addendum, register row 54); a label-as-content face remains supported for the
+ * kebab's rows, which always print the words.
  */
 interface StatusToggleEntry {
   kind: 'toggle'
   label: string
-  /** Hover words when they differ from the label (Shelf's ⌘J, Findings' reveal). */
+  /** Hover words when they differ from the label (Shelf's ⌘J). */
   tooltip?: string
   Icon?: ComponentType<{ className?: string; size?: number }>
   pressed: boolean
@@ -3571,7 +3575,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [sectionKey])
 
   // ── The status bar's trailing cluster, as data (ADR 0137 + its addendum) ─────────
-  // The thirteen toggles in the bar's own pinned order — what each one MEANS is the
+  // The twelve toggles in the bar's own pinned order — what each one MEANS is the
   // footer's own comment block below; here is only the wiring. Rebuilt every render so
   // pressed and greyed states stay as live as the menu rows always were. When the bar
   // cannot fit them, the trailing entries tuck into a "More actions" kebab instead of
@@ -3611,28 +3615,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       kind: 'toggle',
       label: 'Shelf',
       tooltip: 'Show or hide the shelf (⌘J)',
+      // ONE toggle per panel (owner directive 2026-08-28, register row 54; ADR 0137
+      // addendum): the separate Findings toggle read as a duplicate of this one from
+      // the writer's seat — both raised the same panel — so it folded in here. The
+      // tab is chosen inside the panel; View ▸ Review writing still runs the checks
+      // AND raises Findings, its own distinct act.
+      Icon: PanelBottomIcon,
       pressed: shelfOnScreen,
       press: () => setShowShelf((open) => !open),
-    },
-    {
-      kind: 'toggle',
-      label: 'Findings',
-      tooltip: 'Show the writing checks',
-      // Pressed only when Findings is the tab actually on screen — with the shelf
-      // down, or up on Rhythm, this is not what you are looking at.
-      pressed: shelfOnScreen && shelfTab === 'findings',
-      press: () => {
-        // Raises the shelf on Findings. It does NOT run the checks: running them
-        // is its own act, with its own Run button inside the panel, and
-        // View ▸ Review writing is the row that does both. A reveal affordance
-        // that also started work would be doing something the label did not say.
-        if (shelfOnScreen && shelfTab === 'findings') {
-          setShowShelf(false)
-          return
-        }
-        setShowShelf(true)
-        setShelfTab('findings')
-      },
     },
     { kind: 'toggle', label: 'Properties', Icon: PanelRightIcon, pressed: showProperties, press: () => setShowProperties((v) => !v) },
   ]
@@ -4364,18 +4354,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           not getting a button here. The half that banned buttons outright was never a
           rule anybody wrote down — no ADR says a status bar is read-only — and it cost
           the studio something real. The interaction QA (finding 14) measured it:
-          Findings has no menu item, no shortcut and no button of its own, so a whole
-          class of writing checks is reachable only by knowing that "Shelf" — a word
-          that appears nowhere in the feature's own name — is the container, and that
-          Findings is a tab inside it. The design audit (§C) found the matching gap for
+          Findings then had no menu item, no shortcut and no button of its own, so a
+          whole class of writing checks was reachable only by knowing that "Shelf" — a
+          word that appears nowhere in the feature's own name — is the container, and
+          that Findings is a tab inside it (Tools ▸ Review writing now carries the
+          named route). The design audit (§C) found the matching gap for
           the Shelf itself: collapse it and the app looks exactly as if it never
           existed, with nothing hinting it can come back short of the View menu.
 
           A status-bar panel toggle is the convention that answers both — VS Code keeps
           a permanent panel toggle in its status bar at all times, and Word's status bar
-          carries its own view controls. So Shelf and Findings landed here in N5.
+          carries its own view controls. So Shelf and Findings landed here in N5 — and
+          on 2026-08-28 the owner folded the two into ONE (register row 54, ADR 0137
+          addendum): from the writer's seat both buttons raised the same panel, so the
+          Shelf toggle alone remains, icon-wearing like the rest of the cluster, and
+          the tab is chosen inside the panel.
 
-          THE CLUSTER NOW HOLDS THIRTEEN, AND THE BUDGET IS STILL SIX. F5 moved the
+          THE CLUSTER NOW HOLDS TWELVE, AND THE BUDGET IS STILL SIX. F5 moved the
           five read lenses and Materials out of the manuscript's own masthead and into
           this cluster (C-055), on the citation ADR 0033 already used for it: Word puts
           its view buttons AND its Focus toggle in the status bar, and no surveyed tool
@@ -4385,10 +4380,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           beside the lenses. ADR 0013 caps this bar at SIX SLOTS and it holds five —
           format · save-state · clocks · length · target, of which SAVE-STATE and
           TARGET are the conditional ones (not the last two). The thirteen toggles are
-          ONE of the remaining slots, not thirteen of them: a single trailing cluster
+          ONE of the remaining slots, not twelve of them: a single trailing cluster
           of view controls, which is how VS Code groups its own, read as one thing and
           counted as one. That is the same move ADR 0033 made when it counted Shelf +
-          Findings as one, and ADR 0137's three view buttons extend that ONE
+          Findings as one (the pair itself since merged to one toggle — row 54, above),
+          and ADR 0137's three view buttons extend that ONE
           view-switching slot rather than opening a seventh, so no budget is broken.
           Six stands.
 
@@ -4522,10 +4518,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             No surveyed tool (Scrivener, Docs, Obsidian, Word) aligns a view
             switcher to a text column's margins; Word puts its OWN Focus toggle
             in the status bar, beside its view buttons, which is the shape this
-            follows. Icon-only rather than icon-plus-label (Shelf/Findings keep
-            their words) because six more labelled chips is exactly the width
-            that did not fit; the icon alone plus the `title` tooltip is what
-            HIG asks for past three controls in a row.
+            follows. Icon-only rather than icon-plus-label because six more
+            labelled chips is exactly the width that did not fit; the icon alone
+            plus the `title` tooltip is what HIG asks for past three controls in
+            a row. (Shelf, the last worded holdout, joined the icon family with
+            the row-54 merge.)
 
             THE READ LENSES GO THERE FROM ANYWHERE (ADR 0137; they greyed here from F5
             until then). A real view rail never greys a button because its own view is

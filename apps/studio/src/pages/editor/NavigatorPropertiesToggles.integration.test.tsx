@@ -5,7 +5,7 @@
  * `view.toggleProperties`) and, once open, an in-panel collapse chevron
  * (`NavigatorDock`'s "Hide navigator", `PropertiesPanel`'s "Hide properties") — but no
  * way BACK once collapsed short of the menu. Every other dock/lens in the studio's
- * chrome (the five read lenses, Materials, Shelf, Findings) already has a persistent
+ * chrome (the five read lenses, Materials, Shelf) already has a persistent
  * status-bar toggle; these two did not. The fix, and its precedent survey, is recorded
  * in `docs/studio/research/view-switchers-and-window-chrome.md`, "Where dock and panel
  * toggles live — checked 2026-08-21": VS Code, Xcode and Ulysses all cluster every
