@@ -268,3 +268,15 @@ component test pins the invariant instead: `ContextMenu.test.tsx` asserts both
 directions of the restore by `document.activeElement` identity, and its yield case
 fails against the pre-fix component. The first-open placement contract (scroller
 still, menu at the pointer) rides in the same e2e test as its own positive control.
+
+**F9 closed by measurement (2026-08-28).** The register's found-item F9 — with a menu
+open, a second right-click elsewhere nudged the manuscript ~90px and the new menu
+dismissed itself on that scroll — was sighted by probe V3 DURING this addendum's own
+diagnosis, before the fix above took its final shape (the conditional, `preventScroll`,
+no-reveal restore). Reproduced faithfully at HEAD — a menu open on a selection below
+the fold, a second right-click on a different visible paragraph — the page holds still
+and exactly one menu (the new one) is on screen, in Chromium, Firefox AND WebKit. The
+mechanism the fix closed (a focus restore that could scroll) was F9's too. The gesture
+is now PINNED so it cannot quietly return: `e2e/selectionContextMenu.spec.ts`'s
+second-right-click test, kept green as a regression guard rather than deleted with the
+sighting.

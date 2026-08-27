@@ -105,3 +105,45 @@ test('first right-click annotate: the menu opens at the pointer, the page never 
   await expect(composerField).toBeVisible()
   await expect(composerField).toBeFocused()
 })
+
+test('a second right-click while a menu is open: the page holds still and the new menu stays open (register F9)', async ({
+  page,
+}) => {
+  await fillPastTheFold(page)
+
+  // Same deterministic positioning as the first test: the deepest long paragraph,
+  // scrolled to a known offset, a word selected by a real double-click.
+  const idx = await page.evaluate(() => {
+    const ps = Array.from(document.querySelectorAll('.ProseMirror p'))
+    for (let i = ps.length - 1; i >= 0; i--) {
+      if ((ps[i]!.textContent ?? '').length > 20) return i
+    }
+    return -1
+  })
+  expect(idx).toBeGreaterThan(1)
+  const paragraph = page.locator('.ProseMirror p').nth(idx)
+  await paragraph.evaluate((p) => {
+    const scroller = p.closest('.ed-ms-scroll')!
+    scroller.scrollTop =
+      scroller.scrollTop + p.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 200
+  })
+  await page.waitForTimeout(150)
+  await paragraph.dblclick()
+  await page.waitForTimeout(250)
+
+  await paragraph.click({ button: 'right', position: { x: 40, y: 12 } })
+  await expect(page.getByRole('menu', { name: 'Selection' })).toBeVisible()
+  const before = await scrollTop(page)
+  expect(before).toBeGreaterThan(300)
+
+  // THE GESTURE UNDER TEST — a second right-click on a DIFFERENT, visible paragraph
+  // while the first menu is still open. Pre-fix (probe V3, 2026-08-27): the manuscript
+  // nudged ~90px and the freshly opened menu dismissed itself on that scroll.
+  const other = page.locator('.ProseMirror p').nth(idx - 1)
+  await other.click({ button: 'right', position: { x: 30, y: 8 } })
+  await page.waitForTimeout(400)
+
+  // The page held still, and exactly one menu — the new one — is on screen.
+  expect(await scrollTop(page)).toBe(before)
+  await expect(page.getByRole('menu')).toHaveCount(1)
+})

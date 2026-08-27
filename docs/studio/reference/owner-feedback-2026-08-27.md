@@ -2112,6 +2112,13 @@ a priority, in the same commit as the work that found it (per the owner's rule 6
   the newly opened menu dismissed itself on that scroll (menus close on any scroll by
   design). Not row 46's symptom and not fixed by its restore fix — the scroll's own
   source needs its own small diagnosis. Found 2026-08-27.
+  **► CLOSED 2026-08-28 (ADR 0033 §2 addendum): cannot reproduce at HEAD — and now
+  pinned.** The faithful gesture (menu open on a below-the-fold selection, second
+  right-click on another visible paragraph) holds the page still and keeps the new
+  menu open in all three engines. Probe V3's sighting predated row 46's FINAL fix
+  shape; the same mechanism (a focus restore that could scroll) was the source. The
+  gesture stays guarded by a new regression test in
+  `e2e/selectionContextMenu.spec.ts`, so a return cannot be quiet.
 - **F8. The Arabic recipe string at `publishRecipeVocab.ts:176` is stale against its
   English sibling — P3, for the §A12 sitting.** Its wording still says "نسخ هذا المشروع
   إلى ملف" ("copying this project to a file"), but the English label it mirrors was

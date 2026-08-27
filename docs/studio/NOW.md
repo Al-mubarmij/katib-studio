@@ -69,6 +69,15 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-28 — REGISTER F9 CLOSED BY MEASUREMENT, AND PINNED (ADR 0033 §2 addendum),
+three engines green.** The second-right-click nudge (probe V3's ~90px scroll that
+dismissed the fresh menu) cannot be reproduced at HEAD: the faithful gesture holds
+the page still and keeps the new menu open in Chromium, Firefox and WebKit. The
+sighting predated row 46's final fix shape — the same scroll-capable focus restore
+was the mechanism — so the closure is recorded as fixed-by-that-fix, not as
+never-real, and the gesture is now a standing regression test in
+`e2e/selectionContextMenu.spec.ts` rather than a deleted sighting.
+
 **2026-08-28 — REGISTER ROW 51 BUILT: "/" JOINS "@" — THE COMMAND REGISTRY AT THE
 CARET (ADR 0145 addendum), gate green, three engines green.** The axis correction the
 owner ruled is now code: one caret plugin, two triggers, the trigger state carrying
