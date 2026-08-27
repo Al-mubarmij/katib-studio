@@ -793,15 +793,336 @@ after, per this build-wave's own no-invention/verify-first standing rule.
 
 ---
 
+## G9 — annotated text edits like text; the annotation is a control only with a modifier
+
+**Corpus:** [`research/annotated-text-interaction.md`](../research/annotated-text-interaction.md)
+(new 2026-08-27 section, "Extended 2026-08-27 (G9)"),
+[`research/toolbars-and-formatting-controls.md`](../research/toolbars-and-formatting-controls.md)
+(the existing `MarkSpec.inclusive` pass, reused rather than repeated),
+[`research/cross-browser-e2e-drivers.md`](../research/cross-browser-e2e-drivers.md)
+(the `desktop-ar` Playwright project, reused for the new test obligation).
+
+**One-line verdict:** the modifier is Ctrl(Win)/Cmd(Mac) — confirmed first-party from
+Word and VS Code, with Shift refuted by Apple's own Pages help — and the change is a
+straight reversal of the four modifier-guard lines already sitting in `chrome.ts`; the
+"appended text joins the range" half is a real, currently-absent behaviour whose fix
+belongs in `patchSectionText` (`packages/core/src/document.ts`), not in ProseMirror
+marks, because the studio's anchors are not marks — they are quote-re-matched offsets.
+
+### What is shipped today (`apps/studio/src/pages/editor/canvas/chrome.ts`), re-read for this pass
+
+Two handlers, both already modifier-aware in the OPPOSITE direction from the owner's ask:
+
+- `handleDOMEvents.mousedown` (lines 367-388): a press with any of
+  `event.shiftKey || event.metaKey || event.ctrlKey || event.altKey` is handed back to
+  "the engine's own answer" (line 378-382) — i.e. today a modifier already means
+  "something else" and is deliberately NOT claimed here.
+- `handleClick` (lines 404-421, the block headed "A CLICK ON A MARKED RANGE OPENS ITS
+  RECORD"): opens `onOpenAnchoredRecords` on exactly the PLAIN click
+  (`event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey ||
+  event.altKey` → refuse, lines 407-409) and returns `false` either way — "this handler
+  only OBSERVES," per its own comment.
+
+`anchoredMarkDecorations` and `anchoredRecordsAt` (lines 268-343) are the shared
+lookup both the `decorations` prop and `handleClick` use — unaffected by the modifier
+question, since they only answer "what is under this position," not "should this click
+open it."
+
+The anchor substrate itself — confirmed by direct read this pass, not assumed from the
+2026-08-21 corpus entry — is `packages/core/src/textRange.ts`: `captureDurableTextRange`
+stores `{ start, end, quote, prefix, suffix, state }`; `reanchorDurableTextRange`
+(lines 178-215) re-scans the WHOLE new body text for every occurrence of the stored
+`quote`, scores each by how much of `prefix`/`suffix` still matches, and keeps
+`start`/`end`/`quote` unchanged if the old quote is still uniquely findable — detaching
+only on ambiguity, never growing. It is called per-family from `patchSectionText`
+(`packages/core/src/document.ts:1220-1270`), which is the ONE call site holding both the
+OLD body (`previousBody`, captured line 1233, already reused by the breath-mark remap
+two lines below) and the NEW body (`patch.body`) together — every other reanchor call
+site (`documentDeliverables.ts:783/876/954/1108`, `StudioProvider.tsx:3500/3938`) has
+only the new body, no diff.
+
+### The evidenced change, in two parts
+
+**(i) The modifier gate — invert, don't redesign.** `chrome.ts`'s own four-modifier
+check already exists in both handlers; the fix is swapping which branch each is used
+for, not inventing new logic:
+
+- `mousedown` (line 380): today "any modifier → hand back to the engine." The evidenced
+  behaviour is unchanged for the CARET-PLACEMENT half — a plain press should still place
+  the caret (ADR 0003), which is what happens today when nothing is held. Nothing here
+  needs to move.
+- `handleClick` (line 407-409): today "any modifier → refuse to open the record; only a
+  PLAIN click opens it." The evidenced fix, grounded in Word's own Ctrl+Click convention
+  and VS Code's own Ctrl/Cmd+Click convention (both fetched first-party this pass,
+  corpus §(i)): flip the guard so `onOpenAnchoredRecords` fires only WHEN
+  `event.ctrlKey || event.metaKey` is held (the platform-appropriate one — `metaKey` is
+  Cmd on macOS, `ctrlKey` is Ctrl on Windows/Linux, the same split every source checked
+  uses), and a plain click with none of the four modifiers held falls through and does
+  nothing beyond the caret placement the `mousedown` funnel already gives it. `shiftKey`
+  stays a refusal in BOTH handlers, unchanged — Shift already means "extend the
+  selection" via the engine's own answer, and this pass found nothing that should change
+  that (Apple's own Pages help, corpus §(i), confirms Shift's meaning is fixed
+  elsewhere and must not collide with it).
+- Discoverability once plain click no longer opens: the corpus's own reused finding
+  (no tool reveals icons on hover; the standing cue is the tint/underline already
+  drawn) means NOTHING new is required to keep a marked range legible — the `title`
+  attribute Word's own modern-comments page suggests (a native tooltip naming the kind
+  and the modifier, e.g. "Comment · Ctrl-click to open") is an optional, cheap addition
+  to the three `Decoration.inline` calls (`chrome.ts:231, 239, 247`), not a load-bearing
+  part of this fix.
+
+**(ii) Boundary growth — a new, small addition inside `patchSectionText`, not a
+ProseMirror change.** Because the anchors are quote-re-matched offsets and not marks,
+`MarkSpec.inclusive` cannot be "set" here — there is no mark to set it on (the corpus
+entry states this plainly, correcting the premise the brief's own framing invited). The
+evidenced shape: before `patchSectionText` (`document.ts:1220-1270`) calls
+`reanchorCommentsForSection`/`reanchorPassageLinksForSection`/etc. (lines 1254-1265), a
+small pre-step checks each attached anchor whose OLD `end` offset lines up with where
+`previousBody` and `patch.body` first diverge — i.e. the edit is a pure insertion
+starting exactly at the anchor's old end, with everything before it and (after
+accounting for the insertion length) everything after it unchanged — and if so, extends
+that anchor's `quote`/`end` to include the inserted run BEFORE handing it to the
+ordinary `reanchorDurableTextRange` call, which then re-verifies uniqueness exactly as
+it does today. This keeps `textRange.ts`'s pure `(anchor, nextBody)` contract untouched
+for its other five call sites (no diff available to them, and none should need one) and
+adds growth only where `patchSectionText` already uniquely has both bodies in hand.
+**Scope is END-boundary only** — no source checked this pass (ProseMirror's own
+`inclusive`, RichEdit's `Gravity`, CKEditor's `TwoStepCaretMovement`, nor any vendor
+comment-boundary page) describes a mark or anchor growing BACKWARD to absorb text
+typed immediately before its start, so prepend-at-start is explicitly left un-built,
+named as a gap rather than guessed at.
+
+### Data change
+
+None to the anchor SHAPE (`DurableTextRange` keeps its existing five fields). The
+change is behavioural, inside `reanchorCommentsForSection`/
+`reanchorPassageLinksForSection`/`reanchorScreenNotesForSection`/
+`reanchorShotRowsForSection`/`reanchorDoNotTranslateForSection` and their shared caller
+`patchSectionText` — each of the five families gets the same pre-step, since they all
+already re-anchor "in the same breath" per `document.ts`'s own comment at line 1256-1259.
+Pronunciation terms (`reanchorPronunciationTermsForSection`) are a first-mention marker,
+not a range with a meaningful "end" to grow — excluded on the same grounds the corpus
+entry names for breath marks (a point, not a range).
+
+### Guard obligations
+
+- A new unit test on `reanchorCommentsForSection` (or a shared helper if the five
+  families end up sharing the pre-step function) pinning: text appended immediately at
+  an attached anchor's end grows the anchor and keeps it attached; text appended
+  elsewhere in the section does not touch an unrelated anchor's bounds; an edit that
+  makes the (grown) quote ambiguous still detaches, exactly as today.
+- A new e2e test extending `apps/studio/e2e/` (the `desktop-ar` Playwright project,
+  `cross-browser-e2e-drivers.md`'s own cited precedent, reused verbatim) covering
+  boundary-typing in ENGLISH and ARABIC per the corpus entry's own three-part
+  obligation: end-boundary growth, non-boundary edits staying inert, and the existing
+  detach-on-ambiguity path staying correct.
+- `chrome.ts`'s own click-handler tests (wherever they live today — grepped as part of
+  the canvas test suite) need their plain-click assertion inverted to a modifier-click
+  assertion, and a new plain-click-does-nothing-to-a-mark case added, mirroring the
+  corpus's own stated reversal.
+- No `vocabulary.test.ts` or `precedents.test.ts` change: no new writer-facing word, and
+  `chrome.ts`/`textRange.ts` are not surfaces under the `SURFACE_SUFFIX` net.
+
+---
+
+## G10 — the library front door: cards, press-anywhere-to-open, the ⋯ menu, the download icon, and no menu bar
+
+**Corpus:** [`research/startup-and-project-models.md`](../research/startup-and-project-models.md)
+(new 2026-08-27 section, "Extended 2026-08-27 (G10)"),
+[`research/menu-ordering-and-command-names.md`](../research/menu-ordering-and-command-names.md)
+(fourth pass, 2026-08-27, added this session),
+[`research/icon-systems.md`](../research/icon-systems.md) (new 2026-08-27 section).
+
+**One-line verdict:** every one of the owner's four ProjectRow rulings (cards,
+press-anywhere, the ⋯ menu, an icon for Download) has a real, checked precedent and a
+concrete shipped seam to build from — most notably, the ⋯ menu's own MECHANISM
+(`MoreIcon` + `ContextMenu`) was already built THIS SAME PASS for the toolbar's overflow
+(§G2, ADR 0136) and needs no new component; the fifth ruling (no menu bar on the
+library) is evidenced too, but re-homing its one genuinely orphaned command
+("Import older writing") is a real, small, separate piece of work the spec below names
+rather than glosses over.
+
+### What is shipped today (`apps/studio/src/pages/library/`), re-read for this pass
+
+- `ProjectRow.tsx` (56-180): a `<li>` row, not a card — a plain-text name, a
+  `<span className="project-meta">` line, and a `project-actions` div holding FOUR
+  buttons: `Open` (labelled, primary), `Download a copy` (labelled), a `PencilIcon`
+  rename button (icon-only, `aria-label`-named already), and a `TrashIcon` delete
+  button (icon-only, `aria-label`-named already, swapping to an inline
+  `useInlineConfirm` row on press). Two of the four acts are already icon-only with a
+  correct `aria-label` — the convention this spec extends to the other two, not a
+  pattern invented for this pass.
+- `LibraryPage.tsx` (365-367): `<ul className="project-list">` rendering `ProjectRow`
+  per project — a plain list, no grid CSS, no card container. Already carries a
+  `Precedent:` citation to ADR 0049 in its head comment (per `precedents.test.ts`'s
+  own CENSUS, line 57) — the census entry does not need a new row for this change (its
+  citation already covers "the project-first front door"), but its cited evidence is
+  extended by this pass, not superseded.
+- `apps/studio/src/app/AppShell.tsx:450` renders `<MenuBar>` unconditionally — the SAME
+  bar shows on the library and inside a project; nothing in `AppShell.tsx` branches on
+  `view`.
+- `apps/studio/src/app/commands.ts`: of the whole registry, six rows are usable with no
+  project open — `file.preferences` (861-877, explicitly "Enabled everywhere, including
+  the library"), `file.importProject` (746-756, no gate), `file.importWriting` (773-780,
+  gated the OPPOSITE way, `...NEEDS_LIBRARY_VIEW` — usable ONLY here), `help.home`
+  (1858-1868), `help.tutorial` (1869-1880), and the Command palette itself
+  (`Mod+K`, no gate). Every other row carries `NEEDS_PROJECT`/`NEEDS_DOCUMENT`/
+  `NEEDS_EDITOR_VIEW` and greys with "Open a project first."
+- `apps/studio/src/shared/icons.tsx:425-433`: `MoreIcon`, the studio's own vertical
+  kebab glyph, shipped THIS SAME PASS for `FormattingToolbar.tsx`'s own overflow button
+  (ADR 0136) — used in exactly one place today.
+- `apps/studio/src/pages/editor/canvas/FormattingToolbar.tsx:237-275`: the
+  `MoreIcon`-bearing "More actions" button opening `ContextMenu` (`../ContextMenu`) as
+  a pointer-anchored popup — the studio's own shared popover-menu mechanism, confirmed
+  by direct read this pass to be the SAME component the manuscript right-click menu and
+  the selection bar already use elsewhere.
+
+### The evidenced arrangement, ruling by ruling
+
+**(a) Cards, text-only, no invented image slot.** The corpus's own G10 §(a) verdict:
+card-grid-with-preview is the dominant launch-surface form (Resolve — this studio's own
+cited structural precedent — and Google Docs both ship it, and both ALSO ship a list
+toggle), but the closest TEXT-ONLY peer, Craft, draws its card preview from the
+document's own content rather than an invented graphic. Katib's projects have no
+rendered visual to preview (a script is prose, not a video frame or a Craft-style cover
+block), so the evidenced, no-invention form is a text-only card: the same facts
+`ProjectRow.tsx` already carries (title, type label, count, last-worked time) laid out
+in a bounded card rather than a list row. `LibraryPage.tsx`'s `<ul className=
+"project-list">` becomes a CSS grid container; `ProjectRow.tsx`'s root `<li>` becomes
+the card (className changes; the semantic list/listitem structure can stay, which is
+the same base structure Inclusive Components' own pattern assumes — a heading inside a
+list item, not a bespoke non-list container).
+
+**(b) Press-anywhere-to-open, transcribed from Inclusive Components' "Cards" pattern.**
+The project NAME (`<h2 className="project-name">`, currently plain text with a
+`onDoubleClick` handler for rename) becomes the real interactive element carrying
+`onOpen` — matching the pattern's own recommendation to put the link/control on the
+HEADING rather than wrapping the whole card, for a real, unique accessible name (today's
+`aria-label={\`Open ${project.title}\`}` on the separate Open button is the exact name to
+carry forward onto the heading control). The card's own `position: relative` plus a
+stretched pseudo-element (or an equivalent full-card overlay button, `position: absolute;
+inset: 0`) makes the WHOLE card pointer-clickable without changing what is focusable —
+the `Open` button itself is then removed (its job is now the heading), which is the
+direct implementation of "no Open button, press anywhere." Double-click-to-rename
+(`rename.start`) stays wired to the same heading element; a plain click opens, a
+double-click still renames — no new gesture, the existing `useInlineRename` contract
+already distinguishes single from double click at the DOM level (native `onDoubleClick`
+vs. `onClick` are already separate handlers, not something this change has to
+disambiguate itself).
+
+**(c) The ⋯ menu — reuse, not a new component.** Content (Rename / Download a copy
+(.ktb)… / a separator / Delete) is Material Design 3's own card-overflow rule
+(`menu-ordering-and-command-names.md`'s fourth pass) combined with this file's own
+established destructive-last-fenced rule, mapped onto `ProjectRow.tsx`'s real three
+remaining acts (Open moves to the card itself, per (b) above; there is no project-level
+Duplicate — ADR 0135 cut the DOCUMENT-level one, a different act). Mechanism: the exact
+`MoreIcon` + `ContextMenu` pair `FormattingToolbar.tsx` already ships (ADR 0136,
+re-read directly this pass) — a "More actions" button (relabel to
+`aria-label={\`More actions for ${project.title}\`}`, following the per-project naming
+`ProjectRow.tsx` already uses on its other buttons) opening the same shared popover
+component with three rows. The Delete row's confirm step reuses `useInlineConfirm`
+(already the hook driving this exact card's own delete confirm today) to swap the OPEN
+menu's own content to "Delete “X”? [Delete] [Cancel]" rather than inventing a modal —
+the same hook, a new host. This satisfies ADR 0046 (one pattern, one implementation)
+by construction: no second kebab glyph, no second popover mechanism, no second confirm
+pattern.
+
+**(d) The download icon.** Lucide's `download` glyph, transcribed verbatim from source
+this pass (`icon-systems.md`'s new section carries the exact path data) as a new
+`DownloadIcon` in `apps/studio/src/shared/icons.tsx`, in the file's own house style
+(`viewBox="0 0 24 24"`, the shared `STROKE` spread, `DEFAULT_ICON_SIZE`). The ⋯ menu's
+Download row carries the icon plus the SAME label text the button carries today
+("Download a copy (.ktb)…" — unchanged from ADR 0134's own naming work; this pass
+changes the row's FORM, not its word) as the row's own visible text (a menu row, unlike
+a bare icon button, keeps a text label per Material's own "single word or short phrase"
+guidance — the icon is decorative reinforcement inside the row, not a replacement for
+the row's text the way it would be on a bare corner button).
+
+**(e) No menu bar on the library — evidenced, with the one real gap named rather than
+glossed over.** Figma's own file-browser precedent (fetched first-party this pass,
+`help.figma.com`) is direct evidence that a real launch surface carries CORNER
+controls (an account/settings control, a separate Help control) rather than the
+editor's own menu bar. Mapped onto the six commands actually live from the library
+today: the Command palette (already usable, no gate) already reaches
+`file.preferences`/`help.home`/`help.tutorial` with no new work; `file.importProject`
+already has a redundant on-page button (`LibraryPage.tsx:343-345`, confirmed calling the
+SAME `importProject` action) so hiding the bar costs it nothing; **`file.importWriting`
+("Import older writing…") has NO on-page control today** (`openBackCatalogueImport` is
+never called inside `LibraryPage.tsx` outside the command definition, grepped directly)
+— hiding the bar without giving this ONE row a home would silently remove its only
+reachable UI entry point beyond the palette, which this studio's own standing
+"a pointer must be actionable, not just findable" rule
+(`pointing-at-a-fact-that-lives-elsewhere.md`) argues against. The evidenced fix: a
+second on-page button beside the existing "Add a Project Copy (.ktb)…" one (the same
+`import` group `commands.ts` already keeps them in), calling
+`openBackCatalogueImport()` directly — small, and already has the exact sibling button
+to copy the shape from. **This REVISES how ADR 0049 §3 should be READ, not what it
+built**: its "menu bar stays and greys itself" line answered a question about menu
+ROWS staying browsable inside an app with a workspace, correctly, against Apple's own
+dim-don't-remove rule — but no launch-surface survey at the time checked whether the
+CHOOSER screen itself should carry the editing menu bar at all. A dated owner-decision
+addendum to ADR 0049 (or the build's own new ADR) is where this gets recorded, per the
+standing "owner decisions outrank records" rule — this spec supplies the evidence, not
+the ruling.
+
+**(f) The root-cause note, for the record.** `commands.ts`'s own comment on
+`file.exportProject` cites Excalidraw's menu row "Download as .excalidraw file" — a
+correct citation for a MENU ROW, where text is the only available form.
+`ProjectRow.tsx`'s labelled "Download a copy" button then carried that SAME citation
+onto a different surface type (a row/card button), where every comparable per-item
+action button surveyed this pass (Canva's own, this studio's own `PencilIcon`/
+`TrashIcon` pair on the same row) uses an icon, never a label. **The rule for the
+precedents guard's own practice, stated once for reuse:** a `Precedent:` citation
+settles the WORD/content question and the SURFACE-TYPE question independently — citing
+a source that settles one does not settle the other, and a menu-row precedent cannot by
+itself justify a button-row's form.
+
+### Data change
+
+None. Every change here is presentational (card layout, icon-vs-label, menu placement)
+or a wiring move (which control calls which already-existing provider action) — no
+`ProjectRowModel`, `projectsView.ts`, or provider-action shape changes.
+
+### Guard obligations
+
+- `precedents.test.ts` — `LibraryPage.tsx`'s existing CENSUS row and `Precedent:` line
+  (already citing ADR 0049, line 57) should be extended to also cite
+  `research/startup-and-project-models.md`'s 2026-08-27 (G10) section and Heydon
+  Pickering's Inclusive Components page for the card/press-anywhere form specifically,
+  since the shape is materially changing from a list to a card. `ProjectRow.tsx` itself
+  stays outside the `SURFACE_SUFFIX` mechanical net (no `Row.tsx` in the pattern) —
+  covered by its parent page's citation, as today.
+- `patterns.test.ts` — the ⋯ menu must be built from `ContextMenu`/`MoreIcon`
+  (ADR 0046); a second hand-rolled popover or a second kebab glyph fails the spirit of
+  the guard even where no literal duplicate-component row exists yet to catch it
+  mechanically.
+- `app/patterns.test.ts`'s `elements: ['svg']` row already covers the new
+  `DownloadIcon` — it must live in `icons.tsx`, not inline in `ProjectRow.tsx`.
+- No `vocabulary.test.ts` change: "Download a copy" is an existing, already-policed
+  label (ADR 0134); no new writer-facing word is introduced by moving it into a menu
+  row.
+- A new a11y check (or an extension of the studio's existing `pnpm run studio:a11y`
+  suite) for the card-as-single-target pattern specifically: the card's accessible name
+  must remain the heading text alone (not the whole card's content), and the nested
+  ⋯ button must remain independently focusable and NOT swallowed by the card's own
+  stretched click target — the exact failure mode Inclusive Components' own page warns
+  against.
+
+---
+
 ## Files written this pass
 
-- `docs/studio/research/menu-ordering-and-command-names.md` — third pass (G1, G5)
+- `docs/studio/research/menu-ordering-and-command-names.md` — third pass (G1, G5);
+  fourth pass (G10)
 - `docs/studio/research/teleprompter-apps-and-view-controls.md` — eighth pass (G4-i)
 - `docs/studio/research/toolbars-and-formatting-controls.md` — seventh pass (G2)
 - `docs/studio/research/view-switchers-and-window-chrome.md` — third addendum (G3)
 - `docs/studio/research/script-export-pdf-word.md` — second pass (G6)
-- `docs/studio/research/annotated-text-interaction.md` — addendum (G4-iii)
-- `docs/studio/research/INDEX.md` — six bullets extended with one-line pointers to the
+- `docs/studio/research/annotated-text-interaction.md` — addendum (G4-iii); extended
+  2026-08-27 (G9)
+- `docs/studio/research/startup-and-project-models.md` — extended 2026-08-27 (G10)
+- `docs/studio/research/icon-systems.md` — extended 2026-08-27 (G10)
+- `docs/studio/research/INDEX.md` — ten bullets extended with one-line pointers to the
   above
 - `docs/studio/reference/build-wave-grounding-2026-08-27.md` — this file
 

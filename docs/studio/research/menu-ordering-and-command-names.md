@@ -342,3 +342,30 @@ real precedent, or whether the family's real default is a timestamp instead.
   question the grounding brief raised.
 
 Checked 2026-08-27.
+
+## Fourth pass, 2026-08-27 (G10, the project card's ⋯ menu) — Material Design's own overflow-menu rule, added for a CARD rather than a menu bar
+
+_This file's other passes all ground a MENU BAR's own rows. G10
+(`reference/build-wave-grounding-2026-08-27.md`) needed the same "how many rows, what
+order, what gets fenced" question answered for a CARD's own per-item overflow menu — a
+related but distinct surface, so the citation is added here rather than assumed to
+carry over unstated._
+
+**CONFIRMED, Material Design 3's own card guidance, fetched directly
+(m3.material.io/components/cards/guidelines, 2026-08-27):** "For more than two
+supplemental actions, use an overflow menu instead," conventionally "placed in the
+upper-right or lower-right corner of a card," each row limited to "a single word or
+short phrase," with an explicit caution against overloading it with too many actions.
+This is the CARD-surface analogue of the menu-bar rules already established above
+(groups of ≤7, separators between them, destructive rows fenced and placed last) —
+combined, the two sources give one evidenced content spec for a project card's ⋯ menu:
+**Rename, Download a copy (.ktb)…, a separator, then Delete** — short labels, the
+destructive row visually set apart, matching both the menu-bar convention this file
+already established and Material's own card-specific ceiling. Full mapping onto
+`ProjectRow.tsx`'s real shipped acts, plus the mechanism (`MoreIcon` + `ContextMenu`,
+already shipped this same pass for the toolbar's own overflow, ADR 0136) is in
+`research/startup-and-project-models.md`'s own 2026-08-27 (G10) section, §(c) — kept
+there rather than duplicated here, since that entry owns the launch-surface question
+this menu lives on.
+
+Checked 2026-08-27.

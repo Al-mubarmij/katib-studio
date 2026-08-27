@@ -595,3 +595,196 @@ audit's git check and the badge build crossed in the same working day. The findi
 itself stands unchanged, and the G4 correction pass applied it: `.pc-promise` now
 wears its own accent (`--w-chart-2`), per this addendum and the plan ADR 0133 had
 recorded. Recorded 2026-08-27.
+
+---
+
+## Extended 2026-08-27 (G9) — the modifier-click convention, and boundary typing
+
+Grounds `reference/build-wave-grounding-2026-08-27.md` §G9: the owner's ruling that a
+marked range must take a PLAIN click as ordinary caret placement (no record popping
+open) and open its record only on a MODIFIER click — the reverse of the click-opens
+model this same file confirmed and ADR 0054 built (Verdict #1 above). Two separate
+questions: (i) which modifier is the real convention, and (ii) what happens to text
+typed at a range's edge.
+
+### (i) The modifier — CONFIRMED as Ctrl (Windows/Linux) / Cmd (Mac), not Shift
+
+**Word's own support page states the mechanism directly, first-party, dated
+2026-08-27:** "By default, Word and Outlook require you to press Ctrl when you click
+to follow a hyperlink. This extra step keeps you from accidentally going to a linked
+destination while you're editing a document." — the option is named "Use CTRL + Click
+to follow hyperlink," under File ▸ Options ▸ Advanced (Microsoft Support, *Remove or
+turn off hyperlinks*,
+support.microsoft.com/en-us/office/remove-or-turn-off-hyperlinks-027b4e8c-38f8-432c-b57f-6c8b67ebe3b0,
+fetched 2026-08-27). This is the exact shape the owner is asking for: a plain click
+keeps editing, a modifier click follows the "control." **Word for Mac is a confirmed
+exception** — it does not gate the click at all; a plain click opens the link directly,
+with no modifier setting available (corroborated across several third-party Word/Mac
+help threads, checked 2026-08-27; no first-party Mac-specific page found stating this,
+so treat as well-attested but not vendor-quoted).
+
+**VS Code's own docs confirm the same modifier for a different kind of "this text is
+also a control":** "You can jump to the definition with Ctrl+Click or open the
+definition to the side with Ctrl+Alt+Click" (VS Code docs, *Code Navigation*,
+code.visualstudio.com/docs/editing/editingevolved, fetched 2026-08-27) — Ctrl on
+Windows/Linux, Cmd on Mac (the platform-swap every VS Code shortcut makes). Plain click
+in the editor just places the caret; Ctrl/Cmd+click is reserved for "this word is also
+a link to somewhere else" — structurally the same fact pattern as a marked range.
+
+**Google Docs is reported to use the identical pair** (Ctrl+Click / Cmd+Click to open a
+link while editing, plain click places the cursor) — this is widely and consistently
+reported (search-engine-synthesized from Docs help content) but no single first-party
+Docs help page was found this pass stating it in so many words; recorded as
+**observed, not vendor-page-quoted**, the same honesty standard this file already
+applies to Docs' desktop comment-click behaviour above.
+
+**Shift is REFUTED as the modifier — it already means something else, unanimously.**
+Apple's own Pages help states it as a core text-selection technique: "Click in front of
+the first character, then Shift-click at the end of the text you want to select"
+(Apple Support, *Select text in Pages on Mac*,
+support.apple.com/guide/pages/select-text-tan0a80d512e/mac, fetched 2026-08-27) — the
+identical convention this studio's own canvas already honours (`chrome.ts:380`, `407`:
+`event.shiftKey` is one of the four modifiers that hands the press back to "the
+engine's own answer," i.e. extend the selection). Every source touched this pass
+agrees Shift-click extends a selection, in Word, in every macOS text field, and in
+general list/grid multi-select. **Stated plainly, per the standing rule that evidence
+outranks the owner's literal wording: the owner's suggested "shift or option" — shift
+half — conflicts with a harder, universal convention than the one being revised here,
+and adopting it would break text selection inside a marked range.** Option (Mac)/Alt
+has no comparable "open the linked thing" precedent found in this pass; Ctrl/Cmd is the
+evidenced choice, cross-platform, in exactly the two tool families closest to this
+studio's own shape (a writing tool with links, a text editor with a "jump to the
+referenced thing" gesture).
+
+**Discoverability once plain click no longer opens — reuse, not new research.** This
+file's own Verdict #2 above already surveyed the "how does a writer know something is
+attached here" landscape and found no tool reveals icons on hover; every real answer is
+a PERSISTENT cue: the tint/underline itself (already drawn), plus an optional margin
+icon (Word's collapsed-comment icon, Notion's Minimal mode, Google Docs' Minimize
+mode). Nothing in this modifier-click question changes that finding — a marked range
+still needs to look different from plain text (already true, `marks.css`), and the
+"how do I open it" affordance is a cursor change and/or a tooltip on hover
+(`title`/`aria-describedby`, still absent per Part B's "Hover: nothing is wired either"
+finding above), not a click-independent icon. Word's own modern-comments page names the
+paired cue this studio could adopt cheaply: hovering the ANCHOR could show a native
+tooltip naming the record kind and the modifier ("Ctrl+click to open" / "⌘-click to
+open" per platform) — a `title` attribute is a one-line addition to the three
+`Decoration.inline` calls in `chrome.ts` (231, 239, 247, unchanged since Part B), not a
+new mechanism.
+
+### The tension with ADR 0054 and this file's own Verdict #1 — stated plainly, not
+
+### smoothed over
+
+**This is a real reversal, and the record should say so as an owner decision, not as
+"the survey said so."** This file's own Verdict #1 (above, 2026-08-21) found
+click-opens-the-record to be the near-universal standard across seven tools — Docs,
+Word, Notion, Confluence, Scrivener, Ulysses, Final Draft — and ADR 0054 built exactly
+that: `chrome.ts:404-421`'s `handleClick` opens `onOpenAnchoredRecords` on a **plain**
+click and refuses on any modifier (`event.button !== 0 || event.shiftKey ||
+event.metaKey || event.ctrlKey || event.altKey`, line 407-408 — "a modifier means
+something else... same rule as the funnel above"). Those seven tools are the COMMENT
+convention (a record whose whole job is being read); the owner's new model is the LINK
+convention (a record that would otherwise interrupt editing if it fired on every
+pass-through click). Both conventions are real and both are documented in this exact
+pass — they simply answer two different questions ("this is annotated prose, tap it to
+read the note" vs. "this text is ALSO a hyperlink, don't let normal editing trip it").
+**Record this as the owner choosing the link model over the comment model for this
+studio's marked ranges — grounded in Ctrl/Cmd+Click's own real precedent, not a
+re-reading of the comment survey** — because the comment survey's own tools (Docs,
+Word) do the opposite of what is being built here, and pretending otherwise would
+misstate the evidence.
+
+### (ii) Boundary typing — what grows into a marked range, and what does not
+
+**The honest state of vendor evidence: no first-party Docs or Word page found this
+pass documents what happens when you type immediately at the end (or start) of a
+commented/highlighted range.** Several searches this pass (2026-08-27) for "does typing
+after a comment get included," Microsoft Q&A threads, and Google Docs community threads
+returned no page answering the live-UI question directly — the same kind of gap this
+file already recorded honestly for OVERLAPPING comments in Verdict #3 above ("neither
+vendor page checked documents overlapping-comment behaviour at all"). One promising
+lead (an OOXML `Range.InsertAfter`-expands-the-range claim, surfaced via search) was
+checked directly against its cited page and the page does not support it — dropped
+rather than kept on a shaky citation. **This is recorded as a real gap, not filled with
+an invented answer.**
+
+**The engine-level statement of the same question already lives in this corpus —
+reused, not re-derived.** `research/toolbars-and-formatting-controls.md` (its
+"pending formatting at a COLLAPSED CARET" pass) already quotes ProseMirror's own
+`MarkSpec.inclusive`: "whether this mark should be active when the cursor is positioned
+at its end," defaulting to `true` — i.e., by DEFAULT a mark grows to cover text typed
+immediately at its end, and `inclusive: false` (the setting `prosemirror-schema-basic`
+reserves specifically for `link`) is what makes typing at the end fall OUTSIDE a mark.
+That same entry also carries the three-way comparison worth restating here because it
+answers "what happens at the START boundary too": Win32 RichEdit exposes a `Gravity`
+property on the insertion point (Murray Sargent's own framing, "Will the next character
+you type be bold or not?"), and CKEditor 5's `TwoStepCaretMovement` treats the boundary
+as a genuinely two-state place requiring an extra keypress — three different published
+engineering answers to the identical ambiguity, none of which claims there is one
+"obviously correct" behaviour. **This is direct, on-point evidence that boundary
+inclusion is a real, acknowledged design fork in text-editing engines, not a settled
+convention with one right answer** — which is exactly why no vendor END-USER page states
+a plain rule for it either.
+
+**Mapped onto what the studio actually has — NOT ProseMirror marks, and this changes
+where the fix lives.** This file's own Part B (2026-08-21) and a fresh read this pass
+both confirm: comments, source links, screen notes, shot rows and do-not-translate
+passages are NOT ProseMirror marks at all — they are **offset-anchored records that
+live in `StudioDocument` and get quote-re-matched against the new body text on every
+edit**, via `reanchorDurableTextRange` (`packages/core/src/textRange.ts:178-215`),
+called per-family from `patchSectionText` (`packages/core/src/document.ts:1254-1265`,
+which also captures the OLD body as `previousBody` at line 1229/1233 for the breath-mark
+remap two lines later). Read directly this pass: `reanchorDurableTextRange` re-scans the
+ENTIRE new body for every occurrence of the anchor's STORED `quote` string
+(`occurrences()`, textRange.ts:165-175), scores each occurrence by how much of the
+saved `prefix`/`suffix` context still matches around it, and keeps the anchor's
+`start`/`end`/`quote` **exactly as they were** if the old quote is still uniquely
+findable — it detaches only on ambiguity or loss, and otherwise never touches `quote`
+at all. **Concretely: today, typing " down" right after a comment's last word "sat" does
+NOT grow the comment.** The re-scan finds "sat" again, unchanged, at the same offset;
+the comment's `end` stays exactly where it was; " down" sits outside the highlighted
+range, invisibly. It also does not detach (the quote is still uniquely present) — so
+the owner's "must not detach/vanish" half is ALREADY true, but the "appended text
+joins the range" half is not, and `MarkSpec.inclusive` cannot be the fix because there
+is no mark here to set it on.
+
+**Where the growth logic would go, concretely, if built:** `patchSectionText`
+(`document.ts:1220-1270`) is the one place that has BOTH the old body (`previousBody`,
+captured at line 1233 specifically for this kind of before/after comparison — the
+breath-mark remap two lines below is the existing precedent for using it) and the new
+body (`patch.body`) at the same time, for every family, in one patch. A boundary-grow
+rule is a small, targeted addition to the reanchor STEP, not to `textRange.ts`'s general
+quote-rematch (which must stay a pure `(anchor, nextBody)` function — many callers
+outside `patchSectionText` reanchor from a bare new-body string with no diff available,
+per `documentDeliverables.ts:783/876/954/1108` and `StudioProvider.tsx:3500/3938`, none
+of which have a "previous body" to compare against). The shape that fits without
+disturbing the pure function's contract: BEFORE calling `reanchorDurableTextRange` from
+`patchSectionText` specifically, detect whether the insertion is a same-position
+appendage exactly at `anchor.end` in `previousBody` (the old body still starts with
+`prefix+quote`, and the new body inserts new characters starting exactly at the old
+`end` offset with everything after unchanged) — and if so, extend the anchor's `quote`
+(and `end`) to include the appended run before handing it to the ordinary reanchor path,
+which then re-verifies uniqueness as it always does. This keeps the "detach only on
+genuine ambiguity" contract intact and adds growth only at the one call site that has
+the information to detect it safely. The START boundary (prepending text immediately
+before `anchor.start`) has no comparable precedent in ANY source checked this pass —
+`MarkSpec.inclusive` only ever governs the END boundary, RichEdit's `Gravity` and
+CKEditor's two-step caret are both end-of-run mechanisms, and no vendor page describes a
+mark growing backward — so the evidenced scope is END-boundary growth only, and
+prepend-at-start should NOT be built as a symmetrical case without its own precedent.
+
+**The e2e/RTL obligation, restated as a build requirement, not left implicit:** a
+boundary-typing test suite must cover (a) typing appended at the end of an attached
+comment/source-link/screen-note/shot-row/do-not-translate range in an ENGLISH section —
+the range grows, does not detach; (b) the same in an ARABIC (RTL) section, where "the
+end of the range" and "the end of the visual line" are not the same direction and a
+naive DOM-position check could pass while the logical-offset check is wrong; (c) typing
+NOT at the boundary (mid-range, or several characters away) does not spuriously grow or
+detach anything — a regression guard for the existing, already-correct "same quote,
+unique, re-attach in place" path. This reuses the studio's own already-shipped
+`desktop-ar`/`ar-SD` Playwright project (`cross-browser-e2e-drivers.md`'s own cited
+precedent, reused verbatim rather than a new harness), per the standing verify-in-both-
+languages rule.
+
+Checked 2026-08-27.

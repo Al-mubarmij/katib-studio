@@ -163,3 +163,256 @@ Two further studio-side couplings that any renaming decision has to carry, both 
 - **Final Cut Pro has undocumented launch modifiers** — Option-click the Dock icon for a locate/create/choose-library dialog, Shift-click to launch into "an untitled empty library containing a single event" ([Larry Jordan, The Secret Launch Options of Final Cut Pro X (trainer blog)](https://larryjordan.com/articles/the-secret-options-of-final-cut-pro-x/); commenters there report the shortcuts broke in later versions). The escape hatch for "make one for you" tools is hidden on the launcher, not in the app.
 - **Sketch does not auto-create a document, despite AppKit's untitled-document default on its own platform** — "The Workspace window will pop up every time you open the Mac app", and creating a document is an explicit plus-click, File ▸ New, or Cmd-N ([Sketch docs, Creating, opening & viewing documents](https://www.sketch.com/docs/getting-started/creating-opening-and-viewing-documents/)). A first-party-platform counterexample to the untitled-document convention.
 - **Figma's no-document state is a browsing surface, not a welcome panel** — the desktop app opens into "the file browser where you can explore and access drafts, teams, and resources" ([Figma Learn, Guide to the Figma desktop app](https://help.figma.com/hc/en-us/articles/5601429983767-Guide-to-the-Figma-desktop-app)). The home IS the file manager, the same posture as Katib's library view.
+
+## Extended 2026-08-27 (G10) — cards vs. list on the launch surface, text-only cards, press-anywhere-to-open, and whether the app's menu bar belongs on it
+
+Grounds `reference/build-wave-grounding-2026-08-27.md` §G10. The owner's ruling: the
+Library's project rows should be CARDS, opened by pressing anywhere on the card (no
+"Open" button), with per-project acts behind a standard ⋯ menu and Download as an icon
+— and the app's own menu bar should not be on this screen at all, since nothing it
+offers applies before a project is open. Four sub-questions, each checked against real
+launch surfaces rather than composed.
+
+### (a) Card-grid vs. list — CONFIRMED: card-grid-with-preview is the dominant form, but the studio's OWN cited precedent (Resolve) ships both, and the "preview" a text-only tool shows is drawn from the CONTENT, never invented
+
+**DaVinci Resolve's Project Manager — this studio's own already-adopted structural
+precedent (ADR 0049 §3) — ships BOTH a thumbnail grid and a list view, switchable from
+a toolbar icon** (widely and consistently reported across current tutorials and forum
+threads, checked 2026-08-27; no single Blackmagic manual page fetched directly states
+the toggle in so many words, so treat as well-attested, not vendor-quoted). This matters
+for the studio's own choice: even its own cited precedent does not commit to cards-only.
+
+**Google Docs' start screen ships the same pair.** Google's Material-Design-era Docs/
+Sheets/Slides home redesign presents documents "in a visual grid" by default, with a
+one-click switch to a list layout (Google Docs Editors Community threads and TechCrunch
+coverage of the redesign, checked 2026-08-27) — grid-with-thumbnail as the default,
+list as the alternate, the same shape Resolve ships.
+
+**Craft — the closest TEXT-ONLY peer checked — ships cards whose preview is drawn from
+the document's own content, never a designed thumbnail.** Craft's folder view is
+grid-based ("a symmetrical grid or... a dynamic layout where pages have different-sized
+previews"), and a card's preview is generated FROM the page's own blocks — a content
+snapshot, not an artwork placeholder (multiple current Craft reviews, checked
+2026-08-27). This is the direct answer to "what does a text-only card carry when there
+is no rendered image": either a genuine content-derived preview (a snippet of the
+document's own text) or nothing in that slot at all — never an invented graphic. Given
+this studio's own standing rule that a template FRAME is the only kind of picture the
+product ever shows (never an invented or finished visual), and a project card is not a
+template frame, **the evidenced, safe form for THIS studio's cards is text-only: title,
+type label, count, last-worked time — the same facts `ProjectRow.tsx` already carries —
+with no image slot at all**, rather than inventing a content-snippet preview Craft's own
+tool has no equivalent for in a script (a script is prose, not blocks with natural
+thumbnail candidates the way a Craft page's cover block is).
+
+**Video/design tools with real rendered output ship thumbnail cards, as expected and
+not in tension with the above.** Descript's Drive gained a grid view with real
+first-frame thumbnails; CapCut's home shows a grid of project cards with preview images
+— both confirmed current (2026-08-27) and both unsurprising, since both tools' projects
+ARE video. Not a precedent this studio's own script-only projects can borrow the IMAGE
+half from — only the CARD SHAPE (bounded rectangle, title + metadata inside it).
+
+**Figma's file browser and Notion's home both confirm cards (not rows) as the norm even
+without heavy visual content.** Figma's desktop app opens into a file browser with a
+grid/list toggle and a thumbnail per file (help.figma.com, checked 2026-08-27 —
+consistent with the existing corpus finding above, "the home IS the file manager").
+Notion Home's "Recently visited" section is described as "a carousel of pages" —
+card-shaped, not a plain list — though the exact per-card content (icon vs. thumbnail)
+was not pinned down by any page fetched this pass; recorded as a lower-confidence
+corroboration, not a primary finding.
+
+**Verdict for the studio: cards, TEXT-ONLY (no image slot), matching Craft's own
+solution to "a writing tool with no rendered visual" more closely than the video/design
+tools' thumbnail grids — and offering a list-view toggle is a legitimate LATER
+extension with real precedent (Resolve, Docs) if the project count ever makes cards
+unwieldy, not a requirement of this pass.**
+
+### (b) Press-anywhere-to-open, and its accessible/keyboard shape — CONFIRMED, with the exact citable pattern
+
+**Heydon Pickering's "Inclusive Components — Cards" is the named, citable source the
+brief asked for** (inclusive-components.design/cards/, fetched 2026-08-27; also
+mirrored/cited by Brad Frost and multiple government/enterprise design-system
+accessibility pages, corroborating its status as a real, widely-adopted reference, not
+a one-off blog post). Its core recommendation, quoted directly: put the real `<a>`
+(or here, a real interactive element) on the card's HEADING/title text as the primary,
+uniquely-named target — never wrap the WHOLE card's content in one link, because
+"all card contents form the link label" and a screen reader then reads the entire card
+as one run-on link name. To make the whole card visually/pointer-clickable while
+keeping that one accessible name, the pattern stretches the link's hit area across the
+card with `position: absolute` pseudo-content (`::after`) covering the full card box —
+Tab focus and the accessible name stay on the title alone; only the CLICKABLE AREA
+expands.
+
+**The nested-control half — exactly the ⋯ menu button's problem — has a named
+solution.** For a second interactive element inside a card whose body is already
+"clickable" via the stretched pseudo-link, the pattern is `position: relative` on the
+nested control (no `z-index` needed) so it physically sits above the stretched overlay
+and receives its own clicks first — "just the positioning is needed." This is the
+precedent for the studio's own card shape: title (the real "open" target, stretched
+across the card), with the ⋯ button positioned above the stretch so it keeps working as
+its own, separate, keyboard-reachable control.
+
+**Keyboard equivalent:** the heading link/button is a normal Tab stop; the stretched
+click area adds no new tab stops and needs none — "click anywhere" is a pointer/touch
+convenience layered on a keyboard model that was already correct (Tab to the card's
+title, Enter/Space activates it; Tab again reaches the ⋯ button next).
+
+### (c) The ⋯ menu — content, order, and the mechanism the studio ALREADY ships
+
+**Material Design 3's own card guidance gives the citable rule for WHEN and WHERE an
+overflow menu belongs on a card:** "For more than two supplemental actions, use an
+overflow menu instead," typically "placed in the upper-right or lower-right corner of a
+card," each row "a single word or short phrase," with the explicit caution "take care
+not to overload an overflow menu with too many actions" (m3.material.io/components/
+cards/guidelines, fetched 2026-08-27). Combined with this corpus's own
+`menu-ordering-and-command-names.md` (already-confirmed Apple/Microsoft rule: group
+destructive rows, fence them with a separator, put them last) the evidenced ⋯ content
+for a project card is: **Rename, Download a copy (.ktb)…, ⎯ separator ⎯, Delete** —
+mapped one-to-one onto `ProjectRow.tsx`'s own real, already-shipped per-project acts
+(rename via `useInlineRename`, export via `onExport`, delete via `useInlineConfirm` —
+no Duplicate exists at the project level; ADR 0135 cut the DOCUMENT-level Duplicate,
+a different act, not this one).
+
+**The mechanism does not need new research — the studio shipped it THIS SAME PASS, one
+section over.** `FormattingToolbar.tsx` (built for §G2/ADR 0136, read directly this
+pass, 2026-08-27) already has the exact shape needed: a `MoreIcon`-bearing button
+(`aria-label="More actions"`, line 237-262) opening `ContextMenu` — the studio's one
+shared popover-menu component (`../ContextMenu`, imported line 73) — as a
+pointer-anchored popup under the button (lines 266-275). `MoreIcon` itself
+(`apps/studio/src/shared/icons.tsx:425-433`) is ALREADY the studio's own kebab glyph — a
+vertical three-dot column, transcribed from PatternFly's Toolbar/Overflow guidance and
+Docs' own toolbar overflow (per that file's own comment, ADR 0136) — used today in
+exactly one place. **Reusing `MoreIcon` + `ContextMenu` for the card's own ⋯ trigger is
+the direct, low-invention extension of a pattern the studio adopted in this identical
+grounding pass, not a new pattern needing its own precedent citation** — it keeps ADR
+0046's "one pattern, one implementation" rule intact rather than growing a second kebab
+glyph or a second popover mechanism.
+
+**The delete-confirmation shape, once Delete moves off a persistent visible button and
+behind a menu:** `useInlineConfirm` (`@/shared/useInlineConfirm`) is already the
+studio's ONE shared "swap in a confirm step before a destructive act" hook, reused
+across four files (`ProjectRow.tsx`, `TrashCard.tsx`, `InspectorTab.tsx`,
+`VersionsTab.tsx` — grepped directly, 2026-08-27) — so extending it to swap the OPEN
+`ContextMenu`'s own content (rather than a row's action buttons, which this card no
+longer shows by default) is the same hook doing the same job in a new host, not a new
+confirmation pattern. Worth stating why this project's delete needs any beat at all
+when Notion's and Figma's own kebab "Delete" rows do not: **their delete is reversible
+(Trash, with a retention window) and this studio's project delete is NOT** —
+`ProjectRow.tsx`'s own comment says so plainly ("the project itself still goes away with
+no undo") — so the confirm step is not cosmetic caution copied from nowhere, it is
+covering a real, irreversible act neither cited precedent has to guard against the same
+way.
+
+### (d) The download icon's canonical glyph — CONFIRMED, transcribed from source
+
+**Lucide's `download` icon — tagged "import · export · save," fetched directly from the
+library's own raw source** (raw.githubusercontent.com/lucide-icons/lucide/main/icons/
+download.svg, fetched 2026-08-27): a vertical line dropping from the top
+(`M12 15V3`), a downward chevron/arrowhead partway down (`m7 10 5 5 5-5`), and a
+rounded-corner tray/base beneath it (`M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4`) — the
+"arrow down into a tray" form the brief named, confirmed rather than assumed. **The
+studio's OWN icon file already has the house pattern to add it to**:
+`apps/studio/src/shared/icons.tsx` is the studio's one icon set, guarded by
+`app/patterns.test.ts`'s `elements: ['svg']` row (no `<svg` may be written outside this
+file), every icon `aria-hidden="true"` with the accessible name living on the WRAPPING
+CONTROL's `aria-label` — exactly the convention `ProjectRow.tsx`'s existing
+`PencilIcon`/`TrashIcon` buttons already use (`aria-label={\`Rename ${project.title}\`}`,
+etc.). A new `DownloadIcon` transcribing the path data above, in the same file, with the
+card's download row wearing `aria-label={\`Download a copy of ${project.title}\`}` (the
+exact label `ProjectRow.tsx` already prints on today's text button — the label survives
+the move from a labelled button to an icon-only ⋯ row), is the whole change; no new icon
+mechanism.
+
+### (e) The menu bar on the launch surface — REVISES the reading of ADR 0049 §3, names its own precedent limits
+
+**What the studio actually offers from the library today, read directly from
+`commands.ts` (2026-08-27):** of every command in the registry, the ones that remain
+truly USABLE (not merely visible-and-greyed) with no project open are: `file.preferences`
+(explicitly "Enabled everywhere, including the library," line 870-871),
+`file.importProject` ("Add a Project Copy (.ktb)…," no gate at all, lines 746-756),
+`file.importWriting` ("Import older writing…," gated the OPPOSITE way —
+`...NEEDS_LIBRARY_VIEW`, only usable HERE, line 778), `help.home`, `help.tutorial`, and
+the Command palette itself (`Mod+K`, no gate, lines 1855-1857) — six rows, out of the
+whole registry. Every other row (Save, Rename, Duplicate, Export, Publish, Version
+history, all Edit/Insert/View rows, etc.) is greyed with "Open a project first." This is
+a short, coherent list, not "most of the menu bar" — which matters for what actually has
+to be re-homed if the bar comes off this screen.
+
+**Two of the six already have a real on-page control, so hiding the bar loses them
+nothing.** Read directly in `LibraryPage.tsx` (2026-08-27): "Add a Project Copy (.ktb)…"
+is already a labelled on-page button (line 343-345) calling the SAME `importProject`
+action the menu row calls — confirmed redundant with the menu row today, not merely
+similar. **One of the six has NO on-page control today and would go dark if the bar
+hides with nothing built to replace it:** `openBackCatalogueImport` (behind
+`file.importWriting`) is never called anywhere in `LibraryPage.tsx` — grepped directly,
+zero hits outside the command definition — so "Import older writing" is reachable ONLY
+through the menu bar (or the palette) today. Preferences/Help/Tutorial have no on-page
+control either, but all three ALSO resolve into the Command palette (`Mod+K`, already
+usable from the library, see above) — so they are one keystroke away even with the bar
+hidden; "Import older writing" is the one row that would need a genuine new home (a
+button, or folded into an existing action) rather than relying on the palette alone,
+consistent with this corpus's own standing "a pointer must be actionable, not just
+findable" rule (`pointing-at-a-fact-that-lives-elsewhere.md`).
+
+**Real launch surfaces do NOT carry their editor's menu bar — CONFIRMED, with the
+platform split the brief asked about kept honest.** Scrivener's own chooser (cited
+above, this same corpus entry) is a DESKTOP-app modal window with Scrivener's
+system-level app menu bar still above it, because on macOS/Windows the app menu is a
+platform-level fixture outside any one window — that fact does NOT transplant to a web
+app with no OS-level menu bar of its own (this studio's own `MenuBar.tsx` IS the whole
+menu, not a supplement to one macOS already provides), so Scrivener is not
+counter-evidence here, it is evidence for a DIFFERENT platform. The web/SaaS launch
+surfaces are the honest comparison: Figma's file browser carries no editor menu bar at
+all — instead an avatar/account-settings control in the top-LEFT corner and a separate
+Help ("?") control in the bottom-right corner, each opening its own small menu
+(help.figma.com account-settings and support pages, fetched 2026-08-27, both
+first-party) — CONFIRMED, a real, documented "corner control replaces the menu bar"
+precedent, answering the brief's own "a corner control?" question directly rather than
+leaving it open. Notion and Canva's own home surfaces are consistently reported to
+carry their OWN chrome (a workspace switcher, a search bar, a create button) rather than
+the editor's command surface, corroborating the same shape at lower confidence (no
+single first-party page fetched this pass pins Notion/Canva's exact corner layout the
+way Figma's own help pages do).
+
+**This REVISES how ADR 0049 §3 should be read, not what it built.** ADR 0049 §3's own
+text ("The menu bar stays and greys itself through the standing preconditions...") was
+correct against the evidence available at the time (Apple's dim-don't-remove rule, cited
+correctly) — but Apple's rule is about MENU ROWS staying browsable inside an app that
+already has a workspace open, not about whether a pre-workspace CHOOSER screen should
+carry the app's editing menu bar at all; none of the nine launch surfaces surveyed for
+THIS corpus entry's own root question ("what does a project-first app show at launch")
+were checked at the time for their MENU BAR specifically, only their overall chooser
+shape. Read against Figma's own file-browser precedent (no editor menu bar; two corner
+controls) and against the six-row reality above (a small, mostly-palette-reachable set,
+not "most of the app"), the evidenced direction is: **hide the full menu bar on the
+Library screen, keep the Command palette (already reachable, already covers five of the
+six rows), give "Import older writing" a real on-page button (beside the existing "Add a
+Project Copy" button, the same row it already keeps company with in
+`commands.ts`'s own `import` group), and put Preferences/Help in a small corner control
+— Figma's own named precedent — rather than a full bar dimmed down to two live rows.**
+The ADR that owns the current behaviour is ADR 0049 §3 (confirmed by direct citation in
+`LibraryPage.tsx`'s own head comment); this is the record that would need a dated
+owner-decision addendum if the bar is hidden, per the standing "owner decisions outrank
+records" rule — this entry supplies the evidence, the decision itself is the build
+ADR's to record.
+
+### (f) The root-cause note — a precedent is valid only for the SAME surface type it was checked on
+
+**Restated plainly because it is the mistake that produced "Download a copy" as a text
+button in the first place.** `commands.ts`'s own comment on `file.exportProject`
+(re-read this pass) cites Excalidraw's menu row "Download as .excalidraw file" as the
+precedent for the Download WORD — correctly, for a MENU ROW, where a text label is the
+only form a row can take. `ProjectRow.tsx`'s labelled "Download a copy" button then
+carried the SAME transplanted precedent onto a different surface type — a ROW BUTTON,
+where icon-plus-tooltip is the real convention (every card/row action button surveyed
+this pass — Canva's "more icon," Figma's per-file actions, this studio's OWN
+`PencilIcon`/`TrashIcon` two buttons over on the same row — uses an icon, never a
+labelled text button, for a per-item action). **The word transferred correctly; the
+FORM did not, because a menu-row precedent was asked to justify a button-row surface it
+was never checked against.** The rule this teaches, stated for the precedents guard's
+own practice going forward: a `Precedent:` citation is valid for the WORD/CONTENT
+question and the SURFACE-TYPE question independently — citing a source that settles one
+does not settle the other, and a build brief citing a menu precedent for a button (or a
+button precedent for a menu) must say so and check the surface-type question
+separately, the way this section just did for Download's icon-vs-label form.
+
+Checked 2026-08-27.
