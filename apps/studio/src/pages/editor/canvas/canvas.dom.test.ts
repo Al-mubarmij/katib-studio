@@ -561,6 +561,72 @@ describe('the marks the canvas draws', () => {
   })
 
   /**
+   * THE HELD BEAT BADGE (register row 49; extends the `.pc-marker`/`.pc-promise`
+   * family the same way the promise badge above does) — a section holding one or more
+   * Held Beats says so on its own heading, count-bearing because a section can hold
+   * several beats in an order (unlike Promise's binary Setup/Payoff). Widget placement
+   * mirrors the promise badge exactly (heading content start, `offset + 2`).
+   */
+  it('shows a count-bearing Held Beat badge, singular for one and counted for several', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        heldBeats: [
+          { sectionId: 'a', count: 1 },
+          { sectionId: 'b', count: 2 },
+        ],
+      }),
+    )
+    const badge = (sectionId: string) =>
+      editor.dom.querySelector<HTMLElement>(`[data-section-id="${sectionId}"] .pc-held-beat`)
+    expect(badge('a')?.textContent).toBe('Held Beat')
+    expect(badge('b')?.textContent).toBe('Held Beats · 2')
+    // The placement itself: inside the heading line, in the heading's own text span —
+    // the same spot the promise badge stands, so the two read as one family.
+    expect(badge('a')?.closest('.pc-heading')).not.toBeNull()
+    expect(badge('a')?.parentElement?.classList.contains('pc-heading-text')).toBe(true)
+  })
+
+  it('a section with no Held Beats shows no badge — and one appears once a beat is added, disappears once the last is removed', () => {
+    const { view: editor, box } = mount(chromeWith({ heldBeats: [{ sectionId: 'a', count: 0 }] }))
+    expect(editor.dom.querySelector('.pc-held-beat')).toBeNull()
+
+    box.current = { ...box.current, heldBeats: [{ sectionId: 'a', count: 1 }] }
+    editor.dispatch(editor.state.tr)
+    expect(editor.dom.querySelector('[data-section-id="a"] .pc-held-beat')?.textContent).toBe(
+      'Held Beat',
+    )
+
+    box.current = { ...box.current, heldBeats: [{ sectionId: 'a', count: 0 }] }
+    editor.dispatch(editor.state.tr)
+    expect(editor.dom.querySelector('.pc-held-beat')).toBeNull()
+  })
+
+  it('takes the badge press to its SECTION, opening the Held Beats card — and never moves the caret', () => {
+    const opened: string[] = []
+    const { view: editor } = mount(
+      chromeWith({
+        handlers: { ...handlers, onOpenHeldBeats: (sectionId) => opened.push(sectionId) },
+        heldBeats: [{ sectionId: 'b', count: 3 }],
+      }),
+    )
+    const badge = editor.dom.querySelector<HTMLElement>('.pc-held-beat')
+    expect(badge).not.toBeNull()
+    // The plain accessible name the a11y gate holds the button to.
+    expect(badge?.getAttribute('aria-label')).toBe('Held Beats · 3 — open the Held Beats card')
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    badge?.dispatchEvent(event)
+    expect(opened).toEqual(['b'])
+    // Prevented, so reaching for the badge cannot throw the caret out of a sentence.
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('the per-section Held Beat counts ride the redraw fingerprint', () => {
+    const before = chromeWith({ heldBeats: [{ sectionId: 'a', count: 1 }] })
+    const after = chromeWith({ heldBeats: [{ sectionId: 'a', count: 2 }] })
+    expect(chromeSignature(before)).not.toBe(chromeSignature(after))
+  })
+
+  /**
    * A Cmd/Ctrl+CLICK ON A MARKED RANGE reports the records under it (ADR 0139,
    * reversing ADR 0054's plain-click half: marked words are writing first, and the
    * record opens behind the LINK convention — Word's Ctrl+Click-to-follow, VS Code's

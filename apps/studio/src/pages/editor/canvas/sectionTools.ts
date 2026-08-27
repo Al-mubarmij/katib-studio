@@ -70,6 +70,14 @@ export interface SectionToolsHandlers {
    * Inspector simply has an inert badge rather than a broken one.
    */
   onOpenPromises?: (sectionId: string) => void
+  /**
+   * Take the writer to the Inspector's Held Beats card, from the badge in a section's
+   * own heading (register row 49) — the one home a Held Beat has (ADR 0013, ADR 0017).
+   * The id is the SECTION's, never one beat's: the badge names how many the section
+   * holds, and the card is where each one is read or changed. Optional, so a canvas
+   * mounted without the Inspector simply has an inert badge rather than a broken one.
+   */
+  onOpenHeldBeats?: (sectionId: string) => void
 }
 
 /**
@@ -245,6 +253,63 @@ export function buildPromiseBadge(
   const word = kind === 'setup' ? 'Setup' : 'Payoff'
   button.textContent = word
   const label = `${word} — open the Promises card`
+  button.title = label
+  button.setAttribute('aria-label', label)
+  button.addEventListener('mousedown', (event) => {
+    // Never let the press throw the caret out of a sentence.
+    event.preventDefault()
+    onOpen?.(sectionId)
+  })
+  return button
+}
+
+/**
+ * One Held Beat badge's own widget key — per section AND count, unlike the promise
+ * badge's key. A promise badge's WORD never changes for a given key (a kind is either
+ * present or absent, and its text is always exactly "Setup"/"Payoff"); a Held Beat
+ * badge's word changes WITH the count for the SAME section ("Held Beat" → "Held Beats
+ * · 2"), so the count has to ride the key the same way `sectionToolsKey` already rides
+ * `info.takes` — otherwise ProseMirror's widget-reuse would keep showing the stale
+ * count's DOM node instead of rebuilding it.
+ */
+export function heldBeatBadgeKey(sectionId: string, count: number): string {
+  return `held-beat:${sectionId}:${count}`
+}
+
+/**
+ * THE HELD BEAT BADGE (register row 49, grounded in
+ * `research/annotated-text-interaction.md`'s Held Beat addendum).
+ *
+ * A section that holds one or more Held Beats says so on its own heading — the same
+ * `.pc-marker` family the role marker and the promise badge already stand in, because
+ * `HeldBeat.sectionId` is a SECTION-level fact, never a sentence, paragraph, or inline
+ * position (`packages/core/src/document.ts`'s own doc comment). Unlike Promise's binary
+ * Setup/Payoff, a section can hold SEVERAL Held Beats in an order (`reorderHeldBeat`),
+ * so the badge is COUNT-BEARING: "Held Beat" for exactly one, "Held Beats · N" for
+ * several — the word still carries the meaning on its own, and the colour (`--w-chart-3`,
+ * reasoned in `canvas.css`) is never the only carrier.
+ *
+ * It is a real `<button>` and takes the writer to the Inspector's Held Beats card, the
+ * one home a Held Beat mark has (ADR 0013), on the role marker's own reasoning (N1): the
+ * word that says what a section carries is exactly what a writer reaches for to see it.
+ * `tabindex="-1"` keeps it off the Tab path THROUGH the manuscript, like every other
+ * piece of furniture beside the writing. Its own `dir` keeps the English words out of
+ * the heading's `dir="auto"` first-strong scan, the same bidi guard the promise badge
+ * already takes.
+ */
+export function buildHeldBeatBadge(
+  sectionId: string,
+  count: number,
+  onOpen?: (sectionId: string) => void,
+): HTMLElement {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'pc-held-beat'
+  button.tabIndex = -1
+  button.dir = 'ltr'
+  const word = count === 1 ? 'Held Beat' : `Held Beats · ${count}`
+  button.textContent = word
+  const label = `${word} — open the Held Beats card`
   button.title = label
   button.setAttribute('aria-label', label)
   button.addEventListener('mousedown', (event) => {

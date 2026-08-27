@@ -688,11 +688,11 @@ describe('a translator’s note is a plain string per section, never interpreted
     const page = editorHandoffHtml(d, LABELS).content
     expect(page).toContain('Note for the translator:')
     expect(page).toContain('Keep &quot;reactor&quot; as a loanword.')
-    // Section 2 (Context) has no note — its own beat carries none of this text.
-    const beats = page.split('<section class="beat">')
-    const contextBeat = beats.find((beat) => beat.includes('Context'))
-    expect(contextBeat).toBeDefined()
-    expect(contextBeat).not.toContain('Note for the translator')
+    // Section 2 (Context) has no note — its own block carries none of this text.
+    const sections = page.split('<section class="handoff-section">')
+    const contextSection = sections.find((section) => section.includes('Context'))
+    expect(contextSection).toBeDefined()
+    expect(contextSection).not.toContain('Note for the translator')
   })
 
   it('never renders for a section whose note is blank or absent', () => {

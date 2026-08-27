@@ -54,7 +54,7 @@ import {
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
-import { ChevronDownIcon } from '@/shared/icons'
+import { ChevronDownIcon, ChevronUpIcon, PencilIcon, PlusIcon, TrashIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 import { BoundedList } from './BoundedList'
 import { ChipRadioGroup } from './ChipRadioGroup'
@@ -83,6 +83,11 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
  * "x of y" that opens a menu of every alternate, never a stack of visible rows) and the
  * timestamp-first version label (Scrivener's Snapshots, which label a version by WHEN,
  * with the writer's own words secondary and never the section's text repeated back).
+ * Extended again (register row 49) to research/annotated-text-interaction.md's Held
+ * Beat addendum, for the Held Beats card's own BoundedList adoption (the same "tucked
+ * summary plus expand on demand" ADR 0140 already grounds), and to
+ * research/icon-systems.md's Held Beats + Takes icon census section, for the card's
+ * worded control buttons becoming icon buttons named on hover.
  */
 interface InspectorTabProps {
   /** The selected section (caret/binder pick, scroll as fallback), or null. */
@@ -102,6 +107,15 @@ interface InspectorTabProps {
   heldBeatComposerOpen?: boolean
   onHeldBeatComposerOpenChange?: (open: boolean) => void
   onRequestAddHeldBeat?: () => void
+  /**
+   * The canvas's Held Beat badge was pressed (register row 49): light this section's
+   * Held Beats card, opening it first if the writer had collapsed it. The card lights
+   * itself (`HeldBeatsGroup` reads this as a prop and reports back through
+   * `onHeldBeatsRevealed`), the same self-lighting shape `revealComment`/
+   * `revealSourceLink` below already use.
+   */
+  revealHeldBeats?: { sectionId: string; token: number } | null
+  onHeldBeatsRevealed?: () => void
   commentSelection?: CanvasBodySelection | null
   onCommentSelectionChange?: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
@@ -1326,12 +1340,22 @@ export function HeldBeatsGroup({
   composerOpen = false,
   onComposerOpenChange = () => undefined,
   onRequestAddHeldBeat = () => undefined,
+  reveal = null,
+  onRevealed,
 }: {
   section: Section | null
   format: Format | null
   composerOpen?: boolean
   onComposerOpenChange?: (open: boolean) => void
   onRequestAddHeldBeat?: () => void
+  /**
+   * The canvas badge was pressed for THIS section (register row 49): open the card if
+   * the writer had collapsed it, then scroll it into view and pulse it — the same
+   * scroll-then-pulse voice `CommentsGroup`/`SourcesGroup` already use, extended with
+   * the one extra step their always-visible cards never needed (opening a `<details>`).
+   */
+  reveal?: { sectionId: string; token: number } | null
+  onRevealed?: () => void
 }) {
   const {
     activeDocument,
@@ -1346,15 +1370,26 @@ export function HeldBeatsGroup({
   const [focusAfterRemoval, setFocusAfterRemoval] = useState<
     { kind: 'beat'; id: string } | { kind: 'add' } | null
   >(null)
+  // A token, not a boolean: two reveals of the same already-open card in a row must
+  // still pulse a second time, the same reason `propertiesReveal` above carries one.
+  const [pendingReveal, setPendingReveal] = useState<number | null>(null)
   const addRef = useRef<HTMLButtonElement>(null)
   const focusAddAfterClose = useRef(false)
   const editRefs = useRef(new Map<string, HTMLButtonElement>())
+  const detailsRef = useRef<HTMLDetailsElement>(null)
   const declared = format?.timelineLanes.includes('held-beats') === true
   const beats = useMemo(
     () => (section && activeDocument ? heldBeatsForSection(activeDocument, section.id) : []),
     [activeDocument, section],
   )
   const issues = activeDocument ? heldBeatIntegrity(activeDocument) : []
+  // The row being edited must stay visible even past the bound (ADR 0140's own seam):
+  // a writer reordering an open beat past position 5 must not have its own edit form
+  // vanish out from under it.
+  const revealFloor = useRevealFloor(
+    section?.id,
+    editingId !== null ? beats.findIndex((beat) => beat.id === editingId) : -1,
+  )
 
   const closeComposer = () => {
     focusAddAfterClose.current = true
@@ -1388,10 +1423,38 @@ export function HeldBeatsGroup({
     })
   }, [beats, focusAfterRemoval])
 
+  // THE BADGE LIGHTS THE CARD (register row 49): open it (a no-op if it is already
+  // open) and queue the scroll-and-pulse for the render that follows. Both state
+  // updates land in the SAME commit, so by the time the second effect below runs the
+  // `<details>` is already open in the DOM — the queued step only needs the paint.
+  useEffect(() => {
+    if (!reveal || section === null || reveal.sectionId !== section.id) return
+    setExpanded(true)
+    setPendingReveal(reveal.token)
+  }, [reveal, section])
+
+  useEffect(() => {
+    if (pendingReveal === null) return
+    setPendingReveal(null)
+    requestAnimationFrame(() => {
+      const card = detailsRef.current
+      if (card) {
+        card.scrollIntoView({ block: 'nearest' })
+        startPulse(card)
+      }
+      onRevealed?.()
+    })
+  }, [pendingReveal, onRevealed])
+
   if (!declared || !activeDocument) return null
 
   return (
-    <details className="ed-insp-card ed-held" open={expanded || composerOpen} onToggle={(event) => setExpanded(event.currentTarget.open)}>
+    <details
+      ref={detailsRef}
+      className="ed-insp-card ed-held"
+      open={expanded || composerOpen}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
       <summary className="w-card-title ed-insp-card-title">Held beats</summary>
       {section ? (
         <>
@@ -1404,8 +1467,13 @@ export function HeldBeatsGroup({
             <p className="w-note w-note--loud ed-held-error" role="alert">Held Beats data has integrity issues. It is preserved but unavailable for editing.</p>
           ) : null}
           {beats.length > 0 ? (
-            <ol className="ed-held-list">
-              {beats.map((beat, index) => (
+            <BoundedList
+              items={beats}
+              what="Held Beats"
+              as="ol"
+              className="ed-held-list"
+              showAtLeast={revealFloor}
+              render={(beat, index) => (
                 <li key={beat.id} className="ed-held-item">
                   {editingId === beat.id ? (
                     <HeldBeatForm
@@ -1423,48 +1491,68 @@ export function HeldBeatsGroup({
                         {beat.intention ? <Bidi>{beat.intention}</Bidi> : <span>No intention entered.</span>}
                       </div>
                       <div className="ed-held-actions">
-                        <button
-                          type="button"
-                          disabled={index === 0 || issues.length > 0}
-                          aria-label={`Move Held Beat ${index + 1} earlier in this Section`}
-                          onClick={() => reorderHeldBeat(beat.id, beats[index - 1]!.id)}
-                        >Earlier</button>
-                        <button
-                          type="button"
-                          disabled={index === beats.length - 1 || issues.length > 0}
-                          aria-label={`Move Held Beat ${index + 1} later in this Section`}
-                          onClick={() => reorderHeldBeat(beat.id, beats[index + 1]!.id)}
-                        >Later</button>
-                        <button
-                          type="button"
-                          disabled={issues.length > 0}
-                          ref={(node) => {
-                            if (node) editRefs.current.set(beat.id, node)
-                            else editRefs.current.delete(beat.id)
-                          }}
-                          onClick={() => {
-                            setEditingId(beat.id)
-                          }}
-                          aria-label={`Edit Held Beat ${index + 1}, ${formatHeldSeconds(beat.durationSeconds)}, in ${section.title.trim() || 'Untitled Section'}`}
-                        >Edit</button>
-                        <button
-                          type="button"
-                          disabled={issues.length > 0}
-                          aria-label={`Remove Held Beat ${index + 1}, ${formatHeldSeconds(beat.durationSeconds)}, from ${section.title.trim() || 'Untitled Section'}`}
-                          onClick={() => {
-                            const returnId = beats[index + 1]?.id ?? beats[index - 1]?.id
-                            removeHeldBeat(beat.id)
-                            setFocusAfterRemoval(
-                              returnId ? { kind: 'beat', id: returnId } : { kind: 'add' },
-                            )
-                          }}
-                        >Remove</button>
+                        <Tooltip label="Move earlier">
+                          <button
+                            type="button"
+                            className="ed-held-icon-action"
+                            disabled={index === 0 || issues.length > 0}
+                            aria-label={`Move Held Beat ${index + 1} earlier in this Section`}
+                            onClick={() => reorderHeldBeat(beat.id, beats[index - 1]!.id)}
+                          >
+                            <ChevronUpIcon />
+                          </button>
+                        </Tooltip>
+                        <Tooltip label="Move later">
+                          <button
+                            type="button"
+                            className="ed-held-icon-action"
+                            disabled={index === beats.length - 1 || issues.length > 0}
+                            aria-label={`Move Held Beat ${index + 1} later in this Section`}
+                            onClick={() => reorderHeldBeat(beat.id, beats[index + 1]!.id)}
+                          >
+                            <ChevronDownIcon />
+                          </button>
+                        </Tooltip>
+                        <Tooltip label="Edit">
+                          <button
+                            type="button"
+                            className="ed-held-icon-action"
+                            disabled={issues.length > 0}
+                            ref={(node) => {
+                              if (node) editRefs.current.set(beat.id, node)
+                              else editRefs.current.delete(beat.id)
+                            }}
+                            onClick={() => {
+                              setEditingId(beat.id)
+                            }}
+                            aria-label={`Edit Held Beat ${index + 1}, ${formatHeldSeconds(beat.durationSeconds)}, in ${section.title.trim() || 'Untitled Section'}`}
+                          >
+                            <PencilIcon />
+                          </button>
+                        </Tooltip>
+                        <Tooltip label="Remove">
+                          <button
+                            type="button"
+                            className="ed-held-icon-action"
+                            disabled={issues.length > 0}
+                            aria-label={`Remove Held Beat ${index + 1}, ${formatHeldSeconds(beat.durationSeconds)}, from ${section.title.trim() || 'Untitled Section'}`}
+                            onClick={() => {
+                              const returnId = beats[index + 1]?.id ?? beats[index - 1]?.id
+                              removeHeldBeat(beat.id)
+                              setFocusAfterRemoval(
+                                returnId ? { kind: 'beat', id: returnId } : { kind: 'add' },
+                              )
+                            }}
+                          >
+                            <TrashIcon />
+                          </button>
+                        </Tooltip>
                       </div>
                     </>
                   )}
                 </li>
-              ))}
-            </ol>
+              )}
+            />
           ) : <p className="w-empty ed-insp-empty">No Held Beats in this Section.</p>}
           {composerOpen ? (
             <HeldBeatForm
@@ -1475,13 +1563,18 @@ export function HeldBeatsGroup({
               onCancel={closeComposer}
             />
           ) : (
-            <button
-              ref={addRef}
-              type="button"
-              className="ed-control ed-held-add"
-              disabled={issues.length > 0}
-              onClick={onRequestAddHeldBeat}
-            >Add Held Beat</button>
+            <Tooltip label="Add Held Beat">
+              <button
+                ref={addRef}
+                type="button"
+                className="ed-held-icon-action ed-held-add"
+                aria-label="Add Held Beat"
+                disabled={issues.length > 0}
+                onClick={onRequestAddHeldBeat}
+              >
+                <PlusIcon />
+              </button>
+            </Tooltip>
           )}
         </>
       ) : <p className="w-empty ed-insp-empty">Select a Section to add a Held Beat.</p>}
@@ -1718,6 +1811,8 @@ export function InspectorTab({
   heldBeatComposerOpen,
   onHeldBeatComposerOpenChange,
   onRequestAddHeldBeat,
+  revealHeldBeats = null,
+  onHeldBeatsRevealed,
   commentSelection = null,
   onCommentSelectionChange = () => undefined,
   onJumpPassage,
@@ -1765,6 +1860,8 @@ export function InspectorTab({
         composerOpen={heldBeatComposerOpen}
         onComposerOpenChange={onHeldBeatComposerOpenChange}
         onRequestAddHeldBeat={onRequestAddHeldBeat}
+        reveal={revealHeldBeats}
+        onRevealed={onHeldBeatsRevealed}
       />
 
       <section className="ed-insp-card" aria-label="Document">

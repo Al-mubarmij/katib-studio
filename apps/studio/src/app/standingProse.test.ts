@@ -138,7 +138,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1509,
+    line: 1602,
     classes: 'w-note ed-insp-note',
     reason: 'The Two Clocks method line — ADR 0034 §5’s own named example of a value qualifier that stays.',
   },

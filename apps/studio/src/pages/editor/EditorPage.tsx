@@ -184,6 +184,11 @@ type PropertiesRevealTarget =
   // The Setup/Payoff badge on a marked section's heading (ADR 0133 addendum) — the
   // sixth caller of the one reveal seam, landing on the Promises card.
   | { kind: 'promises'; sectionId: string }
+  // The Held Beat badge on a marked section's heading (register row 49) — the
+  // seventh caller, landing on the Held Beats card. It self-lights the same way
+  // 'comment'/'source-link' do (the card is a `<details>` that may be collapsed, so
+  // it has to open itself before anything can be scrolled into view or pulsed).
+  | { kind: 'held-beats'; sectionId: string }
 
 /** How long a removed section stays reversible before the removal simply stands. */
 const UNDO_WINDOW_MS = 6000
@@ -1785,7 +1790,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       target.kind === 'role' ||
       target.kind === 'comment' ||
       target.kind === 'source-link' ||
-      target.kind === 'promises'
+      target.kind === 'promises' ||
+      target.kind === 'held-beats'
     ) {
       setPickedSectionId(target.sectionId)
     }
@@ -1798,8 +1804,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     if (!propertiesReveal) return
     const { target } = propertiesReveal
     // The Inspector's own cards light themselves (CommentsGroup / SourcesGroup read
-    // the reveal as a prop and report back through onRevealed below).
-    if (target.kind === 'comment' || target.kind === 'source-link') return
+    // the reveal as a prop and report back through onRevealed below). HeldBeatsGroup
+    // joins them here rather than below: its card is a `<details>` that may be
+    // collapsed, so IT has to open itself before anything can be scrolled into view.
+    if (target.kind === 'comment' || target.kind === 'source-link' || target.kind === 'held-beats') return
     // The control exists only after the dock and tab have rendered — which is exactly
     // when an effect runs. A timer here would be a guess about how long React takes.
     if (target.kind === 'role') {
@@ -1847,6 +1855,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     propertiesReveal?.target.kind === 'source-link'
       ? { id: propertiesReveal.target.id, token: propertiesReveal.token }
       : null
+  // The Held Beats card is section-scoped, not id-scoped (there is one card per
+  // selected section, not one row per beat) — so the reveal it self-lights on names
+  // the SECTION rather than one beat, unlike revealComment/revealSourceLink above.
+  const revealHeldBeats =
+    propertiesReveal?.target.kind === 'held-beats'
+      ? { sectionId: propertiesReveal.target.sectionId, token: propertiesReveal.token }
+      : null
 
   /**
    * The canvas's role MARKER, pressed (N1, GAP 18c). A role has one home — the
@@ -1867,6 +1882,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const openPromisesCard = useCallback(
     (id: string) => revealInProperties({ kind: 'promises', sectionId: id }),
+    [revealInProperties],
+  )
+
+  /**
+   * The canvas's Held Beat BADGE, pressed (register row 49). A Held Beat mark has one
+   * home — the Inspector's Held Beats card (ADR 0013) — so the badge reveals that card
+   * through the same one-reveal seam the role marker and the promise badge ride
+   * (ADR 0054). The badge is the way in; the card is still the place.
+   */
+  const openHeldBeatsCard = useCallback(
+    (id: string) => revealInProperties({ kind: 'held-beats', sectionId: id }),
     [revealInProperties],
   )
 
@@ -3894,6 +3920,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           onOpenPronunciation={openPronunciation}
           onRemoveBreathMark={removeBreathMark}
           onOpenPromises={openPromisesCard}
+          onOpenHeldBeats={openHeldBeatsCard}
           onBodySelectionChange={(selection) => {
             setCanAddComment(selection !== null)
             setLiveBodySelection(selection)
@@ -4152,6 +4179,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             heldBeatComposerOpen={heldBeatComposerOpen}
             onHeldBeatComposerOpenChange={setHeldBeatComposerOpen}
             onRequestAddHeldBeat={openHeldBeatComposer}
+            revealHeldBeats={revealHeldBeats}
+            onHeldBeatsRevealed={clearPropertiesReveal}
             commentSelection={commentSelection}
             onCommentSelectionChange={setCommentSelection}
             onJumpPassage={(link) => {

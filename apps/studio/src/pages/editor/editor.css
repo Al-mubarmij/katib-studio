@@ -1475,12 +1475,15 @@ body.ed-resizing-rows {
  * is how every design system treats a chip. So are icon-only buttons.
  */
 .ed-control,
-/* Two action ROWS whose every child is one of these controls. They take it by
-   position rather than by class because their buttons are written in several places
-   (a comment's Resolve/Reopen/Remove, a passage link's jumps, a Held Beat's
-   Earlier/Later), and a class per button is one more thing to forget. */
-.ed-comment-actions button,
-.ed-held-actions button {
+/* One action ROW whose every child is one of these controls. It takes it by
+   position rather than by class because its buttons are written in several places
+   (a comment's Resolve/Reopen/Remove, a passage link's jumps), and a class per
+   button is one more thing to forget. The Held Beats row USED to be a second example
+   here; its Earlier/Later/Edit/Remove are icon-only now (register row 49,
+   `.ed-held-icon-action` in properties.css) — icon-only buttons are already their own
+   family (see the header above), so it left this one rather than staying in it under
+   a stale name. */
+.ed-comment-actions button {
   font-family: inherit;
   font-size: var(--w-text-meta);
   color: var(--w-ink-primary);
@@ -1499,20 +1502,17 @@ body.ed-resizing-rows {
   font-weight: var(--w-weight-medium);
 }
 .ed-control:hover:not(:disabled),
-.ed-comment-actions button:hover:not(:disabled),
-.ed-held-actions button:hover:not(:disabled) {
+.ed-comment-actions button:hover:not(:disabled) {
   border-color: var(--w-line-strong);
   background-color: var(--w-surface-sunken);
 }
 .ed-control:disabled,
-.ed-comment-actions button:disabled,
-.ed-held-actions button:disabled {
+.ed-comment-actions button:disabled {
   color: var(--w-ink-faint);
   cursor: default;
 }
 .ed-control:focus-visible,
-.ed-comment-actions button:focus-visible,
-.ed-held-actions button:focus-visible {
+.ed-comment-actions button:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }
@@ -2257,7 +2257,7 @@ button.ed-chip--outline:hover:not(:disabled) {
 .ed-add-section:active,
 .ed-control:active:not(:disabled):not([aria-disabled='true']),
 .ed-comment-actions button:active:not(:disabled),
-.ed-held-actions button:active:not(:disabled),
+.ed-held-icon-action:active:not(:disabled),
 button.ed-chip:active:not(:disabled),
 label.ed-chip:active,
 .ed-thread-remove:active,

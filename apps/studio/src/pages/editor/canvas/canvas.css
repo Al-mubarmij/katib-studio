@@ -190,6 +190,54 @@
   border-radius: var(--w-radius-control);
 }
 
+/* The Held Beat badge (register row 49): the SAME `.pc-marker` family, standing right
+   after the promise badge on the heading line, count-bearing ("Held Beat" for one,
+   "Held Beats · N" for several — HeldBeat.sectionId's own doc comment names this a
+   SECTION-level fact, the same grain as the role marker and the Promise badge).
+
+   THE COLOUR PICK, reasoned rather than guessed (the one open flag the grounding spec
+   left, `reference/second-batch-grounding-2026-08-27.md` §P3(i)): every `--w-chart-*`
+   id is already claimed by name in this file's own comments and marks.css's — chart-1
+   is refused (it IS `--w-accent-nile`, the role marker's own); chart-5 is refused (a
+   red word reads as a verdict, ADR 0004). Of the four that remain, chart-2 is ALREADY
+   a heading-badge colour (the Promise badge, immediately above) — giving a SECOND
+   heading badge the identical hue risks reading as a rendering duplicate on a heading
+   that carries both marks at once, which is exactly the "might carry both at once" case
+   the spec named. Chart-4 and chart-6 are each already double-booked (a fill AND an
+   underline; an underline AND the breath mark's ink) — a third simultaneous job on top
+   of two is more loaded than this one badge needs. Chart-3 carries exactly ONE existing
+   job (the shot-passage underline, a BODY-text mark that never stands in a heading), so
+   giving it a second, heading-badge job is the same one-token-two-roles reuse
+   marks.css's own comment already accepts for chart-4 — and because the two jobs never
+   share a screen (an underline in the prose, a badge on the heading line), there is no
+   adjacency collision to confuse a reader either. */
+.pc-held-beat {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  margin-inline-end: var(--w-space-3);
+  padding: 0;
+  font-family: var(--w-font-display);
+  font-size: var(--w-text-caption);
+  font-weight: var(--w-weight-medium);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--w-chart-3);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  user-select: none;
+}
+.pc-held-beat:hover {
+  color: var(--w-ink-primary);
+}
+.pc-held-beat:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+
 /* One step DOWN the type ladder (22px title → 18px subtitle), where it had been since
    the canvas was built: at 22px over an 18px reading face a section heading shouted
    over the writing it was only meant to label (QA 8). The display serif, the semibold
@@ -689,8 +737,8 @@
 
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
  * The toolbar and format buttons sink by the shared down-stroke, never when greyed.
- * The in-text markers (`.pc-marker`, `.pc-promise`) stay out on purpose: they are
- * content annotations in the writing, not chrome controls. */
+ * The in-text markers (`.pc-marker`, `.pc-promise`, `.pc-held-beat`) stay out on
+ * purpose: they are content annotations in the writing, not chrome controls. */
 .pc-toolbar-btn:active:not([aria-disabled='true']),
 .pc-format-btn:active:not([aria-disabled='true']),
 .pc-format-caret:active:not([aria-disabled='true']),

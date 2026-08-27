@@ -319,6 +319,51 @@ const RESERVED: ReservedWord[] = [
       /^apps\/studio\/src\/pages\/help\//,
     ],
   },
+  {
+    word: 'beat',
+    means:
+      'the HELD BEAT — writer-declared measured silence tied to a Section (ADR 0017) ' +
+      '— always said as "Held Beat"/"Held Beats", never the bare word. The studio\'s ' +
+      'OLDER sense, a dramatic story-beat (the 15-beat sheet, a role label like ' +
+      '"Payoff beat"), predates this row and is a genuinely different thing — the same ' +
+      'dual-sense shape the "backup" row above takes, not a second meaning for the same one',
+    /**
+     * Found by the row 49 build (canvas badge, `.pc-held-beat`): the bare word was never
+     * reserved, so nothing stopped a THIRD sense arriving beside Craft's `doc.beatSheet`
+     * beats and the new Held Beat once the canvas started saying "Held Beat" out loud.
+     * The lookbehind is the mirror image of the `emphasis`/`premiere` rows' lookahead —
+     * here the qualifier ("Held") comes BEFORE the word, not after, so "Held Beat(s)"
+     * passes everywhere unrestricted and only the bare noun is checked against a home.
+     * `[ -]` covers both the writer-facing space ("Held Beat") and the stored-id hyphen
+     * ("held-beats", "held-beat-integrity") with one alternation, fixed-width either way.
+     */
+    banned: /(?<!held[ -])\bbeats?\b/i,
+    // Stored ids and an internal state tag a rename would have to keep: the craft
+    // template's own id (`craft.ts`, compared again in `CraftTab.tsx`) and the Held
+    // Beats card's own removal-focus discriminant (`{ kind: 'beat' }`, never shown to a
+    // writer). The Format's timeline-lane id and the `.ktb` validation field name both
+    // start with "held-"/"held beat" already, so the lookbehind above clears them
+    // without a literal.
+    literals: new Set(['beat-sheet', 'beat']),
+    // The craft beat sheet's own pre-existing classes (`CraftTab.tsx`) — untouched by
+    // this row, and technical rather than writer-facing.
+    classes: new Set([
+      'ed-craft-beat', 'ed-craft-beats', 'ed-craft-beat-label', 'ed-craft-beat-box',
+      'ed-craft-beat-body', 'ed-craft-beat-name', 'ed-craft-beat-at', 'ed-craft-beat-note',
+    ]),
+    homes: [
+      // The craft beat sheet's own record: its name ("15-beat sheet"), its summary and
+      // its per-beat notes.
+      /^packages\/core\/src\/craft\.ts$/,
+      // The Format's own role labels/hints that use the older sense ("Payoff beat", "an
+      // ordinary part of the script — not a special beat like Hook or CTA") and the
+      // shot-list deliverable's own blurb ("a section can have as many rows as it has
+      // beats").
+      /^packages\/packs\//,
+      // The page that explains both senses to a writer.
+      /^apps\/studio\/src\/pages\/help\/helpContent\.ts$/,
+    ],
+  },
 ]
 
 /**

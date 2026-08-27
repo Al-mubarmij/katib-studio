@@ -33,6 +33,7 @@ import {
   linkedMaterialsFor,
   marksOf,
   sameTextMarks,
+  validHeldBeats,
   type Section,
   type TextMark,
   type TextMarkKind,
@@ -171,6 +172,11 @@ interface ProseCanvasProps {
    */
   onOpenPromises?: (sectionId: string) => void
   /**
+   * Take the writer to the Inspector's Held Beats card, from the badge in a section's
+   * own heading (register row 49) — the one home a Held Beat mark has (ADR 0013).
+   */
+  onOpenHeldBeats?: (sectionId: string) => void
+  /**
    * A click landed on a marked range: the record(s) whose marks cover it, and where the
    * pointer was (ADR 0054). The page routes one record to its home and raises its
    * chooser for several — the canvas only reports. Optional, like `onEditRole`: without
@@ -251,6 +257,7 @@ export function ProseCanvas({
   onOpenPronunciation,
   onRemoveBreathMark,
   onOpenPromises,
+  onOpenHeldBeats,
   onOpenAnchoredRecords,
   marks,
   onRemove,
@@ -414,8 +421,9 @@ export function ProseCanvas({
       onOpenPronunciation,
       onRemoveBreathMark,
       onOpenPromises,
+      onOpenHeldBeats,
     }),
-    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark, onOpenPromises],
+    [addSectionHere, onRemove, sections, onEditRole, onOpenDelivery, onOpenPronunciation, onRemoveBreathMark, onOpenPromises, onOpenHeldBeats],
   )
 
   // The promise marks' canvas trace (ADR 0133 addendum): how many setups and payoffs
@@ -438,6 +446,18 @@ export function ProseCanvas({
       if (promise.payoffSectionId) at(promise.payoffSectionId).payoffs += 1
     }
     return [...counts.values()]
+  }, [activeDocument])
+
+  // The Held Beat badges' canvas trace (register row 49): how many valid Held Beats
+  // each section carries, folded once — the same one-pass shape `promiseTrace` above
+  // uses. Integrity-broken beats are excluded (`validHeldBeats`), matching what the
+  // Inspector's own Held Beats card counts and edits.
+  const heldBeatTrace = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const beat of activeDocument ? validHeldBeats(activeDocument) : []) {
+      counts.set(beat.sectionId, (counts.get(beat.sectionId) ?? 0) + 1)
+    }
+    return [...counts.entries()].map(([sectionId, count]) => ({ sectionId, count }))
   }, [activeDocument])
 
   const chrome = useMemo<CanvasChrome>(
@@ -519,6 +539,8 @@ export function ProseCanvas({
       breathMarks: activeDocument?.breathMarks ?? [],
       // The promise marks' canvas trace (ADR 0133 addendum), folded above.
       promises: promiseTrace,
+      // The Held Beat badges' canvas trace (register row 49), folded above.
+      heldBeats: heldBeatTrace,
       onOpenAnchoredRecords,
     }),
     [
@@ -531,6 +553,7 @@ export function ProseCanvas({
       onOpenAnchoredRecords,
       deliveryLabels,
       promiseTrace,
+      heldBeatTrace,
       // The whole document, because the screen-note anchors are read through
       // `deliverablesOf` rather than off a field of their own. The repaint is still
       // guarded by `chromeSignature`, so an ordinary keystroke costs a memo and nothing

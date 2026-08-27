@@ -29,10 +29,12 @@ import {
   buildSectionTools,
   buildBreathMarkMarker,
   buildDeliveryMarker,
+  buildHeldBeatBadge,
   buildPromiseBadge,
   buildPronunciationMarker,
   breathMarkKey,
   deliveryMarkerKey,
+  heldBeatBadgeKey,
   promiseBadgeKey,
   pronunciationMarkerKey,
   sectionToolsKey,
@@ -160,6 +162,15 @@ export interface CanvasChrome {
    */
   promises?: readonly { sectionId: string; setups: number; payoffs: number }[]
   /**
+   * The Held Beat badges' canvas trace (register row 49) — per section, how many valid
+   * Held Beats it holds. A SECTION-level fact, not a text range (`HeldBeat.sectionId`'s
+   * own doc comment), so it draws in the `.pc-marker` family beside the promise badge:
+   * a small badge widget standing in the section's heading line, count-bearing because a
+   * section can hold several beats in an order. Populated above the canvas by folding
+   * `validHeldBeats` per section.
+   */
+  heldBeats?: readonly { sectionId: string; count: number }[]
+  /**
    * A plain click landed on a marked range: here is every anchored record whose mark
    * covers that spot, and where the pointer was (ADR 0054). The page routes each kind
    * to its one home — or raises its chooser when several records share the words. The
@@ -215,11 +226,14 @@ export function chromeSignature(chrome: CanvasChrome): string {
   // The promise counts ride the fingerprint (ADR 0133 addendum): marking a setup or a
   // payoff must draw its badge, and removing the last one must take it away.
   const promises = (chrome.promises ?? []).map((p) => `${p.sectionId}.${p.setups}.${p.payoffs}`).join(',')
+  // The Held Beat counts ride the fingerprint too (register row 49): adding or removing
+  // a beat must redraw its section's badge, count and all.
+  const heldBeats = (chrome.heldBeats ?? []).map((h) => `${h.sectionId}.${h.count}`).join(',')
   // Turning a kind of mark off changes what is drawn, so it belongs in the fingerprint
   // — otherwise the editor would keep painting the marks the writer just hid.
   const marks = chrome.marks ?? ALL_MARKS_SHOWN
   const shown = `${marks.comments ? 1 : 0}${marks.sourceLinks ? 1 : 0}${marks.screenNotes ? 1 : 0}${marks.shotPassages ? 1 : 0}${marks.doNotTranslate ? 1 : 0}`
-  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${shown}`
+  return `${chrome.focus ? 1 : 0}|${find}|${sections}|${comments}|${passageLinks}|${screenNotes}|${shots}|${doNotTranslate}|${pronunciation}|${breathMarks}|${promises}|${heldBeats}|${shown}`
 }
 
 /** Which section the caret is standing in, as a document position (or -1). */
@@ -575,6 +589,7 @@ export function chromePlugin(box: ChromeBox): Plugin {
         // ---- per-section: the tool row, the lane dim, the caret's section -----
         const caretSection = caretSectionPos(doc, state.selection.head)
         const promiseBySection = new Map((chrome.promises ?? []).map((p) => [p.sectionId, p]))
+        const heldBeatCountBySection = new Map((chrome.heldBeats ?? []).map((h) => [h.sectionId, h.count]))
         doc.forEach((node, offset) => {
           if (node.type.name !== 'section') return
           const id = attrString(node, 'id')
@@ -638,6 +653,27 @@ export function chromePlugin(box: ChromeBox): Plugin {
                 ),
               )
             }
+          }
+
+          // ---- the Held Beat badge (register row 49) --------------------------
+          // Same heading spot as the promise badge (`offset + 2`), pushed AFTER it —
+          // so a section carrying both reads them in one line, narrative order (what
+          // happens, what is promised, what is held). Same furniture posture as every
+          // widget above: never in the writing, never on the Tab path.
+          const heldBeatCount = heldBeatCountBySection.get(id) ?? 0
+          if (heldBeatCount > 0) {
+            decorations.push(
+              Decoration.widget(
+                offset + 2,
+                () => buildHeldBeatBadge(id, heldBeatCount, chrome.handlers.onOpenHeldBeats),
+                {
+                  key: heldBeatBadgeKey(id, heldBeatCount),
+                  side: -1,
+                  stopEvent: () => true,
+                  ignoreSelection: true,
+                },
+              ),
+            )
           }
         })
 

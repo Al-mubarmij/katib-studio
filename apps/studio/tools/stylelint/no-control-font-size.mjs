@@ -15,14 +15,19 @@
 //
 // Pragmatic selector-pattern match, like this repo's other two plugins — not DOM or
 // specificity resolution. A rule is checked when a class token in it ends in one of
-// the control suffixes below, or when it is a `button` inside one of the two action
-// rows that take the control by position.
+// the control suffixes below, or when it is a `button` inside the one action row that
+// takes the control by position (Held Beats' own row used to be a second one; its
+// buttons are icon-only now — register row 49 — so it left this family; see
+// `.ed-held-icon-action` in properties.css, named to avoid the CLASS suffix check
+// below on purpose, since an icon-only button is not this rule's business).
 //
 // DELIBERATELY NOT COVERED, because they are their own internally consistent
 // families, which is how every design system treats them:
 //   · CHIPS — a thread tag, a findings filter, a lens toggle (`-chip`, `-plus`,
 //     `.ed-thread`): 12px, pill, `--w-chip-height`;
-//   · ICON-ONLY buttons — the tree's move pair, a dock's collapse, a row's remove;
+//   · ICON-ONLY buttons — the tree's move pair, a dock's collapse, a row's remove, the
+//     Held Beats card's own Earlier/Later/Edit/Remove/Add (`.ed-held-icon-action`,
+//     register row 49);
 //   · `.ed-control` itself, and `.ed-status-btn`, a segmented control whose divided
 //     shape is its own (it takes the shared SIZE in its own rule, and is listed here
 //     as a known exception rather than left to look like an oversight).
@@ -54,8 +59,10 @@ const PANEL_STYLESHEETS = /\/(properties|takes|promises|clips|craft)\.css$/;
 /** Class-token suffixes that name a panel control (a text button in a card). */
 const CONTROL_CLASS = /^\.ed-[\w-]*-(add|toggle|run|restore|btn)$/;
 
-/** The two action rows whose child buttons take the control by position. */
-const CONTROL_ROW = /\.ed-(comment|held)-actions\b[^,]*\bbutton\b/;
+/** The one action row whose child buttons take the control by position. Held Beats'
+ *  own row used to be a second one (`.ed-held-actions`); its buttons are icon-only now
+ *  (register row 49), so a Held Beat button no longer reaches this rule at all. */
+const CONTROL_ROW = /\.ed-comment-actions\b[^,]*\bbutton\b/;
 
 /**
  * Named exceptions, each a control that is deliberately a different affordance:

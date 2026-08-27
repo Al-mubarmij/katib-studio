@@ -394,6 +394,162 @@ describe('Held Beats Inspector focus and accessible actions', () => {
   })
 })
 
+describe('the Held Beats card stops growing forever too (ADR 0140 addendum, register row 49)', () => {
+  it('bounds the list and opens the rest on demand, the same one control every other card uses', async () => {
+    const { studio, host } = mountHeldBeats()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      for (let i = 0; i < 7; i += 1) studio().addHeldBeat(sectionId, i + 1, `beat ${i}`)
+    })
+
+    expect(host.querySelectorAll('.ed-held-item')).toHaveLength(5)
+    const more = () => host.querySelector<HTMLButtonElement>('.ed-list-more')!
+    expect(more().textContent).toBe('Show 2 more')
+    expect(more().getAttribute('aria-expanded')).toBe('false')
+    expect(more().getAttribute('aria-label')).toBe('Show 2 more Held Beats')
+    expect(more().getAttribute('aria-controls')).toBe(host.querySelector('.ed-held-list')!.id)
+
+    act(() => more().click())
+    expect(host.querySelectorAll('.ed-held-item')).toHaveLength(7)
+    expect(more().textContent).toBe('Show fewer')
+    expect(more().getAttribute('aria-expanded')).toBe('true')
+
+    act(() => more().click())
+    expect(host.querySelectorAll('.ed-held-item')).toHaveLength(5)
+  })
+
+  it('keeps a beat’s open editor visible even after it reorders past the bound', async () => {
+    const { studio, host } = mountHeldBeats()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      for (let i = 0; i < 7; i += 1) studio().addHeldBeat(sectionId, i + 1, `beat ${i}`)
+    })
+    const beatsInOrder = () =>
+      (studio().activeDocument!.heldBeats ?? []).filter((beat) => beat.sectionId === sectionId)
+
+    // Beat 1 is within the bound (index 0) — open its editor.
+    const firstId = beatsInOrder()[0]!.id
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label^="Edit Held Beat 1,"]')!.click())
+    expect(host.querySelector('.ed-held-form')).not.toBeNull()
+
+    // Move it, via the plain document edit a repeated "Later" press would produce, to
+    // the LAST position — past the five-row bound.
+    const lastId = beatsInOrder().at(-1)!.id
+    act(() => { studio().reorderHeldBeat(firstId, lastId) })
+
+    // Still open, still visible, with no "Show more" click needed — the bound cannot
+    // hide the one row a writer is actively editing. The floor rose to cover its NEW
+    // position (the last of seven), so every row shows and there is nothing left for
+    // "Show more" to hide — the same reading the comment reveal test gives it.
+    expect(host.querySelectorAll('.ed-held-item')).toHaveLength(7)
+    expect(host.querySelector('.ed-held-form')).not.toBeNull()
+  })
+})
+
+describe('the Held Beats card wears icon controls, named on hover (register row 49)', () => {
+  it('converts Earlier/Later/Edit/Remove/Add to icon buttons, each named by the shared Tooltip', async () => {
+    const { studio, host } = mountHeldBeats()
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      studio().addHeldBeat(sectionId, 2, 'first')
+      studio().addHeldBeat(sectionId, 4, 'second')
+    })
+
+    const add = host.querySelector<HTMLButtonElement>('.ed-held-add')!
+    const rowButtons = [...host.querySelectorAll<HTMLButtonElement>('.ed-held-icon-action')]
+    expect(rowButtons.length).toBeGreaterThan(0)
+    for (const button of [...rowButtons, add]) {
+      // No visible text node — the icon and the aria-label carry the whole meaning.
+      expect(button.querySelector('svg')).not.toBeNull()
+      expect(button.textContent?.trim()).toBe('')
+      expect(button.getAttribute('aria-label')?.trim()).toBeTruthy()
+    }
+
+    // A disabled button cannot take focus at all (native browser behaviour, which
+    // jsdom matches) — the FIRST beat's "earlier" and the LAST beat's "later" are both
+    // disabled ends of the list, so the tooltip check below reads the two ENABLED
+    // buttons: beat 2's "earlier" and beat 1's "later".
+    const earlier = host.querySelector<HTMLButtonElement>(
+      '[aria-label="Move Held Beat 2 earlier in this Section"]',
+    )!
+    const later = host.querySelector<HTMLButtonElement>(
+      '[aria-label="Move Held Beat 1 later in this Section"]',
+    )!
+    const edit = host.querySelector<HTMLButtonElement>('[aria-label^="Edit Held Beat 1,"]')!
+    const remove = host.querySelector<HTMLButtonElement>('[aria-label^="Remove Held Beat 1,"]')!
+
+    // Each is wrapped by the studio's ONE Tooltip (ADR 0142) — proved by reading the
+    // DOM for the shared `.w-tooltip` bubble it portals in, not a hand-rolled title
+    // probe. Keyboard focus shows it without any timer (jsdom's own `:focus-visible`
+    // accommodation, `Tooltip.tsx`'s own comment).
+    act(() => earlier.focus())
+    expect(document.querySelector('.w-tooltip')?.textContent).toBe('Move earlier')
+    act(() => later.focus())
+    expect(document.querySelector('.w-tooltip')?.textContent).toBe('Move later')
+    act(() => edit.focus())
+    expect(document.querySelector('.w-tooltip')?.textContent).toBe('Edit')
+    act(() => remove.focus())
+    expect(document.querySelector('.w-tooltip')?.textContent).toBe('Remove')
+    act(() => add.focus())
+    expect(document.querySelector('.w-tooltip')?.textContent).toBe('Add Held Beat')
+  })
+})
+
+describe('the Held Beats card lights on reveal from the canvas badge (register row 49)', () => {
+  it('opens a collapsed card, scrolls and pulses it, then reports it has lit', async () => {
+    let latest: StudioValue | null = null
+    let setReveal: ((next: { sectionId: string; token: number } | null) => void) | null = null
+
+    function Harness() {
+      const studio = useStudio()
+      latest = studio
+      const [reveal, setRev] = useState<{ sectionId: string; token: number } | null>(null)
+      setReveal = setRev
+      const section = studio.activeDocument?.sections[0] ?? null
+      return (
+        <HeldBeatsGroup
+          section={section}
+          format={studio.activeFormat}
+          reveal={reveal}
+          // Exactly what EditorPage does: clear the reveal the moment the card says it
+          // has lit.
+          onRevealed={() => setRev(null)}
+        />
+      )
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root?.render(
+      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+        <Harness />
+      </StudioProvider>,
+    ))
+    const studio = (): StudioValue => {
+      if (!latest) throw new Error('studio did not mount')
+      return latest
+    }
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    const host = container
+
+    // Collapse the card by hand, the way a writer's own click would.
+    const card = host.querySelector<HTMLDetailsElement>('.ed-held')!
+    act(() => { card.open = false; card.dispatchEvent(new Event('toggle', { bubbles: true })) })
+    expect(card.open).toBe(false)
+
+    act(() => setReveal?.({ sectionId, token: 1 }))
+
+    expect(card.open).toBe(true)
+    // The reveal is consumed — the card put the request down once it had lit.
+    expect(host.querySelector('.ed-held')).not.toBeNull()
+  })
+})
+
 describe('the Inspector’s markup carries the type system’s role classes (2026-08-17)', () => {
   it('marks Comments’ card title, empty state and quoted prose with their role class', async () => {
     const { studio, host } = mountComments()

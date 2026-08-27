@@ -796,7 +796,12 @@ function handoffSectionHtml(
   )
 
   const parts: string[] = [
-    `<section class="beat">`,
+    // The class is "handoff-section", not "beat" — this wraps one SCRIPT SECTION of
+    // the hand-off page, and "beat" is already reserved for the Held Beat (ADR 0017,
+    // vocabulary.test.ts) and for Craft's own 15-beat sheet; a third, purely-technical
+    // sense hiding in an export class name is exactly the collision that guard exists
+    // to catch.
+    `<section class="handoff-section">`,
     `<h2 dir="auto"><span class="num" dir="ltr">${localizeDigits(String(index + 1), language)}.</span> ${escapeHtml(section.title || chrome.editorHandoff.untitledSection)}</h2>`,
   ]
   if (section.body.trim()) {
@@ -893,7 +898,7 @@ export function editorHandoffHtml(
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
-  const beats = doc.sections
+  const sectionsHtml = doc.sections
     .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome))
     .join('\n')
   const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
@@ -948,7 +953,7 @@ export function editorHandoffHtml(
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
     `<title>${escapeHtml(doc.title)}${chrome.editorHandoff.titleSuffix}</title>`,
     `<style>${PAGE_STYLE}`,
-    'section.beat{border-top:1px solid #e2e2e2;padding-top:1rem;margin-top:1.5rem}',
+    'section.handoff-section{border-top:1px solid #e2e2e2;padding-top:1rem;margin-top:1.5rem}',
     'h2{font-size:1.15rem;margin:0 0 .5rem}',
     'span.num{color:#888;margin-inline-end:.35rem}',
     // Each line of a script decides its own direction, so an Arabic line inside an
@@ -993,7 +998,7 @@ export function editorHandoffHtml(
     '<body>',
     `<h1 dir="auto">${escapeHtml(doc.title)}</h1>`,
     `<p class="note">${escapeHtml(chrome.editorHandoff.readOnlyNotice)}</p>`,
-    beats,
+    sectionsHtml,
     ...extras,
     '</body>',
     '</html>',

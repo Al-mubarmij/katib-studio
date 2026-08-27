@@ -704,6 +704,45 @@
   flex-wrap: wrap;
   gap: var(--w-space-1);
 }
+/* Icon-only now (register row 49): a worded pill reads as a sentence in a list that
+   already reads as one (the owner's own framing — "this is pattern-level"). Per-row
+   Earlier/Later/Edit/Remove and the card's own Add trigger (`.ed-held-add`, the trailing
+   compound below) take this plain icon-button shape instead — the transparent-bordered,
+   ink-secondary-to-primary form `.ed-find-btn` already ships (editor.css) for the same
+   job, reused rather than invented. This is its OWN rule, not a `.ed-control` variant:
+   icon-only buttons are already a separate family (`no-control-font-size.mjs`'s own
+   header), and the class name deliberately avoids that guard's control-suffix list.
+   Each button is named on hover/focus by the shared Tooltip (ADR 0142); its `aria-label`
+   carries the exact words the worded button used to print. */
+.ed-held-icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  padding: 0;
+  color: var(--w-ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--w-radius-control);
+  cursor: pointer;
+}
+.ed-held-icon-action:hover:not(:disabled) {
+  color: var(--w-ink-primary);
+  background-color: var(--w-surface-sunken);
+}
+.ed-held-icon-action:disabled {
+  color: var(--w-ink-faint);
+  cursor: default;
+}
+.ed-held-icon-action:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+.ed-held-icon-action svg {
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+}
 /* Shape, size, hover, disabled and focus from `.ed-control` (see editor.css). */
 .ed-held-form {
   display: grid;

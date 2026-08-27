@@ -213,8 +213,8 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
                   </button>
                   <p className="w-note hw-para">
                     It makes an ordinary project you can change, break and delete. Scrivener
-                    has taught its writers this way for years, and it is the one thing that
-                    beats reading about a studio: using one that is already filled in.
+                    has taught its writers this way for years, and it works better than reading
+                    about a studio: using one that is already filled in.
                   </p>
                 </div>
               ) : null}

@@ -71,6 +71,13 @@ interface PropertiesPanelProps {
   heldBeatComposerOpen: boolean
   onHeldBeatComposerOpenChange: (open: boolean) => void
   onRequestAddHeldBeat: () => void
+  /**
+   * The canvas's Held Beat badge was pressed (register row 49): light this section's
+   * Held Beats card the same way `revealComment`/`revealSourceLink` light theirs —
+   * threaded, not owned.
+   */
+  revealHeldBeats?: { sectionId: string; token: number } | null
+  onHeldBeatsRevealed?: () => void
   commentSelection: CanvasBodySelection | null
   onCommentSelectionChange: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
@@ -120,6 +127,8 @@ export function PropertiesPanel({
   heldBeatComposerOpen,
   onHeldBeatComposerOpenChange,
   onRequestAddHeldBeat,
+  revealHeldBeats,
+  onHeldBeatsRevealed,
   commentSelection,
   onCommentSelectionChange,
   onJumpPassage,
@@ -170,6 +179,8 @@ export function PropertiesPanel({
             heldBeatComposerOpen={heldBeatComposerOpen}
             onHeldBeatComposerOpenChange={onHeldBeatComposerOpenChange}
             onRequestAddHeldBeat={onRequestAddHeldBeat}
+            revealHeldBeats={revealHeldBeats}
+            onHeldBeatsRevealed={onHeldBeatsRevealed}
             commentSelection={commentSelection}
             onCommentSelectionChange={onCommentSelectionChange}
             onJumpPassage={onJumpPassage}

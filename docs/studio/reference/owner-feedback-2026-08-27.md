@@ -1851,6 +1851,27 @@ buttons become already-shipped icons named on hover (full census in the spec).
 Found gap: "Held beat" has no `vocabulary.test.ts` row — the build adds it. **Build
 handed to the next session** (launcher b, queue #2).
 
+**► FIXED 2026-08-28 (ADR 0017 addendum, ADR 0140 §4 revoked).** All three parts
+built exactly to the grounded spec. (a) A section carrying one or more Held Beats
+now says so on its own heading — a count-bearing `.pc-held-beat` badge in the
+`.pc-marker`/`.pc-promise` family, clicking through to the Inspector's Held Beats
+card; the open colour pick is resolved (`--w-chart-3`, reasoned rather than
+invented — no token left unclaimed, so an existing one is reused where its only
+other job never shares a screen with this one). (b) The list wraps `BoundedList`
+(five rows, "Show N more"), and ADR 0140 §4's carve-out is formally revoked in
+that ADR. (c) Earlier/Later/Edit/Remove/Add are icon buttons named on hover by the
+shared Tooltip, every glyph already shipped (`ChevronUpIcon`/`ChevronDownIcon`/
+`PencilIcon`/`TrashIcon`/`PlusIcon`, table in the ADR addendum). Found and fixed
+along the way: the `vocabulary.test.ts` gap the grounding spec named, PLUS a
+previously-invisible third sense of "beat" the new guard surfaced on its own
+first run — a purely technical CSS class in the hand-off export HTML
+(`deliverableExports.ts`'s `<section class="beat">`, renamed `handoff-section`)
+and one ordinary-English false positive in `HelpWindow.tsx` ("...beats reading
+about a studio"), both fixed rather than exempted. Proven red first throughout:
+four canvas tests, a bounded-list pair, an icon-controls test and a reveal test,
+each confirmed failing against HEAD before the fix. Gate green, studio and core
+tests both up.
+
 ---
 
 ### 50. Repurposing: aim higher — a link model designed for THIS studio, likely on paragraph identity — P1 — DESIGN DIRECTIVE

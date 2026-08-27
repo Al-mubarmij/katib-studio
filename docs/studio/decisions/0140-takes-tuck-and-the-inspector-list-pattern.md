@@ -134,11 +134,18 @@ The floor is a ref advanced during render rather than state advanced in an effec
 because state arrives one commit late and re-running the reveal effect after it moved lit
 the card twice — caught by the ADR 0054 tests already on disk.
 
-**Cards that did NOT take it, named rather than skipped.** *Held beats* already tucks as
-a whole card (`<details>`), and its rows edit in place, so a row past a bound could be
-the one being edited — a different answer to the same problem, already shipped. *Keywords*
-is a wrapping chip flow, not a stack of rows; it has no unbounded vertical growth to
-bound. Both are honest carve-outs, not oversights.
+**Cards that did NOT take it, named rather than skipped.** ~~*Held beats* already tucks
+as a whole card (`<details>`), and its rows edit in place, so a row past a bound could
+be the one being edited — a different answer to the same problem, already shipped.~~
+**REVOKED by the owner, 2026-08-27 (second live-review batch, register row 49): "when
+you add they keep stacking like rows forever they're not tucked in" — a `<details>`
+wrapping an unbounded list still grows without limit once it is open, which is exactly
+the shape being named. Held Beats adopted `BoundedList` in the same build that made the
+carve-out's own reasoning moot (ADR 0017 addendum, 2026-08-28); its "a row past the
+bound could be the one being edited" concern is answered there the same way this
+section answers it above — `showAtLeast`/`useRevealFloor`.** *Keywords* is a wrapping
+chip flow, not a stack of rows; it has no unbounded vertical growth to bound — this one
+carve-out still stands.
 
 ### 5. The grain question, answered honestly
 

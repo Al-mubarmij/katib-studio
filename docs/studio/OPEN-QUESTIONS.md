@@ -433,6 +433,33 @@ phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B16. Three icon-control follow-ups named by the Held Beats build, not built there — ADR 0017 addendum (NEW, 2026-08-28)
+
+Row 49's own words state the rule at pattern level: "this is pattern-level: any other
+card still wearing worded control buttons follows the same rule." The Held Beats card
+converted (ADR 0017 addendum); three related gaps were found in the same pass and are
+named here rather than folded in, because none is this row's own scope:
+
+1. **Other Inspector cards still wear worded control buttons.** `SourcesGroup` ("Go to
+   passage", "Go to source", "Reattach manuscript", "Unlink"), `CommentCard`
+   ("Resolve"/"Reopen", "Remove"), `PromisesGroup` ("Reopen" on a paid-off promise) —
+   all plain text, all the SAME fix Held Beats just took. `ThreadsCard` (Keywords) is a
+   genuine carve-out (a bare "×" glyph and a "+ keyword" chip already, the Gmail/Notion
+   shape), not part of this list.
+2. **`ProjectTree.tsx`'s and `Binder.tsx`'s existing Move-up/down icon pair carries no
+   Tooltip.** Both are `aria-label`-only today — no VISIBLE hover name, the exact gap
+   row 49 was about — even though they are the cited PRECEDENT for Held Beats' own
+   Earlier/Later icons. A low-cost, well-scoped follow-up: wrap both in the shared
+   `Tooltip` the way Held Beats' own pair now is.
+3. **"Go to passage"/"Go to source" has no obvious glyph in `icons.tsx` yet.** A
+   jump-to-location action needs its own quick precedent check before it can convert —
+   not guessed at build time, per the grounding spec's own honesty about the gap.
+
+**To close each:** pick the card, transcribe its buttons the same way this ADR's
+addendum did (`icons.tsx` glyph + `Tooltip`, `aria-label` unchanged), red-first test
+(no visible text node, `aria-label`, the shared `.w-tooltip` bubble on focus) exactly
+as `InspectorTab.test.tsx`'s new suite already does for Held Beats.
+
 ### B1. `openDocument` has no pending affordance (C-029) — ADR 0047 §7
 
 The wiring is correct and code-confirmed; the path is genuinely async over IndexedDB and
