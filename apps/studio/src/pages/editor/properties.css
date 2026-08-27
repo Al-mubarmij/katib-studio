@@ -739,12 +739,20 @@
 }
 
 /* Type and flatness from `.ed-input` (editor.css). The one line under it is a
-   divider the composer owns, which is why the border survives the flat rule. */
+   divider the composer owns, which is why the border survives the flat rule.
+   THE FIELD GROWS TO ITS CONTENT (owner register row 38): `useAutoGrow`
+   (`InspectorTab.tsx`) sets the real height inline, the same mechanism
+   `MaterialReader.tsx`'s reading body already uses (`materials.css`'s `.mr-text`) — a
+   long comment reads at its full length instead of hiding behind a fixed ~4rem well
+   the writer had to drag open. `overflow: hidden` matches `.mr-text` exactly: once
+   the field is tall enough for its own content, nothing is left for it to scroll.
+   `resize: vertical` still lets the writer shrink it back down by hand. */
 .ed-comment textarea,
 .ed-comment-compose textarea {
   min-block-size: 4rem;
   inline-size: 100%;
   resize: vertical;
+  overflow: hidden;
   border: 0;
   border-block-end: 1px solid var(--w-line-hairline);
   background: transparent;

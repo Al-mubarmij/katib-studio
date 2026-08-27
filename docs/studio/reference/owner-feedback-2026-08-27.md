@@ -1116,8 +1116,34 @@ dedicated comments view, not a cramped card.
 **Existing records:** ADR 0054 (marked text answers the click), the range-comments
 records in `packages/core/src/rangeComments.*`.
 
-**► QUEUED, P2.** Ground against Docs/Word's comment add-and-review surfaces before
-building.
+**► FIXED-IN-PART 2026-08-27 (ADR 0054 extended, §G19).** Grounded first
+(`research/comment-review-surfaces-and-add-flow.md`) against Google Docs and Word, as
+this row asked.
+
+- **The add flow.** The research found it already matches the real convention — Docs
+  itself has no way to start a comment from its own sidebar either, selection-first
+  (toolbar/context menu/shortcut) is the standard, and this studio already does that.
+  So the gap was legibility, not a missing entry point: the Comments card's own
+  compose form now scrolls-then-pulses itself — this ADR's own reveal voice,
+  `startPulse` — the instant a selection lands, so the writer sees where to finish the
+  act they just started.
+- **Reading and writing a long comment.** Both fields — an existing comment's own
+  textarea and the compose form's — used to be a fixed ~4rem well needing a manual
+  drag to see a long note. They now grow to their real content height (`useAutoGrow`,
+  the same mechanism `MaterialReader.tsx`'s reading body already uses), so a long
+  comment reads and edits at full length, not through a scrollbar.
+- **The dedicated whole-document view — PARKED, not built.** Docs' "Open all
+  comments" sidebar and Word's Review-pane List view are real, right-docked
+  precedents for exactly the surface the owner asked for — but building one means
+  picking its HOME, and that sits on two open records questions already awaiting the
+  owner directly: §A11 (the Shelf/Findings naming and its own dock-right-not-bottom
+  fork) and §A13 (the Inspector dock itself, "I'm questioning it," 2026-08-24).
+  Building ahead of those would mean guessing an answer the owner is about to give.
+  Found along the way: `FindingsPanel.tsx` (in `Shelf.tsx`) already renders every OPEN
+  comment across the whole document today — real, existing reach, but bottom-docked,
+  mixed with other finding kinds, and missing Resolved comments, so it is not the
+  precedent-matched surface this row asked for either. Left for whoever resolves
+  §A11/§A13, evidence attached, not decided here.
 
 ---
 

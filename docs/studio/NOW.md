@@ -69,6 +69,26 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — REGISTER ROW 38 FIXED-IN-PART: COMMENTS READ AND WRITE PROPERLY (ADR
+0054 extended), gate green.** A follow-up build off the owner's live-review register
+below, grounded first (§G19, `research/comment-review-surfaces-and-add-flow.md`
+against Google Docs and Word). The add flow already matched the real convention —
+neither Docs nor Word can start a comment from their own sidebar either,
+selection-first is the standard, and this studio already does that — so the real gap
+was legibility: the Comments card's compose form now scrolls-then-pulses ITSELF
+(ADR 0054's own reveal voice, pointed at a new target) the instant a selection lands,
+and both comment fields — an existing comment's own field and the compose form's —
+grow to their real content height (`useAutoGrow`, the same mechanism
+`MaterialReader.tsx`'s reading body already uses) instead of hiding a long comment
+behind a fixed well. The dedicated whole-document review surface (Docs' sidebar /
+Word's List view — a real, right-docked precedent) stays PARKED: its home sits on
+§A11/§A13, both already awaiting the owner directly, and building ahead of that would
+mean guessing an answer the owner is about to give. Found along the way:
+`FindingsPanel.tsx` already renders a partial (open-only, bottom-docked, mixed with
+other finding kinds) whole-document comments list today — real, but not the
+precedent-matched surface — noted for whoever resolves those two rows. Studio tests
+1850.
+
 **2026-08-27 — OWNER LIVE-REVIEW PASS: eight units shipped, gate green each,
 three-engine suite green (72 passed / 1 known-skip).** The owner used the app and gave
 19 issues in one message; the register

@@ -118,3 +118,60 @@ not an error. Everything else here — the shot passage's rung, the priority tab
 observation-only handler, the one shared decoration builder, the chooser, the one
 reveal — is unchanged. Do not "fix" a plain click back to opening the record: that
 would revert an owner decision (see CLAUDE.md's owner-decisions-outrank-records rule).
+
+## Extended — 2026-08-27 (owner register row 38: comments read and write properly)
+
+**Grounding:** `research/comment-review-surfaces-and-add-flow.md` (G19,
+`reference/build-wave-grounding-2026-08-27.md`). The owner's point: the Comments card
+has no way to ADD a comment, and reading or writing a long one needs a real view, not a
+cramped card.
+
+**What the research found, checked against Google Docs and Word:** the ADD flow already
+matches the real convention — Docs itself has no way to start a comment from its own
+sidebar either; selection-first (toolbar, context menu, or shortcut) is the standard,
+and this studio already does that. So the gap was never the entry point; it was two
+things this ADR's own mechanism already had a shape for.
+
+**1. The add flow gets the SAME reveal this ADR already gives an existing card.**
+`CommentsGroup` (`InspectorTab.tsx`) now scrolls-then-pulses its own compose form —
+`startPulse`, this ADR's one voice — the moment a live selection lands on a section
+that is showing, keyed to the selected words so re-rendering (typing the draft) never
+re-pulses and a genuinely new selection always does. One reveal effect, a second
+target, not a second mechanism: `revealInProperties`'s four callers become, in spirit,
+a fifth — the compose form answers "a selection just went live" the way an existing
+card already answers "a mark was clicked."
+
+**2. Long comments now grow instead of hiding behind a scrollbar.** Both comment
+fields — an existing comment's own textarea and the compose form's — were a fixed
+~4rem well the writer had to drag open by hand to read a long note. They now use
+`useAutoGrow` (`shared/autoGrow.ts`), the SAME shared mechanism `MaterialReader.tsx`'s
+reading body already uses for the identical problem: the field grows to its real
+content height, `overflow: hidden` in `properties.css` matching `.mr-text`'s own rule
+exactly. This is the legibility half of the owner's complaint, closed at both fields —
+adding a comment and reading one back are the same field now.
+
+**3. The whole-document review surface — flagged, not decided, exactly as G19 left
+it.** Google Docs' "Open all comments" sidebar and Word's Review-pane List view are
+both real, RIGHT-docked precedents for a single whole-document comment list. Building
+one here would mean picking its HOME, and G19 explicitly did not: that choice sits on
+**OPEN-QUESTIONS §A11** (the Shelf/Findings naming and its own "checks dock right, not
+bottom" fork) and **§A13** (the Inspector dock itself under live owner review, "I'm
+questioning it," 2026-08-24) — both still open, both about to be decided by the owner
+directly. Building a new surface now would mean guessing an answer the owner is about
+to give directly, which the working rules refuse. **This stays parked**, named here so
+it is not lost, not silently dropped.
+
+**A correction to G19's own research, found while building this:** the grounding
+pass's claim "no file renders every comment in the document in one list" is not quite
+right — `FindingsPanel.tsx` (mounted in `Shelf.tsx`) already renders every OPEN comment
+across the WHOLE document (not scoped to one section), with the full body text, a jump
+that opens the Inspector's own card (`EditorPage.tsx`'s `onJumpComment`). It is not the
+precedent-matched surface G19 describes (it is bottom-docked, mixes comments with
+findings/promises/source links in one flat scan list, and drops Resolved comments
+entirely) — but it is real, existing, whole-document reach for comments today, and
+whoever resolves §A11/§A13 should weigh it alongside G19's own Docs/Word citations
+rather than starting from "nothing exists."
+
+**Guard:** `standingProse.test.ts`'s line-keyed table for `InspectorTab.tsx`'s one
+value-qualifier `.w-note` moved with this edit (1450 → 1499) and was updated in the
+same commit — a line-number shift, not a content change.

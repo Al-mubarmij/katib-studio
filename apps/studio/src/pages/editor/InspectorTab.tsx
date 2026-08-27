@@ -53,6 +53,7 @@ import {
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { useAutoGrow } from '@/shared/autoGrow'
 import { ChevronDownIcon } from '@/shared/icons'
 import { BoundedList } from './BoundedList'
 import { ChipRadioGroup } from './ChipRadioGroup'
@@ -404,6 +405,7 @@ function CommentCard({
   const { editRangeComment, resolveRangeComment, reopenRangeComment } = useStudio()
   const [editBody, setEditBody] = useState(comment.body)
   const sourceBodyRef = useRef(comment.body)
+  const fieldRef = useRef<HTMLTextAreaElement>(null)
   const quote = shortCommentText(comment.anchor.quote)
   const body = shortCommentText(comment.body)
   const accessibleSubject = `comment ${index + 1} on “${quote}”: ${body}`
@@ -412,6 +414,15 @@ function CommentCard({
     sourceBodyRef.current = comment.body
     setEditBody(comment.body)
   }, [comment.body, comment.updatedAt])
+
+  // LEGIBLE, NOT CRAMPED (owner register row 38): this field used to hold a fixed
+  // ~4rem well, so a long comment had to be manually dragged open (or scrolled inside
+  // a tiny box) to read. `useAutoGrow` is the SAME shared mechanism
+  // `MaterialReader.tsx`'s reading body already uses for the identical problem — the
+  // field grows to its real content height instead, so a long comment reads at its
+  // full length the moment its card is open, not a second growth mechanism invented
+  // for this one field.
+  useAutoGrow(fieldRef, [editBody])
 
   const commitBody = (): void => {
     const trimmed = editBody.trim()
@@ -433,6 +444,7 @@ function CommentCard({
       </div>
       <Bidi className="w-prose ed-comment-quote">“{comment.anchor.quote}”</Bidi>
       <textarea
+        ref={fieldRef}
         className="ed-input"
         dir="auto"
         aria-label={`Edit ${accessibleSubject}`}
@@ -510,11 +522,16 @@ export function CommentsGroup({
   }
   const groupRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const composeFormRef = useRef<HTMLFormElement>(null)
+  const composeFieldRef = useRef<HTMLTextAreaElement>(null)
   const pendingRemovalFocusRef = useRef<string | null | undefined>(undefined)
   const comments = useMemo(
     () => (activeDocument?.comments ?? []).filter((comment) => comment.anchor.sectionId === section?.id),
     [activeDocument?.comments, section?.id],
   )
+  // Same legibility fix as `CommentCard`'s own field (owner register row 38): a long
+  // draft grows the well instead of hiding behind a scrollbar the writer has to find.
+  useAutoGrow(composeFieldRef, [draft])
   const revealFloor = useRevealFloor(
     section?.id,
     reveal ? comments.findIndex((comment) => comment.id === reveal.id) : -1,
@@ -569,17 +586,49 @@ export function CommentsGroup({
     onRevealed?.()
   }, [reveal, comments, onRevealed])
 
+  /**
+   * THE ADD FLOW ALREADY MATCHES THE REAL CONVENTION (research/comment-review-
+   * surfaces-and-add-flow.md, G19): Google Docs itself has no way to start a comment
+   * from its own sidebar either — selection-first (the toolbar button, the context
+   * menu, or the shortcut) is the standard, and this studio already does that. What
+   * can go missing is not the entry point but whether the writer notices the
+   * Inspector's own compose form the moment their selection lands here — so it takes
+   * the SAME scroll-then-pulse the effect above already gives an EXISTING card,
+   * pointed at the compose form instead (owner register row 38). One voice
+   * (`startPulse`, ADR 0054), reused for a second target, not a second mechanism
+   * invented for the same idea.
+   *
+   * Keyed by `draftKey` rather than the selection object's identity, so re-selecting
+   * the exact same words a second time (a fresh object, same range) does not pulse
+   * again — only a GENUINELY new selection, or the same words picked again after the
+   * form went away, does.
+   */
+  const revealedComposerKey = useRef<string | null>(null)
+  const composerShowing = selection !== null && selection.sectionId === section?.id
+  useEffect(() => {
+    if (!composerShowing || draftKey === null) {
+      revealedComposerKey.current = null
+      return
+    }
+    if (revealedComposerKey.current === draftKey) return
+    revealedComposerKey.current = draftKey
+    const form = composeFormRef.current
+    if (!form) return
+    form.scrollIntoView({ block: 'nearest' })
+    startPulse(form)
+  }, [composerShowing, draftKey])
+
   return (
     <section ref={groupRef} className="ed-insp-card" aria-label="Comments">
       <h3 ref={headingRef} tabIndex={-1} className="w-card-title ed-insp-card-title">Comments</h3>
-      {selection && selection.sectionId === section?.id && (
-        <form className="ed-comment-compose" onSubmit={commit}>
+      {composerShowing && selection && (
+        <form ref={composeFormRef} className="ed-comment-compose" onSubmit={commit}>
           <Bidi className="w-prose ed-comment-quote">“{selection.quote}”</Bidi>
           {/* The composer only mounts because the writer just asked for it, and the
               field IS what they asked for. Not focusing it drops a keyboard user onto
               <body> — the exact defect ADR 0044's finding 6 fixed in useInlineConfirm. */}
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-          <textarea className="ed-input" autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <textarea ref={composeFieldRef} className="ed-input" autoFocus dir="auto" aria-label={`Comment on “${shortCommentText(selection.quote)}”`} value={draft} onChange={(event) => setDraft(event.target.value)} />
           <div className="ed-comment-actions">
             <button type="submit" disabled={!draft.trim()}>Add comment</button>
             {/* Cancel is the writer saying "throw this away", so it does. The routes

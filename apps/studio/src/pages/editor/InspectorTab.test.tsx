@@ -663,6 +663,27 @@ describe('a comment draft belongs to the words it is about (F4, C-038)', () => {
 })
 
 /**
+ * A long comment reads at its full length, not a cramped scrollbox (owner register row
+ * 38). Read from the source, the way the Short row's own test below does: jsdom has no
+ * layout engine, so a real `scrollHeight`-driven grow (`useAutoGrow`, `shared/
+ * autoGrow.ts`) cannot be pixel-tested here (HANDOFF constraint 7) — what a test CAN
+ * pin honestly is that both comment fields are actually wired to the shared mechanism
+ * `MaterialReader.tsx`'s reading body already uses for the identical problem, so a
+ * later edit that quietly drops the call is caught.
+ */
+describe('a long comment grows its field instead of hiding behind a scrollbar (owner register row 38)', () => {
+  const SRC = readFileSync(join(__dirname, 'InspectorTab.tsx'), 'utf8')
+
+  it('grows an existing comment’s own field to fit its content', () => {
+    expect(SRC).toContain('useAutoGrow(fieldRef, [editBody])')
+  })
+
+  it('grows the compose form’s field the same way', () => {
+    expect(SRC).toContain('useAutoGrow(composeFieldRef, [draft])')
+  })
+})
+
+/**
  * The Short row's "Appears at" position (ADR 0051). Read from the source, the way
  * `shortsClock.test.ts` reads `ReelsLens.tsx`: mounting the private `ReelRow` needs a
  * StudioProvider seeded with the marked section as its ACTIVE document, which the render
@@ -796,6 +817,76 @@ describe('the comment card and source row light on reveal (ADR 0054)', () => {
     // A repeat click is a fresh token and lights the same card again.
     reveal({ id: target, token: 2 })
     expect(pulsed).toEqual([card, card])
+  })
+
+  /**
+   * THE ADD FLOW'S OWN LEGIBILITY FIX (owner register row 38, G19): Google Docs has no
+   * sidebar entry point for starting a comment either — selection-first is already the
+   * real convention, and this studio already does that. What was missing is the
+   * compose form making itself obvious the INSTANT a selection goes live, so it takes
+   * the same scroll-then-pulse the card above takes on a manuscript click, pointed at
+   * itself instead of an existing card.
+   */
+  it('lights the compose form itself the moment a selection goes live — not a fresh pulse for the same words twice', async () => {
+    let latest: StudioValue | null = null
+    let setSelection: ((next: CanvasBodySelection | null) => void) | null = null
+
+    function Harness() {
+      const studio = useStudio()
+      latest = studio
+      const [selection, setSel] = useState<CanvasBodySelection | null>(null)
+      setSelection = setSel
+      return (
+        <CommentsGroup
+          section={studio.activeDocument?.sections[0] ?? null}
+          selection={selection}
+          onSelectionChange={setSel}
+        />
+      )
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    act(() => root?.render(
+      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+        <Harness />
+      </StudioProvider>,
+    ))
+    const studio = (): StudioValue => {
+      if (!latest) throw new Error('studio did not mount')
+      return latest
+    }
+    await act(async () => { await studio().createDocument(listFormats()[0]!.id, DEFAULT_PROJECT_ID) })
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => studio().editSection(sectionId, { body: 'alpha beta gamma' }))
+
+    act(() => setSelection?.({ sectionId, start: 0, end: 5, quote: 'alpha' }))
+    const form = container.querySelector('.ed-comment-compose')
+    expect(form).not.toBeNull()
+    expect(scrolled).toEqual([form])
+    expect(pulsed).toEqual([form])
+
+    // A DIFFERENT selection on the same words-holding section lights it again — the
+    // words changed, so this is a fresh "a selection just went live", not a re-render.
+    act(() => setSelection?.({ sectionId, start: 6, end: 10, quote: 'beta' }))
+    expect(pulsed).toEqual([form, form])
+
+    // Typing in the draft re-renders this component on every keystroke. That must NOT
+    // re-pulse — the guard is keyed by the WORDS, not by "the component rendered".
+    const field = container.querySelector<HTMLTextAreaElement>('.ed-comment-compose textarea')!
+    act(() => setTextareaValue(field, 'a note'))
+    expect(pulsed).toEqual([form, form])
+
+    // Clearing the selection (Cancel, or clicking elsewhere) unmounts the form and
+    // resets the guard, so the SAME words light again if picked a second time — the
+    // exact rule the reveal-floor mechanism above already applies to an existing card.
+    act(() => setSelection?.(null))
+    expect(container.querySelector('.ed-comment-compose')).toBeNull()
+    act(() => setSelection?.({ sectionId, start: 0, end: 5, quote: 'alpha' }))
+    const secondForm = container.querySelector('.ed-comment-compose')
+    expect(pulsed).toHaveLength(3)
+    expect(pulsed[2]).toBe(secondForm)
   })
 
   it('lights nothing for a card the shown section does not hold — it waits, never mis-lights', async () => {

@@ -66,3 +66,32 @@ if (typeof Element.prototype.animate !== 'function') {
 if (typeof Element.prototype.scrollIntoView !== 'function') {
   Element.prototype.scrollIntoView = () => {}
 }
+
+/**
+ * `ResizeObserver` and `document.fonts` are a FOURTH gap of the same shape, needed by
+ * `shared/autoGrow.ts` (the shared "grow a textarea to its real content height, never
+ * a fixed box with an inner scrollbar" mechanism — `MaterialReader.tsx`'s reading
+ * body, and, from this build, the Inspector's Comments card, owner register row 38).
+ * jsdom 26 implements neither. Two test files already carried their own local copy of
+ * this exact stub (`MaterialReader.test.tsx`, `MaterialsUsage.test.tsx`) before the
+ * Comments card gained the same growth and made a third and fourth site need it — the
+ * same "one implementation, not a copy per caller" reasoning as the three gaps above,
+ * so it joins them here rather than growing a fifth local copy. A no-op observer and a
+ * pre-resolved `fonts.ready` are enough: nothing here asserts a real height (jsdom has
+ * no layout engine to make that meaningful, HANDOFF constraint 7) — only that mounting
+ * a growing field cannot crash a test that never meant to exercise layout at all.
+ */
+if (typeof globalThis.ResizeObserver !== 'function') {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}
+
+if (typeof document.fonts?.ready?.then !== 'function') {
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  })
+}
