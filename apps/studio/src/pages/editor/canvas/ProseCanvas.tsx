@@ -115,9 +115,10 @@ interface ProseCanvasProps {
    */
   onLinkSourcePassage?: () => void
   /**
-   * The toolbar's overflow menu (ADR 0136): the rest of the manuscript-scoped
-   * selection actions, resolved by the shell from the one command registry. Passed
-   * straight through to `FormattingToolbar`, which owns the "More actions" control.
+   * The toolbar's five selection-action rows (ADR 0136 + its addendum), resolved by
+   * the shell from the one command registry. Passed straight through to
+   * `FormattingToolbar`, which renders them as its own icon buttons and owns the
+   * narrow-width "More actions" collapse.
    */
   toolbarOverflow?: () => BuiltContextMenu
   /**

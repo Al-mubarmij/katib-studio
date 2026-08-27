@@ -141,9 +141,11 @@ const CENSUS: readonly string[] = [
   // folded into the file head: Premiere ships sixteen categories, not fifteen:
   'pages/preferences/PreferencesWindow.tsx',
   // The manuscript's persistent toolbar (F5) — outside the suffix net, declared here
-  // because ADR 0136 changed its FORM (the trailing overflow control): Google Docs'
-  // own toolbar arrangement for the visible set, PatternFly's Toolbar/Overflow-menu
-  // pattern for the "More actions" kebab, both in the toolbars corpus entry.
+  // because ADR 0136 (and its addendum) changed its FORM: Google Docs' own toolbar
+  // arrangement for the visible set (toolbars corpus entry), the five action glyphs
+  // transcribed from Lucide, and Fluent UI CommandBar's dynamic overflow + PatternFly's
+  // Toolbar/Overflow pattern for the narrow-width "More actions" kebab (icon-systems
+  // corpus entry, G12 section).
   'pages/editor/canvas/FormattingToolbar.tsx',
 ]
 

@@ -283,7 +283,16 @@ export function RestartIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) 
   )
 }
 
-/** The internationally recognised CC glyph: a rounded rectangle with short bars (lucide `captions`). */
+/**
+ * The internationally recognised CC glyph: a rounded rectangle with short bars (lucide
+ * `captions`). Two wearers: the Preview player's captions toggle (ADR 0074 addendum),
+ * and the formatting toolbar's "Add on-screen text" button (ADR 0136 addendum, G12).
+ * The second is an HONEST REACH, named as such in the corpus rather than passed off as
+ * a convention: no glyph anywhere in Lucide, Feather or Material Symbols is drawn
+ * specifically for "lower third / on-screen text" as distinct from closed captioning,
+ * so `captions` is the nearest real glyph — which is why that button must keep its
+ * `title` tooltip carrying the words (research/icon-systems.md, G12 section).
+ */
 export function CaptionsIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
@@ -428,6 +437,12 @@ export function PanelRightIcon({ className, size = DEFAULT_ICON_SIZE }: IconProp
   )
 }
 
+/**
+ * The universal padlock — "protected, do not change". The formatting toolbar's
+ * "Keep as-is (do not translate)" button wears it (ADR 0136 addendum, G12): every icon
+ * set uses this glyph for the meaning, no genre-specific research needed
+ * (research/icon-systems.md, G12 section).
+ */
 export function LockIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
@@ -468,11 +483,13 @@ export function HighlightIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps
 }
 
 /**
- * The toolbar's overflow trigger — the kebab (⋮), one of the two glyphs PatternFly's
- * own Toolbar/Overflow-menu guidelines name for "the rest of the actions live behind
- * one button" (the other is a double-chevron; the kebab is also what Docs' own
- * toolbar overflow wears). Transcribed for ADR 0136;
- * research/toolbars-and-formatting-controls.md, seventh pass.
+ * The kebab (⋮), one of the two glyphs PatternFly's own Toolbar/Overflow-menu
+ * guidelines name for "the rest of the actions live behind one button" (the other is
+ * a double-chevron; the kebab is also what Docs' own toolbar overflow wears).
+ * Transcribed for ADR 0136; research/toolbars-and-formatting-controls.md, seventh
+ * pass. Since the ADR 0136 addendum (owner register row 30) its toolbar job is
+ * narrowed to the RESPONSIVE overflow — it renders only when the bar is too narrow
+ * for its own buttons; the library card's ⋯ menu (ADR 0138) is its other wearer.
  */
 export function MoreIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
@@ -497,6 +514,80 @@ export function DownloadIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps)
       <path d="M12 15V3" strokeLinecap="round" strokeLinejoin="round" />
       <path d="m7 10 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/*
+ * ── THE TOOLBAR'S FIVE SELECTION-ACTION GLYPHS (ADR 0136 addendum, G12) ────────────
+ *
+ * The owner's register-row-30 correction: the five selection actions are ICON buttons
+ * on the formatting bar, not text rows behind a kebab. Each glyph below is transcribed
+ * VERBATIM from Lucide's own published path data (lucide.dev, fetched 2026-08-27;
+ * research/icon-systems.md, G12 section) — the same house vocabulary `MoreIcon` and
+ * `DownloadIcon` already draw from, never composed here. Two of the five reuse glyphs
+ * this file already had: {@link CaptionsIcon} (on-screen text — the honest reach, see
+ * its own comment) and {@link LockIcon} (keep as-is / do not translate).
+ */
+
+/**
+ * A literal quotation mark (lucide `quote`) — the formatting toolbar's "Add quote
+ * card". The most direct match of the five: the glyph IS the object the action makes.
+ */
+export function QuoteIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path
+        d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/**
+ * The clapperboard slate (lucide `clapperboard`, tagged movie/film/camera) — the
+ * formatting toolbar's "Add to shot list". The one glyph of the five with a single,
+ * unambiguous real-world referent: the standard film-production mark.
+ */
+export function ClapperboardIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path
+        d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="m6.2 5.3 3.1 3.9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m12.4 3.4 3.1 4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+/**
+ * The speaker-with-soundwaves "hear it" glyph (lucide `volume-2`) — the formatting
+ * toolbar's "Add pronunciation guide". It also means "turn up volume" generically;
+ * the ACTION context (a button attached to one selected word, its name in the
+ * tooltip) does the disambiguating, the same way the corpus's own B/I/U pass found
+ * context does the work for reused letterform glyphs.
+ */
+export function VolumeIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path
+        d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M16 9a5 5 0 0 1 0 6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M19.364 18.364a9 9 0 0 0 0-12.728" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

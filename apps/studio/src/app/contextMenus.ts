@@ -236,18 +236,20 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
 }
 
 /**
- * THE TOOLBAR'S OWN OVERFLOW MENU (ADR 0136). The manuscript toolbar is the action
- * home in the EVIDENCED form (the corpus's seventh pass): formatting plus the
- * Docs-shaped Link/Comment pair stay visible, and the REST of the manuscript-scoped
- * selection actions live one click away behind a single "More actions" control —
- * PatternFly's own named Toolbar/Overflow-menu pattern
- * (`research/toolbars-and-formatting-controls.md`, seventh pass, 2026-08-27).
+ * THE TOOLBAR'S FIVE SELECTION-ACTION ROWS (ADR 0136 + its addendum). The manuscript
+ * toolbar is the action home: formatting plus the Docs-shaped Link/Comment pair, then
+ * these five as the bar's own trailing ICON buttons (the owner's register-row-30
+ * correction, 2026-08-27 — icons on the bar, not a text menu). The kebab this list
+ * once fed full-time is now only the RESPONSIVE overflow: when the bar is too narrow,
+ * the trailing buttons tuck into it — Fluent UI CommandBar's dynamic overflow /
+ * PatternFly's Toolbar/Overflow pattern (`research/icon-systems.md`, G12 section;
+ * `research/toolbars-and-formatting-controls.md`, seventh pass).
  *
  * The rows are LITERALLY the same five command ids the manuscript right-click menu
  * above already resolves — the three object-creation acts, then the two that attach
  * something to the selection without changing it — read through the one registry,
  * never a second hand-kept list. `contextMenus.test.ts` pins that: every id here must
- * also sit in the manuscript menu AND carry a menu-bar home, so the overflow can
+ * also sit in the manuscript menu AND carry a menu-bar home, so the toolbar can
  * never become a route of its own or drift from the right-click.
  *
  * What is deliberately NOT here, per the same evidence: the breath mark (a POINT
@@ -272,9 +274,11 @@ export function toolbarOverflowCommandIds(): string[] {
 }
 
 /**
- * Resolve the toolbar's overflow menu against the live context — the same rows, the
- * same greyed-with-reason states, through the same `buildRows` the right-click menus
- * use, so the three surfaces (menu bar, right-click, toolbar overflow) cannot drift.
+ * Resolve the toolbar's five action rows against the live context — the same rows,
+ * the same greyed-with-reason states, through the same `buildRows` the right-click
+ * menus use, so the three surfaces (menu bar, right-click, toolbar) cannot drift.
+ * The toolbar renders these as its own icon buttons and, at narrow widths, as the
+ * kebab's menu rows (ADR 0136 addendum) — the label names that menu.
  */
 export function buildToolbarOverflowMenu(ctx: CommandContext): BuiltContextMenu {
   return { label: 'More actions', items: buildRows(TOOLBAR_OVERFLOW_ROWS, ctx) }

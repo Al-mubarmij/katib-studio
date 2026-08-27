@@ -867,7 +867,7 @@ multi-edit diffs) are in the addendum.
 
 ---
 
-### 30. The toolbar's overflow kebab is wrong — the actions must be icons on the bar — P1 — QUEUED
+### 30. The toolbar's overflow kebab is wrong — the actions must be icons on the bar — P1 — FIXED
 
 **Owner's words:** "noooo why you made the toolbar buttons as a threedoted menu,
 that's just for the library or when it collapses due to view port... it actually
@@ -884,9 +884,13 @@ overflow control and its ContextMenu).
 **Existing records:** ADR 0136 (this revises its conservative reading of "all actions
 in the toolbar" — the owner has now ruled the literal form: icons on the bar).
 
-**► QUEUED, P1.** The five overflow actions become icon buttons on the bar
-(greyed-with-reason intact); the kebab remains ONLY as the narrow-width responsive
-overflow. Needs icon grounding per action (no invented glyphs).
+**► FIXED 2026-08-27 (ADR 0136 addendum).** The five actions are icon buttons on the
+bar — Lucide-transcribed glyphs (`quote`, `clapperboard`, `lock`, `volume-2`, and
+`captions` as the named honest reach for on-screen text; §G12 grounding), registry
+labels and greyed-with-reason intact. The kebab renders ONLY when the bar's width
+cannot hold its items (ResizeObserver + converging measure; Fluent CommandBar's
+dynamic overflow), holding exactly the tucked rows. Proven in three engines at two
+widths (`e2e/toolbar.spec.ts`, 9/9).
 
 ---
 

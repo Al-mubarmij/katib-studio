@@ -223,70 +223,186 @@ describe('a greyed button says why, and stays reachable (ADR 0047)', () => {
 })
 
 /**
- * The overflow menu (ADR 0136): the toolbar as the action home in the evidenced form.
- * The stub plays the shell's part — in the app the rows come from the ONE command
- * registry via `buildToolbarOverflowMenu` (`app/contextMenus.ts`), whose contents and
- * parity are pinned by `contextMenus.test.ts`; here the question is the CONTROL: the
- * button's form, the open/close contract, and that a greyed row keeps its reason.
+ * The five selection actions as the bar's own ICON buttons, and the kebab as the
+ * responsive collapse only (ADR 0136 + its 2026-08-27 addendum; owner register row
+ * 30). The stub plays the shell's part — in the app the rows come from the ONE
+ * command registry via `buildToolbarOverflowMenu` (`app/contextMenus.ts`), whose
+ * contents and parity are pinned by `contextMenus.test.ts`; here the question is the
+ * CONTROL: five buttons carrying the registry's own labels and greyed reasons, and
+ * the collapse contract.
+ *
+ * jsdom has no layout engine and no `ResizeObserver` (HANDOFF constraint 7,
+ * blindness 6), so WHEN the bar overflows is a claim only the real-browser suite can
+ * make (`e2e/toolbar.spec.ts`, three engines, two widths). What jsdom CAN pin is the
+ * mechanism at its own seam: the component reads `scrollWidth`/`clientWidth` off the
+ * bar and re-asks on every observer fire — both mockable here — so the collapse
+ * tests below drive exactly that seam and assert the invariant, not the geometry.
  */
-describe('the "More actions" overflow (ADR 0136)', () => {
-  function overflowStub(run = vi.fn()): { built: () => BuiltContextMenu; run: ReturnType<typeof vi.fn> } {
-    const built = (): BuiltContextMenu => ({
-      label: 'More actions',
-      items: [
-        { kind: 'action', id: 'edit.addOnScreenText', label: 'Add on-screen text', run },
-        { kind: 'separator', id: 'sep-1' },
-        {
-          kind: 'action',
-          id: 'edit.addPronunciation',
-          label: 'Add pronunciation guide',
-          disabled: true,
-          disabledReason: 'Select the word at its first mention in the script first.',
-          run: () => undefined,
-        },
-      ],
-    })
-    return { built, run }
-  }
+const FIVE_LABELS = [
+  'Add on-screen text',
+  'Add quote card',
+  'Add to shot list',
+  'Keep as-is (do not translate)',
+  'Add pronunciation guide',
+] as const
 
-  it('sits last, after its own divider, and declares the menu it opens', () => {
+function actionsStub(run = vi.fn(), greyedRun = vi.fn()) {
+  const built = (): BuiltContextMenu => ({
+    label: 'More actions',
+    items: [
+      { kind: 'action', id: 'edit.addOnScreenText', label: 'Add on-screen text', run },
+      { kind: 'action', id: 'edit.addQuoteCard', label: 'Add quote card', run },
+      { kind: 'action', id: 'edit.addShotRow', label: 'Add to shot list', run },
+      { kind: 'separator', id: 'sep-1' },
+      { kind: 'action', id: 'edit.addDoNotTranslate', label: 'Keep as-is (do not translate)', run },
+      {
+        kind: 'action',
+        id: 'edit.addPronunciation',
+        label: 'Add pronunciation guide',
+        disabled: true,
+        disabledReason: 'Select the word at its first mention in the script first.',
+        run: greyedRun,
+      },
+    ],
+  })
+  return { built, run, greyedRun }
+}
+
+describe('the five actions as icon buttons on the bar (ADR 0136 addendum)', () => {
+  it('renders all five after Comment, registry labels as accessible names, no kebab', () => {
     mount({
       onLinkSourcePassage: () => undefined,
       onAddComment: () => undefined,
-      overflowMenu: overflowStub().built,
+      overflowMenu: actionsStub().built,
     })
     const labels = buttons().map((b) => b.getAttribute('aria-label'))
-    expect(labels[labels.length - 1]).toBe('More actions')
-    expect(host!.querySelectorAll('.pc-toolbar-sep')).toHaveLength(3)
+    expect(labels.slice(-5)).toEqual([...FIVE_LABELS])
+    // The kebab is the responsive-collapse target ONLY — nothing is collapsed here.
+    expect(labels).not.toContain('More actions')
+    // Each wears a drawn glyph, not a text label (the owner's row-30 correction).
+    for (const name of FIVE_LABELS) {
+      expect(named(name).querySelector('svg'), `${name} wears a glyph`).toBeTruthy()
+      expect(named(name).textContent).toBe('')
+    }
+    // Dividers: the marks row's own, before Link, before the action group, and the
+    // group rule between the creation trio and the attach pair.
+    expect(host!.querySelectorAll('.pc-toolbar-sep')).toHaveLength(4)
+  })
+
+  it('renders none of it when the shell gave no rows — Link and Comment\'s own rule', () => {
+    mount({ onLinkSourcePassage: () => undefined, onAddComment: () => undefined })
+    const labels = buttons().map((b) => b.getAttribute('aria-label'))
+    for (const name of FIVE_LABELS) expect(labels).not.toContain(name)
+    expect(labels).not.toContain('More actions')
+  })
+
+  it('a live button runs its registry row; a greyed one refuses and says why', () => {
+    const stub = actionsStub()
+    mount({ overflowMenu: stub.built })
+    act(() => named('Add quote card').click())
+    expect(stub.run).toHaveBeenCalledTimes(1)
+    const greyed = named('Add pronunciation guide')
+    expect(greyed.getAttribute('aria-disabled')).toBe('true')
+    expect(greyed.disabled).toBe(false)
+    expect(greyed.title).toBe('Select the word at its first mention in the script first.')
+    act(() => greyed.click())
+    expect(stub.greyedRun).not.toHaveBeenCalled()
+  })
+
+  it('joins the bar\'s own roving arrow order, greyed buttons included (ADR 0047)', () => {
+    mount({
+      onLinkSourcePassage: () => undefined,
+      onAddComment: () => undefined,
+      overflowMenu: actionsStub().built,
+    })
+    const all = buttons()
+    expect(all).toHaveLength(16)
+    all[0]?.focus()
+    act(() => {
+      all[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    })
+    expect(document.activeElement).toBe(named('Add pronunciation guide'))
+    expect(buttons().filter((b) => b.tabIndex === 0)).toHaveLength(1)
+  })
+})
+
+describe('the responsive collapse and its kebab (ADR 0136 addendum)', () => {
+  /** Observer instances the component created, so a test can fire a width change. */
+  let observed: HTMLElement[] = []
+  let fireResize: (() => void)[] = []
+
+  beforeEach(() => {
+    observed = []
+    fireResize = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: () => void) {
+          fireResize.push(cb)
+        }
+        observe(el: HTMLElement) {
+          observed.push(el)
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  /** The seam the component measures through, mocked to a fixed answer. */
+  function mockGeometry(el: Element, scrollWidth: number, clientWidth: number) {
+    Object.defineProperty(el, 'scrollWidth', { configurable: true, get: () => scrollWidth })
+    Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => clientWidth })
+  }
+
+  function bar(): Element {
+    return host!.querySelector('[role="toolbar"]')!
+  }
+
+  it('watches the bar itself for width changes', () => {
+    mount({ overflowMenu: actionsStub().built })
+    expect(observed).toContain(bar())
+  })
+
+  it('an overflowing bar tucks the trailing actions into the kebab, names and reasons intact', () => {
+    mount({
+      onLinkSourcePassage: () => undefined,
+      onAddComment: () => undefined,
+      overflowMenu: actionsStub().built,
+    })
+    mockGeometry(bar(), 600, 300)
+    act(() => fireResize.forEach((fire) => fire()))
+
+    // The mocked bar never fits, so the loop converges at everything tucked away —
+    // the jsdom-stable endpoint (partial tucks are geometry, the e2e suite's claim).
+    const labels = buttons().map((b) => b.getAttribute('aria-label'))
+    for (const name of FIVE_LABELS) expect(labels).not.toContain(name)
     const more = named('More actions')
     expect(more.getAttribute('aria-haspopup')).toBe('menu')
     expect(more.getAttribute('aria-expanded')).toBe('false')
     // Never greyed itself: the rows inside carry their own greyed states.
     expect(more.getAttribute('aria-disabled')).toBeNull()
-  })
 
-  it('does not render at all when the shell gave no rows — Link and Comment\'s own rule', () => {
-    mount({ onLinkSourcePassage: () => undefined, onAddComment: () => undefined })
-    expect(buttons().map((b) => b.getAttribute('aria-label'))).not.toContain('More actions')
-  })
-
-  it('opens the shared ContextMenu with the shell\'s rows, greyed reasons intact', () => {
-    mount({ overflowMenu: overflowStub().built })
-    act(() => named('More actions').click())
+    act(() => more.click())
     const menu = host!.querySelector('[role="menu"][aria-label="More actions"]')
     expect(menu).toBeTruthy()
     expect(named('More actions').getAttribute('aria-expanded')).toBe('true')
     const rows = [...menu!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
-    expect(rows.map((r) => r.textContent)).toEqual(['Add on-screen text', 'Add pronunciation guide'])
+    expect(rows.map((r) => r.textContent)).toEqual([...FIVE_LABELS])
     expect(menu!.querySelector('[role="separator"]')).toBeTruthy()
-    const greyed = rows[1]!
+    const greyed = rows[4]!
     expect(greyed.getAttribute('aria-disabled')).toBe('true')
     expect(greyed.title).toBe('Select the word at its first mention in the script first.')
   })
 
-  it('activating a live row runs it and closes the menu', () => {
-    const stub = overflowStub()
+  it('activating a collapsed live row runs it and closes the menu', () => {
+    const stub = actionsStub()
     mount({ overflowMenu: stub.built })
+    mockGeometry(bar(), 600, 300)
+    act(() => fireResize.forEach((fire) => fire()))
     act(() => named('More actions').click())
     const row = [...host!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
       (r) => r.textContent === 'Add on-screen text',
@@ -297,19 +413,10 @@ describe('the "More actions" overflow (ADR 0136)', () => {
     expect(named('More actions').getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('a greyed row does not fire', () => {
-    mount({ overflowMenu: overflowStub().built })
-    act(() => named('More actions').click())
-    const greyed = [...host!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
-      (r) => r.textContent === 'Add pronunciation guide',
-    )!
-    act(() => greyed.click())
-    // Still open: ContextMenu refuses a disabled activation rather than closing.
-    expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeTruthy()
-  })
-
-  it('a second press closes the menu instead of reopening it', () => {
-    mount({ overflowMenu: overflowStub().built })
+  it('a second press closes the menu instead of reopening it, and Escape closes it too', () => {
+    mount({ overflowMenu: actionsStub().built })
+    mockGeometry(bar(), 600, 300)
+    act(() => fireResize.forEach((fire) => fire()))
     const more = named('More actions')
     act(() => more.click())
     expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeTruthy()
@@ -320,23 +427,39 @@ describe('the "More actions" overflow (ADR 0136)', () => {
     act(() => more.click())
     expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeNull()
     expect(more.getAttribute('aria-expanded')).toBe('false')
-  })
 
-  it('Escape closes the menu', () => {
-    mount({ overflowMenu: overflowStub().built })
-    act(() => named('More actions').click())
+    act(() => more.click())
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     })
     expect(host!.querySelector('[role="menu"][aria-label="More actions"]')).toBeNull()
   })
 
-  it('joins the bar\'s own roving arrow order, and its menu rows stay out of it', () => {
+  it('room coming back brings the buttons back and removes the kebab', () => {
     mount({
       onLinkSourcePassage: () => undefined,
       onAddComment: () => undefined,
-      overflowMenu: overflowStub().built,
+      overflowMenu: actionsStub().built,
     })
+    mockGeometry(bar(), 600, 300)
+    act(() => fireResize.forEach((fire) => fire()))
+    expect(buttons().map((b) => b.getAttribute('aria-label'))).toContain('More actions')
+
+    mockGeometry(bar(), 300, 300)
+    act(() => fireResize.forEach((fire) => fire()))
+    const labels = buttons().map((b) => b.getAttribute('aria-label'))
+    expect(labels.slice(-5)).toEqual([...FIVE_LABELS])
+    expect(labels).not.toContain('More actions')
+  })
+
+  it('the kebab joins the roving arrow order, and its menu rows stay out of it', () => {
+    mount({
+      onLinkSourcePassage: () => undefined,
+      onAddComment: () => undefined,
+      overflowMenu: actionsStub().built,
+    })
+    mockGeometry(bar(), 600, 300)
+    act(() => fireResize.forEach((fire) => fire()))
     const all = buttons()
     all[0]?.focus()
     act(() => {

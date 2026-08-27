@@ -113,3 +113,88 @@ row and keeps a menu-bar home.
   recorded next step.
 - The bottom-bar half of the same owner message ("all views on the bottom bar") is
   §G3's separate unit, not this one.
+
+---
+
+## Addendum (2026-08-27) — the five actions are ICON BUTTONS; the kebab is the collapse
+
+**Owner decision (register row 30, outranking this record's original form):** "noooo
+why you made the toolbar buttons as a threedoted menu, that's just for the library or
+when it collapses due to view port... it actually needs to be icons just like the
+other tools not this long labels." The original build above read "overflow" as an
+always-present text menu — a considered, evidenced call at the time, but a narrower
+reading than the corpus supports, and the owner has now ruled the literal form. The
+seven-pass survey is not contradicted: it never claimed a text menu was the ONLY
+evidenced shape — it under-specified the icon question, which the §G12 grounding pass
+([`reference/build-wave-grounding-2026-08-27.md`](../reference/build-wave-grounding-2026-08-27.md))
+answered.
+
+### What ships now
+
+1. **The five rows render as icon buttons on the bar itself**, appended to the same
+   `role="toolbar"` after Link · Comment, joining the existing APG roving-tabindex
+   order with no new keyboard mechanism. Each button IS its registry row: the row's
+   label as `aria-label` (no writer-facing word moved), the registry's own
+   greyed-with-reason state as `aria-disabled` + `title`, the row's own `run`.
+   `TOOLBAR_OVERFLOW_ROWS` and `buildToolbarOverflowMenu` stay unchanged in shape —
+   the resolver now feeds buttons instead of an always-menu.
+2. **The glyphs are transcribed from Lucide** (`research/icon-systems.md`, G12
+   section; `shared/icons.tsx`): `quote` → Add quote card (high confidence),
+   `clapperboard` → Add to shot list (high), `lock` → Keep as-is / do not translate
+   (high — reusing the studio's own `LockIcon`), `volume-2` → Add pronunciation guide
+   (medium-high — context disambiguates). **The fifth is an honest reach, named as
+   such:** no icon set anywhere draws a "lower third / on-screen text" glyph distinct
+   from closed captioning, so `captions` (reusing `CaptionsIcon`) is the nearest real
+   option, not a confirmed convention — which is why that button keeps its `title`
+   tooltip carrying the words, and its doc comment says so.
+3. **The kebab ("More actions") is now ONLY the responsive-collapse target** — the
+   Fluent UI `CommandBar` dynamic-overflow shape (items move into the overflow as
+   width shrinks, back out as it grows; priority order = declaration order, the
+   trailing action first) plus PatternFly's Toolbar/Overflow pattern, both cited in
+   the corpus entry. Mechanism, the studio's first responsive item-collapse (flagged
+   new, not reused): a `ResizeObserver` on the bar plus a converging layout-effect
+   loop — after any render, if `scrollWidth > clientWidth`, one more trailing action
+   tucks away and the question is re-asked (at most one pass per action, before
+   paint); any observed width change resets to zero and re-collapses. A
+   `.pc-toolbar > * { flex: none }` rule makes overflow a measurable fact — nothing
+   on the bar may squash toward min-content instead of overflowing. Collapsed rows
+   appear in the same `ContextMenu` (ADR 0046 — no second popover), keeping their
+   glyphs (the ADR 0138 menu-row icon form), labels and greyed reasons.
+
+### Measured geometry, stated honestly
+
+The full bar's content measures ~522px, and the compact-shell breakpoint is 600px
+(ADR 0110) — so on today's layouts a window kept above 600px always fits the whole
+bar, and the width that actually squeezes it sits below the breakpoint, where the
+same toolbar still renders (measured in real Chromium: at 500px, the last two
+actions tuck into the kebab, declaration order). The collapse equally serves any
+future squeeze of the bar's own pane — a beside-split, a wider action set — width is
+width, wherever it comes from.
+
+### Tests
+
+- `FormattingToolbar.test.tsx` rewritten for the new contract: the five as buttons
+  with the registry's accessible names and glyphs, greyed-with-reason kept, roving
+  order includes them; the collapse mechanism driven at its own seam (a stubbed
+  `ResizeObserver` + mocked `scrollWidth`/`clientWidth` — the exact reads the
+  component makes), converging to all-tucked and back. jsdom has no layout engine
+  (HANDOFF constraint 7, blindness 6), so WHEN the bar overflows is deliberately not
+  a jsdom claim.
+- `e2e/toolbar.spec.ts` (new, three engines): wide — five buttons, no kebab; a
+  greyed button arms on a real selection; narrow (500px) — trailing actions collapse
+  in order into the kebab with names and reasons intact, and return when room does.
+  Run 2026-08-27: 9/9 passed (Chromium, Firefox, WebKit); full suite 90 passed /
+  1 known-skip.
+- Guards: `precedents.test.ts` census comment + the file head's `Precedent:` line now
+  cite the icon-systems G12 section and Fluent/PatternFly; `patterns.test.ts` holds
+  with no new row (glyphs live in `shared/icons.tsx` under the `<svg>` rule; the
+  collapse menu IS `ContextMenu`); `contextMenus.test.ts` parity unchanged.
+
+### Stated limits of the addendum
+
+- The `captions` glyph remains a reach — if a writer-facing confusion with the
+  Preview player's CC toggle ever surfaces, the icon question reopens with that
+  evidence; the tooltip and the unchanged label are the mitigation.
+- Partial-tuck geometry (exactly which count collapses at which width) is
+  font-metric-dependent and deliberately unpinned; the e2e asserts the invariant
+  (trailing-first order, names and reasons kept, restoration) at two widths.

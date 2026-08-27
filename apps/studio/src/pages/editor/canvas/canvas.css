@@ -304,6 +304,16 @@
   border-block-end: 1px solid var(--w-line-hairline);
   background: var(--w-surface-bar);
 }
+/* The responsive collapse (ADR 0136 addendum) decides by asking whether the bar's
+   content overflows its box (scrollWidth > clientWidth), so overflow must be a
+   measurable FACT: no control on the bar may quietly squash toward its min-content
+   width instead of overflowing, or the kebab would appear only after the buttons had
+   already crushed themselves illegible. NOT `overflow: hidden` on the bar itself —
+   the swatch grids (`.pc-swatches`) are absolutely positioned children and would be
+   clipped. */
+.pc-toolbar > * {
+  flex: none;
+}
 .pc-toolbar-sep {
   inline-size: 1px;
   block-size: 1.25rem;

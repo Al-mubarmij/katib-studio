@@ -65,10 +65,11 @@ export interface BuiltContextMenu {
 export interface ContextMenuSeam {
   build: (kind: ContextMenuKind) => BuiltContextMenu
   /**
-   * The manuscript toolbar's own overflow menu (ADR 0136) — the rest of the
-   * selection actions, one click away behind the bar's "More actions" control. Built
-   * here for the same reason `build` is: only the shell holds the command context,
-   * so the rows carry the same labels and greyed-with-reason states as everywhere else.
+   * The manuscript toolbar's five selection-action rows (ADR 0136 + its addendum) —
+   * rendered by the bar as its own icon buttons, and as the "More actions" kebab's
+   * rows when a narrow bar collapses them. Built here for the same reason `build` is:
+   * only the shell holds the command context, so the rows carry the same labels and
+   * greyed-with-reason states as everywhere else.
    */
   buildToolbarOverflow: () => BuiltContextMenu
   /**
