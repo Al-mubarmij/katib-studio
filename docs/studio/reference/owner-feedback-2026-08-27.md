@@ -1679,6 +1679,27 @@ scroller to the top; the second open finds a measured menu.
 **Existing records:** ADR 0044 addendum, the patterns guard's shared floating-menu
 hazard row.
 
+**► FIXED 2026-08-27 (ADR 0033 addendum).** Reproduced in real Chromium first, and the
+hidden-until-measured suspicion above was checked and CLEARED — the menu's placement
+and its placed-then-focus gate both held; the first open never scrolled at all
+(scrollTop 1483 → 1483, menu at the pointer). The jump lives one step later, on the
+first ANNOTATE: activating Add comment moved the manuscript scroller 1483 → 48 and the
+caret to the document title. The mechanism, pinned by a focus timeline: `onClose()`
+only queues the state update, so the menu's unmount and the composer's mount share ONE
+React commit — the composer textarea's `autoFocus` fires during the commit, then the
+menu's close-time focus RESTORE (a passive-effect cleanup, which runs after) stole the
+keyboard back into the contenteditable; with the document selection now in the
+textarea, Chromium answers that re-focus by dropping the caret at the editor's START
+and scrolling to the top. Second try works because the composer is already mounted and
+`autoFocus` fires only on mount — which is exactly why it read as intermittent. The
+fix is at the shared seam (`ContextMenu.tsx`, every consumer): the restore now runs
+ONLY when the keyboard would otherwise be stranded on `<body>`, and restores with
+`preventScroll` and no reveal, so closing a menu can never move the page. Proven red
+first in `e2e/selectionContextMenu.spec.ts` on all three engines (Chromium 1750 → 48,
+WebKit 1750 → 48, Firefox 1751 → 1684 — its own flavour of the same steal), green on
+all three after; a jsdom pair in `ContextMenu.test.tsx` pins both directions of the
+restore (the yield case fails against the pre-fix component).
+
 ---
 
 ### 47. The takes switcher is invented — make it the conventional control — P1 — RE-GROUND

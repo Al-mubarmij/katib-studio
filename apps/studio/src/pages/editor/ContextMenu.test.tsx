@@ -83,4 +83,44 @@ describe('ContextMenu', () => {
     await render()
     await expectAxeClean(host!)
   })
+
+  /**
+   * The close-time focus restore, both directions (register row 46; ADR 0033
+   * addendum 2026-08-27). jsdom cannot prove where focus VISIBLY lands (HANDOFF
+   * constraint 7, blindness 6) — but `document.activeElement` identity is a state
+   * check it answers honestly, and the two cases below are each other's positive
+   * control. Where the restore's absence actually SCROLLED a real page is pinned in
+   * the real-browser suite (`e2e/selectionContextMenu.spec.ts`).
+   */
+  describe('focus restore on close', () => {
+    it('returns a stranded keyboard to where it came from', async () => {
+      const trigger = document.createElement('button')
+      document.body.append(trigger)
+      trigger.focus()
+      await render()
+      // The menu took the keyboard (its own placed-then-focus sequence).
+      expect(host!.contains(document.activeElement)).toBe(true)
+      // Unmounting with focus dying alongside the menu strands it on <body>…
+      act(() => root?.unmount())
+      // …so the restore returns it to the trigger.
+      expect(document.activeElement).toBe(trigger)
+      trigger.remove()
+    })
+
+    it('yields when a command already moved focus somewhere real', async () => {
+      const trigger = document.createElement('button')
+      const composerField = document.createElement('textarea')
+      document.body.append(trigger, composerField)
+      trigger.focus()
+      await render()
+      // Stand-in for a command that focuses its own surface in the close commit —
+      // Add comment's composer field is the shipped case.
+      composerField.focus()
+      act(() => root?.unmount())
+      // The restore stands down: stealing the field back is the bug row 46 named.
+      expect(document.activeElement).toBe(composerField)
+      trigger.remove()
+      composerField.remove()
+    })
+  })
 })

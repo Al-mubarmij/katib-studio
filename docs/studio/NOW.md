@@ -69,6 +69,23 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-27 — REGISTER ROW 46 FIXED: THE FIRST RIGHT-CLICK ANNOTATE NO LONGER JUMPS
+THE PAGE (ADR 0033 §2 addendum), gate green, three engines green.** Reproduced in real
+Chromium first, and the register's hidden-until-measured suspicion was checked and
+CLEARED — the first open never scrolled (1483 → 1483, menu at the pointer). The jump
+lives on the first ANNOTATE: Add comment's composer mounts in the same React commit
+that unmounts the menu, its `autoFocus` fires during the commit, and the menu's
+close-time focus restore — a passive cleanup, which runs after — stole the keyboard
+back into the contenteditable; Chromium answers that re-focus by dropping the caret at
+the document start and scrolling the manuscript to the top (1483 → 48). Second try
+works because `autoFocus` fires only on mount — why it read as intermittent. Fixed at
+the shared seam for every `ContextMenu` consumer: the restore runs only when the
+keyboard would otherwise strand on `<body>`, with `preventScroll` and no reveal, so
+closing a menu can never move the page. Red first in `e2e/selectionContextMenu.spec.ts`
+on all three engines (Chromium/WebKit 1750 → 48, Firefox 1751 → 1684), green after;
+a jsdom pair pins both restore directions by `activeElement` identity (the yield case
+fails pre-fix). Studio tests 1981, core 1179.
+
 **2026-08-27 — REGISTER FOUND-ITEM F3 CLOSED: AN EMPTY SCRIPT GREYS PLAY WITH ITS
 REASON INSTEAD OF A SILENT NO-OP (ADR 0132 addendum 4), gate green, three engines
 green.** The grounding's arithmetic (§Q3) showed the play loop's silent bail survives

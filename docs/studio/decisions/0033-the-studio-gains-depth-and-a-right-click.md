@@ -215,3 +215,56 @@ control both put a left panel's control at the left edge, beside the thing it co
 Properties keeps the cluster's trailing slot, so the bar's two corners mirror the two
 docks. The cluster holds the remaining eight. Verified live: Navigator is the bar's
 first child at its leading edge, Properties at its trailing edge, both 16px in.
+
+## §2 addendum — 2026-08-27: the menu's focus restore yields to a command's own focus move (register row 46)
+
+**The report (owner, second live-review batch):** right-click a selection to annotate
+it and "the page jumps and the cursor goes back to the top of the page; when you try
+again it works."
+
+**What was suspected, checked, and cleared.** The register's own guess was the
+hidden-until-measured-frame family (ADR 0044's addendum): a menu mounting unmeasured at
+the viewport's top-left and taking focus there. Measured in real Chromium, that whole
+path HELD: the menu renders `visibility: hidden` until placed, the first-row focus is
+gated on `placed`, and the first open never scrolled at all (manuscript scroller
+1483 → 1483, menu at the pointer). The placement discipline was not the defect.
+
+**The measured mechanism.** The jump happens one step later, on the first ANNOTATE.
+A focus timeline in real Chromium pinned the order: activating **Add comment** closes
+the menu and mounts the comment composer in ONE React commit — `onClose()` only queues
+the state update while `item.run()` executes synchronously, so unmount and mount
+share the commit. In that commit the composer textarea's `autoFocus` fires during the
+commit phase; the menu's close-time focus RESTORE was an unconditional passive-effect
+cleanup, which React runs AFTER — so it stole the keyboard straight back out of the
+field the writer had just asked for. With the document selection then living in the
+textarea, Chromium answers the contenteditable's re-focus by placing the caret at its
+START and scrolling the manuscript to the top (measured: scrollTop 1483 → 48, the
+caret on the document title; ProseMirror then reads that caret and collapses its own
+selection to the start). The second try never jumped because the composer was already
+mounted and `autoFocus` fires only on mount — which is exactly why the defect read as
+intermittent. The comment the old code carried — "activate() closes BEFORE it runs, so
+the restore happens first and the command's own focus lands after it" — was a claim
+about React's commit order, and it was false.
+
+**The fix, at the seam.** In `ContextMenu.tsx` (the ONE implementation every consumer
+uses — the right-click menu, the stacked-marks chooser, the toolbar kebab), the
+close-time restore now:
+
+1. **runs only when the keyboard would otherwise be stranded** — if focus already sits
+   on a real, connected element when the cleanup runs, a command put it there on
+   purpose and the restore stands down;
+2. **never scrolls** — the restore focuses with `preventScroll` and drops the reveal
+   call, because a menu closes on any scroll, so its restore target cannot have left
+   the screen, and "closing a menu never moves the page" is now a guarantee.
+
+The dismissal rules in §2's findings list are unchanged (mousedown-close, no
+`contextmenu` listener, Escape); the stranded case still restores exactly as before.
+
+**Proof.** Red first on the pre-fix bundle in `e2e/selectionContextMenu.spec.ts`, all
+three engines: Chromium 1750 → 48, WebKit 1750 → 48, Firefox 1751 → 1684 (Firefox's
+gentler flavour of the same steal). Green on all three after. jsdom cannot prove any
+of this (no layout, no real focusability — HANDOFF constraint 7, blindness 6), so the
+component test pins the invariant instead: `ContextMenu.test.tsx` asserts both
+directions of the restore by `document.activeElement` identity, and its yield case
+fails against the pre-fix component. The first-open placement contract (scroller
+still, menu at the pointer) rides in the same e2e test as its own positive control.

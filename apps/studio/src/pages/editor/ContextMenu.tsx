@@ -111,8 +111,10 @@ const VIEWPORT_MARGIN = 8
  * Focus `el`, then reveal it — the same `scrollIntoView({ block: 'nearest' })` reveal
  * MenuBar.tsx's own `focusMenuItem` uses (ADR 0096): this menu reuses that file's
  * `.ed-menu-drop` (`max-block-size` + `overflow-y: auto`, `menubar.css`), so a browser
- * does not reliably bring a newly focused row into view here either. One small helper,
- * used at every focus site below, rather than five inline copies of the same call.
+ * does not reliably bring a newly focused row into view here either. One small helper
+ * for every IN-MENU focus site below, rather than four inline copies of the same call.
+ * The close-time focus RESTORE deliberately does not use it: a restore must never
+ * scroll (see the return-focus effect).
  */
 function focusAndReveal(el: HTMLElement | null | undefined): void {
   if (!el) return
@@ -200,22 +202,47 @@ export function ContextMenu({ label, items, x, y, onClose }: ContextMenuProps) {
   }, [keys, placed])
 
   /**
-   * Give the keyboard back where it came from. Closing a menu must not strand focus on
-   * `<body>`, which is where it would land otherwise — the writer's next keystroke
-   * would go nowhere and they would have to click back into the page. Commands that
-   * move focus on purpose (Add comment opens the composer and takes the caret) are
-   * unaffected: `activate()` closes BEFORE it runs, so the restore happens first and
-   * the command's own focus lands after it.
+   * Give the keyboard back where it came from — but ONLY when it would otherwise be
+   * stranded. Closing a menu must not leave focus on `<body>`, which is where it falls
+   * when the focused row unmounts — the writer's next keystroke would go nowhere and
+   * they would have to click back into the page.
+   *
+   * THE RESTORE YIELDS TO A COMMAND'S OWN FOCUS MOVE (register row 46, 2026-08-27;
+   * ADR 0033 addendum). This cleanup used to restore unconditionally, and the comment
+   * here claimed that was safe because "activate() closes BEFORE it runs, so the
+   * restore happens first". Measured in real Chromium, that claim was false:
+   * `onClose()` only QUEUES the state update, so the menu's unmount and the command's
+   * own mounts share ONE React commit — and in that commit a field the command focuses
+   * on mount (Add comment's composer textarea, via `autoFocus`) takes focus during the
+   * commit phase, while this cleanup, a passive effect, runs AFTER it. The
+   * unconditional restore therefore stole the keyboard straight back out of the field
+   * the writer had just asked for. Worse than a flicker: with the document selection
+   * no longer in the editor, Chromium answers the contenteditable's re-focus by
+   * putting the caret at its START and scrolling the manuscript to the top — the
+   * "first right-click annotate jumps the page" bug. The second try never jumped
+   * because the composer was already mounted and `autoFocus` fires only on mount,
+   * which is exactly why the defect read as intermittent. So: if focus already sits
+   * somewhere real when this cleanup runs, the command put it there on purpose, and
+   * the restore stands down.
+   *
+   * AND THE RESTORE ITSELF NEVER SCROLLS. The menu closes on any scroll, so the
+   * element focus returns to cannot have left the screen; `preventScroll` (and no
+   * reveal call) makes "closing a menu never moves the page" a guarantee instead of
+   * an assumption.
    */
   const returnFocusTo = useRef<HTMLElement | null>(null)
   useEffect(() => {
     returnFocusTo.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null
     return () => {
+      const active = document.activeElement
+      const stranded =
+        !(active instanceof HTMLElement) || active === document.body || !active.isConnected
+      if (!stranded) return
       const back = returnFocusTo.current
       // Only if it is still in the document — a row the menu just deleted is not
       // somewhere to put the caret.
-      if (back && back.isConnected) focusAndReveal(back)
+      if (back && back.isConnected) back.focus({ preventScroll: true })
     }
   }, [])
 
