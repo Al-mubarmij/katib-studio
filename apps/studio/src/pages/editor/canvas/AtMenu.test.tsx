@@ -75,7 +75,7 @@ function mount(query: string, rows: MenuBarItem[] = ROWS): Mounted {
   act(() => {
     root!.render(
       <AtMenu
-        open={{ query, caret: CARET }}
+        open={{ char: '@', query, caret: CARET }}
         build={() => ({ label: 'Sources and actions', items: rows })}
         box={box}
         editorEl={editorEl}
@@ -218,7 +218,7 @@ describe('what happens on the way out', () => {
     }
     root = createRoot(host)
     act(() => {
-      root!.render(<AtMenu open={{ query: '', caret: CARET }} {...props} />)
+      root!.render(<AtMenu open={{ char: '@', query: '', caret: CARET }} {...props} />)
     })
     expect(editorEl.getAttribute('role')).toBe('combobox')
 

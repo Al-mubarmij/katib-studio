@@ -64,9 +64,9 @@ function inFirstParagraph(offset: number): { state: EditorState; pos: number } {
   }
 }
 
-/** Open a menu the way the trigger keystroke does. */
-function typeTrigger(state: EditorState, at: number): EditorState {
-  const tr = state.tr.insertText('@', at, at)
+/** Open a menu the way the trigger keystroke does — either trigger character. */
+function typeTrigger(state: EditorState, at: number, char: '@' | '/' = '@'): EditorState {
+  const tr = state.tr.insertText(char, at, at)
   tr.setMeta(atMenuKey, { open: at })
   tr.setSelection(TextSelection.create(tr.doc, at + 1))
   return state.apply(tr)
@@ -108,9 +108,9 @@ describe('a live trigger, and what ends it', () => {
   it('reports the filter text as the writer types it', () => {
     const { state, pos } = inFirstParagraph(0)
     let live = typeTrigger(state, pos)
-    expect(atMenuTrigger(live)).toEqual({ from: pos, to: pos + 1, query: '' })
+    expect(atMenuTrigger(live)).toEqual({ from: pos, to: pos + 1, query: '', char: '@' })
     live = typeMore(live, 'int')
-    expect(atMenuTrigger(live)).toEqual({ from: pos, to: pos + 4, query: 'int' })
+    expect(atMenuTrigger(live)).toEqual({ from: pos, to: pos + 4, query: 'int', char: '@' })
   })
 
   it('keeps a query with a space in it — a source is called "Interview transcript"', () => {
@@ -222,8 +222,35 @@ describe('through a real editor view', () => {
     const { pos } = inFirstParagraph(0)
     caretTo(editor, pos)
     expect(textInput(editor, pos, '@')).toBe(true)
-    expect(atMenuTrigger(editor.state)).toEqual({ from: pos, to: pos + 1, query: '' })
+    expect(atMenuTrigger(editor.state)).toEqual({ from: pos, to: pos + 1, query: '', char: '@' })
     expect(editor.state.doc.textBetween(pos, pos + 1)).toBe('@')
+  })
+
+  it('typing "/" at a word start opens a menu that knows its own character (register row 51)', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    expect(textInput(editor, pos, '/')).toBe(true)
+    expect(atMenuTrigger(editor.state)).toEqual({ from: pos, to: pos + 1, query: '', char: '/' })
+    expect(editor.state.doc.textBetween(pos, pos + 1)).toBe('/')
+  })
+
+  it('typing "/" inside a word — a fraction, a URL path — opens nothing and types normally', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(3)
+    caretTo(editor, pos)
+    expect(textInput(editor, pos, '/')).toBe(false)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+  })
+
+  it('CANCEL leaves the literal "/" exactly as typed — the writer\'s route to one', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    textInput(editor, pos, '/')
+    editor.dispatch(cancelTransaction(editor.state))
+    expect(editor.state.doc.textBetween(pos, pos + 1)).toBe('/')
+    expect(atMenuTrigger(editor.state)).toBeNull()
   })
 
   it('typing "@" inside a word opens nothing and takes the ordinary path', () => {

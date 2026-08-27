@@ -4,6 +4,7 @@ import {
   atMenuCommandIds,
   buildAtMenu,
   buildContextMenu,
+  buildSlashMenu,
   buildToolbarOverflowMenu,
   contextMenuCommandIds,
   toolbarOverflowCommandIds,
@@ -319,6 +320,42 @@ describe('context menus are accelerators, never the only route', () => {
     ctx.editor!.canAddDoNotTranslate = false
     ctx.editor!.canAddPronunciation = false
     const greyed = buildAtMenu(ctx).items.filter((i) => i.kind === 'action' && i.disabled)
+    expect(greyed.length).toBeGreaterThan(0)
+    for (const item of greyed) {
+      if (item.kind !== 'action') continue
+      expect(item.disabledReason, `${item.id} says why it is greyed`).toBeTruthy()
+    }
+  })
+
+  /**
+   * THE "/" MENU (ADR 0145 addendum, register row 51) — the fifth surface reading the
+   * one registry, and the whole of it: the command trigger at the caret.
+   */
+  it('"/" holds the WHOLE registry the context can see, in menu order, grouped by top-level menu', () => {
+    const ctx = contextWithEditor()
+    const built = buildSlashMenu(ctx)
+    expect(built.label).toBe('Commands')
+    const actionIds = built.items.flatMap((i) => (i.kind === 'action' ? [i.id] : []))
+    const registryIds = resolveCommands(ctx).map((c) => c.id)
+    // Every resolvable command is a row, in registry order — nothing curated away.
+    expect(actionIds).toEqual(registryIds)
+    // The separators sit exactly where the top-level menu changes, so the groups read
+    // as the menu bar's own.
+    let expectedSeps = 0
+    let lastTop: string | null = null
+    for (const command of resolveCommands(ctx)) {
+      const top = command.menu[0] ?? null
+      if (lastTop !== null && top !== lastTop) expectedSeps += 1
+      lastTop = top
+    }
+    expect(built.items.filter((i) => i.kind === 'separator')).toHaveLength(expectedSeps)
+  })
+
+  it('a greyed "/" row keeps the registry\'s own reason — the palette\'s drop-disabled rule deliberately does NOT apply', () => {
+    const ctx = contextWithEditor()
+    ctx.editor!.canAddScreenNote = false
+    ctx.editor!.canAddShotRow = false
+    const greyed = buildSlashMenu(ctx).items.filter((i) => i.kind === 'action' && i.disabled)
     expect(greyed.length).toBeGreaterThan(0)
     for (const item of greyed) {
       if (item.kind !== 'action') continue

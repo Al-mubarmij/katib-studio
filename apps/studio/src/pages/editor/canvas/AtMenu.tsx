@@ -260,7 +260,9 @@ export function AtMenu({ open, build, box, editorEl, onChoose, onDismiss }: AtMe
           )
         })}
         {rows.length === 0 ? (
-          <div className="w-empty at-menu__empty">No match — press Escape to keep the “@”.</div>
+          <div className="w-empty at-menu__empty">
+            No match — press Escape to keep the “{open.char}”.
+          </div>
         ) : null}
       </div>
     </div>,

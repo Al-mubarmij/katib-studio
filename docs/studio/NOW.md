@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-28)
 
-- Everything is on `main`, tree clean, full gate green: **1188 core + 1994 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1188 core + 1999 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,21 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-28 — REGISTER ROW 51 BUILT: "/" JOINS "@" — THE COMMAND REGISTRY AT THE
+CARET (ADR 0145 addendum), gate green, three engines green.** The axis correction the
+owner ruled is now code: one caret plugin, two triggers, the trigger state carrying
+WHICH character opened it. "@" keeps its sources-and-acts menu; "/" opens the WHOLE
+command registry the context can see — menu-bar order, separators between top-level
+menus, the same `toAction` rows the menu bar draws, greyed-with-reason intact per the
+row's own spec (the palette-contrast tension recorded in the ADR). Shared contract
+throughout: word-start only ("1/2" and emails just type), Escape keeps the literal
+character, Tab never swallowed, the `<bdi>` isolate while open. Red first — 4 trigger
+tests failed against the single-trigger plugin — then studio 1999 green;
+`e2e/atMenu.spec.ts` grew the "/" cases and passes 20/1-skipped on
+Chromium/Firefox/WebKit (Enter runs the filtered command for real; the breath marker
+lands and the typed "/breath" vanishes). §B14 item 1 closed. Built by the main
+session per the quota directive (playbook §d direction 22).
 
 **2026-08-28 — REGISTER ROWS 47 + 53 FIXED: THE TAKES SWITCHER IS FINAL DRAFT'S OWN
 CONTROL, ON STABLE SLOTS (ADR 0140 addendum), gate green.** Data first, as the spec

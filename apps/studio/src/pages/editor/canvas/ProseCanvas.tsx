@@ -134,6 +134,12 @@ interface ProseCanvasProps {
    */
   atMenu?: () => BuiltContextMenu
   /**
+   * The "/" menu's rows (ADR 0145 addendum, register row 51), resolved by the shell:
+   * the whole command registry, greyed-with-reason intact. Same trigger plugin, second
+   * character; without it `/` is an ordinary character.
+   */
+  slashMenu?: () => BuiltContextMenu
+  /**
    * True while a project view fills the middle and the manuscript is hidden.
    *
    * The canvas stays MOUNTED when that happens (ADR 0023), which is the whole point —
@@ -248,6 +254,7 @@ export function ProseCanvas({
   onLinkSourcePassage,
   toolbarOverflow,
   atMenu,
+  slashMenu,
   manuscriptHidden,
   onSelectSection,
   onAddSection,
@@ -857,10 +864,17 @@ export function ProseCanvas({
           component itself, so nothing about the manuscript's own layout has to make room
           for it. It renders only when the shell handed rows down and only over live
           writing: under a read lens or a project view there is no caret to hang from. */}
-      {atMenu && !lensOn && !manuscriptHidden ? (
+      {(atMenu || slashMenu) && !lensOn && !manuscriptHidden ? (
         <AtMenu
           open={atMenuOpen}
-          build={atMenu}
+          // WHICH contents by WHICH character (ADR 0145 + row-51 addendum): `@` is the
+          // sources-and-acts menu, `/` is the command registry. A trigger whose builder
+          // was not handed down builds an empty list rather than the wrong one.
+          build={
+            atMenuOpen?.char === '/'
+              ? (slashMenu ?? (() => ({ label: 'Commands', items: [] })))
+              : (atMenu ?? (() => ({ label: 'Sources and actions', items: [] })))
+          }
           box={atMenuBox.current}
           editorEl={editorEl}
           onChoose={chooseAtMenuRow}

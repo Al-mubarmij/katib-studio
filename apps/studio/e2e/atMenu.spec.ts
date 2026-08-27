@@ -23,6 +23,10 @@
  * word boundaries (OPEN-QUESTIONS B12, isolated by this suite in 2026-08-26); and macOS
  * has no caret-moving Home key, so the caret is put at the paragraph's logical start
  * through the DOM selection rather than by a keystroke.
+ *
+ * THE SECOND TRIGGER (ADR 0145 addendum, register row 51): `/` rides the same plugin
+ * and the same contract — word-start only, Escape keeps the literal character — with
+ * the COMMAND REGISTRY as its contents. Its cases mirror the `@` ones below.
  */
 import { test, expect, type Page } from '@playwright/test'
 import { newProject } from './helpers'
@@ -225,4 +229,54 @@ test('the trigger fires MID-paragraph in Arabic too, and the menu still reads', 
   // honest limit stated in ADR 0145: once dismissed they are ordinary typed text and
   // obey the document's ordinary bidi rules, like any other Latin word typed there.
   await expect(page.locator('.ProseMirror .pc-para').first()).toContainText('@breath')
+})
+
+/**
+ * ── THE "/" TRIGGER (ADR 0145 addendum, register row 51) ─────────────────────────
+ */
+const slashMenu = (page: Page) => page.getByRole('listbox', { name: 'Commands' })
+
+test('"/" opens the command registry at the caret, filters, and Enter runs the command', async ({
+  page,
+}) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('A line of script ')
+  await page.keyboard.type('/')
+  await expect(slashMenu(page)).toBeVisible()
+  // The whole registry is there before anything is typed — this is the command menu,
+  // not a curated subset.
+  await expect(slashMenu(page).getByRole('option')).not.toHaveCount(0)
+
+  // Filter to one command by name; the matching row is the highlighted one, and Enter
+  // runs it — the same act as its own menu-bar row.
+  await page.keyboard.type('breath')
+  const breath = slashMenu(page).getByRole('option', { name: /Add breath mark/ })
+  await expect(breath).toBeVisible()
+  await expect(breath).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Enter')
+
+  await expect(slashMenu(page)).toHaveCount(0)
+  const paragraph = page.locator('.ProseMirror .pc-para').first()
+  await expect(paragraph).not.toContainText('/breath')
+  await expect(paragraph).toContainText('A line of script')
+  await expect(page.locator('.ed-breath-marker')).toHaveCount(1)
+})
+
+test('Escape keeps the literal "/", and one typed mid-word — a fraction — opens nothing', async ({
+  page,
+}) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('Cut at ')
+  await page.keyboard.type('/')
+  await expect(slashMenu(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(slashMenu(page)).toHaveCount(0)
+  await expect(page.locator('.ProseMirror .pc-para').first()).toContainText('Cut at /')
+
+  // Mid-word, the character just types: a fraction never summons a menu.
+  await page.keyboard.type('1/2')
+  await expect(slashMenu(page)).toHaveCount(0)
+  await expect(page.locator('.ProseMirror .pc-para').first()).toContainText('Cut at /1/2')
 })

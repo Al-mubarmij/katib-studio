@@ -3932,6 +3932,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // command context.
           toolbarOverflow={contextMenu?.buildToolbarOverflow}
           atMenu={contextMenu?.buildAtMenu}
+          slashMenu={contextMenu?.buildSlashMenu}
           manuscriptHidden={projectView !== null}
           onSelectSection={setPickedSectionId}
           onAddSection={addSectionAndReveal}

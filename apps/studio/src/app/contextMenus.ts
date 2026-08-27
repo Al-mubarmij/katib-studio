@@ -341,6 +341,32 @@ export function buildAtMenu(ctx: CommandContext): BuiltContextMenu {
   return { label: 'Sources and actions', items: buildRows(AT_MENU_ROWS, ctx) }
 }
 
+/**
+ * THE "/" MENU — the command registry at the caret (ADR 0145 addendum, register row
+ * 51). Where `@` reaches the things AROUND the writing, `/` reaches the studio's
+ * COMMANDS: every registry command the current context can see, in the menu bar's own
+ * order, separated between its top-level menus so the groups read as they do
+ * everywhere else. Greyed rows are KEPT with their reasons, the same call the `@` menu
+ * makes above — and deliberately NOT the palette's drop-disabled rule, on the row-51
+ * spec's own words ("greyed-with-reason intact"): typed at the caret, "why this one is
+ * off right now" is an answer, not noise, because the writer asked by NAME rather than
+ * by search. The rows are `toAction`'s own — the same objects the menu bar renders —
+ * so a label, a ✓, an accelerator or a greyed reason can never drift between the two.
+ */
+export function buildSlashMenu(ctx: CommandContext): BuiltContextMenu {
+  const items: MenuBarItem[] = []
+  let lastMenu: string | null = null
+  for (const command of resolveCommands(ctx)) {
+    const top = command.menu?.[0] ?? null
+    if (lastMenu !== null && top !== lastMenu && items.length > 0) {
+      items.push({ kind: 'separator', id: `slash-sep-${items.length}` })
+    }
+    lastMenu = top
+    items.push(toAction(command, ctx))
+  }
+  return { label: 'Commands', items }
+}
+
 /** Every command id a context menu names. The parity guard test reads this. */
 export function contextMenuCommandIds(): string[] {
   const ids = new Set<string>()

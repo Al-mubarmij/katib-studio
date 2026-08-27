@@ -148,9 +148,11 @@ export interface ProseCanvasWiring {
   onAtMenuChange?: (open: AtMenuOpen | null) => void
 }
 
-/** An open "@" menu, as the page needs it: what to filter by, and where to draw. */
+/** An open caret menu, as the page needs it: what opened it, what to filter by, where to draw. */
 export interface AtMenuOpen {
-  /** What the writer has typed after the `@`. */
+  /** WHICH character opened it — `@` (sources and acts) or `/` (the command registry). */
+  char: '@' | '/'
+  /** What the writer has typed after the trigger. */
   query: string
   /**
    * The `@` character's own box in VIEWPORT coordinates — the menu hangs from the
@@ -562,7 +564,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     if (!report) return
     const view = viewRef.current
     const trigger = view ? atMenuTrigger(view.state) : null
-    const signature = trigger ? `${trigger.from}:${trigger.to}:${trigger.query}` : null
+    const signature = trigger
+      ? `${trigger.char}:${trigger.from}:${trigger.to}:${trigger.query}`
+      : null
     if (signature === atMenuSignature.current) return
     atMenuSignature.current = signature
     if (!view || !trigger) {
@@ -579,7 +583,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       report(null)
       return
     }
-    report({ query: trigger.query, caret })
+    report({ char: trigger.char, query: trigger.query, caret })
   }, [])
 
   const publishSectionElements = useCallback(() => {

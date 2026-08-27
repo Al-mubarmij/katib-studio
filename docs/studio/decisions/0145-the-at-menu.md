@@ -211,3 +211,46 @@ fix lands it starts passing and flags itself.
   for a prose tool; the owner may still want it), and whether Type 2 input rules —
   `**bold**` while typing, `--` → em dash — are worth their own unit. Both are recorded on
   register issue 18 rather than left in chat.
+
+## Addendum (2026-08-28) — "/" joins "@": the axis corrected, the command registry at the caret (register row 51)
+
+This ADR weighed "/" by DOCUMENT shape — a continuous prose page, so Google Docs is
+the comparator, and Docs ships "@" and has never shipped "/". The owner corrected the
+axis (register row 51, decided 2026-08-27): weigh the FEATURE shape. On features this
+studio does not sit with a plain prose doc — a large command registry, six views,
+multiple linked documents, inline acts — it sits with Notion, which is where "/"
+comes from. "/" serves command access, the thing Docs lacks and this studio has in
+abundance. The "deliberately open" item above is closed: **"/" builds**, on §B14's
+own scope, and the axis correction is the record here so it is never re-litigated.
+
+**What shipped.** The SAME caret plugin (`canvas/atTrigger.ts`) carries a second
+trigger character: the live-trigger state now says WHICH character opened it, and
+everything else — word-start only (a fraction "1/2", a URL path, an email never
+opens anything), Escape keeps the literal character, Tab never swallowed, the
+`<bdi>` isolate while open — is shared, one contract for both. The contents come
+from a new `buildSlashMenu` in `app/contextMenus.ts`: **the whole command registry
+the current context can see, in the menu bar's own order, separated between its
+top-level menus, rendered by the same `toAction` rows the menu bar draws** — so a
+label, a ✓, an accelerator or a greyed reason can never differ between the two
+surfaces. The menu surface (`AtMenu.tsx`) is unchanged apart from its empty-state
+naming the character that was typed; the listbox is labelled "Commands".
+
+**Greyed rows are KEPT, with their reasons** — the row-51 spec's own words
+("greyed-with-reason intact"), and deliberately not the palette's drop-disabled
+rule: typed at the caret, "why this one is off right now" is an answer, not noise.
+The tension with the palette's recorded reasoning is noted here rather than smoothed
+over: the palette searches; a trigger menu is asked by name.
+
+**Proven red first.** The trigger tests were written against the shipped
+single-trigger plugin and run: 4 failures, exactly the right ones — typing "/"
+opened nothing, and the trigger state carried no character. Green after
+(`atTrigger.test.ts`, 23 tests). `contextMenus.test.ts` pins the "/" contents: every
+resolvable command is a row in registry order, separators exactly where the
+top-level menu changes, greyed rows keeping the registry's own reasons. In three
+real engines (`e2e/atMenu.spec.ts`): "/" opens the registry at the caret, filtering
+to "breath" highlights the real command and Enter runs it (the marker appears, the
+typed characters vanish); Escape keeps a literal "/", and "1/2" mid-word types
+normally. 20 passed / 1 skipped (the standing B12 fixme).
+
+**Unchanged and still open:** the silent input-rule half (`**bold**`, `--` → em
+dash) stays §B14 item 2, its own unit if the owner wants it.

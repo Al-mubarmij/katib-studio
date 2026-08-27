@@ -564,7 +564,11 @@ The `@` menu shipped (register issue 18). Two neighbours did not, each for a sta
 reason rather than by omission — and one of them is genuinely an OWNER call, not a
 closed question.
 
-1. **`/` was WEIGHED AND NOT TAKEN, and the owner may still overrule it.** The evidence
+1. **► CLOSED 2026-08-28: the owner overruled it on the corrected axis (register row
+   51), and the build SHIPPED (ADR 0145 addendum)** — the same caret plugin, a second
+   trigger character, the command registry as its contents, exactly the scope this row
+   predicted. The original reasoning is kept below for provenance.
+   **`/` was WEIGHED AND NOT TAKEN, and the owner may still overrule it.** The evidence
    is one-sided for a prose tool: every pure writing tool checked — Scrivener, Ulysses,
    iA Writer, Final Draft — ships neither trigger, and the one comparator that shares
    this studio's document shape, **Google Docs, ships `@` and has never shipped `/`**.

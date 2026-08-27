@@ -1960,6 +1960,15 @@ pointed. Scope is §B14's own: the same caret plugin, a second trigger, the comm
 registry as contents. ADR 0145 gets a dated addendum recording the axis correction
 when the build lands.
 
+**► BUILT 2026-08-28 (ADR 0145 addendum).** One plugin, two triggers: the trigger
+state now knows which character opened it; "/" builds its rows from the whole
+registry in menu order via the same `toAction` the menu bar draws, greyed-with-reason
+intact per this row's own spec (the palette-contrast tension recorded in the ADR, not
+smoothed over). Red first (4 failing trigger tests against the single-trigger
+plugin), then green; three engines prove open → filter → Enter-runs, Escape keeps a
+literal "/", and "1/2" mid-word types normally. Built by the main session per the
+quota directive.
+
 ---
 
 ### 52. PROCESS: pushbacks are documented the moment they land, and decisions are written from the user's seat — RULE

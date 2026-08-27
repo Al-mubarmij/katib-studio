@@ -81,6 +81,12 @@ export interface ContextMenuSeam {
    */
   buildAtMenu: () => BuiltContextMenu
   /**
+   * The "/" menu's rows (ADR 0145 addendum, register row 51) — the whole command
+   * registry the current context can see, in the menu bar's own order, greyed-with-
+   * reason intact. Resolved here for the same reason as `buildAtMenu` above.
+   */
+  buildSlashMenu: () => BuiltContextMenu
+  /**
    * The section the COMMAND REGISTRY can currently see — not the one the page has
    * selected. The two differ for exactly one commit: right-clicking a tree row picks
    * that section, and the shell only learns about it after the page's bridge effect
