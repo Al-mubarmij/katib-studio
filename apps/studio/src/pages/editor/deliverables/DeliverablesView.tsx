@@ -1465,11 +1465,6 @@ function Shorts({
               <h2 className="w-view-title dl-preview__title" id="dl-sframe-label">
                 Preview
               </h2>
-              {/* ADR 0024's rule, applied again: the frame SAYS it is a drawing. That
-                  stays; why real surfaces cannot be drawn faithfully is in Help (N6). */}
-              <p className="w-note dl-preview__note">
-                A drawing, not the real thing — and never a file.
-              </p>
               <p className="w-meta dl-preview__for">
                 <Bidi>{current.sectionTitle}</Bidi>
               </p>
@@ -1559,7 +1554,7 @@ function Teaser({
           </label>
           {premiere ? (
             <p className="w-note dl-teaser__premiere">
-              {premiere.label}: {premiereAt || 'not set'} · set on the Packaging page
+              {premiere.label}: {premiereAt || 'not set'}
             </p>
           ) : null}
         </div>
@@ -1569,10 +1564,6 @@ function Teaser({
             <h2 className="w-view-title dl-preview__title" id="dl-tframe-label">
               Preview
             </h2>
-            {/* ADR 0024's rule, applied again: the frame SAYS it is a drawing. */}
-            <p className="w-note dl-preview__note">
-              A drawing, not the real thing — and never a file.
-            </p>
             <TeaserFrame
               frame={profile.teaserFrame}
               picture={plan.picture}

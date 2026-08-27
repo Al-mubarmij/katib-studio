@@ -307,3 +307,42 @@ columns; selecting "reactor" in the script raised the selection bar with the "Sh
 action; taking it created a row anchored to "reactor", left the writer in the script with
 the "Open it" notice, and revealed the row with its Visual field focused; zero console
 errors.
+
+## Addendum (2026-08-28) — the "it's a drawing" caption is CUT, studio-wide (register row 45, direction 16)
+
+**Owner report (register row 45):** "Premiere time: not set · set on the Packaging page /
+A drawing, not the real thing — and never a file. find those fucking labels and remove
+them and don't write to me any of this disclaimer or explanatory shit anywhere on the
+studio."
+
+**This overrules the decision text's own "plainly-labelled" half** ("The preview frames
+are plainly-labelled drawings that never become a file, exactly as the packaging previews
+are (ADR 0024).") The owner's live decision outranks the written record (CLAUDE.md, "the
+owner's live decisions outrank the written record"), so the record moves here, not the
+app back to the old text. Every on-page instance is cut:
+`LowerThirdFrame`/`QuoteCardFrame`'s own `<figcaption>` in `ScreenNotesView.tsx` (two
+sites — the standing-prose census could never see them; a `<figcaption>`, not a `<p>` or
+`<span>`, was never in its scan), the Preview lens's own compact overlay captions
+(`pv-camera__note`, `pv-overlay__note` in `PreviewLens.tsx` — a real, styled note class
+under a different name than the census scans for), and the Shorts/Teaser preview asides in
+`DeliverablesView.tsx` (`dl-preview__note` — guarded by `{current && …}` /
+`{profile.teaserFrame && …}`, so the census never required a row for either; both cut for
+the identical reason and text, though only the Shorts instance was named in the grounding
+spec's own list — the Teaser instance is the SAME sentence in the SAME role, found and cut
+alongside it rather than left as an inconsistent survivor). Full sweep and reasoning:
+`docs/studio/reference/second-batch-grounding-2026-08-27.md` §P4;
+`docs/studio/reference/owner-feedback-2026-08-27.md` row 45.
+
+**What the decision still means, unreversed:** "the studio makes WORDS, DATA and SPECS —
+never a visual design," "the preview frames are… drawings that never become a file," and
+"derived, not duplicated" all stand exactly as written — the RULE is unchanged and still
+enforced in code (no image asset anywhere in a frame; exports never read a frame). Only
+the PRINTED sentence announcing the rule on the page is cut; each frame's own crude,
+obviously-mocked look (a dashed placeholder box, grey chrome bars, no photograph) is
+judged sufficient to say what it is, the same way a wireframe or a template thumbnail
+needs no caption to be read as one. The Preview lens's own overlay fact keeps a quieter
+home: `helpContent.ts`'s `preview` Help page already carries the equivalent "It is a
+drawing, never footage" fact. The two `ScreenNotesView.tsx` figcaptions are a plain CUT
+with no Help redirect — that view (`deliverable.on-screen-text` / `deliverable.quote-
+cards`) has never carried a `Head`/`HelpLink` at all, and the grounding spec names both as
+CUT rather than MOVE; the frame's own crude look is judged to carry the fact alone.

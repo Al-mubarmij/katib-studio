@@ -421,7 +421,6 @@
   }
 }
 .dl-preview__title,
-.dl-preview__note,
 .dl-preview__for {
   margin: 0;
 }
@@ -718,9 +717,6 @@
 .dl-frame__source {
   unicode-bidi: plaintext;
   overflow-wrap: anywhere;
-}
-.dl-frame__caption {
-  margin-block-start: var(--w-space-2);
 }
 
 /* ---- the handoff page --------------------------------------------------------- */

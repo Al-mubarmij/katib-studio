@@ -69,6 +69,26 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-28 — REGISTER ROW 45 FIXED: THE EXPLAINER/DISCLAIMER SWEEP (ADR 0024/0025
+addenda), gate green.** Direction 16, built exactly from the grounding spec's own
+table (`reference/second-batch-grounding-2026-08-27.md` §P4): nine standing sentences
+CUT (the Shorts-frame and Packaging-preview "it's a drawing" captions, three
+`PreviewLens.tsx` overlay notes, the two `ScreenNotesView.tsx` `<figcaption>`s the
+census guard cannot see, `CraftTab.tsx`'s scene-card lede, `PublishView.tsx`'s
+checklist legend), one SPLIT (the Teaser premiere line keeps its honest value, loses
+its "· set on the Packaging page" pointer), one MOVE built (`PublishView.tsx`'s
+header blurb folds into the existing `HelpLink`, the same quiet-link shape
+`DeliverablesView.tsx`'s own `Head` already uses), 26 KEEP untouched. One honest
+divergence from the spec: a second, unnamed instance of the exact Shorts-frame
+caption sat on the Teaser frame too (same guard-blind reason, same text) — cut
+alongside it rather than left an inconsistent survivor, recorded in the register
+stamp rather than silently folded in. This OVERRULES ADR 0024 §5 and ADR 0025's own
+"plainly-labelled" caption text — the owner's live decision outranks the record, so
+both ADRs carry a dated addendum rather than the app reverting. Nine test files
+updated to stop asserting cut text (four assert its absence instead); dead CSS
+removed for every cut class. Full gate: 1179 core + 1986 studio tests, lint, build,
+size budget, Feature Register, `studio:a11y`, `git diff --check`.
+
 **2026-08-28 — REGISTER ROW 54 FIXED: ONE TOGGLE PER PANEL — FINDINGS FOLDS INTO
 SHELF (ADR 0137 addendum), gate green, three engines green on the bar's own spec.**
 The owner: "the bottom bar has two buttons that do the same thing, they need to be

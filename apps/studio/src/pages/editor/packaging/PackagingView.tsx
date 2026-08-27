@@ -635,12 +635,6 @@ export function PackagingView({
           <h2 className="w-view-title pk-field__title" id="pk-preview-label">
             Preview
           </h2>
-          {/* ADR 0024's fourth preview rule: every frame SAYS it is a drawing. That
-              sentence is load-bearing and stays; why real surfaces cannot be drawn
-              faithfully is a paragraph and is in Help (N6). */}
-          <p className="w-note pk-preview__disclaimer">
-            A drawing, not the real thing — and never a file.
-          </p>
 
           <TabStrip
             container="Preview surface"

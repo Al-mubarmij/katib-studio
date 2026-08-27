@@ -431,14 +431,12 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
           {visible.camera && activeCamera ? (
             <div className="pv-camera" data-testid="pv-camera">
               <span className="pv-camera__label">{activeCamera.label}</span>
-              <span className="pv-camera__note">A labelled frame — not footage, and never a file.</span>
             </div>
           ) : null}
           {visible['lower-third']
             ? activeLowerThirds.map((item) => (
                 <div className="pv-overlay pv-overlay--lower" key={item.id} data-testid="pv-lower-third">
                   <LowerThirdContent note={item.note} />
-                  <span className="pv-overlay__note">A drawing — never a file.</span>
                 </div>
               ))
             : null}
@@ -446,7 +444,6 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
             ? activeQuotes.map((item) => (
                 <div className="pv-overlay pv-overlay--quote" key={item.id} data-testid="pv-quote-card">
                   <QuoteCardContent note={item.note} doc={doc} materialSource={materialSource} />
-                  <span className="pv-overlay__note">A drawing — never a file.</span>
                 </div>
               ))
             : null}
@@ -612,8 +609,9 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
       </div>
 
       {/* The one standing qualifier: the clock is an estimate (ADR 0051), and it must be
-          impossible to miss under a derived time. Everything longer is in Help, and each
-          overlay carries its own "a drawing, never a file" caption. */}
+          impossible to miss under a derived time. Everything longer is in Help — the
+          overlays' own "never a file" captions were cut studio-wide (direction 16,
+          register row 45; the frame's own crude drawn look already says what it is). */}
       <p className="w-note pv-estimate">
         Every time here is an estimate (~) — your words at your pace, plus any held silence, not
         a measured runtime.

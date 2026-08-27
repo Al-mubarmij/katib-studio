@@ -272,16 +272,17 @@ describe('the Hand off view', () => {
     expect(checkbox('script').disabled).toBe(false)
   })
 
-  it('is called Hand off, and says it makes a folder on disk rather than a web page', () => {
+  it('is called Hand off, not Publish or Package — the name alone tells it apart', () => {
     render()
     // Not "Publish" (means the web everywhere else) and not "Package" (would collide
-    // with this studio's own Packaging node). The heading and the sentence carry it.
+    // with this studio's own Packaging node). The heading carries it.
     expect(host?.querySelector('.pb-head__title')?.textContent).toBe('Hand off')
-    const blurb = host?.querySelector('.pb-head__blurb')?.textContent ?? ''
-    expect(blurb).toContain('Nothing is uploaded anywhere')
-    // How this differs from the other three export promises moved to Help in N6 — the
-    // view keeps the one operative sentence and links to the page. `helpContent.test.ts`
-    // guards that the four promises are still told apart somewhere.
+    // The "makes a folder, nothing is uploaded" sentence moved fully into the Help
+    // page (direction 16, register row 45) — only the quiet link stays on the page
+    // itself. `helpContent.test.ts` guards the four export promises are still told
+    // apart somewhere.
+    expect(host?.querySelector('.pb-head__blurb')).toBeNull()
+    expect(host?.textContent).not.toContain('Nothing is uploaded anywhere')
     expect(host?.querySelector('.ed-help-link')).not.toBeNull()
   })
 

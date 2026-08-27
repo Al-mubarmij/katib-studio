@@ -84,3 +84,31 @@ Thumbnail images (the studio holds words, not pictures), A/B testing of any kind
 
 - 517 core tests and 484 Studio tests, all workspace typechecks, Studio ESLint and Stylelint, the production build, the Feature Register guard, and `git diff --check`.
 - A fresh-browser walkthrough in English and Arabic: File ▸ New project ▸ Long video → wrote a script → opened Packaging from the tree → three title candidates with one chosen → typed past 100 characters and read "40 characters too many — YouTube's limit is 100" in red → ⌘Z in the field undid the *packaging* edit, not a manuscript one → chapters derived as `00:00 Hook / 00:18 Context / 00:55 Payoff beat / 00:55 CTA` with the two empty sections correctly reported as running under 10 seconds → "Add the chapters" appended once and did nothing the second time → an Arabic title and an Arabic description rendered RTL in the fields, the frame and the promise strip → all four preview surfaces drew → flipping to candidate 2 changed the frame and not the choice → zero horizontal overflow at 1440px and 700px → ⌘S saved → reload and reopen brought every field back.
+
+---
+
+## Addendum (2026-08-28) — the "it's a drawing" caption is CUT, studio-wide (register row 45, direction 16)
+
+**Owner report (register row 45):** "Premiere time: not set · set on the Packaging page /
+A drawing, not the real thing — and never a file. find those fucking labels and remove
+them and don't write to me any of this disclaimer or explanatory shit anywhere on the
+studio."
+
+**This overrules §5's own last sentence** ("Every frame carries a plain line saying it
+is a drawing and that real surfaces vary.") The owner's live decision outranks the
+written record (CLAUDE.md, "the owner's live decisions outrank the written record"), so
+the record moves here rather than the app reverting to the old text. The on-page
+sentence is gone from `PackagingView.tsx`'s preview aside (`pk-preview__disclaimer`) and
+from every sibling instance named in the same sweep
+(`docs/studio/reference/second-batch-grounding-2026-08-27.md` §P4;
+`docs/studio/reference/owner-feedback-2026-08-27.md` row 45).
+
+**What §5 still means, unreversed:** "Nothing false is drawn" and "A frame is data and
+never becomes a file" stand exactly as written — the RULE that a preview is a drawing,
+never a finished graphic and never an exportable file, is unchanged and still enforced
+in code (`PackagingPreview`, the export presets that never read packaging). Only the
+PRINTED sentence announcing that rule on the page is cut; the crude, obviously-mocked
+look of the frame itself is judged sufficient to say what it is, the same way a
+wireframe or a template thumbnail needs no caption. The fact has a quieter home where a
+reader genuinely wants it spelled out: `helpContent.ts`'s `packaging` Help page already
+carries the equivalent paragraph ("The preview is a drawing, not the real thing…").

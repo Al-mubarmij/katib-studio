@@ -92,13 +92,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 305,
-    classes: 'w-note ed-craft-lede',
-    reason: 'The scene card’s two questions, named — a field-group qualifier, not general explanation (census).',
-  },
-  {
-    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 459,
+    line: 456,
     classes: 'w-note ed-craft-note',
     reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
   },
@@ -169,13 +163,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 641,
-    classes: 'w-note pk-preview__disclaimer',
-    reason: '"A drawing, not the real thing — and never a file" — ADR 0034 §5’s own named example, load-bearing.',
-  },
-  {
-    file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 740,
+    line: 734,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },
@@ -194,39 +182,25 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 563,
-    classes: 'w-note pb-head__blurb',
-    reason:
-      'Hand off’s own one-line "what this page does" caption, plus the honesty qualifier that nothing is uploaded — an ADR 0004-shaped action qualifier, not general explanation; the 2026-08-21 census’s own sweep did not flag this row.',
-  },
-  {
-    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 650,
-    classes: 'w-note pb-folder__label',
-    reason:
-      'The readiness checklist’s own method line (P8 item 1, ADR 0088) — what each row below means, the same field-caption shape as the scope note and folder labels beside it.',
-  },
-  {
-    file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 708,
+    line: 706,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 727,
+    line: 725,
     classes: 'w-note pb-folder__label',
     reason: 'The scope choice named directly above the checkbox list it describes.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 767,
+    line: 765,
     classes: 'w-note pb-folder__label',
     reason: 'A folder group’s own one-line label, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 790,
+    line: 788,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },
@@ -276,10 +250,10 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/PreviewLens.tsx',
-    line: 617,
+    line: 615,
     classes: 'w-note pv-estimate',
     reason:
-      'The preview clock’s own method line — a value qualifier under a derived time (ADR 0051/0004), the same class-(a) shape as the teleprompter’s “an estimate” and the chapters’ proxy label. Everything longer moved to Help (id: preview), and each overlay carries its own “a drawing, never a file” caption.',
+      'The preview clock’s own method line — a value qualifier under a derived time (ADR 0051/0004), the same class-(a) shape as the teleprompter’s “an estimate” and the chapters’ proxy label. Everything longer moved to Help (id: preview) — the overlays’ own "never a file" captions were cut studio-wide (direction 16, register row 45).',
   },
 ]
 

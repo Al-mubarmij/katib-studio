@@ -427,8 +427,8 @@ function SourceOrigin({
  * The lower third's INNER markup — the name/role slot alone, no stage frame and no
  * figcaption. The standalone {@link LowerThirdFrame} and the Preview lens's composited
  * overlay (ADR 0074) both draw from this ONE definition, so the two can never diverge; the
- * Preview lens supplies its own containing frame (the stage) and its own compact honesty
- * note, rather than nesting a second 16:9 frame-plus-caption inside the player.
+ * Preview lens supplies its own containing frame (the stage), rather than nesting a second
+ * 16:9 frame inside the player.
  */
 export function LowerThirdContent({ note }: { note: ScreenNote }) {
   return (
@@ -445,8 +445,10 @@ export function LowerThirdContent({ note }: { note: ScreenNote }) {
 
 /**
  * A lower third, drawn as a frame with two slots. Deliberately crude: an obvious
- * placeholder rectangle, a stated aspect, and the words where they would sit. It says
- * it is a drawing, and it draws nothing it does not know.
+ * placeholder rectangle, a stated aspect, and the words where they would sit — it
+ * draws nothing it does not know. The caption that used to spell this out was cut
+ * studio-wide (direction 16, register row 45): the crude drawn look already says
+ * what it is, the same way a wireframe or a thumbnail template needs no label.
  */
 export function LowerThirdFrame({ note }: { note: ScreenNote }) {
   return (
@@ -454,9 +456,6 @@ export function LowerThirdFrame({ note }: { note: ScreenNote }) {
       <div className="dl-frame__stage" aria-hidden="true">
         <LowerThirdContent note={note} />
       </div>
-      <figcaption className="w-note dl-frame__caption">
-        A drawing of where the words sit — not the graphic, and never a file.
-      </figcaption>
     </figure>
   )
 }
@@ -521,9 +520,6 @@ export function QuoteCardFrame({
       <div className="dl-frame__stage" aria-hidden="true">
         <QuoteCardContent note={note} doc={doc} materialSource={materialSource} />
       </div>
-      <figcaption className="w-note dl-frame__caption">
-        A drawing of the words on a card — not the card, and never a file.
-      </figcaption>
     </figure>
   )
 }

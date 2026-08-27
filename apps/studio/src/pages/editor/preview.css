@@ -299,11 +299,6 @@
   font-size: 0.85rem;
 }
 
-.pv-camera__note {
-  font-size: 0.7rem;
-  opacity: 0.85;
-}
-
 /* The drawn graphics reuse ScreenNotesView's content-only markup (`dl-frame__lower` /
    `dl-frame__card`, §4) — positioned as overlays inside the stage, NOT the full `dl-frame`
    with its own nested 16:9 stage and figcaption (which overflowed the frame). Each overlay
@@ -366,14 +361,6 @@
   border: 1px solid var(--w-line-hairline);
   border-radius: var(--w-radius-card);
   box-shadow: var(--w-shadow-popover);
-}
-
-/* The overlay's honesty note — the compact single-line form the camera badge already ships
-   (`.pv-camera__note`), never QuoteCardFrame's full figcaption paragraph (§4). */
-.pv-overlay__note {
-  font-size: 0.7rem;
-  color: var(--w-ink-secondary);
-  opacity: 0.85;
 }
 
 /* Captions — WebVTT's own default box: bottom-anchored, centred (§3). */

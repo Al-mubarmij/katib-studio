@@ -433,9 +433,9 @@ describe('on-screen text and quote cards', () => {
     expect(host.querySelector('.dl-warn--inline')?.textContent).toContain('no longer in the script')
   })
 
-  it('draws a frame that says it is a drawing, and holds no image', () => {
+  it('draws a crude placeholder frame, no caption and no image (direction 16, register row 45)', () => {
     render(withNote('lower-third'), 'deliverable.on-screen-text')
-    expect(host.querySelector('.dl-frame__caption')?.textContent).toContain('never a file')
+    expect(host.querySelector('.dl-frame__caption')).toBeNull()
     expect(host.querySelectorAll('.dl-frame img')).toHaveLength(0)
     expect(host.querySelector('.dl-frame__line1')?.textContent).toBe('Anatoly Dyatlov')
   })
@@ -548,10 +548,10 @@ describe('the Shorts export view', () => {
     )
   })
 
-  it('says it is a drawing, and draws nothing it does not have', () => {
+  it('draws nothing it does not have, and carries no drawing caption (direction 16, register row 45)', () => {
     render(marked(), 'deliverable.shorts', { format: FORMAT })
     const text = host.textContent ?? ''
-    expect(text).toContain('A drawing, not the real thing')
+    expect(text).not.toContain('A drawing, not the real thing')
     // No image anywhere — the plate and the two chrome bars are plainly placeholders,
     // and they are hidden from the accessibility tree because they mean nothing.
     expect(host.querySelectorAll('img')).toHaveLength(0)
@@ -1376,7 +1376,7 @@ describe('the teaser post announces the episode, and invents nothing', () => {
     expect(edits).toEqual(['deliverables:teaser:picture', 'deliverables:teaser:caption'])
   })
 
-  it('draws a 16:9 frame with the writer’s words in it, and says it is a drawing', () => {
+  it('draws a 16:9 frame with the writer’s words in it, and carries no drawing caption (direction 16, register row 45)', () => {
     render(
       teaserDoc({ picture: 'The control room still', caption: 'New episode Friday. #chernobyl' }),
       'deliverable.teaser',
@@ -1387,7 +1387,7 @@ describe('the teaser post announces the episode, and invents nothing', () => {
     )
     expect(host.querySelector('.dl-sframe__cover')?.textContent).toContain('The control room still')
     expect(host.querySelector('.dl-sframe__caption')?.textContent).toContain('#chernobyl')
-    expect(host.textContent).toContain('A drawing, not the real thing')
+    expect(host.textContent).not.toContain('A drawing, not the real thing')
     // Never a picture, and no invented title or clock: the post has neither.
     expect(host.querySelectorAll('img')).toHaveLength(0)
     expect(host.querySelector('.dl-tframe .dl-sframe__title')).toBeNull()
@@ -1435,10 +1435,12 @@ describe('the teaser post announces the episode, and invents nothing', () => {
     })
     const line = host.querySelector('.dl-teaser__premiere')?.textContent ?? ''
     // The destination's own word for the field, then the moment as the reader's own
-    // locale writes it, then where it is set. The page offers no control of its own.
+    // locale writes it. The page offers no control of its own.
     expect(line).toContain(YOUTUBE_PACKAGING_PROFILE.premiere?.label)
     expect(line).toContain(premiereTimeText('2026-09-04T19:00'))
-    expect(line).toContain('set on the Packaging page')
+    // The "· set on the Packaging page" pointer clause was cut studio-wide (direction
+    // 16, register row 45, SPLIT verdict) — the honest value stays, the pointer goes.
+    expect(line).not.toContain('set on the Packaging page')
     expect(host.querySelector('.dl-teaser input[type="datetime-local"]')).toBeNull()
   })
 

@@ -302,9 +302,6 @@ function SceneCardView({ section }: { section: Section | null }) {
 
   return (
     <>
-      <p className="w-note ed-craft-lede">
-        Two questions for the section you are in. Optional, and only ever your own words.
-      </p>
       {section ? (
         <>
           <div className="w-row-title ed-craft-section-name">

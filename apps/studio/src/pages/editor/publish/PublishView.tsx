@@ -560,9 +560,11 @@ export function PublishView(props: PublishViewProps) {
         <p className="w-meta pb-head__meta">
           <Bidi>{projectTitle}</Bidi>
         </p>
-        <p className="w-note pb-head__blurb">
-          Makes one <code>.zip</code> folder of the finished work to hand to somebody
-          else. Nothing is uploaded anywhere. <HelpLink topic="handoff" />
+        {/* The "what this page does" sentence moved fully into the Help page itself
+            (direction 16, register row 45) — the same "title plus one quiet link, no
+            standing blurb" shape `DeliverablesView.tsx`'s own `Head` already uses. */}
+        <p className="w-meta pb-head__meta">
+          <HelpLink topic="handoff" />
         </p>
         {/* THE PACKET'S OWN DELIVERY LANGUAGE (ADR 0101/0102) — a native <select>
             transcribing the shipped "Add a language" picker's own shape
@@ -647,10 +649,6 @@ export function PublishView(props: PublishViewProps) {
         <h2 className="w-view-title pb-list__title" id="pb-checklist-title">
           What’s ready
         </h2>
-        <p className="w-note pb-folder__label">
-          One row for each thing the folder can hold, and whether{' '}
-          <Bidi>{doc.title || 'this document'}</Bidi> has it yet.
-        </p>
         <ul className="pb-checklist__rows">
           {recipe.items
             .filter((item) => item.nature === 'out')

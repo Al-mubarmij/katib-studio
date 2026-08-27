@@ -270,9 +270,9 @@ export interface DeliverablesProfile {
   }
   /**
    * The one surface a marked short is met on, drawn as a labelled mock frame under
-   * ADR 0024's preview law: nothing false is drawn, it says it is a drawing, and it
-   * never becomes a file. The aspect is DATA because it belongs to the destination —
-   * 9:16 is the shape a short is watched in, not a fact about this studio.
+   * ADR 0024's preview law: nothing false is drawn, and it never becomes a file. The
+   * aspect is DATA because it belongs to the destination — 9:16 is the shape a short
+   * is watched in, not a fact about this studio.
    */
   shortFrame: {
     /** The name creators already use for this place. */
@@ -282,11 +282,11 @@ export interface DeliverablesProfile {
     aspectHeight: number
     // `blurb` was removed here (view-headers-and-standing-explainers.md, 2026-08-21
     // census): `ShortFrame.tsx` never read it — `grep -rn "shortFrame\." apps/studio/src
-    // packages/packs/src` found only `.aspectWidth`/`.aspectHeight` outside tests — and
-    // the sentence that actually renders is the hardcoded, load-bearing figcaption at
-    // `DeliverablesView.tsx` ("A drawing, not the real thing — and never a file."),
-    // which the census's verdict keeps. Dead pack data plus a hardcoded duplicate of its
-    // own meaning; this field is the dead half.
+    // packages/packs/src` found only `.aspectWidth`/`.aspectHeight` outside tests. The
+    // hardcoded figcaption this comment used to cite as the "load-bearing" reason to
+    // keep this dead field was itself cut studio-wide (owner direction 16, 2026-08-27,
+    // register row 45 — no standing disclaimer prose anywhere) — the frame's own crude
+    // drawn look carries the "this is a drawing" fact now, not a printed sentence.
   }
   /**
    * The teaser post's own mock frame (ADR 0144), the second instance of the same

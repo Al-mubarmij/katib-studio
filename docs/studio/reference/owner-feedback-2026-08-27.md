@@ -1669,6 +1669,48 @@ MOVE, 26 KEEP, including two `<figcaption>`s the census guard cannot see and the
 reversal of the drawing-caption's own prior "load-bearing" verdict. **Build handed
 to the next session** (launcher `next-session-launcher-2026-08-27b.md`, queue #1).
 
+**► FIXED 2026-08-28 (ADR 0024/0025 addenda).** Built exactly from §P4's table, plus
+one honest divergence found while building it (below). **CUT (nine, as spec'd, plus
+one found alongside):** `DeliverablesView.tsx`'s Shorts-frame drawing caption;
+`PackagingView.tsx`'s preview disclaimer (the reversal, addended into ADR 0024 §5);
+`PreviewLens.tsx`'s three overlay notes (`pv-camera__note`, two `pv-overlay__note`);
+`ScreenNotesView.tsx`'s two `<figcaption>`s (`LowerThirdFrame`, `QuoteCardFrame` —
+the census-blind sites, confirmed genuinely invisible to `standingProse.test.ts`
+because the tag is `figcaption`, not `p`/`span`); `CraftTab.tsx`'s scene-card lede;
+`PublishView.tsx`'s checklist-legend sentence. **Divergence, said plainly:** the spec
+named only the Shorts frame's caption at `DeliverablesView.tsx:1470-1472`; the SAME
+sentence also sat, word for word, on the Teaser frame's own preview aside
+(`:1568-1570` at grounding time) — guarded by `{profile.teaserFrame && …}` the same
+way the Shorts instance was guarded by `{current && …}`, so the standing-prose census
+was blind to both for the identical reason and neither ever carried a TABLE row. Not
+named in the spec's own CUT list, but the same verdict class as the one that was
+(same text, same role, same guard-blindness) — cut alongside it rather than left as
+an inconsistent survivor of the sweep; recorded here rather than silently folded in.
+**SPLIT (one, as spec'd):** `DeliverablesView.tsx`'s Teaser premiere line keeps
+`{label}: {value}` (or "not set"), the "· set on the Packaging page" pointer clause
+cut. **MOVE (one built as spec'd; one left as CUT, per the spec's own stated
+default):** `PublishView.tsx`'s header blurb folded into the existing
+`HelpLink topic="handoff"` — the paragraph is gone, the quiet link stays, in the same
+`w-meta` shape `DeliverablesView.tsx`'s own `Head` component already uses; the Help
+page already carried both facts ("makes one .zip…", "nothing here uploads anything"),
+so no Help-content edit was needed. The checklist-legend MOVE fallback was not built —
+the spec's own words made CUT the default and MOVE only "if the checklist legend is
+judged genuinely needed for a first-time user" (not both) — the rows beneath it
+already self-describe, so it was cut outright, matching the spec's default rather
+than its fallback. **KEEP (26 TABLE rows, unchanged, plus the four named
+already-KEEP sites).** Guards: `standingProse.test.ts`'s `PackagingView.tsx:641` row
+deleted (stale otherwise); five more TABLE rows renumbered to their post-cut line
+numbers (`PackagingView.tsx`'s estimate note, `CraftTab.tsx`'s beat instruction, four
+`PublishView.tsx` rows, `PreviewLens.tsx`'s clock note) — same text, same class, new
+line, all three `standingProse.test.ts` checks green. Test files updated to stop
+asserting text that no longer renders, asserting its absence where that reads better
+— `DeliverablesView.test.tsx` (4 tests), `PackagingView.test.tsx` (1),
+`PublishView.test.tsx` (1) — plus dead CSS removed for every cut class
+(`pk-preview__disclaimer`, `dl-preview__note`, `pv-camera__note`, `pv-overlay__note`,
+`dl-frame__caption`, `ed-craft-lede`, `pb-head__blurb`). Full gate green: 1179 core +
+1986 studio tests, lint, build, size budget, Feature Register, `studio:a11y`,
+`git diff --check`.
+
 ---
 
 ### 46. Right-click on a selection jumps the page to the top — P1 — BUG

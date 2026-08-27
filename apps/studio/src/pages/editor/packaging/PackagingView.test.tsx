@@ -171,8 +171,9 @@ describe('the Packaging node (ADR 0024)', () => {
     // HelpLink renders nothing outside a HelpLinkProvider, which this page-level mount
     // does not supply — its wiring is verified in AppShell's own tests.
     expect(host?.textContent).toContain('YouTube')
-    // It says it is a drawing, in the frame, before anything else about the preview.
-    expect(q('.pk-preview__disclaimer').textContent).toMatch(/not the real thing/i)
+    // The standing "it's a drawing" disclaimer was cut studio-wide (direction 16,
+    // register row 45) — the preview frame carries no on-page caption any more.
+    expect(host?.textContent).not.toContain('not the real thing')
   })
 
   it('offers three title options by default, with exactly one chosen', async () => {
