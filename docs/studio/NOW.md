@@ -69,6 +69,15 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-28 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped after
+the teaser unit as asked. The live launcher is
+[`reference/next-session-launcher-2026-08-28.md`](reference/next-session-launcher-2026-08-28.md):
+the grounded build queue (Word-export typography first, then inline-layer unit 2,
+motion pass, keywords, the link model, the Export submenu) and the owner-decision
+list written from the user's seat — the FIRST item is the owner's own verdict on the
+new neutral-dark + derived-indigo look, which they have not yet given. §A19 and §A16
+moved to Answered; the window was trimmed and the older entries archived verbatim.
+
 **2026-08-28 — REGISTER ROW 58 BUILT: THE TEASER WEARS ITS REAL 1:1 FRAME AND JOINS
 THE HAND-OFF PACKET (ADR 0144 addendum), gate green.** The owner named ADR 0144's
 teaser improvised — built from the owner's own word and description, not from
@@ -165,45 +174,11 @@ This-section groups (superseding row 51's whole-registry contents — the plumbi
 stands); syntax is INPUT only, `.ktb` unchanged; three gated build units proposed.
 No build starts before the owner reads it.
 
-**2026-08-28 — REGISTER ROW 66 FIXED: THE KEBAB ONLY WHILE GENUINELY SQUEEZED — THE
-SHARED COLLAPSE LEARNS TO GROW BACK (ADR 0136 addendum), gate green, three engines
-green.** The owner caught toolbar actions living in the ⋯ menu "when it's full and
-there's a space" — reproduced live: a 1327px window, zero actual overflow, four of
-five actions stuck tucked. The mechanism only recovered on a WIDTH change, so a
-transient over-tuck at constant width (mount-time layout, content that leaves) stuck
-forever. `shared/overflowCollapse.ts` now walks both ways: room grows one item back
-per pass pre-paint; a grow that re-overflows backs off once and records the boundary
-(no oscillation); width changes and fresh squeezes clear the record. Red first at the
-mocked seam (same-width recovery fails on the shipped code), live-verified (all
-sixteen toolbar controls on the bar, no kebab), 15/15 e2e across three engines for
-BOTH consumers — the status bar inherits the fix through the one shared
-implementation. Studio tests 2001.
-
-**2026-08-28 — REGISTER F9 CLOSED BY MEASUREMENT, AND PINNED (ADR 0033 §2 addendum),
-three engines green.** The second-right-click nudge (probe V3's ~90px scroll that
-dismissed the fresh menu) cannot be reproduced at HEAD: the faithful gesture holds
-the page still and keeps the new menu open in Chromium, Firefox and WebKit. The
-sighting predated row 46's final fix shape — the same scroll-capable focus restore
-was the mechanism — so the closure is recorded as fixed-by-that-fix, not as
-never-real, and the gesture is now a standing regression test in
-`e2e/selectionContextMenu.spec.ts` rather than a deleted sighting.
-
-**2026-08-28 — REGISTER ROW 51 BUILT: "/" JOINS "@" — THE COMMAND REGISTRY AT THE
-CARET (ADR 0145 addendum), gate green, three engines green.** The axis correction the
-owner ruled is now code: one caret plugin, two triggers, the trigger state carrying
-WHICH character opened it. "@" keeps its sources-and-acts menu; "/" opens the WHOLE
-command registry the context can see — menu-bar order, separators between top-level
-menus, the same `toAction` rows the menu bar draws, greyed-with-reason intact per the
-row's own spec (the palette-contrast tension recorded in the ADR). Shared contract
-throughout: word-start only ("1/2" and emails just type), Escape keeps the literal
-character, Tab never swallowed, the `<bdi>` isolate while open. Red first — 4 trigger
-tests failed against the single-trigger plugin — then studio 1999 green;
-`e2e/atMenu.spec.ts` grew the "/" cases and passes 20/1-skipped on
-Chromium/Firefox/WebKit (Enter runs the filtered command for real; the breath marker
-lands and the typed "/breath" vanishes). §B14 item 1 closed. Built by the main
-session per the quota directive (playbook §d direction 22).
-
-**Before this window:** ROWS 47 + 53 — THE TAKES SWITCHER ON STABLE SLOTS
+**Before this window:** ROW 66 — THE KEBAB ONLY WHILE GENUINELY SQUEEZED (ADR 0136
+addendum) · F9 — SECOND RIGHT-CLICK CLOSED BY MEASUREMENT, PINNED (ADR 0033 §2) ·
+ROW 51 — "/" JOINS "@" (ADR 0145 addendum; its whole-registry contents superseded by
+row 67 unit 1 the same day) ·
+ROWS 47 + 53 — THE TAKES SWITCHER ON STABLE SLOTS
 (ADR 0140 addendum) · ROW 49 — HELD BEATS, VISIBLE/BOUNDED/ICON-CONTROLLED
 (ADR 0017 addendum, ADR 0140 §4 revoked) · ROW 45 — THE EXPLAINER/DISCLAIMER SWEEP
 (ADR 0024/0025 addenda) · ROW 54 — ONE TOGGLE PER PANEL, FINDINGS FOLDS INTO SHELF

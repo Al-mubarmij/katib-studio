@@ -9,6 +9,44 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER ROW 66 FIXED: THE KEBAB ONLY WHILE GENUINELY SQUEEZED — THE
+SHARED COLLAPSE LEARNS TO GROW BACK (ADR 0136 addendum), gate green, three engines
+green.** The owner caught toolbar actions living in the ⋯ menu "when it's full and
+there's a space" — reproduced live: a 1327px window, zero actual overflow, four of
+five actions stuck tucked. The mechanism only recovered on a WIDTH change, so a
+transient over-tuck at constant width (mount-time layout, content that leaves) stuck
+forever. `shared/overflowCollapse.ts` now walks both ways: room grows one item back
+per pass pre-paint; a grow that re-overflows backs off once and records the boundary
+(no oscillation); width changes and fresh squeezes clear the record. Red first at the
+mocked seam (same-width recovery fails on the shipped code), live-verified (all
+sixteen toolbar controls on the bar, no kebab), 15/15 e2e across three engines for
+BOTH consumers — the status bar inherits the fix through the one shared
+implementation. Studio tests 2001.
+
+**2026-08-28 — REGISTER F9 CLOSED BY MEASUREMENT, AND PINNED (ADR 0033 §2 addendum),
+three engines green.** The second-right-click nudge (probe V3's ~90px scroll that
+dismissed the fresh menu) cannot be reproduced at HEAD: the faithful gesture holds
+the page still and keeps the new menu open in Chromium, Firefox and WebKit. The
+sighting predated row 46's final fix shape — the same scroll-capable focus restore
+was the mechanism — so the closure is recorded as fixed-by-that-fix, not as
+never-real, and the gesture is now a standing regression test in
+`e2e/selectionContextMenu.spec.ts` rather than a deleted sighting.
+
+**2026-08-28 — REGISTER ROW 51 BUILT: "/" JOINS "@" — THE COMMAND REGISTRY AT THE
+CARET (ADR 0145 addendum), gate green, three engines green.** The axis correction the
+owner ruled is now code: one caret plugin, two triggers, the trigger state carrying
+WHICH character opened it. "@" keeps its sources-and-acts menu; "/" opens the WHOLE
+command registry the context can see — menu-bar order, separators between top-level
+menus, the same `toAction` rows the menu bar draws, greyed-with-reason intact per the
+row's own spec (the palette-contrast tension recorded in the ADR). Shared contract
+throughout: word-start only ("1/2" and emails just type), Escape keeps the literal
+character, Tab never swallowed, the `<bdi>` isolate while open. Red first — 4 trigger
+tests failed against the single-trigger plugin — then studio 1999 green;
+`e2e/atMenu.spec.ts` grew the "/" cases and passes 20/1-skipped on
+Chromium/Firefox/WebKit (Enter runs the filtered command for real; the breath marker
+lands and the typed "/breath" vanishes). §B14 item 1 closed. Built by the main
+session per the quota directive (playbook §d direction 22).
+
 **2026-08-28 — REGISTER ROWS 47 + 53 FIXED: THE TAKES SWITCHER IS FINAL DRAFT'S OWN
 CONTROL, ON STABLE SLOTS (ADR 0140 addendum), gate green.** Data first, as the spec
 ordered: a section's versions are stable slots in creation order plus a `currentId`

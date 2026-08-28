@@ -1,5 +1,10 @@
 # Next-session launcher — 2026-08-27, evening handoff
 
+> **SUPERSEDED 2026-08-28: the live launcher is
+> [`next-session-launcher-2026-08-28.md`](next-session-launcher-2026-08-28.md).**
+> Everything below is history — the 2026-08-28 session ran this file's whole queue
+> (rows 45, 49, 47, 51, F9) and far past it.
+
 > **2026-08-28: the owner replied to the decision list below — the register's third
 > batch (rows 53–65) is now the authority on each.** Answered there: 1 (the
 > Takes/Document-card audit, row 53), 3 (approved with conditions, row 55), 4

@@ -22,38 +22,6 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
-### A19. Does the teaser post belong in the hand-off packet? (NEW, 2026-08-27)
-
-ADR 0144 built the teaser and deliberately did NOT add it to the publish recipes or to
-the Editor-handoff page. Neither grounding spec put it there (§T8, §G7), and there is a
-real reason to leave it: the `.zip` a writer hands over is aimed at **the person who
-EDITS the video**, and an announcement post is not something an editor acts on — it is
-the creator's own marketing artifact, more like Packaging than like a shot list. But
-Packaging IS in the packet (`02-packaging`), so the argument cuts both ways.
-
-**What it would take if the answer is yes:** one item in
-`packages/packs/src/publishRecipes.ts` (its folder, its `nature`, its file), one
-serializer id in core's publish registry — the registry REFUSES a file nobody writes, so
-the two must land together — and the packet round-trip test. Small, and entirely a
-question of whose folder it is.
-
-**Until ruled:** the teaser lives on its own Deliverables page and travels in the `.ktb`
-file like every other record. Nothing is lost either way.
-
-**► DECIDED by the owner, 2026-08-28 (register row 58): YES — the teaser joins the
-hand-off packet.** And the feature itself is re-grounded first: the owner named ADR
-0144's teaser improvised (built from their own word and description, not from evidence
-of what a teaser is), so a discovery pass runs, the shipped surface is audited against
-it, and one unit then ships the corrections plus the packet item, the serializer id and
-the round-trip test.
-
-**► BUILT 2026-08-28 (ADR 0144 addendum).** Re-grounded, and a real mismatch found:
-the teaser correctly models the Community post, but its frame was drawn to the
-Premiere page's 16:9 spec — corrected to 1:1, YouTube's own Community-post figure,
-red first. The packet inclusion shipped in the same unit, exactly at this row's own
-sizing: a `publishRecipes.ts` item, a core serializer id, and the round-trip test,
-extended — red first throughout. Full record: ADR 0144's addendum.
-
 ### A18. The File menu's document-scope acts, and the multi-document model — the owner is questioning them (NEW, 2026-08-27)
 
 The owner's live review (register issues 8–10) asked a product question underneath
@@ -135,31 +103,6 @@ open — no candidates pre-loaded), and the marks feature is then the natural ho
 the bare word. The `vocabulary.test.ts` row lands with the ruling. Ruled the same day:
 the promise ledger is NESTED — a big promise can hold smaller ones (register rows 41
 and 57).
-
-### A16. The crash fallback's "clear local data and reload" escape hatch — deferred, not built (NEW, 2026-08-26)
-
-Error resilience (ADR 0128) shipped the top-level boundary transcribed from
-Excalidraw's `TopErrorBoundary` — the closer real precedent for a local-first,
-browser-storage app. Excalidraw's own fallback offers a SECOND, explicitly-labelled
-"clear canvas and reload" button beside the plain reload, with a visible warning: its
-own crash-recovery story acknowledges that sometimes the stored state itself is what
-is causing the repeated crash. This studio's fallback does NOT copy that second
-button — deliberately, not by oversight. The grounding spec (`reference/perf-resilience-
-grounding-2026-08-26.md` §3.2 item 3) flagged the real difference: Excalidraw holds ONE
-scene in local storage, so "clear and reload" costs one drawing; this studio's local
-storage holds the WHOLE multi-project library, so the equivalent button would be far
-more destructive, and adding it silently risked exactly the kind of invented,
-un-transcribed control CLAUDE.md's precedent rule exists to catch. **Owner decision
-needed:** is a "clear everything and start over" escape hatch appropriate for a
-multi-project library the way it is for a single-scene whiteboard — and if so, what
-should it actually clear (this project only? Everything? With what warning)? Recommend
-leaving it out until a real crash-loop is ever actually hit — the plain Reload plus the
-durable save (ADR 0011) plus the per-edit crash-backup (`crashBackup.ts`) already cover
-every crash this pass could reason about, and a destructive button invented ahead of a
-real need is the harder thing to walk back.
-
-**► CLOSED by the owner, 2026-08-28 (register row 61): NO.** The hatch is not built;
-the recommendation stands as ruled. Revisit only if a real crash-loop is ever hit.
 
 ### A15. The license posture and the copyright name — decided from research, open to owner override (NEW, 2026-08-26)
 
@@ -782,6 +725,15 @@ nothing is wrong yet.
 an Arabic UI locale, and record the answer in the corpus entry.
 
 ## C. Answered — kept briefly so a closed question is not reopened
+
+- **A19 — the teaser in the hand-off packet** — DECIDED YES by the owner 2026-08-28
+  (register row 58) and BUILT the same day (ADR 0144 addendum, `f10e665`): the frame
+  corrected to the Community post's own 1:1, the packet item + serializer + round-trip
+  test landed together. Full history in the ADR.
+- **A16 — the crash "clear local data" escape hatch** — RULED NO by the owner
+  2026-08-28 (register row 61). Not built; Reload + the durable save + the per-edit
+  crash backup remain the whole story. Revisit only if a real crash-loop is ever hit
+  (ADR 0128's posture stands).
 
 - **The Hand-off packet's localization filename call (ASCII-slug default vs. Arabic)** —
   named as remaining/open in `HANDOFF.md`'s ★ block after ADR 0104 (which left it
