@@ -54,7 +54,9 @@
   --w-motion-overlay: 150ms;
   --w-motion-drawer: 240ms;
   --w-motion-easing: cubic-bezier(0.16, 0.84, 0.44, 1);
-  --w-motion-pulse: 2400ms;
+  /* No pulse token here on purpose (row 60's re-check, 2026-08-29): the jump-pulse is
+   * pulse.ts's own WAAPI values, deliberately separate per that file's header, and a
+   * token nothing consumes only implies a connection that does not exist. */
   /*
    * Press tokens (ADR 0146) — pressed/down is its own named state, distinct from
    * hover (Adobe Spectrum's states registry; the app's own audit found its three
@@ -393,6 +395,5 @@
   :root {
     --w-motion-overlay: 0ms;
     --w-motion-drawer: 0ms;
-    --w-motion-pulse: 0ms;
   }
 }

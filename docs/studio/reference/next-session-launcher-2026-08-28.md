@@ -33,7 +33,10 @@ available before the first delegation, and take their latest word.
    extension with exact Fluent numbers). Pattern-level, extends the shipped
    `--w-motion-*`/`--w-press-*` token families. The known gaps are listed in the
    entry (F1 tooltip census done via ADR 0142; F2 toast motion; E1 `::selection` —
-   partly shipped since; re-check against HEAD first).
+   partly shipped since; re-check against HEAD first). **► DONE 2026-08-29: the
+   re-check found this gap list fully stale — everything named is shipped and
+   guarded; row stamped, dead pulse token removed, §B18 records the two pieces
+   deliberately left open.**
 4. **Row 56 — keywords as highlight-and-dim.** Grounded in
    `research/keyword-filtering-presentation.md`; needs a short implementation spec
    (map the dim/indicator mechanics onto the shipped canvas decorations) before the

@@ -2313,6 +2313,29 @@ from real conventions (durations, easings, what moves, what never moves). Extend
 the `--w-motion-*` and `--w-press-*` token families (ADR 0146) are the shipped seams
 to extend.
 
+**► RE-CHECKED AT HEAD AND CLOSED AS SUBSTANTIALLY SHIPPED, 2026-08-29.** A read-only
+verification pass walked every recommendation in
+`../research/interaction-craft-and-polish.md` (34 dimensions + the 2026-08-28
+native-desktop extension) against the code, and the launcher's gap list was stale in
+this row's favour: everything it named is BUILT and guarded — F1 tooltip (ADR 0142,
+400/150/300ms, the shared `Tooltip` + its patterns-table row), F2 toast motion
+(`noticeToast.css` rise-and-fade on the motion tokens), E1 `::selection` (app-wide
+accent tint + per-theme teleprompter carve-outs, `selection.test.ts`), A2/F5 press
+states and drag cursors (ADR 0146, `--w-press-*`, the `pressStates.test.ts` census),
+A6 tap-highlight (`mobile.css`), the two teleprompter literal transitions (now on the
+central tokens, centrally zeroed under reduced motion), and G3(a) first-paint theme
+(ADR 0034 addendum, `firstPaintTheme.test.ts`). **One hygiene fix landed with this
+stamp:** the dead `--w-motion-pulse` token (foundation-commit scaffolding, 2400ms,
+zeroed under reduced motion, consumed by nothing — the real jump-pulse is `pulse.ts`'s
+own deliberate WAAPI values) is removed, so the token family only names things that
+exist. **Deliberately left open, recorded as §B18:** the enter/exit easing-curve
+split (Fluent/Material's two-curves convention — the app's only animations today are
+entrances, already on a decelerate curve; an exit token minted now would have zero
+consumers, the same dead-token defect this stamp just removed) and View Transitions
+(a new mechanism, not a token extension — its own adoption decision). The census's
+one blind spot (it catches a wrong `:active`, not a missing one on a brand-new
+control) is named there too.
+
 ### 61. The crash "wipe everything" button: NO — CLOSED
 
 **Owner's words:** "no". §A16 closed as ruled: not built. The plain Reload, the

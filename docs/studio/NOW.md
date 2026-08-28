@@ -69,6 +69,17 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-29 — REGISTER ROW 60 CLOSED AS SUBSTANTIALLY SHIPPED (the stamp carries
+the evidence), one hygiene fix, §B18 opened.** A read-only re-check walked all 34
+dimensions of `research/interaction-craft-and-polish.md` against HEAD: everything
+the launcher still listed as a gap is BUILT and guarded (tooltip ADR 0142 · toast
+motion · `::selection` · press states/drag cursors ADR 0146 · tap-highlight ·
+teleprompter literals on the central tokens · first-paint theme ADR 0034 addendum).
+The one change: the dead `--w-motion-pulse` token (foundation scaffolding, consumed
+by nothing) is removed. Deliberately NOT built, recorded as §B18 with the reasoning:
+the enter/exit easing split (no exit animation exists to consume it yet) and View
+Transitions (its own adoption decision). Register row 60 ► stamped.
+
 **2026-08-28 — REGISTER ROW 67, UNIT 2 BUILT: THE ANNOTATION IS TYPED IN THE LINE
 (ADR 0145 addendum 3), gate green, three engines green, §B17 item 1 closed.** The
 design's part 1.2, whole: filter the trigger menu to an act that carries text of its

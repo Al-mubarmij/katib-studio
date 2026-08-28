@@ -394,6 +394,33 @@ phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B18. Motion polish: two pieces deliberately not built at row 60's close (NEW, 2026-08-29)
+
+Register row 60 closed as substantially shipped (its ► stamp carries the full
+per-dimension evidence). Two real conventions were found and deliberately NOT built,
+plus one named blind spot:
+
+1. **The enter/exit easing-curve split.** Fluent's decelerate-in `cubic-bezier(0,0,0,1)`
+   / accelerate-out `cubic-bezier(1,0,1,1)` and Material's emphasized/standard split
+   converge on the same two-curves idea (`research/interaction-craft-and-polish.md`,
+   native-desktop extension). The app's only animations today are ENTRANCES (tooltip,
+   toast, teleprompter fades), and the shipped single curve is already a decelerate —
+   the convention's actionable half. An exit token minted now would have zero
+   consumers: exactly the dead-token defect row 60's own close removed
+   (`--w-motion-pulse`). **To close:** the first feature that ships a real exit
+   animation adds `--w-motion-easing-enter`/`-exit` beside the existing token and
+   migrates its consumers, with a stylesheet-as-text guard in the
+   `pressStates.test.ts` shape.
+2. **View Transitions (B6).** A new mechanism (`document.startViewTransition`), not a
+   token-family extension — and the research's own honest negative stands: no
+   first-party evidence that professional desktop tools animate workspace switches,
+   and Apple HIG's frequency-based restraint argues against animating high-frequency
+   switches. **To close:** its own adoption decision (ADR 0006 applies), never a
+   ride-along.
+3. **The press-states census blind spot, named:** `pressStates.test.ts` catches a
+   WRONG `:active` rule, not a MISSING one on a brand-new hover-only control. A
+   person's sweep remains the check when new controls ship.
+
 ### B17. What the inline layer's unit 1 left for later — ADR 0145 addendum 2 (NEW, 2026-08-28)
 
 Unit 1 of the inline-syntax design shipped (register row 67): the wrap rule, the
