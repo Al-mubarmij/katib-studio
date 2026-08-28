@@ -3,10 +3,12 @@ import {
   deriveDocumentFromSource,
   derivedSourceState,
   derivedStampOf,
+  linkedSectionState,
   repurposeTargetsFor,
   type DerivedAncestry,
 } from './derivedDocument'
-import { documentWordCount, type StudioDocument } from './document'
+import { documentWordCount, removeSectionLink, type StudioDocument } from './document'
+import { promoteShortToDocument } from './shortDocument'
 import { type DocumentVersion } from './version'
 import { type Format } from './types'
 
@@ -485,5 +487,156 @@ describe('derivedSourceState — the stale-output guard', () => {
     derivedSourceState(stamp, { found: true, versions })
     expect(versions).toEqual(before)
     expect(stamp).toEqual(stampBefore)
+  })
+})
+
+/* ---- the birth record (register row 50, ADR 0149 phase 1) --------------------- */
+
+describe('sectionLinks — every derived section keeps a birth record', () => {
+  it('captures, per copied section, where it came from and the exact words it was cut from', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: LETTER_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    const links = made.sectionLinks ?? {}
+    // Four sections were copied; the skeleton's own placeholders (Subject, P.S.) took no
+    // script words and get no entry.
+    expect(Object.keys(links)).toHaveLength(4)
+    for (const section of made.sections) {
+      const link = links[section.id]
+      if (section.body === '') {
+        expect(link, `placeholder ${section.title} must carry no link`).toBeUndefined()
+        continue
+      }
+      expect(link, `${section.title} must carry a link`).toBeDefined()
+      expect(link!.sourceText).toBe(section.body)
+      expect(link!.linkedAt).toBe(NOW)
+    }
+    // The correspondence is real: the hook's copy names the hook's own source section.
+    const hookCopy = made.sections.find((s) => s.body === 'It was not the reactor.')!
+    expect(links[hookCopy.id]).toEqual({
+      sourceSectionId: 's1',
+      sourceTitle: 'Hook',
+      sourceText: 'It was not the reactor.',
+      linkedAt: NOW,
+    })
+  })
+
+  it('captures role-matched placements exactly as body-slot ones', () => {
+    const made = deriveDocumentFromSource({
+      source: script(),
+      target: THREAD_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    const links = made.sectionLinks ?? {}
+    const hookCopy = made.sections.find((s) => s.role === 'hook' && s.body !== '')!
+    expect(links[hookCopy.id]?.sourceSectionId).toBe('s1')
+  })
+
+  it('writes NO key at all for a derivation that copied nothing — residue-free from birth', () => {
+    const made = deriveDocumentFromSource({
+      source: script({ sections: [] }),
+      target: LETTER_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sectionLinks).toBeUndefined()
+  })
+
+  it('a promoted Short links its copied section — and never its typed hook', () => {
+    const source = script()
+    const made = promoteShortToDocument({
+      source,
+      section: source.sections[2]!,
+      plan: { title: 'The turn', hook: 'Watch this.', coverLine: '', caption: '' },
+      format: THREAD_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    const links = made.sectionLinks ?? {}
+    expect(Object.keys(links)).toHaveLength(1)
+    const copied = made.sections.find((s) => s.body === 'Then the graphite tips.')!
+    expect(links[copied.id]).toEqual({
+      sourceSectionId: 's3',
+      sourceTitle: 'The turn',
+      sourceText: 'Then the graphite tips.',
+      linkedAt: NOW,
+    })
+    const hook = made.sections.find((s) => s.body === 'Watch this.')!
+    expect(links[hook.id]).toBeUndefined()
+  })
+})
+
+describe('linkedSectionState — two string comparisons, every surface falls out', () => {
+  const LINK = {
+    sourceSectionId: 's1',
+    sourceTitle: 'Hook',
+    sourceText: 'It was not the reactor.',
+    linkedAt: NOW,
+  }
+
+  it('in step, still the script’s words — freshly derived, nothing moved', () => {
+    expect(linkedSectionState(LINK, 'It was not the reactor.', 'It was not the reactor.')).toEqual({
+      script: 'in-step',
+      ownText: 'still-the-scripts-words',
+    })
+  })
+
+  it('the script moved under an untouched copy — the verbatim replace’s one honest case', () => {
+    expect(linkedSectionState(LINK, 'It was the operators.', 'It was not the reactor.')).toEqual({
+      script: 'script-changed',
+      ownText: 'still-the-scripts-words',
+    })
+  })
+
+  it('the writer rewrote their copy — the link lives on either way', () => {
+    expect(linkedSectionState(LINK, 'It was not the reactor.', 'My own opening line.')).toEqual({
+      script: 'in-step',
+      ownText: 'rewritten',
+    })
+    expect(linkedSectionState(LINK, 'It was the operators.', 'My own opening line.')).toEqual({
+      script: 'script-changed',
+      ownText: 'rewritten',
+    })
+  })
+
+  it('the script section was removed — unanswered, never destroyed', () => {
+    expect(linkedSectionState(LINK, undefined, 'It was not the reactor.')).toEqual({
+      script: 'script-section-removed',
+      ownText: 'still-the-scripts-words',
+    })
+  })
+})
+
+describe('removeSectionLink — the deletion sweep’s core move', () => {
+  const withLinks = (): StudioDocument =>
+    script({
+      sectionLinks: {
+        s1: { sourceSectionId: 'x1', sourceTitle: 'A', sourceText: 'a', linkedAt: NOW },
+        s2: { sourceSectionId: 'x2', sourceTitle: 'B', sourceText: 'b', linkedAt: NOW },
+      },
+    })
+
+  it('drops the deleted section’s entry and keeps the others', () => {
+    const next = removeSectionLink(withLinks(), 's1')
+    expect(next.sectionLinks).toEqual({
+      s2: { sourceSectionId: 'x2', sourceTitle: 'B', sourceText: 'b', linkedAt: NOW },
+    })
+  })
+
+  it('deletes the KEY with the last entry — residue-free, like every optional record', () => {
+    const next = removeSectionLink(removeSectionLink(withLinks(), 's1'), 's2')
+    expect(next.sectionLinks).toBeUndefined()
+    expect('sectionLinks' in next).toBe(false)
+  })
+
+  it('returns the SAME document when there is nothing to remove — a no-op a caller can detect', () => {
+    const doc = script()
+    expect(removeSectionLink(doc, 's1')).toBe(doc)
+    const linked = withLinks()
+    expect(removeSectionLink(linked, 'not-there')).toBe(linked)
   })
 })

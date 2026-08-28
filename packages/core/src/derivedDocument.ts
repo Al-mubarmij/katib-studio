@@ -58,7 +58,7 @@
  * PURE: every id and timestamp is injected, so a test gets the same document twice.
  */
 import { type Format, type SectionSlot } from './types'
-import { type Section, type StudioDocument } from './document'
+import { type Section, type SectionLink, type StudioDocument } from './document'
 import { type DocumentVersion } from './version'
 import { marksOf } from './textMarks'
 
@@ -147,6 +147,21 @@ export function deriveDocumentFromSource(options: DeriveDocumentOptions): Studio
   ])
   const used: number[] = skeleton.map(() => 0)
   const tail: Section[] = []
+  // THE BIRTH RECORD (register row 50, ADR 0149). This loop has always decided, for
+  // every copied section, exactly which source section it came from — and dropped that
+  // knowledge on the floor. Now it is kept: one entry per copy, holding the source
+  // section's id and the exact words being copied. Placeholders take no script words
+  // and get no entry.
+  const links: Record<string, SectionLink> = {}
+  const recordLink = (copied: Section, from: Section): Section => {
+    links[copied.id] = {
+      sourceSectionId: from.id,
+      sourceTitle: from.title,
+      sourceText: from.body,
+      linkedAt: now,
+    }
+    return copied
+  }
 
   for (const section of source.sections) {
     let index = -1
@@ -161,10 +176,10 @@ export function deriveDocumentFromSource(options: DeriveDocumentOptions): Studio
       // A Format with no repeatable slot at all. Nothing is dropped: the remainder
       // arrives as plain sections after the structure, which is what a writer pasting
       // into that Format would end up with anyway.
-      tail.push(copySection(section, undefined, mintId))
+      tail.push(recordLink(copySection(section, undefined, mintId), section))
       continue
     }
-    const copied = copySection(section, skeleton[index]!.role, mintId)
+    const copied = recordLink(copySection(section, skeleton[index]!.role, mintId), section)
     if (used[index] === 0) groups[index] = [copied]
     else groups[index]!.push(copied)
     used[index]! += 1
@@ -178,6 +193,8 @@ export function deriveDocumentFromSource(options: DeriveDocumentOptions): Studio
     formatId: target.id,
     status: 'draft',
     sections,
+    // Residue-free from birth: a derivation that copied nothing writes no key.
+    ...(Object.keys(links).length > 0 ? { sectionLinks: links } : {}),
     ancestry: {
       kind: 'derived',
       sourceDocumentId: source.id,
@@ -294,6 +311,58 @@ export function derivedSourceState(
       latest !== undefined &&
       latest.id !== fromVersion.id,
     fromVersionId: fromVersion?.id ?? null,
+  }
+}
+
+/* ── THE PER-SECTION STATES (register row 50, ADR 0149) ──────────────────────────
+ *
+ * Everything the linked-section surfaces show falls out of two string comparisons —
+ * PURE, computed at read time, nothing stored beyond the birth record, nothing to rot.
+ * Read-time computation is also what makes deletion undramatic: restore the script
+ * section and every link to it answers again, because nothing was ever torn down.
+ */
+
+/** What the SCRIPT has done since this section was cut (or last caught up). */
+export type LinkedScriptStatus =
+  /** The source section's body is exactly the fingerprint — nothing moved. */
+  | 'in-step'
+  /** The source section's body differs from the fingerprint. A fact about words. */
+  | 'script-changed'
+  /** The source section is not in the source document any more. Unanswered, not lost. */
+  | 'script-section-removed'
+
+/** What the WRITER has done to their own copy. */
+export type LinkedOwnTextStatus =
+  /** The derived body is exactly the fingerprint — the verbatim replace is lossless. */
+  | 'still-the-scripts-words'
+  /** The writer has made it their own. The link lives on; only the replace greys. */
+  | 'rewritten'
+
+export interface LinkedSectionState {
+  script: LinkedScriptStatus
+  ownText: LinkedOwnTextStatus
+}
+
+/**
+ * One linked section's two-axis state. `liveSourceBody` is the source section's body
+ * today, or `undefined` when that section is gone from the source document; the caller
+ * finds it (or doesn't) — this function never sees a document, which is what makes it
+ * impossible for it to change one.
+ */
+export function linkedSectionState(
+  link: SectionLink,
+  liveSourceBody: string | undefined,
+  derivedSectionBody: string,
+): LinkedSectionState {
+  const script: LinkedScriptStatus =
+    liveSourceBody === undefined
+      ? 'script-section-removed'
+      : liveSourceBody === link.sourceText
+        ? 'in-step'
+        : 'script-changed'
+  return {
+    script,
+    ownText: derivedSectionBody === link.sourceText ? 'still-the-scripts-words' : 'rewritten',
   }
 }
 

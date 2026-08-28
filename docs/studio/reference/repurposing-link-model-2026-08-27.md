@@ -525,3 +525,40 @@ walkthrough); Help updated.
 `packages/core/src/document.ts`, `textRange.ts`, `derivedDocument.ts`,
 `shortDocument.ts`, `translations.ts`, `ktb.ts`,
 `apps/studio/src/pages/editor/canvas/schema.ts`.*
+
+---
+
+## 8. Build phases updated, 2026-08-29 — row 55's conditions folded in
+
+The owner approved this model (register row 55) with three conditions, and the
+session launcher's instruction was to fold them into the phase list before building.
+Phases 1–6 above stand unchanged; three join them, and the sequence is stated here so
+the gating lands before linked documents multiply:
+
+- **Phase 2b — capability follows the format (row 55a), right after phase 2.** Every
+  script-optimized surface visible or enabled on a Newsletter/Thread/Article document
+  — the owner named Shorts derivation and video Packaging outright — gets its gate at
+  an existing pack seam (`deliverableSetIds`, `timelineLanes`, `editorSurface`,
+  `previewLenses`, `shipPresets`, or a new declared capability list if a leak fits no
+  existing seam), always as DATA (ADR 0002, direction 14). A read-only leakage audit
+  (dispatched 2026-08-29) produces the exact census — which surfaces are already
+  gated, which leak, which seam carries each fix — and its report lands beside the
+  gating unit's own record. Greyed-with-reason where the act is meaningful-but-absent,
+  hidden where the whole surface is another format's (the studio's standing
+  disabled-never-hidden rule applies per surface kind, as everywhere).
+- **Phase 2c — the Short's own preview (row 55b).** A Short is a slice of the script
+  and gets its OWN preview rather than inheriting the long-video one; a from-scratch
+  Short keeps script-shaped features (it is a small script). Grounded on the
+  `Format.previewLenses` seam the pack data already declares.
+- **Phase 7 — per-written-format instrument sets (row 55c), its own later ADR.** What
+  a Newsletter or Thread writer actually needs, from
+  `research/newsletter-and-thread-tools.md`: the newsletter's several distinct
+  metadata facts (subject line, preheader, from-identity, slug, social image — the
+  same "several facts, not one" shape ADR 0024 gave video Packaging), the thread's
+  platform-enforced lengths, each format's preview form. This is genuinely new
+  surface area with its own grounding and lands after the link phases, not inside
+  them.
+
+Revised order from here: phase 2 (portability) → 2b (gating) → 3 (derived surface) →
+4 (script's side) → 2c (Short preview) → 5 (passage links) → 6 (records
+reconciliation) → 7 (instrument sets). Phase 1 shipped 2026-08-29 (ADR 0149).

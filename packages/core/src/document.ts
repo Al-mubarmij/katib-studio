@@ -100,6 +100,19 @@ import { type Format } from './types'
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
 export type DocStatus = 'draft' | 'revised' | 'final'
 
+/**
+ * One derived section's BIRTH RECORD (register row 50, ADR 0149): which script section
+ * it was cut from, and the exact words it was cut from — the fingerprint every honest
+ * comparison hangs off. `sourceTitle` is kept so the card still reads after the source
+ * section is deleted; `linkedAt` moves only when the writer catches the link up.
+ */
+export interface SectionLink {
+  sourceSectionId: string
+  sourceTitle: string
+  sourceText: string
+  linkedAt: string
+}
+
 export const DOC_STATUSES: DocStatus[] = ['draft', 'revised', 'final']
 
 export interface Section {
@@ -396,6 +409,21 @@ export interface StudioDocument {
    * document carries no residue (the same posture as `Section.reel`).
    */
   projectId?: string
+  /**
+   * PER-SECTION BIRTH RECORDS on a DERIVED document (register row 50, ADR 0149) —
+   * keyed by this document's OWN section ids. Written once as each section is copied
+   * from the script (`deriveDocumentFromSource`, `promoteShortToDocument`), read by
+   * pure comparison (`linkedSectionState`), and updated only by the writer's own
+   * reconcile gestures. The source DOCUMENT id is deliberately not repeated here —
+   * `ancestry` already names it, and one fact has one home.
+   *
+   * Optional and residue-free like every optional record: a document with no links
+   * carries no key; removing the last link deletes the key (`removeSectionLink`).
+   * Nothing in it is a new kind of thing — it is the translations feature's own
+   * `reviewedSource` fingerprint plus the correspondence derivation always computed
+   * and used to throw away.
+   */
+  sectionLinks?: Record<string, SectionLink>
   /**
    * Where this document came from, when it came from another one. Two kinds, and they
    * are different acts rather than two names for one:
@@ -2265,6 +2293,26 @@ export function insertSectionAt(
 export function removeSection(doc: StudioDocument, id: string): StudioDocument {
   if (!doc.sections.some((s) => s.id === id)) return doc
   return { ...doc, sections: doc.sections.filter((s) => s.id !== id) }
+}
+
+/**
+ * Drop one section's birth record (ADR 0149) — the deletion sweep's move, beside
+ * `removeDeliverablesForSection` and friends: a removed derived section leaves no link
+ * keyed to a section that is no longer there. Residue-free: the last entry takes the
+ * key with it. Returns the SAME document when there was nothing to remove, so a caller
+ * can tell a no-op from a write (the `removeSection` contract).
+ */
+export function removeSectionLink(doc: StudioDocument, sectionId: string): StudioDocument {
+  const links = doc.sectionLinks
+  if (links === undefined || !(sectionId in links)) return doc
+  const next = { ...links }
+  delete next[sectionId]
+  if (Object.keys(next).length === 0) {
+    const cleared = { ...doc }
+    delete cleared.sectionLinks
+    return cleared
+  }
+  return { ...doc, sectionLinks: next }
 }
 
 /* ---- Materials (a first-class linked sibling of the draft) --------------- */

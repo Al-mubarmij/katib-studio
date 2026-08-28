@@ -122,8 +122,9 @@ export function promoteShortToDocument(options: PromoteShortOptions): StudioDocu
       body: hook,
     })
   }
+  const copiedId = mintId()
   sections.push({
-    id: mintId(),
+    id: copiedId,
     title: section.title,
     body: section.body,
   })
@@ -143,6 +144,18 @@ export function promoteShortToDocument(options: PromoteShortOptions): StudioDocu
     formatId: format.id,
     status: 'draft',
     sections,
+    // THE BIRTH RECORD (register row 50, ADR 0149) — a promotion is the same act as a
+    // derivation, one section copied once, so the copy keeps the same record: the
+    // script section it came from and the exact words it was cut from. The HOOK gets
+    // no entry — it was typed by the writer into the plan, never cut from the script.
+    sectionLinks: {
+      [copiedId]: {
+        sourceSectionId: section.id,
+        sourceTitle: section.title,
+        sourceText: section.body,
+        linkedAt: now,
+      },
+    },
     ...(packaging === undefined ? {} : { packaging }),
     // Where it came from, recorded the way a duplicate records its own source — so the
     // studio can say "already made" beside a short that has one, and so a writer

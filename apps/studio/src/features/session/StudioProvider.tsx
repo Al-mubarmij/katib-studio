@@ -82,6 +82,7 @@ import {
   shortPlanFor,
   deliverablesSliceForSection,
   removeDeliverablesForSection,
+  removeSectionLink,
   restoreDeliverables,
   editScreenNote as editScreenNotePure,
   setScreenNoteHoldSeconds as setScreenNoteHoldSecondsPure,
@@ -3230,11 +3231,18 @@ export function StudioProvider({
           ),
         )
         const next = removeSectionPure(
-          removeDeliverablesForSection(
-            removePassageLinksForSection(
-              removeLinksForSection(
-                removeBreathMarksForSection(
-                  removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+          // The birth record goes with its section (ADR 0149) — residue-free, like every
+          // other section-keyed sweep in this chain. Stated limit, recorded in the ADR:
+          // the Cuts tray does not carry the link, so a tray restore returns the words
+          // without it (a whole-document undo returns everything).
+          removeSectionLink(
+            removeDeliverablesForSection(
+              removePassageLinksForSection(
+                removeLinksForSection(
+                  removeBreathMarksForSection(
+                    removeRangeCommentsForSection(removeHeldBeatsForSection(doc, id), id),
+                    id,
+                  ),
                   id,
                 ),
                 id,

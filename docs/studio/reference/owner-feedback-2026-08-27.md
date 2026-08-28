@@ -1929,6 +1929,19 @@ pull-button model. The script side shows "Used in: …" per section. Full .ktb
 round-trip and six committable build phases are in the doc. §7 records why paragraph
 ids themselves were weighed and not taken (a rewrite splits one paragraph into three —
 an id must lie or die; the kept words localise change finer than an id could).
+
+**► ROW 55'S CONDITIONS FOLDED AND PHASE 1 BUILT, 2026-08-29 (ADR 0149).** The
+design doc gained §8: the three approval conditions join the phase list as their own
+phases (format capability gating right after portability, the Short's own preview,
+per-written-format instrument sets as a later ADR), and a read-only leakage audit was
+dispatched to ground the gating. **Phase 1 shipped, red-first (10 failed/1192 passed
+at HEAD; core 1202 after):** `sectionLinks` birth records on `StudioDocument`;
+capture inside `deriveDocumentFromSource`'s own placement loop (role-match,
+body-slot, tail — placeholders excluded) and in `promoteShortToDocument` (the copied
+section, never the typed hook); the pure two-axis `linkedSectionState`; the
+residue-free `removeSectionLink` sweep wired into the provider's removal chain. The
+phase's stated limits (no `.ktb` carry yet, duplicates drop the field, the Cuts tray
+does not carry a link) are in the ADR; phase 2 is next.
 **Waiting on the owner's read before any build** (it changes the data model).
 
 ---

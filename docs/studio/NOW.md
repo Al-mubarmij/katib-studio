@@ -69,6 +69,20 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-29 — REGISTER ROW 50, PHASE 1 BUILT: EVERY DERIVED SECTION KEEPS ITS
+BIRTH RECORD (ADR 0149 — the linked project), gate green.** Row 55's three approval
+conditions folded into the design doc's phases first (§8: format capability gating,
+the Short's own preview, per-format instrument sets), then phase 1 of the
+owner-approved model shipped red-first (10 failed/1192 at HEAD; core 1202 after):
+`sectionLinks` on `StudioDocument` — per copied section, which script section it came
+from and the exact words it was cut from — captured inside `deriveDocumentFromSource`
+and `promoteShortToDocument` (never the typed hook), the pure two-axis
+`linkedSectionState` (in-step / script-changed / script-section-removed ×
+still-the-scripts-words / rewritten), and the residue-free `removeSectionLink`
+sweep in the provider's removal chain. The phase's stated limits are in the ADR
+(no `.ktb` carry until phase 2 — next; duplicates drop the field; the Cuts tray does
+not carry a link). No surface reads the record yet — phases 3/4 draw it.
+
 **2026-08-29 — REGISTER ROW 56 BUILT: READING ONE KEYWORD STATES ITS REACH
 (ADR 0079 addendum), gate green.** The grounding spec
 (`reference/row56-keywords-implementation-spec-2026-08-29.md`) found the dim half

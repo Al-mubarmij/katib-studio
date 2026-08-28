@@ -49,6 +49,9 @@ available before the first delegation, and take their latest word.
    per-format instrument sets. FIRST fold row 55's conditions + 
    `research/newsletter-and-thread-tools.md` into
    `reference/repurposing-link-model-2026-08-27.md`'s build phases, THEN build.
+   **► IN BUILD 2026-08-29: conditions folded (design doc §8), phase 1 shipped
+   (ADR 0149 — the birth record, the pure states, the sweep); phase 2
+   (.ktb/duplicate/import) next, then the gating phase 2b.**
 6. **Row 64 — the Export submenu.** Grounded: no real app ships a three-level
    chain; Apple says one submenu level. Recommendation on record: one flat
    File ▸ Export list now, a dialog when formats multiply. The owner has not picked
