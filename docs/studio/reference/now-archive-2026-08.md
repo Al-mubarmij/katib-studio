@@ -9,6 +9,30 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER ROW 49 FIXED: HELD BEATS — VISIBLE ON THE CANVAS, BOUNDED,
+ICON-CONTROLLED (ADR 0017 addendum, ADR 0140 §4 revoked), gate green.** Built exactly
+from the grounding spec (`reference/second-batch-grounding-2026-08-27.md` §P3), all
+three parts of the owner's row 49 in one commit. (a) A section holding one or more Held
+Beats now says so on its own heading: a count-bearing `.pc-held-beat` badge ("Held
+Beat" / "Held Beats · N") in the shipped `.pc-marker`/`.pc-promise` family, clicking
+through to the Inspector's Held Beats card through the same one-reveal seam the role
+marker and Promise badge already use. The one open pick the spec flagged — no free
+`--w-chart-*` token remains — is resolved: `--w-chart-3`, reused (its only other job,
+the shot-passage underline, never shares a screen with a heading badge), reasoning
+written into `canvas.css`. (b) The card's list wraps `BoundedList` (five rows, "Show N
+more"), and ADR 0140 §4's Held-beats carve-out is formally revoked in that ADR. (c)
+Earlier/Later/Edit/Remove/Add are icon buttons named on hover by the shared Tooltip,
+every glyph already shipped. A vocabulary gap the spec named is closed (`beat` reserved,
+`vocabulary.test.ts`) — and closing it surfaced a real, previously-invisible THIRD sense
+of the word on its first run: `deliverableExports.ts`'s hand-off export wrapped every
+section in `<section class="beat">`, a purely technical spacing class unrelated to
+either shipped meaning, renamed to `handoff-section`. Proven red first throughout: four
+new canvas tests (count-bearing text, appear/disappear, press-to-section, fingerprint),
+an Inspector bounded-list pair, an icon-controls test, and a reveal test — every one
+confirmed failing against HEAD for the stated reason before the fix landed. Full gate:
+1179 core + 1994 studio tests, lint, build, size budget, Feature Register,
+`git diff --check`.
+
 **2026-08-28 — REGISTER ROW 45 FIXED: THE EXPLAINER/DISCLAIMER SWEEP (ADR 0024/0025
 addenda), gate green.** Direction 16, built exactly from the grounding spec's own
 table (`reference/second-batch-grounding-2026-08-27.md` §P4): nine standing sentences

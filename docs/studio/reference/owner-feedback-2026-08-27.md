@@ -2394,6 +2394,21 @@ Paper's widened N5 layer steps from the ship above stand unchanged. Every value
 recomputed against `colorContrast.test.ts`'s full pair set before committing: zero
 failing pairs either theme; full detail in the ADR 0148 addendum.
 
+**► ACCENT DERIVED AND APPLIED 2026-08-28 (ADR 0148 addendum 2), on the owner's
+method correction.** Owner's verbatim: "why does ai default to specific colors,
+you don't choose based on your preference, you choose based on grounded reserach
+for the most suitable palette and not a 'color'." The teal restored above was an
+explicit stopgap, not a fresh pick; this pass derived the real accent
+(`research/accent-derivation-for-katib.md`) against the studio's own hue map —
+five of six hue families already carry a status/chart meaning, orange is closed
+— leaving one open lane (225°–245°) that Stripe's own dashboard accent and
+Linear's own primary both occupy. Shipped: indigo/blue-violet, `#4A46B0` /
+`#3E3B9E` hover Paper, `#8B8BF0` / `#A5A5F4` hover Ink. Closes the accent/chart-1
+collision the teal carried; contrast measured before committing (on-accent
+7.27:1 Paper, 6.35:1 Ink; focus ring 5.94–7.27:1 Paper, 4.87–6.52:1 Ink); zero
+failing pairs, zero entries added to `KNOWN_UNFIXED_TEXT_FAILURES`. Full
+reasoning and runner-up costs in the ADR 0148 addendum 2.
+
 ### 66. Toolbar actions sat in the kebab with room to spare — tuck ONLY when squeezed — P1 — BUG, FIXED
 
 **Owner's words** (selecting the toolbar's ⋯ button): "they should be tucked in only

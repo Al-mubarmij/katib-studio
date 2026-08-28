@@ -169,3 +169,74 @@ introduced — the vendored teal is the studio's own pre-terracotta identity, no
 fresh pick; the status/chart/mark families are untouched, same as the ship above;
 the teleprompter's own fixed reading-stage tokens (`--w-tp-*`) and the app icon
 (ADR 0113) are unaffected, since neither referenced the deleted override.
+
+## Addendum 2, 2026-08-28 — the accent is derived, not defaulted: indigo replaces the teal stopgap
+
+**Status:** Accepted (owner directive, 2026-08-28).
+
+**The owner's method correction, verbatim:** "why does ai default to specific
+colors, you don't choose based on your preference, you choose based on grounded
+reserach for the most suitable palette and not a 'color'." The addendum above
+had left the vendored Nile teal standing as an explicit **stopgap** — its own
+words: "no new accent hue was introduced... not a fresh pick." This addendum is
+the pass that closes that gap, in
+[`research/accent-derivation-for-katib.md`](../research/accent-derivation-for-katib.md).
+
+**The constraint map, in two sentences.** Five of the studio's own six
+60°-wide hue families are already load-bearing status or chart meanings (red =
+error, amber = warning, green = success, teal = the accent itself — and
+simultaneously `--w-chart-1`, blue = info, purple = hold), and orange is closed
+by the owner's own earlier verdict ("basically claude with its orange") — which
+leaves exactly one open lane on the wheel, roughly 225°–245°, wedged between
+info-blue (218°) and hold-purple (252°).
+
+**Why indigo.** It is the only evidenced candidate that both sits in that one
+open lane and carries real, first-party-grade precedent as a genuine *product
+interaction accent* in premium, restraint-branded software: Stripe's own
+dashboard accent (`#635BFF`) and Linear's own primary (`#5E6AD2`), not marketing
+flourishes. It closes the accent/chart collision outright (the current teal and
+`--w-chart-1` are the literal same hex), and it answers the owner's "basically
+Claude" verdict on a different axis than merely "not orange": it is a shared
+convention across several unrelated respected tools (Linear, Stripe, Discord's
+own "blurple"), not one company's whole identity the way the terracotta was.
+
+**Runners-up, each with its recorded flaw:**
+- Refined cyan-blue (iA Writer `#15BDEC`, Superhuman `#45B1E8`, GitHub
+  `#0969DA`) — the strongest genre precedent and the best contrast margins, but
+  its hue sits immediately adjacent to the studio's own current accent/chart-1
+  hue; it narrows the collision rather than closing it.
+- MENA green (Careem's own first-party product green `#00E784`) — the
+  strongest cultural grounding, but its hue (154°) sits seventeen degrees from
+  the studio's own success-status green (137°): a "click here" button and a
+  "this passed" status pill would read as the same colour family.
+- Cooled oxblood (a cooler cut of the rejected terracotta) — evidenced for
+  completeness only; the owner already delivered a verdict on this hue family
+  the same day, and it still sits near the error-status hue (11° vs 5°).
+
+**The final values, applied in `packages/ui/src/base.css`:**
+
+| Token | Paper | Ink |
+|---|---|---|
+| `--w-accent-nile` | `#4A46B0` | `#8B8BF0` |
+| `--w-accent-nile-hover` | `#3E3B9E` | `#A5A5F4` |
+
+The ink hover steps LIGHTER than its base, the ink theme's own native pattern
+(its teal and terracotta predecessors both did the same); the paper hover steps
+darker, matching every prior accent generation in this file.
+
+**Measured against the guards** (`colorContrast.test.ts`'s own WCAG arithmetic,
+run over these exact values before committing): `--w-ink-on-accent` (`#FDFBF6`)
+on Paper's `--w-accent-nile` reads 7.27:1, on its hover 8.74:1. `--w-ink-on-
+accent` (`#0B1214`) on Ink's `--w-accent-nile` reads 6.35:1, on its hover
+8.36:1. `--w-focus-ring` (aliased to the accent) clears 3:1 on every real
+surface both themes: Paper 5.94–7.27:1 (worst case the sunken surface), Ink
+4.87–6.52:1 (worst case the overlay surface). Full suite green, zero entries
+added to `KNOWN_UNFIXED_TEXT_FAILURES`.
+
+**The teal stopgap is retired.** `--w-accent-nile` / `-hover` no longer resolve
+to `warraq.css`'s vendored teal (`#0E5F63` / `#0B4E51` Paper, `#4FB3B8` /
+`#6BC4C8` Ink) in either theme — `base.css` now carries the override again, this
+time for a derived hue rather than an inherited one. The vendored values stay
+in `warraq.css` untouched (ADR 0010's own rule against hand-editing the
+generated file); the studio's actual accent is the override, same seam this
+file has used since the terracotta era.

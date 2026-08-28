@@ -118,6 +118,18 @@ layer steps stand unchanged. Every value recomputed against
 either theme; ink washes 2.60–2.68:1 (floor 2.4); on-accent on accent 7.63:1, hover
 9.32:1; focus ring 5.85–7.84:1 Ink / 5.85–7.16:1 Paper; Ink layer steps ground→page
 1.06, page→panel 1.07, panel→card 1.08. Token VALUES only; nothing renamed.
+**Third pass, same day (ADR 0148 addendum 2): the vendored teal above was a
+recorded STOPGAP, not the answer.** Owner's method correction, verbatim: "why
+does ai default to specific colors, you don't choose based on your preference,
+you choose based on grounded reserach for the most suitable palette." Derived
+the real accent (`research/accent-derivation-for-katib.md`) against the
+studio's own hue wheel — five of six hue families already carry a status/chart
+meaning, orange closed — leaving one open lane that Stripe's and Linear's own
+first-party product accents both occupy. Shipped: indigo/blue-violet,
+`#4A46B0`/`#3E3B9E` hover Paper, `#8B8BF0`/`#A5A5F4` hover Ink, overriding the
+teal in `base.css`. Closes the accent/chart-1 collision the teal itself
+carried. Measured before committing: on-accent 7.27:1 Paper, 6.35:1 Ink; focus
+ring 5.94–7.27:1 Paper, 4.87–6.52:1 Ink; zero failing pairs.
 
 **2026-08-28 — REGISTER ROW 67 CAPTURED AND ITS DESIGN DELIVERED: THE INLINE LAYER
 (awaiting the owner's read).** The owner judged "@"/"/" unusable — "@" destroys the
@@ -190,32 +202,9 @@ follows §B15/ADR 0147's wait-for-a-real-RTL-chrome posture, the pair added to B
 flip list. Core 1188, studio 1994. Salvaged from the stopped Sonnet agent and
 finished by the main session (owner quota directive, playbook §d).
 
-**2026-08-28 — REGISTER ROW 49 FIXED: HELD BEATS — VISIBLE ON THE CANVAS, BOUNDED,
-ICON-CONTROLLED (ADR 0017 addendum, ADR 0140 §4 revoked), gate green.** Built exactly
-from the grounding spec (`reference/second-batch-grounding-2026-08-27.md` §P3), all
-three parts of the owner's row 49 in one commit. (a) A section holding one or more Held
-Beats now says so on its own heading: a count-bearing `.pc-held-beat` badge ("Held
-Beat" / "Held Beats · N") in the shipped `.pc-marker`/`.pc-promise` family, clicking
-through to the Inspector's Held Beats card through the same one-reveal seam the role
-marker and Promise badge already use. The one open pick the spec flagged — no free
-`--w-chart-*` token remains — is resolved: `--w-chart-3`, reused (its only other job,
-the shot-passage underline, never shares a screen with a heading badge), reasoning
-written into `canvas.css`. (b) The card's list wraps `BoundedList` (five rows, "Show N
-more"), and ADR 0140 §4's Held-beats carve-out is formally revoked in that ADR. (c)
-Earlier/Later/Edit/Remove/Add are icon buttons named on hover by the shared Tooltip,
-every glyph already shipped. A vocabulary gap the spec named is closed (`beat` reserved,
-`vocabulary.test.ts`) — and closing it surfaced a real, previously-invisible THIRD sense
-of the word on its first run: `deliverableExports.ts`'s hand-off export wrapped every
-section in `<section class="beat">`, a purely technical spacing class unrelated to
-either shipped meaning, renamed to `handoff-section`. Proven red first throughout: four
-new canvas tests (count-bearing text, appear/disappear, press-to-section, fingerprint),
-an Inspector bounded-list pair, an icon-controls test, and a reveal test — every one
-confirmed failing against HEAD for the stated reason before the fix landed. Full gate:
-1179 core + 1994 studio tests, lint, build, size budget, Feature Register,
-`git diff --check`.
-
-**Before this window:** ROW 45 — THE EXPLAINER/DISCLAIMER SWEEP (ADR 0024/0025
-addenda) · ROW 54 — ONE TOGGLE PER PANEL, FINDINGS FOLDS INTO SHELF
+**Before this window:** ROW 49 — HELD BEATS, VISIBLE/BOUNDED/ICON-CONTROLLED
+(ADR 0017 addendum, ADR 0140 §4 revoked) · ROW 45 — THE EXPLAINER/DISCLAIMER SWEEP
+(ADR 0024/0025 addenda) · ROW 54 — ONE TOGGLE PER PANEL, FINDINGS FOLDS INTO SHELF
 (ADR 0137 addendum) · F6 + F7 — THE FIRST PAINT WEARS THE WRITER'S OWN THEME
 (ADR 0034 addendum) ·
 THE THIRD OWNER BATCH CAPTURED — REGISTER ROWS 53–65, DIRECTIONS 19–21 ·

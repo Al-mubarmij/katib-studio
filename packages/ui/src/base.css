@@ -39,6 +39,18 @@
   --w-accent: var(--w-accent-nile);
 
   /*
+   * THE DERIVED ACCENT — indigo/blue-violet, Paper values (ADR 0148 addendum 2,
+   * register row 65). Not a default and not a stopgap: derived in
+   * `docs/studio/research/accent-derivation-for-katib.md` against the studio's own
+   * hue map (five of six status/chart hue families already claimed, orange closed
+   * by the owner) and against Stripe's and Linear's own first-party product
+   * accents, which sit in the one open gap. The derivation entry is the authority
+   * for WHY; `colorContrast.test.ts` is the live authority for the ratios.
+   */
+  --w-accent-nile: #4A46B0;
+  --w-accent-nile-hover: #3E3B9E;
+
+  /*
    * CONTRAST FIX (verification pass, 2026-08-26; ADR 0123 addendum) — Paper's own
    * `--w-ink-faint`, WCAG 1.4.3. The vendored default (`warraq.css`, #6D685F, not
    * hand-edited per that file's own header — ADR 0010) reads under 4.5:1 against the
@@ -265,10 +277,22 @@
    * ACCESSIBILITY FIX (ADR 0043, 2026-08-19) RETIRED 2026-08-28 (ADR 0148 addendum):
    * the terracotta override (2026-08-12) and its ADR 0043 ink repair are gone — the
    * owner released the terracotta ("an old decision that we don't have to stick
-   * to"). The vendored Nile teal stands again in both themes; colorContrast.test.ts
+   * to"). The vendored Nile teal stood again in both themes for one day; the accent
+   * has since moved on again (below) but this token's own value is untouched by
+   * that move. This is the ink faint ink — the dimmest of the three ink roles,
+   * kept readable on the lightest ink surface (--w-surface-overlay). colorContrast.test.ts
    * is the live authority on ratios.
    */
   --w-ink-faint: #9DA0A9;
+
+  /*
+   * THE DERIVED ACCENT — indigo/blue-violet, Ink values (ADR 0148 addendum 2,
+   * register row 65). Same derivation as the Paper values above; the hover steps
+   * LIGHTER here, the ink theme's own native pattern (its teal and terracotta
+   * predecessors both did the same).
+   */
+  --w-accent-nile: #8B8BF0;
+  --w-accent-nile-hover: #A5A5F4;
 
   /*
    * The depth family is ink-on-paper too, and every part of it inverts. Ground has to
