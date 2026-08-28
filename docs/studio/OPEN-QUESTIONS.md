@@ -135,6 +135,17 @@ Related: ADR 0113 also notes `short_name: "Katib"` is a technical home-screen la
 not a branding decision — the name-collision question (assessment §8 item 2) is still
 open and separate.
 
+**► 2026-08-28 — the owner supplied the CONCEPT.** A fused bilingual glyph: the
+Arabic ك (kaf) and the Latin K sharing one structure — "one form, two scripts,"
+neither language secondary (the kaf supplies the gesture/bowl, the K the spine).
+This narrows `reference/visual-identity-concepts-2026-08-27.md` to a B+C blend and
+supersedes its five-way fork: the direction is chosen; what remains is EXECUTION.
+The owner had ChatGPT draw a concept board and rejected the execution ("it didn't
+do it well"); a Claude Design pass is the next step. The board also carried the
+Arabic name **استديو الكاتب** labelled "owner-confirmed" — that label is the
+board's own claim, NOT yet confirmed by the owner in this repo's record; §A15's
+naming question stays open until the owner says it plainly.
+
 ### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
 
 The owner said, verbatim intent: *"I need to discuss the Inspector tab in the Properties
