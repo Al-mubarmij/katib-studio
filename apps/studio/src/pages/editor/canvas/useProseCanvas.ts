@@ -155,6 +155,13 @@ export interface AtMenuOpen {
   /** What the writer has typed after the trigger. */
   query: string
   /**
+   * True when the trigger is HOLDING a selection rather than sitting at a caret (ADR
+   * 0145 addendum 2). The surface needs it for one thing only: Escape's promise. At a
+   * caret, Escape keeps the typed character; over held words there is no typed character
+   * to keep — the words simply stay.
+   */
+  held: boolean
+  /**
    * The `@` character's own box in VIEWPORT coordinates — the menu hangs from the
    * trigger, not from the moving caret, so it does not crawl sideways as the writer
    * types (Google Docs' and Notion's shared behaviour).
@@ -565,7 +572,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const view = viewRef.current
     const trigger = view ? atMenuTrigger(view.state) : null
     const signature = trigger
-      ? `${trigger.char}:${trigger.from}:${trigger.to}:${trigger.query}`
+      ? `${trigger.char}:${trigger.held ? 'held' : 'caret'}:${trigger.from}:${trigger.to}:${trigger.query}`
       : null
     if (signature === atMenuSignature.current) return
     atMenuSignature.current = signature
@@ -577,13 +584,16 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // hang is simply not opened rather than taking the page down with it.
     let caret: { left: number; top: number; bottom: number }
     try {
-      const at = view.coordsAtPos(trigger.from)
+      // At a caret the menu hangs from the trigger character; over HELD words it hangs
+      // from the END of the range, which is where the writer's eye is and where the dim
+      // trigger is drawn (ADR 0145 addendum 2).
+      const at = view.coordsAtPos(trigger.held ? trigger.to : trigger.from)
       caret = { left: at.left, top: at.top, bottom: at.bottom }
     } catch {
       report(null)
       return
     }
-    report({ char: trigger.char, query: trigger.query, caret })
+    report({ char: trigger.char, query: trigger.query, held: trigger.held === true, caret })
   }, [])
 
   const publishSectionElements = useCallback(() => {
@@ -861,7 +871,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
    * `take` removes the typed `@` and its filter — the characters were a way of reaching
    * a command, never words in the script — and returns true when there was something to
    * remove, so the page only runs the chosen command on a menu that was really open.
-   * `leave` closes and touches nothing, which is Escape and the literal-`@` route.
+   * Over HELD words (addendum 2) it removes nothing, because nothing was ever typed into
+   * the script, and the selection survives on purpose: the row about to run is an act on
+   * exactly those words. `leave` closes and touches nothing, which is Escape — the
+   * literal-`@` route at a caret, and simply "keep my words" over a held range.
    *
    * Both put the keyboard back in the writing: the menu never held it (that is what an
    * inline menu is), but a mouse click on a row can still have moved it.

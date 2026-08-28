@@ -18,6 +18,20 @@
  * the literal character, Tab is never swallowed. Which menu a trigger opens is the
  * shell's business (`contextMenus.ts`); this plugin only knows WHICH character opened.
  *
+ * TWO MODES, ONE MENU (ADR 0145 addendum 2 — the inline layer, unit 1). A trigger typed
+ * at a CARET works as above: the character goes into the writing, the filter is the text
+ * after it, and committing takes both back out. A trigger typed OVER A SELECTION does the
+ * opposite of what typing normally does — it WRAPS instead of replacing. That is VS
+ * Code's own `editor.autoSurround`, the decades-old IDE exception to "typing over a
+ * selection replaces it", and it is the answer to the owner's report that `@` destroyed
+ * the very words it should act on. In HELD mode nothing is inserted and nothing is
+ * deleted: the range is held, the writer's selection stays exactly as they made it (which
+ * is what arms the acts that need one), the filter lives in this plugin's state rather
+ * than in the script, and committing deletes nothing at all. The third piece is the
+ * DOUBLE-TAP LITERAL: at a caret, with nothing typed yet, the trigger character again
+ * collapses the ghost into one plain character — kin to Fountain's `\*` escape and to
+ * `{{` in every template language. Sources: `research/inline-syntax-and-ghosted-markers.md`.
+ *
  * WHAT IS PURE HERE, AND WHAT IS NOT. Everything below is document arithmetic — where a
  * trigger may start, whether one is still live, what the filter text is, and the two
  * transactions that end it. None of it knows what the menu CONTAINS (that comes from the
@@ -68,16 +82,28 @@ const MAX_QUERY = 60
 /** The class the wrapped trigger text wears, so the stylesheet can quiet it. */
 export const AT_TRIGGER_CLASS = 'pc-at-trigger'
 
+/** The class the HELD words wear while a menu is open over them (addendum 2). */
+export const HELD_RANGE_CLASS = 'pc-held-range'
+
 /** A live trigger: where it sits, where the caret is, and what was typed between. */
 export interface AtTrigger {
-  /** Document position of the trigger character itself. */
+  /** Document position of the trigger character itself — or, held, the range's start. */
   from: number
-  /** Document position of the caret — the end of the filter text. */
+  /** Document position of the caret — or, held, the range's end. */
   to: number
   /** What the writer has typed after the trigger, exactly as typed. */
   query: string
   /** WHICH character opened this menu — it decides the contents and the empty-state. */
   char: TriggerChar
+  /**
+   * HELD MODE: the trigger wraps a SELECTION instead of sitting at a caret.
+   *
+   * Absent (never `false`) in caret mode, so the two are told apart by one question and
+   * the older shape is unchanged. In held mode `from`/`to` are the writer's own selection
+   * and the query lives HERE rather than in the document — which is the whole point: not
+   * one character of the script is touched while the menu is open.
+   */
+  held?: true
 }
 
 /**
@@ -93,10 +119,50 @@ export interface AtMenuBox {
 
 export const atMenuKey = new PluginKey<AtTrigger | null>('katib-at-menu')
 
-/** Meta this plugin sends itself: open a trigger at a position, or close outright. */
+/** Meta this plugin sends itself: open a trigger, change a held filter, or close. */
 interface AtMenuMeta {
+  /** Open a CARET trigger whose character sits at this position. */
   open?: number
+  /** Open a HELD trigger over this range — nothing is inserted. */
+  openHeld?: { from: number; to: number; char: TriggerChar }
+  /** The held filter's new text. Meaningless in caret mode, where the doc holds it. */
+  query?: string
   close?: true
+}
+
+/**
+ * May a trigger HOLD the range `from`..`to`?
+ *
+ * The same body-prose rule caret mode uses (`atWordStart`), read at both ends: the title
+ * and a section heading are NAMES, and a menu of acts that attach things to the script
+ * has nothing to offer over one. A range that spans two paragraphs is fine — a comment
+ * over two sentences is an ordinary thing to want.
+ */
+export function heldRangeOk(state: EditorState, from: number, to: number): boolean {
+  if (to <= from) return false
+  if (from < 0 || to > state.doc.content.size) return false
+  const $from = state.doc.resolve(from)
+  const $to = state.doc.resolve(to)
+  return $from.parent.type.name === 'paragraph' && $to.parent.type.name === 'paragraph'
+}
+
+/**
+ * Carry a held trigger through one transaction, or give it up.
+ *
+ * A held menu answers to a RANGE the way a caret menu answers to a position, so the two
+ * things that end it are the two things that can make the range stop being the writer's:
+ * a document change that collapses it, and a selection that is no longer it (a click
+ * elsewhere, an arrow key, a patch from the studio). Mapped rather than assumed, for the
+ * same reason `readTrigger` re-derives: a range that remembered itself would end up
+ * describing a document that no longer exists.
+ */
+function mapHeld(previous: AtTrigger, tr: Transaction, next: EditorState): AtTrigger | null {
+  const from = tr.mapping.map(previous.from, -1)
+  const to = tr.mapping.map(previous.to, 1)
+  if (!heldRangeOk(next, from, to)) return null
+  const { selection } = next
+  if (selection.from !== from || selection.to !== to) return null
+  return { ...previous, from, to }
 }
 
 /**
@@ -164,7 +230,11 @@ export function atMenuTrigger(state: EditorState): AtTrigger | null {
  * it. What the chosen row then DOES is the registry's business, not this file's.
  */
 export function commitTransaction(state: EditorState, trigger: AtTrigger): Transaction {
-  const tr = state.tr.delete(trigger.from, trigger.to)
+  // HELD MODE DELETES NOTHING. The trigger character was never typed into the script and
+  // the filter never was either — both lived in this plugin's state — so there is nothing
+  // to take back out, and the selection MUST survive: the row the writer chose is about
+  // to run against exactly those words.
+  const tr = trigger.held ? state.tr : state.tr.delete(trigger.from, trigger.to)
   tr.setMeta(atMenuKey, { close: true } satisfies AtMenuMeta)
   return tr
 }
@@ -178,6 +248,63 @@ export function commitTransaction(state: EditorState, trigger: AtTrigger): Trans
  */
 export function cancelTransaction(state: EditorState): Transaction {
   return state.tr.setMeta(atMenuKey, { close: true } satisfies AtMenuMeta)
+}
+
+/**
+ * A HELD menu's filter changed. It is a meta and nothing else — no text is inserted, no
+ * text is deleted, and the writer's selection is not touched, which is the difference
+ * between held mode and caret mode in one line. The same runaway bound caret mode uses
+ * applies: a writer who typed `@` over a selection and then kept writing a sentence is
+ * left alone rather than filtering against sixty characters of prose.
+ */
+function pushHeldQuery(view: EditorView, trigger: AtTrigger, query: string): void {
+  if (query.length > MAX_QUERY) {
+    view.dispatch(cancelTransaction(view.state))
+    return
+  }
+  if (query === trigger.query) return
+  view.dispatch(view.state.tr.setMeta(atMenuKey, { query } satisfies AtMenuMeta))
+}
+
+/**
+ * Is this keystroke a character the writer meant to TYPE? One character on `key`, with no
+ * command modifier — the same test any editor makes before treating a keydown as text.
+ * `event.code` is deliberately not read: the studio's browser harness always reports it
+ * empty (HANDOFF constraint 7), so a rule built on it would be untestable here.
+ */
+function isTypedCharacter(event: KeyboardEvent): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey) return false
+  return [...event.key].length === 1
+}
+
+/**
+ * THE WRAP RULE, claimed at the keystroke (ADR 0145 addendum 2).
+ *
+ * Typing a trigger character over a selection used to replace the words — the owner's
+ * "@ loses the highlighted text". VS Code's `editor.autoSurround` is the decades-old IDE
+ * exception this borrows: a meaningful character typed over a selection WRAPS it. So
+ * nothing is inserted and nothing is deleted; the range is HELD, the writer's selection
+ * stays exactly as they made it (which is what arms the acts that need one), and the
+ * filter goes into plugin state instead of into the script.
+ *
+ * It is answered on KEYDOWN rather than on text input because that is the last moment
+ * the replacement can be stopped: ProseMirror consults `handleTextInput` only AFTER the
+ * browser has already replaced the selected text in the DOM and collapsed the DOM
+ * selection, and the redraw that follows cannot reliably put the highlight back
+ * (measured in Chromium, 2026-08-28). Returning true here makes ProseMirror call
+ * `preventDefault`, so the browser never touches the words at all.
+ */
+function openHeldOnKey(view: EditorView, event: KeyboardEvent): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey) return false
+  if (!isTriggerChar(event.key)) return false
+  const { from, to } = view.state.selection
+  if (!heldRangeOk(view.state, from, to)) return false
+  view.dispatch(
+    view.state.tr.setMeta(atMenuKey, {
+      openHeld: { from, to, char: event.key },
+    } satisfies AtMenuMeta),
+  )
+  return true
 }
 
 /** Close an open menu from the view side — Escape, a blur, a click elsewhere. */
@@ -207,8 +334,17 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
       apply(tr, previous, _old, next) {
         const meta = tr.getMeta(atMenuKey) as AtMenuMeta | undefined
         if (meta?.close) return null
+        if (meta?.openHeld) {
+          const { from, to, char } = meta.openHeld
+          return { from, to, query: '', char, held: true }
+        }
         if (typeof meta?.open === 'number') return readTrigger(next, meta.open)
         if (!previous) return null
+        if (previous.held) {
+          // The filter is state, so a filter change is a meta and nothing else.
+          if (typeof meta?.query === 'string') return { ...previous, query: meta.query }
+          return mapHeld(previous, tr, next)
+        }
         // The `@` keeps its position when text is inserted after it, which is the only
         // insertion a live trigger ever sees — but a patch from the studio, an undo or a
         // paste above can move it, so it is mapped rather than assumed.
@@ -223,10 +359,41 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
        * text: only the keystroke that TYPES one opens anything.
        */
       handleTextInput(view, from, to, text) {
+        const live = atMenuTrigger(view.state)
+
+        // While a HELD menu is open, every character is filter. `handleKeyDown` below
+        // already claims ordinary typing; this is the belt-and-braces path for input that
+        // never was a keystroke — an IME commit, a drop, a one-character paste — which
+        // would otherwise land on top of the very words the menu is holding.
+        if (live?.held) {
+          pushHeldQuery(view, live, live.query + text)
+          return true
+        }
+
         if (!isTriggerChar(text)) return false
-        // Typing over a selection REPLACES words; that is an edit, not a reach for a
-        // menu, so it takes the ordinary path.
+
+        // THE DOUBLE-TAP LITERAL. The first `@` is a ghost — a request, not yet a
+        // character — so typing it again collapses the pair into ONE plain `@` and the
+        // menu goes away. Kin to Fountain's own `\*` escape and to `{{` in every template
+        // language, and the reason nothing extra is inserted is that the character the
+        // writer wanted is already sitting there. Only on an EMPTY filter: once something
+        // has been typed after it, `@` is an ordinary character in that word. Escape is
+        // still the other route, and in HELD mode it is the only one — there a typed
+        // trigger character is just another filter character (see above).
+        if (live && !live.held && live.query === '' && text === live.char && from === live.to) {
+          view.dispatch(cancelTransaction(view.state))
+          return true
+        }
+
+        // Typing over a selection through this route REPLACES words, as it always did.
+        // The wrap rule is claimed one step earlier, at `handleKeyDown` below, and for a
+        // concrete reason: by the time ProseMirror consults THIS prop the browser has
+        // already replaced the selected text in the DOM and collapsed the DOM selection,
+        // and a redraw afterwards cannot reliably put it back (measured in Chromium,
+        // 2026-08-28 — the words survived but the writer's highlight did not). Claiming
+        // the keystroke stops the replacement from ever happening.
         if (from !== to) return false
+
         // The shared word-start rule guards `/` too: a fraction ("1/2"), a URL path or
         // a date typed mid-word never opens anything; Escape keeps a literal one typed
         // at a word start — the same route as a literal `@`.
@@ -247,8 +414,30 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
        * the middle of the writing. Escape closes, and Tab then means what it always did.
        */
       handleKeyDown(view, event) {
-        if (!atMenuTrigger(view.state)) return false
-        return box?.onKey?.(event.key) ?? false
+        const trigger = atMenuTrigger(view.state)
+        if (!trigger) return openHeldOnKey(view, event)
+        // The menu gets first refusal on every key, in both modes: navigation, Enter and
+        // Escape mean the same thing whether the trigger is holding words or sitting at a
+        // caret.
+        if (box?.onKey?.(event.key) === true) return true
+        if (!trigger.held) return false
+
+        // HELD MODE TYPES NOTHING. In caret mode the filter IS the document, so ordinary
+        // typing can be left to ProseMirror. Here the held words are the document, and a
+        // key that reached them would replace the very selection the menu exists to keep —
+        // so the filter keys are claimed outright and routed into plugin state.
+        if (event.key === 'Backspace') {
+          // Nothing left to pop: the first Backspace dismisses the menu rather than
+          // eating the writer's words. A second one then deletes, as it always did.
+          if (trigger.query === '') closeAtMenu(view)
+          else pushHeldQuery(view, trigger, trigger.query.slice(0, -1))
+          return true
+        }
+        if (isTypedCharacter(event)) {
+          pushHeldQuery(view, trigger, trigger.query + event.key)
+          return true
+        }
+        return false
       },
       handleDOMEvents: {
         blur(view) {
@@ -266,6 +455,29 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
       decorations(state) {
         const trigger = atMenuTrigger(state)
         if (!trigger) return null
+        if (trigger.held) {
+          // The held words wear a quiet wash of the same tint `::selection` already
+          // paints, so the range stays legible as HELD even where a browser dims its own
+          // selection paint. The trigger and its filter are a WIDGET at the range's end —
+          // they are not in the document and must never become part of it — inside the
+          // same real `<bdi>` the caret mode uses, for the same documented RTL reason.
+          const ghost = `${trigger.char}${trigger.query}`
+          return DecorationSet.create(state.doc, [
+            Decoration.inline(trigger.from, trigger.to, { class: HELD_RANGE_CLASS }),
+            Decoration.widget(
+              trigger.to,
+              () => {
+                const el = document.createElement('bdi')
+                el.className = AT_TRIGGER_CLASS
+                el.textContent = ghost
+                return el
+              },
+              // Keyed on the text so a filter keystroke really redraws it, and after the
+              // position so it reads as trailing the words rather than joining them.
+              { side: 1, key: `held:${ghost}`, ignoreSelection: true },
+            ),
+          ])
+        }
         return DecorationSet.create(state.doc, [
           Decoration.inline(trigger.from, Math.max(trigger.to, trigger.from + 1), {
             nodeName: 'bdi',

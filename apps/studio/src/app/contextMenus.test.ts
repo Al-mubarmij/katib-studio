@@ -7,6 +7,7 @@ import {
   buildSlashMenu,
   buildToolbarOverflowMenu,
   contextMenuCommandIds,
+  slashMenuCommandIds,
   toolbarOverflowCommandIds,
 } from './contextMenus'
 import { resolveCommands, type CommandContext } from './commands'
@@ -275,6 +276,9 @@ describe('context menus are accelerators, never the only route', () => {
       'edit.link.m1',
       'edit.link.m2',
       'separator',
+      // Add comment leads the acts since ADR 0145 addendum 2 — the order the approved
+      // held-"@" screens put it in.
+      'edit.addComment',
       'edit.addOnScreenText',
       'edit.addQuoteCard',
       'edit.addShotRow',
@@ -312,6 +316,18 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
+  it('"@" carries Add comment — the first act the approved held-"@" screens name', () => {
+    // ADR 0145 addendum 2 (register row 67). The design's own held-"@" list is
+    // "Comment · On-screen text · Quote card · Link source · Keep as-is · Pronunciation";
+    // five of those already shipped and the sources ARE the link-source half, so the
+    // comment is the one row the menu was missing.
+    expect(atMenuCommandIds()).toContain('edit.addComment')
+    const ids = buildAtMenu(contextWithEditor()).items.flatMap((i) =>
+      i.kind === 'action' ? [i.id] : [],
+    )
+    expect(ids).toContain('edit.addComment')
+  })
+
   it('a greyed "@" row carries the registry\'s own reason (disabledSaysWhy)', () => {
     const ctx = contextWithEditor()
     // No selection to act on: every selection-gated act greys, and each says why.
@@ -328,27 +344,63 @@ describe('context menus are accelerators, never the only route', () => {
   })
 
   /**
-   * THE "/" MENU (ADR 0145 addendum, register row 51) — the fifth surface reading the
-   * one registry, and the whole of it: the command trigger at the caret.
+   * THE "/" MENU (ADR 0145 addendum 2, register row 67) — the fifth surface reading the
+   * one registry, and now a CURATED one.
+   *
+   * It shipped as the whole registry in menu order (addendum 1). The owner's reply was
+   * that a directory of everything is not a tool, and Notion's own slash menu — where
+   * this trigger comes from — holds only what you can do AT THE CARET: never settings,
+   * export, or navigation. So the spec below is the assertion, and the old
+   * "every resolvable command is a row" test is gone with the behaviour it pinned.
    */
-  it('"/" holds the WHOLE registry the context can see, in menu order, grouped by top-level menu', () => {
+  it('"/" is the curated at-the-caret spec, in its four groups — not the whole registry', () => {
     const ctx = contextWithEditor()
     const built = buildSlashMenu(ctx)
     expect(built.label).toBe('Commands')
     const actionIds = built.items.flatMap((i) => (i.kind === 'action' ? [i.id] : []))
-    const registryIds = resolveCommands(ctx).map((c) => c.id)
-    // Every resolvable command is a row, in registry order — nothing curated away.
-    expect(actionIds).toEqual(registryIds)
-    // The separators sit exactly where the top-level menu changes, so the groups read
-    // as the menu bar's own.
-    let expectedSeps = 0
-    let lastTop: string | null = null
-    for (const command of resolveCommands(ctx)) {
-      const top = command.menu[0] ?? null
-      if (lastTop !== null && top !== lastTop) expectedSeps += 1
-      lastTop = top
+    expect(actionIds).toEqual(slashMenuCommandIds())
+    // Far fewer rows than the registry has: the point of the re-scope.
+    expect(actionIds.length).toBeLessThan(resolveCommands(ctx).length)
+    // Three rules, one between each pair of the four groups.
+    expect(built.items.filter((i) => i.kind === 'separator')).toHaveLength(3)
+  })
+
+  it('"/" excludes navigation, File, View and app commands — Notion\'s own scoping rule', () => {
+    const ctx = contextWithEditor()
+    // Read the BUILT surface, not the spec, so this guards what actually renders.
+    const ids = new Set(
+      buildSlashMenu(ctx).items.flatMap((i) => (i.kind === 'action' ? [i.id] : [])),
+    )
+    const byId = new Map(resolveCommands(ctx).map((c) => [c.id, c]))
+    for (const id of ids) {
+      const top = byId.get(id)?.menu[0]
+      expect(top, `${id} must resolve and keep a menu-bar home`).toBeTruthy()
+      // Only the three menus whose rows act on the words or the section you are in.
+      expect(['Edit', 'Insert', 'Markers'], `${id} sits under ${top}`).toContain(top)
     }
-    expect(built.items.filter((i) => i.kind === 'separator')).toHaveLength(expectedSeps)
+    for (const command of byId.values()) {
+      if ((command.menu[0] ?? '') === 'File' || (command.menu[0] ?? '') === 'View') {
+        expect(ids.has(command.id), `${command.id} must NOT be a "/" row`).toBe(false)
+      }
+    }
+    // The four groups the design names, each with rows in it.
+    expect(ids.has('edit.mark.bold')).toBe(true)
+    expect(ids.has('edit.addComment')).toBe(true)
+    expect(ids.has('edit.addBreathMark')).toBe(true)
+    expect(ids.has('edit.toggleReel')).toBe(true)
+    // And the ones it deliberately drops.
+    expect(ids.has('edit.undo')).toBe(false)
+    expect(ids.has('edit.findReplace')).toBe(false)
+    expect(ids.has('file.publish')).toBe(false)
+  })
+
+  it('every "/" row keeps a menu-bar home — the trigger is an accelerator, never a route of its own', () => {
+    const byId = new Map(resolveCommands(contextWithEditor()).map((c) => [c.id, c]))
+    for (const id of slashMenuCommandIds()) {
+      const command = byId.get(id)
+      expect(command, `${id} must resolve in the registry`).toBeTruthy()
+      expect(command!.menu.length, `${id} must keep a menu-bar home`).toBeGreaterThan(0)
+    }
   })
 
   it('a greyed "/" row keeps the registry\'s own reason — the palette\'s drop-disabled rule deliberately does NOT apply', () => {

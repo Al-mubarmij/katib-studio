@@ -27,6 +27,11 @@
  * THE SECOND TRIGGER (ADR 0145 addendum, register row 51): `/` rides the same plugin
  * and the same contract — word-start only, Escape keeps the literal character — with
  * the COMMAND REGISTRY as its contents. Its cases mirror the `@` ones below.
+ *
+ * THE INLINE LAYER, UNIT 1 (ADR 0145 addendum 2, register row 67): a trigger typed over
+ * a SELECTION now holds the words instead of replacing them, typing it twice at a caret
+ * makes one plain literal character, and `/`'s contents are the curated at-the-caret
+ * acts rather than the whole registry. Those cases sit with the ones they change.
  */
 import { test, expect, type Page } from '@playwright/test'
 import { newProject } from './helpers'
@@ -53,6 +58,11 @@ async function caretAtParagraphStart(page: Page, needle: string): Promise<void> 
     selection?.removeAllRanges()
     selection?.addRange(range)
   }, needle)
+  // Let the browser's own `selectionchange` task run before anything is typed.
+  // ProseMirror learns where the caret is from that event, and a keystroke that beat it
+  // would be typed at ProseMirror's PREVIOUS caret — which is a test racing itself, and
+  // was seen to do so under load on 2026-08-28.
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
 }
 
 /** The rendered direction of the paragraph holding `needle`. */
@@ -65,6 +75,41 @@ const paragraphDirection = (page: Page, needle: string) =>
   }, needle)
 
 const menu = (page: Page) => page.getByRole('listbox', { name: 'Sources and actions' })
+
+/**
+ * The first paragraph's WRITING, with any ghost trigger taken out.
+ *
+ * In held mode the trigger and its filter are a WIDGET decoration hanging at the end of
+ * the held range — they are drawn inside the paragraph element but they are not in the
+ * document, which is the whole claim. So `toHaveText` on the element would read them and
+ * report words that were never typed; this reads what the script really holds.
+ */
+const writing = (page: Page) =>
+  page.evaluate(() => {
+    const paragraph = document.querySelector('.ProseMirror .pc-para')
+    if (!paragraph) return null
+    const copy = paragraph.cloneNode(true) as HTMLElement
+    for (const ghost of copy.querySelectorAll('bdi.pc-at-trigger')) ghost.remove()
+    return copy.textContent
+  })
+
+/**
+ * Pick a word the way a writer does — a double-click over the words themselves.
+ *
+ * Then WAIT for the studio to see it. A pointer selection reaches ProseMirror's own state
+ * (and from there the toolbar) a beat after the browser paints it — about 27ms here — and
+ * a test that typed instantly would be racing the writer's own hand, not testing
+ * anything. `marks.spec.ts` waits on the same control for the same reason.
+ */
+async function pickAWord(page: Page): Promise<string> {
+  await page.locator('.ProseMirror .pc-para').first().dblclick({ position: { x: 24, y: 8 } })
+  await expect(
+    page.getByRole('toolbar', { name: 'Formatting' }).getByRole('button', { name: 'Add comment' }),
+  ).toBeEnabled()
+  const picked = await page.evaluate(() => window.getSelection()?.toString() ?? '')
+  expect(picked.trim().length).toBeGreaterThan(0)
+  return picked
+}
 
 test('the trigger opens a menu at the caret, filters as you type, and Escape leaves the literal "@"', async ({
   page,
@@ -123,6 +168,91 @@ test('choosing a row takes the typed "@" back out and runs the command', async (
   await expect(paragraph).not.toContainText('@breath')
   await expect(paragraph).toContainText('A line of script')
   await expect(page.locator('.ed-breath-marker')).toHaveCount(1)
+})
+
+/**
+ * ── HELD MODE: THE SELECTION SURVIVES ITS TRIGGER (ADR 0145 addendum 2) ──────────
+ *
+ * The owner's report was "@ loses the highlighted text". The fix is VS Code's own
+ * `editor.autoSurround` rule — a meaningful character typed over a selection WRAPS it —
+ * and this is the case that proves it end to end in a real browser: pick words, type the
+ * trigger, and the words are still there, still selected, with the act that needs them
+ * armed and able to run.
+ */
+test('select words, type "@", and the words are HELD — the act runs on them', async ({ page }) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('The reactor was running blind')
+
+  const picked = await pickAWord(page)
+
+  await page.keyboard.type('@')
+  await expect(menu(page)).toBeVisible()
+  // NOT ONE CHARACTER MOVED, and the words are still the writer's selection.
+  expect(await writing(page)).toBe('The reactor was running blind')
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe(picked)
+  // The held range is painted, and the dim trigger hangs at its end rather than in it.
+  await expect(page.locator('.pc-held-range')).toHaveCount(1)
+  await expect(page.locator('bdi.pc-at-trigger')).toHaveText('@')
+
+  // Filtering happens in the plugin's own state: the typed letters never reach the page.
+  await page.keyboard.type('comment')
+  expect(await writing(page)).toBe('The reactor was running blind')
+  await expect(page.locator('bdi.pc-at-trigger')).toHaveText('@comment')
+  const row = menu(page).getByRole('option', { name: /Add comment/ })
+  await expect(row).toBeVisible()
+  // The selection-gated row is ARMED, because a selection really is there — the whole
+  // point of holding it.
+  await expect(row).not.toHaveAttribute('aria-disabled', 'true')
+
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toHaveCount(0)
+  // The composer opened against the held words, and the script is untouched.
+  await expect(page.locator('section[aria-label="Comments"] textarea')).toBeVisible()
+  await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText(
+    'The reactor was running blind',
+  )
+  await expect(page.locator('.pc-held-range')).toHaveCount(0)
+  await expect(page.locator('bdi.pc-at-trigger')).toHaveCount(0)
+})
+
+test('Escape over held words closes the menu and leaves the writing exactly as it was', async ({
+  page,
+}) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('Keep every word of this')
+  await pickAWord(page)
+  await page.keyboard.type('@')
+  await expect(menu(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu(page)).toHaveCount(0)
+  // No stray "@" anywhere: in held mode the character was never typed into the script.
+  await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText('Keep every word of this')
+  await expect(page.locator('.pc-held-range')).toHaveCount(0)
+})
+
+/**
+ * ── THE DOUBLE-TAP LITERAL ───────────────────────────────────────────────────────
+ *
+ * The first trigger is a ghost — a request, not yet a character. Typing it again makes it
+ * one plain character and closes the menu; kin to Fountain's own `\*` escape.
+ */
+test('typing the trigger twice types ONE plain character and closes the menu', async ({ page }) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('Write to ')
+  await page.keyboard.type('@')
+  await expect(menu(page)).toBeVisible()
+  await page.keyboard.type('@')
+  await expect(menu(page)).toHaveCount(0)
+  // One "@", not two, and no ghost left on it.
+  await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText('Write to @')
+  await expect(page.locator('bdi.pc-at-trigger')).toHaveCount(0)
+
+  // And typing carries straight on from there.
+  await page.keyboard.type('example.com')
+  await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText('Write to @example.com')
 })
 
 /**
@@ -236,7 +366,7 @@ test('the trigger fires MID-paragraph in Arabic too, and the menu still reads', 
  */
 const slashMenu = (page: Page) => page.getByRole('listbox', { name: 'Commands' })
 
-test('"/" opens the command registry at the caret, filters, and Enter runs the command', async ({
+test('"/" offers the acts that work HERE — not the whole registry — and Enter runs one', async ({
   page,
 }) => {
   await newProject(page)
@@ -244,9 +374,23 @@ test('"/" opens the command registry at the caret, filters, and Enter runs the c
   await page.keyboard.type('A line of script ')
   await page.keyboard.type('/')
   await expect(slashMenu(page)).toBeVisible()
-  // The whole registry is there before anything is typed — this is the command menu,
-  // not a curated subset.
-  await expect(slashMenu(page).getByRole('option')).not.toHaveCount(0)
+
+  // The scoped contents (addendum 2, register row 67): the acts that work at this point,
+  // in the design's four groups. Notion's own rule — never settings, export or
+  // navigation — so the rows that used to be here are gone.
+  const rows = slashMenu(page).getByRole('option')
+  await expect(rows).toHaveCount(24)
+  await expect(slashMenu(page).getByRole('option', { name: /^Bold/ })).toBeVisible()
+  await expect(slashMenu(page).getByRole('option', { name: /Add comment/ })).toBeVisible()
+  await expect(slashMenu(page).getByRole('option', { name: /Add breath mark/ })).toBeVisible()
+  await expect(slashMenu(page).getByRole('option', { name: /^Mark .* as a Short$/ })).toBeVisible()
+  // Three rules, one between each pair of the four groups.
+  await expect(slashMenu(page).locator('[role="separator"]')).toHaveCount(3)
+  // What "/" deliberately no longer carries — it lives in the menus and in ⌘K, which
+  // searches the whole studio.
+  await expect(slashMenu(page).getByRole('option', { name: /^Undo/ })).toHaveCount(0)
+  await expect(slashMenu(page).getByRole('option', { name: /Hand off/ })).toHaveCount(0)
+  await expect(slashMenu(page).getByRole('option', { name: /Find and replace/ })).toHaveCount(0)
 
   // Filter to one command by name; the matching row is the highlighted one, and Enter
   // runs it — the same act as its own menu-bar row.
@@ -279,4 +423,21 @@ test('Escape keeps the literal "/", and one typed mid-word — a fraction — op
   await page.keyboard.type('1/2')
   await expect(slashMenu(page)).toHaveCount(0)
   await expect(page.locator('.ProseMirror .pc-para').first()).toContainText('Cut at /1/2')
+})
+
+test('"/" over a selection holds the words too — one wrap rule for both triggers', async ({
+  page,
+}) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('Make these words bold')
+  const picked = await pickAWord(page)
+  await page.keyboard.type('/')
+  await expect(slashMenu(page)).toBeVisible()
+  expect(await writing(page)).toBe('Make these words bold')
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe(picked)
+  await expect(page.locator('.pc-held-range')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(slashMenu(page)).toHaveCount(0)
+  await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText('Make these words bold')
 })

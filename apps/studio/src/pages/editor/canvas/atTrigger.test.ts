@@ -21,6 +21,7 @@ import { EditorView } from 'prosemirror-view'
 import { canvasPlugins } from './keymap'
 import {
   AT_TRIGGER_CLASS,
+  HELD_RANGE_CLASS,
   atMenuKey,
   atMenuTrigger,
   atWordStart,
@@ -261,20 +262,6 @@ describe('through a real editor view', () => {
     expect(atMenuTrigger(editor.state)).toBeNull()
   })
 
-  it('typing "@" OVER a selection replaces words and opens nothing — that is an edit', () => {
-    const editor = mount()
-    const { pos } = inFirstParagraph(0)
-    editor.dispatch(
-      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, pos, pos + 5)),
-    )
-    expect(
-      editor.someProp('handleTextInput', (f) =>
-        f(editor, pos, pos + 5, '@', () => editor.state.tr),
-      ) ?? false,
-    ).toBe(false)
-    expect(atMenuTrigger(editor.state)).toBeNull()
-  })
-
   it('draws the typed trigger inside a real <bdi> — the bidi isolate, in the DOM', () => {
     const editor = mount()
     const { pos } = inFirstParagraph(0)
@@ -296,6 +283,153 @@ describe('through a real editor view', () => {
     expect(editor.dom.querySelector(`bdi.${AT_TRIGGER_CLASS}`)).not.toBeNull()
     editor.dispatch(cancelTransaction(editor.state))
     expect(editor.dom.querySelector(`bdi.${AT_TRIGGER_CLASS}`)).toBeNull()
+  })
+
+  /**
+   * ── HELD MODE: THE SELECTION SURVIVES ITS TRIGGER (ADR 0145 addendum 2) ─────────
+   *
+   * The owner's report was "@ loses the highlighted text". The answer is VS Code's own
+   * `editor.autoSurround`: a meaningful character typed over a selection WRAPS it rather
+   * than replacing it. So the trigger opens a HELD menu — the words stay, the selection
+   * stays (the registry commands read it), and the filter the writer types lives in the
+   * plugin's own state instead of in the script.
+   */
+  function selectRange(editor: EditorView, from: number, to: number): void {
+    editor.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, from, to)))
+  }
+
+  /** Send a keydown the way ProseMirror does, and say whether the plugin claimed it. */
+  function keyDown(editor: EditorView, key: string): boolean {
+    return (
+      editor.someProp('handleKeyDown', (f) => f(editor, new KeyboardEvent('keydown', { key }))) ??
+      false
+    )
+  }
+
+  it('typing "@" OVER a selection HOLDS the words instead of replacing them', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    expect(keyDown(editor, '@')).toBe(true)
+    // Not one character of the script moved, and the selection is still the writer's.
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+    expect(editor.state.selection.from).toBe(pos)
+    expect(editor.state.selection.to).toBe(pos + 5)
+    expect(atMenuTrigger(editor.state)).toEqual({
+      from: pos,
+      to: pos + 5,
+      query: '',
+      char: '@',
+      held: true,
+    })
+  })
+
+  it('typing "/" over a selection holds it too, and remembers which character opened it', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    expect(keyDown(editor, '/')).toBe(true)
+    expect(atMenuTrigger(editor.state)?.char).toBe('/')
+    expect(atMenuTrigger(editor.state)?.held).toBe(true)
+  })
+
+  it('printable keys FILTER a held menu — they never type over the held words', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    for (const key of ['c', 'o', 'm']) expect(keyDown(editor, key)).toBe(true)
+    expect(atMenuTrigger(editor.state)?.query).toBe('com')
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+    expect(editor.state.selection.to).toBe(pos + 5)
+  })
+
+  it('Backspace pops the held filter, and on an empty one closes without deleting the words', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    keyDown(editor, 'c')
+    expect(keyDown(editor, 'Backspace')).toBe(true)
+    expect(atMenuTrigger(editor.state)?.query).toBe('')
+    // The second one closes the menu rather than eating the selection.
+    expect(keyDown(editor, 'Backspace')).toBe(true)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+  })
+
+  it('COMMIT on a held menu deletes NOTHING and keeps the selection — the act runs on the live words', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    const trigger = atMenuTrigger(editor.state)!
+    editor.dispatch(commitTransaction(editor.state, trigger))
+    expect(atMenuTrigger(editor.state)).toBeNull()
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+    expect(editor.state.selection.from).toBe(pos)
+    expect(editor.state.selection.to).toBe(pos + 5)
+  })
+
+  it('a selection moved elsewhere closes a held menu — the words it was holding are gone', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    caretTo(editor, pos + 8)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+  })
+
+  it('paints the held range and hangs the dim trigger in a <bdi> at its end', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    keyDown(editor, 'c')
+    expect(editor.dom.querySelector(`.${HELD_RANGE_CLASS}`)).not.toBeNull()
+    const ghost = editor.dom.querySelector(`bdi.${AT_TRIGGER_CLASS}`)
+    expect(ghost).not.toBeNull()
+    expect(ghost!.textContent).toBe('@c')
+  })
+
+  /**
+   * ── THE DOUBLE-TAP LITERAL (caret mode) ────────────────────────────────────────
+   *
+   * Kin to Fountain's `\*` escape and every template language's `{{`: the first `@` is a
+   * ghost (a request, not yet a character), so typing it again collapses the pair into
+   * one plain `@`. Escape still works; this is the faster route.
+   */
+  it('typing the trigger again on an empty filter cancels the menu and inserts NOTHING extra', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    textInput(editor, pos, '@')
+    expect(textInput(editor, pos + 1, '@')).toBe(true)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+    // One plain "@", and the ghost class went with the menu.
+    expect(editor.state.doc.textBetween(pos, pos + 6)).toBe('@first')
+    expect(editor.dom.querySelector(`bdi.${AT_TRIGGER_CLASS}`)).toBeNull()
+  })
+
+  it('the same double-tap types a literal "/"', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    textInput(editor, pos, '/')
+    expect(textInput(editor, pos + 1, '/')).toBe(true)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+    expect(editor.state.doc.textBetween(pos, pos + 6)).toBe('/first')
+  })
+
+  it('a trigger character typed into a NON-empty filter is an ordinary character', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    textInput(editor, pos, '@')
+    editor.dispatch(editor.state.tr.insertText('int', pos + 1, pos + 1))
+    // Mid-word by then, so it takes the ordinary path and the menu is not cancelled.
+    expect(textInput(editor, pos + 4, '@')).toBe(false)
+    expect(atMenuTrigger(editor.state)?.query).toBe('int')
   })
 
   it('hands navigation keys to the open menu, and nothing while it is closed', () => {

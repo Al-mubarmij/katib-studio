@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-28)
 
-- Everything is on `main`, tree clean, full gate green: **1188 core + 2001 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1188 core + 2014 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,35 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-28 — REGISTER ROW 67, UNIT 1 BUILT: THE SELECTION SURVIVES ITS TRIGGER,
+DOUBLE-TAP LITERALS, A SCOPED "/" (ADR 0145 addendum 2), gate green, three engines
+green.** The owner's two defects, closed. **(a) The wrap rule.** Pick words, type "@"
+or "/", and the words STAY — held, painted, and still the writer's own selection, with
+the dim trigger and whatever you type to filter hanging at the range's end and never
+entering the script. Committing deletes NOTHING and the chosen act runs on those exact
+words, so the selection-gated rows are armed for the first time from the keyboard;
+Escape leaves the writing untouched. VS Code's `editor.autoSurround` is the precedent.
+**The one real divergence, found by measurement:** the design and the brief both put
+this in `handleTextInput`, and it cannot live there — ProseMirror consults that prop
+only AFTER the browser has replaced the selected text and collapsed the DOM selection,
+so the words came back but the highlight did not (measured in Chromium). The keystroke
+is claimed at `handleKeyDown` instead, where `preventDefault` stops the replacement
+ever happening; a trigger arriving by IME or paste over a selection still replaces, as
+it always did. **(b) The double-tap literal:** at a caret with nothing typed yet, the
+same character again gives ONE plain "@" and closes the menu — nothing extra inserted.
+Held mode deliberately has no double-tap (no character was typed, so there is none to
+make literal); Escape is its exit. **(c) "/" re-scoped** from all 82 registry rows to a
+curated 24 in the design's four groups — Format (the marks, from core's own kind
+order) · Attach · Insert · This section — on Notion's own rule that a slash menu holds
+what you can do at the caret. Everything dropped keeps its menu-bar home and its place
+in ⌘K, which searches the whole studio. **One row joined "@"**: Add comment, which the
+approved held-"@" screens name first and the shipped menu lacked. Proven red first —
+`atTrigger.test.ts` 8 failed/24 passed against HEAD for the right reasons (re-run after
+the claim moved to `handleKeyDown`), `contextMenus.test.ts` 2 then 1, `AtMenu.test.tsx`
+1 — green after at 2014 studio tests. Three engines: 32 passed, 1 skipped (the standing
+B12 Firefox fixme). New CSS: one rule. Units 2 (inline annotation entry) and 3 (silent
+input rules) are untouched and unrefused.
 
 **2026-08-28 — REGISTER ROW 65: THE STUDIO WEARS REAL COLOUR, SHIPPED WARM THEN
 REWORKED NEUTRAL THE SAME DAY (ADR 0148 + addendum), gate green both times, both
@@ -185,43 +214,9 @@ confirmed failing against HEAD for the stated reason before the fix landed. Full
 1179 core + 1994 studio tests, lint, build, size budget, Feature Register,
 `git diff --check`.
 
-**2026-08-28 — REGISTER ROW 45 FIXED: THE EXPLAINER/DISCLAIMER SWEEP (ADR 0024/0025
-addenda), gate green.** Direction 16, built exactly from the grounding spec's own
-table (`reference/second-batch-grounding-2026-08-27.md` §P4): nine standing sentences
-CUT (the Shorts-frame and Packaging-preview "it's a drawing" captions, three
-`PreviewLens.tsx` overlay notes, the two `ScreenNotesView.tsx` `<figcaption>`s the
-census guard cannot see, `CraftTab.tsx`'s scene-card lede, `PublishView.tsx`'s
-checklist legend), one SPLIT (the Teaser premiere line keeps its honest value, loses
-its "· set on the Packaging page" pointer), one MOVE built (`PublishView.tsx`'s
-header blurb folds into the existing `HelpLink`, the same quiet-link shape
-`DeliverablesView.tsx`'s own `Head` already uses), 26 KEEP untouched. One honest
-divergence from the spec: a second, unnamed instance of the exact Shorts-frame
-caption sat on the Teaser frame too (same guard-blind reason, same text) — cut
-alongside it rather than left an inconsistent survivor, recorded in the register
-stamp rather than silently folded in. This OVERRULES ADR 0024 §5 and ADR 0025's own
-"plainly-labelled" caption text — the owner's live decision outranks the record, so
-both ADRs carry a dated addendum rather than the app reverting. Nine test files
-updated to stop asserting cut text (four assert its absence instead); dead CSS
-removed for every cut class. Full gate: 1179 core + 1986 studio tests, lint, build,
-size budget, Feature Register, `studio:a11y`, `git diff --check`.
-
-**2026-08-28 — REGISTER ROW 54 FIXED: ONE TOGGLE PER PANEL — FINDINGS FOLDS INTO
-SHELF (ADR 0137 addendum), gate green, three engines green on the bar's own spec.**
-The owner: "the bottom bar has two buttons that do the same thing, they need to be
-one" — and mechanically they did: with Findings the shelf's default tab, the Shelf
-and Findings toggles raised the same panel on most presses, side by side, the
-cluster's only two worded buttons. The cluster's panel section now toggles PANELS
-(Materials · Shelf · Properties) and the tab is chosen inside the panel: the Findings
-toggle is gone, Shelf wears the new `PanelBottomIcon` (VS Code's own Panel glyph, the
-shipped PanelLeft/PanelRight family and citation), the cluster is twelve toggles,
-fully icon-only. Findings keeps its tab, Tools ▸ Review writing and its palette rows;
-§A11's naming/placement question stays open. Proven red first (3 order-pin assertions
-against the two-button bar), then 1986 studio tests green — and a measured bonus in
-all three engines: the twelve-toggle bar now FITS at 601px, the narrowest width the
-bar exists at, so the overflow kebab (still armed for growth) has nothing to hold on
-any desktop width. Built by the main session per direction 19.
-
-**Before this window:** F6 + F7 — THE FIRST PAINT WEARS THE WRITER'S OWN THEME
+**Before this window:** ROW 45 — THE EXPLAINER/DISCLAIMER SWEEP (ADR 0024/0025
+addenda) · ROW 54 — ONE TOGGLE PER PANEL, FINDINGS FOLDS INTO SHELF
+(ADR 0137 addendum) · F6 + F7 — THE FIRST PAINT WEARS THE WRITER'S OWN THEME
 (ADR 0034 addendum) ·
 THE THIRD OWNER BATCH CAPTURED — REGISTER ROWS 53–65, DIRECTIONS 19–21 ·
 THE SECOND LIVE-REVIEW BATCH CAPTURED, EVENING HANDOFF (launcher b) ·

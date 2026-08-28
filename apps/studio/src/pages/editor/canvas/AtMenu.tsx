@@ -36,6 +36,16 @@
  * mention popup is expected to announce itself, and the only reading of the APG pattern
  * that is true here. `aria-activedescendant` names the highlighted row, which stays
  * unfocused, exactly as the palette's rows do.
+ *
+ * ── IT ALSO HANGS OVER HELD WORDS NOW (ADR 0145 addendum 2) ──────────────────────
+ *
+ * A trigger typed OVER a selection holds the words instead of replacing them, so this
+ * same surface opens beside the END of that range rather than beside a caret. Nothing
+ * about the list changes — the rows, the filter, the keyboard and the ARIA are one
+ * contract for both modes. One sentence differs: Escape's promise, which at a caret is
+ * "keep the character you typed" and over held words is "keep your words", because in
+ * held mode no character was ever typed into the script. The wrap rule itself is VS
+ * Code's `editor.autoSurround` (`research/inline-syntax-and-ghosted-markers.md`).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -261,7 +271,12 @@ export function AtMenu({ open, build, box, editorEl, onChoose, onDismiss }: AtMe
         })}
         {rows.length === 0 ? (
           <div className="w-empty at-menu__empty">
-            No match — press Escape to keep the “{open.char}”.
+            {/* Escape's promise, and it differs by mode: at a caret it keeps the typed
+                character, over held words there is no typed character — the words and
+                the selection simply stay (ADR 0145 addendum 2). */}
+            {open.held
+              ? 'No match — press Escape to keep your words.'
+              : `No match — press Escape to keep the “${open.char}”.`}
           </div>
         ) : null}
       </div>

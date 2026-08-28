@@ -433,6 +433,27 @@ phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B17. What the inline layer's unit 1 left for later — ADR 0145 addendum 2 (NEW, 2026-08-28)
+
+Unit 1 of the inline-syntax design shipped (register row 67): the wrap rule, the
+double-tap literal, the scoped `/`. Three things it deliberately did not do.
+
+1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
+   press Tab, type the comment's words right in the line, Enter lifts them out into the
+   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
+   unit 2.
+2. **A trigger character that arrives over a selection WITHOUT being a keystroke** — an
+   IME commit, a paste — still replaces the words rather than holding them. The wrap is
+   claimed on `handleKeyDown` because that is the last moment the browser's own
+   replacement can be stopped (measured, ADR 0145 addendum 2 §2). The keyboard is the
+   route this feature is for, so this is stated rather than pretended covered. **To close
+   it:** a mechanism that can hold a range through a composition event, if anyone wants
+   one.
+3. **The design's small look question is unanswered on purpose** (its part 6: the ghost
+   at reduced ink opacity, or the accent?). Unit 1 invented no colour — the held range
+   wears the tint `::selection` already paints and the trigger keeps its shipped quiet
+   treatment. **To close it:** the owner picks, in a look pass.
+
 ### B16. Three icon-control follow-ups named by the Held Beats build, not built there — ADR 0017 addendum (NEW, 2026-08-28)
 
 Row 49's own words state the rule at pattern level: "this is pattern-level: any other
@@ -584,7 +605,9 @@ closed question.
    cleanly onto the studio's existing five inline marks with no new data model at all. It
    is the one family member that adds convenience without adding a concept. Bundling it
    into the `@` unit would have made one unit two. **To close it:** its own unit, if the
-   owner wants it.
+   owner wants it. **Still open on 2026-08-28** — it is unit 3 of the inline-layer
+   design (`reference/inline-syntax-design-2026-08-28.md`), and unit 1 shipped without
+   it (ADR 0145 addendum 2).
 
 **And one honest limit of what DID ship**, so it is not rediscovered as a bug: after
 Escape the typed `@name` is ordinary text the writer chose to keep, and it then obeys the

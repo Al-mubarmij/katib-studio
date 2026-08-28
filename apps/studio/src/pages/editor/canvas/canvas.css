@@ -735,6 +735,13 @@
   background-color: var(--w-surface-sunken);
 }
 
+/* THE HELD WORDS, while a menu is open over them (ADR 0145 addendum 2). The same tint
+   `::selection` already paints, so the range keeps reading as the writer's own selection
+   even where a browser dims its native paint. */
+.pc-held-range {
+  background-color: var(--w-accent-nile-tint);
+}
+
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) -----------
  * The toolbar and format buttons sink by the shared down-stroke, never when greyed.
  * The in-text markers (`.pc-marker`, `.pc-promise`, `.pc-held-beat`) stay out on

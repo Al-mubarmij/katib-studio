@@ -2465,3 +2465,26 @@ groups) for "/"'s corrected contents; double-tap for a literal character, kin to
 Fountain's own `\*` escape. Build order proposed as three gated units; the syntax is
 INPUT only — `.ktb` and the records unchanged. Waiting on the owner's read before
 any build.
+
+**► UNIT 1 BUILT 2026-08-28** (ADR 0145 addendum 2). The design's first unit — the two
+defects this row named, closed:
+
+- **The selection survives its trigger.** Pick words, type `@` or `/`, and the words
+  STAY: they are held and painted, the writer's own selection is untouched, and the
+  dim trigger plus whatever you type to filter hangs at the range's end without ever
+  entering the script. Choosing a row deletes nothing and runs the act on those exact
+  words — so the selection-gated acts are armed, which is what makes the keyboard
+  route equal to the toolbar for the first time. Escape leaves the writing exactly as
+  it was, with no stray character to clean up.
+- **A literal character by double-tap.** With a menu open at a caret and nothing typed
+  yet, the same character again gives you ONE plain `@` (or `/`) and closes the menu.
+  Escape still works; this is the faster route the owner described.
+- **"/" is scoped.** Four groups — Format, Attach, Insert, This section — of the acts
+  that work from where the caret is, instead of all 82 registry rows. Everything cut
+  from it still lives in the menu bar and in ⌘K, which searches the whole studio.
+- **One row added to "@"**: Add comment, which the design's own held-`@` list names
+  first and which the shipped menu was missing.
+
+What the design leaves for later units, unchanged: the inline annotation ENTRY flow
+(Tab, then type the comment's words in the line — unit 2) and the silent input rules
+(`**bold**`, `--` → em dash — unit 3).

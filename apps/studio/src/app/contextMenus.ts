@@ -40,6 +40,7 @@
  * it resolves, and its `menu` is non-empty. A row that ever became context-menu-only
  * would fail the build rather than ship invisible.
  */
+import { TEXT_MARK_KINDS } from '@katib/core'
 import { type MenuBarAction, type MenuBarItem } from '@/pages/editor/MenuBar'
 import {
   type BuiltContextMenu,
@@ -320,6 +321,15 @@ export function buildToolbarOverflowMenu(ctx: CommandContext): BuiltContextMenu 
 const AT_MENU_ROWS: readonly SpecRow[] = [
   { menuPath: ['Edit', 'Link to source'] },
   SEPARATOR,
+  // ADD COMMENT joined the acts in ADR 0145 addendum 2 (register row 67), and it is a
+  // one-row correction rather than a new idea: the approved held-"@" screens list
+  // "Comment · On-screen text · Quote card · Link source · Keep as-is · Pronunciation",
+  // and five of those six already shipped here — the sources above ARE the link-source
+  // half, in the data-driven form the menu bar draws. Held mode is what makes the
+  // omission visible: a writer who picks words and types "@" is asking to annotate them,
+  // and a comment is the commonest annotation there is. It keeps its menu-bar home
+  // (Insert), its toolbar button and its right-click row; this is a fourth route.
+  'edit.addComment',
   ...TOOLBAR_OVERFLOW_ROWS,
   SEPARATOR,
   'edit.addBreathMark',
@@ -342,29 +352,64 @@ export function buildAtMenu(ctx: CommandContext): BuiltContextMenu {
 }
 
 /**
- * THE "/" MENU — the command registry at the caret (ADR 0145 addendum, register row
- * 51). Where `@` reaches the things AROUND the writing, `/` reaches the studio's
- * COMMANDS: every registry command the current context can see, in the menu bar's own
- * order, separated between its top-level menus so the groups read as they do
- * everywhere else. Greyed rows are KEPT with their reasons, the same call the `@` menu
- * makes above — and deliberately NOT the palette's drop-disabled rule, on the row-51
- * spec's own words ("greyed-with-reason intact"): typed at the caret, "why this one is
- * off right now" is an answer, not noise, because the writer asked by NAME rather than
- * by search. The rows are `toAction`'s own — the same objects the menu bar renders —
- * so a label, a ✓, an accelerator or a greyed reason can never drift between the two.
+ * THE "/" MENU — "do something HERE" (ADR 0145 addendum 2, register row 67).
+ *
+ * Where `@` reaches the things AROUND the writing, `/` reaches the ACTS that work from
+ * the point the caret is at. It first shipped (addendum 1) as the whole registry in menu
+ * order, and the owner's reply was that a directory of everything is not a tool. The
+ * scoping rule comes from the place the trigger itself comes from: **Notion's own slash
+ * menu holds only things you can put in or do at the caret — never settings, export or
+ * navigation** (`research/inline-slash-commands.md`). Everything this list drops still
+ * lives where it always lived: the menu bar, and ⌘K, which searches the WHOLE studio.
+ * That is the honest split — the palette searches, `/` acts.
+ *
+ * Four groups, in the design's own order (`reference/inline-syntax-design-2026-08-28.md`
+ * part 1.4), separated the way every other menu here separates:
+ *
+ *  · **Format** — the marks, straight from core's declared order rather than written out
+ *    seven times, the same reason `FORMAT_COMMANDS` is built that way in `commands.ts`.
+ *  · **Attach** — the annotate family `@` carries, so either trigger gets you there.
+ *  · **Insert** — what goes INTO the piece at this point.
+ *  · **This section** — the acts that name the section the caret is in.
+ *
+ * Greyed rows are KEPT with their reasons, the same call every menu in this file makes.
  */
+const SLASH_MENU_ROWS: readonly SpecRow[] = [
+  // Format.
+  ...TEXT_MARK_KINDS.map((kind) => `edit.mark.${kind}`),
+  SEPARATOR,
+  // Attach — the same acts the `@` menu offers, plus the two Docs-shaped ones (a
+  // comment, a source link) that sit beside them on the toolbar. `Save this line` joins
+  // them because it too acts on the words in hand; leaving it out would have been half
+  // a family.
+  'edit.addComment',
+  'edit.linkSourcePassage',
+  ...TOOLBAR_OVERFLOW_ROWS.filter((row) => row !== SEPARATOR),
+  'edit.saveLine',
+  SEPARATOR,
+  // Insert.
+  'edit.addBreathMark',
+  'edit.addHeldBeat',
+  SEPARATOR,
+  // This section.
+  'edit.addSection',
+  'edit.removeSection',
+  'edit.addTake',
+  'edit.toggleReel',
+  'edit.promoteShort',
+  'edit.markPromiseSetup',
+  'edit.markPromisePayoff',
+]
+
+/** Every command id the "/" menu holds, in order. The guard tests read this. */
+export function slashMenuCommandIds(): string[] {
+  return SLASH_MENU_ROWS.filter(
+    (row): row is string => typeof row === 'string' && row !== SEPARATOR,
+  )
+}
+
 export function buildSlashMenu(ctx: CommandContext): BuiltContextMenu {
-  const items: MenuBarItem[] = []
-  let lastMenu: string | null = null
-  for (const command of resolveCommands(ctx)) {
-    const top = command.menu?.[0] ?? null
-    if (lastMenu !== null && top !== lastMenu && items.length > 0) {
-      items.push({ kind: 'separator', id: `slash-sep-${items.length}` })
-    }
-    lastMenu = top
-    items.push(toAction(command, ctx))
-  }
-  return { label: 'Commands', items }
+  return { label: 'Commands', items: buildRows(SLASH_MENU_ROWS, ctx) }
 }
 
 /** Every command id a context menu names. The parity guard test reads this. */

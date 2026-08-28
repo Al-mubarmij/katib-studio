@@ -254,3 +254,170 @@ normally. 20 passed / 1 skipped (the standing B12 fixme).
 
 **Unchanged and still open:** the silent input-rule half (`**bold**`, `--` → em
 dash) stays §B14 item 2, its own unit if the owner wants it.
+
+## Addendum 2 (2026-08-28) — the inline layer, unit 1: the selection survives its trigger, a double-tap literal, a scoped "/" (register row 67)
+
+**Authority:** the owner's live review (register row 67, 2026-08-28) said both triggers
+as shipped were unusable, and named why: "@" destroys the very selection it should act
+on, and "/" is "all the commands" rather than something usable from where you are. The
+answer is the owner-read design
+[`reference/inline-syntax-design-2026-08-28.md`](../reference/inline-syntax-design-2026-08-28.md),
+grounded in [`research/inline-syntax-and-ghosted-markers.md`](../research/inline-syntax-and-ghosted-markers.md).
+This addendum records its UNIT 1. Units 2 (the inline annotation entry flow) and 3 (the
+silent input rules) are not built here and are not refused.
+
+### 1. The wrap rule — a trigger over a selection HOLDS it
+
+ADR 0145 §3 said "typing `@` … over a selection takes the ordinary path and opens
+nothing", and that is what made the keyboard route worthless: the acts in the menu need
+words, and reaching the menu destroyed them. The precedent that overturns it is decades
+old and first-party: **VS Code's `editor.autoSurround` — a meaningful character typed
+over a selection SURROUNDS the selected content instead of replacing it.**
+
+So the plugin gained a second mode. In HELD mode nothing is inserted and nothing is
+deleted: the range is held in plugin state, **the editor's selection stays exactly as the
+writer made it** (which is what arms the selection-gated rows — they read the live
+selection through the same registry the toolbar does), and the filter the writer types
+lives in the plugin rather than in the script. Committing a held menu **deletes nothing**
+— `commitTransaction` branches on it — because there is nothing to take back out; the
+chosen row then runs against those exact words. Escape leaves the writing untouched, and
+there is no stray character to clean up, which is why the menu's empty-state promises
+"keep your words" in held mode and "keep the `@`" at a caret.
+
+A held menu ends the way a caret menu ends, one rule each: the range is mapped through
+every transaction, and it closes the moment a document change collapses it or the
+selection stops being it (a click elsewhere, an arrow key, a patch from the studio).
+
+**Both triggers carry it.** Held `@` opens the same sources-and-acts menu — its
+selection-gated rows now arm because a selection really is there — and held `/` opens
+the scoped command menu. The menu hangs from the range's END rather than from a caret.
+
+### 2. Where the keystroke is claimed, and why it is NOT `handleTextInput`
+
+The design and the build brief both assumed the wrap would branch inside
+`handleTextInput`, where the old "refuse on a selection" line lived. **It cannot, and
+this is the unit's main divergence, found by measurement rather than by reading.**
+ProseMirror consults `handleTextInput` from `readDOMChange` — that is, AFTER the browser
+has already replaced the selected text in the DOM and collapsed the DOM selection.
+Returning `true` there keeps the DOCUMENT correct (the words came back), but the
+writer's highlight was gone: measured in Chromium on 2026-08-28, the words survived and
+the selection did not, so the selection-gated rows were greyed — the exact defect the
+unit exists to close, in a subtler form.
+
+The fix is to claim the keystroke one step earlier, in `handleKeyDown`: returning true
+there makes ProseMirror call `preventDefault`, so the browser never touches the words at
+all. `handleTextInput`'s selection branch went back to refusing, with the reason written
+beside it. The trade this makes, stated: a trigger character arriving over a selection by
+some route that is not a keystroke (an IME commit, a paste) replaces the words as it
+always did, rather than holding them. That is today's behaviour, not a regression, and
+the keyboard is the route this feature is for.
+
+While a held menu IS open, `handleTextInput` is claimed outright as a belt-and-braces
+guard, so no non-keystroke input can land on the held words.
+
+### 3. The double-tap literal
+
+At a caret, with the filter still empty, typing the same trigger character again closes
+the menu and inserts **nothing extra** — the character the writer wanted is already
+sitting there, and the ghost class drops with the menu. Kin to Fountain's own `\*` escape
+and to `{{` in every template language; the owner described it directly. Escape remains
+the other route. Once anything has been typed after the trigger it is an ordinary
+character in that word, so `@@` only collapses on the empty filter. **In held mode there
+is deliberately no double-tap**: no character was typed into the script, so there is
+nothing to make literal, and a trigger character there is just another filter character.
+Escape is held mode's exit.
+
+### 4. "/" re-scoped — a tool, not a directory
+
+Addendum 1 shipped the whole registry in menu order. The owner's reply supersedes that
+contents choice (the trigger plumbing stands). The scoping rule comes from the place the
+trigger itself comes from: **Notion's slash menu holds only what you can do at the caret
+— never settings, export or navigation.** `buildSlashMenu` is now a curated `SpecRow`
+list built from the registry's own rows through the same `buildRows` every other menu
+here uses, in the design's four groups:
+
+- **Format** — the seven marks, from core's `TEXT_MARK_KINDS` rather than written out
+  seven times, the same reason `FORMAT_COMMANDS` is built that way.
+- **Attach** — Add comment, Link source passage, the five toolbar-overflow acts, and
+  Save this line.
+- **Insert** — Add breath mark, Add Held Beat.
+- **This section** — add/remove section, Add take, Mark as a Short, Make this a Short
+  document, and the two promise marks.
+
+24 rows against the registry's 82. Everything dropped keeps its menu-bar home and its
+place in ⌘K, which searches the WHOLE studio — that is the honest split the design
+names: the palette searches, "/" acts. Greyed rows are still kept with their reasons.
+
+### 5. Add comment joined the "@" menu
+
+The design's own held-`@` list is "Comment · On-screen text · Quote card · Link source ·
+Keep as-is · Pronunciation". Five of those six already shipped in ADR 0145 §2, and the
+sources group IS the link-source half in the data-driven form the menu bar draws. The
+comment was simply missing, and held mode makes the omission obvious: a writer who picks
+words and types `@` is asking to annotate them. It keeps every existing route (Insert
+menu, the toolbar button, the right-click row); this is a fourth one.
+
+### 6. Divergences from the design and the build brief, all of them
+
+1. **The wrap is claimed at `handleKeyDown`, not `handleTextInput`** — §2 above. The
+   design's part 4 feasibility note ("one branch in the shipped trigger plugin … where
+   `handleTextInput` refuses") was right about the branch and wrong about the prop.
+2. **No "role" row in "/"'s This-section group.** The design lists "role, mark as a
+   Short, add a take". A section's role is set in the Inspector and is not a registry
+   command, and this unit does not invent command wrappers. The other two are there.
+3. **Held Beat sits in the design's Insert group** although the command acts on the
+   section the caret is in, not on the point. The design names it there by name; the
+   grouping follows the design, the behaviour follows the command.
+4. **"Save this line" was added to Attach**, which the design does not list. It acts on
+   the words in hand like its neighbours, and leaving out one member of a family that
+   works from the caret would be a half-drop.
+5. **The sources list is NOT duplicated into "/".** The design's Attach bullet says the
+   annotate family, "so either trigger gets you there"; the ACTS are there. Repeating the
+   per-material rows would make "/" a second source picker and blur the two triggers'
+   split.
+6. **The design's ghost-look question (part 6) is not answered here** — the held range
+   wears the same tint `::selection` already paints, and the trigger keeps the quiet
+   `pc-at-trigger` treatment it already had. No new colour was invented.
+
+### 7. Proven red first
+
+Every behavioural claim was written as an assertion against HEAD and run before a line
+of it existed.
+
+- **`atTrigger.test.ts` — 8 failed / 24 passed**, and the failures are the right ones:
+  the trigger over a selection was not claimed (`expected false to be true`), no trigger
+  state existed to commit (`Cannot read properties of null`), no held decoration was
+  drawn (`expected null not to be null`), and the double-tap was not claimed for either
+  character. Re-run against HEAD after the claim moved from `handleTextInput` to
+  `handleKeyDown` — same 8, same reasons. Green after: **32 passed**. Two of the ten new
+  cases (a selection change closing a held menu; a trigger typed into a non-empty filter)
+  passed vacuously against HEAD because nothing opened at all — they are guards on the
+  built behaviour, and this says so rather than counting them as red.
+- **`contextMenus.test.ts` — 2 failed**: "/" returned all 82 registry ids where the
+  curated spec has 24, and `file.newProject.*` rows sat under a top-level menu the scope
+  forbids. Then a third red on its own: the "@" menu had no `edit.addComment`.
+- **`AtMenu.test.tsx` — 1 failed**: the empty state promised the typed character in held
+  mode, where there is none. (The implementation for that one line was written first and
+  reverted to take the red run honestly; recorded here rather than glossed.)
+
+### 8. Results
+
+**Three real engines (`e2e/atMenu.spec.ts`, Chromium / Firefox / WebKit): 32 passed, 1
+skipped** — the skip is the standing OPEN-QUESTIONS §B12 Firefox `fixme`, unchanged. The
+new cases: double-click a word, type `@`, and the writing is unchanged with the selection
+intact and the "Add comment" row armed — then Enter opens the composer against those
+words; Escape over held words leaves the script exactly as it was; the double-tap types
+one plain character and typing carries straight on; `/` shows 24 rows in four groups with
+Undo, Hand off and Find and replace absent; and `/` over a selection holds it the same
+way `@` does. The "@" RTL gate and its in-page positive control are untouched and still
+pass in all three engines.
+
+**One test-harness fix, recorded because it was a real race and not a product defect.**
+`caretAtParagraphStart` set the DOM selection and typed immediately; ProseMirror learns
+where the caret is from the browser's `selectionchange` task, so under load the keystroke
+could beat it and land at ProseMirror's previous caret. The helper now waits one animation
+frame. The same fact bites a writer's own gesture far more slowly than a driver's, and the
+new held-mode cases wait for the studio to SEE a pointer selection (about 27ms here) the
+way `marks.spec.ts` already does.
+
+**New CSS: one rule** (`.pc-held-range`, the tint `::selection` already uses).

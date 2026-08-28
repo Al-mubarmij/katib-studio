@@ -60,7 +60,7 @@ interface Mounted {
   dismissed: () => number
 }
 
-function mount(query: string, rows: MenuBarItem[] = ROWS): Mounted {
+function mount(query: string, rows: MenuBarItem[] = ROWS, held = false): Mounted {
   host = document.createElement('div')
   document.body.append(host)
   const editorEl = document.createElement('div')
@@ -75,7 +75,7 @@ function mount(query: string, rows: MenuBarItem[] = ROWS): Mounted {
   act(() => {
     root!.render(
       <AtMenu
-        open={{ char: '@', query, caret: CARET }}
+        open={{ char: '@', query, held, caret: CARET }}
         build={() => ({ label: 'Sources and actions', items: rows })}
         box={box}
         editorEl={editorEl}
@@ -142,7 +142,13 @@ describe('the surface', () => {
   it('says what to do when nothing matches, rather than showing an empty box', () => {
     mount('zzzzz')
     expect(options()).toHaveLength(0)
-    expect(listbox()?.textContent).toContain('Escape')
+    expect(listbox()?.textContent).toContain('Escape to keep the “@”')
+  })
+
+  it('promises the right thing over HELD words — there is no typed character to keep', () => {
+    mount('zzzzz', ROWS, true)
+    expect(listbox()?.textContent).toContain('Escape to keep your words')
+    expect(listbox()?.textContent).not.toContain('“@”')
   })
 })
 
@@ -218,7 +224,7 @@ describe('what happens on the way out', () => {
     }
     root = createRoot(host)
     act(() => {
-      root!.render(<AtMenu open={{ char: '@', query: '', caret: CARET }} {...props} />)
+      root!.render(<AtMenu open={{ char: '@', query: '', held: false, caret: CARET }} {...props} />)
     })
     expect(editorEl.getAttribute('role')).toBe('combobox')
 
