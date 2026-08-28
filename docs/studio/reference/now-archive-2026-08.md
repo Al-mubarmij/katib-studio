@@ -9,6 +9,27 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — THE THIRD OWNER BATCH: THIRTEEN REPLIES CAPTURED, TWO RULINGS CLOSED,
+THE COLOUR THEME REOPENED, RESEARCH DISPATCHED.** The owner answered the re-presented
+decision list in one message — register rows 53–65, playbook directions 19–21
+(no Opus at all; Sonnet researches; the main session does the muscle work itself; a
+pushback is never dropped). The rulings: the teaser joins the hand-off packet AFTER
+the feature is re-grounded — the owner named it improvised (§A19 ruled, row 58); the
+crash wipe-everything hatch is refused (§A16 closed, row 61); promises are NESTED and
+the top-bar promise renames to the field's own term once research finds it (row 57,
+§A17 reframed); the link model is approved with per-format feature availability as
+pack DATA, a Short getting its own preview (row 55); keywords live on as
+highlight-and-dim in place — semantic filed to the AI era as recorded pushback
+(row 56); the status bar's Shelf and Findings buttons must become ONE (row 54); the
+first-paint theme flash got its GO (row 59); motion/hover polish is wanted studio-wide
+from conventions (row 60); the prompter is REOPENED — still failing in real Safari
+(row 62); the Word export re-grounds against real typography standards for both
+languages while the PDF is accepted (row 63); Export grows a per-document → file-type
+submenu (row 64); and the whole colour theme is reopened as pale (row 65, discovery
+running). Found by the row-53 audit: the Document card's Status chips journey nowhere
+(owner decision pending), and Add take confirms nothing (folded into row 47's
+rebuild).
+
 **2026-08-27 (EVENING) — THE SECOND LIVE-REVIEW BATCH: CAPTURED, TWO BUGS FIXED, THE
 LINK-MODEL DESIGN DELIVERED, FOUR BUILDS GROUNDED AND HANDED OFF.** The owner's second
 batch became register rows 45–52 and standing directions 16–18 the moment it landed

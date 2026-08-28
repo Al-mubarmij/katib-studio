@@ -2386,3 +2386,54 @@ mocked seam (the same-width recovery case fails against the shipped code), live
 in the pane (all sixteen toolbar controls on the bar, no kebab), and 15/15 e2e green
 across three engines for both consumers — the toolbar AND the status bar inherit the
 fix, narrow tuck-and-return intact.
+
+### 67. "@" and "/" as shipped are not usable — design an inline SYNTAX layer, properly — P1 — DESIGN DIRECTIVE
+
+**Owner's words (2026-08-28, verbatim, the load-bearing parts):** "the / can't just
+show all the commands it has to make sense and actually usuable from that point, you
+need to think here, this needs a solution and thinking not just direct say from me...
+also the @ it doesn't do anything, it's basically useless, because you need a text to
+be highlighted for those to be used and if you write @ you lose the highlighted text,
+you need to think creatively... i'll give you a hint, think of how ides format text,
+think of syntax, this can be some language, ktb language, don't take this literally
+it's just a thought of an idea of syntax... imagine this scenario, when you type @
+it's written on the screen but not as a letter it will be more like a symbol or a
+special character maybe a character with less opacity than usual, and then when you
+write @ again it turns into the real @, so when you first type @ you get the commands
+you search through them like now then with a tab, then it either opens a ( and then
+the annotation stops by closing it or you just start writing the annotated text
+directly and then it stops when you hit enter or tab then it continues, i'm also
+thinking we can extend the syntax and do alot of things not only annotation... don't
+follow what i say literally you need to find something very coherent consistent and
+superior and if you did some research it will be better... of course all of this has
+to be feasible and i think it is."
+
+**The two defects underneath, named:** (a) the marking acts need a SELECTION, and
+typing "@" with one selected REPLACES the text — the keyboard route destroys the very
+thing it would act on; (b) "/" holding the entire registry is a directory, not a
+tool — what opens at the caret must be usable FROM that point. (b) supersedes row
+51's whole-registry contents choice — shipped hours before this reply and reviewed
+by the owner as unusable; the trigger plumbing stands, the CONTENTS are re-decided
+by this row's design.
+
+**What this row produces:** a researched DESIGN, written from the user's seat, before
+any further build — grounded in real precedents (the owner's own pointer: how IDEs
+and syntax-bearing editors treat typed markers), presented for the owner's read like
+the link-model doc. The design must answer: the selection problem, the "/"'s scoped
+contents, the ghost-character and literal-escape behaviour, the inline annotation
+entry flow, and how the family extends coherently. Feasibility on the studio's own
+ProseMirror machinery is part of the bar.
+
+**► DESIGN DELIVERED 2026-08-28, awaiting the owner's read:**
+[`inline-syntax-design-2026-08-28.md`](inline-syntax-design-2026-08-28.md), grounded
+in `../research/inline-syntax-and-ghosted-markers.md` (five first-party precedents,
+fetched directly). The load-bearing assemblies: VS Code's auto-surround (typing a
+meaningful character over a selection WRAPS it — the fix for "@ loses the highlighted
+text"); Fountain's `[[note]]` (the studio's own genre types annotations inline that
+never reach the output) + VS Code snippet tab-stops (Tab-through entry, exit back to
+typing) for the type-the-annotation-in-the-line flow; Obsidian Live Preview for the
+ghosted-syntax look; Notion's own slash scoping (insertable-at-the-caret only, in
+groups) for "/"'s corrected contents; double-tap for a literal character, kin to
+Fountain's own `\*` escape. Build order proposed as three gated units; the syntax is
+INPUT only — `.ktb` and the records unchanged. Waiting on the owner's read before
+any build.

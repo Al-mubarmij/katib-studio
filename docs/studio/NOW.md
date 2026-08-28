@@ -69,6 +69,22 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-28 — REGISTER ROW 67 CAPTURED AND ITS DESIGN DELIVERED: THE INLINE LAYER
+(awaiting the owner's read).** The owner judged "@"/"/" unusable — "@" destroys the
+selection it should act on; "/" is a directory — and directed a designed inline
+SYNTAX, pointing at IDEs. Researched directly (no subagents, direction 22) into
+`research/inline-syntax-and-ghosted-markers.md` — five first-party precedents:
+Fountain's inline `[[notes]]` (annotations typed mid-line, never printed, in the
+studio's own genre), VS Code auto-surround (a delimiter typed over a selection WRAPS
+it), VS Code snippet tab-stops (Tab-through entry), Obsidian Live Preview (ghosted
+syntax), Notion's slash scoping (at-the-caret acts only). The design
+(`reference/inline-syntax-design-2026-08-28.md`, user's seat first): select-then-@
+wraps and acts on the held words; annotations typed in the line lift out into the
+records; double-tap for a literal character; "/" re-scoped to Format/Attach/Insert/
+This-section groups (superseding row 51's whole-registry contents — the plumbing
+stands); syntax is INPUT only, `.ktb` unchanged; three gated build units proposed.
+No build starts before the owner reads it.
+
 **2026-08-28 — REGISTER ROW 66 FIXED: THE KEBAB ONLY WHILE GENUINELY SQUEEZED — THE
 SHARED COLLAPSE LEARNS TO GROW BACK (ADR 0136 addendum), gate green, three engines
 green.** The owner caught toolbar actions living in the ⋯ menu "when it's full and
@@ -196,28 +212,8 @@ comment's false promise of a pre-paint dir/lang script was corrected to the trut
 cross-file contract by reading both sources, so a key or name drift fails the build.
 Built by the main session per direction 19.
 
-**2026-08-28 — THE THIRD OWNER BATCH: THIRTEEN REPLIES CAPTURED, TWO RULINGS CLOSED,
-THE COLOUR THEME REOPENED, RESEARCH DISPATCHED.** The owner answered the re-presented
-decision list in one message — register rows 53–65, playbook directions 19–21
-(no Opus at all; Sonnet researches; the main session does the muscle work itself; a
-pushback is never dropped). The rulings: the teaser joins the hand-off packet AFTER
-the feature is re-grounded — the owner named it improvised (§A19 ruled, row 58); the
-crash wipe-everything hatch is refused (§A16 closed, row 61); promises are NESTED and
-the top-bar promise renames to the field's own term once research finds it (row 57,
-§A17 reframed); the link model is approved with per-format feature availability as
-pack DATA, a Short getting its own preview (row 55); keywords live on as
-highlight-and-dim in place — semantic filed to the AI era as recorded pushback
-(row 56); the status bar's Shelf and Findings buttons must become ONE (row 54); the
-first-paint theme flash got its GO (row 59); motion/hover polish is wanted studio-wide
-from conventions (row 60); the prompter is REOPENED — still failing in real Safari
-(row 62); the Word export re-grounds against real typography standards for both
-languages while the PDF is accepted (row 63); Export grows a per-document → file-type
-submenu (row 64); and the whole colour theme is reopened as pale (row 65, discovery
-running). Found by the row-53 audit: the Document card's Status chips journey nowhere
-(owner decision pending), and Add take confirms nothing (folded into row 47's
-rebuild).
-
-**Before this window:** THE SECOND LIVE-REVIEW BATCH CAPTURED, EVENING HANDOFF (launcher b) ·
+**Before this window:** THE THIRD OWNER BATCH CAPTURED — REGISTER ROWS 53–65, DIRECTIONS 19–21 ·
+THE SECOND LIVE-REVIEW BATCH CAPTURED, EVENING HANDOFF (launcher b) ·
 ROW 48 — HIGHLIGHTS READ LIKE A HIGHLIGHTER IN DARK MODE TOO
 (ADR 0087 addendum) · ROW 46 — THE FIRST RIGHT-CLICK NO LONGER JUMPS THE PAGE
 (ADR 0033 §2 addendum) ·
