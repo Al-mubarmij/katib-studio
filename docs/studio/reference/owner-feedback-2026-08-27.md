@@ -2413,7 +2413,7 @@ document, then the file type. Which types each format offers stays pack DATA (AD
 0002; §B13 item 2's `shipPresets` seam is exactly this). The menu FORM gets grounded
 against real apps' export menus before building.
 
-### 65. The studio's colour reads pale and dull — the whole theme is reopened — P1 — DISCOVERY RESEARCH DISPATCHED
+### 65. The studio's colour reads pale and dull — the whole theme is reopened — P1 — 3× REJECTED, GROUNDED PASS PENDING
 
 **Owner's words:** "now i want to talk about the theme or color of the whole studio,
 it doesn't and looks pale or dull, have you actually seen the color palettes that are
@@ -2477,6 +2477,19 @@ collision the teal carried; contrast measured before committing (on-accent
 7.27:1 Paper, 6.35:1 Ink; focus ring 5.94–7.27:1 Paper, 4.87–6.52:1 Ink); zero
 failing pairs, zero entries added to `KNOWN_UNFIXED_TEXT_FAILURES`. Full
 reasoning and runner-up costs in the ADR 0148 addendum 2.
+
+**► THE WHOLE DIRECTION REJECTED AGAIN 2026-08-29 — the owner's THIRD colour
+rejection.** Shown the shipped look live (indigo accent, Library and editor), the owner
+rejected it on all four axes at once: too light / low-contrast, the indigo accent is
+wrong, the cream/paper base is wrong, and it does not read serious/premium enough. Ruled
+**keep building, settle colour later** — a deferred, owner-directed pass, not abandoned.
+The pattern across warm → neutral-cool+teal → indigo is on record: each was a Claude-
+recommended palette and each read "dull." **The next pass does not pick a fourth colour
+from taste or a single reasoned accent** — it starts from concrete owner direction
+(references / admired apps / tones), grounds it in the existing
+`color-palettes-for-professional-creative-tools` corpus, and presents swatches from the
+user's seat before any `base.css` value moves. Captured durably in Claude's memory
+(`owner-color-thrice-rejected`); recorded in the ADR 0148 rejection addendum.
 
 ### 66. Toolbar actions sat in the kebab with room to spare — tuck ONLY when squeezed — P1 — BUG, FIXED
 

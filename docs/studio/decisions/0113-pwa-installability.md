@@ -249,3 +249,13 @@ claims):
   clicked-through install. Safari's Add-to-Home-Screen path likewise needs a real
   iOS/macOS device and stays on the standing real-device obligation list (with the
   ADR 0110 Android pass).
+
+## Addendum — the name collision resolved (owner, 2026-08-29)
+
+The `short_name: "Katib"` note above (Decision §2) and the Consequences flagged a live
+trademark/name-collision risk with the Mac App Store app "Katib كاتب", open to owner
+override. **Resolved 2026-08-29:** the owner confirmed the studio's Arabic name as
+**استديو الكاتب** and ruled the collision moot for the identity (OPEN-QUESTIONS
+§A14/§A15). `short_name: "Katib"` stands as the technical home-screen label; the manifest
+is unchanged. The provisional letterform icon (Decision §3) is a SEPARATE residual and
+stays open — the owner supplied the mark CONCEPT (fused kaf/K) but deferred the drawing.

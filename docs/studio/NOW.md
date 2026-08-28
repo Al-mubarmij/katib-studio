@@ -28,9 +28,9 @@
   (OPEN-QUESTIONS §A14). **The launch-hygiene & deployability phase is COMPLETE
   (2026-08-26, ADRs 0116–0121)** — all five units shipped and gated, the deploy config
   live-verified from the built bundle (the assessment's §11 item 2 is marked done in
-  place, except the repo split, which ADR 0116 records out of scope). Its residuals are
-  owner-only: the license posture/copyright name (§A15) and the product NAME question
-  (assessment §11 item 3). **The accessibility & real-browser hardening phase is
+  place, except the repo split, which ADR 0116 records out of scope). Its residual is
+  owner-only: the license-grant posture (§A15(b); the product-NAME question is closed
+  2026-08-29, §A14). **The accessibility & real-browser hardening phase is
   COMPLETE (2026-08-26, ADRs 0122–0126)** — all four units shipped and gated, the
   three-engine suite green (60 passing), OPEN-QUESTIONS §B6 and B3 closed; its honest
   residuals: B12 (Firefox Arabic-typing scatter, upstream-suspected), the deliberately

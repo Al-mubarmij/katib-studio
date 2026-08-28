@@ -104,6 +104,14 @@ the bare word. The `vocabulary.test.ts` row lands with the ruling. Ruled the sam
 the promise ledger is NESTED — a big promise can hold smaller ones (register rows 41
 and 57).
 
+**► 2026-08-29 — the owner CONFIRMED the rename direction, over the launcher's competing
+lean.** Asked directly (the launcher had drifted to "keep 'Promise' on the strip"), the
+owner ruled the 2026-08-28 reframe stands: rename the STRIP to a craft term and let the
+section marks become the bare "Promise." Discovery research for the strip's new name is
+dispatched this session — no candidates pre-loaded, per the discovery-research rule. The
+`vocabulary.test.ts` `word: 'promise'` row and the strip rename land as their own unit
+once the name is in hand; it is NOT part of the row-50 build queue.
+
 ### A15. The license posture and the copyright name — decided from research, open to owner override (NEW, 2026-08-26)
 
 The launch-hygiene phase (ADR 0116) had a directive to decide from research without
@@ -119,6 +127,13 @@ posture is swappable in one commit if the owner ever wants to grant something
 Related but SEPARATE and older: the product NAME collision ("Katib كاتب" on the Mac App
 Store; assessment §8 item 2, §11 item 3) — a trademark check and likely rename, owner-only,
 untouched by this phase on purpose.
+
+**► 2026-08-29 — the product NAME collision is RESOLVED by the owner.** The owner
+confirmed the Arabic name **استديو الكاتب** (§A14) and ruled the "Katib كاتب" Mac App
+Store collision moot for the studio's identity — the distinct bilingual name
+distinguishes it; the English "Katib Studio" and the technical `short_name: "Katib"`
+(ADR 0113) stand. Assessment §8 item 2 / §11 item 3 is closed. Part (b) above — whether
+to ever grant a different license posture — stays open and unaffected.
 
 ### A14. The app icon is a provisional letterform — the real identity mark is an owner decision (NEW, 2026-08-26)
 
@@ -145,6 +160,13 @@ do it well"); a Claude Design pass is the next step. The board also carried the
 Arabic name **استديو الكاتب** labelled "owner-confirmed" — that label is the
 board's own claim, NOT yet confirmed by the owner in this repo's record; §A15's
 naming question stays open until the owner says it plainly.
+
+**► 2026-08-29 — the owner CONFIRMED the Arabic name in this repo's record.** Asked
+directly, the owner confirmed **استديو الكاتب** as the studio's Arabic name and ruled
+the "Katib" Mac App Store collision moot for the identity (§A15). The identity
+EXECUTION is deferred by the owner's own choice ("name yes, canvas later") — the fused
+kaf/K concept and the drafted Claude Design canvas brief wait for a later "go." So the
+DIRECTION and the NAME are both settled; only the drawing remains.
 
 ### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
 

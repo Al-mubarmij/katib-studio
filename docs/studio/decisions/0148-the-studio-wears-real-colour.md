@@ -240,3 +240,23 @@ time for a derived hue rather than an inherited one. The vendored values stay
 in `warraq.css` untouched (ADR 0010's own rule against hand-editing the
 generated file); the studio's actual accent is the override, same seam this
 file has used since the terracotta era.
+
+## Addendum — the whole direction rejected (owner, 2026-08-29)
+
+Shown the shipped look live on 2026-08-29 (the derived-indigo accent on the Library
+and the editor, light theme), the owner rejected this colour direction outright — the
+**third** full rejection of a studio palette (warm near-black + terracotta → neutral-
+cool + restored teal → this neutral-cool + derived indigo). The rejection is
+comprehensive, on four axes at once: too light / low-contrast, the indigo accent is
+wrong, the cream/paper base is wrong, and the whole thing does not read serious/premium
+enough.
+
+The owner ruled **keep building, settle colour later** — a deferred, owner-directed
+pass, not a reversion made now. Nothing in `base.css` changes on this note; the shipped
+values stand until the grounded pass replaces them. What this addendum records is that
+ADR 0148's RESULT is not accepted, so no later session reads the shipped tokens as the
+owner's settled look. The method for the next pass is fixed by the owner's own repeated
+correction (addendum 2 above; register row 65): start from concrete owner direction
+(references / admired apps / tones) and grounded research, present swatches from the
+user's seat, and only then move any token value — never a fourth Claude-picked colour.
+Tracked at register row 65; durable in Claude's memory (`owner-color-thrice-rejected`).
