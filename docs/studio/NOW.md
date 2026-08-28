@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-28)
 
-- Everything is on `main`, tree clean, full gate green: **1188 core + 1999 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1188 core + 2001 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,20 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-28 — REGISTER ROW 66 FIXED: THE KEBAB ONLY WHILE GENUINELY SQUEEZED — THE
+SHARED COLLAPSE LEARNS TO GROW BACK (ADR 0136 addendum), gate green, three engines
+green.** The owner caught toolbar actions living in the ⋯ menu "when it's full and
+there's a space" — reproduced live: a 1327px window, zero actual overflow, four of
+five actions stuck tucked. The mechanism only recovered on a WIDTH change, so a
+transient over-tuck at constant width (mount-time layout, content that leaves) stuck
+forever. `shared/overflowCollapse.ts` now walks both ways: room grows one item back
+per pass pre-paint; a grow that re-overflows backs off once and records the boundary
+(no oscillation); width changes and fresh squeezes clear the record. Red first at the
+mocked seam (same-width recovery fails on the shipped code), live-verified (all
+sixteen toolbar controls on the bar, no kebab), 15/15 e2e across three engines for
+BOTH consumers — the status bar inherits the fix through the one shared
+implementation. Studio tests 2001.
 
 **2026-08-28 — REGISTER F9 CLOSED BY MEASUREMENT, AND PINNED (ADR 0033 §2 addendum),
 three engines green.** The second-right-click nudge (probe V3's ~90px scroll that
@@ -203,26 +217,8 @@ running). Found by the row-53 audit: the Document card's Status chips journey no
 (owner decision pending), and Add take confirms nothing (folded into row 47's
 rebuild).
 
-**2026-08-27 (EVENING) — THE SECOND LIVE-REVIEW BATCH: CAPTURED, TWO BUGS FIXED, THE
-LINK-MODEL DESIGN DELIVERED, FOUR BUILDS GROUNDED AND HANDED OFF.** The owner's second
-batch became register rows 45–52 and standing directions 16–18 the moment it landed
-(`c3a182e`); the first right-click on a selection no longer jumps the page (`8230c32`,
-ADR 0033 §2 addendum — the menu's close-time focus restore was stealing the keyboard
-back out of the comment box); dark-mode highlights read like a highlighter (`aaa86d6`,
-below); the repurposing link-model design the owner directed is on disk, user-side
-first (`reference/repurposing-link-model-2026-08-27.md` — paragraphs have no ids
-today; sections keep identity and every derived section keeps its birth words), and
-waits on the owner's read; and rows 45/47/49/51 plus F9 are grounded with specs
-(`reference/second-batch-grounding-2026-08-27.md` §P1–§P4) and handed to the next
-session, which per the owner's directive runs SONNET agents for research AND builds —
-the live launcher is
-[`reference/next-session-launcher-2026-08-27b.md`](reference/next-session-launcher-2026-08-27b.md),
-carrying the build queue and the owner-decision list re-presented from the user's
-seat (direction 18). The "/" question is DECIDED on the corrected axis (feature
-shape, not document shape — the register row 51 stamp carries the reasoning); its
-build is queue #4.
-
-**Before this window:** ROW 48 — HIGHLIGHTS READ LIKE A HIGHLIGHTER IN DARK MODE TOO
+**Before this window:** THE SECOND LIVE-REVIEW BATCH CAPTURED, EVENING HANDOFF (launcher b) ·
+ROW 48 — HIGHLIGHTS READ LIKE A HIGHLIGHTER IN DARK MODE TOO
 (ADR 0087 addendum) · ROW 46 — THE FIRST RIGHT-CLICK NO LONGER JUMPS THE PAGE
 (ADR 0033 §2 addendum) ·
 F3 CLOSED — PLAY GREYS WITH ITS REASON (ADR 0132 addenda 4–5) ·

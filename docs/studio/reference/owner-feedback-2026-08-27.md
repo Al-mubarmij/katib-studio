@@ -2359,3 +2359,30 @@ open: the real palette landscape of professional creative tools, what separates 
 surface from a pale one in measurable terms, and where the strongest authorities
 actually are. The findings come back as candidate directions presented from the
 user's seat — swatches and screens, not token names.
+
+**► Research landed the same day** (`../research/color-palettes-for-professional-
+creative-tools.md`) **and the dark-mode mockup is with the owner**
+(`color-directions-mockup-2026-08-28.html`, commit `32b0f80`): today's exact values
+beside two sketched directions — warm near-black (recommended) and the cold big
+swing. Waiting on the owner's pick.
+
+### 66. Toolbar actions sat in the kebab with room to spare — tuck ONLY when squeezed — P1 — BUG, FIXED
+
+**Owner's words** (selecting the toolbar's ⋯ button): "they should be tucked in only
+when they are squeezed by the viewport size and not when it's full and there's a
+space."
+
+Reproduced live before fixing: at a 1327px window, zero actual overflow, four of the
+five actions stuck in the kebab. The mechanism (`shared/overflowCollapse.ts`) only
+ever re-expanded on a WIDTH CHANGE — so anything that over-tucked at a width that
+never changes again (mount-time layout before fonts settle, sibling content that
+later leaves) stuck forever; no resize, no recovery.
+
+**► FIXED 2026-08-28 (ADR 0136 addendum).** The shared collapse now walks both ways:
+room on the bar grows one tucked item back per pass, pre-paint; a grow that would
+re-overflow backs off once and records the failed boundary so it is never oscillated
+over; width changes and fresh squeezes clear the record. Proven red first at the
+mocked seam (the same-width recovery case fails against the shipped code), live
+in the pane (all sixteen toolbar controls on the bar, no kebab), and 15/15 e2e green
+across three engines for both consumers — the toolbar AND the status bar inherit the
+fix, narrow tuck-and-return intact.

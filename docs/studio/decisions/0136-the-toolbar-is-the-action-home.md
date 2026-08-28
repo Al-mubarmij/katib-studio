@@ -198,3 +198,38 @@ width, wherever it comes from.
 - Partial-tuck geometry (exactly which count collapses at which width) is
   font-metric-dependent and deliberately unpinned; the e2e asserts the invariant
   (trailing-first order, names and reasons kept, restoration) at two widths.
+
+## Addendum (2026-08-28) — the kebab only while genuinely squeezed: the collapse learns to grow back (register row 66)
+
+The owner, selecting the toolbar's ⋯ button: "they should be tucked in only when they
+are squeezed by the viewport size and not when it's full and there's a space." They
+were describing a real stuck state, reproduced live before touching anything: a
+1327px window, `scrollWidth === clientWidth` (zero actual overflow), and four of the
+five actions in the kebab anyway.
+
+**The mechanism's gap.** `shared/overflowCollapse.ts` re-expanded on exactly one
+signal: the root's own width changing (the `ResizeObserver` reset). Anything that
+over-tucked at a width that never changes again — mount-time layout before fonts
+settle, sibling content that appears then leaves — kept its inflated count forever,
+because no resize ever fired. The narrow-width contract was always right; the
+recovery contract was half-built.
+
+**The fix, in the shared mechanism so both consumers heal.** The same per-render
+layout effect now walks the other way too: room on the bar brings one tucked item
+back per pass, synchronous before paint. A grow that immediately re-overflows tucks
+back and records the failed count, so the boundary is tried once per epoch rather
+than flip-flopped over; the record clears when the width really changes or a fresh
+content-driven squeeze arrives. One conservative corner accepted deliberately and
+documented in the file: after a failed grow, a content change that frees room without
+any resize or overflow settles one item short of optimal until the next real width
+change.
+
+**Proof.** Red first at the mocked seam: `overflowCollapse.test.tsx`'s same-width
+recovery case (tuck under a squeeze, relax the geometry with NO resize, only a
+re-render) fails against the shipped code — the count stays at four — and passes
+after; the boundary case (each item 100 wide in a 250 box) proves the back-off holds
+still across further renders. Live in the pane: all sixteen toolbar controls on the
+bar at 1327px, no kebab. Three engines: `e2e/toolbar.spec.ts` and
+`e2e/statusBar.spec.ts` 15/15 — the narrow tuck-and-return contract intact for both
+consumers, which inherit the fix through the one shared implementation (ADR 0046's
+point, working as intended).

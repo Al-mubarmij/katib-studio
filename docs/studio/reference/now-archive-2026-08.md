@@ -9,6 +9,25 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-27 (EVENING) — THE SECOND LIVE-REVIEW BATCH: CAPTURED, TWO BUGS FIXED, THE
+LINK-MODEL DESIGN DELIVERED, FOUR BUILDS GROUNDED AND HANDED OFF.** The owner's second
+batch became register rows 45–52 and standing directions 16–18 the moment it landed
+(`c3a182e`); the first right-click on a selection no longer jumps the page (`8230c32`,
+ADR 0033 §2 addendum — the menu's close-time focus restore was stealing the keyboard
+back out of the comment box); dark-mode highlights read like a highlighter (`aaa86d6`,
+below); the repurposing link-model design the owner directed is on disk, user-side
+first (`reference/repurposing-link-model-2026-08-27.md` — paragraphs have no ids
+today; sections keep identity and every derived section keeps its birth words), and
+waits on the owner's read; and rows 45/47/49/51 plus F9 are grounded with specs
+(`reference/second-batch-grounding-2026-08-27.md` §P1–§P4) and handed to the next
+session, which per the owner's directive runs SONNET agents for research AND builds —
+the live launcher is
+[`reference/next-session-launcher-2026-08-27b.md`](reference/next-session-launcher-2026-08-27b.md),
+carrying the build queue and the owner-decision list re-presented from the user's
+seat (direction 18). The "/" question is DECIDED on the corrected axis (feature
+shape, not document shape — the register row 51 stamp carries the reasoning); its
+build is queue #4.
+
 **2026-08-27 — REGISTER ROW 48 FIXED: HIGHLIGHTS READ LIKE A HIGHLIGHTER IN DARK MODE
 TOO (ADR 0087 addendum), gate green.** The dark theme's highlight wash was the
 text-tuned `--w-mark-*` token at 26–30% translucency over a near-black manuscript, so

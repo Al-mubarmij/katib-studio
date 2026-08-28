@@ -133,6 +133,40 @@ describe('useOverflowCollapse — the converging measure loop', () => {
     expect(bar().dataset.hidden).toBe('0')
     expect(itemLabels()).toEqual([...ITEMS])
   })
+
+  it('room that returns at the SAME width grows the bar back — a transient over-tuck cannot stick (register row 66)', () => {
+    mount()
+    // A transient squeeze (mount-time layout, a font swap, sibling content that later
+    // leaves) tucks everything away…
+    mockGeometry(bar(), 600, 300)
+    act(() => fireResize.forEach((fire) => fire()))
+    expect(bar().dataset.hidden).toBe(String(ITEMS.length))
+    // …then the squeeze passes WITHOUT the root's own width ever changing: no resize
+    // fires, only an ordinary re-render happens. The owner's report: items stayed in
+    // the kebab "when it's full and there's a space".
+    mockGeometry(bar(), 250, 300)
+    act(() => root?.render(<Bar />))
+    expect(bar().dataset.hidden).toBe('0')
+    expect(itemLabels()).toEqual([...ITEMS])
+  })
+
+  it('a grow that would re-overflow backs off once and stays put — no oscillation at the boundary', () => {
+    mount()
+    // Geometry that ANSWERS the current render: each visible item is 100 wide in a
+    // 250 box, so two fit and three do not — growing past two must fail, tuck back,
+    // and then STOP being retried on every subsequent render.
+    Object.defineProperty(bar(), 'scrollWidth', {
+      configurable: true,
+      get: () => bar().querySelectorAll('button:not([aria-label])').length * 100,
+    })
+    Object.defineProperty(bar(), 'clientWidth', { configurable: true, get: () => 250 })
+    act(() => fireResize.forEach((fire) => fire()))
+    expect(bar().dataset.hidden).toBe('2')
+    // Another ordinary render: the failed grow is remembered, the count holds still.
+    act(() => root?.render(<Bar />))
+    expect(bar().dataset.hidden).toBe('2')
+    expect(itemLabels()).toEqual(['one', 'two'])
+  })
 })
 
 describe('useKebabMenu — the anchor-and-latch state', () => {

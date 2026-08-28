@@ -17,12 +17,27 @@
  * After every render a layout effect asks one plain question — does the root's content
  * overflow its box (`scrollWidth > clientWidth`)? If yes, one more trailing item
  * collapses and the question is asked again: a converging loop, at most one pass per
- * item, synchronous before paint. The other direction is the `ResizeObserver`'s job:
- * any width change resets the count to zero and lets the same effect re-collapse to
- * the new width's truth. jsdom has neither layout nor `ResizeObserver` (HANDOFF
- * constraint 7, blindness 6), so there the count stays 0 and every item renders — the
- * geometry claim is proven in the real-browser suite (`e2e/toolbar.spec.ts`,
- * `e2e/statusBar.spec.ts`), never in jsdom.
+ * item, synchronous before paint. A width change (`ResizeObserver`) resets the count
+ * to zero and lets the same effect re-collapse to the new width's truth.
+ *
+ * AND THE LOOP GROWS BACK (owner directive, register row 66: items tuck ONLY while
+ * genuinely squeezed). Width-reset alone left a trap: anything that over-tucked at a
+ * width that never changes again — mount-time layout before fonts settle, sibling
+ * content that later leaves — stuck forever, because no resize ever fired (measured
+ * live: four of the toolbar's five actions in the kebab at a 1327px window with zero
+ * actual overflow). So the same per-render effect now walks the other way too: room
+ * on the bar and no failed attempt on record means one tucked item comes back, one
+ * per pass, pre-paint. A grow that immediately re-overflows tucks back and RECORDS
+ * the failed count, so the boundary is tried once per epoch rather than oscillated
+ * over; the record clears whenever the width really changes or a fresh content-driven
+ * squeeze arrives (each is a new question). One conservative corner is accepted and
+ * deliberate: after a failed grow, content changes that free room without any resize
+ * or overflow settle one item short of optimal until the next real width change.
+ * jsdom has neither layout nor `ResizeObserver` (HANDOFF constraint 7, blindness 6),
+ * so there the count stays 0 and every item renders — the geometry claim is proven in
+ * the real-browser suite (`e2e/toolbar.spec.ts`, `e2e/statusBar.spec.ts`), never in
+ * jsdom; the grow/back-off state machine itself is pinned at the mocked seam in
+ * `overflowCollapse.test.tsx`.
  *
  * ── THE KEBAB'S OWN STATE (`useKebabMenu`) ──────────────────────────────────────
  *
@@ -56,18 +71,41 @@ export function useOverflowCollapse<T extends HTMLElement>(
   // The observer's way of forcing a fresh look even when the count is already 0 —
   // a bare reset would bail out of rendering and the layout effect would never re-ask.
   const [, remeasure] = useReducer((n: number) => n + 1, 0)
+  // The grow half's two ledgers (head comment): `growing` marks the pass that just put
+  // one item back, so the very next overflow reads as THAT item not fitting rather
+  // than as a fresh squeeze; `blockedAt` then records the count growing to which
+  // failed, so the boundary is not retried on every keystroke's render.
+  const growingRef = useRef(false)
+  const blockedAtRef = useRef<number | null>(null)
 
-  // One more trailing item tucks away per pass while the root's content overflows.
+  // One more trailing item tucks away per pass while the root's content overflows —
+  // and one comes BACK per pass while there is room (the grow half, register row 66).
   // Deliberately no dependency array — the question is about what was JUST rendered,
   // and a dependency list would miss the observer's remeasure bumps and any content
-  // change that widens the bar without resizing it. The count guard makes the chain
-  // converge: at most one pass per item, then it stops asking.
+  // change that widens the bar without resizing it. The count guard and the failed-
+  // grow ledger make the chain converge: at most one pass per item in either
+  // direction, then it stops asking.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const rootEl = rootRef.current
     if (!rootEl) return
-    if (rootEl.scrollWidth > rootEl.clientWidth && hiddenCount < collapsibleCount) {
-      setHiddenCount(hiddenCount + 1)
+    if (rootEl.scrollWidth > rootEl.clientWidth) {
+      if (growingRef.current) {
+        // Our own grow attempt did this: remember the count that failed, back off.
+        blockedAtRef.current = hiddenCount
+      } else {
+        // A content-driven squeeze is a new question — a stale failed-grow record
+        // must not outlive the layout that produced it.
+        blockedAtRef.current = null
+      }
+      growingRef.current = false
+      if (hiddenCount < collapsibleCount) setHiddenCount(hiddenCount + 1)
+      return
+    }
+    growingRef.current = false
+    if (hiddenCount > 0 && blockedAtRef.current !== hiddenCount - 1) {
+      growingRef.current = true
+      setHiddenCount(hiddenCount - 1)
     }
   })
 
@@ -92,6 +130,9 @@ export function useOverflowCollapse<T extends HTMLElement>(
     observedRef.current = rootEl
     if (!rootEl) return
     const observer = new ResizeObserver(() => {
+      // A new width is a new question — the failed-grow record answers the old one.
+      growingRef.current = false
+      blockedAtRef.current = null
       setHiddenCount(0)
       remeasure()
     })
