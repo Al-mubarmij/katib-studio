@@ -131,6 +131,19 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
       ],
     },
     {
+      // ADR 0144 addendum (§A19, register row 58, 2026-08-28): the owner ruled the
+      // teaser joins the packet. It sits in `02-packaging`, not `03-deliverables` — an
+      // announcement post is the creator's own marketing artifact, closer to the
+      // packaging item beside it than to a shot list an editor acts on (§A19's own
+      // reasoning: "Packaging IS in the packet, so the argument cuts both ways").
+      id: 'teaser',
+      label: 'Teaser post',
+      note: 'The picture description and the caption for the post that announces this episode before it airs.',
+      folder: '02-packaging',
+      nature: 'out',
+      files: [{ artifactId: 'publish.deliverables.teaser', filename: 'teaser-post.txt' }],
+    },
+    {
       id: 'editor-handoff',
       label: 'Hand to my editor',
       note: 'One page holding the script and everything derived from it, section by section. The page to send if you send only one.',

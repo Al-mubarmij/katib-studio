@@ -70,7 +70,7 @@ export interface PublishRecipeVocabOverlay {
 
 /**
  * The long-video recipe's Arabic vocabulary — the same 01–04 folder shape and the same
- * 13 items as `LONG_VIDEO_PUBLISH_RECIPE` (`publishRecipes.ts`), translated.
+ * 14 items as `LONG_VIDEO_PUBLISH_RECIPE` (`publishRecipes.ts`), translated.
  */
 export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   blurb:
@@ -102,6 +102,12 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       // "tags" generally); the corpus's clearest label correction
       // (`research/arabic-video-production-naming-conventions.md`, Tags row).
       note: 'خيارات العنوان، وكلمات الصورة المصغّرة، والوصف، والفصول، والعلامات، والتعليق المثبَّت.',
+    },
+    // ADR 0144 addendum (§A19, register row 58, 2026-08-28) — the teaser joins the
+    // packet. "منشور تشويقي" is the trade's own Arabic term for a teaser post.
+    teaser: {
+      label: 'منشور تشويقي',
+      note: 'وصف الصورة والتسمية التوضيحية للمنشور الذي يُعلن عن هذه الحلقة قبل بثها.',
     },
     'editor-handoff': {
       label: 'تسليم إلى محرر الفيديو',

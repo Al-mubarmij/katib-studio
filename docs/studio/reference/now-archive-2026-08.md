@@ -9,6 +9,23 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER ROWS 47 + 53 FIXED: THE TAKES SWITCHER IS FINAL DRAFT'S OWN
+CONTROL, ON STABLE SLOTS (ADR 0140 addendum), gate green.** Data first, as the spec
+ordered: a section's versions are stable slots in creation order plus a `currentId`
+pointer; stepping moves the pointer only, live edits are written BACK into the slot
+being left (nothing lost, no id minted), `cutTake` refuses the embedded slot,
+`migrateDocTakes` brings pre-rebuild saves forward idempotently on every open, and
+the `.ktb` reader tolerant-reads archives that predate the pointer. UI: Previous/Next
+chevrons either side of the "x of y" opener — `FindReplaceBar`'s own shipped stepper
+shape, hover-named, greyed at the ends — and the ordinal finally names a real
+position. Row 53's silent Add-take closes with it: the first press visibly produces
+the "1 of 2" control. Red proven at both layers: the pre-rebuild model failed the
+stepping-stability probe by minting an id (scoped stash-and-probe), and the switcher
+pins moved off the recency order. One recorded divergence: the RTL chevron mirror
+follows §B15/ADR 0147's wait-for-a-real-RTL-chrome posture, the pair added to B15's
+flip list. Core 1188, studio 1994. Salvaged from the stopped Sonnet agent and
+finished by the main session (owner quota directive, playbook §d).
+
 **2026-08-28 — REGISTER ROW 49 FIXED: HELD BEATS — VISIBLE ON THE CANVAS, BOUNDED,
 ICON-CONTROLLED (ADR 0017 addendum, ADR 0140 §4 revoked), gate green.** Built exactly
 from the grounding spec (`reference/second-batch-grounding-2026-08-27.md` §P3), all

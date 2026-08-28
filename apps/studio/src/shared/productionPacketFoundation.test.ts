@@ -65,6 +65,10 @@ describe('recipient-neutral pack seams', () => {
     for (const id of recipeArtifacts) {
       expect(Object.keys(PUBLISH_SERIALIZERS)).toContain(id)
     }
+    // The teaser post joins the hand-off packet (ADR 0144 addendum, §A19, register row
+    // 58) — named explicitly here, not only caught by the loop above, so a future
+    // reader sees the packet actually promises this file.
+    expect(recipeArtifacts).toContain('publish.deliverables.teaser')
   })
 
   it('validates synthetic registries and reports unknown Format references without hiding them', () => {

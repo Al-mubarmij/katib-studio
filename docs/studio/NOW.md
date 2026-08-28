@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-28)
 
-- Everything is on `main`, tree clean, full gate green: **1188 core + 2014 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1191 core + 2014 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,24 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-28 — REGISTER ROW 58 BUILT: THE TEASER WEARS ITS REAL 1:1 FRAME AND JOINS
+THE HAND-OFF PACKET (ADR 0144 addendum), gate green.** The owner named ADR 0144's
+teaser improvised — built from the owner's own word and description, not from
+evidence. Re-grounded (`research/episode-teaser-and-announcement-assets.md`, "Second
+pass, 2026-08-28"): the teaser correctly models the Community post, but its shipped
+frame was drawn to the PREMIERE page's 16:9 spec — the mechanism the ADR deliberately
+does NOT model. YouTube's own Community-post Help page states the opposite: "We
+suggest 1:1 ratio because that's how images are shown in the feed." Fixed at the
+drawing site — `deliverableSpecs.ts`'s `teaserFrame`, `ShortFrame.tsx`,
+`DeliverablesView.tsx`'s citation — red first (`DeliverablesView.test.tsx`, pinned to
+1:1). **§A19 ruled YES: the teaser joins the packet**, sized exactly as the row
+called it: one item in `publishRecipes.ts` (`02-packaging`, `teaser-post.txt`), one
+core serializer (`publish.deliverables.teaser`, the SAME labelled-block shape
+`publish.internal.brief` already writes, reading the premiere time back from
+Packaging through the teaser page's own `premiereTimeText`), an Arabic overlay entry,
+and the packet round-trip test extended (`productionPacketFoundation.test.ts`,
+`publish.test.ts`) — red first throughout. Core 1191, studio 2014.
 
 **2026-08-28 — REGISTER ROW 67, UNIT 1 BUILT: THE SELECTION SURVIVES ITS TRIGGER,
 DOUBLE-TAP LITERALS, A SCOPED "/" (ADR 0145 addendum 2), gate green, three engines
@@ -185,24 +203,8 @@ Chromium/Firefox/WebKit (Enter runs the filtered command for real; the breath ma
 lands and the typed "/breath" vanishes). §B14 item 1 closed. Built by the main
 session per the quota directive (playbook §d direction 22).
 
-**2026-08-28 — REGISTER ROWS 47 + 53 FIXED: THE TAKES SWITCHER IS FINAL DRAFT'S OWN
-CONTROL, ON STABLE SLOTS (ADR 0140 addendum), gate green.** Data first, as the spec
-ordered: a section's versions are stable slots in creation order plus a `currentId`
-pointer; stepping moves the pointer only, live edits are written BACK into the slot
-being left (nothing lost, no id minted), `cutTake` refuses the embedded slot,
-`migrateDocTakes` brings pre-rebuild saves forward idempotently on every open, and
-the `.ktb` reader tolerant-reads archives that predate the pointer. UI: Previous/Next
-chevrons either side of the "x of y" opener — `FindReplaceBar`'s own shipped stepper
-shape, hover-named, greyed at the ends — and the ordinal finally names a real
-position. Row 53's silent Add-take closes with it: the first press visibly produces
-the "1 of 2" control. Red proven at both layers: the pre-rebuild model failed the
-stepping-stability probe by minting an id (scoped stash-and-probe), and the switcher
-pins moved off the recency order. One recorded divergence: the RTL chevron mirror
-follows §B15/ADR 0147's wait-for-a-real-RTL-chrome posture, the pair added to B15's
-flip list. Core 1188, studio 1994. Salvaged from the stopped Sonnet agent and
-finished by the main session (owner quota directive, playbook §d).
-
-**Before this window:** ROW 49 — HELD BEATS, VISIBLE/BOUNDED/ICON-CONTROLLED
+**Before this window:** ROWS 47 + 53 — THE TAKES SWITCHER ON STABLE SLOTS
+(ADR 0140 addendum) · ROW 49 — HELD BEATS, VISIBLE/BOUNDED/ICON-CONTROLLED
 (ADR 0017 addendum, ADR 0140 §4 revoked) · ROW 45 — THE EXPLAINER/DISCLAIMER SWEEP
 (ADR 0024/0025 addenda) · ROW 54 — ONE TOGGLE PER PANEL, FINDINGS FOLDS INTO SHELF
 (ADR 0137 addendum) · F6 + F7 — THE FIRST PAINT WEARS THE WRITER'S OWN THEME

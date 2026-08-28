@@ -1344,14 +1344,16 @@ describe('the teaser post announces the episode, and invents nothing', () => {
   const teaserDoc = (teaser?: { picture: string; caption: string }): StudioDocument =>
     teaser ? withDeliverables(doc(), { teaser }) : doc()
 
-  it('is DATA on the profile, not a hardcoded page — the node and its 16:9 frame', () => {
+  it('is DATA on the profile, not a hardcoded page — the node and its 1:1 frame', () => {
     // The feature-availability rule (ADR 0002): a project type that does not announce
     // its episodes carries neither the node nor the frame, and nothing in the view
     // knows either by heart.
     const node = PROFILE.nodes.find((candidate) => candidate.id === 'deliverable.teaser')
     expect(node?.label).toBe('Teaser post')
-    // The aspect is YouTube's own published premiere-thumbnail spec, 1280×720.
-    expect(PROFILE.teaserFrame).toEqual({ aspectWidth: 16, aspectHeight: 9 })
+    // The aspect is YouTube's own Community-post spec — 1:1, "that's how images are
+    // shown in the feed" (ADR 0144 addendum, correcting the 16:9 premiere-page figure
+    // the teaser was first shipped with).
+    expect(PROFILE.teaserFrame).toEqual({ aspectWidth: 1, aspectHeight: 1 })
     // And it stays ahead of the hand-off page, which gathers "everything above".
     const ids = PROFILE.nodes.map((candidate) => candidate.id)
     expect(ids.indexOf('deliverable.teaser')).toBeLessThan(ids.indexOf('deliverable.handoff'))

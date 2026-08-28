@@ -273,6 +273,9 @@ const RESERVED: ReservedWord[] = [
       // The archive-field path a `.ktb` validation error names — it must match the
       // STORED field, not the writer's word for it (the `thread` row's `.threads`).
       '.teaser',
+      // The packet's own artifact id (ADR 0144 addendum, §A19) — never read by a
+      // writer, exactly like the deliverable node id above it.
+      'publish.deliverables.teaser',
     ]),
     // `dl-teaser` alone trips the ban and is licensed here. Its BEM children
     // (`dl-teaser__premiere`) never do: an underscore is a word character, so `\b`
@@ -317,6 +320,10 @@ const RESERVED: ReservedWord[] = [
       /^packages\/packs\//,
       // The pages that explain the field and the teaser to a writer.
       /^apps\/studio\/src\/pages\/help\//,
+      // The teaser packet file itself (ADR 0144 addendum, §A19) reads the premiere
+      // moment back, in the same "Premiere time" words the teaser page already
+      // reads it back in.
+      /^packages\/core\/src\/publish\.ts$/,
     ],
   },
   {

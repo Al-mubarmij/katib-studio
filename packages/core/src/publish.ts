@@ -31,6 +31,7 @@ import {
   chapterLines,
   derivedChapters,
   packagingOf,
+  premiereTimeText,
   sourceLines,
 } from './packaging'
 import { briefOf, type Brief } from './brief'
@@ -40,7 +41,7 @@ import { type PaceDefaults } from './pace'
 // screen they were read on.
 import { paceBasis } from './targets'
 import { CSV_MIME, toCsv } from './csv'
-import { deliverablesOf, screenNotesOfKind, shotListRows } from './documentDeliverables'
+import { deliverablesOf, screenNotesOfKind, shotListRows, teaserPlanOf } from './documentDeliverables'
 import { formatSeconds } from './runtime'
 import {
   type DeliverableExportLabels,
@@ -420,6 +421,27 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     return lines
       ? `${lines}\n\n${formatChromeTemplate((chrome ?? DEFAULT_PUBLISH_CHROME).packaging.chaptersTrailerTemplate, { basis })}`
       : ''
+  },
+
+  // ---- the teaser post (ADR 0144 addendum, §A19, register row 58) -------------
+  //
+  // Two labelled blocks, the SAME shape `publish.internal.brief` already writes for a
+  // labelled field ("Picture\n<words>", a blank line, "Caption\n<words>") — nothing new
+  // invented. The premiere moment is read back from Packaging, through the SAME
+  // reader-facing sentence the teaser page itself reads it through (`premiereTimeText`)
+  // — never a second date formatter, and never printed at all when no premiere is set.
+  // Blank when the writer has written neither field, so the packet leaves the file out
+  // entirely rather than handing over an empty stub.
+  'publish.deliverables.teaser': ({ document }) => {
+    const plan = teaserPlanOf(deliverablesOf(document))
+    const blocks = [
+      plan.picture.trim() ? `Picture\n${plan.picture.trim()}` : '',
+      plan.caption.trim() ? `Caption\n${plan.caption.trim()}` : '',
+    ].filter((block) => block.length > 0)
+    if (blocks.length === 0) return ''
+    const premiere = premiereTimeText(packagingOf(document).premiereAt)
+    const body = blocks.join('\n\n')
+    return premiere ? `${body}\n\nPremiere time: ${premiere}\n` : `${body}\n`
   },
 
   // ---- what the edit needs (ADR 0025's own serializers, unchanged) ------------
@@ -812,7 +834,15 @@ export function publishableItems(
 // input completely unchanged whenever `rtl` is false OR no Arabic term was supplied —
 // verified by the full pre-existing `publish.test.ts` suite passing with zero modified
 // assertions, plus this pass's own explicit English-untouched equality assertions.
-const PUBLISH_BUILDER_REVISION = '2026-08-23n'
+// 2026-08-28: the teaser post joins the hand-off packet (ADR 0144 addendum, §A19,
+// register row 58) — a FIFTEENTH behaviour change, so the revision moves to a new
+// date. `publishRecipes.ts` gains a `teaser` item in `02-packaging` and a new
+// `publish.deliverables.teaser` serializer writes `teaser-post.txt`: the picture
+// description and the caption (`TeaserPlan`, ADR 0144), plus the premiere moment read
+// back from Packaging when one is set. A document with no teaser written is
+// byte-for-byte unaffected — the file is left out of the archive entirely, the same
+// way every other empty item already is.
+const PUBLISH_BUILDER_REVISION = '2026-08-28'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

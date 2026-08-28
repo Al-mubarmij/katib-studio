@@ -29,7 +29,7 @@ import { type DeliverablesProfile } from '@katib/packs'
  *
  * The one thing that is data rather than drawing is the ASPECT, and it is pack data for
  * the same reason every other destination fact is: 9:16 belongs to the place a short is
- * watched and 16:9 to the page a premiere counts down on, neither to this studio.
+ * watched and 1:1 to the feed a Community post is shown in, neither to this studio.
  *
  * The words INSIDE the plate are the same idea in both frames — the writer's decision
  * about the picture, never a picture. A short's is its COVER LINE (which moment is the
@@ -134,7 +134,7 @@ export function ShortFrame({ frame, title, coverLine, caption, duration }: Short
 }
 
 interface TeaserFrameProps {
-  /** 16:9, from the destination's own published thumbnail spec — pack data (ADR 0144). */
+  /** 1:1, from YouTube's own Community-post spec — pack data (ADR 0144 addendum). */
   frame: NonNullable<DeliverablesProfile['teaserFrame']>
   /** Which still or thumbnail goes in the slot, in the writer's words. */
   picture: string

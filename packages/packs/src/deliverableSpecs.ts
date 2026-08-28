@@ -297,10 +297,14 @@ export interface DeliverablesProfile {
    * that carries no `deliverable.teaser` node declares no frame either, so a project
    * type that does not announce its episodes ahead of time simply has none of this.
    *
-   * The aspect belongs to the destination, exactly as 9:16 does above: **16:9**, from
-   * YouTube's own published premiere-thumbnail spec of 1280×720 — the same number
-   * `research/packaging-safe-area-and-crop-zones.md` already uses for thumbnail work,
-   * not a new figure (`research/episode-teaser-and-announcement-assets.md` §1b, §3.1).
+   * The aspect belongs to the destination, exactly as 9:16 does above: **1:1**, from
+   * YouTube's own Community-post spec — the artifact ADR 0144 actually models, a photo
+   * in the channel's feed, not the Premiere page it deliberately declines. YouTube's
+   * own Help page states it plainly: "We suggest 1:1 ratio because that's how images
+   * are shown in the feed" (`support.google.com/youtube/answer/7124474`,
+   * `research/episode-teaser-and-announcement-assets.md`, "Second pass, 2026-08-28" —
+   * correcting the 16:9 premiere-thumbnail figure the teaser first shipped with, which
+   * was the spec for the mechanism the ADR chose NOT to model).
    */
   teaserFrame?: {
     /** The frame's aspect, as two numbers so the drawing can compute its own box. */
@@ -520,10 +524,13 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     aspectWidth: 9,
     aspectHeight: 16,
   },
-  // 16:9 — YouTube Help's own premiere-thumbnail spec, 1280×720 (ADR 0144).
+  // 1:1 — YouTube Help's own Community-post spec (ADR 0144 addendum, 2026-08-28): "We
+  // suggest 1:1 ratio because that's how images are shown in the feed." Corrects the
+  // 16:9 premiere-thumbnail figure this frame first shipped with — the ADR models the
+  // Community post, not the Premiere page, and the aspect now matches what it models.
   teaserFrame: {
-    aspectWidth: 16,
-    aspectHeight: 9,
+    aspectWidth: 1,
+    aspectHeight: 1,
   },
   // A short cut from this script becomes a document in the Short Format — the peer
   // Format that has existed since ADR 0007, not a new kind of thing (R7: "a Short is

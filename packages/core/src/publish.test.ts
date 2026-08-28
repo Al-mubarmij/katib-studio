@@ -23,7 +23,7 @@ import {
   type PublishRecipe,
 } from './publish'
 import { type StudioDocument } from './document'
-import { appendToDescription, chapterLines, derivedChapters, packagingOf } from './packaging'
+import { appendToDescription, chapterLines, derivedChapters, packagingOf, premiereTimeText } from './packaging'
 import { paceBasis } from './targets'
 import { formatSeconds } from './runtime'
 import { ARABIC_SPEAKING_BAND } from './pace'
@@ -1245,6 +1245,43 @@ describe('the files a packet contains', () => {
     expect(publishMimeFor('shot-list.html')).toBe('text/html')
     expect(publishMimeFor('master.md')).toBe('text/markdown')
     expect(publishMimeFor('teleprompter.txt')).toBe('text/plain')
+  })
+
+  /* ---- the teaser post joins the packet (ADR 0144 addendum, §A19, register row 58) - */
+
+  it('writes the picture and the caption, and reads the premiere time back from Packaging', () => {
+    const base = makeDocument()
+    const document = makeDocument({
+      deliverables: {
+        ...base.deliverables!,
+        teaser: { picture: 'The control room still', caption: 'New episode Friday. #chernobyl' },
+      },
+      packaging: { ...base.packaging!, premiereAt: '2026-09-04T19:00' },
+    })
+    const text = PUBLISH_SERIALIZERS['publish.deliverables.teaser']?.(CONTEXT(document)) ?? ''
+    expect(text).toContain('The control room still')
+    expect(text).toContain('New episode Friday. #chernobyl')
+    // The SAME reader-facing sentence the teaser page itself reads the premiere back
+    // through (`premiereTimeText`) — never a second date formatter.
+    expect(text).toContain(`Premiere time: ${premiereTimeText('2026-09-04T19:00')}`)
+  })
+
+  it('writes nothing when the teaser is blank, so the packet leaves the file out entirely', () => {
+    const text = PUBLISH_SERIALIZERS['publish.deliverables.teaser']?.(CONTEXT()) ?? ''
+    expect(text).toBe('')
+  })
+
+  it('writes the picture and caption even with no premiere time set — nothing invented', () => {
+    const document = makeDocument({
+      deliverables: {
+        ...makeDocument().deliverables!,
+        teaser: { picture: 'The control room still', caption: 'New episode Friday.' },
+      },
+    })
+    const text = PUBLISH_SERIALIZERS['publish.deliverables.teaser']?.(CONTEXT(document)) ?? ''
+    expect(text).toContain('The control room still')
+    expect(text).toContain('New episode Friday.')
+    expect(text).not.toContain('Premiere')
   })
 })
 

@@ -187,3 +187,92 @@ Writing the caption for the writer would be the studio inventing words.
   prints. Whether an Arabic script's teaser should say its date in Arabic numerals
   regardless of the reader is the same open question the numeral-family work already
   carries, and is not decided here.
+
+## Addendum, 2026-08-28 — the frame corrected to 1:1, and the teaser joins the packet
+
+**Where this came from.** The owner judged the shipped teaser "improvised" (register
+row 58, [`reference/owner-feedback-2026-08-27.md`](../reference/owner-feedback-2026-08-27.md)):
+*"if you did your fucking research you wouldn't have asked, it seems that you just
+improvised this one, and as an evidence for that you used the same word i called it
+and developed it as i described instead of grounding what is it and how it should be
+made."* Named as the origin, in full, per the row's own instruction. A discovery pass
+was dispatched with the open question, not a pre-loaded answer (per this file's own
+research-finds-unknowns rule); it widened the landscape and then read the shipped
+surface against it — [`research/episode-teaser-and-announcement-assets.md`](../research/episode-teaser-and-announcement-assets.md),
+"Second pass, 2026-08-28".
+
+**1. A real, sourced mismatch, found and fixed.** §4 above states this ADR chose to
+model the Community post, not the Premiere page, on purpose — and was right to. But
+§4's own frame aspect (**16:9, from "YouTube's own published 1280×720
+premiere-thumbnail spec"**) was the spec for the mechanism this ADR deliberately does
+NOT model. YouTube's own Community-post Help page
+(`support.google.com/youtube/answer/7124474`, fetched directly, 2026-08-28) states
+the opposite figure for the artifact actually built: **"We suggest 1:1 ratio because
+that's how images are shown in the feed."** Corrected at the drawing site, red first:
+- `packages/packs/src/deliverableSpecs.ts` — `DeliverablesProfile.teaserFrame` is now
+  `{ aspectWidth: 1, aspectHeight: 1 }`, with the citation corrected at the field's own
+  doc comment and at `LONG_VIDEO_DELIVERABLES_PROFILE`'s value.
+- `apps/studio/src/pages/editor/deliverables/ShortFrame.tsx` — the general aspect
+  rationale and `TeaserFrameProps`'s own doc comment, corrected.
+- `apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx` — the file-head
+  `Precedent:` citation now points at this addendum's §2 finding, not the premiere
+  figure.
+- `apps/studio/src/pages/editor/deliverables/deliverables.css` — one comment corrected
+  (no rule changed; the plate's aspect was always read from the pack, never
+  hardcoded in CSS).
+
+Red first: `DeliverablesView.test.tsx`'s own pack-data pin
+(`PROFILE.teaserFrame`) was changed to expect `{1, 1}` and failed against the
+unmodified pack data before the fix landed.
+
+**2. §A19 is ruled: the teaser joins the hand-off packet.** Point 1 above ("The
+hand-off packet does not carry the teaser") is superseded — the owner ruled YES
+(register row 58; [`OPEN-QUESTIONS.md`](../OPEN-QUESTIONS.md) §A19). Built exactly at
+§A19's own sizing:
+- `packages/packs/src/publishRecipes.ts` — a new `teaser` item, folder
+  `02-packaging` (§A19's own reasoning: an announcement post is the creator's own
+  marketing artifact, closer to Packaging's own items than to a shot list an editor
+  acts on), `nature: 'out'`, one file: `teaser-post.txt`.
+- `packages/core/src/publish.ts` — `publish.deliverables.teaser`, a new serializer
+  reusing the SAME labelled-block shape `publish.internal.brief` already writes for a
+  labelled field ("Picture\n\<words\>", a blank line, "Caption\n\<words\>"), plus the
+  premiere moment read back from Packaging through the exact reader-facing sentence
+  the teaser page itself already reads it through (`premiereTimeText`) — never a
+  second date formatter, and never printed when no premiere is set. Blank when the
+  writer has written neither field, so an empty teaser leaves the file out of the
+  archive entirely, the same way every other empty item already does.
+  `PUBLISH_BUILDER_REVISION` moved to `2026-08-28` (ADR 0021 §5).
+- `packages/packs/src/publishRecipeVocab.ts` — the Arabic overlay's `items.teaser`
+  entry ("منشور تشويقي"), so the packet's own Arabic delivery names it too.
+- The packet round-trip test, extended: `productionPacketFoundation.test.ts`'s
+  existing recipe/registry-consistency test (which already fails the build the moment
+  a recipe promises an artifact with no serializer behind it) now names
+  `publish.deliverables.teaser` explicitly; `publish.test.ts` gained three new tests
+  on the serializer itself (writes both fields and the premiere line; writes nothing
+  when blank; writes both fields with no premiere line when none is set).
+
+**Red-first evidence, all three claims:** `DeliverablesView.test.tsx`'s frame pin
+failed (`{16,9}` shipped vs. `{1,1}` expected) before the pack-data fix;
+`productionPacketFoundation.test.ts`'s new `toContain('publish.deliverables.teaser')`
+failed before the recipe item existed; `publish.test.ts`'s two new content
+assertions returned `''` (no serializer registered) before the serializer was added.
+All green after.
+
+**Two small guard-table entries, found by the gate itself, not anticipated in
+advance:** the vocabulary guard (ADR 0039) flagged the new artifact id
+`'publish.deliverables.teaser'` and the label text `"Premiere time:"` in
+`publish.ts` — the first added to the `teaser` row's technical-literal allowlist
+(a stored id, never read by a writer, the same class as `deliverable.teaser`
+already there), the second resolved by adding `packages/core/src/publish.ts` to the
+`premiere` row's homes (the packet file is now a real place a writer reads this
+word's one meaning) and by writing the label as "Premiere time" — the row's own
+registered phrase — rather than the bare noun. The standing-prose line-pin table
+(`standingProse.test.ts`) needed four line-number updates in
+`DeliverablesView.tsx` after its head comment grew by two lines — a mechanical
+consequence of the citation fix, not a behaviour change.
+
+**What is unchanged.** Nothing about the writing fields, the caption, the "no title,
+no clock" drawing rule, or point 5 (nothing derived from the script) moves. The
+teaser-campaign/multi-touchpoint landscape finding the research pass also reports is
+recorded context only, exactly as the brief that ordered this addendum said —
+not scope for this unit, and not decided here.

@@ -2278,6 +2278,16 @@ audited against the findings and corrected where it diverges — and the packet
 inclusion ships in that same unit** (one item in `publishRecipes.ts` + the core
 serializer id + the packet round-trip test, per §A19's own sizing).
 
+**► BUILT 2026-08-28 (ADR 0144 addendum).** The discovery pass's second pass found
+the real, sourced mismatch the criticism predicted: the ADR correctly modelled the
+Community post, but its frame was drawn to the Premiere page's 16:9 spec — the
+mechanism it deliberately did NOT model. YouTube's own Community-post Help page wants
+1:1 ("that's how images are shown in the feed"), corrected at the drawing site, red
+first. The packet inclusion shipped in the same unit, exactly at §A19's own sizing:
+one item in `publishRecipes.ts` (`02-packaging`, `teaser-post.txt`), one core
+serializer (`publish.deliverables.teaser`), and the packet round-trip test extended
+— red first throughout.
+
 ### 59. The first-paint theme flash — GO — P3 — FIXED
 
 **Owner's words:** "go". F6 + F7 built the same day, by the main session (direction

@@ -46,8 +46,11 @@
  * really ships it (research/episode-teaser-and-announcement-assets.md §1a, §3) — an
  * image plus free caption text and nothing else, so the page asks for a picture SLOT in
  * words and for the caption, draws no title and no clock, and reads the premiere moment
- * back from Packaging rather than keeping a second copy of it. The same entry's §1b is
- * where the frame's 16:9 comes from — YouTube's own published 1280×720 spec.
+ * back from Packaging rather than keeping a second copy of it. The frame's aspect is
+ * **1:1**, the same entry's "Second pass, 2026-08-28" §2 — YouTube's own Community-post
+ * Help page: "We suggest 1:1 ratio because that's how images are shown in the feed."
+ * (Corrects the 16:9 premiere-thumbnail figure the frame first shipped with — that spec
+ * belongs to the Premiere page, the mechanism this ADR deliberately does not model.)
  * Precedent: the shared `Head` is title plus one contextual device, never a generated
  * context sentence or a standing explanation (research/view-headers-and-standing-explainers.md
  * — VS Code's panel guidance, Notion's conditional breadcrumb, Premiere's header bar; no

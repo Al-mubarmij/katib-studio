@@ -528,7 +528,7 @@
 
 /* ---- the teaser post's frame (ADR 0144) -------------------------------------
    The same drawing, one shape wider: a post is read at page width, not at a phone's
-   vertical column, and its 16:9 plate would look like a stamp at the short's 11rem.
+   vertical column, and its 1:1 plate would look like a stamp at the short's 11rem.
    Everything else — the plate, the grey chrome, the clamped caption — is the short's
    own, inherited rather than restated. */
 .dl-tframe .dl-sframe__plate,

@@ -47,6 +47,13 @@ of what a teaser is), so a discovery pass runs, the shipped surface is audited a
 it, and one unit then ships the corrections plus the packet item, the serializer id and
 the round-trip test.
 
+**► BUILT 2026-08-28 (ADR 0144 addendum).** Re-grounded, and a real mismatch found:
+the teaser correctly models the Community post, but its frame was drawn to the
+Premiere page's 16:9 spec — corrected to 1:1, YouTube's own Community-post figure,
+red first. The packet inclusion shipped in the same unit, exactly at this row's own
+sizing: a `publishRecipes.ts` item, a core serializer id, and the round-trip test,
+extended — red first throughout. Full record: ADR 0144's addendum.
+
 ### A18. The File menu's document-scope acts, and the multi-document model — the owner is questioning them (NEW, 2026-08-27)
 
 The owner's live review (register issues 8–10) asked a product question underneath
