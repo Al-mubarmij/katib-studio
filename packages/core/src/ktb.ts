@@ -21,6 +21,7 @@ import {
   type MaterialPassageLink,
   type RangeComment,
   type Section,
+  type SectionLink,
   type StudioDocument,
 } from './document'
 import { isValidBreathPosition, type BreathMark } from './breathMarks'
@@ -896,6 +897,36 @@ function parseSavedLines(value: unknown): SavedLine[] {
 }
 
 /** Validate the complete document shape stored inside a restorable version snapshot. */
+/**
+ * Section birth records (ADR 0149): keyed by THIS document's own section ids, each a
+ * `{ sourceSectionId, sourceTitle, sourceText, linkedAt }`. The KEY must name a section
+ * of this document (like a promise's setup id, so a hand-edited archive cannot orphan
+ * one); `sourceSectionId` points at ANOTHER document's section (the script), so it is a
+ * free string kept as written, not checked here. An empty map writes no key, so a
+ * document with no links round-trips unchanged, and a `.ktb` written before the field
+ * validates exactly as it always did.
+ */
+function parseSectionLinks(
+  value: unknown,
+  path: string,
+  sectionIds: ReadonlySet<string>,
+): Record<string, SectionLink> | undefined {
+  if (value === undefined) return undefined
+  if (!isPlainObject(value)) invalidArchiveField(path)
+  const out: Record<string, SectionLink> = {}
+  for (const [sectionId, entry] of Object.entries(value)) {
+    const entryPath = `${path}.${sectionId}`
+    if (!sectionIds.has(sectionId) || !isPlainObject(entry)) invalidArchiveField(entryPath)
+    out[sectionId] = {
+      sourceSectionId: requiredString(entry.sourceSectionId, `${entryPath}.sourceSectionId`),
+      sourceTitle: requiredString(entry.sourceTitle, `${entryPath}.sourceTitle`),
+      sourceText: requiredString(entry.sourceText, `${entryPath}.sourceText`),
+      linkedAt: requiredString(entry.linkedAt, `${entryPath}.linkedAt`),
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: string): StudioDocument {
   if (!isPlainObject(value)) invalidArchiveField(path)
   const id = requiredString(value.id, `${path}.id`)
@@ -1041,6 +1072,12 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     const translatorNotes = translatorNotesOf({ translatorNotes: value.translatorNotes })
     if (!isTranslatorNotesEmpty(translatorNotes)) snapshot.translatorNotes = translatorNotes
   }
+  // The per-section birth records (ADR 0149). Unlike the tolerant readers above this one
+  // is STRICT — an unparsed field is a field the file silently drops (this parser's own
+  // rule), so a key that names no section of this document is a corruption, not a
+  // survivable orphan. `snapshotSectionIds` is the set built when the sections were parsed.
+  const sectionLinks = parseSectionLinks(value.sectionLinks, `${path}.sectionLinks`, snapshotSectionIds)
+  if (sectionLinks !== undefined) snapshot.sectionLinks = sectionLinks
   if (value.ancestry !== undefined) {
     const ancestryPath = `${path}.ancestry`
     if (!isPlainObject(value.ancestry)) invalidArchiveField(ancestryPath)

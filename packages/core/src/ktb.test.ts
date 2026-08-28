@@ -989,3 +989,62 @@ describe('formatting marks and translations survive a .ktb round trip', () => {
     expect(empty.documents[0]!.translatorNotes).toBeUndefined()
   })
 })
+
+describe('section links survive a .ktb round trip (ADR 0149)', () => {
+  // Loosely typed on purpose — a hand-edited archive can hand the parser anything.
+  const bundle = (sectionLinks?: unknown): KtbBundle => {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document', title: 'Newsletter' })
+    const first = document.sections[0]!
+    const section = { ...first, id: 'section', title: 'Hook', body: 'The reactor was running.' }
+    const doc: Record<string, unknown> = { ...document, sections: [section] }
+    if (sectionLinks !== undefined) doc.sectionLinks = sectionLinks
+    return {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'project', now: NOW }), documentIds: ['document'] },
+      documents: [doc],
+      materials: [],
+      versions: {},
+    } as unknown as KtbBundle
+  }
+
+  // The birth record points at a section of ANOTHER document (the script), so
+  // `sourceSectionId` is not one of this document's own ids — it is a free string, not
+  // validated against this document's sections (unlike the KEY, which is).
+  const link = {
+    sourceSectionId: 'script-hook',
+    sourceTitle: 'Hook',
+    sourceText: 'The reactor was running.',
+    linkedAt: NOW,
+  }
+
+  it('carries the birth record through, exactly as it went in', () => {
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle({ section: link }))))
+    expect(parsed.documents[0]!.sectionLinks).toEqual({ section: link })
+  })
+
+  it('writes no key for a document with no links, so an older file is unchanged', () => {
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle(undefined))))
+    expect(parsed.documents[0]!.sectionLinks).toBeUndefined()
+    const emptyMap = validateKtbAggregate(parseKtb(serializeKtb(bundle({}))))
+    expect(emptyMap.documents[0]!.sectionLinks).toBeUndefined()
+  })
+
+  it('refuses a section-links value that is not an object', () => {
+    expect(() => validateKtbAggregate(parseKtb(serializeKtb(bundle('nope'))))).toThrow(/sectionLinks/)
+  })
+
+  it('refuses a key that names no section of this document', () => {
+    expect(() =>
+      validateKtbAggregate(parseKtb(serializeKtb(bundle({ 'not-a-section': link })))),
+    ).toThrow(/sectionLinks/)
+  })
+
+  it('refuses a birth record missing a required field', () => {
+    const { sourceText: _dropped, ...withoutText } = link
+    expect(() =>
+      validateKtbAggregate(parseKtb(serializeKtb(bundle({ section: withoutText })))),
+    ).toThrow(/sectionLinks/)
+  })
+})

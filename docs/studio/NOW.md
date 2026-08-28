@@ -9,9 +9,9 @@
 > `records.test.ts` (apps/studio) enforces the size budget; when it fails, archive old
 > entries — never answer it by thinning the writing.
 
-## Current verified state (2026-08-28)
+## Current verified state (2026-08-29)
 
-- Everything is on `main`, tree clean, full gate green: **1191 core + 2034 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1209 core + 2042 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,17 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-29 — REGISTER ROW 50, PHASE 2 BUILT: THE BIRTH RECORD IS PORTABLE
+(ADR 0149 phase 2), gate green.** `.ktb`/duplicate/import now carry `sectionLinks`,
+closing phase 1's stated limits 1 and 2. Strict parse in `parseSectionLinks`
+(`validateKtbAggregate` re-parses every document through the whitelist and replaces it,
+so an unparsed field silently drops — the whole reason limit 1 existed); import re-keys
+BOTH ends (keys through `mapSectionId` in `rekeyDoc`; source pointers through the source
+document's own map in the cross-document pass — kept verbatim when the script section is
+gone, never a fabricated id, the `ac2ec38` pattern); the `duplicateDocument` remap.
+Red-first (5 core + 3 studio failed at HEAD); core 1209, studio 2042. Limits 3 (Cuts
+tray) and 4 (no surface yet — phases 3/4) stand.
 
 **2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped
 cleanly mid-queue on the owner's word, after landing five build units and one
@@ -180,36 +191,9 @@ Packaging through the teaser page's own `premiereTimeText`), an Arabic overlay e
 and the packet round-trip test extended (`productionPacketFoundation.test.ts`,
 `publish.test.ts`) — red first throughout. Core 1191, studio 2014.
 
-**2026-08-28 — REGISTER ROW 67, UNIT 1 BUILT: THE SELECTION SURVIVES ITS TRIGGER,
-DOUBLE-TAP LITERALS, A SCOPED "/" (ADR 0145 addendum 2), gate green, three engines
-green.** The owner's two defects, closed. **(a) The wrap rule.** Pick words, type "@"
-or "/", and the words STAY — held, painted, and still the writer's own selection, with
-the dim trigger and whatever you type to filter hanging at the range's end and never
-entering the script. Committing deletes NOTHING and the chosen act runs on those exact
-words, so the selection-gated rows are armed for the first time from the keyboard;
-Escape leaves the writing untouched. VS Code's `editor.autoSurround` is the precedent.
-**The one real divergence, found by measurement:** the design and the brief both put
-this in `handleTextInput`, and it cannot live there — ProseMirror consults that prop
-only AFTER the browser has replaced the selected text and collapsed the DOM selection,
-so the words came back but the highlight did not (measured in Chromium). The keystroke
-is claimed at `handleKeyDown` instead, where `preventDefault` stops the replacement
-ever happening; a trigger arriving by IME or paste over a selection still replaces, as
-it always did. **(b) The double-tap literal:** at a caret with nothing typed yet, the
-same character again gives ONE plain "@" and closes the menu — nothing extra inserted.
-Held mode deliberately has no double-tap (no character was typed, so there is none to
-make literal); Escape is its exit. **(c) "/" re-scoped** from all 82 registry rows to a
-curated 24 in the design's four groups — Format (the marks, from core's own kind
-order) · Attach · Insert · This section — on Notion's own rule that a slash menu holds
-what you can do at the caret. Everything dropped keeps its menu-bar home and its place
-in ⌘K, which searches the whole studio. **One row joined "@"**: Add comment, which the
-approved held-"@" screens name first and the shipped menu lacked. Proven red first —
-`atTrigger.test.ts` 8 failed/24 passed against HEAD for the right reasons (re-run after
-the claim moved to `handleKeyDown`), `contextMenus.test.ts` 2 then 1, `AtMenu.test.tsx`
-1 — green after at 2014 studio tests. Three engines: 32 passed, 1 skipped (the standing
-B12 Firefox fixme). New CSS: one rule. Units 2 (inline annotation entry) and 3 (silent
-input rules) are untouched and unrefused.
-
-**Before this window:** ROW 65 — THE STUDIO WEARS REAL COLOUR: warm shipped and
+**Before this window:** ROW 67, UNIT 1 — THE SELECTION SURVIVES ITS TRIGGER,
+DOUBLE-TAP LITERALS, A SCOPED "/" (ADR 0145 addendum 2) ·
+ROW 65 — THE STUDIO WEARS REAL COLOUR: warm shipped and
 rejected, neutral-cool dark + derived indigo accent (ADR 0148 + addenda, owner
 verdict still pending) ·
 ROW 67 CAPTURED AND ITS INLINE-SYNTAX DESIGN DELIVERED

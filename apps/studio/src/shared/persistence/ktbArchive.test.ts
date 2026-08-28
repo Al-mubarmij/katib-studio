@@ -403,6 +403,30 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
     expect('translatorNotes' in bare).toBe(false)
   })
 
+  it('re-keys section-link KEYS onto the new section ids (ADR 0149 phase 2)', () => {
+    // The KEY is one of this document's own sections; the source pointer names another
+    // document (the script) and is re-keyed in the cross-document pass, not here.
+    const sectionLinks = {
+      s1: { sourceSectionId: 'script-hook', sourceTitle: 'Hook', sourceText: 'one two three', linkedAt: '2026-01-01T00:00:00.000Z' },
+      s2: { sourceSectionId: 'script-turn', sourceTitle: 'Turn', sourceText: 'four five', linkedAt: '2026-01-01T00:00:00.000Z' },
+    }
+    const doc = makeDoc({ id: 'a', sectionLinks })
+    const versions = [
+      { ...makeVersion('a', 'v1'), snapshot: makeDoc({ id: 'a', sectionLinks: structuredClone(sectionLinks) }) },
+    ]
+    const { document, versions: out } = remapImportedDocument(doc, versions, sequentialIds())
+    const [s1, s2] = document.sections.map((s) => s.id)
+    // Keys ride the section map — the SAME fresh key in the live document and its History.
+    expect(Object.keys(document.sectionLinks ?? {})).toEqual([s1, s2])
+    expect(Object.keys(out[0]?.snapshot.sectionLinks ?? {})).toEqual([s1, s2])
+    // The source pointer and the fingerprint are carried through untouched here.
+    expect(document.sectionLinks?.[s1!]).toEqual(sectionLinks.s1)
+    expect(document.sectionLinks?.[s2!]).toEqual(sectionLinks.s2)
+    // A document with no links stays without the key — no residue is invented.
+    const { document: bare } = remapImportedDocument(makeDoc({ id: 'b' }), [], sequentialIds())
+    expect('sectionLinks' in bare).toBe(false)
+  })
+
   it('lands translations aligned through a full serialize → import round trip', async () => {
     const repo = memoryRepo()
     const bundle = {
@@ -758,6 +782,115 @@ describe('a derived document through a Project Copy', () => {
     expect(derivedSourceState(stamp, { found: true, versions: importedHistory }).status).toBe(
       'unchanged',
     )
+  })
+
+  it('re-keys section links at BOTH ends through a full import — the key onto the copy, the source onto the imported script (ADR 0149 phase 2)', async () => {
+    const script = makeDoc({ id: 'script-doc', title: 'Script' }) // sections s1 (Opening), s2 (Turn)
+    const letter = {
+      ...makeDoc({
+        id: 'letter-doc',
+        title: 'Letter',
+        sections: [{ id: 'n1', title: 'Section', body: 'one two three' }],
+        materials: [],
+      }),
+      formatId: 'format.newsletter',
+      ancestry: {
+        kind: 'derived' as const,
+        sourceDocumentId: script.id,
+        sourceTitle: 'Script',
+        derivedAt: '2026-08-18T12:00:00.000Z',
+      },
+      sectionLinks: {
+        n1: { sourceSectionId: 's1', sourceTitle: 'Opening', sourceText: 'one two three', linkedAt: '2026-08-18T12:00:00.000Z' },
+      },
+    }
+    const project = {
+      ...createProject({ id: 'project-links', now: '2026-08-18T00:00:00.000Z' }),
+      documentIds: [script.id, letter.id],
+    }
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project,
+      documents: [
+        { ...script, projectId: project.id },
+        { ...letter, projectId: project.id },
+      ],
+      materials: [],
+      versions: {},
+    })
+    const repository = memoryRepo()
+    await importKtbIntoLibrary(bundle, repository, { newId: sequentialIds('links') })
+
+    const summaries = await repository.list()
+    const imported = await Promise.all(summaries.map((summary) => repository.get(summary.id)))
+    const importedScript = imported.find((doc) => doc?.title === 'Script')!
+    const importedLetter = imported.find((doc) => doc?.ancestry?.kind === 'derived')!
+    const links = importedLetter.sectionLinks!
+    const key = Object.keys(links)[0]!
+    // The KEY names the imported letter's own section, not the file's old 'n1'.
+    expect(key).toBe(importedLetter.sections[0]!.id)
+    expect(key).not.toBe('n1')
+    // The SOURCE pointer names the imported SCRIPT's own section, not the file's old 's1'.
+    expect(links[key]!.sourceSectionId).toBe(importedScript.sections[0]!.id)
+    expect(links[key]!.sourceSectionId).not.toBe('s1')
+    // The fingerprint words ride through untouched — the whole point of keeping them.
+    expect(links[key]!.sourceText).toBe('one two three')
+  })
+
+  it('keeps the section link but leaves its source pointer verbatim when the script section is already gone', async () => {
+    const script = makeDoc({ id: 'script-doc', title: 'Script' })
+    const letter = {
+      ...makeDoc({
+        id: 'letter-doc',
+        title: 'Letter',
+        sections: [{ id: 'n1', title: 'Section', body: 'one two three' }],
+        materials: [],
+      }),
+      formatId: 'format.newsletter',
+      ancestry: {
+        kind: 'derived' as const,
+        sourceDocumentId: script.id,
+        sourceTitle: 'Script',
+        derivedAt: '2026-08-18T12:00:00.000Z',
+      },
+      // The source section was deleted from the script before export — a valid, designed
+      // "script-section-removed" state. Its id is not one the imported script will hold.
+      sectionLinks: {
+        n1: { sourceSectionId: 'deleted-section', sourceTitle: 'Old hook', sourceText: 'the words then', linkedAt: '2026-08-18T12:00:00.000Z' },
+      },
+    }
+    const project = {
+      ...createProject({ id: 'project-gone', now: '2026-08-18T00:00:00.000Z' }),
+      documentIds: [script.id, letter.id],
+    }
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project,
+      documents: [
+        { ...script, projectId: project.id },
+        { ...letter, projectId: project.id },
+      ],
+      materials: [],
+      versions: {},
+    })
+    const repository = memoryRepo()
+    await importKtbIntoLibrary(bundle, repository, { newId: sequentialIds('gone') })
+
+    const summaries = await repository.list()
+    const imported = await Promise.all(summaries.map((summary) => repository.get(summary.id)))
+    const importedLetter = imported.find((doc) => doc?.ancestry?.kind === 'derived')!
+    const links = importedLetter.sectionLinks!
+    const key = Object.keys(links)[0]!
+    // The link is kept (never dropped), the fingerprint intact — the card can still show
+    // the words it was cut from. The source pointer is left verbatim rather than minting a
+    // phantom id, so it reads honestly as "removed".
+    expect(key).toBe(importedLetter.sections[0]!.id)
+    expect(links[key]!.sourceSectionId).toBe('deleted-section')
+    expect(links[key]!.sourceText).toBe('the words then')
   })
 
   it('keeps the stamp but drops the id when the file carried no history for the script', async () => {

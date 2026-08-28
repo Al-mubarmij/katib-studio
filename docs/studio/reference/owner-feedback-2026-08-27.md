@@ -1942,7 +1942,16 @@ section, never the typed hook); the pure two-axis `linkedSectionState`; the
 residue-free `removeSectionLink` sweep wired into the provider's removal chain. The
 phase's stated limits (no `.ktb` carry yet, duplicates drop the field, the Cuts tray
 does not carry a link) are in the ADR; phase 2 is next.
-**Waiting on the owner's read before any build** (it changes the data model).
+
+**► PHASE 2 (PORTABILITY) BUILT, 2026-08-29 (ADR 0149 phase 2).** `.ktb`/duplicate/
+import now carry the birth records, closing phase 1's stated limits 1 and 2. Strict
+parse in `parseSectionLinks` (the strict whitelist replaces every document on load, so
+an unparsed field silently drops); import re-keys BOTH ends — keys through `mapSectionId`
+in `rekeyDoc`, source pointers through the source document's own map in the
+cross-document pass, verbatim when the script section is gone (the `ac2ec38` orphaned-
+keys pattern); the `duplicateDocument` remap. Red-first (5 core + 3 studio failed at
+HEAD); core 1209, studio 2042. Limits 3 (Cuts tray) and 4 (no surface — phases 3/4)
+stand; phases 2b (gating) and 3 (the surface) are next.
 
 ---
 

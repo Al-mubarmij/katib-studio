@@ -89,3 +89,41 @@ stale pronunciation gate, and Promises/Threads commands and Inspector groups
 ignoring the very lanes the formats declare), the correct precedents to copy
 (`heldBeatsDeclared`, `shipPresets`, `repurposeTargets`, the packet engine's own
 `deliverableSetIds` check), and the seam for each fix.
+
+## Phase 2 (2026-08-29) — portability: `.ktb`, import re-keying, duplicate
+
+**Shipped, red-first (5 core + 3 studio failed against HEAD for the right reasons;
+core 1209, studio 2042 after).** Closes phase 1's stated limits **1 and 2** — a `.ktb`
+now carries `sectionLinks`, and a duplicate remaps them onto its own sections. The
+passage links (`scriptPassageLinks`) are phase 5 and carry their own portability work.
+
+- **Strict parse (`ktb.ts`, `parseSectionLinks` in `parseVersionSnapshot`).** The
+  serialize side already wrote the field (`.ktb` is whole-object `JSON.stringify`), but
+  `validateKtbAggregate` re-parses every document through the strict whitelist and
+  REPLACES it — an unparsed field is silently dropped, this parser's own rule, which is
+  exactly why limit 1 existed. `sectionLinks` now parses strictly: each KEY must name a
+  section of THIS document (like a promise's setup id — a hand-edited archive cannot
+  orphan one), each value is four required strings. `sourceSectionId` points at ANOTHER
+  document's section, so it is a free string kept as written. An empty map writes no
+  key, so a document with no links — and a `.ktb` written before the field —
+  round-trips unchanged (ADR 0008's tolerant migration).
+- **Import re-keying, BOTH ends (`ktbArchive.ts`).** Import remints every id, so
+  section-keyed records must re-key or orphan (the `ac2ec38` orphaned-translations
+  defect, both ends). The KEYS ride `mapSectionId` in `rekeyDoc`, beside the
+  translations bags. The SOURCE pointers cross into the script and can only be
+  re-pointed in the cross-document pass (step 2b, the only place the source document's
+  section map is reachable), through that map — kept **verbatim** when the file did not
+  carry the source document, or when the script has since deleted that section (the
+  designed `script-section-removed` state), so no id is ever fabricated.
+- **Duplicate remap (`document.ts`, `duplicateDocument`).** The keys ride the copy's own
+  section map; the source pointer carries as-is (a duplicate descends from the same
+  script). Residue-free.
+
+*Tests*: byte-faithful round-trip and a pre-field archive unchanged, plus strict-parse
+refusals — not-an-object, an orphan key, a missing field (`ktb.test.ts`); the
+orphaned-keys re-key in the `ac2ec38` pattern, the both-ends full-import round trip, and
+the removed-source keep-verbatim case (`ktbArchive.test.ts`); the duplicate's links on
+its own sections, source pointer unchanged (`document.test.ts`).
+
+**Still open (unchanged):** limit 3 (the Cuts tray does not carry a section's link) and
+limit 4 (no surface reads the record — phases 3/4, next).

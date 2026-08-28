@@ -37,7 +37,8 @@ write findings early).
 
 ## The build queue (no decision needed — grounded, start in this order)
 
-1. **Row 50, phase 2 — portability.** Close ADR 0149's stated limits: `sectionLinks`
+1. **Row 50, phase 2 — portability. ✓ DONE 2026-08-29 (ADR 0149 phase 2 — core 1209,
+   studio 2042; the queue now leads with phase 2b below).** Closed ADR 0149's stated limits: `sectionLinks`
    serialize/parse in `ktb.ts` with strict validation, import re-keying through the
    section-id maps (the `ac2ec38` orphaned-keys pattern — both ends), and the
    `duplicateDocument` remap (today a duplicate silently DROPS the field —

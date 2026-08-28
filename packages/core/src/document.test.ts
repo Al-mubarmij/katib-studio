@@ -338,6 +338,35 @@ describe('duplicateDocument', () => {
     expect(copy.sections).not.toBe(src.sections)
     expect(copy.sections[0]).not.toBe(src.sections[0])
   })
+
+  it('re-keys section links onto the copy’s own sections, carrying the source pointer as-is (ADR 0149 phase 2)', () => {
+    const src = makeSource()
+    const firstId = src.sections[0]!.id
+    const linked = {
+      ...src,
+      sectionLinks: {
+        [firstId]: {
+          sourceSectionId: 'script-hook',
+          sourceTitle: 'Hook',
+          sourceText: 'hello world',
+          linkedAt: NOW,
+        },
+      },
+    }
+    const copy = duplicateDocument(linked, dupeOpts())
+    // The KEY moves to the copy's own first section (sec-0). The source pointer is the
+    // SCRIPT's section — the duplicate descends from the same script, so it is unchanged.
+    expect(copy.sectionLinks).toEqual({
+      'sec-0': { sourceSectionId: 'script-hook', sourceTitle: 'Hook', sourceText: 'hello world', linkedAt: NOW },
+    })
+    // The original is untouched.
+    expect(linked.sectionLinks[firstId]?.sourceSectionId).toBe('script-hook')
+  })
+
+  it('leaves no sectionLinks key on a copy of a document that has none', () => {
+    const copy = duplicateDocument(makeSource(), dupeOpts())
+    expect('sectionLinks' in copy).toBe(false)
+  })
 })
 
 describe('disambiguateDocumentTitle — the numeral suffix for a second same-type document (G14)', () => {

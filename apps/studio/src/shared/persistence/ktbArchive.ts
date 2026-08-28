@@ -47,6 +47,7 @@ import {
   type Project,
   type ProjectRepository,
   type SavedLine,
+  type SectionLink,
   type StoryPromise,
   type StudioDocument,
   type Translation,
@@ -706,6 +707,19 @@ export function remapImportedDocument(
     if (doc.translatorNotes && Object.keys(doc.translatorNotes).length > 0) {
       next.translatorNotes = rekeySectionMap(doc.translatorNotes)
     }
+    // The per-section birth records (ADR 0149) are keyed by this document's own section
+    // ids, so the KEYS ride `mapSectionId` like the translations bags above — left keyed to
+    // the old ids the markers would silently vanish (the ac2ec38 orphaned-translations
+    // defect). The source pointer INSIDE each record names another document (the script)
+    // and is re-keyed in the cross-document pass below, the only place the source
+    // document's map is reachable.
+    if (doc.sectionLinks && Object.keys(doc.sectionLinks).length > 0) {
+      const remapped: Record<string, SectionLink> = {}
+      for (const [sectionId, linkRecord] of Object.entries(doc.sectionLinks)) {
+        remapped[mapSectionId(sectionId)] = { ...linkRecord }
+      }
+      next.sectionLinks = remapped
+    }
     if (mappedProjectId) next.projectId = mappedProjectId
     else delete next.projectId
     return next
@@ -1030,8 +1044,31 @@ export async function importKtbIntoLibrary(
   // A pointer at a document the file did not carry is DROPPED rather than left dangling.
   // A derived stamp whose VERSION the file did not carry keeps the stamp and loses only
   // the id: the date is the durable half, and the sentence stays true without it.
+  const bundleDocById = new Map(bundle.documents.map((d) => [d.id, d]))
   for (const planned of plannedDocuments) {
     const ancestry = planned.document.ancestry
+    // The section birth records' SOURCE pointers (ADR 0149) reach into the script — only
+    // this pass can re-point them, having every document's section map. Re-key each through
+    // the source document's map when the file carries that document AND still holds that
+    // section; a source the file did not carry, or a section the script has since deleted,
+    // keeps its id verbatim, so the link reads honestly as "script section removed" rather
+    // than pointing at a fabricated id. This is the OTHER end of the ac2ec38 orphaned-keys
+    // fix — the keys were re-pointed in `rekeyDoc`, the source pointers here.
+    const sectionLinks = planned.document.sectionLinks
+    if (sectionLinks && ancestry && (ancestry.kind === 'derived' || ancestry.kind === 'short')) {
+      const source = remappedDocuments.get(ancestry.sourceDocumentId)
+      const sourceDoc = bundleDocById.get(ancestry.sourceDocumentId)
+      if (source && sourceDoc) {
+        const sourceSectionIds = new Set(sourceDoc.sections.map((s) => s.id))
+        const remapped: Record<string, SectionLink> = {}
+        for (const [sectionId, linkRecord] of Object.entries(sectionLinks)) {
+          remapped[sectionId] = sourceSectionIds.has(linkRecord.sourceSectionId)
+            ? { ...linkRecord, sourceSectionId: source.mapSectionId(linkRecord.sourceSectionId) }
+            : { ...linkRecord }
+        }
+        planned.document.sectionLinks = remapped
+      }
+    }
     if (ancestry?.kind === 'short') {
       const source = remappedDocuments.get(ancestry.sourceDocumentId)
       if (!source) {

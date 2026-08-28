@@ -837,6 +837,17 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
       (id) => idMap.get(id) ?? id,
     )
   }
+  // The per-section birth records (ADR 0149) ride the SAME section map: each key moves to
+  // the copy's own section, so a copy's links point at the copy's own sections. The source
+  // pointer inside each record names the SCRIPT's section, and the duplicate descends from
+  // the same script, so it carries unchanged. Residue-free: no links, no key.
+  if (doc.sectionLinks !== undefined) {
+    const remapped: Record<string, SectionLink> = {}
+    for (const [sectionId, link] of Object.entries(doc.sectionLinks)) {
+      remapped[idMap.get(sectionId) ?? sectionId] = { ...link }
+    }
+    if (Object.keys(remapped).length > 0) copy.sectionLinks = remapped
+  }
   return copy
 }
 

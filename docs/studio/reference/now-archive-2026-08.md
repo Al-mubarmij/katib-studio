@@ -9,6 +9,35 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER ROW 67, UNIT 1 BUILT: THE SELECTION SURVIVES ITS TRIGGER,
+DOUBLE-TAP LITERALS, A SCOPED "/" (ADR 0145 addendum 2), gate green, three engines
+green.** The owner's two defects, closed. **(a) The wrap rule.** Pick words, type "@"
+or "/", and the words STAY — held, painted, and still the writer's own selection, with
+the dim trigger and whatever you type to filter hanging at the range's end and never
+entering the script. Committing deletes NOTHING and the chosen act runs on those exact
+words, so the selection-gated rows are armed for the first time from the keyboard;
+Escape leaves the writing untouched. VS Code's `editor.autoSurround` is the precedent.
+**The one real divergence, found by measurement:** the design and the brief both put
+this in `handleTextInput`, and it cannot live there — ProseMirror consults that prop
+only AFTER the browser has replaced the selected text and collapsed the DOM selection,
+so the words came back but the highlight did not (measured in Chromium). The keystroke
+is claimed at `handleKeyDown` instead, where `preventDefault` stops the replacement
+ever happening; a trigger arriving by IME or paste over a selection still replaces, as
+it always did. **(b) The double-tap literal:** at a caret with nothing typed yet, the
+same character again gives ONE plain "@" and closes the menu — nothing extra inserted.
+Held mode deliberately has no double-tap (no character was typed, so there is none to
+make literal); Escape is its exit. **(c) "/" re-scoped** from all 82 registry rows to a
+curated 24 in the design's four groups — Format (the marks, from core's own kind
+order) · Attach · Insert · This section — on Notion's own rule that a slash menu holds
+what you can do at the caret. Everything dropped keeps its menu-bar home and its place
+in ⌘K, which searches the whole studio. **One row joined "@"**: Add comment, which the
+approved held-"@" screens name first and the shipped menu lacked. Proven red first —
+`atTrigger.test.ts` 8 failed/24 passed against HEAD for the right reasons (re-run after
+the claim moved to `handleKeyDown`), `contextMenus.test.ts` 2 then 1, `AtMenu.test.tsx`
+1 — green after at 2014 studio tests. Three engines: 32 passed, 1 skipped (the standing
+B12 Firefox fixme). New CSS: one rule. Units 2 (inline annotation entry) and 3 (silent
+input rules) are untouched and unrefused.
+
 **2026-08-28 — REGISTER ROW 65: THE STUDIO WEARS REAL COLOUR, SHIPPED WARM THEN
 REWORKED NEUTRAL THE SAME DAY (ADR 0148 + addendum), gate green both times, both
 themes looked at live.** First ship (`51ed7db`): on the owner's delegation ("you
