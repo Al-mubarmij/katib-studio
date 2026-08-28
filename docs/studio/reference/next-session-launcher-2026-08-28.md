@@ -42,6 +42,8 @@ available before the first delegation, and take their latest word.
    (map the dim/indicator mechanics onto the shipped canvas decorations) before the
    build — the honest gap: no single tool ships this exact combination, assemble
    from the named neighbours, with the visible "N of M" filter indicator.
+   **► DONE 2026-08-29 (ADR 0079 addendum): the spec found the dim already shipped
+   (solo-lane); the stated count built; row stamped.**
 5. **Row 50 — the linked project.** Owner-approved WITH conditions (register row
    55): per-format feature availability as pack DATA, a Short gets its own preview,
    per-format instrument sets. FIRST fold row 55's conditions + 

@@ -16,12 +16,27 @@ import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@
  * margins, and Word puts its OWN Focus toggle in the status bar. Keywords stays,
  * because soloing a lane is a content-driven filter over the CURRENT page, not a
  * view switch, and it only has anything to show once the document carries one.
+ *
+ * Precedent: `research/keyword-filtering-presentation.md` (register row 56, ADR 0079
+ * addendum). Reading one keyword is highlight-and-dim IN PLACE — the sections about
+ * it stay full, the rest recede to 20% opacity (the long-shipped solo-lane
+ * decoration; Miro's dimmed board search and iA Writer's Focus fade are the family's
+ * precedents, where "highlighted" means "left at full strength") — and, while the
+ * filter is on, its reach is a STATED COUNT beside the control: Excel AutoFilter's
+ * "6 of 9 records found", the clearest indicator precedent the research pass found,
+ * in the studio's own shown-of-total wording (`CoverageView`, `CraftTab`).
  */
 interface ManuscriptMastheadProps {
   /** The lanes that exist in this document. No lanes, no Keywords picker at all. */
   threads: string[]
   /** The lane being read on its own, or `null` for all of them. */
   solo: string | null
+  /**
+   * The live filter's reach — how many sections carry the solo'd keyword, of how many
+   * there are (row 56). Shown only while a keyword is solo'd; the canvas computes it
+   * with `soloSectionCounts` from the same section data that drives the dim.
+   */
+  counts?: { matching: number; total: number }
   onSoloChange: (thread: string | null) => void
   /**
    * An optional title line. The document editor keeps its title inside the document.
@@ -65,9 +80,27 @@ function LanesMenuDrop({
   )
 }
 
+/**
+ * The filter's arithmetic, beside the surface that states it: sections carrying the
+ * solo'd keyword, over all sections — the exact set the solo-lane dim leaves at full
+ * opacity, so the number and the paint can never disagree. Null with nothing solo'd:
+ * an unfiltered page has no gap to state.
+ */
+export function soloSectionCounts(
+  sections: readonly { threads?: readonly string[] }[],
+  solo: string | null,
+): { matching: number; total: number } | null {
+  if (solo === null) return null
+  return {
+    matching: sections.filter((section) => (section.threads ?? []).includes(solo)).length,
+    total: sections.length,
+  }
+}
+
 export function ManuscriptMasthead({
   threads,
   solo,
+  counts,
   onSoloChange,
   children,
   bare,
@@ -127,6 +160,15 @@ export function ManuscriptMasthead({
               <LanesIcon />
               <span>{solo ?? 'Keywords'}</span>
             </button>
+            {/* The stated count (row 56): while a keyword is solo'd, the filter's reach
+                is a fact beside the control — Excel's "6 of 9 records found", in the
+                studio's own shown-of-total wording — never something to infer from the
+                dimmed page alone. */}
+            {solo !== null && counts ? (
+              <span className="w-meta ed-lanes-count">
+                {counts.matching} of {counts.total} sections
+              </span>
+            ) : null}
             {lanesOpen && (
               <LanesMenuDrop anchorEl={lanesToggleRef.current}>
                 <button

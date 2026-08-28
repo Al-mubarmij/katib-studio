@@ -31,9 +31,11 @@ the writer can later 'solo' to read just that lane." Two surfaces:
 2. **Soloing/filtering** — `ManuscriptMasthead.tsx`'s `LanesMenuDrop`
    (`apps/studio/src/pages/editor/ManuscriptMasthead.tsx:38-`), a dropdown ("Keywords ▾")
    at the top of the canvas listing every keyword the document carries (`documentThreads`,
-   `packages/core/src/document.ts:2329-2338`) plus "All," selecting one SOLOS it — hides
-   every section not carrying that keyword. This IS the "burger menu on top of the
-   script" the owner names.
+   `packages/core/src/document.ts:2329-2338`) plus "All," selecting one SOLOS it — DIMS
+   every section not carrying that keyword to 20% opacity in place (`is-off-lane`,
+   `canvas.css` — a dim, not a hide; this entry first said "hides", corrected 2026-08-29
+   by the row-56 implementation pass, which read the actual CSS). This IS the "burger
+   menu on top of the script" the owner names.
 
 So the feature is genuinely two different things wearing one name: a per-section TAG
 (assignment, in the Inspector) and a document-wide FILTER control (soloing, in the

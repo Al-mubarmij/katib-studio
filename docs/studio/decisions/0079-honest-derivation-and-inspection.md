@@ -266,3 +266,51 @@ legacy capabilities the Register tracks.
   three independently-typed literals that happened to agree.
 - Effect labels on commands remain unbuilt, awaiting either a real precedent or the
   owner's explicit sign-off on an original design.
+
+## Addendum (2026-08-29) — reading one keyword is highlight-and-dim in place, with its reach stated (register row 56)
+
+**Authority:** the owner's ruling on register row 56 — the feature lives "as a filter
+the writer can SEE — the sections about X stay full, the rest dim, in place, never a
+panel stacked over the script"; semantic matching stays refused on the Charter's own
+grounds (recorded in the row, filed in the idea atlas as an AI-era candidate).
+**Grounding:** `research/keyword-filtering-presentation.md` and the committed
+implementation spec `reference/row56-keywords-implementation-spec-2026-08-29.md`,
+whose load-bearing finding reshaped the build: **the dim already ships.** The
+solo-lane mechanism (since the ProseMirror-canvas commit, 2026-08-12) dims every
+section not carrying the solo'd keyword to 20% opacity IN PLACE (`is-off-lane`,
+`canvas.css`), keeps the caret's own section lit (the studio's own version of the
+keep-structural-context rule Org-mode/WorkFlowy agree on), and read against the
+research's own family — Miro's dimmed board search, iA Writer's Focus fade —
+"highlighted" IS "left at full strength while the rest recedes." One reversible step
+back ("All") already shipped too.
+
+**What this addendum builds is the missing half: the filter's reach, STATED.** Excel
+AutoFilter is the research's clearest indicator precedent — "6 of 9 records found",
+both shown and total as a fact — and the two weaker precedents (MindNode, XMind ship
+filters with no indicator at all) are a confirmed real gap, not a license. While a
+keyword is solo'd the masthead now states "N of M sections" beside the picker, in the
+studio's own shown-of-total wording (`CoverageView`'s and `CraftTab`'s exact shape),
+computed by `soloSectionCounts` from the SAME section data the dim reads, so the
+number and the paint cannot disagree. Quiet meta text; a fact, never a control; gone
+the moment the filter is.
+
+**Three recorded recommendations, not settled facts — the owner can override each:**
+1. **"Highlight" means "not dimmed."** Both cited precedents read it that way; an
+   added paint would be a new marks-ladder rung (`marks.priority.test.ts`) with its
+   own ADR-0004 obligation, built only if the owner asks for it.
+2. **Section grain stands.** The model is section-level by declaration
+   (`Section.threads`, "Section-level only... just a label"); the owner's word
+   "paragraphs" is read as "the passages about X." Re-graining is a real data-model
+   change, and the expensive-to-reverse question is flagged rather than guessed.
+3. **Single-select stands.** Nothing in the owner's words asks for multi-keyword
+   filtering; the `menuitemradio` group stays.
+
+**Guards:** `ManuscriptMasthead.test.tsx`, red first (4 failed / 1 vacuously green —
+the states-nothing case passes against HEAD by construction, said honestly): the
+count while solo'd, its absence while all lanes are open, the singular, and
+`soloSectionCounts`' arithmetic. The corpus mischaracterization the spec found
+("hides every section" where the CSS dims to 20%) is corrected in
+`keyword-and-tag-systems-in-writing-tools.md` in this same commit. **Honest limits:**
+not live-verified in a browser this pass (a static meta span; the standing owner
+look-pass covers its sit); the count states SECTIONS because the grain is sections —
+if recommendation 2 is ever overridden, the wording moves with the model.

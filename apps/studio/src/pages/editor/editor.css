@@ -2003,6 +2003,13 @@ button.ed-chip--outline:hover:not(:disabled) {
 .ed-lanes {
   position: relative;
   display: inline-flex;
+  align-items: center;
+}
+/* The stated count beside the picker while a keyword is solo'd (row 56): quiet meta
+   text, a fact and never a control. */
+.ed-lanes-count {
+  margin-inline-start: var(--w-space-2);
+  white-space: nowrap;
 }
 /* Overrides the kicker's uppercase caption styling, so it reads as a normal quiet
    button rather than as part of the caption row it sits in. */

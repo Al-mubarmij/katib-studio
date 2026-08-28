@@ -51,7 +51,7 @@ import { type BuiltContextMenu } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
 import { CoverageView } from '../CoverageView'
-import { ManuscriptMasthead } from '../ManuscriptMasthead'
+import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
 import { ReelsLens } from '../ReelsLens'
 import { SkimView } from '../SkimView'
 import { TeleprompterLens } from '../TeleprompterLens'
@@ -926,6 +926,9 @@ export function ProseCanvas({
             bare={!lensOn}
             threads={threads}
             solo={activeSolo}
+            // The stated count (row 56): computed from the same section data the
+            // solo-lane dim reads, so the number and the paint cannot disagree.
+            counts={soloSectionCounts(sections, activeSolo) ?? undefined}
             onSoloChange={setSolo}
           />
 

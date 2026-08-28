@@ -2247,6 +2247,18 @@ against Arabic morphology — half-semantic would be a fake score by another nam
 in the idea atlas as an AI-era candidate**, to be picked up when the Charter opens
 that door.
 
+**► GROUNDED AND BUILT 2026-08-29 (ADR 0079 addendum;
+`row56-keywords-implementation-spec-2026-08-29.md`).** The grounding's load-bearing
+find: the dim HALF already ships — the solo-lane mechanism dims non-matching
+sections to 20% opacity in place (a dim, not the hide one corpus entry claimed —
+corrected), keeps the caret's section lit, and matches the Miro/iA Writer family
+where "highlighted" means "left at full strength." Built: the missing half — the
+filter's reach STATED beside the picker ("N of M sections", Excel AutoFilter's
+shown-and-total precedent in `CoverageView`'s own wording), computed from the same
+data the dim reads. Three recommendations recorded in the addendum for the owner to
+override: highlight = not-dimmed (no extra paint), section grain stands, single-select
+stands. Red-first; studio 2039.
+
 ### 57. Promises: NESTED, and the top-bar word likely moves to the field's own term — P2 — MODEL RULING + NAMING RESEARCH
 
 **Owner's words:** "nested makes more sense, and programmatic and logical right? as
