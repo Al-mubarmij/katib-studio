@@ -69,6 +69,16 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped
+cleanly mid-queue on the owner's word, after landing five build units and one
+records note, each its own full-gate commit (rows 63 · 67-unit-2 · 60 · 56 · 50
+phase 1 · the §A14 identity concept). The live launcher is
+[`reference/next-session-launcher-2026-08-29.md`](reference/next-session-launcher-2026-08-29.md):
+row 50's remaining phases lead the queue (phase 2 portability closes ADR 0149's
+stated limits first), the format-leakage audit is committed and grounds phase 2b,
+and the owner-decision list opens with the still-unanswered look verdict and the
+identity mark's two one-liners.
+
 **2026-08-29 — REGISTER ROW 50, PHASE 1 BUILT: EVERY DERIVED SECTION KEEPS ITS
 BIRTH RECORD (ADR 0149 — the linked project), gate green.** Row 55's three approval
 conditions folded into the design doc's phases first (§8: format capability gating,
