@@ -13,18 +13,16 @@
 @import './type.css';
 
 /*
- * Studio accent — shifted to the finished-feel mockup's warm terracotta (owner
- * decision, 2026-08-12), to sit with the literary-serif reading face. This is an
- * override of the Warraq accent token, not an edit of the generated file. The
- * `-tint` token is defined as a color-mix over `--w-accent-nile`, so it follows
- * automatically. Selectors carry the theme attribute so they win over the token
- * file's per-theme declarations in both paper (light) and ink (dark).
+ * Studio accent — the 2026-08-12 terracotta override and its ADR 0043 ink repair
+ * were RETIRED 2026-08-28 (ADR 0148 addendum): the owner rejected the warm dark
+ * theme ("this doesn't feel good... an old decision that we don't have to stick
+ * to"), so the override is gone and the studio's own vendored Nile teal in
+ * warraq.css (#0E5F63 / #0B4E51 Paper, #4FB3B8 / #6BC4C8 Ink) stands again in
+ * both themes. `colorContrast.test.ts` is the live authority on ratios.
  */
 :root,
 :root[data-theme='paper'],
 :root[data-theme='ink'] {
-  --w-accent-nile: #9C3620; /* terracotta — deepened a step, ADR 0148 (row 65: "pale") */
-  --w-accent-nile-hover: #832C19;
 
   /*
    * The generated token file still ships a teal --w-focus-ring (left over from the
@@ -253,39 +251,24 @@
    * both themes, wider Paper layer steps. The ratios quoted in the comments of this
    * era describe the values they were written against; the CURRENT values' ratios
    * are computed and guarded live by colorContrast.test.ts, which is the authority.
+   * That warm direction was rejected by the owner the same day and reworked neutral
+   * cool — see the ADR 0148 addendum for the full story.
    *
-   * ACCESSIBILITY FIX (accessibility audit, 2026-08-19; ADR 0043) — the terracotta
-   * override above is one colour for both themes, tuned against Paper's cream
-   * surfaces. Unchanged on Ink it fails badly: near-black `--w-ink-on-accent`
-   * (#0B1214) on the unlit terracotta (#a23b24) reads 2.87:1, and the same
-   * terracotta as `--w-focus-ring` reads 2.29–2.82:1 against Ink's four surfaces —
-   * both well under WCAG's 4.5:1 text / 3:1 non-text minimums. Ink gets its own
-   * lightened step instead of a shared one.
-   *
-   * `--w-ink-on-accent` is deliberately NOT touched: verified against the new
-   * accent, near-black reads 7.25:1; a lighter/cream on-accent colour (the choice
-   * that would look "more contrasty" at a glance) actually reads 2.52:1, because it
-   * closes the gap to the now-light accent instead of opening it.
-   * `--w-accent-nile-hover` keeps the terracotta override's own darkening pattern —
-   * `#a23b24` to `#8a3120` is ~14% relative lightness at the same hue/saturation —
-   * applied to the new value.
+   * ACCESSIBILITY FIX (ADR 0043, 2026-08-19) RETIRED 2026-08-28 (ADR 0148 addendum):
+   * the terracotta override (2026-08-12) and its ADR 0043 ink repair are gone — the
+   * owner released the terracotta ("an old decision that we don't have to stick
+   * to"). The vendored Nile teal in warraq.css (#4FB3B8 / #6BC4C8) stands again for
+   * Ink; colorContrast.test.ts is the live authority on ratios.
    */
-  --w-accent-nile: #E2603B;
-  --w-accent-nile-hover: #EA7550;
 
   /*
-   * ACCESSIBILITY FIX (accessibility audit, 2026-08-19; ADR 0043) — the vendored
-   * `--w-ink-faint` (#8A8680) reads 4.17:1 against `--w-surface-overlay` (#232630),
-   * the lightest of Ink's four surfaces and so its hardest case, under the 4.5:1
-   * text minimum. It is live in every menu, the command palette, and Help and
-   * Preferences. #97938C cleared all four Ink surfaces (4.94:1 on overlay, the
-   * narrowest) — and then the a11y-hardening phase's guard extension (ADR 0123
-   * addendum) computed the three TINT backgrounds too and found it 4.48:1 on
-   * `--w-status-warn-tint`, two hundredths short. #99958E (one step lighter,
-   * imperceptible) clears every Ink surface AND tint; `colorContrast.test.ts`
-   * computes all of them for real, so a third shortfall cannot ship silently.
+   * ACCESSIBILITY FIX (ADR 0043, 2026-08-19) RETIRED 2026-08-28 (ADR 0148 addendum):
+   * the terracotta override (2026-08-12) and its ADR 0043 ink repair are gone — the
+   * owner released the terracotta ("an old decision that we don't have to stick
+   * to"). The vendored Nile teal stands again in both themes; colorContrast.test.ts
+   * is the live authority on ratios.
    */
-  --w-ink-faint: #A29786;
+  --w-ink-faint: #9DA0A9;
 
   /*
    * The depth family is ink-on-paper too, and every part of it inverts. Ground has to
@@ -296,7 +279,7 @@
    * value); and the top light edge drops to a whisper, because a half-white line that
    * reads as "lit from above" on paper reads as a drawn stroke on ink.
    */
-  --w-surface-ground: #0B0A09;
+  --w-surface-ground: #08090B;
   /* On ink there is no warm paper for a shadow to sit on, so the tint goes to true
      black — the same re-tune the generated token file already makes for
      `--w-shadow-overlay` / `--w-shadow-popover` per theme. The raised-panel pair that
@@ -312,7 +295,7 @@
      sits at the extreme of the ramp and the frame steps back toward mid-grey instead.
      #232630 sits +3.96 L* above the ink canvas (#1C1E24 is L* 11.30, #232630 is L*
      15.26) — the writing is darker than the frame around it, on purpose. */
-  --w-surface-panel: #1B1815;
+  --w-surface-panel: #17181D;
   /* The bar gradient re-resolves from the ink theme's own card/page tokens, so it
      needs no separate ink value — but it is restated here for the same reason the
      mockup carries a dark block of its own: the direction of the light must not flip

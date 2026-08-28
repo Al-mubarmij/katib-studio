@@ -2376,6 +2376,24 @@ candidate failed and flipped the hover lighter); the ADR 0087 washes hold with
 BETTER distinctness on the new card. Looked at live in both themes before
 committing. Token values only — no name, class or id moved.
 
+**► REWORKED 2026-08-28 (ADR 0148 addendum), same day, on the owner's rejection.**
+Owner's verbatim rejection: "the dark theme is basically claude with its orange,
+this doesn't feel good, and the dark is more like brown than grey or black, i don't
+feel good about it, return to your research and see if you can get something
+better, maybe we have this red orange thing based on an old decision that we don't
+have to stick to, we can see what studios do and relevant software regarding the
+colors." Outcome: Ink's surfaces moved from the warm near-black family just shipped
+to a NEUTRAL COOL near-black (`#101114` / `#1D1F25` / `#0C0D10` / `#262933`), the
+family Linear/Vercel Geist and GitHub Primer actually wear and the genre the
+research pass compared against (video-editing/creative tools); the terracotta
+accent override (2026-08-12) was dropped entirely in both themes, restoring the
+studio's own vendored Nile teal that `warraq.css` had carried underneath it the
+whole time (`#0E5F63`/`#0B4E51` Paper, `#4FB3B8`/`#6BC4C8` Ink) — a restoration of
+the pre-terracotta identity, not a new invention, per the owner's own framing.
+Paper's widened N5 layer steps from the ship above stand unchanged. Every value
+recomputed against `colorContrast.test.ts`'s full pair set before committing: zero
+failing pairs either theme; full detail in the ADR 0148 addendum.
+
 ### 66. Toolbar actions sat in the kebab with room to spare — tuck ONLY when squeezed — P1 — BUG, FIXED
 
 **Owner's words** (selecting the toolbar's ⋯ button): "they should be tucked in only

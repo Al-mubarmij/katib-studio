@@ -234,18 +234,18 @@
 
 /* Theme: Ink / حبر */
 [data-theme='ink'] {
-  --w-surface-page: #131110;
-  --w-surface-card: #201C18;
-  --w-surface-sunken: #0F0E0C;
-  --w-surface-overlay: #292420;
-  --w-surface-scrim: rgb(8 7 6 / 0.60);
-  --w-ink-primary: #F1EBDF;
-  --w-ink-secondary: #B3A996;
+  --w-surface-page: #101114;
+  --w-surface-card: #1D1F25;
+  --w-surface-sunken: #0C0D10;
+  --w-surface-overlay: #262933;
+  --w-surface-scrim: rgb(8 9 11 / 0.60);
+  --w-ink-primary: #ECEDF0;
+  --w-ink-secondary: #A9ABB4;
   --w-ink-faint: #8A8680;
-  --w-ink-on-accent: #140C08;
+  --w-ink-on-accent: #0B1214;
   --w-ink-on-status: #12130F;
-  --w-line-hairline: rgb(255 244 230 / 0.14);
-  --w-line-strong: rgb(255 244 230 / 0.30);
+  --w-line-hairline: rgb(255 255 255 / 0.14);
+  --w-line-strong: rgb(255 255 255 / 0.30);
   --w-accent-nile: #4FB3B8;
   --w-accent-nile-hover: #6BC4C8;
   --w-status-pass: #66B27A;
@@ -309,18 +309,18 @@
 /* data-theme='auto' follows the OS. An explicit theme choice always wins. */
 @media (prefers-color-scheme: dark) {
   [data-theme='auto'] {
-    --w-surface-page: #131110;
-    --w-surface-card: #201C18;
-    --w-surface-sunken: #0F0E0C;
-    --w-surface-overlay: #292420;
-    --w-surface-scrim: rgb(8 7 6 / 0.60);
-    --w-ink-primary: #F1EBDF;
-    --w-ink-secondary: #B3A996;
+    --w-surface-page: #101114;
+    --w-surface-card: #1D1F25;
+    --w-surface-sunken: #0C0D10;
+    --w-surface-overlay: #262933;
+    --w-surface-scrim: rgb(8 9 11 / 0.60);
+    --w-ink-primary: #ECEDF0;
+    --w-ink-secondary: #A9ABB4;
     --w-ink-faint: #8A8680;
-    --w-ink-on-accent: #140C08;
+    --w-ink-on-accent: #0B1214;
     --w-ink-on-status: #12130F;
-    --w-line-hairline: rgb(255 244 230 / 0.14);
-    --w-line-strong: rgb(255 244 230 / 0.30);
+    --w-line-hairline: rgb(255 255 255 / 0.14);
+    --w-line-strong: rgb(255 255 255 / 0.30);
     --w-accent-nile: #4FB3B8;
     --w-accent-nile-hover: #6BC4C8;
     --w-status-pass: #66B27A;

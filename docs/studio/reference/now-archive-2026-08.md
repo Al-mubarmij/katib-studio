@@ -9,6 +9,18 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER F6 + F7 FIXED: THE FIRST PAINT WEARS THE WRITER'S OWN THEME
+(ADR 0034 addendum), gate green.** The owner's "go" (row 59) landed the standard fix:
+an inline head script in `index.html` stamps `data-theme` from the persisted
+preference before first paint — same key, same three choices, same system resolution
+as `preferences.ts`, storage failure painting the shipped default — so a dark-theme
+writer never sees the paper flash while React mounts. The provider still owns the
+live value; the script only closes the navigation-to-mount gap. F7 with it: the head
+comment's false promise of a pre-paint dir/lang script was corrected to the truth
+(no such preference exists; content-only RTL). `firstPaintTheme.test.ts` pins the
+cross-file contract by reading both sources, so a key or name drift fails the build.
+Built by the main session per direction 19.
+
 **2026-08-28 — THE THIRD OWNER BATCH: THIRTEEN REPLIES CAPTURED, TWO RULINGS CLOSED,
 THE COLOUR THEME REOPENED, RESEARCH DISPATCHED.** The owner answered the re-presented
 decision list in one message — register rows 53–65, playbook directions 19–21

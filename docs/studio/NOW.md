@@ -69,20 +69,26 @@
 
 ## Recent units (the window — full records in their ADRs)
 
-**2026-08-28 — REGISTER ROW 65 BUILT: THE STUDIO WEARS REAL COLOUR (ADR 0148), gate
-green, both themes looked at live.** On the owner's delegation ("you recommend the
-colors... not only for dark also for light"), the mockup's recommended direction
-shipped: Ink is a warm near-black family (ground `#0B0A09` → page `#131110` → panel
-`#1B1815` → card `#201C18` → overlay `#292420`), tinted-not-pure neutrals, warm
-near-white inks, the accent deepened AND saturated (`#E2603B`, hover LIGHTER per the
-theme's own native pattern) — never pure black, per the research's first-party rule.
-Paper keeps its identity (page/card/panel untouched, N5's measured pair intact) and
-pulls its two lower layers apart (sunken `#EBE4D5`, ground `#DFD7C6`) with a
-one-step-deeper accent (`#9C3620`). Every value was computed against
-`colorContrast.test.ts`'s whole pair set BEFORE the files changed — one candidate
-(on-accent on a darker hover, 4.30:1) failed and flipped the hover lighter — and the
-ADR 0087 washes hold unchanged with BETTER distinctness (2.67–2.76:1) on the new
-card. Token VALUES only; nothing renamed; suite green first run, 2001 studio tests.
+**2026-08-28 — REGISTER ROW 65: THE STUDIO WEARS REAL COLOUR, SHIPPED WARM THEN
+REWORKED NEUTRAL THE SAME DAY (ADR 0148 + addendum), gate green both times, both
+themes looked at live.** First ship (`51ed7db`): on the owner's delegation ("you
+recommend the colors... not only for dark also for light"), the mockup's
+recommended direction landed — Ink a warm near-black family, the terracotta accent
+deepened AND saturated; Paper's two lower layers pulled apart. **The owner rejected
+it the same day**, verbatim: "the dark theme is basically claude with its orange...
+the dark is more like brown than grey or black... return to your research... maybe
+we have this red orange thing based on an old decision that we don't have to stick
+to." Reworked: Ink's surfaces moved to a NEUTRAL COOL near-black (page `#101114`,
+card `#1D1F25`, sunken `#0C0D10`, overlay `#262933`) — the family Linear/Vercel
+Geist and GitHub Primer actually wear; the terracotta override (2026-08-12) was
+dropped in BOTH themes, restoring the studio's own vendored Nile teal that
+`warraq.css` carried underneath it the whole time (`#0E5F63`/`#0B4E51` Paper,
+`#4FB3B8`/`#6BC4C8` Ink) — a restoration, not a new invention. Paper's widened N5
+layer steps stand unchanged. Every value recomputed against
+`colorContrast.test.ts`'s full pair set before committing: zero failing pairs
+either theme; ink washes 2.60–2.68:1 (floor 2.4); on-accent on accent 7.63:1, hover
+9.32:1; focus ring 5.85–7.84:1 Ink / 5.85–7.16:1 Paper; Ink layer steps ground→page
+1.06, page→panel 1.07, panel→card 1.08. Token VALUES only; nothing renamed.
 
 **2026-08-28 — REGISTER ROW 67 CAPTURED AND ITS DESIGN DELIVERED: THE INLINE LAYER
 (awaiting the owner's read).** The owner judged "@"/"/" unusable — "@" destroys the
@@ -215,19 +221,9 @@ all three engines: the twelve-toggle bar now FITS at 601px, the narrowest width 
 bar exists at, so the overflow kebab (still armed for growth) has nothing to hold on
 any desktop width. Built by the main session per direction 19.
 
-**2026-08-28 — REGISTER F6 + F7 FIXED: THE FIRST PAINT WEARS THE WRITER'S OWN THEME
-(ADR 0034 addendum), gate green.** The owner's "go" (row 59) landed the standard fix:
-an inline head script in `index.html` stamps `data-theme` from the persisted
-preference before first paint — same key, same three choices, same system resolution
-as `preferences.ts`, storage failure painting the shipped default — so a dark-theme
-writer never sees the paper flash while React mounts. The provider still owns the
-live value; the script only closes the navigation-to-mount gap. F7 with it: the head
-comment's false promise of a pre-paint dir/lang script was corrected to the truth
-(no such preference exists; content-only RTL). `firstPaintTheme.test.ts` pins the
-cross-file contract by reading both sources, so a key or name drift fails the build.
-Built by the main session per direction 19.
-
-**Before this window:** THE THIRD OWNER BATCH CAPTURED — REGISTER ROWS 53–65, DIRECTIONS 19–21 ·
+**Before this window:** F6 + F7 — THE FIRST PAINT WEARS THE WRITER'S OWN THEME
+(ADR 0034 addendum) ·
+THE THIRD OWNER BATCH CAPTURED — REGISTER ROWS 53–65, DIRECTIONS 19–21 ·
 THE SECOND LIVE-REVIEW BATCH CAPTURED, EVENING HANDOFF (launcher b) ·
 ROW 48 — HIGHLIGHTS READ LIKE A HIGHLIGHTER IN DARK MODE TOO
 (ADR 0087 addendum) · ROW 46 — THE FIRST RIGHT-CLICK NO LONGER JUMPS THE PAGE

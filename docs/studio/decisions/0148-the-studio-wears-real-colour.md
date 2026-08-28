@@ -86,3 +86,86 @@ because the guards, not the sketch, had the last word.
   that did not move.
 - The status and chart families are untouched except as backgrounds recompute
   through their `color-mix` tints; a future pass may retune them to the warm family.
+
+## Addendum, 2026-08-28 — the owner rejected the warm rework the same day
+
+**Status:** Accepted (owner directive, 2026-08-28, same day as the ship above).
+
+**The rejection, verbatim:** "the dark theme is basically claude with its orange,
+this doesn't feel good, and the dark is more like brown than grey or black, i don't
+feel good about it, return to your research and see if you can get something
+better, maybe we have this red orange thing based on an old decision that we don't
+have to stick to, we can see what studios do and relevant software regarding the
+colors." Recorded in full at `reference/owner-feedback-2026-08-27.md`, register row
+65.
+
+**Why the rework answers it.** The owner named two separate faults, and the fix
+answers each on its own terms rather than as one blended tweak:
+
+- **"basically claude with its orange."** The terracotta accent (`#E2603B` ink /
+  `#9C3620` paper) was never chosen against Anthropic's own brand colour — it is
+  this studio's own pre-existing 2026-08-12 override, described at the top of this
+  ADR as "a recorded owner-era identity choice." But an accent that lands in the
+  same warm-orange family as this assistant's own brand reads, to the owner, as
+  borrowed rather than authored — an accidental collision, not a deliberate choice.
+  Underneath that override, `warraq.css`'s own VENDORED accent was never orange: it
+  is the Nile teal (`#0E5F63` / `#0B4E51` Paper, `#4FB3B8` / `#6BC4C8` Ink) — the
+  studio's original identity, present in the token file the whole time
+  (`packages/ui/src/tokens/warraq.css`, both theme blocks). Dropping the terracotta
+  override restores that identity; it does not invent a new one.
+- **"the dark is more like brown than grey or black."** `research/color-palettes-for-professional-creative-tools.md`
+  found this studio's own dark neutrals warm-tinted toward the paper/terracotta
+  family (its §0 baseline table, and §2e's GitHub Primer finding that real systems
+  tint their neutrals — but toward a BLUE-tinted grey, not brown). The genre-closest
+  comparison the same pass could confirm (§2's DaVinci Resolve / Premiere Pro entry)
+  could not pin exact hex values, but every professional creative tool the pass
+  could confirm first-party numbers for — Linear/Vercel Geist's near-monochrome
+  dark UI, GitHub Primer's blue-tinted grey — runs neutral-to-cool, never warm
+  toward brown. The rework moves Ink's whole surface family from a warm base (hue
+  drifting toward `#131110`) to a neutral-cool one (`#101114`, `#1D1F25`,
+  `#0C0D10`, `#262933`) — the family the video-editing/creative-tool genre and the
+  cited systems actually wear, which is what "grey or black" names.
+
+This is a **restoration**, not a new invention: the owner's own words license it
+("an old decision that we don't have to stick to") — the terracotta and its warm
+undertone were the 2026-08-12 override, not the studio's ground truth, and the
+studio's own vendored teal was sitting underneath the whole time. Paper is
+untouched by this addendum beyond the same accent restoration — its widened N5
+layer steps (`--w-surface-sunken` / `--w-surface-ground`) from the ship above
+stand.
+
+**The value table — old ADR-0148-warm → new neutral-cool** (Ink theme; each row is
+`packages/ui/src/tokens/warraq.css` unless noted):
+
+| Token | ADR 0148 (warm, this ADR's ship) | Now (neutral, this addendum) |
+|---|---|---|
+| `--w-surface-page` | `#131110` | `#101114` |
+| `--w-surface-card` | `#201C18` | `#1D1F25` |
+| `--w-surface-sunken` | `#0F0E0C` | `#0C0D10` |
+| `--w-surface-overlay` | `#292420` | `#262933` |
+| `--w-surface-scrim` | `rgb(8 7 6 / 0.60)` | `rgb(8 9 11 / 0.60)` |
+| `--w-ink-primary` | `#F1EBDF` | `#ECEDF0` |
+| `--w-ink-secondary` | `#B3A996` | `#A9ABB4` |
+| `--w-ink-on-accent` | `#140C08` | `#0B1214` |
+| `--w-line-hairline` / `-strong` | warm-white based (`255 244 230`) | pure white based (`255 255 255`) |
+| `--w-ink-faint` (`base.css`, ink block) | `#A29786` | `#9DA0A9` |
+| `--w-surface-ground` (`base.css`, ink block) | `#0B0A09` | `#08090B` |
+| `--w-surface-panel` (`base.css`, ink block) | `#1B1815` | `#17181D` |
+| `--w-accent-nile` / `-hover` (Ink; `warraq.css`'s own vendored value — `base.css`'s override deleted) | `#E2603B` / `#EA7550` (`base.css` override) | `#4FB3B8` / `#6BC4C8` (vendored, un-overridden) |
+| `--w-accent-nile` / `-hover` (Paper; same override deleted) | `#9C3620` / `#832C19` (`base.css` override) | `#0E5F63` / `#0B4E51` (vendored, un-overridden) |
+
+**Verified against the guards before committing** (`colorContrast.test.ts`'s full
+pair set, computed against these exact values): zero failing pairs in either theme;
+ink washes (ADR 0087, register row 48) vs. the new card read 2.60–2.68:1 (floor
+2.4:1); `--w-ink-on-accent` on the vendored teal accent reads 7.63:1, on its hover
+9.32:1 — both far past every prior terracotta-era number in this ADR; the focus
+ring (now the vendored teal too, via `--w-focus-ring: var(--w-accent-nile)`) reads
+5.85–7.84:1 on Ink's surfaces and 5.85–7.16:1 on Paper's; the new Ink layer steps
+read ground→page 1.06, page→panel 1.07, panel→card 1.08 — a real, if gentle,
+ascending stack, not a flat repeat.
+
+**Not included, deliberately, this pass either:** no new accent hue was
+introduced — the vendored teal is the studio's own pre-terracotta identity, not a
+fresh pick; the status/chart/mark families are untouched, same as the ship above;
+the teleprompter's own fixed reading-stage tokens (`--w-tp-*`) and the app icon
+(ADR 0113) are unaffected, since neither referenced the deleted override.
