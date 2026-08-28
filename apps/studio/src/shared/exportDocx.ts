@@ -2,6 +2,7 @@ import {
   AlignmentType,
   Document,
   HeadingLevel,
+  LineRuleType,
   Packer,
   Paragraph,
   ShadingType,
@@ -58,6 +59,76 @@ const BLOCK_HEADING: Record<ManuscriptBlockKind, IParagraphOptions['heading']> =
   cue: undefined,
 }
 
+/**
+ * THE TYPOGRAPHY (ADR 0143 addendum; `research/docx-export-typography-standards.md`).
+ *
+ * Until 2026-08-28 this file passed NO `styles` option at all, so the generated
+ * `styles.xml` carried an empty `docDefaults`, no `Normal` style, and not one
+ * `w:rFonts` anywhere — every visual property was silently supplied by whatever copy
+ * of Word (or Docs, or LibreOffice) opened the file. The values below are Word's own
+ * current standard, transcribed, never invented:
+ *
+ * - **Aptos / Aptos Display** — Microsoft 365's own default body/heading pairing
+ *   (the Calibri generation's successor; body stays 11pt across both generations).
+ * - **Sakkal Majalla** in the complex-script slot (`w:cs`) — Microsoft's own words:
+ *   "an appropriate typeface for body text in long documents". Arabic characters
+ *   select the `cs` face automatically; `w:szCs` sizes them deliberately. Same
+ *   numeric size as the Latin body: the corpus records the Arabic-reads-smaller
+ *   nuance as face-dependent and modest, and prescribes no bump — a dial to turn
+ *   with a native-speaker look, not a number to make up.
+ * - **1.08 line spacing (`w:line="259"`), 8pt after (`w:after="160"`)** — modern
+ *   Word's default paragraph rhythm, the single feature most responsible for a Word
+ *   document not reading as jammed-together.
+ * - **Title 28pt, Heading 1 16pt in `2E74B5` with 12pt before** — Word's own
+ *   built-in heading values, which the `docx` package already emitted in part; the
+ *   overrides restate them because passing a `run` replaces the library's whole
+ *   default run, and add the faces that were missing entirely.
+ * - Page geometry (A4, 1in margins) stays the library's default ON PURPOSE — A4 is
+ *   the regionally-correct default for most of this studio's own audience including
+ *   the Arab world (corpus §4) — now pinned by test rather than unexamined.
+ */
+const BODY_FONTS = { ascii: 'Aptos', hAnsi: 'Aptos', cs: 'Sakkal Majalla' }
+const DISPLAY_FONTS = { ascii: 'Aptos Display', hAnsi: 'Aptos Display', cs: 'Sakkal Majalla' }
+/** Sizes are half-points: 22 = 11pt body, 56 = 28pt Title, 32 = 16pt Heading 1. */
+const BODY_SIZE = 22
+const TITLE_SIZE = 56
+const HEADING_SIZE = 32
+/** Twips: 259/240 = Word's "Multiple 1.08"; 160 = 8pt after; 240 = 12pt before. */
+const BODY_SPACING = { line: 259, lineRule: LineRuleType.AUTO, after: 160 }
+const HEADING_SPACING = { before: 240, after: 0 }
+
+const BODY_RUN = { font: BODY_FONTS, size: BODY_SIZE, sizeComplexScript: BODY_SIZE }
+
+const DOCUMENT_STYLES = {
+  default: {
+    document: { run: BODY_RUN, paragraph: { spacing: BODY_SPACING } },
+    title: {
+      run: { font: DISPLAY_FONTS, size: TITLE_SIZE, sizeComplexScript: TITLE_SIZE },
+    },
+    heading1: {
+      // 2E74B5 is Word's own heading accent — the value the library already wrote.
+      run: {
+        font: DISPLAY_FONTS,
+        size: HEADING_SIZE,
+        sizeComplexScript: HEADING_SIZE,
+        color: '2E74B5',
+      },
+      paragraph: { spacing: HEADING_SPACING },
+    },
+  },
+  paragraphStyles: [
+    // A real Normal style, which the library alone never writes: body paragraphs
+    // name it (`w:pStyle`), so no reader falls back to its own idea of a default.
+    {
+      id: 'Normal',
+      name: 'Normal',
+      quickFormat: true,
+      run: BODY_RUN,
+      paragraph: { spacing: BODY_SPACING },
+    },
+  ],
+}
+
 /** One run of the writer's text, wearing whatever marks it carries (ADR 0035 §6). */
 function runOptions(run: MarkedRun, rtl: boolean): IRunOptions {
   const options: {
@@ -108,6 +179,7 @@ export function blockParagraph(block: ManuscriptBlock): Paragraph {
   }
   const heading = BLOCK_HEADING[block.kind]
   if (heading) options.heading = heading
+  else options.style = 'Normal'
   if (block.rtl) {
     options.bidirectional = true
     // Paired with `bidirectional` on purpose — see the header note on `docx#3419`.
@@ -120,6 +192,7 @@ export function blockParagraph(block: ManuscriptBlock): Paragraph {
 export function scriptDocument(doc: StudioDocument): Document {
   return new Document({
     title: doc.title,
+    styles: DOCUMENT_STYLES,
     sections: [{ children: manuscriptBlocks(doc).map(blockParagraph) }],
   })
 }

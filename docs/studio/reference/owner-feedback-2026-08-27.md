@@ -2342,6 +2342,17 @@ carries — style hierarchy, faces, sizes, spacing, margins — for English AND 
 specifications, never invented. The `.docx` builder (ADR 0143) is then corrected
 against the findings.
 
+**► GROUNDED 2026-08-28** (`../research/docx-export-typography-standards.md`): the
+load-bearing find — the generated file's `docDefaults` is completely EMPTY, no
+`Normal` style, no `w:rFonts` anywhere; every visual property was reader-supplied.
+**► FIXED 2026-08-28 (ADR 0143 addendum), red-first on the emitted XML.** The export
+now defines its typography: Aptos 11pt body / Aptos Display headings (Word's own
+current defaults), Sakkal Majalla in the `w:cs` slot with a deliberate `w:szCs`
+(Microsoft's own named Arabic body face), Word's 1.08/8pt-after paragraph rhythm, a
+real named `Normal` style on every body paragraph, Word's own heading sizes/accent
+kept and given the missing faces, and the A4/1in geometry made deliberate and
+test-pinned. `exportDocx.test.ts` +5. The PDF untouched, as accepted.
+
 ### 64. Export grows a proper submenu: every document, then its file types — P2 — DIRECTIVE, GROUNDING QUEUED
 
 **Owner's words:** "we should have a way to export the other things, so there should

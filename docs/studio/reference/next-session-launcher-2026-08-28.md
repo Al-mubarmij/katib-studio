@@ -20,7 +20,7 @@ available before the first delegation, and take their latest word.
    real generated file; the entry carries the target values for BOTH languages,
    including the Arabic `w:bidi` mechanics and Microsoft's own Arabic faces). The
    PDF is owner-accepted — do not touch it. Medium unit; red-first on the emitted
-   XML.
+   XML. **► DONE 2026-08-28 (ADR 0143 addendum), gate green, register row stamped.**
 2. **Row 67, unit 2 — the inline entry flow.** The design's part 1.2
    (`reference/inline-syntax-design-2026-08-28.md`): type the annotation IN the
    line (Comment first, then on-screen text, pronunciation, held beat), Tab/Enter

@@ -41,6 +41,26 @@ async function documentXml(doc: StudioDocument): Promise<string> {
   return new TextDecoder().decode(entry)
 }
 
+/** `word/styles.xml`, as text — where a document's typography actually lives. */
+async function stylesXml(doc: StudioDocument): Promise<string> {
+  const entry = unzipEntry(await scriptDocxBytes(doc), 'word/styles.xml')
+  return new TextDecoder().decode(entry)
+}
+
+/** One `<w:style …>` block by its `w:styleId`, so assertions cannot match a neighbour. */
+function styleBlock(xml: string, styleId: string): string {
+  const match = xml.match(new RegExp(`<w:style [^>]*w:styleId="${styleId}".*?</w:style>`, 's'))
+  if (!match) throw new Error(`style ${styleId} is not in styles.xml`)
+  return match[0]
+}
+
+/** The `<w:docDefaults>` block — the root every undefined property falls back to. */
+function docDefaults(xml: string): string {
+  const match = xml.match(/<w:docDefaults>.*?<\/w:docDefaults>/s)
+  if (!match) throw new Error('docDefaults is not in styles.xml')
+  return match[0]
+}
+
 function unzipEntry(zip: Uint8Array, path: string): Uint8Array {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
   // The end-of-central-directory record, found by scanning back for its signature.
@@ -157,6 +177,79 @@ describe('the Word export carries the writer’s own formatting (ADR 0035 §6)',
       ]),
     )
     expect(xml).toContain('w:color w:val="A6342A"')
+  })
+})
+
+describe('the Word export defines its typography instead of leaving it to the reader (ADR 0143 addendum)', () => {
+  const DOC = makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Open strong.\n\nThen keep going.' }])
+
+  it('sets Word’s own body defaults for both scripts — Aptos and Sakkal Majalla at 11pt', async () => {
+    // Before this, docDefaults was completely empty (<w:rPrDefault/><w:pPrDefault/>):
+    // no font, no size, nothing — so every reader supplied its own idea of "Normal",
+    // which is exactly the non-deterministic look the owner rejected
+    // (research/docx-export-typography-standards.md §6).
+    const defaults = docDefaults(await stylesXml(DOC))
+    expect(defaults).toContain('w:ascii="Aptos"')
+    expect(defaults).toContain('w:hAnsi="Aptos"')
+    // The complex-script slot — the face Arabic characters actually render in.
+    // Sakkal Majalla is Microsoft's own named body face for long Arabic documents.
+    expect(defaults).toContain('w:cs="Sakkal Majalla"')
+    // 22 half-points = 11pt, the one body-size figure every source agrees on —
+    // and w:szCs so the Arabic size is deliberate, not a reader fallback.
+    expect(defaults).toContain('<w:sz w:val="22"/>')
+    expect(defaults).toContain('<w:szCs w:val="22"/>')
+  })
+
+  it('sets Word’s own paragraph rhythm — 1.08 line spacing, 8pt after', async () => {
+    // 259 twips/240 = 1.08 (Word's "Multiple 1.08"), 160 twips = 8pt after —
+    // the single feature most responsible for a modern Word document's look:
+    // paragraphs are not jammed together (research entry §1).
+    const defaults = docDefaults(await stylesXml(DOC))
+    expect(defaults).toContain('w:line="259"')
+    expect(defaults).toContain('w:lineRule="auto"')
+    expect(defaults).toContain('w:after="160"')
+  })
+
+  it('defines a real Normal style and body paragraphs wear it by name', async () => {
+    // A Word file with no Normal style at all is what the research found shipping;
+    // naming the style on every body paragraph makes the resolution explicit in
+    // every reader, not dependent on which style a reader treats as its default.
+    const normal = styleBlock(await stylesXml(DOC), 'Normal')
+    expect(normal).toContain('w:ascii="Aptos"')
+    expect(normal).toContain('w:cs="Sakkal Majalla"')
+    expect(await documentXml(DOC)).toContain('<w:pStyle w:val="Normal"/>')
+  })
+
+  it('gives Title and Heading 1 the display face at Word’s own sizes', async () => {
+    const xml = await stylesXml(DOC)
+    const title = styleBlock(xml, 'Title')
+    // 56 half-points = 28pt Title, 32 = 16pt Heading 1 — Word's own built-in values,
+    // which the docx package already carried; the faces were missing entirely.
+    expect(title).toContain('w:ascii="Aptos Display"')
+    expect(title).toContain('w:cs="Sakkal Majalla"')
+    expect(title).toContain('<w:sz w:val="56"/>')
+    expect(title).toContain('<w:szCs w:val="56"/>')
+    const heading = styleBlock(xml, 'Heading1')
+    expect(heading).toContain('w:ascii="Aptos Display"')
+    expect(heading).toContain('w:cs="Sakkal Majalla"')
+    expect(heading).toContain('<w:sz w:val="32"/>')
+    expect(heading).toContain('<w:szCs w:val="32"/>')
+    // Word's own heading-accent blue, kept — a real generation's value, not invented.
+    expect(heading).toContain('2E74B5')
+    // Headings carry space above them (research entry §1) — Word's built-in 12pt.
+    expect(heading).toContain('w:before="240"')
+  })
+
+  it('keeps the page geometry deliberate — A4, one-inch margins', async () => {
+    // Both were the library's silent defaults until this pass examined them: A4 is
+    // the regionally-correct default for most of this studio's own audience
+    // including the Arab world (research entry §4), and 1in margins are Word's own
+    // "Normal" preset. Pinned so a library upgrade cannot move them silently.
+    const xml = await documentXml(DOC)
+    expect(xml).toMatch(/<w:pgSz [^>]*w:w="11906"/)
+    expect(xml).toMatch(/<w:pgSz [^>]*w:h="16838"/)
+    expect(xml).toMatch(/<w:pgMar [^>]*w:top="1440"/)
+    expect(xml).toMatch(/<w:pgMar [^>]*w:left="1440"/)
   })
 })
 

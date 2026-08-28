@@ -9,6 +9,22 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER ROW 67 CAPTURED AND ITS DESIGN DELIVERED: THE INLINE LAYER
+(awaiting the owner's read).** The owner judged "@"/"/" unusable — "@" destroys the
+selection it should act on; "/" is a directory — and directed a designed inline
+SYNTAX, pointing at IDEs. Researched directly (no subagents, direction 22) into
+`research/inline-syntax-and-ghosted-markers.md` — five first-party precedents:
+Fountain's inline `[[notes]]` (annotations typed mid-line, never printed, in the
+studio's own genre), VS Code auto-surround (a delimiter typed over a selection WRAPS
+it), VS Code snippet tab-stops (Tab-through entry), Obsidian Live Preview (ghosted
+syntax), Notion's slash scoping (at-the-caret acts only). The design
+(`reference/inline-syntax-design-2026-08-28.md`, user's seat first): select-then-@
+wraps and acts on the held words; annotations typed in the line lift out into the
+records; double-tap for a literal character; "/" re-scoped to Format/Attach/Insert/
+This-section groups (superseding row 51's whole-registry contents — the plumbing
+stands); syntax is INPUT only, `.ktb` unchanged; three gated build units proposed.
+No build starts before the owner reads it.
+
 **2026-08-28 — REGISTER ROW 66 FIXED: THE KEBAB ONLY WHILE GENUINELY SQUEEZED — THE
 SHARED COLLAPSE LEARNS TO GROW BACK (ADR 0136 addendum), gate green, three engines
 green.** The owner caught toolbar actions living in the ⋯ menu "when it's full and

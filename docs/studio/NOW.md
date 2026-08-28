@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-28)
 
-- Everything is on `main`, tree clean, full gate green: **1191 core + 2014 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1191 core + 2019 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,22 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-28 — REGISTER ROW 63 BUILT: THE WORD EXPORT DEFINES ITS TYPOGRAPHY —
+NOTHING LEFT TO THE READER (ADR 0143 addendum), gate green.** The owner judged the
+`.docx` "terrible"; the grounding pass (`research/docx-export-typography-standards.md`)
+generated a real file from the shipped code and found `docDefaults` completely
+EMPTY — no font, no size, no spacing, no `Normal` style, no `w:rFonts` anywhere:
+every visual property was supplied by whichever app opened the file. Now defined,
+every value transcribed from the standard, none invented: Aptos 11pt body / Aptos
+Display headings (Word's own current defaults), Sakkal Majalla in the
+complex-script slot with a deliberate `w:szCs` (Microsoft's own named Arabic body
+face), the 1.08-line / 8pt-after paragraph rhythm, a real named `Normal` on every
+body paragraph, Word's own heading sizes/accent given their missing faces plus the
+built-in 12pt space before, and the A4/1in page geometry made deliberate and
+test-pinned (A4 is regionally correct for most of this studio's own audience,
+corpus §4). Red first on the emitted XML — 4 of 5 failed against HEAD;
+`exportDocx.test.ts` +5, studio 2019. The PDF is owner-accepted and untouched.
 
 **2026-08-28 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped after
 the teaser unit as asked. The live launcher is
@@ -158,23 +174,9 @@ teal in `base.css`. Closes the accent/chart-1 collision the teal itself
 carried. Measured before committing: on-accent 7.27:1 Paper, 6.35:1 Ink; focus
 ring 5.94–7.27:1 Paper, 4.87–6.52:1 Ink; zero failing pairs.
 
-**2026-08-28 — REGISTER ROW 67 CAPTURED AND ITS DESIGN DELIVERED: THE INLINE LAYER
-(awaiting the owner's read).** The owner judged "@"/"/" unusable — "@" destroys the
-selection it should act on; "/" is a directory — and directed a designed inline
-SYNTAX, pointing at IDEs. Researched directly (no subagents, direction 22) into
-`research/inline-syntax-and-ghosted-markers.md` — five first-party precedents:
-Fountain's inline `[[notes]]` (annotations typed mid-line, never printed, in the
-studio's own genre), VS Code auto-surround (a delimiter typed over a selection WRAPS
-it), VS Code snippet tab-stops (Tab-through entry), Obsidian Live Preview (ghosted
-syntax), Notion's slash scoping (at-the-caret acts only). The design
-(`reference/inline-syntax-design-2026-08-28.md`, user's seat first): select-then-@
-wraps and acts on the held words; annotations typed in the line lift out into the
-records; double-tap for a literal character; "/" re-scoped to Format/Attach/Insert/
-This-section groups (superseding row 51's whole-registry contents — the plumbing
-stands); syntax is INPUT only, `.ktb` unchanged; three gated build units proposed.
-No build starts before the owner reads it.
-
-**Before this window:** ROW 66 — THE KEBAB ONLY WHILE GENUINELY SQUEEZED (ADR 0136
+**Before this window:** ROW 67 CAPTURED AND ITS INLINE-SYNTAX DESIGN DELIVERED
+(research + `reference/inline-syntax-design-2026-08-28.md`) ·
+ROW 66 — THE KEBAB ONLY WHILE GENUINELY SQUEEZED (ADR 0136
 addendum) · F9 — SECOND RIGHT-CLICK CLOSED BY MEASUREMENT, PINNED (ADR 0033 §2) ·
 ROW 51 — "/" JOINS "@" (ADR 0145 addendum; its whole-registry contents superseded by
 row 67 unit 1 the same day) ·

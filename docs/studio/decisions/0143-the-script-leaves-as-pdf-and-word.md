@@ -1,5 +1,50 @@
 # ADR 0143 — The script leaves as PDF and Word
 
+> **Addendum (2026-08-28) — the Word file defines its typography instead of leaving
+> it to the reader (register row 63).** The owner opened the exported `.docx` and
+> judged it plainly: "word export looks terrible… the text formatting needs to follow
+> the standards for both langauges and not just some made up shit." (The PDF is
+> accepted and untouched.) The re-grounding pass
+> ([`research/docx-export-typography-standards.md`](../research/docx-export-typography-standards.md))
+> generated a real file from the shipped code and read its XML: `docDefaults` was
+> completely EMPTY, no `Normal` style existed, and not one `w:rFonts` appeared
+> anywhere — the code asked for style NAMES (`Title`, `Heading1`) and never said what
+> any style looks like, so every visual property was silently supplied by whatever
+> copy of Word, Google Docs, or LibreOffice opened the file. That reader-dependent
+> default IS the "terrible" formatting.
+>
+> **What ships now, every value transcribed from the standard, none invented:** a
+> `styles` option on the `Document` (the package's own documented `DocumentDefaults`
+> API — an unconfigured library, not an incapable one). Body: **Aptos 11pt** —
+> Microsoft 365's own current default face at the one body size every source agrees
+> on — with **Sakkal Majalla** in the complex-script slot (`w:cs`), Microsoft's own
+> named body face for long Arabic documents, sized deliberately via `w:szCs` at the
+> same 11pt (the corpus records the Arabic-reads-smaller nuance as modest and
+> face-dependent, prescribing no bump — that dial waits for a native-speaker look).
+> Rhythm: **1.08 line spacing, 8pt space after** (`w:line="259"`, `w:after="160"`) —
+> modern Word's own defaults, the single feature most responsible for paragraphs not
+> reading jammed together. A real **`Normal` style** is defined and every body
+> paragraph names it (`w:pStyle`), so no reader falls back to its own idea of a
+> default. **Title 28pt / Heading 1 16pt in `2E74B5` wear Aptos Display** — the
+> sizes and accent are Word's own built-in values the library already emitted (the
+> overrides restate them because a passed `run` replaces the library's default run
+> wholesale); Heading 1 gains Word's built-in **12pt space before**, matching the
+> corpus's "headings carry space above them". Page geometry (A4, 1in margins) stays
+> exactly as it was, now DELIBERATE and test-pinned: A4 is the regionally-correct
+> default for most of this studio's own audience including the Arab world (corpus
+> §4).
+>
+> **Guards:** `exportDocx.test.ts` +5, red first (4 failed against HEAD for the
+> right reasons; the geometry pin was green by design) — the tests unzip the real
+> file and read `word/styles.xml` block-scoped, the same bytes-first discipline the
+> Arabic tests set. **Honest limits:** a reader without Aptos or Sakkal Majalla
+> installed substitutes silently — OOXML names one face per slot with no fallback
+> chain; both faces ship with current Microsoft Office, which is the audience of a
+> `.docx`. The Arabic file has still not been opened in real Microsoft Word (the
+> standing look, unchanged below). And the Heading-1 12pt-before figure is
+> transcribed from Word's own built-in style — the corpus attests the direction
+> ("headings carry space above"), Word itself the number.
+
 - **Status:** Accepted
 - **Date:** 2026-08-27
 - **Authority:** owner live review 2026-08-27, issue 19 of
