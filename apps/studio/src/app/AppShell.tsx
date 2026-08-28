@@ -58,7 +58,7 @@ import {
   commandForEvent,
   type CommandContext,
 } from './commands'
-import { buildAtMenu, buildContextMenu, buildSlashMenu, buildToolbarOverflowMenu } from './contextMenus'
+import { ENTRY_ACT_IDS, buildAtMenu, buildContextMenu, buildSlashMenu, buildToolbarOverflowMenu } from './contextMenus'
 
 /** Mac-style keyboard? Same test `commands.ts` uses — decides which key is "mod". */
 function onMac(): boolean {
@@ -364,6 +364,7 @@ export function AppShell() {
       buildToolbarOverflow: () => buildToolbarOverflowMenu(ctx),
       buildAtMenu: () => buildAtMenu(ctx),
       buildSlashMenu: () => buildSlashMenu(ctx),
+      entryActIds: ENTRY_ACT_IDS,
       selectedSectionId: ctx.editor?.selectedSection?.id ?? null,
       selectedMaterialId: ctx.editor?.selectedMaterial?.id ?? null,
     }),

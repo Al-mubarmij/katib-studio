@@ -421,3 +421,138 @@ new held-mode cases wait for the studio to SEE a pointer selection (about 27ms h
 way `marks.spec.ts` already does.
 
 **New CSS: one rule** (`.pc-held-range`, the tint `::selection` already uses).
+
+## Addendum 3 (2026-08-28) — the inline layer, unit 2: the annotation is typed in the line (register row 67)
+
+**Authority:** the owner-approved design `reference/inline-syntax-design-2026-08-28.md`
+part 1.2, built as its own gated unit exactly as the design's build order proposed;
+OPEN-QUESTIONS §B17 item 1 is closed by this addendum. **Precedents, all first-party
+and already in the corpus** (`research/inline-syntax-and-ghosted-markers.md`):
+Fountain's inline `[[notes]]` — an annotation typed mid-line that never reaches the
+printed page; VS Code's snippet tab-stops — Tab enters the slot, Enter or the last Tab
+exits back to typing; Obsidian's Live Preview register for syntax that is visible only
+at the point of work.
+
+### 1. What ships
+
+Filter the trigger menu to an act that carries TEXT of its own and press **Tab**
+instead of Enter. The list closes, a dim `(` opens in the line, and what you type next
+is the annotation itself — a comment's words, on-screen text's words, a pronunciation
+respelling, a held beat's intention — accumulating in the plugin's own state, **never
+in the script**. **Enter (or Tab) lifts it out into the record**: the ghost is taken
+out of the writing first, then the act runs with the text, against a document that
+reads as if nothing was ever typed — the same run-after-cleanup order every menu
+commit here has always kept. **Escape, or Enter on nothing, abandons it** — no record,
+and Escape's standing promise holds in both modes (a caret's typed characters stay; a
+held range's words simply stay, still selected). Backspace pops the annotation one
+character at a time and, on an empty one, closes. It works over HELD words (the
+selection survives the whole flow and the act runs on it) and from a caret (`@held` ·
+Tab · the intention · Enter — the design's own example).
+
+### 2. Which acts, as data
+
+`ENTRY_ACT_IDS` in `contextMenus.ts` — `edit.addComment`, `edit.addOnScreenText`,
+`edit.addPronunciation`, `edit.addHeldBeat`: exactly the four the design's part 1.2
+names as carrying text of their own. The quote card is deliberately NOT one: its text
+IS the selected words (ADR 0032 — the card is its own composer for everything else it
+carries). The guard test pins that each id resolves in the one registry, keeps its
+menu-bar home (the never-the-only-route rule), and sits in a menu one of the two
+triggers already draws — the entry is a deeper way THROUGH those menus, never a route
+of its own.
+
+### 3. The entry runs the same acts everyone else runs
+
+`EditorPage.runEntryAct` reaches the SAME starters and provider calls the composer and
+card routes use, with the text carried through: `addRangeComment(range, text)` (the
+call the Inspector composer makes); `startScreenNote('lower-third', text)` — the
+provider's `addScreenNote` gained an optional `text` that fills the note's PRIMARY
+field before its one `commitEdit`, so "make the note and give it its words" is one
+undoable step (the same refusal `pullScreenNoteSourceQuote` makes of being two);
+`startPronunciation(respelling)` — `addPronunciationAnchor` gained the same optional
+tail, writing the term's respelling through core's own `setPronunciationField` before
+the same one commit; and the provider's `addHeldBeat(sectionId, 1, intention)`.
+
+**A recorded divergence from the design's example:** the design shows `@held` · Tab ·
+"3s — let the line sit", reading the whole string as the intention — and that is
+exactly what ships: the typed text is the INTENTION, whole. The beat's DURATION starts
+at the Held Beat composer's own initial value (1s, `InspectorTab`) and is the writer's
+to adjust there. Parsing a number out of the prose ("3s" →: duration) would be an
+invented mini-syntax no precedent covers, and the entry carries words, not numbers.
+
+### 4. Tab, and the rule it refines
+
+Unit 1's own comment said Tab is never swallowed — the keyboard's way OUT of the
+manuscript (WCAG 2.1.1). That rule STANDS everywhere it applied: with no trigger live
+the plugin never touches Tab, and in the open menu Tab on a row that carries no text —
+and on a greyed one — is deliberately not claimed. Tab is claimed in exactly two
+places: the keystroke that STARTS an entry (an enabled, entry-capable row is active),
+and inside an open entry, where it commits beside Enter — VS Code's snippet
+convention, both halves. No trap exists: Escape exits both states, focus never moves,
+and the claim is the action itself, never a swallow. The patterns table's focus-trap
+row (`patterns.test.ts`) carries the census exception with this reasoning, and what
+closing it would take (a focusable entry input — the panel this flow exists to not
+open).
+
+### 5. Honest limits
+
+- **The entry is silent to a screen reader while it is typed.** Entering it reports
+  the menu CLOSED (the combobox ARIA comes off the manuscript — true: there is no
+  list), and the typed annotation lives in plugin state, which no assistive tech can
+  read as it grows. Stated plainly: the inline entry is a sighted-keyboard
+  accelerator. Every one of the four acts keeps its fully accessible route — the
+  menu-bar row, the toolbar button, the right-click row, the composer or card with
+  real inputs — and the commit lands the provider's own live-region notice
+  ("Comment added to the selected words.", "Added 1s Held Beat…"), so the OUTCOME is
+  announced even though the typing is not.
+- **IME composition is inherited from §B17 item 2, unproven here.** `handleTextInput`
+  appends single-character input that never was a keystroke (the belt-and-braces path
+  both held mode and entry mode carry), but a full composition session over an open
+  entry has not been driven in a real IME; the keyboard is the route this feature is
+  for.
+- **The entry text is unbounded, on purpose,** where the filter gives up at sixty
+  characters: a runaway filter is a writer who kept WRITING past a forgotten trigger,
+  while an entry is a mode chosen with Tab, a comment is legitimately a sentence or
+  two, and both exits are one key away.
+- **Arrow keys are claimed as no-ops inside an entry.** The entry has no caret of its
+  own to move (it is append-and-pop state, not an input), and a document caret that
+  walked away mid-entry would tear the ghost off its ground. Enter and Escape are the
+  exits; ⌘-chords (undo among them) pass through untouched, and an outside document
+  change ends the entry rather than letting it describe a document that no longer
+  exists.
+
+### 6. Proven red first — with one honesty note
+
+`atTrigger.test.ts` gained ten entry cases, run against HEAD before the implementation
+existed: **10 failed / 32 passed**, each for the right reason (the enterEntry meta was
+ignored, typed keys were not claimed, no ghost was drawn, no callback fired, commit
+had nothing to close). Green after at 42. `AtMenu.test.tsx` (+3: Tab starts an entry
+on a capable row; stays unclaimed on an incapable one and on a greyed one) and
+`contextMenus.test.ts` (+2: the entry ids resolve/keep homes/ride the trigger menus;
+the list is exactly the design's four) were AUTHORED before their implementation but
+first EXECUTED after it — recorded honestly rather than claimed red; the studio suite
+lands at 2034. The unit-1 Tab test ("leaves Tab alone") still passes UNCHANGED — its
+rows carry no entry act, which is precisely the refined rule.
+
+### 7. Results — three real engines
+
+`e2e/atMenu.spec.ts` gained the real-keyboard proofs, green in Chromium, Firefox and
+WebKit — **41 passed, 1 skipped** (the standing §B12 Firefox `fixme`, unchanged): the
+whole comment flow (pick words → `@comment` → Tab → type → Enter) with the script
+never holding one character of the annotation, the ghost reading
+`@comment(check the year here` as it grows, the selection surviving to the commit,
+the comment mark and the live-region notice both landing; Escape abandoning with no
+record; and the caret-mode held beat (`/held` · Tab · intention · Enter) leaving the
+script clean with the provider's own "Added 1 sec Held Beat" notice. Two spec
+authoring mistakes were caught by the runs themselves and are recorded honestly: the
+held-beat case first reached for the row through "@", whose menu deliberately does
+not carry it (it lives in "/"'s Insert group), and then asserted "1s" where
+`formatHeldSeconds` prints "1 sec" — both were the TEST wrong, not the studio; the
+one contract under test held unchanged across both fixes.
+
+**A standing test-health observation from the same runs, not this unit's defect:**
+`tooltip.spec.ts`'s bottom-edge case times out under PARALLEL worker load on this
+machine (it failed in both full-suite runs and a two-spec run) while passing alone in
+1.6s — measured at clean HEAD and at this commit alike, so it is a timing-fragile
+test under contention, not a regression. The full suite otherwise: 181 passed, with
+the three one-off load timeouts (pathSeparator-chromium, teleprompter-firefox,
+a11y-webkit) each green in isolation or in the sibling run.

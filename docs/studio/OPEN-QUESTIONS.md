@@ -402,7 +402,10 @@ double-tap literal, the scoped `/`. Three things it deliberately did not do.
 1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
    press Tab, type the comment's words right in the line, Enter lifts them out into the
    record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
-   unit 2.
+   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3):** Tab-entry for
+   the design's four text-carrying acts, red-first, gate green, three engines green.
+   Its own honest limits (screen-reader silence while typing, IME unproven) are recorded
+   in the addendum; item 2 below still stands.
 2. **A trigger character that arrives over a selection WITHOUT being a keystroke** — an
    IME commit, a paste — still replaces the words rather than holding them. The wrap is
    claimed on `handleKeyDown` because that is the last moment the browser's own

@@ -455,4 +455,183 @@ describe('through a real editor view', () => {
     expect(ask('x')).toBe(false)
     expect(seen).toEqual(['ArrowDown', 'x'])
   })
+
+  /**
+   * ── THE INLINE ENTRY FLOW (unit 2, ADR 0145 addendum 3) ────────────────────────
+   *
+   * Tab on an act that carries text of its own opens an ENTRY: the annotation is typed
+   * right there in the line, accumulating in plugin state — never in the script — and
+   * Enter lifts it out into the record. Fountain's own rule (notes typed mid-line never
+   * reach the printed page) and VS Code's snippet tab-stops (Tab in, Enter/Tab out) are
+   * the precedents; `reference/inline-syntax-design-2026-08-28.md` part 1.2 is the design.
+   */
+  function enterEntry(editor: EditorView, actId: string): void {
+    editor.dispatch(editor.state.tr.setMeta(atMenuKey, { enterEntry: { actId } }))
+  }
+
+  it('an entry on a held menu: typed characters become the annotation, never the script', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    enterEntry(editor, 'edit.addComment')
+    expect(atMenuTrigger(editor.state)?.entry).toEqual({ actId: 'edit.addComment', text: '' })
+    for (const key of ['t', 'o', 'o', ' ', 'd', 'r', 'y']) expect(keyDown(editor, key)).toBe(true)
+    expect(atMenuTrigger(editor.state)?.entry?.text).toBe('too dry')
+    // Not one character reached the writing, and the held selection is still armed.
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+    expect(editor.state.selection.from).toBe(pos)
+    expect(editor.state.selection.to).toBe(pos + 5)
+  })
+
+  it('Enter commits the entry: the record callback fires, the script and selection stay', () => {
+    const committed: [string, string][] = []
+    const box: AtMenuBox = {
+      onKey: null,
+      onEntryCommit: (actId, text) => {
+        committed.push([actId, text])
+      },
+    }
+    const editor = mount(box)
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    enterEntry(editor, 'edit.addComment')
+    for (const key of ['f', 'i', 'x']) keyDown(editor, key)
+    expect(keyDown(editor, 'Enter')).toBe(true)
+    expect(committed).toEqual([['edit.addComment', 'fix']])
+    expect(atMenuTrigger(editor.state)).toBeNull()
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+    expect(editor.state.selection.from).toBe(pos)
+    expect(editor.state.selection.to).toBe(pos + 5)
+  })
+
+  it('Tab commits too — the snippet convention’s other exit', () => {
+    const committed: string[] = []
+    const box: AtMenuBox = {
+      onKey: null,
+      onEntryCommit: (_actId, text) => {
+        committed.push(text)
+      },
+    }
+    const editor = mount(box)
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    enterEntry(editor, 'edit.addComment')
+    keyDown(editor, 'x')
+    expect(keyDown(editor, 'Tab')).toBe(true)
+    expect(committed).toEqual(['x'])
+    expect(atMenuTrigger(editor.state)).toBeNull()
+  })
+
+  it('Enter with nothing typed abandons — no record, nothing changed', () => {
+    const committed: string[] = []
+    const box: AtMenuBox = {
+      onKey: null,
+      onEntryCommit: (_actId, text) => {
+        committed.push(text)
+      },
+    }
+    const editor = mount(box)
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    enterEntry(editor, 'edit.addComment')
+    expect(keyDown(editor, 'Enter')).toBe(true)
+    expect(committed).toEqual([])
+    expect(atMenuTrigger(editor.state)).toBeNull()
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+  })
+
+  it('Escape abandons the entry; over held words the words simply stay', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    enterEntry(editor, 'edit.addComment')
+    keyDown(editor, 'x')
+    expect(keyDown(editor, 'Escape')).toBe(true)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+    expect(editor.state.selection.to).toBe(pos + 5)
+  })
+
+  it('Backspace pops the annotation; on an empty one it closes without touching the words', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    enterEntry(editor, 'edit.addComment')
+    keyDown(editor, 'a')
+    expect(keyDown(editor, 'Backspace')).toBe(true)
+    expect(atMenuTrigger(editor.state)?.entry?.text).toBe('')
+    expect(keyDown(editor, 'Backspace')).toBe(true)
+    expect(atMenuTrigger(editor.state)).toBeNull()
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+  })
+
+  it('caret mode: commit takes the trigger and filter out of the writing before the record lands', () => {
+    const committed: [string, string][] = []
+    const box: AtMenuBox = {
+      onKey: null,
+      onEntryCommit: (actId, text) => {
+        committed.push([actId, text])
+      },
+    }
+    const editor = mount(box)
+    const { pos } = inFirstParagraph(0)
+    caretTo(editor, pos)
+    textInput(editor, pos, '@')
+    editor.dispatch(editor.state.tr.insertText('held', pos + 1, pos + 1))
+    enterEntry(editor, 'edit.addHeldBeat')
+    for (const key of ['s', 'i', 't']) expect(keyDown(editor, key)).toBe(true)
+    // The annotation went into state, not the script: the doc still reads "@held".
+    expect(editor.state.doc.textBetween(pos, pos + 5)).toBe('@held')
+    keyDown(editor, 'Enter')
+    expect(committed).toEqual([['edit.addHeldBeat', 'sit']])
+    // The typed trigger and filter came back out, as every commit promises.
+    expect(editor.state.doc.textBetween(pos, pos + 10)).toBe('first line')
+    expect(atMenuTrigger(editor.state)).toBeNull()
+  })
+
+  it('draws the entry ghost dim, in a <bdi>, with the opening paren', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    for (const key of ['c', 'o', 'm']) keyDown(editor, key)
+    enterEntry(editor, 'edit.addComment')
+    for (const key of ['n', 'o', 't']) keyDown(editor, key)
+    const ghosts = [...editor.dom.querySelectorAll(`bdi.${AT_TRIGGER_CLASS}`)]
+    expect(ghosts.length).toBeGreaterThan(0)
+    expect(ghosts.map((el) => el.textContent).join('')).toBe('@com(not')
+    // The held words stay painted while the annotation is being typed over them.
+    expect(editor.dom.querySelector(`.${HELD_RANGE_CLASS}`)).not.toBeNull()
+  })
+
+  it('claims the arrow keys while an entry is open — Enter and Escape are the exits', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    enterEntry(editor, 'edit.addComment')
+    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']) {
+      expect(keyDown(editor, key)).toBe(true)
+    }
+    // Claimed as no-ops: the entry survived and the selection did not walk away.
+    expect(atMenuTrigger(editor.state)?.entry).toBeDefined()
+    expect(editor.state.selection.to).toBe(pos + 5)
+  })
+
+  it('an outside document change ends the entry rather than describing a document that is gone', () => {
+    const editor = mount()
+    const { pos } = inFirstParagraph(0)
+    selectRange(editor, pos, pos + 5)
+    keyDown(editor, '@')
+    enterEntry(editor, 'edit.addComment')
+    const end = editor.state.doc.content.size - 2
+    editor.dispatch(editor.state.tr.insertText('!', end, end))
+    expect(atMenuTrigger(editor.state)).toBeNull()
+  })
 })

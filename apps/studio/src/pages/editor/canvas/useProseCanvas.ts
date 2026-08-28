@@ -53,6 +53,7 @@ import {
   atMenuTrigger,
   cancelTransaction,
   commitTransaction,
+  enterEntryTransaction,
   type AtMenuBox,
 } from './atTrigger'
 import { firstBodyPos, placeCaretNear as placeCaretAtPoint } from './caret'
@@ -343,6 +344,12 @@ export interface ProseCanvasHandle {
   takeAtMenu: () => boolean
   /** The "@" menu was dismissed: close and leave the typed characters exactly as they are. */
   leaveAtMenu: () => void
+  /**
+   * The menu's Tab route (unit 2, ADR 0145 addendum 3): close the list and start the
+   * inline entry for this act — the annotation is then typed in the line, and the
+   * plugin's own keys finish or abandon it.
+   */
+  enterAtEntry: (actId: string) => void
 }
 
 export interface CanvasBodySelection {
@@ -570,7 +577,11 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const report = wiringRef.current.onAtMenuChange
     if (!report) return
     const view = viewRef.current
-    const trigger = view ? atMenuTrigger(view.state) : null
+    const live = view ? atMenuTrigger(view.state) : null
+    // An open ENTRY (unit 2) reports as CLOSED: the list is gone, the combobox ARIA
+    // comes off the manuscript, and the plugin's own ghost is all there is to see. The
+    // plugin answers the keys itself in that mode, so the page has nothing to hold.
+    const trigger = live?.entry ? null : live
     const signature = trigger
       ? `${trigger.char}:${trigger.held ? 'held' : 'caret'}:${trigger.from}:${trigger.to}:${trigger.query}`
       : null
@@ -896,6 +907,16 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     view.focus()
   }, [])
 
+  const enterAtEntry = useCallback((actId: string) => {
+    const view = viewRef.current
+    if (!view) return
+    if (!atMenuTrigger(view.state)) return
+    view.dispatch(enterEntryTransaction(view.state, actId))
+    // The keyboard stays in the writing — that is what an inline entry IS — but a
+    // mouse could have highlighted the row that Tab then chose.
+    view.focus()
+  }, [])
+
   return {
     mountRef,
     focusSection,
@@ -907,6 +928,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     toggleMark,
     takeAtMenu,
     leaveAtMenu,
+    enterAtEntry,
   }
 }
 

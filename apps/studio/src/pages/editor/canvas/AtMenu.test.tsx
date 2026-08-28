@@ -57,10 +57,16 @@ interface Mounted {
   box: AtMenuBox
   editorEl: HTMLElement
   chosen: MenuBarAction[]
+  entered: MenuBarAction[]
   dismissed: () => number
 }
 
-function mount(query: string, rows: MenuBarItem[] = ROWS, held = false): Mounted {
+function mount(
+  query: string,
+  rows: MenuBarItem[] = ROWS,
+  held = false,
+  entryIds?: ReadonlySet<string>,
+): Mounted {
   host = document.createElement('div')
   document.body.append(host)
   const editorEl = document.createElement('div')
@@ -69,6 +75,7 @@ function mount(query: string, rows: MenuBarItem[] = ROWS, held = false): Mounted
 
   const box: AtMenuBox = { onKey: null }
   const chosen: MenuBarAction[] = []
+  const entered: MenuBarAction[] = []
   let dismissCount = 0
 
   root = createRoot(host)
@@ -80,13 +87,15 @@ function mount(query: string, rows: MenuBarItem[] = ROWS, held = false): Mounted
         box={box}
         editorEl={editorEl}
         onChoose={(item) => chosen.push(item)}
+        entryIds={entryIds}
+        onEntry={(item) => entered.push(item)}
         onDismiss={() => {
           dismissCount += 1
         }}
       />,
     )
   })
-  return { box, editorEl, chosen, dismissed: () => dismissCount }
+  return { box, editorEl, chosen, entered, dismissed: () => dismissCount }
 }
 
 const listbox = () => document.querySelector('[role="listbox"]')
@@ -200,6 +209,35 @@ describe('the keyboard, answered while the caret stays in the writing', () => {
   it('leaves Tab alone — it is the keyboard\'s way OUT of the manuscript (WCAG 2.1.1)', () => {
     const { box } = mount('')
     expect(press(box, 'Tab')).toBe(false)
+  })
+
+  /**
+   * ── THE TAB ROUTE INTO AN INLINE ENTRY (unit 2, ADR 0145 addendum 3) ───────────
+   *
+   * On an act that carries text of its own (a comment's words, a held beat's
+   * intention), Tab opens the inline entry instead of committing — VS Code's snippet
+   * tab-stop convention. On every other row Tab keeps its standing meaning, the way
+   * OUT of the manuscript; the claim happens only when an entry actually starts.
+   */
+  const ENTRY = new Set(['edit.addBreathMark'])
+
+  it('Tab on an entry-capable row starts the entry, claimed', () => {
+    const mounted = mount('breath', ROWS, false, ENTRY)
+    expect(press(mounted.box, 'Tab')).toBe(true)
+    expect(mounted.entered.map((item) => item.id)).toEqual(['edit.addBreathMark'])
+    expect(mounted.chosen).toEqual([])
+  })
+
+  it('Tab on a row that carries no text of its own stays unclaimed', () => {
+    const mounted = mount('insag', ROWS, false, ENTRY)
+    expect(press(mounted.box, 'Tab')).toBe(false)
+    expect(mounted.entered).toEqual([])
+  })
+
+  it('Tab on a GREYED entry-capable row stays unclaimed — no entry can start on it', () => {
+    const mounted = mount('on-screen', ROWS, false, new Set(['edit.addOnScreenText']))
+    expect(press(mounted.box, 'Tab')).toBe(false)
+    expect(mounted.entered).toEqual([])
   })
 
   it('leaves an ordinary character alone, so typing keeps filtering', () => {

@@ -768,6 +768,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     dismissNotice,
     showNotice,
     addRangeComment,
+    addHeldBeat: addHeldBeatWithIntention,
     editPackaging,
     editDeliverables,
     editProjectBrief,
@@ -2565,13 +2566,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * card's fields are one press away instead of unavoidable (ADR 0008).
    */
   const startScreenNote = useCallback(
-    (kind: ScreenNoteKind) => {
+    (kind: ScreenNoteKind, text?: string) => {
       const selection = rangeActions.current?.read() ?? null
       if (!selection) {
         addScreenNote('', 0, 0, kind)
         return
       }
-      const noteId = addScreenNote(selection.sectionId, selection.start, selection.end, kind)
+      // `text` is the inline entry's route (ADR 0145 addendum 3): the words typed in
+      // the line land in the note's primary field in the same undoable step. Every
+      // other caller leaves it out and the card starts empty, exactly as before.
+      const noteId = addScreenNote(selection.sectionId, selection.start, selection.end, kind, text)
       // Null means the provider refused this selection and has already said so in its own
       // sentence. Nothing to announce and nowhere to go.
       if (noteId === null) return
@@ -2677,13 +2681,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * invalid one with its own notice, and on success stay put while a notice names where the
    * term is listed. The mark itself is one undoable step; the writer never leaves the script.
    */
-  const startPronunciation = useCallback(() => {
+  const startPronunciation = useCallback((respelling?: string) => {
     const selection = rangeActions.current?.read() ?? null
     if (!selection) {
       addPronunciationAnchor('', 0, 0)
       return
     }
-    const termId = addPronunciationAnchor(selection.sectionId, selection.start, selection.end)
+    // `respelling` is the inline entry's route (ADR 0145 addendum 3) — same one-step
+    // rule as `startScreenNote`'s text.
+    const termId = addPronunciationAnchor(selection.sectionId, selection.start, selection.end, respelling)
     if (termId === null) return
     const where = deliverablesProfile
       ? (deliverableNodeFor(deliverablesProfile, 'deliverable.pronunciation')?.label ?? 'Pronunciation')
@@ -2724,6 +2730,53 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       sticky: true,
     })
   }, [addBreathMark, showNotice])
+
+  /**
+   * AN INLINE ENTRY COMMITTED (unit 2, ADR 0145 addendum 3). The plugin has already
+   * taken its ghost out of the writing; this runs the chosen act with the annotation's
+   * text, through the SAME starters and provider calls every other route uses — the
+   * entry is a faster way of typing what the composer or the card would have taken,
+   * never a second implementation of the act. Which acts can arrive here is the
+   * `ENTRY_ACT_IDS` data (`contextMenus.ts`), pinned by its own guard test.
+   */
+  const runEntryAct = useCallback(
+    (actId: string, text: string) => {
+      if (actId === 'edit.addComment') {
+        const selection = rangeActions.current?.read() ?? null
+        // The provider refuses an invalid range with its own sentence, exactly as the
+        // composer route does.
+        if (!selection) {
+          addRangeComment('', 0, 0, text)
+          return
+        }
+        addRangeComment(selection.sectionId, selection.start, selection.end, text)
+        return
+      }
+      if (actId === 'edit.addOnScreenText') {
+        startScreenNote('lower-third', text)
+        return
+      }
+      if (actId === 'edit.addPronunciation') {
+        startPronunciation(text)
+        return
+      }
+      if (actId === 'edit.addHeldBeat') {
+        if (!selectedSection || !heldBeatsDeclared) return
+        // The typed text is the beat's INTENTION; the duration starts at the
+        // composer's own initial value (1s, `InspectorTab`'s Held Beat composer) and
+        // is the writer's to adjust there — the entry carries words, not numbers.
+        addHeldBeatWithIntention(selectedSection.id, 1, text)
+      }
+    },
+    [
+      addRangeComment,
+      startScreenNote,
+      startPronunciation,
+      selectedSection,
+      heldBeatsDeclared,
+      addHeldBeatWithIntention,
+    ],
+  )
 
   /**
    * A CLICK ON A MARKED RANGE OPENS ITS RECORD (ADR 0054). One record, one home —
@@ -3933,6 +3986,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           toolbarOverflow={contextMenu?.buildToolbarOverflow}
           atMenu={contextMenu?.buildAtMenu}
           slashMenu={contextMenu?.buildSlashMenu}
+          entryActIds={contextMenu?.entryActIds}
+          onEntryAct={runEntryAct}
           manuscriptHidden={projectView !== null}
           onSelectSection={setPickedSectionId}
           onAddSection={addSectionAndReveal}

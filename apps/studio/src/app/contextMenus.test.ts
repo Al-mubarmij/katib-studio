@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CONTEXT_MENUS,
+  ENTRY_ACT_IDS,
   atMenuCommandIds,
   buildAtMenu,
   buildContextMenu,
@@ -413,5 +414,35 @@ describe('context menus are accelerators, never the only route', () => {
       if (item.kind !== 'action') continue
       expect(item.disabledReason, `${item.id} says why it is greyed`).toBeTruthy()
     }
+  })
+})
+
+/**
+ * THE INLINE ENTRY ACTS (unit 2, ADR 0145 addendum 3). The acts Tab can open an inline
+ * entry for are DATA — the four the design's part 1.2 names, each an act that carries
+ * text of its own. Each must resolve in the one registry, keep a menu-bar home (the
+ * standing never-the-only-route rule), and sit in a menu one of the two triggers
+ * already draws — the entry is a deeper way THROUGH those menus, never its own route.
+ */
+describe('the inline entry acts', () => {
+  it('every entry act resolves, keeps its menu-bar home, and rides a trigger menu', () => {
+    expect(ENTRY_ACT_IDS.length).toBeGreaterThan(0)
+    const byId = new Map(resolveCommands(contextWithEditor()).map((c) => [c.id, c]))
+    const triggerRows = new Set([...atMenuCommandIds(), ...slashMenuCommandIds()])
+    for (const id of ENTRY_ACT_IDS) {
+      const command = byId.get(id)
+      expect(command, `${id} must resolve in the registry`).toBeTruthy()
+      expect(command!.menu.length, `${id} must keep a menu-bar home`).toBeGreaterThan(0)
+      expect(triggerRows.has(id), `${id} must sit in the "@" or "/" menu`).toBe(true)
+    }
+  })
+
+  it('names exactly the four text-carrying acts the design grounds', () => {
+    expect([...ENTRY_ACT_IDS].sort()).toEqual([
+      'edit.addComment',
+      'edit.addHeldBeat',
+      'edit.addOnScreenText',
+      'edit.addPronunciation',
+    ])
   })
 })

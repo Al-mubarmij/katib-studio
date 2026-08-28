@@ -249,6 +249,12 @@ const PATTERNS: SharedPattern[] = [
     keyComparisons: ['Tab'],
     from: "useFocusTrap (shared/useFocusTrap.ts) — extracted from StudioWindow's own original Tab/Shift+Tab wrap, built on focusableWithin (ADR 0124)",
     homes: [/^apps\/studio\/src\/shared\/useFocusTrap\.ts$/],
+    exceptions: [
+      {
+        path: /^apps\/studio\/src\/pages\/editor\/canvas\/atTrigger\.ts$/,
+        why: "not a focus wrap at all: while an inline entry is open (ADR 0145 addendum 3) Tab is one of the snippet convention's two COMMIT keys (VS Code tab-stops' own exit), read beside Enter in the same key handler — focus never moves, nothing is trapped, and Escape exits. With no entry open the plugin never touches Tab. Closing the exception would mean giving the entry a focusable input of its own, which is exactly the panel the inline flow exists to not open.",
+      },
+    ],
   },
   {
     pattern: 'a tooltip',

@@ -335,6 +335,24 @@ const AT_MENU_ROWS: readonly SpecRow[] = [
   'edit.addBreathMark',
 ]
 
+/**
+ * THE INLINE ENTRY ACTS (unit 2, ADR 0145 addendum 3) — the acts that carry TEXT of
+ * their own, so Tab on their row opens the inline entry instead of committing: the
+ * annotation is typed right there in the line and Enter lifts it out into the record
+ * (`reference/inline-syntax-design-2026-08-28.md` part 1.2 names exactly these four —
+ * a comment's words, on-screen text's words, a pronunciation guide, a held beat's
+ * intention). DATA, like every menu in this file: the guard test pins that each id
+ * resolves in the one registry, keeps its menu-bar home, and sits in a menu one of the
+ * two triggers already draws — the entry is a deeper way THROUGH those menus, never a
+ * route of its own.
+ */
+export const ENTRY_ACT_IDS: readonly string[] = [
+  'edit.addComment',
+  'edit.addOnScreenText',
+  'edit.addPronunciation',
+  'edit.addHeldBeat',
+]
+
 /** Every named command id the "@" menu holds. The parity guard test reads this. */
 export function atMenuCommandIds(): string[] {
   return AT_MENU_ROWS.filter(

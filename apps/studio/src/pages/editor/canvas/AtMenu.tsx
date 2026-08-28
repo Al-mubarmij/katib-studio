@@ -71,6 +71,14 @@ export interface AtMenuProps {
   editorEl: HTMLElement | null
   /** A row was chosen: take the typed text back out, then run it. */
   onChoose: (item: MenuBarAction) => void
+  /**
+   * The rows Tab can open an INLINE ENTRY for (unit 2, ADR 0145 addendum 3) — the acts
+   * that carry text of their own. Data from the shell (`contextMenus.ts`), the same way
+   * the rows themselves are.
+   */
+  entryIds?: ReadonlySet<string>
+  /** Tab on an entry-capable row: close this list and start typing the act's text. */
+  onEntry?: (item: MenuBarAction) => void
   /** Close and change nothing — Escape, or a click away. */
   onDismiss: () => void
 }
@@ -103,7 +111,7 @@ function actionsOf(rows: readonly MenuBarItem[]): MenuBarAction[] {
   return rows.filter((row): row is MenuBarAction => row.kind === 'action')
 }
 
-export function AtMenu({ open, build, box, editorEl, onChoose, onDismiss }: AtMenuProps) {
+export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry, onDismiss }: AtMenuProps) {
   const dropRef = useRef<HTMLDivElement>(null)
   const rowRefs = useRef(new Map<string, HTMLDivElement | null>())
   const [highlighted, setHighlighted] = useState(0)
@@ -157,6 +165,17 @@ export function AtMenu({ open, build, box, editorEl, onChoose, onDismiss }: AtMe
           if (active && !active.disabled) onChoose(active)
           // Claimed either way: Enter on a greyed row must not also start a paragraph.
           return true
+        case 'Tab':
+          // The route into an INLINE ENTRY (unit 2): on an act that carries text of its
+          // own, Tab opens the entry instead of committing — VS Code's snippet tab-stop
+          // convention. On every other row Tab is deliberately NOT claimed: it keeps its
+          // standing meaning, the keyboard's way OUT of the manuscript (WCAG 2.1.1),
+          // and the claim happens only when an entry actually starts.
+          if (active && !active.disabled && entryIds?.has(active.id) && onEntry) {
+            onEntry(active)
+            return true
+          }
+          return false
         case 'Escape':
           // The literal-`@` route (Notion's own convention): close, keep the text.
           onDismiss()
@@ -168,7 +187,7 @@ export function AtMenu({ open, build, box, editorEl, onChoose, onDismiss }: AtMe
     return () => {
       box.onKey = null
     }
-  }, [open, box, actions.length, active, onChoose, onDismiss])
+  }, [open, box, actions.length, active, onChoose, entryIds, onEntry, onDismiss])
 
   /**
    * The manuscript wears the combobox ARIA only while the menu is open. Written with

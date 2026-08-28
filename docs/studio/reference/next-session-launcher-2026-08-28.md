@@ -26,6 +26,8 @@ available before the first delegation, and take their latest word.
    line (Comment first, then on-screen text, pronunciation, held beat), Tab/Enter
    grammar, text lifts out into the record. Unit 1 shipped (`c0f7cf1`); §B17 lists
    what it left open. COMPLEX — the day's model split sent this tier to Opus.
+   **► DONE 2026-08-28 (ADR 0145 addendum 3), gate + three engines green, built in
+   the main session; §B17 item 1 closed, register row stamped.**
 3. **Row 60 — the motion/hover polish pass.** Grounded in
    `research/interaction-craft-and-polish.md` (incl. the 2026-08-28 native-desktop
    extension with exact Fluent numbers). Pattern-level, extends the shipped

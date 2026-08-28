@@ -140,6 +140,17 @@ interface ProseCanvasProps {
    */
   slashMenu?: () => BuiltContextMenu
   /**
+   * The acts Tab can open an INLINE ENTRY for (unit 2, ADR 0145 addendum 3) — data
+   * from the shell, like the menus themselves. Optional: without it Tab keeps its
+   * standing meaning everywhere and no entry ever opens.
+   */
+  entryActIds?: readonly string[]
+  /**
+   * An inline entry was committed: run this act with the annotation's text. The plugin
+   * has already taken its ghost out of the writing by the time this is called.
+   */
+  onEntryAct?: (actId: string, text: string) => void
+  /**
    * True while a project view fills the middle and the manuscript is hidden.
    *
    * The canvas stays MOUNTED when that happens (ADR 0023), which is the whole point —
@@ -255,6 +266,8 @@ export function ProseCanvas({
   toolbarOverflow,
   atMenu,
   slashMenu,
+  entryActIds,
+  onEntryAct,
   manuscriptHidden,
   onSelectSection,
   onAddSection,
@@ -626,8 +639,27 @@ export function ProseCanvas({
    * small box (how an open menu answers a navigation key while the caret stays in the
    * writing), the live trigger the engine pushes up, and the rows the shell resolves.
    */
-  const atMenuBox = useRef<AtMenuBox>({ onKey: null })
+  const atMenuBox = useRef<AtMenuBox>({ onKey: null, onEntryCommit: null })
   const [atMenuOpen, setAtMenuOpen] = useState<AtMenuOpen | null>(null)
+
+  // The entry's commit callback rides the same box the navigation keys do (unit 2):
+  // the plugin calls it after taking its ghost out of the writing, and the shell's
+  // handler then runs the act with the annotation's text. Kept current in an effect
+  // because the handler closes over live shell state.
+  useEffect(() => {
+    const box = atMenuBox.current
+    box.onEntryCommit = onEntryAct ?? null
+    return () => {
+      box.onEntryCommit = null
+    }
+  }, [onEntryAct])
+
+  // The Tab-capable rows as the Set the menu checks — data from the shell, like the
+  // rows themselves (unit 2).
+  const entryIdSet = useMemo(
+    () => (entryActIds && entryActIds.length > 0 ? new Set(entryActIds) : undefined),
+    [entryActIds],
+  )
 
   const {
     mountRef,
@@ -640,6 +672,7 @@ export function ProseCanvas({
     toggleMark,
     takeAtMenu,
     leaveAtMenu,
+    enterAtEntry,
   } = useProseCanvas({
     doc: source,
     marker,
@@ -878,6 +911,8 @@ export function ProseCanvas({
           box={atMenuBox.current}
           editorEl={editorEl}
           onChoose={chooseAtMenuRow}
+          entryIds={entryIdSet}
+          onEntry={(item) => enterAtEntry(item.id)}
           onDismiss={leaveAtMenu}
         />
       ) : null}

@@ -9,6 +9,39 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER ROW 65: THE STUDIO WEARS REAL COLOUR, SHIPPED WARM THEN
+REWORKED NEUTRAL THE SAME DAY (ADR 0148 + addendum), gate green both times, both
+themes looked at live.** First ship (`51ed7db`): on the owner's delegation ("you
+recommend the colors... not only for dark also for light"), the mockup's
+recommended direction landed — Ink a warm near-black family, the terracotta accent
+deepened AND saturated; Paper's two lower layers pulled apart. **The owner rejected
+it the same day**, verbatim: "the dark theme is basically claude with its orange...
+the dark is more like brown than grey or black... return to your research... maybe
+we have this red orange thing based on an old decision that we don't have to stick
+to." Reworked: Ink's surfaces moved to a NEUTRAL COOL near-black (page `#101114`,
+card `#1D1F25`, sunken `#0C0D10`, overlay `#262933`) — the family Linear/Vercel
+Geist and GitHub Primer actually wear; the terracotta override (2026-08-12) was
+dropped in BOTH themes, restoring the studio's own vendored Nile teal that
+`warraq.css` carried underneath it the whole time (`#0E5F63`/`#0B4E51` Paper,
+`#4FB3B8`/`#6BC4C8` Ink) — a restoration, not a new invention. Paper's widened N5
+layer steps stand unchanged. Every value recomputed against
+`colorContrast.test.ts`'s full pair set before committing: zero failing pairs
+either theme; ink washes 2.60–2.68:1 (floor 2.4); on-accent on accent 7.63:1, hover
+9.32:1; focus ring 5.85–7.84:1 Ink / 5.85–7.16:1 Paper; Ink layer steps ground→page
+1.06, page→panel 1.07, panel→card 1.08. Token VALUES only; nothing renamed.
+**Third pass, same day (ADR 0148 addendum 2): the vendored teal above was a
+recorded STOPGAP, not the answer.** Owner's method correction, verbatim: "why
+does ai default to specific colors, you don't choose based on your preference,
+you choose based on grounded reserach for the most suitable palette." Derived
+the real accent (`research/accent-derivation-for-katib.md`) against the
+studio's own hue wheel — five of six hue families already carry a status/chart
+meaning, orange closed — leaving one open lane that Stripe's and Linear's own
+first-party product accents both occupy. Shipped: indigo/blue-violet,
+`#4A46B0`/`#3E3B9E` hover Paper, `#8B8BF0`/`#A5A5F4` hover Ink, overriding the
+teal in `base.css`. Closes the accent/chart-1 collision the teal itself
+carried. Measured before committing: on-accent 7.27:1 Paper, 6.35:1 Ink; focus
+ring 5.94–7.27:1 Paper, 4.87–6.52:1 Ink; zero failing pairs.
+
 **2026-08-28 — REGISTER ROW 67 CAPTURED AND ITS DESIGN DELIVERED: THE INLINE LAYER
 (awaiting the owner's read).** The owner judged "@"/"/" unusable — "@" destroys the
 selection it should act on; "/" is a directory — and directed a designed inline

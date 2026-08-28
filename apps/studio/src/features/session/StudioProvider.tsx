@@ -95,6 +95,7 @@ import {
   withProjectBrief,
   packagingOf,
   runtimeTargetOf,
+  setPronunciationField,
   withDeliverables,
   withRuntimeTarget,
   makeSavedLine,
@@ -702,12 +703,16 @@ export interface StudioValue {
    *  language, so it shows regardless of which translation is selected. A blank note
    *  clears it (residue-free). */
   setTranslatorNote: (sectionId: string, text: string) => void
-  /** Start an on-screen-text note or quote card over a live manuscript body selection. */
+  /** Start an on-screen-text note or quote card over a live manuscript body selection.
+   *  `text`, when given, lands in the note's primary field in the SAME undoable step —
+   *  the inline entry flow's route (ADR 0145 addendum 3); every other caller leaves the
+   *  field for the card, exactly as before. */
   addScreenNote: (
     sectionId: string,
     start: number,
     end: number,
     kind: ScreenNoteKind,
+    text?: string,
   ) => string | null
   editScreenNote: (id: string, field: 'primary' | 'secondary' | 'quoteText', value: string) => void
   /**
@@ -729,8 +734,15 @@ export interface StudioValue {
   addDoNotTranslate: (sectionId: string, start: number, end: number) => string | null
   removeDoNotTranslate: (id: string) => void
   /** Place a pronunciation guide at a live manuscript selection's first mention (ADR 0073),
-   *  creating a new anchored term; returns the term's id, or null on an invalid selection. */
-  addPronunciationAnchor: (sectionId: string, start: number, end: number) => string | null
+   *  creating a new anchored term; returns the term's id, or null on an invalid selection.
+   *  `respelling`, when given, fills the term's respelling in the SAME undoable step —
+   *  the inline entry flow's route (ADR 0145 addendum 3). */
+  addPronunciationAnchor: (
+    sectionId: string,
+    start: number,
+    end: number,
+    respelling?: string,
+  ) => string | null
   /** Take the first-mention anchor off a pronunciation term, keeping the term (ADR 0073). */
   detachPronunciationAnchor: (termId: string) => void
   /** Place a breath mark at a caret position (ADR 0091 piece 2); returns the new mark's
@@ -3487,19 +3499,23 @@ export function StudioProvider({
    * silently doing nothing, and commits one undoable step.
    */
   const addScreenNote = useCallback(
-    (sectionId: string, start: number, end: number, kind: ScreenNoteKind) => {
+    (sectionId: string, start: number, end: number, kind: ScreenNoteKind, text?: string) => {
       const cur = activeDocRef.current
       if (!cur) return null
       // The id is minted here, so the caller can reveal the card it just made and put
       // the caret in it — a quote card IS its own composer (ADR 0032).
       const noteId = crypto.randomUUID()
-      const next = createScreenNotePure(cur, sectionId, start, end, kind, {
+      let next = createScreenNotePure(cur, sectionId, start, end, kind, {
         noteId, anchorId: crypto.randomUUID(), now: nowIso(),
       })
       if (next === cur) {
         setNotice(errorNotice('Select the manuscript words this should belong to, inside one Section.'))
         return null
       }
+      // The inline entry's text (ADR 0145 addendum 3) fills the primary field BEFORE the
+      // one commit below, so "make the note and give it its words" is one undoable step
+      // — the same reason `pullScreenNoteSourceQuote` refuses to be two.
+      if (text?.trim()) next = editScreenNotePure(next, noteId, 'primary', text)
       commitEdit(cur, { ...next, updatedAt: nowIso() })
       // No success notice HERE any more (F6, C-046). It used to say "Quote card added."
       // while the page was swapping to the Deliverables view underneath it, so the
@@ -3629,16 +3645,24 @@ export function StudioProvider({
    * caller the new TERM's id so it can post the "listed under Pronunciation" notice.
    */
   const addPronunciationAnchor = useCallback(
-    (sectionId: string, start: number, end: number) => {
+    (sectionId: string, start: number, end: number, respelling?: string) => {
       const cur = activeDocRef.current
       if (!cur) return null
       const termId = crypto.randomUUID()
-      const next = createPronunciationAnchorPure(cur, sectionId, start, end, {
+      let next = createPronunciationAnchorPure(cur, sectionId, start, end, {
         termId, anchorId: crypto.randomUUID(), now: nowIso(),
       })
       if (next === cur) {
         setNotice(errorNotice('Select the word in the script to place a pronunciation on, inside one Section.'))
         return null
+      }
+      // The inline entry's respelling (ADR 0145 addendum 3), written before the one
+      // commit below for the same one-undoable-step reason `addScreenNote` gives.
+      if (respelling?.trim() && next.deliverables) {
+        next = withDeliverables(
+          next,
+          setPronunciationField(next.deliverables, termId, 'respelling', respelling),
+        )
       }
       commitEdit(cur, { ...next, updatedAt: nowIso() })
       return termId

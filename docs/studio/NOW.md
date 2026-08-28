@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-28)
 
-- Everything is on `main`, tree clean, full gate green: **1191 core + 2019 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1191 core + 2034 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,26 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-28 — REGISTER ROW 67, UNIT 2 BUILT: THE ANNOTATION IS TYPED IN THE LINE
+(ADR 0145 addendum 3), gate green, three engines green, §B17 item 1 closed.** The
+design's part 1.2, whole: filter the trigger menu to an act that carries text of its
+own — Comment, On-screen text, Pronunciation, Held Beat, four ids as DATA
+(`ENTRY_ACT_IDS`) — and press Tab instead of Enter. A dim `(` opens right there in
+the line; the annotation is typed in it, accumulating in the plugin's own state and
+NEVER in the script (Fountain's rule: a mid-line note never reaches the printed
+page); Enter or Tab lifts it out into the record — ghost out first, then the SAME
+starters and provider calls every other route uses, one undoable step (the provider's
+`addScreenNote`/`addPronunciationAnchor` gained optional text for exactly this);
+Escape or an empty Enter abandons, with Escape's standing promise intact in both
+modes. Tab's unit-1 rule is REFINED, not broken: claimed only when an entry actually
+starts or commits, unclaimed on greyed and non-text rows and everywhere no trigger is
+live (the patterns-table exception records the reasoning). Honest limits in the
+addendum: the entry is silent to a screen reader WHILE typed (the acts keep their
+fully accessible composer/menu routes; the outcome lands as the standard live-region
+notice), IME unproven, the held beat's typed text is its intention whole — duration
+stays the composer's 1s default. Red-first: 10 failed/32 passed at HEAD in the
+plugin's suite; studio 2034. Unit 3 (silent input rules) remains open on purpose.
 
 **2026-08-28 — REGISTER ROW 63 BUILT: THE WORD EXPORT DEFINES ITS TYPOGRAPHY —
 NOTHING LEFT TO THE READER (ADR 0143 addendum), gate green.** The owner judged the
@@ -141,40 +161,10 @@ the claim moved to `handleKeyDown`), `contextMenus.test.ts` 2 then 1, `AtMenu.te
 B12 Firefox fixme). New CSS: one rule. Units 2 (inline annotation entry) and 3 (silent
 input rules) are untouched and unrefused.
 
-**2026-08-28 — REGISTER ROW 65: THE STUDIO WEARS REAL COLOUR, SHIPPED WARM THEN
-REWORKED NEUTRAL THE SAME DAY (ADR 0148 + addendum), gate green both times, both
-themes looked at live.** First ship (`51ed7db`): on the owner's delegation ("you
-recommend the colors... not only for dark also for light"), the mockup's
-recommended direction landed — Ink a warm near-black family, the terracotta accent
-deepened AND saturated; Paper's two lower layers pulled apart. **The owner rejected
-it the same day**, verbatim: "the dark theme is basically claude with its orange...
-the dark is more like brown than grey or black... return to your research... maybe
-we have this red orange thing based on an old decision that we don't have to stick
-to." Reworked: Ink's surfaces moved to a NEUTRAL COOL near-black (page `#101114`,
-card `#1D1F25`, sunken `#0C0D10`, overlay `#262933`) — the family Linear/Vercel
-Geist and GitHub Primer actually wear; the terracotta override (2026-08-12) was
-dropped in BOTH themes, restoring the studio's own vendored Nile teal that
-`warraq.css` carried underneath it the whole time (`#0E5F63`/`#0B4E51` Paper,
-`#4FB3B8`/`#6BC4C8` Ink) — a restoration, not a new invention. Paper's widened N5
-layer steps stand unchanged. Every value recomputed against
-`colorContrast.test.ts`'s full pair set before committing: zero failing pairs
-either theme; ink washes 2.60–2.68:1 (floor 2.4); on-accent on accent 7.63:1, hover
-9.32:1; focus ring 5.85–7.84:1 Ink / 5.85–7.16:1 Paper; Ink layer steps ground→page
-1.06, page→panel 1.07, panel→card 1.08. Token VALUES only; nothing renamed.
-**Third pass, same day (ADR 0148 addendum 2): the vendored teal above was a
-recorded STOPGAP, not the answer.** Owner's method correction, verbatim: "why
-does ai default to specific colors, you don't choose based on your preference,
-you choose based on grounded reserach for the most suitable palette." Derived
-the real accent (`research/accent-derivation-for-katib.md`) against the
-studio's own hue wheel — five of six hue families already carry a status/chart
-meaning, orange closed — leaving one open lane that Stripe's and Linear's own
-first-party product accents both occupy. Shipped: indigo/blue-violet,
-`#4A46B0`/`#3E3B9E` hover Paper, `#8B8BF0`/`#A5A5F4` hover Ink, overriding the
-teal in `base.css`. Closes the accent/chart-1 collision the teal itself
-carried. Measured before committing: on-accent 7.27:1 Paper, 6.35:1 Ink; focus
-ring 5.94–7.27:1 Paper, 4.87–6.52:1 Ink; zero failing pairs.
-
-**Before this window:** ROW 67 CAPTURED AND ITS INLINE-SYNTAX DESIGN DELIVERED
+**Before this window:** ROW 65 — THE STUDIO WEARS REAL COLOUR: warm shipped and
+rejected, neutral-cool dark + derived indigo accent (ADR 0148 + addenda, owner
+verdict still pending) ·
+ROW 67 CAPTURED AND ITS INLINE-SYNTAX DESIGN DELIVERED
 (research + `reference/inline-syntax-design-2026-08-28.md`) ·
 ROW 66 — THE KEBAB ONLY WHILE GENUINELY SQUEEZED (ADR 0136
 addendum) · F9 — SECOND RIGHT-CLICK CLOSED BY MEASUREMENT, PINNED (ADR 0033 §2) ·

@@ -104,6 +104,16 @@ export interface AtTrigger {
    * one character of the script is touched while the menu is open.
    */
   held?: true
+  /**
+   * ENTRY MODE (unit 2, ADR 0145 addendum 3): the menu list is closed and the writer is
+   * typing the ANNOTATION itself — a comment's words, a held beat's intention — right
+   * there in the line. The text accumulates HERE, never in the script (Fountain's own
+   * rule: a note typed mid-line never reaches the printed page), drawn as a dim ghost by
+   * the decorations below. Enter or Tab lifts it out into the record; Escape, or Enter
+   * on nothing, abandons it. Present in both modes: over held words the whole ghost is a
+   * widget; at a caret the typed trigger stays in the script and the ghost trails it.
+   */
+  entry?: { actId: string; text: string }
 }
 
 /**
@@ -115,6 +125,13 @@ export interface AtTrigger {
  */
 export interface AtMenuBox {
   onKey: ((key: string) => boolean) | null
+  /**
+   * An inline entry was committed (unit 2): the plugin has already taken its ghost out
+   * of the writing, and the shell now runs the act with the annotation's text — the
+   * same run-after-cleanup order every menu commit keeps. Optional so unit-1 callers
+   * and tests are untouched; a box without it simply cannot commit an entry.
+   */
+  onEntryCommit?: ((actId: string, text: string) => void) | null
 }
 
 export const atMenuKey = new PluginKey<AtTrigger | null>('katib-at-menu')
@@ -127,6 +144,10 @@ interface AtMenuMeta {
   openHeld?: { from: number; to: number; char: TriggerChar }
   /** The held filter's new text. Meaningless in caret mode, where the doc holds it. */
   query?: string
+  /** The menu's Tab route (unit 2): close the list, start typing this act's text. */
+  enterEntry?: { actId: string }
+  /** The entry's new text. Meaningful only while an entry is open. */
+  entryText?: string
   close?: true
 }
 
@@ -251,6 +272,16 @@ export function cancelTransaction(state: EditorState): Transaction {
 }
 
 /**
+ * ENTER THE ENTRY (unit 2) — the menu's Tab route, as a transaction. The list closes,
+ * the annotation's ghost opens at the same ground, and the plugin's own keys take it
+ * from there. Meaningful only while a trigger is live; on anything else the meta simply
+ * finds no `previous` and nothing opens.
+ */
+export function enterEntryTransaction(state: EditorState, actId: string): Transaction {
+  return state.tr.setMeta(atMenuKey, { enterEntry: { actId } } satisfies AtMenuMeta)
+}
+
+/**
  * A HELD menu's filter changed. It is a meta and nothing else — no text is inserted, no
  * text is deleted, and the writer's selection is not touched, which is the difference
  * between held mode and caret mode in one line. The same runaway bound caret mode uses
@@ -264,6 +295,64 @@ function pushHeldQuery(view: EditorView, trigger: AtTrigger, query: string): voi
   }
   if (query === trigger.query) return
   view.dispatch(view.state.tr.setMeta(atMenuKey, { query } satisfies AtMenuMeta))
+}
+
+/**
+ * The entry's text changed (unit 2). A meta and nothing else, exactly as a held filter
+ * change is: no insertion, no deletion, the writer's selection untouched. Deliberately
+ * UNBOUNDED, unlike the filter's runaway limit — a filter grows by accident when a
+ * writer keeps writing past a forgotten trigger, but an entry is a mode the writer chose
+ * with Tab, a comment is legitimately a sentence or two, and Enter and Escape are one
+ * key away.
+ */
+function pushEntryText(view: EditorView, trigger: AtTrigger, text: string): void {
+  if (!trigger.entry || text === trigger.entry.text) return
+  view.dispatch(view.state.tr.setMeta(atMenuKey, { entryText: text } satisfies AtMenuMeta))
+}
+
+/**
+ * The keys an open ENTRY answers (unit 2). Enter and Tab lift the annotation out into
+ * the record — the snippet convention's two exits — with the plugin's ghost taken out of
+ * the writing FIRST, so the act runs against a document that reads as if nothing was
+ * ever typed (the same order every menu commit keeps). Enter on nothing, and Escape,
+ * abandon: no record, and the standing Escape promise holds (at a caret the typed
+ * characters stay; over held words the words simply stay). The arrows are claimed as
+ * no-ops — a caret that walked away mid-entry would tear the ghost off its ground — so
+ * the exits are Enter and Escape, and only those.
+ */
+function handleEntryKey(
+  view: EditorView,
+  trigger: AtTrigger,
+  event: KeyboardEvent,
+  box?: AtMenuBox,
+): boolean {
+  const entry = trigger.entry
+  if (!entry) return false
+  if (event.key === 'Escape') {
+    view.dispatch(cancelTransaction(view.state))
+    return true
+  }
+  if (event.key === 'Enter' || event.key === 'Tab') {
+    const text = entry.text.trim()
+    if (!text) {
+      view.dispatch(cancelTransaction(view.state))
+      return true
+    }
+    view.dispatch(commitTransaction(view.state, trigger))
+    box?.onEntryCommit?.(entry.actId, text)
+    return true
+  }
+  if (event.key === 'Backspace') {
+    if (entry.text === '') view.dispatch(cancelTransaction(view.state))
+    else pushEntryText(view, trigger, entry.text.slice(0, -1))
+    return true
+  }
+  if (isTypedCharacter(event)) {
+    pushEntryText(view, trigger, entry.text + event.key)
+    return true
+  }
+  const CLAIMED_NAV = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
+  return CLAIMED_NAV.includes(event.key)
 }
 
 /**
@@ -340,6 +429,23 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
         }
         if (typeof meta?.open === 'number') return readTrigger(next, meta.open)
         if (!previous) return null
+        if (meta?.enterEntry) {
+          // Tab on a text-carrying act (unit 2): the list closes, the entry opens. The
+          // trigger's own ground — the held range, or the typed characters — is exactly
+          // where it was; only the mode changed.
+          return { ...previous, entry: { actId: meta.enterEntry.actId, text: '' } }
+        }
+        if (previous.entry) {
+          if (typeof meta?.entryText === 'string') {
+            return { ...previous, entry: { ...previous.entry, text: meta.entryText } }
+          }
+          // Every key is claimed while an entry is open, so any change arriving here is
+          // from OUTSIDE — a studio patch, an undo, a click elsewhere. The ground the
+          // entry stood on moved; describing it further would be describing a document
+          // that no longer exists (the same rule `readTrigger` lives by).
+          if (tr.docChanged || tr.selectionSet) return null
+          return previous
+        }
         if (previous.held) {
           // The filter is state, so a filter change is a meta and nothing else.
           if (typeof meta?.query === 'string') return { ...previous, query: meta.query }
@@ -360,6 +466,13 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
        */
       handleTextInput(view, from, to, text) {
         const live = atMenuTrigger(view.state)
+
+        // While an ENTRY is open, every character is annotation (unit 2) — the same
+        // belt-and-braces reasoning as the held branch below, one mode deeper.
+        if (live?.entry) {
+          pushEntryText(view, live, live.entry.text + text)
+          return true
+        }
 
         // While a HELD menu is open, every character is filter. `handleKeyDown` below
         // already claims ordinary typing; this is the belt-and-braces path for input that
@@ -416,6 +529,9 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
       handleKeyDown(view, event) {
         const trigger = atMenuTrigger(view.state)
         if (!trigger) return openHeldOnKey(view, event)
+        // An open ENTRY answers its own keys (unit 2) — the list is closed by then, so
+        // the box has nothing to say.
+        if (trigger.entry) return handleEntryKey(view, trigger, event, box)
         // The menu gets first refusal on every key, in both modes: navigation, Enter and
         // Escape mean the same thing whether the trigger is holding words or sitting at a
         // caret.
@@ -455,13 +571,17 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
       decorations(state) {
         const trigger = atMenuTrigger(state)
         if (!trigger) return null
+        // The entry's own tail (unit 2): the opening paren and whatever has been typed
+        // so far — Obsidian's ghosted-syntax register, visible only at the point of
+        // work. It rides whichever ghost its mode already draws.
+        const entryTail = trigger.entry ? `(${trigger.entry.text}` : ''
         if (trigger.held) {
           // The held words wear a quiet wash of the same tint `::selection` already
           // paints, so the range stays legible as HELD even where a browser dims its own
           // selection paint. The trigger and its filter are a WIDGET at the range's end —
           // they are not in the document and must never become part of it — inside the
           // same real `<bdi>` the caret mode uses, for the same documented RTL reason.
-          const ghost = `${trigger.char}${trigger.query}`
+          const ghost = `${trigger.char}${trigger.query}${entryTail}`
           return DecorationSet.create(state.doc, [
             Decoration.inline(trigger.from, trigger.to, { class: HELD_RANGE_CLASS }),
             Decoration.widget(
@@ -478,12 +598,29 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
             ),
           ])
         }
-        return DecorationSet.create(state.doc, [
+        const decorations = [
           Decoration.inline(trigger.from, Math.max(trigger.to, trigger.from + 1), {
             nodeName: 'bdi',
             class: AT_TRIGGER_CLASS,
           }),
-        ])
+        ]
+        if (entryTail) {
+          // At a caret the typed trigger stays in the script (it commits out later), so
+          // only the entry's tail is a widget — same `<bdi>`, same class, same key rule.
+          decorations.push(
+            Decoration.widget(
+              trigger.to,
+              () => {
+                const el = document.createElement('bdi')
+                el.className = AT_TRIGGER_CLASS
+                el.textContent = entryTail
+                return el
+              },
+              { side: 1, key: `entry:${entryTail}`, ignoreSelection: true },
+            ),
+          )
+        }
+        return DecorationSet.create(state.doc, decorations)
       },
     },
   })

@@ -441,3 +441,90 @@ test('"/" over a selection holds the words too — one wrap rule for both trigge
   await expect(slashMenu(page)).toHaveCount(0)
   await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText('Make these words bold')
 })
+
+/**
+ * ── THE INLINE ENTRY FLOW (unit 2, ADR 0145 addendum 3) ──────────────────────────
+ *
+ * Tab on an act that carries text of its own opens the ENTRY: the annotation is typed
+ * right there in the line — Fountain's mid-line notes that never reach the printed
+ * page, entered with VS Code's snippet Tab-through — and Enter lifts it out into the
+ * record. These are the real-keyboard proofs: the whole flow, hands never leaving the
+ * line, in all three engines.
+ */
+test('select words, "@comment", Tab, type the note, Enter — the comment exists and the script never held a character of it', async ({
+  page,
+}) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('The reactor was running blind')
+  const picked = await pickAWord(page)
+
+  await page.keyboard.type('@comment')
+  await expect(menu(page).getByRole('option', { name: /Add comment/ })).toBeVisible()
+  await page.keyboard.press('Tab')
+
+  // The list is gone; the ghost grew its opening paren; the manuscript is a plain
+  // editable again (no combobox with no list behind it).
+  await expect(menu(page)).toHaveCount(0)
+  await expect(page.locator('.ProseMirror[role="combobox"]')).toHaveCount(0)
+  await expect(page.locator('bdi.pc-at-trigger')).toHaveText('@comment(')
+
+  await page.keyboard.type('check the year here')
+  // Every typed character went into the ghost, not the script, and the held words are
+  // still painted and still the writer's selection.
+  await expect(page.locator('bdi.pc-at-trigger')).toHaveText('@comment(check the year here')
+  expect(await writing(page)).toBe('The reactor was running blind')
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe(picked)
+  await expect(page.locator('.pc-held-range')).toHaveCount(1)
+
+  await page.keyboard.press('Enter')
+  // The record landed — the words wear the comment's own mark, and the provider said
+  // so in its live-region notice — and the script reads as if nothing was ever typed.
+  await expect(menu(page)).toHaveCount(0)
+  await expect(page.locator('bdi.pc-at-trigger')).toHaveCount(0)
+  await expect(page.locator('.pc-held-range')).toHaveCount(0)
+  await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText(
+    'The reactor was running blind',
+  )
+  await expect(page.locator('.pc-comment')).toHaveCount(1)
+  await expect(page.getByText('Comment added to the selected words.')).toBeVisible()
+})
+
+test('Escape abandons an entry — no record, the words untouched', async ({ page }) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('Keep every word of this')
+  await pickAWord(page)
+  await page.keyboard.type('@comment')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('half a thought')
+  await page.keyboard.press('Escape')
+
+  await expect(page.locator('bdi.pc-at-trigger')).toHaveCount(0)
+  await expect(page.locator('.ProseMirror .pc-para').first()).toHaveText('Keep every word of this')
+  await expect(page.locator('.pc-comment')).toHaveCount(0)
+})
+
+test('a held beat typed from the caret: "/held", Tab, the intention, Enter', async ({ page }) => {
+  await newProject(page)
+  await focusFirstParagraph(page)
+  await page.keyboard.type('Let the line sit ')
+
+  // The Held Beat row lives in the "/" menu's Insert group ("@" carries the annotate
+  // family); the entry flow is one contract across both triggers.
+  await page.keyboard.type('/held')
+  await expect(slashMenu(page).getByRole('option', { name: /Add Held Beat/ })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('let it land')
+  await page.keyboard.press('Enter')
+
+  // The typed trigger, filter and intention all came back out of the script; the beat
+  // exists with the typed intention as its own record (the provider's notice names it).
+  const paragraph = page.locator('.ProseMirror .pc-para').first()
+  await expect(paragraph).not.toContainText('/held')
+  await expect(paragraph).not.toContainText('let it land')
+  await expect(paragraph).toContainText('Let the line sit')
+  await expect(page.locator('.pc-held-beat')).toHaveCount(1)
+  // `formatHeldSeconds(1)` prints "1 sec" — the provider's own wording, verbatim.
+  await expect(page.getByText(/Added 1 sec Held Beat/)).toBeVisible()
+})

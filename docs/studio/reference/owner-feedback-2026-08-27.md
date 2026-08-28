@@ -2524,3 +2524,15 @@ defects this row named, closed:
 What the design leaves for later units, unchanged: the inline annotation ENTRY flow
 (Tab, then type the comment's words in the line — unit 2) and the silent input rules
 (`**bold**`, `--` → em dash — unit 3).
+
+**► UNIT 2 BUILT 2026-08-28** (ADR 0145 addendum 3; §B17 item 1 closed). The design's
+part 1.2, whole: filter to a text-carrying act — Comment, On-screen text,
+Pronunciation, Held Beat, as DATA (`ENTRY_ACT_IDS`) — press Tab, and a dim `(` opens
+in the line; the annotation is typed there, accumulating in plugin state and never in
+the script; Enter (or Tab) lifts it out into the record through the same starters and
+provider calls every other route uses, in one undoable step; Escape or an empty Enter
+abandons. Red-first (10 failed/32 passed at HEAD in the plugin's own suite), studio
+2034, three engines green. Honest limits in the addendum: screen-reader silence while
+the annotation is typed (the acts keep their fully accessible routes; the outcome is
+announced), IME unproven, the held beat's duration stays the composer's 1s default —
+the typed text is the intention, whole. Unit 3 (silent input rules) remains.

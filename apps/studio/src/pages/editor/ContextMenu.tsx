@@ -87,6 +87,11 @@ export interface ContextMenuSeam {
    */
   buildSlashMenu: () => BuiltContextMenu
   /**
+   * The acts Tab can open an INLINE ENTRY for (unit 2, ADR 0145 addendum 3) — shell
+   * data (`contextMenus.ts`), handed down the same way the menus are.
+   */
+  entryActIds: readonly string[]
+  /**
    * The section the COMMAND REGISTRY can currently see — not the one the page has
    * selected. The two differ for exactly one commit: right-clicking a tree row picks
    * that section, and the shell only learns about it after the page's bridge effect
