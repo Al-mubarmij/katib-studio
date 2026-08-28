@@ -23,8 +23,8 @@
 :root,
 :root[data-theme='paper'],
 :root[data-theme='ink'] {
-  --w-accent-nile: #a23b24; /* terracotta */
-  --w-accent-nile-hover: #8a3120;
+  --w-accent-nile: #9C3620; /* terracotta — deepened a step, ADR 0148 (row 65: "pale") */
+  --w-accent-nile-hover: #832C19;
 
   /*
    * The generated token file still ships a teal --w-focus-ring (left over from the
@@ -151,7 +151,7 @@
    * `--w-surface-page` sits 3.8 pts above sunken and a naive "just add a shadow"
    * pass over it reads muddy rather than lifted.
    */
-  --w-surface-ground: #e7e1d5;
+  --w-surface-ground: #DFD7C6;
 
   /*
    * SHADOW TINT — a shadow on this paper is WARM, not grey.
@@ -248,6 +248,12 @@
   --w-line-seam: rgb(255 255 255 / 0.14);
 
   /*
+   * RE-AUTHORED 2026-08-28 (ADR 0148, register row 65 "pale or dull"): the whole
+   * palette moved — warm near-black Ink surfaces, a deeper/more saturated accent in
+   * both themes, wider Paper layer steps. The ratios quoted in the comments of this
+   * era describe the values they were written against; the CURRENT values' ratios
+   * are computed and guarded live by colorContrast.test.ts, which is the authority.
+   *
    * ACCESSIBILITY FIX (accessibility audit, 2026-08-19; ADR 0043) — the terracotta
    * override above is one colour for both themes, tuned against Paper's cream
    * surfaces. Unchanged on Ink it fails badly: near-black `--w-ink-on-accent`
@@ -264,8 +270,8 @@
    * `#a23b24` to `#8a3120` is ~14% relative lightness at the same hue/saturation —
    * applied to the new value.
    */
-  --w-accent-nile: #E08A72;
-  --w-accent-nile-hover: #D76A4B;
+  --w-accent-nile: #E2603B;
+  --w-accent-nile-hover: #EA7550;
 
   /*
    * ACCESSIBILITY FIX (accessibility audit, 2026-08-19; ADR 0043) — the vendored
@@ -279,7 +285,7 @@
    * imperceptible) clears every Ink surface AND tint; `colorContrast.test.ts`
    * computes all of them for real, so a third shortfall cannot ship silently.
    */
-  --w-ink-faint: #99958E;
+  --w-ink-faint: #A29786;
 
   /*
    * The depth family is ink-on-paper too, and every part of it inverts. Ground has to
@@ -290,7 +296,7 @@
    * value); and the top light edge drops to a whisper, because a half-white line that
    * reads as "lit from above" on paper reads as a drawn stroke on ink.
    */
-  --w-surface-ground: #0d0e11;
+  --w-surface-ground: #0B0A09;
   /* On ink there is no warm paper for a shadow to sit on, so the tint goes to true
      black — the same re-tune the generated token file already makes for
      `--w-shadow-overlay` / `--w-shadow-popover` per theme. The raised-panel pair that
@@ -306,7 +312,7 @@
      sits at the extreme of the ramp and the frame steps back toward mid-grey instead.
      #232630 sits +3.96 L* above the ink canvas (#1C1E24 is L* 11.30, #232630 is L*
      15.26) — the writing is darker than the frame around it, on purpose. */
-  --w-surface-panel: #232630;
+  --w-surface-panel: #1B1815;
   /* The bar gradient re-resolves from the ink theme's own card/page tokens, so it
      needs no separate ink value — but it is restated here for the same reason the
      mockup carries a dark block of its own: the direction of the light must not flip

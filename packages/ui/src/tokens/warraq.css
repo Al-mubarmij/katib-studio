@@ -94,7 +94,7 @@
   --w-z-toast: 70;
   --w-surface-page: #F6F3EC;
   --w-surface-card: #FDFBF6;
-  --w-surface-sunken: #EFEAE0;
+  --w-surface-sunken: #EBE4D5;
   --w-surface-overlay: #FDFBF6;
   --w-surface-scrim: rgb(28 27 26 / 0.44);
   --w-ink-primary: #1C1B1A;
@@ -180,7 +180,7 @@
 [data-theme='paper'] {
   --w-surface-page: #F6F3EC;
   --w-surface-card: #FDFBF6;
-  --w-surface-sunken: #EFEAE0;
+  --w-surface-sunken: #EBE4D5;
   --w-surface-overlay: #FDFBF6;
   --w-surface-scrim: rgb(28 27 26 / 0.44);
   --w-ink-primary: #1C1B1A;
@@ -234,18 +234,18 @@
 
 /* Theme: Ink / حبر */
 [data-theme='ink'] {
-  --w-surface-page: #15161A;
-  --w-surface-card: #1C1E24;
-  --w-surface-sunken: #121317;
-  --w-surface-overlay: #232630;
-  --w-surface-scrim: rgb(8 9 11 / 0.60);
-  --w-ink-primary: #ECE8DE;
-  --w-ink-secondary: #A8A398;
+  --w-surface-page: #131110;
+  --w-surface-card: #201C18;
+  --w-surface-sunken: #0F0E0C;
+  --w-surface-overlay: #292420;
+  --w-surface-scrim: rgb(8 7 6 / 0.60);
+  --w-ink-primary: #F1EBDF;
+  --w-ink-secondary: #B3A996;
   --w-ink-faint: #8A8680;
-  --w-ink-on-accent: #0B1214;
+  --w-ink-on-accent: #140C08;
   --w-ink-on-status: #12130F;
-  --w-line-hairline: rgb(255 255 255 / 0.14);
-  --w-line-strong: rgb(255 255 255 / 0.30);
+  --w-line-hairline: rgb(255 244 230 / 0.14);
+  --w-line-strong: rgb(255 244 230 / 0.30);
   --w-accent-nile: #4FB3B8;
   --w-accent-nile-hover: #6BC4C8;
   --w-status-pass: #66B27A;
@@ -309,18 +309,18 @@
 /* data-theme='auto' follows the OS. An explicit theme choice always wins. */
 @media (prefers-color-scheme: dark) {
   [data-theme='auto'] {
-    --w-surface-page: #15161A;
-    --w-surface-card: #1C1E24;
-    --w-surface-sunken: #121317;
-    --w-surface-overlay: #232630;
-    --w-surface-scrim: rgb(8 9 11 / 0.60);
-    --w-ink-primary: #ECE8DE;
-    --w-ink-secondary: #A8A398;
+    --w-surface-page: #131110;
+    --w-surface-card: #201C18;
+    --w-surface-sunken: #0F0E0C;
+    --w-surface-overlay: #292420;
+    --w-surface-scrim: rgb(8 7 6 / 0.60);
+    --w-ink-primary: #F1EBDF;
+    --w-ink-secondary: #B3A996;
     --w-ink-faint: #8A8680;
-    --w-ink-on-accent: #0B1214;
+    --w-ink-on-accent: #140C08;
     --w-ink-on-status: #12130F;
-    --w-line-hairline: rgb(255 255 255 / 0.14);
-    --w-line-strong: rgb(255 255 255 / 0.30);
+    --w-line-hairline: rgb(255 244 230 / 0.14);
+    --w-line-strong: rgb(255 244 230 / 0.30);
     --w-accent-nile: #4FB3B8;
     --w-accent-nile-hover: #6BC4C8;
     --w-status-pass: #66B27A;

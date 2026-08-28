@@ -69,6 +69,21 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-28 — REGISTER ROW 65 BUILT: THE STUDIO WEARS REAL COLOUR (ADR 0148), gate
+green, both themes looked at live.** On the owner's delegation ("you recommend the
+colors... not only for dark also for light"), the mockup's recommended direction
+shipped: Ink is a warm near-black family (ground `#0B0A09` → page `#131110` → panel
+`#1B1815` → card `#201C18` → overlay `#292420`), tinted-not-pure neutrals, warm
+near-white inks, the accent deepened AND saturated (`#E2603B`, hover LIGHTER per the
+theme's own native pattern) — never pure black, per the research's first-party rule.
+Paper keeps its identity (page/card/panel untouched, N5's measured pair intact) and
+pulls its two lower layers apart (sunken `#EBE4D5`, ground `#DFD7C6`) with a
+one-step-deeper accent (`#9C3620`). Every value was computed against
+`colorContrast.test.ts`'s whole pair set BEFORE the files changed — one candidate
+(on-accent on a darker hover, 4.30:1) failed and flipped the hover lighter — and the
+ADR 0087 washes hold unchanged with BETTER distinctness (2.67–2.76:1) on the new
+card. Token VALUES only; nothing renamed; suite green first run, 2001 studio tests.
+
 **2026-08-28 — REGISTER ROW 67 CAPTURED AND ITS DESIGN DELIVERED: THE INLINE LAYER
 (awaiting the owner's read).** The owner judged "@"/"/" unusable — "@" destroys the
 selection it should act on; "/" is a directory — and directed a designed inline

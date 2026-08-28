@@ -2366,6 +2366,16 @@ creative-tools.md`) **and the dark-mode mockup is with the owner**
 beside two sketched directions — warm near-black (recommended) and the cold big
 swing. Waiting on the owner's pick.
 
+**► RECOMMENDED AND BUILT 2026-08-28 (ADR 0148), on the owner's delegation** ("you
+recommend the colors based on what was discovered, and also not only for dark also
+for light"): direction 2 shipped — warm near-black Ink (tinted neutrals, stacked
+layers, the accent deepened AND saturated per Superhuman's own dark rule) and Paper's
+two lower layers pulled apart with a one-step-deeper accent. Every value authored
+against `colorContrast.test.ts`'s full pair set before the files changed (one
+candidate failed and flipped the hover lighter); the ADR 0087 washes hold with
+BETTER distinctness on the new card. Looked at live in both themes before
+committing. Token values only — no name, class or id moved.
+
 ### 66. Toolbar actions sat in the kebab with room to spare — tuck ONLY when squeezed — P1 — BUG, FIXED
 
 **Owner's words** (selecting the toolbar's ⋯ button): "they should be tucked in only
