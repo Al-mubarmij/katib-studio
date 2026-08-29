@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-29)
 
-- Everything is on `main`, tree clean, full gate green: **1209 core + 2054 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1209 core + 2064 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,28 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The live launcher is
+[`reference/next-session-launcher-2026-08-29.md`](reference/next-session-launcher-2026-08-29.md):
+the tutorial-at-full-capacity unit first (owner ruling; spec in
+`reference/tutorial-full-capacity-grounding-2026-08-29.md` — perform-at-birth via the
+real domain actions, never a widened seed DTO), then the unbuilt inventory as the
+queue, plus the day's surfaced items and the DEPLOYMENT LOOP (the studio is live as a
+quiet test channel on Cloudflare from the filtered `katib-studio` GitHub mirror — the
+split-and-push procedure is recorded in the launcher and nowhere else). The day's
+shipped units, each in its ADR: the phone wall + noindex and its owner-ruled one-line
+single-language revision (ADR 0150 + addenda); Tab never leaves an open trigger list
+(ADR 0145 addendum 4 — committed and test-green, but the owner still reports Tab
+broken from their seat at shutdown; re-verification is the launcher's queue item 2,
+and the owner's experience outranks the green tests); Help's content refresh and its grounded typographic form
+(ADR 0034 addenda; `research/help-viewer-typography.md`; the `w-kbd` chip); Ink as
+the shipped default (ADR 0034 addendum 2); the terracotta accent restored on the
+owner's live verdict (ADR 0148 addendum 3); the tutorial's first rewrite to the seed
+shape's ceiling (superseded by the ruling above); the identity correction — a
+multi-format writing studio, never "a video-scripting app" (README, `7ec8993`); and
+the register gate: every writer-facing string measured against
+`reference/ai-writing-signs.md` (CLAUDE.md working rule). One process failure closed
+honestly: two commits rode a pipe-masked red typecheck, fixed forward in `1b5834b`.
 
 **2026-08-29 — THE PHONE WALL AND THE UNINDEXED APP (ADR 0150), gate green.** The
 public deployment's posture, ahead of the quiet test channel (owner rulings
@@ -182,23 +204,8 @@ notice), IME unproven, the held beat's typed text is its intention whole — dur
 stays the composer's 1s default. Red-first: 10 failed/32 passed at HEAD in the
 plugin's suite; studio 2034. Unit 3 (silent input rules) remains open on purpose.
 
-**2026-08-28 — REGISTER ROW 63 BUILT: THE WORD EXPORT DEFINES ITS TYPOGRAPHY —
-NOTHING LEFT TO THE READER (ADR 0143 addendum), gate green.** The owner judged the
-`.docx` "terrible"; the grounding pass (`research/docx-export-typography-standards.md`)
-generated a real file from the shipped code and found `docDefaults` completely
-EMPTY — no font, no size, no spacing, no `Normal` style, no `w:rFonts` anywhere:
-every visual property was supplied by whichever app opened the file. Now defined,
-every value transcribed from the standard, none invented: Aptos 11pt body / Aptos
-Display headings (Word's own current defaults), Sakkal Majalla in the
-complex-script slot with a deliberate `w:szCs` (Microsoft's own named Arabic body
-face), the 1.08-line / 8pt-after paragraph rhythm, a real named `Normal` on every
-body paragraph, Word's own heading sizes/accent given their missing faces plus the
-built-in 12pt space before, and the A4/1in page geometry made deliberate and
-test-pinned (A4 is regionally correct for most of this studio's own audience,
-corpus §4). Red first on the emitted XML — 4 of 5 failed against HEAD;
-`exportDocx.test.ts` +5, studio 2019. The PDF is owner-accepted and untouched.
-
-**Before this window:** THE 2026-08-28 CLEAN SHUTDOWN HANDOFF (launcher
+**Before this window:** ROW 63 — THE WORD EXPORT DEFINES ITS TYPOGRAPHY (ADR 0143 addendum) ·
+THE 2026-08-28 CLEAN SHUTDOWN HANDOFF (launcher
 `reference/next-session-launcher-2026-08-28.md`) ·
 ROW 58 — THE TEASER WEARS ITS REAL 1:1 FRAME AND JOINS THE PACKET (ADR 0144
 addendum; §A19 ruled YES) ·

@@ -9,6 +9,22 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER ROW 63 BUILT: THE WORD EXPORT DEFINES ITS TYPOGRAPHY —
+NOTHING LEFT TO THE READER (ADR 0143 addendum), gate green.** The owner judged the
+`.docx` "terrible"; the grounding pass (`research/docx-export-typography-standards.md`)
+generated a real file from the shipped code and found `docDefaults` completely
+EMPTY — no font, no size, no spacing, no `Normal` style, no `w:rFonts` anywhere:
+every visual property was supplied by whichever app opened the file. Now defined,
+every value transcribed from the standard, none invented: Aptos 11pt body / Aptos
+Display headings (Word's own current defaults), Sakkal Majalla in the
+complex-script slot with a deliberate `w:szCs` (Microsoft's own named Arabic body
+face), the 1.08-line / 8pt-after paragraph rhythm, a real named `Normal` on every
+body paragraph, Word's own heading sizes/accent given their missing faces plus the
+built-in 12pt space before, and the A4/1in page geometry made deliberate and
+test-pinned (A4 is regionally correct for most of this studio's own audience,
+corpus §4). Red first on the emitted XML — 4 of 5 failed against HEAD;
+`exportDocx.test.ts` +5, studio 2019. The PDF is owner-accepted and untouched.
+
 **2026-08-28 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped after
 the teaser unit as asked. The live launcher is
 [`reference/next-session-launcher-2026-08-28.md`](reference/next-session-launcher-2026-08-28.md):

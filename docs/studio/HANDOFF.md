@@ -16,6 +16,8 @@ Read this file and [`NOW.md`](NOW.md) first — the two window records (ADR 0109
 
    **Two reading traps, which are not about keys or pixels and caught this project twice.** `element.innerText` **falls back to `textContent` when the element is not being rendered**, so reading it off a `display: none` subtree returns the text and looks exactly like "this is still in the reading order" — F4 recorded a structural defect on that reading before catching it. And a page-reading tool truncates, which is what "that paragraph isn't found at all, probably because it's not currently mounted" actually was.
 
+   **One more, found 2026-08-29 (ADR 0145 addendum 4's investigation):** the pane's `type` action inserts text WITHOUT real key events, so any rule claimed at `handleKeyDown` (the "@"/"/" wrap rule) never fires through it — a pane repro showed "@ destroys the selection" while all three real engines proved the shipped wrap correct. Never call a keydown-claimed behavior broken from the pane's `type` action; the e2e suite is the authority there.
+
    **The practical rule, unchanged and now seven times evidenced:** evidence that survives is a state check — a value still in an input, an attribute that is absent, a handler reporting `defaultPrevented === false`, a string missing from the source. Evidence that does not survive is "it took too long" or "nothing happened yet". **Put a positive control beside every negative one, or the finding is not a finding** — and prefer a control that can ONLY be true of the thing you are testing (a manuscript-only string, not a word that also appears in the tree).
 
 ## Current state — read NOW.md

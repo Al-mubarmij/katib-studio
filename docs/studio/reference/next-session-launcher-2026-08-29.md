@@ -1,102 +1,110 @@
-# Next-session launcher — 2026-08-29, clean shutdown handoff
+# Next-session launcher — 2026-08-29 (owner-directed clean shutdown)
 
-The owner asked this session to stop cleanly mid-queue. It did: HEAD is the row-50
-phase-1 commit (`80370d5`), tree clean, full gate green (**1202 core + 2039 studio
-tests** · lint · build · size · register · a11y). This file is the entry point after
-`HANDOFF.md` → `NOW.md`; it supersedes `next-session-launcher-2026-08-28.md`, whose
-queue items 1–5 are all stamped DONE or IN BUILD.
+**Read first, as always:** `HANDOFF.md` → `NOW.md`. Then this file is the working
+queue. The owner's direction at shutdown: continue with the unbuilt inventory and
+everything the day surfaced. Standing model policy holds: research and content drafts
+on Sonnet agents (drafting to scratchpad, never the tree), the main session builds;
+never Opus. Raise the OPEN-QUESTIONS §A items early, not at session end.
 
-## What this session landed (each its own full-gate commit)
+## The queue, in order
 
-1. **Row 63** — the Word export defines its typography (ADR 0143 addendum): Aptos /
-   Sakkal Majalla, Word's own rhythm, a real Normal style, deliberate A4. `ff994ea`.
-2. **Row 67 unit 2** — the inline entry flow (ADR 0145 addendum 3): Tab on a
-   text-carrying act, the annotation typed in the line, Enter lifts it into the
-   record; three engines green. `396bbe8`.
-3. **Row 60** — closed as substantially shipped after a full re-check; dead
-   `--w-motion-pulse` token removed; §B18 records the two deliberate deferrals.
-   `913b783`.
-4. **Row 56** — reading one keyword states its reach ("N of M sections", Excel's
-   shown-and-total; the dim was already shipped as the solo-lane). ADR 0079
-   addendum. `33ed14b`.
-5. **Row 50 phase 1** — the linked project's birth records (ADR 0149): `sectionLinks`
-   captured at derivation/promotion, the pure `linkedSectionState`, the removal
-   sweep. Row 55's conditions folded into the design doc (§8). `80370d5`.
-6. Also: the owner's identity CONCEPT recorded (§A14, `b57722a`) — a fused kaf/K
-   glyph, "one form, two scripts"; ChatGPT's execution rejected; a Claude Design
-   canvas brief is drafted in the 2026-08-28 conversation, ready on the owner's go.
+### 1. The tutorial at full capacity (owner ruling, top priority, in-flight)
 
-## Model policy — CHECK BEFORE DELEGATING
+The owner overruled the tutorial's "pre-performs nothing" design: every feature a
+writer can use is already IN the tutorial project when it opens — an example, not a
+text. The working spec, mechanism, and scope are in
+[`tutorial-full-capacity-grounding-2026-08-29.md`](tutorial-full-capacity-grounding-2026-08-29.md):
+perform-at-birth through the real domain actions (never a widened seed DTO), a
+Newsletter and a promoted Short beside the Script, full Packaging, comments, takes, a
+Cut, a held beat, a named version, promises, keywords, translations, pronunciations —
+and the two deliberate test pins (one material, one reel) change with the unit, in
+its ADR. Both languages measured against `ai-writing-signs.md`.
 
-Unchanged from the 2026-08-28 launcher: main session orchestrates lean; Sonnet takes
-mechanical/research legs; Opus 4.8 (never Opus 5) the complex tier — but quota states
-reset, so ask the owner what is available before the first delegation. This session
-built everything in the main session and used Sonnet only for read-only
-research/audit legs (one stalled and was resumed with a nudge — brief agents to
-write findings early).
+### 2. The "@" and "/" layer — the owner reports it STILL broken (Tab first)
 
-## The build queue (no decision needed — grounded, start in this order)
+At shutdown the owner's words: "the tab is not working, and [the next session] should
+see what we agreed on again regarding / and @ — basically you did nothing." Treat the
+owner's live experience as ground truth over this session's green tests. What the
+records claim: the Tab fix landed (ADR 0145 addendum 4 — an open list owns Tab) and
+41 real-browser tests pass on three engines; the owner has NOT confirmed it, and
+reports Tab broken from their seat. The next session's order of work on this front:
+(1) rule out staleness first — the fix deployed minutes before the report; the
+owner's tab must take the "Reload to update" toast (or a fresh window) before any
+conclusion; (2) then sit with the live app and walk
+[`inline-syntax-design-2026-08-28.md`](inline-syntax-design-2026-08-28.md) clause by
+clause against what the owner actually experiences — the agreed design is the spec,
+not the test names; (3) close every gap found, in code, and ask the owner to confirm
+each closure from their own seat before calling anything done. If real Safari is
+where it fails, the one-checkbox `safaridriver` enablement (below) unlocks scripted
+proof. Do not present green tests to the owner as an answer again.
 
-1. **Row 50, phase 2 — portability. ✓ DONE 2026-08-29 (ADR 0149 phase 2 — core 1209,
-   studio 2042; the queue now leads with phase 2b below).** Closed ADR 0149's stated limits: `sectionLinks`
-   serialize/parse in `ktb.ts` with strict validation, import re-keying through the
-   section-id maps (the `ac2ec38` orphaned-keys pattern — both ends), and the
-   `duplicateDocument` remap (today a duplicate silently DROPS the field —
-   `document.ts:714` builds copies field-by-field). Tests per the design doc §6
-   phase 2. Red-first on the round trip.
-2. **Row 50, phase 2b — capability follows the format.** Build straight from the
-   committed audit (`format-capability-leakage-audit-2026-08-29.md`): six leaks,
-   each with its seam named; the `heldBeatsDeclared` pattern is the template. Start
-   with the audit's own guard-test tip — Thread's Insert menu must carry no
-   "Mark as a setup" row (fails today). Greyed-with-reason vs hidden per surface
-   kind; every gate as pack DATA (ADR 0002).
-3. **Row 50, phases 3 + 4 — the surfaces.** The per-section marker (Translations'
-   staleness chip), the Inspector Script card (then-vs-now via the shipped compare
-   pattern, Mark as caught up, verbatim replace greyed-with-reason, Show in Script),
-   then the script-side "Used in" list. Design doc §1/§3/§6; precedent obligations
-   in `precedents.test.ts`.
-4. **Row 50, phase 2c — the Short's own preview** (row 55b). Audit §(d): today Short
-   reuses `PreviewLens` with swapped data; the owner ruled it gets its OWN slice
-   preview. Ground the form before building.
-5. **Row 64 — the Export submenu.** Grounded: no real app ships a three-level chain
-   (Apple: one submenu level). Recommendation on record: one flat File ▸ Export list
-   now, a dialog when formats multiply. The owner has not picked — re-present once,
-   then recommend-and-do per direction 4, recording the tension.
-6. Later, in order: row 50 phases 5 (cross-document passage links, its own ADR),
-   6 (records reconciliation — ADR 0038's dated supersession), 7 (per-written-format
-   instrument sets from `research/newsletter-and-thread-tools.md` — its own ADR).
+### 3. The unbuilt inventory as the running queue
 
-## Waiting on the owner — raise EARLY, in these words
+[`unbuilt-inventory-2026-08-29.md`](unbuilt-inventory-2026-08-29.md) is the
+deduplicated map of everything not yet made — work it top-down with the owner,
+skipping 👤 rows until the owner answers them. The largest active thread is §1 (the
+linked/repurposing model, phases 2b piece 3 → 7); the one open 🐞 is the teleprompter
+in real Safari (§6). Note for that bug and anything real-Safari: `safaridriver` is
+present but "Allow remote automation" (Safari → Settings → Developer) is still OFF —
+one owner checkbox unlocks scripted real-Safari testing permanently.
 
-1. **The new look** — neutral grey-black dark + derived indigo accent in both themes.
-   Still no verdict. Ask with the app open.
-2. **The identity mark** — the owner's fused kaf/K concept is recorded (§A14). Two
-   one-liners unblock it: is the Arabic name **استديو الكاتب** really confirmed
-   (the ChatGPT board claimed it; §A15's "Katib" collision may be moot if so)? And
-   "go" launches the Claude Design canvas from the drafted brief.
-3. **The word "Promise"** — recommendation stands: KEEP on the top bar (it is the
-   field's own term); needs the yes, then the vocabulary row (§A17).
-4. **Draft / Revised / Final chips** — give them a purpose or cut them (row 53).
-5. **The prompter in real Safari** (row 62) — one sentence on what you see aims the
-   diagnosis.
-6. **The product name** — "Katib" taken on the Mac App Store (§A15); possibly
-   superseded by the استديو الكاتب decision above.
-7. **The Arabic sitting** — 183 first-pass strings in one table
-   (`arabic-strings-review-2026-08-24.md`).
-8. **The Inspector discussion** (§A13) and the File-menu/multi-document question
-   (§A18).
-9. **Recorded recommendations the owner may override, from this session:** row 56 —
-   highlight means not-dimmed (no extra paint), section grain, single-select (ADR
-   0079 addendum); row 67 unit 2 — the held beat's typed text is its intention
-   whole, duration stays the composer's 1s default (ADR 0145 addendum 3); §B18 —
-   the enter/exit easing split waits for the first real exit animation.
+### 4. What 2026-08-29 surfaced (beyond the inventory)
 
-## Standing method
+- **Owner look-pass corrections shipped today** — read their ADRs before touching the
+  areas: the phone wall is ONE line, one language at a time, preference-remembered
+  (ADR 0150 + addenda); Tab never leaves an open trigger list (ADR 0145 addendum 4);
+  Help's typographic form is grounded (ADR 0034 addendum 3 +
+  `research/help-viewer-typography.md`); Ink is the shipped default theme (ADR 0034
+  addendum 2); the accent is the restored terracotta and the palette pass stays
+  owner-directed (ADR 0148 addendum 3, register row 65).
+- **The register gate is house law**: every writer-facing/public string is measured
+  against `reference/ai-writing-signs.md` (CLAUDE.md working rule, owner directive).
+  The word for what the inline entry types is "the annotation's text" — never "note".
+- **e2e spec names still say "note"** (`atMenu.spec.ts`) — internal-only, rename
+  cheaply next time that file is open anyway.
+- **The identity is the multi-format writing studio** — the YouTube video is the
+  first project type ONLY; positioning it as a script/video app is a fatal error
+  (owner, README fixed in `7ec8993`; memory + launch folder carry the rule). The
+  Arabic mark is **استديو الكاتب** (owner ruling; launch folder D5).
 
-Unchanged: playbook §(b)/(c)/(d) (directions 1–22), CLAUDE.md's rules, the register
-(`owner-feedback-2026-08-27.md`) as the durable complaint log. One build in the tree
-at a time; never two gates at once; red-first; records in the same commit; commit at
-green without being asked. One operational note from this session: the three-engine
-e2e suite flakes under PARALLEL worker load on this machine (tooltip bottom-edge
-especially) — a failure there is not a finding until re-run in isolation (ADR 0145
-addendum 3 §7 records the evidence).
+### 5. The deployment loop (this lives nowhere else — keep it working)
+
+The studio is LIVE as a quiet test channel (not the announced launch):
+`https://katib-studio-app.monzirbashir.workers.dev` — Cloudflare Worker
+`katib-studio-app`, auto-building from the private GitHub repo
+`Al-mubarmij/katib-studio` (SSH auth on this Mac works; the repo is a
+history-preserving filtered mirror of this one). Build command carries the phone-wall
+flag: `VITE_SMALL_SCREEN_GATE=1 pnpm --filter @katib/studio build`; deploy
+`npx wrangler deploy` (root `wrangler.jsonc`). **To redeploy after local commits**,
+re-run the deterministic split and push:
+
+```
+git clone --no-local --quiet /Users/monzirbashir/Downloads/deewan-local /tmp/ks
+cd /tmp/ks && git filter-repo --quiet --path apps --path packages --path docs \
+  --path tools --path .claude --path CLAUDE.md --path LICENSE --path README.md \
+  --path .gitignore --path pnpm-workspace.yaml --path package.json \
+  --path pnpm-lock.yaml --path tsconfig.base.json --path wrangler.jsonc
+git remote add origin git@github.com:al-mubarmij/katib-studio.git && git push origin main
+```
+
+Same keep-list every time (deterministic hashes → clean fast-forward). DNS is on
+Cloudflare; mail (Google Workspace, hello@) rides the same zone — the domain
+`app.katibstudio.com` may still need its custom-domain attach (Worker → Settings →
+Domains & Routes) if the owner hasn't done it. A browser that held an old version
+shows "Reload to update"; the old tutorial project persists in existing origins
+(local-first — fresh profile to see a reseeded one).
+
+### 6. The launch-planning folder (outside this repo)
+
+`/Users/monzirbashir/Downloads/KATIB-STUDIO-360/` — the owner's launch plan: the
+bilingual-equality standard, web/deployment plan, brand (استديو الكاتب ruled; the
+fused kaf/K mark still §A14), copy decks, campaign, the owner-decision register
+(D-list; D2/D5/D8/D9 ruled), the email runbooks, and `14-AI-WRITING-SIGNS.md` (the
+repo's own copy is `reference/ai-writing-signs.md`). Not build authority (ADR 0006);
+its operative parts land in-repo when adopted.
+
+## Gate discipline reminder (a failure today, closed)
+
+Two commits shipped with a red typecheck because a piped `tail -1` swallowed the exit
+code (fixed forward in `1b5834b`). Run gate steps with each exit code read
+individually — never through a pipe that can mask one.
