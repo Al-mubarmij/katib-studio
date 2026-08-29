@@ -28,6 +28,7 @@ import {
   setPackagingText,
   setPremiereAt,
   setPrimaryPackagingOption,
+  setShortPlanField,
   setSponsorField,
   setTeaserField,
   toggleTextMark,
@@ -124,6 +125,14 @@ const PACKAGING = {
 const TEASER = {
   caption: 'The word on your coffee cup is older than English. Full video Monday.',
   picture: 'A cup of coffee sitting on an old trade map, steam rising over the marked trade routes.',
+} as const
+
+/** The plan for the marked Short — its own title, hook, cover line and caption. */
+const SHORT = {
+  title: "Where the word 'coffee' comes from",
+  hook: 'Say four words in a row and you hear the whole trip.',
+  coverLine: 'One word, four languages',
+  caption: 'قهوة, kahve, koffie, coffee. One word, four languages. #etymology #coffee',
 } as const
 
 /**
@@ -290,10 +299,17 @@ export function performTutorialActs(
     return next
   })
 
-  // ── The teaser post ────────────────────────────────────────────────────────
+  // ── The teaser post, and the marked Short's own plan ───────────────────────
   actions.editDeliverables((deliverables) => {
     let next = setTeaserField(deliverables, 'caption', TEASER.caption)
     next = setTeaserField(next, 'picture', TEASER.picture)
+    if (payoff) {
+      // The plan travels with the section into the promoted Short document (Unit 2).
+      next = setShortPlanField(next, payoff.id, 'title', SHORT.title)
+      next = setShortPlanField(next, payoff.id, 'hook', SHORT.hook)
+      next = setShortPlanField(next, payoff.id, 'coverLine', SHORT.coverLine)
+      next = setShortPlanField(next, payoff.id, 'caption', SHORT.caption)
+    }
     return next
   })
 

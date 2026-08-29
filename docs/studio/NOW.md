@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-29)
 
-- Everything is on `main`, tree clean, full gate green: **1209 core + 2073 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1209 core + 2075 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -81,9 +81,12 @@ an emphasis, a held beat, a closed promise, keywords, a full first-pass Arabic
 translation, full Packaging, a teaser, a passage link, a filed take, a named version, and
 one section cut into the tray. It opens clean — history reset and saved, so the first ⌘Z
 does nothing. `tutorialPerformsAtBirth.test.tsx` (a headless provider render) proves every
-record end to end and guards the `indexOf` anchoring against body drift; studio 2073.
-Still pending, its own gated unit: the Newsletter + promoted Short beside the Script (the
-multi-format half of the ruling). Owner look-pass on the example's tone still open (the
+record end to end and guards the `indexOf` anchoring against body drift. A **second gated
+unit** added the multi-format siblings — a promoted Short (with its own plan: title, hook,
+cover line, caption) and a derived Newsletter beside the Script, the writer landing back on
+the Script, the multi-document flow's crash backups cleared so no spurious restore banner;
+one real bug fixed along the way (`promoteShort` read a render-stale `projectsRef` in the
+synchronous seed). Studio 2075. Owner look-pass on the example's tone still open (the
 قهوة-first-named-wine etymology note flagged for their call).
 
 **2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The live launcher is

@@ -210,10 +210,16 @@ the DTO was not widened, and a new `tutorialPerformsAtBirth.test.tsx` (a headles
 provider render) asserts every performed record end to end, which also guards
 `tutorialSeed.ts`'s `indexOf` anchoring against body drift.
 
-**Shipped here:** the Script as a fully-performed worked example. Still pending, its own
-gated unit: the multi-format siblings the ruling also named — a derived Newsletter and a
-promoted Short beside the Script (ADR 0149's `newFromScript`/`promoteShort`), so
-Deliverables and Packaging show real per-format differences. Stated limit: the AI-writing
-and Arabic checks are the human-look kind (a person reading the strings against the
-catalogs), and the owner's own look-pass on the example's tone (the قهوة-first-named-wine
-etymology note included) still closes it.
+**Shipped, two gated units.** First: the Script as a fully-performed worked example.
+Second: the multi-format siblings the ruling also named — a promoted Short (carrying its
+own plan — title, hook, cover line, caption) and a derived Newsletter beside the Script
+(ADR 0149's `promoteShort`/`newFromScript`), so Deliverables and Packaging show real
+per-format differences. The writer lands back on the Script, and the crash backups the
+multi-document flow writes are cleared so the fresh tutorial never opens under a spurious
+"restore" banner. One real bug the perform-at-birth test caught and fixed: `promoteShort`
+resolves the Short-document spec from the project's TYPE through `projectsRef`, which
+follows a render effect and is therefore stale in the synchronous seeding flow right after
+the project is created — the seeding now syncs it from the repo first. Stated limit: the
+AI-writing and Arabic checks are the human-look kind (a person reading the strings against
+the catalogs), and the owner's own look-pass on the example's tone (the قهوة-first-named-
+wine etymology note included) still closes it.

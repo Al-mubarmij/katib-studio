@@ -26,6 +26,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
 import { listCuts } from '@/shared/persistence/cutsStore'
+import { readBackup } from '@/shared/persistence/crashBackup'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -76,11 +77,13 @@ function projectsRepo(): ProjectRepository {
 
 interface Harness {
   studio: () => StudioValue
+  repository: MemoryDocuments
   root: Root
   container: HTMLElement
 }
 
 function mountStudio(): Harness {
+  const repository = new MemoryDocuments()
   let latest: StudioValue | null = null
   function Probe() {
     latest = useStudio()
@@ -91,7 +94,7 @@ function mountStudio(): Harness {
   const root = createRoot(container)
   act(() => {
     root.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={projectsRepo()}>
+      <StudioProvider repository={repository} projectRepository={projectsRepo()}>
         <Probe />
       </StudioProvider>,
     )
@@ -101,6 +104,7 @@ function mountStudio(): Harness {
       if (!latest) throw new Error('the studio never rendered')
       return latest
     },
+    repository,
     root,
     container,
   }
@@ -206,11 +210,41 @@ describe('the tutorial performs every feature at birth', () => {
     expect(listCuts(doc.id).length).toBeGreaterThanOrEqual(1)
   })
 
-  it('opens clean and saved — the first undo does nothing', async () => {
-    const { studio } = await openTutorial()
+  it('creates the multi-format siblings — a promoted Short and a derived Newsletter beside the Script', async () => {
+    const { doc } = await openTutorial()
+    const all = [...harness!.repository.docs.values()]
+    // One project, three documents: the Script, a Short, a Newsletter.
+    expect(all.map((document) => document.formatId).sort()).toEqual([
+      'format.long-video',
+      'format.newsletter',
+      'format.short-video',
+    ])
+    // Deriving switched the active document to the Newsletter; the writer is put back on
+    // the Script (the landing), not left in the derived document.
+    expect(doc.formatId).toBe('format.long-video')
+    // The promoted Short carries the plan's title, not "Untitled".
+    const short = all.find((document) => document.formatId === 'format.short-video')
+    expect(short?.title).toBe("Where the word 'coffee' comes from")
+    // Every document is in the same project.
+    expect(new Set(all.map((document) => document.projectId)).size).toBe(1)
+  })
+
+  it('keeps the Short plan on the Script it was marked from', async () => {
+    const { doc } = await openTutorial()
+    const reel = doc.sections.find((section) => section.reel === true)
+    expect(reel).toBeDefined()
+    expect(doc.deliverables?.shorts?.[reel!.id]?.title).toBe("Where the word 'coffee' comes from")
+  })
+
+  it('opens clean and saved — the first undo does nothing, and no restore banner', async () => {
+    const { doc, studio } = await openTutorial()
     // The ~20 seeding steps were reset, and the document was saved, so a writer's first
     // ⌘Z takes nothing back and there is no false "unsaved" badge.
     expect(studio().dirty).toBe(false)
     expect(studio().canUndo).toBe(false)
+    // The crash backups the multi-document flow wrote were cleared, so the fresh tutorial
+    // never opens under a spurious "restore" banner. (Without the clears, the Script's own
+    // backup from newFromScript would still be sitting in the store here.)
+    expect(readBackup(doc.id)).toBeFalsy()
   })
 })

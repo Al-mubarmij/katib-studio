@@ -2664,22 +2664,52 @@ export function StudioProvider({
       if (landing) {
         await createDocumentAction(landing.formatId, projectId, landing.title, landing.content)
       }
-      // The worked example, performed at birth on the now-open Script.
+      // The worked example, performed at birth on the now-open Script — then its
+      // multi-format siblings (a promoted Short, a derived Newsletter), so Deliverables
+      // and Packaging show real per-format differences (ADR 0034 addendum 4).
       if (type.id === TUTORIAL_PROJECT_TYPE.id && tutorialActionsRef.current) {
         performTutorialActs(tutorialActionsRef.current, () => activeDocRef.current)
-        resetHistory()
-        setNotice(null)
-        const finalDoc = activeDocRef.current
-        if (finalDoc) {
-          await repository.save(finalDoc)
-          activeDocRef.current = finalDoc
-          setActiveDocument(finalDoc)
-          setLastSavedAt(finalDoc.updatedAt)
+        const script = activeDocRef.current
+        if (script) {
+          // Save the fully-acted Script before deriving anything from it.
+          resetHistory()
           setDirty(false)
+          await repository.save(script)
+          setLastSavedAt(script.updatedAt)
+          // The marked section becomes its own Short document (this stays on the Script);
+          // the Script then derives a Newsletter (which lands on itself).
+          const reel = script.sections.find((section) => section.reel === true)
+          if (reel) {
+            // `promoteShort` resolves the Short-document spec from the project's TYPE via
+            // `projectOf` → `projectsRef`, and that ref only follows a render effect — so
+            // it is still stale in this synchronous flow right after the project was
+            // created. Sync it from the repo so the Short knows its project.
+            projectsRef.current = await projectsRepo.list()
+            await promoteShortAction(reel.id)
+          }
+          await newFromScriptAction('format.newsletter')
+          // Return the writer to the Script (the landing), clean. Deriving switched the
+          // active document to the Newsletter, and `protectVisibleWork` wrote crash
+          // backups on the way; clear them so a freshly-seeded tutorial never opens under
+          // a spurious "restore" banner.
+          const newsletterId = activeDocRef.current?.id
+          clearBackup(script.id)
+          await openDocument(script.id)
+          if (newsletterId && newsletterId !== script.id) clearBackup(newsletterId)
+          setNotice(null)
         }
       }
     },
-    [createProjectAction, createDocumentAction, resetHistory, repository],
+    [
+      createProjectAction,
+      createDocumentAction,
+      resetHistory,
+      repository,
+      projectsRepo,
+      promoteShortAction,
+      newFromScriptAction,
+      openDocument,
+    ],
   )
 
   /**
