@@ -1,9 +1,13 @@
 # Katib Studio
 
-A local-first writing studio for pre-production video scripting, in English and
-Arabic (real bidirectional text, not bolt-on RTL). One continuous
-ProseMirror-backed canvas; formats, packaging and deliverables derive from the
-script; work ends at hand-off to the shoot. Everything lives in the browser
+A local-first, **multi-format writing studio** for English and Arabic (real
+bidirectional text, not bolt-on RTL), per the
+[Charter](docs/studio/product/CHARTER.md): a general creative writing studio
+whose distinctive bet is the bridge from writing to production — packaging and
+deliverables derive from the writing itself, and each project ends at hand-off,
+where the writing's job ends. One continuous ProseMirror-backed canvas; project
+types are data, and the first shipped type takes a YouTube video from brief to
+hand-off, with more formats to follow. Everything lives in the browser
 (IndexedDB, installable PWA, explicit save, automatic `.ktb` safety copies) —
 there is no server and no account.
 
@@ -43,7 +47,7 @@ git diff --check
 | `packages/packs/` | Format/pack data — product configuration is data, not code |
 | `packages/ui/` | Tokens and shared UI primitives |
 | `docs/studio/` | The records: decisions (ADRs), current state, roadmap, research |
-| `app/`, `api/`, `spec/`, `fixtures/`, `contracts/`, `stories/` | The earlier, separate Deewan Web product — kept for history, not part of the studio; its own README is [`app/README.md`](app/README.md) |
+| `app/`, `api/`, `spec/`, `fixtures/`, `contracts/`, `stories/` | The earlier, separate Deewan Web product — not part of the studio, and excluded from the studio's own public repository (present only in the original working tree) |
 
 ## Records
 
