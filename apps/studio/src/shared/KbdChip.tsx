@@ -31,11 +31,13 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 /**
- * Wrap every ⌘/⌥/⌃/⇧-prefixed shortcut in a string — or in an already-transformed
- * node list — as a chip. Strings with no shortcut pass through untouched.
+ * Wrap every ⌘/⌥/⌃/⇧-prefixed shortcut in a string — or anywhere in an
+ * already-transformed node list (what `withPathSeparators` returns) — as a chip.
+ * Strings with no shortcut, and every non-string node, pass through untouched.
  */
-export function withKbdChips(input: string | ReactNode[]): ReactNode {
-  const nodes = typeof input === 'string' ? [input] : input
+export function withKbdChips(input: ReactNode): ReactNode {
+  // Array.isArray narrows ReactNode to any[]; the cast restates what the guard proved.
+  const nodes: ReactNode[] = Array.isArray(input) ? (input as ReactNode[]) : [input]
   return nodes.map((node, outer) => {
     if (typeof node !== 'string') return <Fragment key={outer}>{node}</Fragment>
     const parts = node.split(SHORTCUT)
