@@ -556,3 +556,27 @@ machine (it failed in both full-suite runs and a two-spec run) while passing alo
 test under contention, not a regression. The full suite otherwise: 181 passed, with
 the three one-off load timeouts (pathSeparator-chromium, teleprompter-firefox,
 a11y-webkit) each green in isolation or in the sibling run.
+
+## Addendum 4 (2026-08-29) — Tab never leaves an open list (the owner's own catch)
+
+The owner, from the live app: "tab always changes focus." True, and by design that
+was wrong: unit 2's rule claimed Tab only when an inline entry started, and left it
+unclaimed on every other row so it could stay "the keyboard's way out" — so on any
+ordinary row (a source, a quote card, every "/" format row) Tab ejected focus from
+the manuscript mid-flow. The rule inverts, on the same precedent family the design
+already cites: while a completion list is open it OWNS Tab — VS Code's completion
+accepts on Tab, its snippet convention opens the entry when the act carries text of
+its own. Shipped: entry-capable active row → the entry opens (unchanged); any other
+enabled active row → accepted, exactly as Enter; greyed row or empty list → claimed
+no-op. Escape remains the exit, and Tab's standing meaning returns the moment the
+list closes — WCAG 2.1.2 requires an exit, not Tab specifically. `AtMenu.test.tsx`
+re-pins the whole contract (the old "leaves Tab alone" pin is gone, replaced by the
+three claimed cases).
+
+Two more owner rulings recorded with it: **the mouse stays the primary route** —
+select with the mouse, act with the mouse (right-click, toolbar); the typed triggers
+are the keyboard option and are never pitched as the main path (the owner: "another
+slow option", kept, not centered). And **the word for what the entry types is the
+annotation's text** — the act is decided first, then its text is written; "note" as a
+loose noun is out of the flow's writer-facing copy (Help's fact row reworded; one
+word, one thing, ADR 0039's spirit).

@@ -166,16 +166,19 @@ export function AtMenu({ open, build, box, editorEl, onChoose, entryIds, onEntry
           // Claimed either way: Enter on a greyed row must not also start a paragraph.
           return true
         case 'Tab':
-          // The route into an INLINE ENTRY (unit 2): on an act that carries text of its
-          // own, Tab opens the entry instead of committing — VS Code's snippet tab-stop
-          // convention. On every other row Tab is deliberately NOT claimed: it keeps its
-          // standing meaning, the keyboard's way OUT of the manuscript (WCAG 2.1.1),
-          // and the claim happens only when an entry actually starts.
-          if (active && !active.disabled && entryIds?.has(active.id) && onEntry) {
-            onEntry(active)
-            return true
+          // While the list is open, Tab NEVER leaves the manuscript (owner catch,
+          // 2026-08-29, ADR 0145 addendum 4 — the first rule let Tab fall through on
+          // ordinary rows and threw focus out of the editor mid-flow). Real completion
+          // lists claim it: VS Code's completion ACCEPTS on Tab, and its snippet
+          // convention opens the entry when the act carries text of its own. Escape
+          // remains the keyboard's way out (WCAG 2.1.2 needs an exit, not Tab), and
+          // once the list closes Tab's standing meaning returns.
+          if (active && !active.disabled) {
+            if (entryIds?.has(active.id) && onEntry) onEntry(active)
+            else onChoose(active)
           }
-          return false
+          // Claimed either way — a greyed row or an empty list must not eject focus.
+          return true
         case 'Escape':
           // The literal-`@` route (Notion's own convention): close, keep the text.
           onDismiss()

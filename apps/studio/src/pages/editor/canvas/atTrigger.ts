@@ -521,10 +521,14 @@ export function atMenuPlugin(box?: AtMenuBox): Plugin<AtTrigger | null> {
        * answers for the menu, so this file never learns how many rows there are, which
        * one is highlighted, or what choosing does.
        *
-       * Tab deliberately does NOT commit here, though implementer write-ups list it
-       * beside Enter: Tab is this canvas's own keyboard way OUT of the manuscript (WCAG
-       * 2.1.1, `keymap.ts`), and a menu that swallowed it would put a keyboard trap in
-       * the middle of the writing. Escape closes, and Tab then means what it always did.
+       * Tab, corrected by the owner's own hands (2026-08-29, ADR 0145 addendum 4): the
+       * first rule left Tab unclaimed on ordinary rows "as the way OUT of the
+       * manuscript", and the result was focus thrown out of the editor mid-flow — "tab
+       * always changes focus". While a list is open, the list owns Tab (VS Code's
+       * completion accepts on Tab; its snippet convention enters when the act carries
+       * text); the menu answers it through the box like every other key. No trap:
+       * Escape closes, and Tab then means what it always did (WCAG 2.1.2 requires the
+       * exit, not Tab itself).
        */
       handleKeyDown(view, event) {
         const trigger = atMenuTrigger(view.state)

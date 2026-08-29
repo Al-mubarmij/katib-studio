@@ -206,18 +206,17 @@ describe('the keyboard, answered while the caret stays in the writing', () => {
     expect(mounted.chosen).toEqual([])
   })
 
-  it('leaves Tab alone — it is the keyboard\'s way OUT of the manuscript (WCAG 2.1.1)', () => {
-    const { box } = mount('')
-    expect(press(box, 'Tab')).toBe(false)
-  })
-
   /**
-   * ── THE TAB ROUTE INTO AN INLINE ENTRY (unit 2, ADR 0145 addendum 3) ───────────
+   * ── TAB NEVER LEAVES AN OPEN LIST (owner catch, 2026-08-29; ADR 0145 addendum 4) ──
    *
-   * On an act that carries text of its own (a comment's words, a held beat's
-   * intention), Tab opens the inline entry instead of committing — VS Code's snippet
-   * tab-stop convention. On every other row Tab keeps its standing meaning, the way
-   * OUT of the manuscript; the claim happens only when an entry actually starts.
+   * The first shipped rule claimed Tab only when an entry started, and let it keep
+   * "the way OUT of the manuscript" everywhere else — so pressing Tab on an ordinary
+   * row threw focus out of the editor mid-flow, which is exactly what the owner hit
+   * ("tab always changes focus"). Real completion lists do the opposite: VS Code's
+   * completion ACCEPTS on Tab, and its snippet convention opens the entry when the
+   * act carries text of its own. Escape remains the way out, and after the list
+   * closes Tab's standing meaning returns — no key is trapped (WCAG 2.1.2 needs a
+   * keyboard EXIT, which Escape is; it does not need Tab specifically).
    */
   const ENTRY = new Set(['edit.addBreathMark'])
 
@@ -228,16 +227,30 @@ describe('the keyboard, answered while the caret stays in the writing', () => {
     expect(mounted.chosen).toEqual([])
   })
 
-  it('Tab on a row that carries no text of its own stays unclaimed', () => {
+  it('Tab on a row with no text of its own ACCEPTS it, like Enter — never a focus escape', () => {
     const mounted = mount('insag', ROWS, false, ENTRY)
-    expect(press(mounted.box, 'Tab')).toBe(false)
+    expect(press(mounted.box, 'Tab')).toBe(true)
+    expect(mounted.chosen.map((item) => item.id)).toEqual(['edit.link.m1'])
     expect(mounted.entered).toEqual([])
   })
 
-  it('Tab on a GREYED entry-capable row stays unclaimed — no entry can start on it', () => {
+  it('Tab with an empty list is still claimed — a no-op, never a focus escape', () => {
+    const empty = mount('zzz-no-match')
+    expect(press(empty.box, 'Tab')).toBe(true)
+    expect(empty.chosen).toEqual([])
+  })
+
+  it('Tab with only a greyed match is still claimed — a no-op, never a focus escape', () => {
+    const greyed = mount('on-screen')
+    expect(press(greyed.box, 'Tab')).toBe(true)
+    expect(greyed.chosen).toEqual([])
+  })
+
+  it('Tab on a GREYED entry-capable row is claimed and starts nothing — focus stays put', () => {
     const mounted = mount('on-screen', ROWS, false, new Set(['edit.addOnScreenText']))
-    expect(press(mounted.box, 'Tab')).toBe(false)
+    expect(press(mounted.box, 'Tab')).toBe(true)
     expect(mounted.entered).toEqual([])
+    expect(mounted.chosen).toEqual([])
   })
 
   it('leaves an ordinary character alone, so typing keeps filtering', () => {

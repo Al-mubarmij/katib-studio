@@ -320,8 +320,8 @@ const INLINE_MENUS: HelpPage = {
           note: 'stays in the list, greyed, with the reason — “Select the passage in the script this shot covers first.”, for example — the same rule every menu in this studio follows.',
         },
         {
-          term: 'Writing the note in place',
-          note: 'Comment, on-screen text, a pronunciation guide and a held beat can be typed right there: press Tab on one of those rows instead of Enter, type the words, then press Enter to add it with what you typed. Escape abandons it, and nothing is recorded.',
+          term: 'Typing the annotation in place',
+          note: 'Pick the act first, then write its text. On a comment, on-screen text, a pronunciation guide or a held beat, press Tab instead of Enter: a dim slot opens in the line, you type the annotation’s own text, and Enter adds it. Escape abandons it, and nothing is recorded. On any other row, Tab accepts it, the same as Enter.',
         },
       ],
     },
