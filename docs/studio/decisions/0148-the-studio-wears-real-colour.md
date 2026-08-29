@@ -260,3 +260,24 @@ correction (addendum 2 above; register row 65): start from concrete owner direct
 (references / admired apps / tones) and grounded research, present swatches from the
 user's seat, and only then move any token value — never a fourth Claude-picked colour.
 Tracked at register row 65; durable in Claude's memory (`owner-color-thrice-rejected`).
+
+## Addendum 3 (2026-08-29) — the owner's live verdict: indigo rejected, the terracotta restored
+
+The pending owner verdict arrived, from the live deployed app: the derived indigo
+read as purple and was rejected on sight — "i don't like this purple... for the other
+color we had before switching to this indigo, make that." Scope was explicit: the
+accent only ("only of the buttons and highlights"); the addendum-1 neutrals stay.
+
+Restored, exact pre-row-65 values (`git show 51ed7db~1:packages/ui/src/base.css`):
+Paper `--w-accent-nile` `#4A46B0` → `#a23b24` (terracotta), `-hover` `#3E3B9E` →
+`#8a3120`; Ink `#8B8BF0` → `#E08A72`, `-hover` `#A5A5F4` → `#D76A4B`. Tints and the
+focus ring follow through `var()`/`color-mix` as always; `--w-ink-on-accent` was
+never moved by the final row-65 state, so nothing to restore there. The full studio
+suite including `colorContrast.test.ts` is green against the kept neutrals — the
+terracotta sits on the new surfaces without a failed pair.
+
+The scorecard row 65 now stands at: warm-deep terracotta REJECTED · Nile teal
+REJECTED · derived indigo REJECTED (live, on sight) · the original terracotta
+RESTORED as the standing accent. The derivation research entry stays as evidence;
+any future accent pass starts from owner direction, not a picked hue — the same
+rule the rejections have taught three times.
