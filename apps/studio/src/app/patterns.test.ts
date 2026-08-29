@@ -223,6 +223,18 @@ const PATTERNS: SharedPattern[] = [
     homes: [/^apps\/studio\/src\/shared\/icons\.tsx$/],
   },
   {
+    pattern: 'a keyboard-shortcut chip',
+    // Help shipped every ⌘-shortcut bare inside its sentences — nothing set ⌘K apart
+    // from the words around it (research/help-viewer-typography.md, the owner's own
+    // "different sizes for no reason" pass). The chip is the universal <kbd>
+    // convention; a second hand-rolled shortcut box would drift from the mono token
+    // and hairline the first one draws from.
+    roles: [],
+    classes: ['w-kbd'],
+    from: 'Kbd / withKbdChips (shared/KbdChip.tsx) — inline <kbd> chips in the studio-window stylesheet, drawing the same mono token as the Preferences shortcut table (ADR 0034 addendum 3)',
+    homes: [/^apps\/studio\/src\/shared\/KbdChip\.tsx$/, /^apps\/studio\/src\/shared\/studioWindow\.css$/],
+  },
+  {
     pattern: 'a toolbar',
     // The role is the whole pattern here, because a `role="toolbar"` with no keyboard is
     // a promise the markup does not keep: WAI-ARIA's Toolbar pattern is ONE tab stop

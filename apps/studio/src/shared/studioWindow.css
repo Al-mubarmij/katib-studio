@@ -432,7 +432,25 @@
 .hw-source {
   margin-block: 0 var(--w-space-3);
   padding-inline-start: var(--w-space-3);
-  border-inline-start: 2px solid var(--w-chart-2);
+  /* A neutral hairline, not a chart-series colour: --w-chart-2 means "series 2"
+     everywhere else in the studio, and a quotation is not a data series (ADR 0034
+     addendum 3; research/help-viewer-typography.md — no surveyed precedent colours
+     a blockquote rule in a categorical token). */
+  border-inline-start: 2px solid var(--w-line-hairline);
+}
+
+/* The keyboard-shortcut chip (one home: shared/KbdChip.tsx; ADR 0034 addendum 3).
+   The universal <kbd> convention — mono glyphs in a small hairline box — drawing the
+   same mono token the Preferences shortcut table already uses (.pw-keys-key above);
+   the table keeps its column form, prose gets the chip, per the corpus entry. */
+.w-kbd {
+  padding-block: 0.5px;
+  padding-inline: var(--w-space-1);
+  font-family: var(--w-font-mono);
+  font-size: 0.9em;
+  white-space: nowrap;
+  border: 1px solid var(--w-line-control);
+  border-radius: 2px;
 }
 
 .hw-actions {

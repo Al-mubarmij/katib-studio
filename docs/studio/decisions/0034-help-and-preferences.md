@@ -143,3 +143,30 @@ three files by value, alongside its existing key/choices pins; the preferences
 shipped-defaults test records the ruling at its own assertion. The writer's choice is
 untouched — Paper and System remain one visit to Preferences away, and a persisted
 choice always wins over the default.
+
+## Addendum 3 (2026-08-29) — Help's typographic form, grounded (owner look-pass)
+
+The owner, on the deployed Help window: "different colors of texts, different sizes
+for no reason, not grounded and not checked against how actually decent softwares do
+it." A grounding pass (research/help-viewer-typography.md — Apple HIG and JetBrains'
+own published IDE typography spec, both converging on hierarchy by size/weight with
+zero colour differentiation, plus a full audit of Help's shipped roles) found the
+true defect was role MISAPPLICATION, not palette chaos, and three fixes shipped:
+
+1. **The page summary wears `w-note`, not `w-sub`** — everywhere else in the studio
+   `w-sub` is a 1–3-word category label inside a panel; Help was the one place it
+   wrapped a full sentence, producing the small-bold-above-larger-regular inversion a
+   reader hits first.
+2. **The quote bar's colour is a neutral hairline** (`--w-line-hairline`), not
+   `--w-chart-2` — a chart-series token means "series 2" everywhere else; no surveyed
+   precedent colours a blockquote rule in a categorical token.
+3. **Shortcuts become chips**: `shared/KbdChip.tsx` (`withKbdChips`, the same
+   render-time wrap shape as `withPathSeparators`) wraps every ⌘/⌥/⌃/⇧ run in Help's
+   prose, fact notes and fact terms as a `<kbd class="w-kbd">` chip — the universal
+   kbd convention (GitHub/MDN/Stack Overflow), drawing the same mono token the
+   Preferences shortcut table already uses. `patterns.test.ts` carries the census
+   row; `helpForm.test.tsx` pins all three fixes at the source.
+
+Confirmed non-defects, checked before recommending (the corpus entry's own record):
+`w-card-title` on the rail groups matches the Navigator's tree-section headers, and
+the role COUNT itself (6–7) matches what Apple and JetBrains actually ship.

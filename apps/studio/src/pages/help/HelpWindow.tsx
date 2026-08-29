@@ -23,6 +23,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { withPathSeparators } from '@/shared/PathSeparator'
+import { withKbdChips } from '@/shared/KbdChip'
 import { StudioWindow } from '@/shared/StudioWindow'
 import {
   buildHelpPages,
@@ -42,7 +43,7 @@ const pageButtonId = (id: string) => `hw-page-${id}`
 function Block({ block }: { block: HelpBlock }) {
   switch (block.kind) {
     case 'para':
-      return <p className="w-prose hw-para">{withPathSeparators(block.text)}</p>
+      return <p className="w-prose hw-para">{withKbdChips(withPathSeparators(block.text))}</p>
     case 'list':
       return (
         <ul className="hw-list">
@@ -70,9 +71,9 @@ function Block({ block }: { block: HelpBlock }) {
                     aria-hidden="true"
                   />
                 ) : null}
-                {withPathSeparators(item.term)}
+                {withKbdChips(withPathSeparators(item.term))}
               </dt>
-              <dd className="w-note hw-fact-note">{withPathSeparators(item.note)}</dd>
+              <dd className="w-note hw-fact-note">{withKbdChips(withPathSeparators(item.note))}</dd>
             </div>
           ))}
         </dl>
@@ -198,7 +199,7 @@ export function HelpWindow({ open, onClose, topic, onOpenTutorial }: HelpWindowP
               <h3 className="w-page-title hw-title" id={`hw-title-${current.id}`}>
                 {current.title}
               </h3>
-              <p className="w-sub hw-summary">{current.summary}</p>
+              <p className="w-note hw-summary">{current.summary}</p>
               {current.blocks.map((block, index) => (
                 <Block key={`${current.id}-${index}`} block={block} />
               ))}
