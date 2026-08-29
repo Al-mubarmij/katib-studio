@@ -26,6 +26,10 @@ The studio is about to go live on a public URL as a **quiet test channel** — f
 - The Webflow "Designer needs a larger screen" wall — the folklore-famous instance of this form — was searched for and **not cleanly verified** this pass; the grounding rests on the corpus's Descript/Figma citations and the reused in-house form, and says so rather than citing folklore.
 - `X-Robots-Tag` via `_headers` on Cloudflare **Workers static assets** is unverified until the first deploy's response headers are read back; the meta tag covers the gap either way.
 
+## Addendum, same day — the deploy config, and `_headers` support confirmed
+
+The test channel's Cloudflare deploy config landed as root `wrangler.jsonc` (assets-only Worker: `assets.directory = ./apps/studio/dist`, SPA fallback per the launch plan; no worker script). The dashboard's build command carries the wall's flag and is documented in the file's own head comment. Naming note: the launch plan names two configs (`wrangler.studio.jsonc` / `wrangler.web.jsonc`); the single root file is the one-surface pragmatic form and renames when the web surface lands. And the honest limit above softens: Cloudflare's own docs confirm `_headers` **is** parsed by Workers static assets (checked 2026-08-29) — the live response-header read on first deploy remains the final proof.
+
 ## The lift
 
 The wall comes down when the mobile build reaches its acceptance bar (`reference/mobile-ux-acceptance-criteria-2026-08-25.md`, ADR 0110 — including the standing real-Android-keyboard obligation) **and the owner says so** — by removing the flag from the deployment build command, with an addendum here. Never by drift.

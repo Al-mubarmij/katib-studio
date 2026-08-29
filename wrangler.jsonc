@@ -1,0 +1,22 @@
+// Deploy config for the studio's Cloudflare Worker (static assets, no worker
+// script) — the quiet test channel (ADR 0150) and later app.katibstudio.com.
+//
+// The DASHBOARD build command must set the phone-wall flag (ADR 0150):
+//   VITE_SMALL_SCREEN_GATE=1 pnpm --filter @katib/studio build
+// Deploy command: npx wrangler deploy   (reads this file)
+//
+// `_headers`/`_redirects` ship from apps/studio/public/ into dist/ and are
+// parsed by Workers static assets (ADR 0120; support verified against
+// developers.cloudflare.com/workers/static-assets/headers, 2026-08-29).
+// When the public site (apps/web) lands at v1.0, this file becomes
+// wrangler.studio.jsonc beside a wrangler.web.jsonc, per the launch plan.
+{
+  "name": "katib-studio-app",
+  "compatibility_date": "2026-08-29",
+  "assets": {
+    "directory": "./apps/studio/dist",
+    // The studio is a single-page app: unmatched paths serve index.html
+    // (200), never a bare 404 — the launch plan's SPA-fallback requirement.
+    "not_found_handling": "single-page-application"
+  }
+}
