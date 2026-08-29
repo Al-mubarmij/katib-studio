@@ -69,6 +69,16 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-29 — REGISTER ROW 50, PHASE 2b STARTED: CAPABILITY FOLLOWS THE FORMAT
+(ADR 0149 phase 2b), gate green.** Built from the committed leakage audit. Piece 1:
+Promises and Threads follow the Format's declared lanes — two new bridge flags
+(`promisesDeclared`/`threadsDeclared`, computed like `heldBeatsDeclared`), the two Marker
+commands greyed-with-reason on a Thread ("This format does not use promises."), the
+Inspector Promises/Threads groups hidden on the undeclared lane (short-video omits
+Threads). Red-first via the audit's own Thread guard-test plus a positive-control for the
+group hiding; studio 2046. Remaining audit leaks (Shorts, clocks/lenses/pronunciation,
+tree rows) are the next pieces.
+
 **2026-08-29 — REGISTER ROW 50, PHASE 2 BUILT: THE BIRTH RECORD IS PORTABLE
 (ADR 0149 phase 2), gate green.** `.ktb`/duplicate/import now carry `sectionLinks`,
 closing phase 1's stated limits 1 and 2. Strict parse in `parseSectionLinks`

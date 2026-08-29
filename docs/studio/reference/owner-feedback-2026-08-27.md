@@ -1953,6 +1953,14 @@ keys pattern); the `duplicateDocument` remap. Red-first (5 core + 3 studio faile
 HEAD); core 1209, studio 2042. Limits 3 (Cuts tray) and 4 (no surface — phases 3/4)
 stand; phases 2b (gating) and 3 (the surface) are next.
 
+**► PHASE 2b STARTED (capability follows the format), 2026-08-29.** Piece 1 —
+Promises/Threads gate on the Format's declared lanes (leak #15 + the ThreadsGroup
+incidental from the committed audit): the Marker commands greyed-with-reason on a Thread,
+the Inspector Promises/Threads groups hidden on the undeclared lane, via two new
+`heldBeatsDeclared`-shaped bridge flags. Red-first (the audit's own Thread guard-test +
+a positive-control for the group hiding); studio 2046. Remaining audit leaks (Shorts,
+clocks/lenses/pronunciation, the Packaging/Deliverables tree rows) are the next pieces.
+
 ---
 
 ### 51. "/" reopened: we are a studio, not a prose doc — adapt, don't copy — P2 — DIRECTIVE

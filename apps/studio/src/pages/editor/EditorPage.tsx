@@ -601,6 +601,18 @@ export interface EditorCommandBridge {
   findReplace: () => void
   /** Whether this Format declares the Held Beats lane. */
   heldBeatsDeclared: boolean
+  /**
+   * Whether this Format declares the Promises lane (ADR 0149 phase 2b — capability
+   * follows the format, register row 55a). Gates the two Marker commands and the
+   * Inspector's Promises group the same way `heldBeatsDeclared` gates Held Beats: a
+   * Thread declares neither `'promises'` nor `'held-beats'`, so both grey with a reason
+   * rather than acting on a format the mechanism does not belong to. Optional like
+   * `spokenSurface` below: an absent bridge (or an older test fixture) reads as "not
+   * declared", the conservative default — never as "every format has promises".
+   */
+  promisesDeclared?: boolean
+  /** Whether this Format declares the Threads lane (ADR 0149 phase 2b). Gates the Inspector's Threads group; short-video excludes `'threads'`. Optional, same conservative default as `promisesDeclared`. */
+  threadsDeclared?: boolean
   /** Open the one Inspector composer used by button, menu and palette. */
   addHeldBeat: () => void
   /** Add a comment to a valid selected manuscript body range. */
@@ -2466,6 +2478,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   const heldBeatsDeclared = activeFormat?.timelineLanes.includes('held-beats') === true
+  // ADR 0149 phase 2b — the Promises and Threads lanes, declared per-Format the same way
+  // Held Beats is above. A Thread declares neither Promises nor Held Beats; short-video
+  // omits Threads. Gate the section-narrative acts on the lane the format actually carries.
+  const promisesDeclared = activeFormat?.timelineLanes.includes('promises') === true
+  const threadsDeclared = activeFormat?.timelineLanes.includes('threads') === true
   // ADR 0091 — the Emphasis mark's own gate. `editorSurface` is declared per-Format the
   // same way `timelineLanes` is above; today only Video script and Short set it to
   // 'teleprompter'.
@@ -3487,6 +3504,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       lockDraft: openLockDraft,
       findReplace: openFind,
       heldBeatsDeclared,
+      promisesDeclared,
+      threadsDeclared,
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
       canAddComment,
@@ -3585,6 +3604,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openLockDraft,
       openFind,
       heldBeatsDeclared,
+      promisesDeclared,
+      threadsDeclared,
       spokenSurface,
       openHeldBeatComposer,
       openCommentComposer,

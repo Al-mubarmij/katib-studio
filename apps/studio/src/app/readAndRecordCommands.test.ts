@@ -109,6 +109,8 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     lockDraft: () => {},
     findReplace: () => {},
     heldBeatsDeclared: false,
+    promisesDeclared: false,
+    threadsDeclared: false,
     addHeldBeat: () => {},
     addComment: () => {},
     canAddComment: false,
@@ -219,5 +221,35 @@ describe('the teleprompter row (ADR 0036 §1)', () => {
   it('is greyed in the library rather than hidden', () => {
     const library = libraryCtx()
     expect(commandEnabled(byId(library, 'view.lens.teleprompter')!, library)).toBe(false)
+  })
+})
+
+describe('the promise markers follow the format’s declared lanes (ADR 0149 phase 2b)', () => {
+  const section = { id: 's1', title: 'Hook', body: '', reel: false }
+
+  it('greys "Mark as setup", never hidden, when the format does not declare promises', () => {
+    const off = editorCtx({ selectedSection: section, promisesDeclared: false })
+    const on = editorCtx({ selectedSection: section, promisesDeclared: true })
+    const setupOff = byId(off, 'edit.markPromiseSetup')
+    expect(setupOff).toBeDefined()
+    expect(commandEnabled(setupOff!, off)).toBe(false)
+    expect(setupOff!.whyDisabled?.(off)).toMatch(/does not use promises/i)
+    // A Format that DOES declare the lane keeps the row live.
+    expect(commandEnabled(byId(on, 'edit.markPromiseSetup')!, on)).toBe(true)
+  })
+
+  it('greys "Mark as the payoff" when promises are not declared, even with an open promise', () => {
+    const off: CommandContext = {
+      ...editorCtx({ selectedSection: section, promisesDeclared: false }),
+      openPromises: [{ id: 'p1', text: 'a promise' }],
+    }
+    const on: CommandContext = {
+      ...editorCtx({ selectedSection: section, promisesDeclared: true }),
+      openPromises: [{ id: 'p1', text: 'a promise' }],
+    }
+    const payoffOff = byId(off, 'edit.markPromisePayoff')!
+    expect(commandEnabled(payoffOff, off)).toBe(false)
+    expect(payoffOff.whyDisabled?.(off)).toMatch(/does not use promises/i)
+    expect(commandEnabled(byId(on, 'edit.markPromisePayoff')!, on)).toBe(true)
   })
 })

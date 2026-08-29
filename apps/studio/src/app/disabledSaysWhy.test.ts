@@ -123,6 +123,8 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     lockDraft: () => {},
     findReplace: () => {},
     heldBeatsDeclared: false,
+    promisesDeclared: false,
+    threadsDeclared: false,
     addHeldBeat: () => {},
     addComment: () => {},
     canAddComment: false,

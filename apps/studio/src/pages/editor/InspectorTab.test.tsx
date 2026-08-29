@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act, useState } from 'react'
+import { act, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
@@ -14,7 +14,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
-import { CommentsGroup, HeldBeatsGroup, SourcesGroup, TakesGroup, ThreadsCard } from './InspectorTab'
+import { CommentsGroup, HeldBeatsGroup, PromisesGroup, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
@@ -1328,5 +1328,63 @@ describe('the bound never hides a card the manuscript is asking for (ADR 0140)',
     const shown = [...host.querySelectorAll<HTMLElement>('[data-comment-id]')]
     expect(shown.map((card) => card.dataset.commentId)).toContain(last)
     expect(shown).toHaveLength(7)
+  })
+})
+
+/**
+ * Capability follows the format (ADR 0149 phase 2b, register row 55a): the section
+ * narrative groups belong only to a Format that declares the lane, the same self-gating
+ * `HeldBeatsGroup` already does. A Thread declares neither Promises nor Held Beats; a
+ * short-video omits Threads. The whole group is hidden there — a group that is another
+ * format's surface is hidden, not greyed (design §8). The provider's `createDocument`
+ * is the seam that makes the ACTIVE document (hence `activeFormat`) a chosen Format.
+ */
+function mountGroup(render: (section: Section | null) => ReactNode) {
+  let latest: StudioValue | null = null
+  function Harness() {
+    const studio = useStudio()
+    latest = studio
+    return <>{render(studio.activeDocument?.sections[0] ?? null)}</>
+  }
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  act(() =>
+    root?.render(
+      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+        <Harness />
+      </StudioProvider>,
+    ),
+  )
+  const studio = (): StudioValue => {
+    if (!latest) throw new Error('studio did not mount')
+    return latest
+  }
+  return { studio, host: container }
+}
+
+describe('the section narrative groups follow the format’s declared lanes (ADR 0149 phase 2b)', () => {
+  it('shows the Promises group where the lane is declared and hides it on a Thread', async () => {
+    const { studio, host } = mountGroup((section) => <PromisesGroup section={section} />)
+    await act(async () => {
+      await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID)
+    })
+    expect(host.querySelector('[aria-label="Promises"]')).not.toBeNull()
+    await act(async () => {
+      await studio().createDocument('format.thread', DEFAULT_PROJECT_ID)
+    })
+    expect(host.querySelector('[aria-label="Promises"]')).toBeNull()
+  })
+
+  it('shows the Threads (Keywords) group where the lane is declared and hides it on a short-video', async () => {
+    const { studio, host } = mountGroup((section) => <ThreadsGroup section={section} />)
+    await act(async () => {
+      await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID)
+    })
+    expect(host.querySelector('[aria-label="Keywords"]')).not.toBeNull()
+    await act(async () => {
+      await studio().createDocument('format.short-video', DEFAULT_PROJECT_ID)
+    })
+    expect(host.querySelector('[aria-label="Keywords"]')).toBeNull()
   })
 })

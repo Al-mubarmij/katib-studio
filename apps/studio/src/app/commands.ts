@@ -1355,7 +1355,15 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Markers'],
     group: 'promises',
-    ...NEEDS_SECTION,
+    // Capability follows the format (ADR 0149 phase 2b): Promises are a section-level
+    // narrative marker only where the Format declares the lane. A Thread declares
+    // neither Promises nor Held Beats, so this greys with its reason — never hidden —
+    // exactly as Held Beats does, rather than acting on a format it does not belong to.
+    enabled: (c) => c.editor?.selectedSection != null && c.editor?.promisesDeclared === true,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : 'This format does not use promises.',
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.markPromiseSetup(id)
@@ -1375,11 +1383,16 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Markers'],
     group: 'promises',
-    enabled: (c) => c.editor?.selectedSection != null && c.openPromises.length > 0,
+    enabled: (c) =>
+      c.editor?.selectedSection != null &&
+      c.editor?.promisesDeclared === true &&
+      c.openPromises.length > 0,
     whyDisabled: (c) =>
       c.editor?.selectedSection == null
         ? 'Put the cursor in a section first.'
-        : 'Mark a section as a Setup first — a payoff answers one.',
+        : c.editor?.promisesDeclared !== true
+          ? 'This format does not use promises.'
+          : 'Mark a section as a Setup first — a payoff answers one.',
     run: (c) => {
       const sectionId = c.editor?.selectedSection?.id
       const promise = c.openPromises.at(-1)

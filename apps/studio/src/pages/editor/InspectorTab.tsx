@@ -362,7 +362,7 @@ export function ThreadsCard({
   )
 }
 
-function ThreadsGroup({
+export function ThreadsGroup({
   section,
   onJumpToSection,
 }: {
@@ -370,8 +370,10 @@ function ThreadsGroup({
   /** Threaded from `EditorPage`'s one jump mechanism (ADR 0079) — see `InspectorTabProps`. */
   onJumpToSection?: (sectionId: string) => void
 }) {
-  const { activeDocument, setSectionThreads } = useStudio()
-  if (!section || !activeDocument) return null
+  const { activeDocument, activeFormat, setSectionThreads } = useStudio()
+  // Capability follows the format (ADR 0149 phase 2b): short-video omits the Threads
+  // lane, so the group is hidden there rather than acting on a format without it.
+  if (!section || !activeDocument || activeFormat?.timelineLanes.includes('threads') !== true) return null
   return (
     <ThreadsCard
       section={section}
@@ -1212,10 +1214,14 @@ const sectionName = (doc: StudioDocument | null, id: string | undefined): string
  * scored — the app only ever counts what the writer marked (ADR 0004). The words are
  * the writer's own: Setup, Payoff, Open promise.
  */
-function PromisesGroup({ section }: { section: Section | null }) {
-  const { activeDocument, markPromiseSetup, markPromisePayoff, reopenPromise, removePromise } =
+export function PromisesGroup({ section }: { section: Section | null }) {
+  const { activeDocument, activeFormat, markPromiseSetup, markPromisePayoff, reopenPromise, removePromise } =
     useStudio()
-  if (!activeDocument) return null
+  // Capability follows the format (ADR 0149 phase 2b): Promises are a section-narrative
+  // marker only where the Format declares the lane. A Thread declares neither Promises
+  // nor Held Beats — so the whole group is hidden there (a group that is another format's
+  // surface is hidden, not greyed — design §8), exactly as HeldBeatsGroup hides itself.
+  if (!activeDocument || activeFormat?.timelineLanes.includes('promises') !== true) return null
 
   const open = openPromises(activeDocument)
   const paid = paidOffPromises(activeDocument)

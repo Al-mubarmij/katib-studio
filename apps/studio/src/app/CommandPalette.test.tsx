@@ -414,6 +414,7 @@ describe('buildCommandGroups', () => {
       view: 'editor',
       editor: editorBridge({
         selectedSection: { id: 'sec-1', title: 'Cold open', body: 'words', reel: false },
+        promisesDeclared: true,
       }),
     })
     const rows = buildCommandGroups(ctx, '').flatMap((g) => g.rows)
@@ -425,6 +426,7 @@ describe('buildCommandGroups', () => {
   it('drops the payoff row while nothing has been promised, and names it once something has', () => {
     const editor = editorBridge({
       selectedSection: { id: 'sec-2', title: 'The turn', body: 'words', reel: false },
+      promisesDeclared: true,
     })
     const none = buildCommandGroups(libraryCtx({ view: 'editor', editor }), '').flatMap(
       (g) => g.rows,
@@ -450,6 +452,7 @@ describe('buildCommandGroups', () => {
       view: 'editor',
       editor: editorBridge({
         selectedSection: { id: 'sec-3', title: 'The turn', body: 'words', reel: false },
+        promisesDeclared: true,
       }),
       openPromises: [
         { id: 'p1', text: 'the older promise' },

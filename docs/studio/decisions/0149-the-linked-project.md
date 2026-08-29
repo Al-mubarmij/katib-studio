@@ -127,3 +127,35 @@ its own sections, source pointer unchanged (`document.test.ts`).
 
 **Still open (unchanged):** limit 3 (the Cuts tray does not carry a section's link) and
 limit 4 (no surface reads the record — phases 3/4, next).
+
+## Phase 2b (2026-08-29, in progress) — capability follows the format (register row 55a)
+
+Built straight from the committed leakage audit
+([`reference/format-capability-leakage-audit-2026-08-29.md`](../reference/format-capability-leakage-audit-2026-08-29.md))
+— the leak families where a Newsletter/Thread/Article carries a script-only tool. The
+`heldBeatsDeclared` gate is the shipped template; every gate is pack DATA (a Format's
+declared `timelineLanes` / `editorSurface` / `previewLenses`), never hardcoded (ADR
+0002). Greyed-with-reason where the act is meaningful-but-absent (a menu command),
+hidden where the whole surface is another format's (an Inspector group) — the design's
+own §8 split.
+
+**Piece 1 — Promises and Threads (leak #15 + the ThreadsGroup incidental), gate green.**
+Two new declared-capability flags on the editor bridge, computed from the Format's own
+lanes exactly as `heldBeatsDeclared` is (`EditorPage.tsx`): `promisesDeclared`
+(`timelineLanes.includes('promises')`) and `threadsDeclared` (`…('threads')`), optional
+with the conservative absent-is-false default `spokenSurface` already uses.
+- The two Marker commands (`edit.markPromiseSetup`/`markPromisePayoff`) now grey with
+  "This format does not use promises." — a Thread declares neither Promises nor Held
+  Beats, so both stop acting on a format the mechanism does not belong to.
+- The Inspector `PromisesGroup` and `ThreadsGroup` self-gate (return null) on the
+  undeclared lane, the same way `HeldBeatsGroup` already hides (short-video omits
+  Threads).
+Red-first: the command gate failed against HEAD (the audit's own guard-test tip — a
+Thread's "Mark as a setup" is disabled with its reason), and the group-hiding test was
+proven non-vacuous by a positive-control revert. Studio 2046.
+
+**Remaining pieces (next):** Shorts (its own declared capability, never resurrecting the
+removed `'reels'` lane); the spoken clocks + four lenses + Pronunciation (gate on
+`editorSurface`/`previewLenses`); and the Packaging/Deliverables tree rows (read the
+document's own format, not the project type — the seam `deliverables.ts:740` already
+proves at export time).
