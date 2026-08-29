@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-29)
 
-- Everything is on `main`, tree clean, full gate green: **1209 core + 2042 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1209 core + 2054 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,23 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-29 — THE PHONE WALL AND THE UNINDEXED APP (ADR 0150), gate green.** The
+public deployment's posture, ahead of the quiet test channel (owner rulings
+2026-08-28/29): on phone-shaped screens the DEPLOYED studio shows a full-screen
+bilingual notice instead of the workspace — the honest wall ("not ready to our
+standard yet"), no URL hardcoded so it stays true across the workers.dev channel and
+the later domain. Posture precedent: Descript's desktop-only editor and Figma
+mobile's scoped-down app (mobile corpus entry, As-applied note added); form reuses
+the boundary-fallback notice (ADR 0128) and the ONE compact bound (`useCompactShell`,
+ADR 0110). Build-flag scoped — `VITE_SMALL_SCREEN_GATE=1`, set only by the
+deployment's build command — and deliberately NOT `PROD`-keyed, because e2e runs the
+BUILT bundle: the Pixel-7 project and the mobile build stay ungated, and
+flag-off-narrow-screen-still-renders is the new test's load-bearing assertion
+(5 tests). With it: the app surface is never search-indexed — meta robots in
+`index.html` plus `X-Robots-Tag: noindex` in `_headers`, belt and braces. The wall
+lifts by decision when ADR 0110's acceptance bar is met, never by drift. Built by the
+main session.
 
 **2026-08-29 — REGISTER ROW 50, PHASE 2b (PIECES 1–2): CAPABILITY FOLLOWS THE FORMAT
 (ADR 0149 phase 2b), gate green.** Built from the committed leakage audit. **Piece 1:**

@@ -1,3 +1,9 @@
+# The app surface is never search-indexed (ADR 0150) — the public site is the
+# indexable surface. Paired with the meta robots tag in index.html, because a host
+# that ignores this file still serves the meta.
+/*
+  X-Robots-Tag: noindex
+
 /manifest.webmanifest
   Content-Type: application/manifest+json
 

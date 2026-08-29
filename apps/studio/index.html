@@ -26,6 +26,11 @@
          desktop, which has no cutouts. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <!-- The app surface is never search-indexed (ADR 0150): the public site is the
+         indexable surface; the studio is a workspace. Belt (this meta) and braces
+         (the X-Robots-Tag header in public/_headers), since header support depends
+         on the host honoring the _headers file. -->
+    <meta name="robots" content="noindex" />
     <title>Katib Studio</title>
     <!-- The home-screen icon for iOS's Add to Home Screen (no manifest support there
          until the icon is actually installed) — vite-plugin-pwa injects the

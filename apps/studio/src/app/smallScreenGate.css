@@ -1,0 +1,42 @@
+/* The public deployment's small-screen gate (ADR 0150). App-level like the print
+   sheet: when it renders, it IS the screen. Dev, unit tests and the e2e bundle never
+   ship it — the build flag lives in SmallScreenGate.tsx. Logical properties only, so
+   the Arabic half mirrors correctly; the two languages get the same visual weight
+   (equal heading size, per-script line-height) on purpose. */
+
+.small-screen-gate {
+  min-block-size: 100dvh;
+  display: grid;
+  place-items: center;
+  background-color: var(--w-surface-page);
+  color: var(--w-ink-primary);
+  padding-block: 3rem;
+  padding-inline: 1.5rem;
+}
+
+.small-screen-gate-notice {
+  max-inline-size: 26rem;
+}
+
+.small-screen-gate-notice h1,
+.small-screen-gate-notice h2 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+  margin-block: 0 0.75rem;
+}
+
+.small-screen-gate-notice h2 {
+  margin-block-start: 2.25rem;
+}
+
+.small-screen-gate-notice p {
+  margin-block: 0 0.75rem;
+  line-height: 1.6;
+}
+
+/* Arabic set a step larger with more leading at the same hierarchy level — equal
+   outcomes, not equal pixel values (the equality standard's per-script rule). */
+.small-screen-gate-notice p[lang='ar'] {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}

@@ -220,3 +220,7 @@ _Requested follow-up on the two weakest-sourced findings above. Same corpus disc
 
 ---
 
+
+---
+
+**As applied, 2026-08-29 (ADR 0150):** the Descript desktop-only-editor and Figma scoped-down-mobile findings above became the cited posture precedent for the deployed studio's small-screen gate — a full-screen bilingual notice on phone-shaped screens (the shipped `useCompactShell` 600px bound), build-flag scoped so dev/e2e/the mobile build (ADR 0110) never see it. The Webflow Designer wall was searched for and not cleanly verified; the gate's grounding deliberately rests on the two entries here plus the in-house notice form (ADR 0128) instead.

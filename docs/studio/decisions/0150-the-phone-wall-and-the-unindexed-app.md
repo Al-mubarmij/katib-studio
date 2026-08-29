@@ -1,0 +1,31 @@
+# 0150 — The public deployment's posture: the phone wall and the unindexed app
+
+**Status:** Accepted, 2026-08-29. **Owner decisions:** 2026-08-28 (the gate; the quiet test channel) and the standing plan rule that the app surface is never search-indexed.
+
+## Context
+
+The studio is about to go live on a public URL as a **quiet test channel** — friends and the owner testing while development continues locally; the announced launch is v1.0, later (owner, 2026-08-28). Two posture decisions gate that first deployment:
+
+1. **Phones get an honest wall, not a half studio.** The owner: the mobile version "needs a lot of work and i haven't actually sat down for it yet and if i do i will keep perfecting and never ship." The mobile build (ADR 0110) continues on its own acceptance bar; until that bar is met *by decision*, the deployed app must not present a half-ready phone experience to strangers.
+2. **The app surface is never indexed.** The public site (when it exists) is the indexable surface; the workspace is not a document.
+
+## Decision
+
+**The wall.** `SmallScreenGate` (`apps/studio/src/app/SmallScreenGate.tsx`) wraps `<App/>` in `main.tsx`: on a phone-shaped screen it renders a full-screen bilingual notice instead of the workspace — the real reason stated plainly ("not ready to our standard yet… we'd rather not hand you half a studio"), no fake "coming soon," no URL hardcoded ("open this same address on a bigger screen" stays true on the workers.dev test channel and after the domain cutover alike).
+
+- **Phone-shaped = the studio's one existing meaning of compact:** it reuses `useCompactShell` (ADR 0110 — Material's compact bound, `max-width: 37.5rem`, live via matchMedia). One breakpoint, one meaning; no second width semantics invented.
+- **Precedent** (the census line in the component): the *posture* — a serious editor deliberately not shipped on phones — is Descript's desktop-only editor and Figma mobile's scoped-down, honestly-named app (`research/mobile-app-shell-and-navigation.md`, checked 2026-08-25, "As applied" note added this date). The *form* reuses the studio's own full-screen notice shape (ADR 0128's boundary fallback) — per ADR 0046, a shipped pattern beats a transcribed new one.
+- **Build-flag scoped, deliberately NOT `import.meta.env.PROD`:** the e2e suite runs the **built bundle** (`playwright.config.ts` webServer: `vite build && vite preview`), so a PROD-keyed gate would wall off the Pixel-7 project and every mobile spec. Only a build that sets **`VITE_SMALL_SCREEN_GATE=1`** gates — the deployment's build command carries the flag; dev, unit tests, e2e and local preview never see the wall. `SmallScreenGate.test.tsx` pins both sides; the load-bearing case is *flag off + narrow screen → the app renders*.
+- **Bilingual by exception** to the English-first chrome rule (DEV-D-028): a wall must explain itself to both halves of the audience. Its Arabic is first-pass MSA carrying the same needs-native-verification flag as the catalogs (§A12).
+
+**The unindexed app.** `<meta name="robots" content="noindex">` in `index.html`, plus `X-Robots-Tag: noindex` on `/*` in `public/_headers` — belt and braces, because whether the deploy host honors the `_headers` file is per-host; the meta is unconditional.
+
+## Honest limits
+
+- A landscape phone wider than 600px passes the wall. That is the cost of reusing the one shipped compact bound instead of inventing a second breakpoint semantics; tightening it is a decision, not a drift.
+- The Webflow "Designer needs a larger screen" wall — the folklore-famous instance of this form — was searched for and **not cleanly verified** this pass; the grounding rests on the corpus's Descript/Figma citations and the reused in-house form, and says so rather than citing folklore.
+- `X-Robots-Tag` via `_headers` on Cloudflare **Workers static assets** is unverified until the first deploy's response headers are read back; the meta tag covers the gap either way.
+
+## The lift
+
+The wall comes down when the mobile build reaches its acceptance bar (`reference/mobile-ux-acceptance-criteria-2026-08-25.md`, ADR 0110 — including the standing real-Android-keyboard obligation) **and the owner says so** — by removing the flag from the deployment build command, with an addendum here. Never by drift.
