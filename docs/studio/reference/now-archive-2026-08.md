@@ -9,6 +9,33 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped after
+the teaser unit as asked. The live launcher is
+[`reference/next-session-launcher-2026-08-28.md`](reference/next-session-launcher-2026-08-28.md):
+the grounded build queue (Word-export typography first, then inline-layer unit 2,
+motion pass, keywords, the link model, the Export submenu) and the owner-decision
+list written from the user's seat — the FIRST item is the owner's own verdict on the
+new neutral-dark + derived-indigo look, which they have not yet given. §A19 and §A16
+moved to Answered; the window was trimmed and the older entries archived verbatim.
+
+**2026-08-28 — REGISTER ROW 58 BUILT: THE TEASER WEARS ITS REAL 1:1 FRAME AND JOINS
+THE HAND-OFF PACKET (ADR 0144 addendum), gate green.** The owner named ADR 0144's
+teaser improvised — built from the owner's own word and description, not from
+evidence. Re-grounded (`research/episode-teaser-and-announcement-assets.md`, "Second
+pass, 2026-08-28"): the teaser correctly models the Community post, but its shipped
+frame was drawn to the PREMIERE page's 16:9 spec — the mechanism the ADR deliberately
+does NOT model. YouTube's own Community-post Help page states the opposite: "We
+suggest 1:1 ratio because that's how images are shown in the feed." Fixed at the
+drawing site — `deliverableSpecs.ts`'s `teaserFrame`, `ShortFrame.tsx`,
+`DeliverablesView.tsx`'s citation — red first (`DeliverablesView.test.tsx`, pinned to
+1:1). **§A19 ruled YES: the teaser joins the packet**, sized exactly as the row
+called it: one item in `publishRecipes.ts` (`02-packaging`, `teaser-post.txt`), one
+core serializer (`publish.deliverables.teaser`, the SAME labelled-block shape
+`publish.internal.brief` already writes, reading the premiere time back from
+Packaging through the teaser page's own `premiereTimeText`), an Arabic overlay entry,
+and the packet round-trip test extended (`productionPacketFoundation.test.ts`,
+`publish.test.ts`) — red first throughout. Core 1191, studio 2014.
+
 **2026-08-28 — REGISTER ROW 67, UNIT 1 BUILT: THE SELECTION SURVIVES ITS TRIGGER,
 DOUBLE-TAP LITERALS, A SCOPED "/" (ADR 0145 addendum 2), gate green, three engines
 green.** The owner's two defects, closed. **(a) The wrap rule.** Pick words, type "@"

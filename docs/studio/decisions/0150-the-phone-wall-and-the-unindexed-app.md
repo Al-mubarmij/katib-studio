@@ -32,6 +32,17 @@ The test channel's Cloudflare deploy config landed as root `wrangler.jsonc` (ass
 
 **Live-verified on the first real deploy (same day, `katib-studio-app.monzirbashir.workers.dev`, version `5d3f0ed8`):** `x-robots-tag: noindex` returned on the wire — the `_headers` question closed by measurement, not docs; meta robots served in the HTML; `sw.js`/`index.html` `must-revalidate` and hashed assets `immutable` confirmed live (ADR 0120's rules in production); a bogus path returns 200 + the app (the SPA fallback working); both languages' wall text present in the served bundle (the flag baked); and the wall rendered correctly at 375px in a real Chromium pane — flipping live on resize via the matchMedia listener — while desktop width boots the library normally. Remaining on-device checks (real phone, PWA install, offline relaunch) are the owner's acceptance pass. One deploy-time finding recorded in ADR 0120's addendum: `_redirects` was refused by the platform and deleted; the fallback's one home is `wrangler.jsonc`.
 
+## Addendum 2 (2026-08-29, owner look-pass) — one line, one language, the ruled name
+
+The owner saw the deployed wall and ruled four corrections, all shipped the same day:
+
+1. **The copy read as AI-written** — the owner pointed at Wikipedia's "Signs of AI writing" catalog, and the shipped text was guilty as charged: the em-dash tic ("— for now"), the confiding direct address ("we'd rather not hand you half a studio"), and an explanation the reader never asked for. The full 60-sign catalog is kept as the standing copy checklist (the launch folder's `14-AI-WRITING-SIGNS.md`); the replacement standard is the owner's: say the one thing, once, plainly.
+2. **No excuse text.** Why the phone version isn't ready is not the visitor's business. The wall is now ONE centered line: "Katib Studio needs a bigger screen." / «استديو الكاتب يحتاج شاشة أكبر.»
+3. **Never both languages on one screen.** One language at a time: first visit follows the browser's language, a button (each language named in itself — the switcher convention) switches, and the choice is remembered (`localStorage`, storage failures falling back gracefully). This supersedes Addendum-0's "bilingual by exception" reasoning — the exception now covers only the switcher's own label.
+4. **The Arabic name is استديو الكاتب** (owner ruling — settling the launch folder's D5 with a form none of its candidates had). The wall carries it; every launch-folder surface was updated to match.
+
+The test file pins all four: the exact one-line strings, single-language rendering, the switch with `lang`/`dir` and persistence, and the unchanged load-bearing flag-off case (7 tests).
+
 ## The lift
 
 The wall comes down when the mobile build reaches its acceptance bar (`reference/mobile-ux-acceptance-criteria-2026-08-25.md`, ADR 0110 — including the standing real-Android-keyboard obligation) **and the owner says so** — by removing the flag from the deployment build command, with an addendum here. Never by drift.

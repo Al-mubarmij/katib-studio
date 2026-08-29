@@ -4,12 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SmallScreenGate } from './SmallScreenGate'
 
 /**
- * ADR 0150 — the small-screen gate's contract, pinned from both sides:
- * it walls a phone-shaped screen ONLY when the deployment build opts in, and it can
- * never leak into dev, unit tests, or the e2e bundle (which set no flag). The
- * load-bearing assertion is the flag-off one — flag unset, narrow screen, app still
- * renders — because that is what keeps the Pixel-7 e2e project and the mobile build
- * (ADR 0110) alive behind the gate.
+ * ADR 0150 + addendum — the small-screen gate's contract, pinned from both sides:
+ * it walls a phone-shaped screen ONLY when the deployment build opts in (the
+ * flag-off-narrow-screen case keeps the Pixel-7 e2e project and the mobile build
+ * alive behind it), and the wall itself is one line in ONE language at a time —
+ * browser-language first visit, a button to switch, the choice remembered.
  */
 
 let container: HTMLDivElement
@@ -34,6 +33,7 @@ function mount(node: Parameters<Root['render']>[0]) {
 beforeEach(() => {
   container = document.createElement('div')
   document.body.append(container)
+  window.localStorage.removeItem('katib-studio.wall-language')
 })
 
 afterEach(() => {
@@ -44,15 +44,57 @@ afterEach(() => {
 })
 
 describe('SmallScreenGate (ADR 0150)', () => {
-  it('gates a compact screen when enabled: the notice shows, the app does not', () => {
+  it('gates a compact screen when enabled: the one line shows, the app does not', () => {
     stubMatchMedia(true)
     mount(
       <SmallScreenGate enabled>
         <div data-testid="the-app" />
       </SmallScreenGate>,
     )
-    expect(container.querySelector('h1')?.textContent).toMatch(/needs a larger screen/i)
+    expect(container.querySelector('h1')?.textContent).toBe('Katib Studio needs a bigger screen.')
     expect(container.querySelector('[data-testid="the-app"]')).toBeNull()
+  })
+
+  it('shows ONE language at a time — English view carries no Arabic text', () => {
+    stubMatchMedia(true)
+    mount(
+      <SmallScreenGate enabled>
+        <div />
+      </SmallScreenGate>,
+    )
+    const main = container.querySelector('main')
+    expect(main?.getAttribute('lang')).toBe('en')
+    expect(main?.getAttribute('dir')).toBe('ltr')
+    expect(main?.querySelector('h1')?.textContent).not.toMatch(/استديو/)
+    // The one Arabic string on screen is the switcher's own name for itself.
+    expect(container.querySelector('button')?.textContent).toBe('العربية')
+  })
+
+  it('the language button switches to Arabic — the ruled name, RTL, remembered', () => {
+    stubMatchMedia(true)
+    mount(
+      <SmallScreenGate enabled>
+        <div />
+      </SmallScreenGate>,
+    )
+    act(() => container.querySelector('button')?.click())
+    const main = container.querySelector('main')
+    expect(main?.querySelector('h1')?.textContent).toBe('استديو الكاتب يحتاج شاشة أكبر.')
+    expect(main?.getAttribute('lang')).toBe('ar')
+    expect(main?.getAttribute('dir')).toBe('rtl')
+    expect(container.querySelector('button')?.textContent).toBe('English')
+    expect(window.localStorage.getItem('katib-studio.wall-language')).toBe('ar')
+  })
+
+  it('a remembered choice wins on the next visit', () => {
+    stubMatchMedia(true)
+    window.localStorage.setItem('katib-studio.wall-language', 'ar')
+    mount(
+      <SmallScreenGate enabled>
+        <div />
+      </SmallScreenGate>,
+    )
+    expect(container.querySelector('h1')?.textContent).toBe('استديو الكاتب يحتاج شاشة أكبر.')
   })
 
   it('passes a wide screen through untouched even when enabled', () => {
@@ -85,17 +127,5 @@ describe('SmallScreenGate (ADR 0150)', () => {
       </SmallScreenGate>,
     )
     expect(container.querySelector('[data-testid="the-app"]')).not.toBeNull()
-  })
-
-  it('speaks both languages on the wall, Arabic marked with its own lang and dir', () => {
-    stubMatchMedia(true)
-    mount(
-      <SmallScreenGate enabled>
-        <div />
-      </SmallScreenGate>,
-    )
-    const arabic = container.querySelector('p[lang="ar"]')
-    expect(arabic).not.toBeNull()
-    expect(arabic?.getAttribute('dir')).toBe('rtl')
   })
 })

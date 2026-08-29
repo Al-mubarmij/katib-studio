@@ -84,7 +84,12 @@ flag-off-narrow-screen-still-renders is the new test's load-bearing assertion
 (5 tests). With it: the app surface is never search-indexed — meta robots in
 `index.html` plus `X-Robots-Tag: noindex` in `_headers`, belt and braces. The wall
 lifts by decision when ADR 0110's acceptance bar is met, never by drift. Built by the
-main session.
+main session. Deployed same day (Cloudflare Workers, ADR 0150 addenda: headers
+live-verified on the wire; `_redirects` refused by the platform and removed, ADR 0120
+addendum) — and revised same day by the owner's look-pass (addendum 2): ONE centered
+line in ONE language at a time, browser-language first, a remembered switcher, no
+excuse text, and the ruled Arabic name **استديو الكاتب**; the first copy's register is
+recorded honestly as the AI-writing catch it was.
 
 **2026-08-29 — REGISTER ROW 50, PHASE 2b (PIECES 1–2): CAPABILITY FOLLOWS THE FORMAT
 (ADR 0149 phase 2b), gate green.** Built from the committed leakage audit. **Piece 1:**
@@ -193,34 +198,11 @@ test-pinned (A4 is regionally correct for most of this studio's own audience,
 corpus §4). Red first on the emitted XML — 4 of 5 failed against HEAD;
 `exportDocx.test.ts` +5, studio 2019. The PDF is owner-accepted and untouched.
 
-**2026-08-28 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped after
-the teaser unit as asked. The live launcher is
-[`reference/next-session-launcher-2026-08-28.md`](reference/next-session-launcher-2026-08-28.md):
-the grounded build queue (Word-export typography first, then inline-layer unit 2,
-motion pass, keywords, the link model, the Export submenu) and the owner-decision
-list written from the user's seat — the FIRST item is the owner's own verdict on the
-new neutral-dark + derived-indigo look, which they have not yet given. §A19 and §A16
-moved to Answered; the window was trimmed and the older entries archived verbatim.
-
-**2026-08-28 — REGISTER ROW 58 BUILT: THE TEASER WEARS ITS REAL 1:1 FRAME AND JOINS
-THE HAND-OFF PACKET (ADR 0144 addendum), gate green.** The owner named ADR 0144's
-teaser improvised — built from the owner's own word and description, not from
-evidence. Re-grounded (`research/episode-teaser-and-announcement-assets.md`, "Second
-pass, 2026-08-28"): the teaser correctly models the Community post, but its shipped
-frame was drawn to the PREMIERE page's 16:9 spec — the mechanism the ADR deliberately
-does NOT model. YouTube's own Community-post Help page states the opposite: "We
-suggest 1:1 ratio because that's how images are shown in the feed." Fixed at the
-drawing site — `deliverableSpecs.ts`'s `teaserFrame`, `ShortFrame.tsx`,
-`DeliverablesView.tsx`'s citation — red first (`DeliverablesView.test.tsx`, pinned to
-1:1). **§A19 ruled YES: the teaser joins the packet**, sized exactly as the row
-called it: one item in `publishRecipes.ts` (`02-packaging`, `teaser-post.txt`), one
-core serializer (`publish.deliverables.teaser`, the SAME labelled-block shape
-`publish.internal.brief` already writes, reading the premiere time back from
-Packaging through the teaser page's own `premiereTimeText`), an Arabic overlay entry,
-and the packet round-trip test extended (`productionPacketFoundation.test.ts`,
-`publish.test.ts`) — red first throughout. Core 1191, studio 2014.
-
-**Before this window:** ROW 67, UNIT 1 — THE SELECTION SURVIVES ITS TRIGGER,
+**Before this window:** THE 2026-08-28 CLEAN SHUTDOWN HANDOFF (launcher
+`reference/next-session-launcher-2026-08-28.md`) ·
+ROW 58 — THE TEASER WEARS ITS REAL 1:1 FRAME AND JOINS THE PACKET (ADR 0144
+addendum; §A19 ruled YES) ·
+ROW 67, UNIT 1 — THE SELECTION SURVIVES ITS TRIGGER,
 DOUBLE-TAP LITERALS, A SCOPED "/" (ADR 0145 addendum 2) ·
 ROW 65 — THE STUDIO WEARS REAL COLOUR: warm shipped and
 rejected, neutral-cool dark + derived indigo accent (ADR 0148 + addenda, owner
