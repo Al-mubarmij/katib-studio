@@ -231,15 +231,18 @@ describe('the tutorial project', () => {
     expect(sections.filter((section) => section.reel === true)).toHaveLength(1)
   })
 
-  it('pre-performs nothing the lesson asks the writer to do', () => {
+  it('widens no record through the SEED itself — the worked-example half is performed by the provider (ADR 0034 addendum 4)', () => {
     const seed = TUTORIAL_PROJECT_TYPE.documents[0]!
     const doc = createDocument(formatFor(seed.formatId), {
       now: '2026-08-17T00:00:00.000Z',
       title: seed.title,
       content: seed.content,
     })
-    // No comments, no source links, no packaging, no deliverables: doing those IS the
-    // lesson, and doing them for the writer would leave only a page of prose.
+    // The tutorial is a worked example, but the comments, packaging, deliverables and
+    // links are performed AT BIRTH by the provider (`tutorialSeed.ts`), never by widening
+    // `DocumentSeedContent` (owner ruling). So the bare seed still carries none of them —
+    // which is exactly what proves the DTO was not widened. The performed records
+    // themselves are asserted end-to-end in `tutorialPerformsAtBirth.test.tsx`.
     expect(doc.comments ?? []).toHaveLength(0)
     expect(doc.packaging).toBeUndefined()
     expect(doc.deliverables).toBeUndefined()

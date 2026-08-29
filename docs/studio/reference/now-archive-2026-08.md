@@ -9,6 +9,26 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-28 — REGISTER ROW 67, UNIT 2 BUILT: THE ANNOTATION IS TYPED IN THE LINE
+(ADR 0145 addendum 3), gate green, three engines green, §B17 item 1 closed.** The
+design's part 1.2, whole: filter the trigger menu to an act that carries text of its
+own — Comment, On-screen text, Pronunciation, Held Beat, four ids as DATA
+(`ENTRY_ACT_IDS`) — and press Tab instead of Enter. A dim `(` opens right there in
+the line; the annotation is typed in it, accumulating in the plugin's own state and
+NEVER in the script (Fountain's rule: a mid-line note never reaches the printed
+page); Enter or Tab lifts it out into the record — ghost out first, then the SAME
+starters and provider calls every other route uses, one undoable step (the provider's
+`addScreenNote`/`addPronunciationAnchor` gained optional text for exactly this);
+Escape or an empty Enter abandons, with Escape's standing promise intact in both
+modes. Tab's unit-1 rule is REFINED, not broken: claimed only when an entry actually
+starts or commits, unclaimed on greyed and non-text rows and everywhere no trigger is
+live (the patterns-table exception records the reasoning). Honest limits in the
+addendum: the entry is silent to a screen reader WHILE typed (the acts keep their
+fully accessible composer/menu routes; the outcome lands as the standard live-region
+notice), IME unproven, the held beat's typed text is its intention whole — duration
+stays the composer's 1s default. Red-first: 10 failed/32 passed at HEAD in the
+plugin's suite; studio 2034. Unit 3 (silent input rules) remains open on purpose.
+
 **2026-08-28 — REGISTER ROW 63 BUILT: THE WORD EXPORT DEFINES ITS TYPOGRAPHY —
 NOTHING LEFT TO THE READER (ADR 0143 addendum), gate green.** The owner judged the
 `.docx` "terrible"; the grounding pass (`research/docx-export-typography-standards.md`)

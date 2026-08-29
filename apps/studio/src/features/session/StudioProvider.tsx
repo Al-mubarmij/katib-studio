@@ -191,7 +191,9 @@ import {
   landingSeed,
   listFormats,
   projectTypeFor,
+  TUTORIAL_PROJECT_TYPE,
 } from '@katib/packs'
+import { performTutorialActs } from './tutorialSeed'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import {
   checkPersisted,
@@ -2616,6 +2618,12 @@ export function StudioProvider({
     [projectsRepo, refreshProjects],
   )
 
+  // The studio's own action closures, kept current for the tutorial's perform-at-birth
+  // routine (`tutorialSeed.ts`). A ref because those closures are defined BELOW
+  // `createProjectOfType`, so it cannot list them as deps without a temporal-dead-zone
+  // error; the effect near the bottom refreshes this from `value` every render.
+  const tutorialActionsRef = useRef<StudioValue | null>(null)
+
   /**
    * File ▸ New project ▸ <type> — make a typed project and go straight to work in it
    * (ADR 0023). The type is DATA (a pack): it says which documents the project starts
@@ -2626,6 +2634,12 @@ export function StudioProvider({
    * from-scratch add (`Add a Short`, ADR 0135) — one path, one set of guarantees. A
    * type that seeds nothing simply drops a project into the library, which is what
    * File ▸ New project has always done.
+   *
+   * The TUTORIAL alone then performs every feature on its one seeded Script (ADR 0034
+   * addendum 4, owner ruling) — the worked-example half a `ProjectTypeSeedContent` cannot
+   * carry — by running the studio's own action closures over it (`tutorialSeed.ts`). It
+   * is opened clean afterwards: history reset and saved, so the writer's first ⌘Z does
+   * nothing, exactly as a fresh document is left.
    */
   const createProjectOfType = useCallback(
     async (typeId: string): Promise<void> => {
@@ -2650,8 +2664,22 @@ export function StudioProvider({
       if (landing) {
         await createDocumentAction(landing.formatId, projectId, landing.title, landing.content)
       }
+      // The worked example, performed at birth on the now-open Script.
+      if (type.id === TUTORIAL_PROJECT_TYPE.id && tutorialActionsRef.current) {
+        performTutorialActs(tutorialActionsRef.current, () => activeDocRef.current)
+        resetHistory()
+        setNotice(null)
+        const finalDoc = activeDocRef.current
+        if (finalDoc) {
+          await repository.save(finalDoc)
+          activeDocRef.current = finalDoc
+          setActiveDocument(finalDoc)
+          setLastSavedAt(finalDoc.updatedAt)
+          setDirty(false)
+        }
+      }
     },
-    [createProjectAction, createDocumentAction],
+    [createProjectAction, createDocumentAction, resetHistory, repository],
   )
 
   /**
@@ -4747,6 +4775,12 @@ export function StudioProvider({
       twoClocks,
     ],
   )
+
+  // Keep the tutorial's birth routine pointed at the current action closures. `value` is
+  // the full set the UI reads; a `Pick` of it is exactly what `performTutorialActs` needs.
+  useEffect(() => {
+    tutorialActionsRef.current = value
+  }, [value])
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>
 }

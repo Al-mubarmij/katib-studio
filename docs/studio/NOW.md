@@ -11,7 +11,7 @@
 
 ## Current verified state (2026-08-29)
 
-- Everything is on `main`, tree clean, full gate green: **1209 core + 2064 studio tests**
+- Everything is on `main`, tree clean, full gate green: **1209 core + 2073 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
   read HEAD from `git log`, never from this file.
 - **The core YouTube-type goal is met end to end** (P13 acceptance, 2026-08-23,
@@ -68,6 +68,23 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-30 — THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
+addendum 4, owner ruling), gate green.** The owner overruled the "pre-performs nothing"
+design: every feature is already performed in the tutorial when it opens — an example,
+not a text; the teaching moved into the comments. A real short video script (the word
+"coffee" across four languages: قهوة → kahve → koffie → coffee) now carries, performed at
+birth through the studio's OWN action layer (`tutorialSeed.ts`, called from
+`createProjectOfType`, seed DTO unwidened per the ruling): three teaching comments,
+on-screen text, a quote card, a shot, a pronunciation guide, a keep-as-is mark, a breath,
+an emphasis, a held beat, a closed promise, keywords, a full first-pass Arabic
+translation, full Packaging, a teaser, a passage link, a filed take, a named version, and
+one section cut into the tray. It opens clean — history reset and saved, so the first ⌘Z
+does nothing. `tutorialPerformsAtBirth.test.tsx` (a headless provider render) proves every
+record end to end and guards the `indexOf` anchoring against body drift; studio 2073.
+Still pending, its own gated unit: the Newsletter + promoted Short beside the Script (the
+multi-format half of the ruling). Owner look-pass on the example's tone still open (the
+قهوة-first-named-wine etymology note flagged for their call).
 
 **2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The live launcher is
 [`reference/next-session-launcher-2026-08-29.md`](reference/next-session-launcher-2026-08-29.md):
@@ -184,27 +201,9 @@ by nothing) is removed. Deliberately NOT built, recorded as §B18 with the reaso
 the enter/exit easing split (no exit animation exists to consume it yet) and View
 Transitions (its own adoption decision). Register row 60 ► stamped.
 
-**2026-08-28 — REGISTER ROW 67, UNIT 2 BUILT: THE ANNOTATION IS TYPED IN THE LINE
-(ADR 0145 addendum 3), gate green, three engines green, §B17 item 1 closed.** The
-design's part 1.2, whole: filter the trigger menu to an act that carries text of its
-own — Comment, On-screen text, Pronunciation, Held Beat, four ids as DATA
-(`ENTRY_ACT_IDS`) — and press Tab instead of Enter. A dim `(` opens right there in
-the line; the annotation is typed in it, accumulating in the plugin's own state and
-NEVER in the script (Fountain's rule: a mid-line note never reaches the printed
-page); Enter or Tab lifts it out into the record — ghost out first, then the SAME
-starters and provider calls every other route uses, one undoable step (the provider's
-`addScreenNote`/`addPronunciationAnchor` gained optional text for exactly this);
-Escape or an empty Enter abandons, with Escape's standing promise intact in both
-modes. Tab's unit-1 rule is REFINED, not broken: claimed only when an entry actually
-starts or commits, unclaimed on greyed and non-text rows and everywhere no trigger is
-live (the patterns-table exception records the reasoning). Honest limits in the
-addendum: the entry is silent to a screen reader WHILE typed (the acts keep their
-fully accessible composer/menu routes; the outcome lands as the standard live-region
-notice), IME unproven, the held beat's typed text is its intention whole — duration
-stays the composer's 1s default. Red-first: 10 failed/32 passed at HEAD in the
-plugin's suite; studio 2034. Unit 3 (silent input rules) remains open on purpose.
-
-**Before this window:** ROW 63 — THE WORD EXPORT DEFINES ITS TYPOGRAPHY (ADR 0143 addendum) ·
+**Before this window:** ROW 67, UNIT 2 — THE ANNOTATION IS TYPED IN THE LINE
+(ADR 0145 addendum 3) ·
+ROW 63 — THE WORD EXPORT DEFINES ITS TYPOGRAPHY (ADR 0143 addendum) ·
 THE 2026-08-28 CLEAN SHUTDOWN HANDOFF (launcher
 `reference/next-session-launcher-2026-08-28.md`) ·
 ROW 58 — THE TEASER WEARS ITS REAL 1:1 FRAME AND JOINS THE PACKET (ADR 0144

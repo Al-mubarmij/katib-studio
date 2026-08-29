@@ -170,3 +170,50 @@ true defect was role MISAPPLICATION, not palette chaos, and three fixes shipped:
 Confirmed non-defects, checked before recommending (the corpus entry's own record):
 `w-card-title` on the rail groups matches the Navigator's tree-section headers, and
 the role COUNT itself (6–7) matches what Apple and JetBrains actually ship.
+
+## Addendum 4 (2026-08-30) — the tutorial performs every feature at birth (owner ruling)
+
+The owner overruled §4's "pre-performs nothing" design (2026-08-29): "when I say all
+features, I mean ALL features — every one the user can use should already be there in
+the tutorial project. It should be an example — how is it different otherwise from the
+Help window?" So the tutorial stops teaching by INSTRUCTION and becomes a worked
+EXAMPLE — the letter of the Scrivener precedent §4 already cited (a finished, annotated
+real project, not a page of "try this now"). The teaching moves INTO the pre-performed
+comments (owner's choice at build time).
+
+**The mechanism, the owner's own words:** "run the SAME domain operations a writer's
+own hands run, through the store's existing action layer." So the seed DTO is NOT
+widened (that was weighed and refused again here). `packages/packs/src/tutorialProject.ts`
+still seeds only what `ProjectTypeSeedContent` can carry — six script sections (one per
+Video role), one Material, the Brief, plus one role-less seventh section the routine
+removes into Cuts. Everything else is PERFORMED at birth: a new
+`apps/studio/src/features/session/tutorialSeed.ts` runs the studio's own action closures
+(comment, on-screen text, quote card, shot, pronunciation, keep-as-is, breath, emphasis,
+held beat, promise setup+payoff, keywords, translation, packaging, teaser, passage link,
+take, cut, named version) over the seeded Script, called from
+`StudioProvider.createProjectOfType` on `project.tutorial` only and opened clean
+afterwards (history reset, saved — the first ⌘Z does nothing). The emphasis mark is the
+one act with no headless command; it goes through `editSection({marks})` +
+`toggleTextMark`, the exported primitive for exactly that.
+
+**The topic** is the linguistic journey of the word "coffee" (قهوة → kahve → koffie →
+coffee), chosen so Arabic appears in the canvas naturally, a real source is worth citing,
+and a clean hook/promise/payoff has somewhere for a comment to point. The full Arabic
+TRANSLATION is performed too, flagged first-pass per house convention. All prose measured
+against `reference/ai-writing-signs.md`.
+
+**The two "test pins" clarified, not moved.** `helpAndPreferences.test.ts`'s
+materials-length-1 and reel-count-1 assertions read the BARE seed and stay valid (the
+seed still carries exactly one Material and one reel-marked section). The assertion that
+actually encoded the old design — "pre-performs nothing" — is REFRAMED in place to prove
+the DTO was not widened, and a new `tutorialPerformsAtBirth.test.tsx` (a headless
+provider render) asserts every performed record end to end, which also guards
+`tutorialSeed.ts`'s `indexOf` anchoring against body drift.
+
+**Shipped here:** the Script as a fully-performed worked example. Still pending, its own
+gated unit: the multi-format siblings the ruling also named — a derived Newsletter and a
+promoted Short beside the Script (ADR 0149's `newFromScript`/`promoteShort`), so
+Deliverables and Packaging show real per-format differences. Stated limit: the AI-writing
+and Arabic checks are the human-look kind (a person reading the strings against the
+catalogs), and the owner's own look-pass on the example's tone (the قهوة-first-named-wine
+etymology note included) still closes it.

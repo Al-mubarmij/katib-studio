@@ -1,220 +1,173 @@
 /**
  * THE TUTORIAL PROJECT (DATA; N6, ADR 0034; Feature Register `FR-U229`).
  *
- * Scrivener's pattern, and it is the one this studio's own values point at. Task 5
- * compared four ways real apps teach and found this the closest fit: Scrivener opens a
- * real, fully editable project from its Help menu, starting at a document called
- * "START HERE", and tells the writer to close it and begin a real one once they are
- * done. A guided modal tour was the alternative and is refused — ADR 0003 argues
- * against exactly that ceremony, and Task 5 reached the same conclusion independently.
+ * Scrivener's pattern, and the owner's ruling of 2026-08-29 (ADR 0034 addendum 4)
+ * sharpened it to the letter Scrivener already practises: the tutorial is a REAL,
+ * fully-worked project a writer opens and reads — not a page of "try this now"
+ * instructions. Scrivener's own tutorial is a finished short-story project carrying real
+ * annotations; ours is a finished short VIDEO SCRIPT carrying every mark a writer can
+ * make. The teaching lives in the pre-performed COMMENTS, not in second-person prose:
+ * you open a built project and read how it was built.
  *
- * WHY IT IS ONLY DATA, AND WHY THAT MATTERS. There is no tutorial MODE. Nothing in the
- * studio can tell this project from one the writer made: it has the same records, the
- * same tree, the same undo, the same Save. That is the whole design. A writer types
- * over the lesson, marks a Short, deletes a section and puts it back — and every one of
- * those is the real action, not a simulation of it. When they are finished they delete
- * the project like any other.
+ * TWO HALVES, TWO HOMES. This file is DATA — the script's sections, one source Material
+ * and the Brief, the only things `ProjectTypeSeedContent` can carry (sections are
+ * title/body/role/reel; materials are title/source/body; brief is field values). The
+ * SECOND half — the comments, on-screen text, quote card, shot, pronunciation guide,
+ * keep-as-is mark, breath, emphasis, held beat, promises, keywords, translation,
+ * packaging, teaser, passage link, take, cut and named version — cannot be seeded from
+ * here (no `DocumentSeedContent` key holds them) and is PERFORMED AT BIRTH by the
+ * provider running the studio's own action closures over this seed
+ * (`features/session/tutorialSeed.ts`, called from `StudioProvider.createProjectOfType`).
+ * The owner's mechanism, verbatim: "run the SAME domain operations a writer's own hands
+ * run, through the store's existing action layer" — so every record is born valid and a
+ * future schema change reaches the tutorial the way it reaches any real project. The seed
+ * DTO is deliberately NOT widened (owner ruling).
  *
- * WHAT IT DELIBERATELY DOES NOT DO, AND WHY THIS REWRITE KEEPS THAT. It sets no
- * comments, no source links, no packaging and no deliverables, and that is not
- * laziness: those are the acts the lesson ASKS the writer to perform, and
- * pre-performing them would take away the only thing this way of teaching has over a
- * page of prose. Getting the writer to select a sentence and press the button that
- * appears is the lesson. It is also a hard boundary of the DATA SHAPE, not only a
- * choice: `ProjectTypeSeedContent` (this file) and `DocumentSeedContent`
- * (`@katib/core`'s `document.ts`) can seed exactly three things — sections
- * (title/body/role/reel), materials (title/source/body) and brief field values —
- * and nothing else `StudioDocument` can hold (comments, packaging, deliverables,
- * promises, held beats, takes, versions, translations, marks, threads) has a seed
- * path at all. See this repository's `CHANGES.md` for the full, file-and-line
- * accounting of what was and was not reachable from here.
+ * WHY IT IS STILL ONLY A REAL PROJECT. There is no tutorial MODE. Nothing in the studio
+ * can tell this project from one the writer made: same records, same tree, same undo,
+ * same Save, deletable like any other. A writer types over the script, re-marks a Short,
+ * restores the cut section — every one of those is the real action. `hidden` keeps it out
+ * of `File > New project`, where Scrivener also does not list its own: that menu lists the
+ * kinds of production a writer chooses between, and a worked example is not one. It is a
+ * YouTube video project in every other respect, because a tutorial showing a reduced
+ * studio would teach a studio that does not exist.
  *
- * WHAT THIS REWRITE CHANGES. The 2026-08 draft used three of the Video script Format's
- * six section roles and one thin Material. This one uses all six roles the Format
- * declares (`format.long-video.structureTemplate`) across nine sections, keeps the
- * Format's own caps (Hook and CTA, one each), deepens the single Material and the
- * single Short mark the test below still holds at exactly one, and widens the prose
- * itself to walk the reader to every command a real script would use — comments,
- * on-screen text, quote cards, shot rows, pronunciation guides, do-not-translate,
- * breath marks, emphasis, takes, cuts, held beats, promises, packaging, deliverables,
- * version history and hand-off — even where the command's OWN record cannot be
- * pre-seeded. Every command name quoted in the prose below is checked against
- * `apps/studio/src/app/commands.ts`.
+ * THE TOPIC is the linguistic journey of the word "coffee" — Arabic قهوة → Ottoman
+ * Turkish kahve → Dutch koffie → English coffee. Chosen so Arabic appears in the canvas
+ * naturally (the studio's bidi shows on day one, not on a deadline), with a real source to
+ * cite and a clean hook/promise/payoff a comment can point at. The English is the chrome
+ * language; one Arabic word sits inside the context section, and a full Arabic TRANSLATION
+ * is performed at birth. That Arabic is a first pass — professional Modern Standard
+ * Arabic to the same plain register as the English, not yet checked by a native speaker,
+ * flagged here per house convention like every other first-pass Arabic string.
  *
- * The prose is English, like the rest of the studio's chrome, and one section is Arabic
- * on purpose — so a writer meets a right-to-left paragraph, an Arabic section title and
- * the bidi behaviour of the whole studio on their first day rather than on a deadline.
- * That section's Arabic is a first pass: professional Modern Standard Arabic, written
- * to the same house register the English keeps, but not yet checked by a native
- * speaker. It is flagged here per house convention (see `docs/studio/CLAUDE.md`'s
- * research-corpus rule and the vocabulary files' own first-pass flags) rather than
- * presented as verified.
+ * The prose is measured against `docs/studio/reference/ai-writing-signs.md`.
  */
 import { type ProjectType } from './projectTypes'
 
 /**
- * The seeded script. Section titles are what the tree and the outline show, so they are
- * the lesson's own chapter headings; the roles are the Video script Format's own ids —
- * all six the Format declares (`hook`, `context`, `payoff`, `section`, `sponsor`,
- * `cta`), so a writer meets the full range on day one, not three of six.
+ * The seeded script — a finished six-section explainer, one section per role the Video
+ * script Format declares (`format.long-video.structureTemplate`: hook, context, payoff,
+ * section, sponsor, cta), plus one ROLE-LESS extra at the end that the birth routine
+ * removes into the Cuts tray (so the tray is not empty on day one). The payoff is marked
+ * as the Short. Every anchor phrase the birth routine attaches a record to is a verbatim
+ * substring of a body below — `tutorialSeed.ts` finds it with `indexOf`, and the
+ * perform-at-birth test fails loudly if one ever drifts.
  */
 const TUTORIAL_SECTIONS = [
   {
     role: 'hook',
-    title: 'Start here',
+    title: 'A word you already know',
     body: [
-      'This project is real. Every part of it is the record you would make yourself: the same sections, the same tree, the same undo. Change anything. Break something. When you are done, delete this project from the Library like any other one.',
+      'Every morning, most of the planet says a word it borrowed. Coffee. Kaffee. Café. Kawa. Same word, several accents, carried a few thousand miles before it landed in your mouth.',
       '',
-      'You are looking at the manuscript now: one continuous page, split into sections. The list on the left is the project tree, and it is how you move around. Click a section there and this page jumps to it and pulses. Click Packaging or Deliverables and the middle of the screen changes to show that instead. Nothing here ever unloads, so your cursor and your undo history stay exactly where you left them.',
-      '',
-      'Try this now. Put your cursor at the end of this sentence and type a word. Then press ⌘Z. That single command undoes typing, a Short mark, a removed section, or a packaging edit, whichever you did last.',
+      "I'll show you where it started, how it changed on the way, and why the coffee you ordered this morning is older than the language you ordered it in.",
     ].join('\n'),
   },
   {
     role: 'context',
-    title: 'Find your way around',
+    title: 'Where the word starts',
     body: [
-      'The tree on the left lists three things for this project: Brief, the documents, and Materials. Open Brief and you will find the four lines this project is decided by: the one idea, who it is for, what they should do, and the angle. None of it is required, and nothing here checks the script against it. It exists so a plan sits in one place before the writing starts.',
+      "The word starts in Arabic, as قهوة, qahwa. Arabic writers used it first as an old name for wine. Sometime around the fifteenth century, in Yemen's coffee houses, people began giving that same name to a new dark drink brewed from roasted beans, and within a couple of generations the wine sense of the word had mostly dropped out of use.",
       '',
-      'Each document, like this one, carries its own Packaging and Deliverables underneath it in the tree, not under the project, because a real job can hold more than one document and each needs its own set. Open Packaging once you have written something, and its numbers will already be counting your title and description against this destination\'s real limits.',
-      '',
-      'Two menus hold the writer\'s marking commands. Insert adds a note to a selected passage: a comment, an on-screen text line, a quote card, a shot, a pronunciation guide. Markers marks something you already wrote: a Short, a setup, a payoff. Both work the same way: select words first, then choose the command.',
-    ].join('\n'),
-  },
-  {
-    role: 'context',
-    title: 'Mark up a passage',
-    body: [
-      'Select this sentence and choose Insert > Add comment. A composer opens in the panel on the right, and the words you selected are quoted inside it. The comment holds onto those exact words as you edit around them. If they are ever edited away underneath it, it says so plainly instead of pointing at the wrong line.',
-      '',
-      'The rest of the Insert menu works the same way, starting from a selection. Add on-screen text writes the words that will appear over this moment in the edit. Add quote card marks a line worth putting on its own frame. Add to shot list records what the camera needs to cover this passage. Add pronunciation guide places a respelling next to a word at its first mention, so nobody reading this out loud has to guess at it. Keep as-is (do not translate) protects a name or a phrase from ever being changed by someone working from this script in another language. Add breath mark drops a marked pause at your cursor on a script meant to be read aloud, and it counts into the speaking clock the same way a written pause would. The formatting bar carries one more: Emphasis mark, which stresses a single word on the read, the same plain underline a presenter\'s own script would carry.',
-      '',
-      'One rule to know: a selection that crosses a section break greys every one of these, with a line saying why. None of them can span two sections.',
+      'That is the whole story of how qahwa got its meaning. The drink did not get a freshly invented name. It inherited somebody else\'s.',
     ].join('\n'),
   },
   {
     role: 'payoff',
-    title: 'This section is marked to become a Short',
+    title: 'The sound change that got you here',
     body: [
-      'Look at the tree: this section now sits under "Shorts to cut", and the chip beside its heading here says the same thing. That mark is all a Short is. You decide which moment could stand on its own, and nothing here suggests one for you.',
+      'From Yemen, coffee moved north with traders into the Ottoman Empire, and the word moved with it. Ottoman Turkish took qahwa and reshaped it into kahve, the same way any borrowed word gets rebuilt to fit sounds the new language actually has.',
       '',
-      'Open View > Shorts to read only the marked sections, in order, each with its own estimated length. That length is not a new number: it is the same speaking clock the whole script is counted at, scoped down to this one section, so the parts add up to the whole.',
+      'From Istanbul, the drink and the word traveled again, this time by ship, into Dutch trading ports. Dutch merchants turned kahve into koffie, adding the ending that a long list of Dutch loanwords carry. English took the word from Dutch traders in the late 1500s and flattened koffie into coffee, the spelling we still use.',
       '',
-      'Open Deliverables once you have written something, and its Shorts export holds four lines for a marked section like this one: the short\'s own title, which is not the video\'s title; its hook, meaning how it opens in its first seconds; its cover line, meaning which moment is the cover in words, never a picture; and its caption, the line it is posted with. Hashtags belong in the caption too, because every platform folds them in there.',
-      '',
-      'Open Markers and choose Remove Short mark, and watch the tree row and the chip disappear together.',
+      "Say the four words in a row and you can hear the whole trip. Qahwa. Kahve. Koffie. Coffee. Every time you order one, you're speaking a sentence that has already crossed three languages and a few hundred years just to reach your mouth.",
     ].join('\n'),
+    // The four-word reveal is the clip that stands on its own — marked as the Short.
     reel: true,
   },
   {
     role: 'section',
-    title: 'An ordinary section',
+    title: 'How the word traveled',
     body: [
-      'This section carries the plain role Section, not a Hook and not a CTA, nothing that stands out in the outline. Most of a real script is written like this: the ordinary stretches between the moments worth marking.',
+      'Words travel the way cargo does, through ports and whoever is doing business in them. Coffee left Yemen through the port of Mocha, on the Red Sea, and Ottoman and Venetian merchants carried the beans and the word together up through the eastern Mediterranean, each stop adding its own accent before passing both along.',
       '',
-      'The Video script Format declares six roles, and every one of them is a role you choose, never one the studio infers. Hook and CTA cap at one each, because a script has exactly one first thirty seconds and exactly one close. Context, Payoff beat and Section carry no cap. Sponsor read is the sixth: a script does not start with one, but the role exists because a paid segment is a real kind of beat in trade practice. Naming it here is what puts it in the outline and the shot list on its own, so nobody has to remember it by hand.',
-      '',
-      'Put your cursor in any section and open the Inspector on the right. Its role picker lists all six. Changing a role never changes a word of the writing, only which word shows here in the tree.',
+      'By the time the word reached Amsterdam, it had already been resaid by Yemeni traders, Ottoman officials and Venetian merchants, each one keeping the sounds their own language could hold and dropping the rest. Dutch ships carried the plant and the word past Europe into Java and Ceylon, which is why coffee now grows on the opposite side of the world from where its name started.',
     ].join('\n'),
   },
   {
     role: 'sponsor',
-    title: 'What a sponsor read looks like',
+    title: 'A word from today\'s sponsor',
     body: [
-      'This section carries the Sponsor read role, so it shows under its own heading in the outline and in the shot list, the way a producer expects to find the paid segment without hunting for it.',
+      "This video is sponsored by Wordtrail, a language app built around word histories. Each entry shows where a word came from and how it changed on the way to its current meaning, alongside the usual lesson. I used it to check my own Turkish for this video, which is where kahve's story came from.",
       '',
-      'A sponsor read is not a line in the description and not a tag. Trade practice says it out loud, in the video itself, and Packaging carries a second, separate promise: its own disclosure line, built from the destination\'s own rule for the platform you are publishing to.',
-      '',
-      'If you never take a paid segment, delete this section. If you do, write the read here, in your own voice, the same as any other section. A sponsor read is still a piece of the script, not an attachment to it.',
-    ].join('\n'),
-  },
-  {
-    role: 'context',
-    title: 'Keep the pace honest',
-    body: [
-      'Open Preferences (⌘,) and set your own words-per-minute. Every clock in this project, from the section length under Shorts to the runtime target on Packaging, reads off that one number. The default is a published English speaking rate; Arabic reads at its own separate rate, because the two languages are not spoken at the same pace.',
-      '',
-      'Three more instruments live under Insert and Markers, all optional and all writer-authored. Add take keeps the current words as a filed alternate and opens a fresh one to write over. Nothing is lost, and stepping back is Previous and Next, not retyping. A removed section is never destroyed: it goes to Cuts, its own section of the Navigator dock, and comes back in place. Add Held Beat records a measured silence in seconds, on a section, and that silence counts into the speaking clock exactly as a written pause would.',
-      '',
-      'Mark as setup and Mark as the payoff, both on the Markers menu, are a pair: mark the section that promises something, and later mark the one that pays it off. An open promise, marked but not yet paid off, is a jumpable row in Findings, so nothing you set up is left hanging by the time you reach the end.',
-    ].join('\n'),
-  },
-  {
-    role: 'context',
-    title: 'الكتابة بالعربية',
-    body: [
-      'هذا القسم مكتوب بالعربية عن قصد. يكتب الاستوديو من اليمين إلى اليسار حين تكون الكلمات عربية، ومن اليسار إلى اليمين حين تكون إنجليزية، في الصفحة نفسها ودون أي إعداد يدوي.',
-      '',
-      'جرّب الآن: ظلّل هذه الجملة، ثم اختر الأمر Insert > Add comment. سيظهر الشريط في الجهة الصحيحة من الشاشة، وسيُعرض النص المقتبس في اللوحة اليمنى تمامًا كما كتبته.',
-      '',
-      'الأرقام والوقت تبقيان من اليسار إلى اليمين، لأن هذا ما تفعله العربية الفصحى نفسها. واسم المنتج بالإنجليزية، Katib Studio، يبقى بحروفه اللاتينية متجهًا من اليسار إلى اليمين وسط الجملة العربية المحيطة به، من دون أن ينكسر اتجاه القراءة العام من اليمين إلى اليسار.',
-      '',
-      'أسماء الملفات التي يصدّرها الاستوديو تبقى بالإنجليزية داخل الأرشيف المضغوط، أما اسم الملف نفسه فيحتفظ بالكلمات العربية التي كتبتها.',
+      'Wordtrail is free to start. The first 500 people to use the link in the description get three months of the full plan at no charge, and that link is also how they know this channel sent you.',
     ].join('\n'),
   },
   {
     role: 'cta',
-    title: 'Where to go next',
+    title: 'What\'s next',
     body: [
-      'Everything after the writing is derived from it, so nothing here is re-typed. Packaging counts your title and description against this destination\'s real limits, and it can add the chapter list it derives from these very sections, in your own words if you relabel one. Deliverables turns the same sections into a shot list, on-screen text, quote cards, an untimed caption draft, a pronunciation list and a plain page for whoever edits this without using the studio.',
+      `If you want the next word's story, it's coming: why "the" is the most common word in English, and where that word came from.`,
       '',
-      'File > Version history keeps a snapshot every time you save, so a chain of choices stays visible and any one of them is one click to compare or restore. File > Hand off writes all of it into one folder for somebody who does not use this studio: your brief, your research and your comments stay out of it unless you choose to include them.',
-      '',
-      'Two places worth a visit before you start your own project. Preferences (⌘,) sets how fast you actually speak, in both languages. Help > Studio help has a page on everything above, written the same plain way this project is.',
-      '',
-      'When you are done here, choose File > New project > YouTube video, and write something real.',
+      "Subscribe if you want it when it's out. I'll see you there.",
+    ].join('\n'),
+  },
+  {
+    // ROLE-LESS on purpose: the birth routine finds this section by having no role and
+    // removes it into the Cuts tray, so a writer opening the tutorial sees the tray
+    // already holding a real cut to restore.
+    title: 'Where "café" comes from too',
+    body: [
+      "The same root gives French café for the coffeehouse itself too, by the late 1600s, alongside the drink. That's true and tidy, but it just repeats the point the sound change already made, so this section goes.",
     ].join('\n'),
   },
 ] as const
 
 /**
- * One source, so Materials is not empty and the lesson has something to link to. Held
- * at exactly one on purpose: `apps/studio/src/app/helpAndPreferences.test.ts` asserts
- * `doc.materials` has length 1, the same "pre-performs nothing" boundary the file's own
- * header explains. Depth here comes from the writing, not the count.
+ * One source, so Materials starts with something the script links to. Held at exactly one
+ * (`helpAndPreferences.test.ts` asserts `doc.materials` has length 1). Its body is
+ * paraphrase, never the dictionary's own words, so nothing copyrighted is reproduced; the
+ * birth routine links one script phrase to one phrase in this body.
  */
 const TUTORIAL_MATERIALS = [
   {
-    title: 'A source, so Materials starts with something to link to',
-    source: 'A note written for this project, not an external citation.',
+    title: 'How the Word "Coffee" Crossed Three Languages',
+    source: 'Merriam-Webster, Word History: "Coffee"',
     body: [
-      'A Material is a source: a title, where it came from, and a body you can paste as much into as you like, a whole paper if you have one. This one is short because it only has one job: to give you something real to link the script to.',
-      '',
-      'Click this row under Materials in the tree, and it opens at full size in the middle of the screen. Or choose View > Read beside to put it in a pane next to the script, which is what you want while you are actually writing from it.',
-      '',
-      'To link the script to it: select some words in the script, choose Edit > Link to source > Link source passage, then select the matching words here. Both ends survive editing on their own. If one drifts too far from what it once pointed at, the studio says so in plain words instead of pointing quietly at the wrong ones. It is attribution, a record of what you drew on, and never a fact check.',
-      '',
-      'Once one link exists, this panel will show it as used, and View > Coverage will show which parts of the page rest on a source. An unused source is not a fault. It is a fact about this draft.',
-      '',
-      'A real Material also holds how you got it, any limit on using it again, and what you do not yet know about it. This one leaves those blank on purpose: filling them in is your own next step, not this project\'s.',
+      "Merriam-Webster's own word-history note traces coffee through Dutch koffie and Ottoman Turkish kahve back to Arabic qahwa, the same word Arabic dictionaries had long used for wine before it shifted onto the roasted drink sometime in the fifteenth century. The dictionary dates the English word's arrival to the late 1500s, by way of Dutch and Italian trade with the Ottoman Empire. It is a short entry, three sentences long, but every word in this video's sound-change chain is confirmed there.",
     ].join('\n'),
   },
 ] as const
 
-/** The four brief fields, filled in so the Brief node reads as a worked example. */
+/** The four brief fields, filled in as a real worked brief for THIS video. */
 const TUTORIAL_BRIEF: Record<string, string> = {
-  'key-message': 'This project explains itself while you edit it.',
-  audience: 'Someone opening Katib Studio for the first time.',
-  'call-to-action': 'Close this project and start a real one.',
-  angle: 'A working project, not a set of instructions to read first.',
+  'key-message':
+    'The English word "coffee" is a reshaped version of the Arabic word qahwa, carried here through Ottoman Turkish and Dutch trade.',
+  audience: "People who like language and history videos but don't already know etymology as a subject.",
+  'call-to-action': 'Subscribe for the next word-history video.',
+  angle:
+    "Follow one word through four languages and a few hundred years of trade, without touching the drink's own history.",
 }
 
 /**
- * The tutorial as a project TYPE. It is a YouTube video in every respect — same tree, same
- * Packaging destination, same Deliverables, same handoff recipe — because a tutorial
- * that showed a reduced studio would teach a studio that does not exist.
+ * The tutorial as a project TYPE. A YouTube video in every respect — same tree, same
+ * Packaging destination, same Deliverables, same handoff recipe — because a tutorial that
+ * showed a reduced studio would teach a studio that does not exist.
  *
- * `hidden` keeps it out of `File ▸ New project`: it is offered from Help, which is where
- * Scrivener offers its own, and it is not a kind of work a writer chooses between.
+ * `hidden` keeps it out of `File > New project`: it is offered from Help, which is where
+ * Scrivener offers its own, and a worked example is not a kind of work a writer chooses
+ * between.
  */
 export const TUTORIAL_PROJECT_TYPE: ProjectType = {
   id: 'project.tutorial',
   label: 'Tutorial project',
-  blurb: 'A real project that explains itself. Change it, break it, delete it when you are done.',
+  blurb:
+    'A finished example: a real script with every feature already used on it. Read how it was built, change it, delete it when you are done.',
   hidden: true,
   documents: [
     {
-      title: 'Start here',
+      title: 'The word for coffee',
       formatId: 'format.long-video',
       landing: true,
       content: {
