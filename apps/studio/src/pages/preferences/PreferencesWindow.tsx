@@ -459,9 +459,9 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                   {
                     id: 'paper',
                     label: 'Paper',
-                    blurb: 'Warm light, the studio’s own default.',
+                    blurb: 'Warm light.',
                   },
-                  { id: 'ink', label: 'Ink', blurb: 'The dark palette, for a dim room.' },
+                  { id: 'ink', label: 'Ink', blurb: 'The dark palette, the studio’s own default.' },
                   {
                     id: 'system',
                     label: 'Follow the system',

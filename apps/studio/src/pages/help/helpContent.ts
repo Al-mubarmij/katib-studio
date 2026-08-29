@@ -129,6 +129,14 @@ const GETTING_STARTED: HelpPage = {
           term: 'Everything is one keystroke away',
           note: '⌘K opens the command palette, which lists everything the studio can do and runs it.',
         },
+        {
+          term: 'Ink, by default',
+          note: 'The studio opens in Ink, its dark palette. Switch to Paper, the light one, or System, which follows this computer, in Preferences (⌘,) under Appearance.',
+        },
+        {
+          term: 'Desktop and tablet',
+          note: 'Katib Studio is built for a desktop or tablet screen. On a phone-sized screen, the published studio shows one line — “Katib Studio needs a bigger screen.” — instead of the workspace.',
+        },
       ],
     },
   ],
@@ -175,6 +183,10 @@ const PROJECT_TREE: HelpPage = {
     {
       kind: 'para',
       text: 'Drag a Section row to reorder the script, or move it with the keyboard from the row itself. Reordering the tree reorders the writing — they are the same thing seen twice, never two lists to keep in step.',
+    },
+    {
+      kind: 'para',
+      text: 'Along the bottom of the window, Brief, Packaging and Deliverables are also buttons: press one from wherever you are to go straight there, and press it again to come back to the script. The reading lenses — Skim, Coverage, the teleprompter, the preview and the rest — sit beside them the same way, reachable from any view. Materials, Shelf and Properties are separate toggles beside those buttons, one toggle per panel; Findings is not a button of its own, it is a tab inside the Shelf.',
     },
   ],
 }
@@ -266,11 +278,52 @@ const WRITING: HelpPage = {
       // "A small bar appears over them" named the floating selection bar ADR 0055
       // removed; corrected to the standing routes rather than left stale.
       kind: 'para',
-      text: 'Select any words, then use the Insert menu or right-click: either offers the three things that attach to a range — a comment, a link to a source passage, and on-screen text or a quote card. A selection that crosses a section break greys all three, with one line saying why — none of the three can span two sections.',
+      text: 'Select any words, then use the Insert menu or right-click: either offers the three things that attach to a range — a comment, a link to a source passage, and on-screen text or a quote card. A selection that crosses a section break greys all three, with one line saying why — none of the three can span two sections. Typing @ or / reaches many of the same actions from the keyboard, without leaving the line — see “The ‘@’ and ‘/’ menus”.',
     },
     {
       kind: 'para',
       text: 'Undo is one route for everything: ⌘Z undoes your typing, and it also undoes a packaging edit, a marked short or a removed section — whichever you did last.',
+    },
+  ],
+}
+
+/**
+ * THE "@" AND "/" MENUS (ADR 0145 + its addenda). Both triggers read the same one
+ * command registry every menu, the toolbar and ⌘K already read — this page
+ * documents no new capability, only a fourth and fifth route to ones that already
+ * had a menu-bar home.
+ */
+const INLINE_MENUS: HelpPage = {
+  id: 'inline-menus',
+  title: 'The "@" and "/" menus',
+  summary: 'Type @ or / at the start of a word to reach a source or an action without leaving the keyboard.',
+  section: 'Writing',
+  keywords: ['at menu', 'slash menu', 'inline command', 'trigger', 'annotate', 'tab', 'notion'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Type @ at the start of a word in the script and a menu opens right there. It lists your sources — the same list as Edit > Link to source — plus a set of actions: Add comment, Add on-screen text, Add quote card, Add to shot list, Keep as-is (do not translate), Add pronunciation guide, and Add breath mark. Type to filter the list, then press Enter or click a row to run it.',
+    },
+    {
+      kind: 'para',
+      text: 'Type / instead and you get a smaller menu: only what you can do right where the caret is — the marks (bold, italic and the rest), the same actions @ offers, Add breath mark and Add Held Beat, and the acts that name the section you are in (add or remove a section, add a take, mark it as a Short, mark a promise). Settings, export and navigation are not here — they stay in their own menus and in the command palette (⌘K).',
+    },
+    {
+      kind: 'para',
+      text: 'Select some words first and then type @ or /, and the menu holds your selection instead of replacing it, so the action you pick runs on the words you selected. At a plain caret, Escape leaves the @ or / exactly as typed, as ordinary text — typing the same character again with nothing else typed does the same, so an email address or a fraction like 1/2 still types normally.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'A row that does not apply',
+          note: 'stays in the list, greyed, with the reason — “Select the passage in the script this shot covers first.”, for example — the same rule every menu in this studio follows.',
+        },
+        {
+          term: 'Writing the note in place',
+          note: 'Comment, on-screen text, a pronunciation guide and a held beat can be typed right there: press Tab on one of those rows instead of Enter, type the words, then press Enter to add it with what you typed. Escape abandons it, and nothing is recorded.',
+        },
+      ],
     },
   ],
 }
@@ -338,6 +391,10 @@ const CRAFT: HelpPage = {
       kind: 'facts',
       items: [
         {
+          term: 'Focus (View > Focus lens)',
+          note: 'Dims everything except the paragraph your caret is in, and the light moves with you as you type — the same idea as a typewriter or focus-writing mode.',
+        },
+        {
           term: 'Skim (View > Skim)',
           note: 'Read the piece as its opening lines only — what a reader skimming would take away.',
         },
@@ -371,7 +428,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Promise',
-          note: 'Mark a section as setting something up, and later mark the one that pays it off. Open promises are listed so nothing is left hanging.',
+          note: 'Mark a section as setting something up, and later mark the one that pays it off. The section’s heading then carries a small “Setup” or “Payoff” word — both, if it is both — and clicking it opens the Promises card in Properties, where open promises are listed so nothing is left hanging.',
         },
         {
           term: 'Tension / Spine drift',
@@ -379,7 +436,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Keywords',
-          note: 'Tag sections with a keyword — a motif, a point of view, a running argument — then pick it from the Keywords menu to dim everything else and read just that one.',
+          note: 'Tag sections with a keyword — a motif, a point of view, a running argument — then pick it from the Keywords menu to dim everything else and read just that one. While it is picked, the strip at the top states how many sections it reaches — “N of M sections” — beside the menu.',
         },
         {
           term: 'Comments',
@@ -812,7 +869,7 @@ function teaserPage(): HelpPage {
       {
         kind: 'facts',
         items: [
-          { term: 'Picture', note: 'Which still or thumbnail goes in the slot, in your own words. The studio holds the decision, never the picture — the frame beside it is a drawing with your words in it, and it never becomes a file.' },
+          { term: 'Picture', note: 'Which still or thumbnail goes in the slot, in your own words. The studio holds the decision, never the picture — the frame beside it is a square (1:1) drawing, the same shape YouTube’s own community posts use, with your words in it, and it never becomes a file.' },
           { term: 'Caption', note: 'The words you post it with. Hashtags go in here, and so does the premiere time: a community post has no field for a time, so creators simply write it into the caption.' },
         ],
       },
@@ -823,6 +880,10 @@ function teaserPage(): HelpPage {
       {
         kind: 'para',
         text: 'The premiere time itself is set on the Packaging page, beside the title and the description, because it is a fact about the video rather than about the post. This page reads it back so you have it in front of you while you write.',
+      },
+      {
+        kind: 'para',
+        text: 'Hand off includes the teaser automatically, alongside Packaging, as a plain text file — it is not held back the way your brief, research and comments are.',
       },
     ],
   }
@@ -883,9 +944,13 @@ function handoffPage(): HelpPage {
         kind: 'facts',
         items: [
           { term: 'Project copy (.ktb)', note: 'File > Download a copy (.ktb). Everything, re-importable into this studio with File > Add a Project Copy. For you.' },
-          { term: 'Export', note: 'File > Export. One document as one file, in one shape.' },
+          { term: 'Export', note: 'File > Export. One document as one file — which shapes are on offer depends on the document’s own format: a Script or a Short also offers PDF and Microsoft Word, beside plain text, Markdown and the rest.' },
           { term: 'Hand off', note: 'The folder for somebody else. This page.' },
         ],
+      },
+      {
+        kind: 'para',
+        text: 'PDF opens your browser’s own print dialogue — choose “Save as PDF” there, the same as printing any page. Word (.docx) opens in Microsoft Word or a compatible app, already carrying your bold, italic, highlights and right-to-left Arabic; the first time you export to Word in a session, a short “Preparing the Word file…” line shows while it loads.',
       },
       {
         kind: 'para',
@@ -927,6 +992,10 @@ const SAVING: HelpPage = {
         {
           term: 'Version history',
           note: 'Properties > History lists every saved version. You can name a milestone, compare exactly two versions side by side, and branch from any point.',
+        },
+        {
+          term: 'The recovery banner',
+          note: 'If the studio reopens with a crash backup waiting, a bar reads “Unsaved changes from a previous session were found”, with the time it was backed up and two buttons, Restore and Dismiss. It shows wherever you are — the script, the Brief, Packaging or Deliverables — and it sits in its own row, so the toolbar and the rest of the chrome around it stay exactly where they are.',
         },
         {
           term: 'Nothing is destroyed by removing it',
@@ -1286,6 +1355,7 @@ export function buildHelpPages(): HelpPage[] {
     PROJECT_TREE,
     PIPELINE,
     WRITING,
+    INLINE_MENUS,
     FORMATTING,
     TELEPROMPTER,
     PREVIEW,
