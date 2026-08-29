@@ -131,3 +131,15 @@ Deewan app does" that never existed. No dir/lang preference exists to read (the 
 chrome is English/LTR; only content goes RTL), so the comment was corrected to the
 truth rather than the mechanism invented — and the test asserts the false promise
 stays gone.
+
+## Addendum 2 (2026-08-29) — Ink is the shipped default theme (owner ruling)
+
+The owner, while reviewing the first public deployment: "make ink the default in
+settings." Shipped in the three homes that must always agree, or a fresh writer sees
+one theme flash into another while React mounts: `preferences.ts` `DEFAULT_PREFERENCES.theme`
+('paper' → 'ink'), `index.html`'s pre-React `data-theme` stamp, and the head script's
+parse fallback. `firstPaintTheme.test.ts` now pins the shared default across all
+three files by value, alongside its existing key/choices pins; the preferences
+shipped-defaults test records the ruling at its own assertion. The writer's choice is
+untouched — Paper and System remain one visit to Preferences away, and a persisted
+choice always wins over the default.

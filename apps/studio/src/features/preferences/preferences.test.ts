@@ -45,7 +45,9 @@ describe('the shipped defaults', () => {
     expect(DEFAULT_PREFERENCES.textSize).toBe('standard')
     // D2's option C, which is what N5 shipped for everyone.
     expect(DEFAULT_PREFERENCES.rightClick).toBe('selection')
-    expect(DEFAULT_PREFERENCES.theme).toBe('paper')
+    // Ink became the shipped default by owner ruling 2026-08-29 (ADR 0034
+    // addendum 2); firstPaintTheme.test.ts pins the same default in index.html.
+    expect(DEFAULT_PREFERENCES.theme).toBe('ink')
   })
 })
 

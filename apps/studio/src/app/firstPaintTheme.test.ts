@@ -43,6 +43,14 @@ describe('the first paint wears the persisted theme (register F6)', () => {
     expect(head).toContain('prefers-color-scheme: dark')
   })
 
+  it('the shipped default is Ink, in all three homes (owner ruling 2026-08-29, ADR 0034 addendum 2)', () => {
+    // The pre-React stamp, the script's parse fallback, and preferences.ts's default
+    // must name the SAME theme, or a fresh writer sees one theme flash into another.
+    expect(indexHtml).toContain('data-theme="ink"')
+    expect(head).toContain("? p.theme : 'ink'")
+    expect(preferencesTs).toContain("theme: 'ink',")
+  })
+
   it('the head comment no longer promises a pre-paint dir/lang script (register F7)', () => {
     expect(indexHtml).not.toContain('before first paint, as the Deewan app does')
   })

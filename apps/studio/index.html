@@ -1,19 +1,20 @@
 <!doctype html>
 <!--
   dir + lang are the English chrome (Charter principle 7) — the UI has no persisted
-  dir/lang preference; only CONTENT goes RTL, via <Bidi>. data-theme='paper' is the
-  pre-React default only: the head script below re-stamps it from the persisted theme
-  preference before first paint (register F6, ADR 0034 addendum), so a dark-theme
-  writer never sees a paper-coloured flash. It mirrors preferences.ts (parse +
+  dir/lang preference; only CONTENT goes RTL, via <Bidi>. data-theme='ink' is the
+  pre-React default only (Ink is the shipped default theme — owner ruling 2026-08-29,
+  ADR 0034 addendum 2): the head script below re-stamps it from the persisted theme
+  preference before first paint (register F6, ADR 0034 addendum), so no writer sees
+  the other theme flash while React mounts. It mirrors preferences.ts (parse +
   resolveTheme); firstPaintTheme.test.ts pins the key and the theme names to that file.
 -->
-<html lang="en" dir="ltr" data-theme="paper">
+<html lang="en" dir="ltr" data-theme="ink">
   <head>
     <meta charset="UTF-8" />
     <script>
       try {
         var p = JSON.parse(localStorage.getItem('katib.preferences') || '{}')
-        var t = p.theme === 'ink' || p.theme === 'paper' || p.theme === 'system' ? p.theme : 'paper'
+        var t = p.theme === 'ink' || p.theme === 'paper' || p.theme === 'system' ? p.theme : 'ink'
         if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'ink' : 'paper'
         document.documentElement.dataset.theme = t
       } catch (e) {

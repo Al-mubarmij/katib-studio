@@ -214,7 +214,7 @@ export const DEFAULT_PREFERENCES: StudioPreferences = {
   editorWidth: 'standard',
   textSize: 'standard',
   rightClick: 'selection',
-  theme: 'paper',
+  theme: 'ink',
 }
 
 /**
