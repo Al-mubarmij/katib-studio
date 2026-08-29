@@ -127,6 +127,11 @@ export const LONG_VIDEO_FORMAT: Format = {
   // engine refuses to assemble a set the Format has not declared, so this line is
   // what makes the recipe legitimate rather than merely present (ADR 0027).
   deliverableSetIds: ['publish.long-video'],
+  // Only a long-form video has moments to cut into vertical Shorts (ADR 0149 phase 2b):
+  // "Mark as a Short" and Promote-to-Short belong here and nowhere else. Every other
+  // Format omits it — a Short is already a short, text formats have none — so the act
+  // greys there rather than acting on a format it does not belong to.
+  reelCapable: true,
   methodTags: ['long-video'],
 }
 

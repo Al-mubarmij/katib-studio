@@ -1292,7 +1292,15 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Markers'],
     group: 'shorts',
-    ...NEEDS_SECTION,
+    // Capability follows the format (ADR 0149 phase 2b): only a long-form video has
+    // moments to cut into Shorts (`Format.reelCapable`). A Short is already a short, a
+    // Newsletter/Thread/Article is text — so this greys with its reason there rather than
+    // marking a Short on a format that has none.
+    enabled: (c) => c.editor?.selectedSection != null && c.editor?.reelCapable === true,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : 'This format does not use Shorts.',
     run: (c) => {
       const id = c.editor?.selectedSection?.id
       if (id) c.toggleReel(id)
@@ -1326,12 +1334,17 @@ const REGISTRY: CommandEntry[] = [
     enabled: (c) => {
       const selected = c.editor?.selectedSection
       if (!selected || selected.reel !== true) return false
+      // The reel-capability gate (ADR 0149 phase 2b): a section could carry a stale
+      // `reel: true` from an import or a pre-gate mark, so check the format itself, not
+      // only the section's flag.
+      if (c.editor?.reelCapable !== true) return false
       if (!c.shortPromotion) return false
       return !c.shortPromotion.alreadyPromoted(selected.id)
     },
     whyDisabled: (c) => {
       const selected = c.editor?.selectedSection
       if (!selected) return 'Put the cursor in a section first.'
+      if (c.editor?.reelCapable !== true) return 'This format does not use Shorts.'
       if (selected.reel !== true) return 'Mark this section as a Short first.'
       if (c.shortPromotion?.alreadyPromoted(selected.id) === true) {
         return 'This Short already has its own document.'

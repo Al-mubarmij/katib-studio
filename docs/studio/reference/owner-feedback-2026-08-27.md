@@ -1958,8 +1958,16 @@ Promises/Threads gate on the Format's declared lanes (leak #15 + the ThreadsGrou
 incidental from the committed audit): the Marker commands greyed-with-reason on a Thread,
 the Inspector Promises/Threads groups hidden on the undeclared lane, via two new
 `heldBeatsDeclared`-shaped bridge flags. Red-first (the audit's own Thread guard-test +
-a positive-control for the group hiding); studio 2046. Remaining audit leaks (Shorts,
-clocks/lenses/pronunciation, the Packaging/Deliverables tree rows) are the next pieces.
+a positive-control for the group hiding); studio 2046.
+
+**► PHASE 2b PIECE 2 (Shorts), 2026-08-29.** Leaks #1/#1b/#2 from the audit: a new
+per-Format `reelCapable` capability (pack DATA, only the Video script declares it — a
+Short is already a short, text formats have none), NOT a resurrected `'reels'` lane.
+"Mark as a Short" and Promote-to-Short grey with "This format does not use Shorts."; the
+Inspector Short row hides on non-reel-capable formats; Promote checks `reelCapable`
+directly so a stale imported `reel` cannot promote. Red-first, positive-control on the
+ReelRow hide; studio 2049. Remaining audit leaks (the spoken clocks + four lenses +
+Pronunciation, and the Packaging/Deliverables tree rows) are the next pieces.
 
 ---
 

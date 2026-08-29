@@ -14,7 +14,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
-import { CommentsGroup, HeldBeatsGroup, PromisesGroup, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
+import { CommentsGroup, HeldBeatsGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
@@ -1386,5 +1386,19 @@ describe('the section narrative groups follow the format’s declared lanes (ADR
       await studio().createDocument('format.short-video', DEFAULT_PROJECT_ID)
     })
     expect(host.querySelector('[aria-label="Keywords"]')).toBeNull()
+  })
+
+  it('shows the Short row on a reel-capable Format and hides it where it is not (Newsletter)', async () => {
+    const { studio, host } = mountGroup((section) =>
+      section ? <ReelRow section={section} tempo={100} /> : null,
+    )
+    await act(async () => {
+      await studio().createDocument('format.long-video', DEFAULT_PROJECT_ID)
+    })
+    expect(host.querySelector('.ed-reel-toggle')).not.toBeNull()
+    await act(async () => {
+      await studio().createDocument('format.newsletter', DEFAULT_PROJECT_ID)
+    })
+    expect(host.querySelector('.ed-reel-toggle')).toBeNull()
   })
 })

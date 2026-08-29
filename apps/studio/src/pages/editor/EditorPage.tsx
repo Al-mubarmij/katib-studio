@@ -613,6 +613,8 @@ export interface EditorCommandBridge {
   promisesDeclared?: boolean
   /** Whether this Format declares the Threads lane (ADR 0149 phase 2b). Gates the Inspector's Threads group; short-video excludes `'threads'`. Optional, same conservative default as `promisesDeclared`. */
   threadsDeclared?: boolean
+  /** Whether this Format can have its sections MARKED as Shorts and promoted (ADR 0149 phase 2b — `Format.reelCapable`, only the Video script). Gates "Mark as a Short", Promote-to-Short and the Inspector's Short row. Optional, same conservative default. */
+  reelCapable?: boolean
   /** Open the one Inspector composer used by button, menu and palette. */
   addHeldBeat: () => void
   /** Add a comment to a valid selected manuscript body range. */
@@ -2483,6 +2485,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // omits Threads. Gate the section-narrative acts on the lane the format actually carries.
   const promisesDeclared = activeFormat?.timelineLanes.includes('promises') === true
   const threadsDeclared = activeFormat?.timelineLanes.includes('threads') === true
+  // The Shorts capability (ADR 0149 phase 2b) — a per-Format flag, not a lane. Only the
+  // Video script declares it; marking a section as a Short belongs to long-form video.
+  const reelCapable = activeFormat?.reelCapable === true
   // ADR 0091 — the Emphasis mark's own gate. `editorSurface` is declared per-Format the
   // same way `timelineLanes` is above; today only Video script and Short set it to
   // 'teleprompter'.
@@ -3506,6 +3511,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       heldBeatsDeclared,
       promisesDeclared,
       threadsDeclared,
+      reelCapable,
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
       canAddComment,
@@ -3606,6 +3612,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       heldBeatsDeclared,
       promisesDeclared,
       threadsDeclared,
+      reelCapable,
       spokenSurface,
       openHeldBeatComposer,
       openCommentComposer,

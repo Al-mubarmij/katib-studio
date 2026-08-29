@@ -69,15 +69,17 @@
 
 ## Recent units (the window — full records in their ADRs)
 
-**2026-08-29 — REGISTER ROW 50, PHASE 2b STARTED: CAPABILITY FOLLOWS THE FORMAT
-(ADR 0149 phase 2b), gate green.** Built from the committed leakage audit. Piece 1:
-Promises and Threads follow the Format's declared lanes — two new bridge flags
+**2026-08-29 — REGISTER ROW 50, PHASE 2b (PIECES 1–2): CAPABILITY FOLLOWS THE FORMAT
+(ADR 0149 phase 2b), gate green.** Built from the committed leakage audit. **Piece 1:**
+Promises and Threads follow the Format's declared lanes — two bridge flags
 (`promisesDeclared`/`threadsDeclared`, computed like `heldBeatsDeclared`), the two Marker
-commands greyed-with-reason on a Thread ("This format does not use promises."), the
-Inspector Promises/Threads groups hidden on the undeclared lane (short-video omits
-Threads). Red-first via the audit's own Thread guard-test plus a positive-control for the
-group hiding; studio 2046. Remaining audit leaks (Shorts, clocks/lenses/pronunciation,
-tree rows) are the next pieces.
+commands greyed-with-reason on a Thread, the Inspector Promises/Threads groups hidden on
+the undeclared lane. **Piece 2:** Shorts — a new per-Format `reelCapable` capability
+(pack DATA, only the Video script), so "Mark as a Short"/Promote grey and the Inspector
+Short row hides on text formats; Promote also checks `reelCapable` so a stale imported
+`reel` cannot promote. Red-first throughout, with positive controls on the Inspector
+hides; studio 2049. Remaining audit leaks (clocks/lenses/pronunciation, the Packaging/
+Deliverables tree rows) are next.
 
 **2026-08-29 — REGISTER ROW 50, PHASE 2 BUILT: THE BIRTH RECORD IS PORTABLE
 (ADR 0149 phase 2), gate green.** `.ktb`/duplicate/import now carry `sectionLinks`,

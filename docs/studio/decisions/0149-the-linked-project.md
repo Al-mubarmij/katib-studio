@@ -154,8 +154,17 @@ Red-first: the command gate failed against HEAD (the audit's own guard-test tip 
 Thread's "Mark as a setup" is disabled with its reason), and the group-hiding test was
 proven non-vacuous by a positive-control revert. Studio 2046.
 
-**Remaining pieces (next):** Shorts (its own declared capability, never resurrecting the
-removed `'reels'` lane); the spoken clocks + four lenses + Pronunciation (gate on
+**Piece 2 — Shorts (leaks #1/#1b/#2), gate green.** A new per-Format capability
+`reelCapable` (pack DATA on the Format type, only the Video script declares it — a Short
+is already a short, text formats have none), NOT a resurrected `'reels'` lane (removed
+from `timelineLanes` on purpose). `edit.toggleReel` ("Mark as a Short") and
+`edit.promoteShort` now grey with "This format does not use Shorts."; the Inspector
+`ReelRow` hides on a non-reel-capable Format. Promote also checks `reelCapable` directly
+(not only the section's `reel` flag), so a stale imported `reel: true` cannot promote on
+a format that has no Shorts. Red-first on both commands; the ReelRow hide proven
+non-vacuous by a positive-control revert. Studio 2049.
+
+**Remaining pieces (next):** the spoken clocks + four lenses + Pronunciation (gate on
 `editorSurface`/`previewLenses`); and the Packaging/Deliverables tree rows (read the
 document's own format, not the project type — the seam `deliverables.ts:740` already
 proves at export time).

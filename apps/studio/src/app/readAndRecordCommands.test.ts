@@ -253,3 +253,28 @@ describe('the promise markers follow the format’s declared lanes (ADR 0149 pha
     expect(commandEnabled(byId(on, 'edit.markPromisePayoff')!, on)).toBe(true)
   })
 })
+
+describe('the Short mark follows the format’s reel capability (ADR 0149 phase 2b)', () => {
+  const section = { id: 's1', title: 'Hook', body: '', reel: false }
+  const marked = { id: 's1', title: 'Hook', body: '', reel: true }
+
+  it('greys "Mark as a Short", never hidden, on a format that is not reel-capable', () => {
+    const off = editorCtx({ selectedSection: section, reelCapable: false })
+    const on = editorCtx({ selectedSection: section, reelCapable: true })
+    const reelOff = byId(off, 'edit.toggleReel')
+    expect(reelOff).toBeDefined()
+    expect(commandEnabled(reelOff!, off)).toBe(false)
+    expect(reelOff!.whyDisabled?.(off)).toMatch(/does not use Shorts/i)
+    expect(commandEnabled(byId(on, 'edit.toggleReel')!, on)).toBe(true)
+  })
+
+  it('greys Promote-to-Short on a non-reel-capable format even when a section carries a stale reel mark', () => {
+    const off: CommandContext = {
+      ...editorCtx({ selectedSection: marked, reelCapable: false }),
+      shortPromotion: { action: 'Make this a Short document', alreadyPromoted: () => false },
+    }
+    const promoteOff = byId(off, 'edit.promoteShort')!
+    expect(commandEnabled(promoteOff, off)).toBe(false)
+    expect(promoteOff.whyDisabled?.(off)).toMatch(/does not use Shorts/i)
+  })
+})

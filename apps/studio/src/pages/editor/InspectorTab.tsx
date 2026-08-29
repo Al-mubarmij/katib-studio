@@ -1146,8 +1146,12 @@ function LostTakeRow({
  * points QA 13 found still saying the old word while the tree, the deliverable and the
  * export all said the new one (D5; ADR 0030, label-only).
  */
-function ReelRow({ section, tempo }: { section: Section; tempo: number }) {
+export function ReelRow({ section, tempo }: { section: Section; tempo: number }) {
   const { toggleReel, activeDocument, activeFormat } = useStudio()
+  // Capability follows the format (ADR 0149 phase 2b): the Short row belongs only to a
+  // reel-capable Format (the Video script). Hidden elsewhere, the same way the section
+  // narrative groups hide on an undeclared lane.
+  if (activeFormat?.reelCapable !== true) return null
   const marked = section.reel === true
   const name = section.title.trim() || 'this section'
   // WHERE this short appears in the video (ADR 0051): front time, shown at the moment the

@@ -134,6 +134,18 @@ export interface Format {
    * (ADR 0002), the same optional shape as `aspectRatio` and `deliverableSetIds`.
    */
   standaloneCreation?: boolean
+  /**
+   * Whether a section of this Format can be MARKED as a Short — "this moment could stand
+   * on its own" (surface brief 002) — and promoted into its own Short document (ADR 0037
+   * §4). A per-Format CAPABILITY the pack declares (ADR 0149 phase 2b, register row 55a),
+   * the same optional shape as `standaloneCreation` above: only a long-form video has
+   * moments to cut into vertical shorts, so only the Video script declares it. A Short is
+   * already a short, and a Newsletter/Thread/Article is text — all omit it, so
+   * "Mark as a Short" greys there rather than acting on a format it does not belong to.
+   * Deliberately NOT a `timelineLanes` entry — `'reels'` was removed from lanes on
+   * purpose (formats.ts) and must not be resurrected there (the leakage audit's own note).
+   */
+  reelCapable?: boolean
   methodTags: string[]
 }
 
