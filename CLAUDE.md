@@ -39,6 +39,7 @@ Read it from [`NOW.md`](docs/studio/NOW.md) — the window holding the verified 
 - No fake scores, color verdicts, or trademarked frameworks. Status must be a plainly labeled value (ADR 0004).
 - Craft and AI are optional, pull-only, and post-hoc. Content supports English and Arabic with real bidi.
 - Do not add planning records before the existing record has been checked against working software (ADR 0006).
+- **Every writer-facing or public string is measured against the signs of AI writing (owner directive, 2026-08-29).** The catalog is [`docs/studio/reference/ai-writing-signs.md`](docs/studio/reference/ai-writing-signs.md) — Wikipedia's complete 60-sign list, kept whole on the owner's instruction after the first phone-wall copy failed the owner's read on sight. The hard gate is the tone half: AI vocabulary, em-dash chains, negative parallelisms ("not just X, but Y"), rule-of-three rhythm, promotional words, false-warm direct address, and explanations nobody asked for. Arabic counts the same — those diseases arrive as calques. The standard, in the owner's own shape: say the one thing, once, plainly. Every brief that writes UI strings, help, tutorial content, or public copy cites the catalog. (Stated limit: written, not executable — a person reading the text against the list is the check.)
 
 ### Work ends with a commit — always, without being asked
 
