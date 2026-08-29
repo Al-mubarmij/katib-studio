@@ -61,3 +61,16 @@ rather than locally invented.)
   is the chosen host, verify the fallback on a real deploy before trusting it. Which
   host is chosen is a later, owner-adjacent decision; nothing here commits to one.
 - Studio tests 1718 → 1720; core unchanged at 1101.
+
+## Addendum (2026-08-29) — the real deploy answered the open nuance: the rule is refused
+
+The nuance above resolved on the first real Cloudflare deploy (the ADR 0150 test
+channel), with a sharper answer than "unreliable": **Workers static assets rejects
+`/* /index.html 200` at deploy time** — "Infinite loop detected in this rule. This
+would cause a redirect to strip `.html` or `/index` and end up triggering this rule
+again [code: 100324]" — because that platform strips `.html`/`/index` itself and does
+SPA fallback through config, not through `_redirects`. The fallback now lives in root
+`wrangler.jsonc` as `assets.not_found_handling: "single-page-application"` (ADR 0150
+addendum), and `_redirects` is DELETED — its one rule was that fallback. `_headers`
+stays, confirmed parsed by the same platform. If a future host is Pages-shaped rather
+than Workers-shaped, the rule comes back with that host's own verification.
