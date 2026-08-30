@@ -237,6 +237,46 @@
  * precedent (Apple's country link and Adobe's "Change region" both sit apart
  * from the legal row).
  */
+/*
+ * The social row — Obsidian's measured footer shape (read live 2026-08-31; corpus
+ * fifth-pass note): a labeled icon row after the link columns, before the
+ * language/copyright bottom row. Each link box meets the product's own 44px
+ * touch aim (--site-target-aim); the glyph inside is 20px, secondary ink like
+ * the columns' links, accent on hover like every other link.
+ */
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--site-space-4);
+  margin-block-start: var(--site-space-12);
+}
+
+.footer-social .footer-heading {
+  margin-block-end: 0;
+}
+
+.footer-social-list {
+  display: flex;
+  align-items: center;
+  gap: var(--site-space-2);
+  margin-block: 0;
+}
+
+.footer-social-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--site-target-aim);
+  block-size: var(--site-target-aim);
+  color: var(--site-ink-secondary);
+}
+
+.footer-social-link svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
 .footer-bottom {
   display: flex;
   flex-wrap: wrap;

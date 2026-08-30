@@ -26,7 +26,7 @@
  * Evidence: "no full web manifest" — reference/website-build-plan-2026-08-30.md
  */
 import { DIR, LOCALE_TAG, absolute, alternates, localePath, type Locale } from '../i18n/config'
-import { strings } from '../i18n/ui'
+import { SOCIAL_PROFILES, strings } from '../i18n/ui'
 import SiteNav from '../components/SiteNav.astro'
 import SiteFooter from '../components/SiteFooter.astro'
 import '../styles/tokens.css'
@@ -80,6 +80,10 @@ const structuredData = {
       /* The identity mark (ADR 0152) — schema.org's logo, pointing at the square
        * identity export already served for the icon links below. */
       logo: absolute('/icon-512.png'),
+      /* schema.org's own property for the same entity elsewhere — the studio's
+       * real public profiles (owner, 2026-08-31), defined once in i18n/ui.ts
+       * beside the footer's consumer. */
+      sameAs: SOCIAL_PROFILES.map((profile) => profile.href),
     },
     {
       '@type': 'WebApplication',

@@ -489,3 +489,36 @@ near-universal law the way the Q1/Q2 findings above could be.** A follow-up pass
 browser rendering (`getComputedStyle`, actual pixel sampling of screenshots) — outside this
 discovery agent's tool restriction — is the concrete next step if a firmer number is needed
 before Katib locks its own site-vs-app colour/font decision.
+
+---
+
+## Fifth pass — 2026-08-31 (late): hero composition, footer social rows (live reads during the owner's look-pass)
+
+Four targeted live measurements, each taken to settle a specific owner-flagged surface the
+same night; kept whole per the research-once rule.
+
+- **Apple Final Cut Pro** (apple.com/final-cut-pro, read live 2026-08-31, WebFetch +
+  getComputedStyle in-browser): the hero renders the **app icon 54×54 ABOVE the headline**
+  (`icon_final_cut__…_large.png`), and the headline computes `text-align: center` (checked at
+  a ~976px viewport; h1 26px is the small name line, the display line sits below it). Media
+  follows the centered text block full-width. The page's standalone text bands center as
+  well ("classic centered design pattern" per the read). This is the reference class's one
+  live example of the product MARK inside the hero.
+- **Obsidian** (obsidian.md, read live 2026-08-31): the current hero is **text-only,
+  single-column** — headline "Sharpen your thinking.", subline, two download CTAs, **no logo
+  or graphic in the hero** (the old gem-graphic hero is gone). Its FOOTER carries a
+  dedicated **"Follow us" row of social ICONS** (Discord, X, Bluesky, Threads, Mastodon,
+  YouTube, GitHub) after the link columns, before language/copyright.
+- **Linear** (linear.app, read live 2026-08-31): footer social is a **"Connect" column of
+  TEXT links** (X, GitHub, YouTube, Slack-community) — the other real form.
+- **Decision context (recorded where applied):** Katib's hero had blended Adobe's stacked
+  shape with Linear's left-alignment — a composition none of the measured pages ships
+  (Adobe centers stacked text; Linear's left-align belongs to its split hero) — and the
+  owner caught the empty half on sight. The hero now takes the centered stack with the
+  identity symbol at Apple's measured 54px; standalone (no-media) bands center; media bands
+  keep the left editorial column. The footer takes Obsidian's icon-row form because it
+  leaves the owner-ruled three-column set untouched.
+
+Found along the way: Obsidian's hero redesign means the corpus's earlier gem-graphic
+description of obsidian.md no longer matches the live site; treat pre-2026-08-31 Obsidian
+hero notes as historical.

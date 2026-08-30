@@ -35,6 +35,7 @@ export const UI = {
     footerTerms: 'Terms',
     footerLicenses: 'Licenses',
     footerContact: 'Contact',
+    followUs: 'Follow us',
     languageLabel: 'Language',
   },
   ar: {
@@ -54,6 +55,7 @@ export const UI = {
     footerTerms: 'الشروط',
     footerLicenses: 'التراخيص',
     footerContact: 'التواصل',
+    followUs: 'تابعنا',
     languageLabel: 'اللغة',
   },
 } as const satisfies Record<Locale, Record<string, string>>
@@ -77,3 +79,17 @@ export const STUDIO_URL = 'https://app.katibstudio.com/'
  * that names an address use this constant, so the address has one definition.
  */
 export const CONTACT_MAILTO = 'mailto:hello@katibstudio.com'
+
+/**
+ * The studio's public profiles (owner, 2026-08-31: X/Instagram @katibstudio,
+ * LinkedIn company/katibstudio, Facebook @katibstudio.ktb). ONE definition,
+ * consumed by the footer's social row and the Organization schema's `sameAs`
+ * (schema.org's own property for "the same entity elsewhere"). Names are brand
+ * names, not translatable strings.
+ */
+export const SOCIAL_PROFILES = [
+  { name: 'X', href: 'https://x.com/katibstudio' },
+  { name: 'Instagram', href: 'https://www.instagram.com/katibstudio/' },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/company/katibstudio/' },
+  { name: 'Facebook', href: 'https://www.facebook.com/katibstudio.ktb' },
+] as const

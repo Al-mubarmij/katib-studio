@@ -20,9 +20,13 @@
  * shown is the sanitized tutorial sample built for public use.
  *
  * Anatomy, and where each part comes from:
- *  1. HERO, Adobe's stacked shape (owner ruling 2026-08-30: the split hero made the
- *     workspace illegible). CTA in the hero; the secondary link now scrolls to the
- *     stations on THIS page (its old target was /product).
+ *  1. HERO, the measured centered stack: the identity symbol above a centered
+ *     headline (Apple FCP's live form, measured 2026-08-31 — 54×54 icon over
+ *     text-align:center text; Adobe's stacked heroes center too), then the
+ *     screenshot full-width below (the owner-ruled stacked part: the split hero
+ *     made the workspace illegible). The earlier left-aligned-at-full-width text
+ *     was an Adobe+Linear blend neither ships — the owner caught the empty half
+ *     on sight. CTA in the hero; the secondary link scrolls to the stations.
  *  2. THE STATIONS — the eight-station narrative, moved from /product verbatim:
  *     Adobe's measured stacked-centered-per-stage mechanism, the triply-precedented
  *     stage order (Apple/Adobe/Descript all organize by the creator's real stages).
@@ -62,6 +66,7 @@
  * place its product story lives." — research/website-marketing-site.md
  */
 import Base from '../../layouts/Base.astro'
+import BrandSymbol from '../../components/BrandSymbol.astro'
 import Shot from '../../components/Shot.astro'
 import heroScript from '../../assets/shots/home-hero-script.png'
 import phoneIndex from '../../assets/shots/handoff-index-phone.png'
@@ -165,6 +170,13 @@ const also = [
 <Base locale="en" route="" title={title} description={description}>
   <section class="hero wrap">
     <div class="hero-text stack-6">
+      {/*
+        The identity symbol above the centered headline — Apple's own measured
+        hero form (FCP: 54×54 icon above text-align:center text, read live
+        2026-08-31; corpus fifth-pass note). aria-hidden: the name is in the
+        bar's lockup directly above, so the mark here is presentation.
+      */}
+      <BrandSymbol class="hero-symbol" />
       <h1>{title}</h1>
       <p class="lead measure">
         Katib Studio is a bilingual, multi-format writing studio: Arabic and English as equals on one
@@ -269,7 +281,7 @@ const also = [
     </div>
   </section>
 
-  <section class="band wrap">
+  <section class="band wrap band-plain">
     <div class="stack-6 measure">
       <h2>Your work stays on your device</h2>
       <p>
@@ -280,7 +292,7 @@ const also = [
     </div>
   </section>
 
-  <section class="band wrap">
+  <section class="band wrap band-plain">
     <div class="stack-6 measure">
       <h2>Who it is for</h2>
       <p>

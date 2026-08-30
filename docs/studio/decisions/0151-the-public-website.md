@@ -877,3 +877,40 @@ multi-locale future and is superseded only for the one-locale present. The parit
 gate's root assertion is unchanged and still passes.
 
 Site gate green end to end both parts; 7 content pages, 144 internal links resolve.
+
+### 11c — the owner's live look-pass: the empty-column class, the grids as cards, the social row
+
+Three rulings the same night, each fixed at the pattern (the owner's standing demand: never
+the pointed-at instance):
+
+**The hero was an unmeasured blend, and the owner caught it by its symptom** — a left-aligned
+text block floating in a full-width row, half the row empty. Adobe's stacked heroes CENTER
+their text; Linear's left-alignment belongs to its split hero; the shipped form combined them
+into a composition neither ships. Two fresh live reads ground the fix (corpus fifth pass):
+Apple's FCP page renders its app icon 54×54 above a computed-centered headline — the
+reference class's one live mark-in-hero example — and Obsidian's current hero is text-only
+(the owner's Obsidian-logo suggestion pointed at a form that site no longer ships; Apple's
+form delivers the same instinct with a measured source). The hero is now the centered stack:
+the identity symbol at the measured 54px above centered headline, lead and actions; the
+owner-ruled full-width screenshot below is untouched. The pattern got words in home.css: a
+band that pairs text with media keeps the left editorial column (Adobe's stage shape, the
+stations); a standalone statement band centers (the two closing bands take `band-plain`).
+The symbol became ONE component (`BrandSymbol.astro`) consumed by nav and hero — the second
+inline copy would have been the exact one-pattern-two-implementations defect ADR 0046 exists
+to stop.
+
+**The capability grids read invented and sat against the capture above them.** Rightly:
+"cards" is the measured word in the precedent the grid itself cited (Adobe's six-card
+supplementary grid), and the bare-text version was our own deviation. Both grids now take
+the site's shipped card tokens (surface-card, hairline, radius-card), and a grid that
+follows media takes section-scale spacing.
+
+**The social row (owner-supplied profiles: X and Instagram @katibstudio, LinkedIn
+company/katibstudio, Facebook @katibstudio.ktb).** Form is Obsidian's measured footer shape,
+read live: a labeled icon row after the link columns, before the language/copyright row —
+chosen over Linear's text "Connect" column because it leaves the owner-ruled three-column
+set untouched. Glyphs are the canonical Simple Icons paths (CC0), fetched not drawn; each
+link box meets the product's 44px touch aim. The profile URLs live ONCE in i18n/ui.ts,
+consumed by the footer and by the Organization schema's new `sameAs`.
+
+Site gate green; 144 internal links resolve; heaviest page 11.7 kB gzipped.

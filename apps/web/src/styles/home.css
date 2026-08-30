@@ -1,12 +1,19 @@
 /*
  * Home.
  *
- * The hero is Adobe's measured stacked shape — the text block, then the
- * screenshot in its own full-width block below (spec-pages §HOME: Adobe's hero
- * screenshot sits in its own following block, full-bleed) — on the owner's
- * ruling: the earlier iA/Linear side-by-side split halved the screenshot and
- * made the workspace illegible. The text keeps the site's left-aligned
- * editorial alignment (Linear's measured `text-align: start`, §5.3).
+ * The hero is the measured CENTERED stack: the identity symbol above a centered
+ * headline and lead, the actions row centered under them, then the screenshot in
+ * its own full-width block below (the owner-ruled stacked part, unchanged —
+ * the split hero made the workspace illegible). Two live measurements ground the
+ * centering and the mark (2026-08-31, corpus fifth-pass note): Apple's Final Cut
+ * Pro page renders its app icon 54×54 ABOVE a computed text-align:center
+ * headline at a ~1000px viewport, and Adobe's stacked heroes center their text —
+ * while Linear's left-alignment belongs to its SPLIT hero and never described a
+ * stacked one. The earlier form here (Adobe's stack + Linear's left-align at
+ * full width) was exactly that kind of blend — a composition neither site
+ * ships, leaving half the row empty — and the owner caught it on sight. One
+ * stated delta from Apple's form: FCP sets its product NAME under the icon; the
+ * name already sits in the bar directly above, so it is not repeated.
  */
 
 .hero {
@@ -22,10 +29,46 @@
   }
 }
 
+.hero-text {
+  text-align: center;
+}
+
+/*
+ * The rule the owner's look-pass forced into words (2026-08-31): a band that
+ * pairs text WITH MEDIA keeps the left editorial column above its media (Adobe's
+ * stage shape, the stations); a band that is a STANDALONE STATEMENT — no media —
+ * centers, the way Apple's product pages center every text-only band and
+ * Adobe's stacked heroes center their text. The old form left-aligned a lone
+ * 70ch column inside a full-width band, leaving the rest of the row empty — a
+ * composition none of the measured pages ships.
+ */
+.band-plain {
+  text-align: center;
+}
+
+.band-plain .measure {
+  margin-inline: auto;
+}
+
+.hero-text .measure {
+  margin-inline: auto;
+}
+
+/* The delivered symbol at Apple's measured 54px hero-icon render; colorway is
+ * the accent pair, same as the nav lockup. */
+.hero-symbol {
+  inline-size: 54px;
+  block-size: 54px;
+  margin-inline: auto;
+  color: var(--site-accent);
+  fill: currentcolor;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--site-space-6);
 }
 
