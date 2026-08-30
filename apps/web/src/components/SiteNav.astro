@@ -69,20 +69,27 @@ const links = [
 
 <header class="site-header">
   <div class="wrap site-header-inner">
-    <a class="wordmark" href={localePath(locale, '')}>
-      {/*
-        The mark, and then the name. Linear ships mark-plus-wordmark; Apple and Zed ship
-        a mark alone; Adobe and iA Writer ship a wordmark alone — all four are real, and
-        mark-plus-wordmark is the one that works for a name nobody has seen before.
+    {/*
+      THE NAME ALONE, NOT A MARK BESIDE IT — and this is a reversal, recorded so it is
+      not re-attempted. A mark was briefly added here on the reasoning that "Linear
+      ships mark-plus-wordmark". That reasoning was fabricated: the string
+      "mark-plus-wordmark" appears nowhere in the measurements, and what §1.1 actually
+      records is each site shipping ONE of the two — Apple an apple mark alone, Adobe a
+      wordmark alone, iA Writer "iA / Writer" as a wordmark alone, Linear and Zed and
+      Obsidian a logo alone. No measured site pairs them.
 
-        The mark itself is NOT drawn here. It is the app's own shipped icon (ADR 0113):
-        the title's initial set in Fraunces 600, explicitly provisional until the real
-        identity mark is decided (OPEN-QUESTIONS §A14). Drawing a different one for the
-        site would both invent an identity and split it from the app's.
-      */}
-      <img class="wordmark-mark" src="/icon-192.png" alt="" width="28" height="28" decoding="async" />
-      <span>{t.siteName}</span>
-    </a>
+      It was also wrong typographically. The app's identity letterform is "K" in
+      FRAUNCES 600 (ADR 0113, the exact --w-font-display face the app loads); this
+      wordmark is NEWSREADER, which is only the fallback in that same stack. Setting the
+      app's Fraunces mark beside a Newsreader name is two faces for one identity, eight
+      pixels apart.
+
+      A wordmark alone is what three of the six measured sites ship, so it is the
+      grounded choice. The real identity mark is an owner decision (OPEN-QUESTIONS
+      §A14); when it lands, how it sits with the name is part of that decision, not a
+      guess made here.
+    */}
+    <a class="wordmark" href={localePath(locale, '')}>{t.siteName}</a>
 
     <button
       class="nav-disclosure"
