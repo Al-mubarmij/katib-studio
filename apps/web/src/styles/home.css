@@ -89,14 +89,31 @@
 }
 
 /* ---- The supplementary grids -----------------------------------------------
- * Adobe's measured hybrid: a compact grid after the staged narrative (its own is
- * six cards, three columns). Text-only where no real capture exists — a stated
- * deviation from Adobe's image cards, chosen over inventing imagery.
+ * Adobe's measured hybrid: a compact CARD grid after the staged narrative (its
+ * own is six cards, three columns — spec-pages §PRODUCT). An earlier version
+ * shipped these as bare text on the ground and the owner flagged it on sight as
+ * invented — rightly: "cards" is the measured word, and a card does not need
+ * imagery to be one. The treatment is the site's own shipped card tokens
+ * (surface-card / line-hairline / radius-card, all PRODUCT), nothing new.
  */
 .also-grid {
   display: grid;
-  gap: var(--site-space-8);
+  gap: var(--site-space-6);
   margin: 0;
+}
+
+/* A grid that follows a media block needs section-scale air, not the stack's
+ * inline 24px — the owner's look-pass caught the grid sitting against the
+ * capture above it. */
+.station-media + .also-grid {
+  margin-block-start: var(--site-space-12);
+}
+
+.also-item {
+  background: var(--site-surface-card);
+  border: 1px solid var(--site-line-hairline);
+  border-radius: var(--site-radius-card);
+  padding: var(--site-space-6);
 }
 
 /* site breakpoint md (tokens.css) */
