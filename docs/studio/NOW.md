@@ -86,7 +86,18 @@ byte-identical to the package. /product is REMOVED on the fourth research pass's
 YouTube-type section (the owner restated the frame: the studio is the subject, the type is a
 worked example inside its named section) and the grids moved to Home verbatim; the root
 x-default forwards to `/en/` while one locale is live (data-conditional; the Arabic flip
-restores the chooser). Next session: `reference/next-session-launcher-2026-08-31.md`.
+restores the chooser). **The owner's live look-pass then landed the same night (addendum
+11c):** the hero's unmeasured Adobe+Linear blend became the measured centered stack with the
+symbol at Apple's live-read 54px; standalone bands center while media bands keep the
+editorial column; the capability grids became real card grids; the symbol became ONE
+component; and the owner's real profiles (X/Instagram @katibstudio, LinkedIn, Facebook)
+shipped as Obsidian's measured footer icon row + the schema's `sameAs`. **The hand-off
+packet now reads plainly (ADR 0027 addendum):** the owner caught AI-register prose in the
+generated HTML, and the GENERATOR was fixed — every English and Arabic chrome string read
+against the signs catalog, the `.num` AA failure cleared (#888→#555, 7.46:1), one stale
+per-section fact corrected, then the browsable sample and the phone capture rebuilt from
+the fixed app. Final state: site gate green, 123 browser tests on three engines, CWV in
+budget, full app gate green. Next session: `reference/next-session-launcher-2026-08-31.md`.
 
 **2026-08-31 (after midnight) — THE SPINE CORRECTED: THE STUDIO IS THE SUBJECT; THE SAMPLE IS
 REAL; CLEAN STOP (ADR 0151 addenda 10j–10k), gate green, 141 browser tests green.** The owner

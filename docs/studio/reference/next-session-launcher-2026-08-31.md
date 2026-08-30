@@ -39,6 +39,23 @@ is `reference/identity-application-grounding-2026-08-31.md`.
   footer Product column = Open Studio + Handoff. The root x-default now carries a
   data-conditional instant forward to `/en/` (mirrors the Worker's single-locale rule; the
   Arabic flip restores the chooser mechanically).
+- **The owner's live look-pass, fixed at the pattern each time (addendum 11c):** the hero's
+  Adobe+Linear blend → the measured centered stack with the symbol (Apple FCP's live-read
+  54px form; Obsidian's current hero was re-measured and is text-only — pre-2026-08-31
+  Obsidian hero notes are historical); standalone bands center, media bands keep the
+  editorial column; the capability grids are card grids (Adobe's measured word); the symbol
+  is ONE component (`BrandSymbol.astro`); the social row (X/Instagram @katibstudio,
+  LinkedIn company/katibstudio, Facebook @katibstudio.ktb) is Obsidian's measured footer
+  icon row, URLs defined once and mirrored into the schema's `sameAs`. Corpus fifth pass
+  carries all four live reads.
+- **The hand-off packet reads plainly (ADR 0027 addendum):** the owner caught AI-register
+  prose in the generated HTML; the GENERATOR's English and Arabic chrome strings were read
+  against the signs catalog and rewritten (em-dash splices, negative parallelisms, the
+  self-referential blurb, unasked-for defenses), the `.num` AA failure cleared
+  (#888→#555, 7.46:1 — the launcher §3.5 item is DONE), one stale "per section" fact
+  corrected (B11/ADR 0105), `PUBLISH_BUILDER_REVISION` bumped, and the browsable sample +
+  phone capture rebuilt from the fixed app. The capture stays the vehicle (the phone frame
+  carries the opens-on-a-phone fact; the real artifact is one click away under /sample/).
 - **Verified**: site gate (14 steps) green per commit; **123 browser tests green on three
   engines** (the root's axe pair correctly became a forward test while the refresh exists);
   CWV within budget on all 7 pages; app gate fully green (1209 core + 2075 studio).
@@ -61,9 +78,8 @@ is `reference/identity-application-grounding-2026-08-31.md`.
    and the axe pair return with it. The AR OG path has still never run against a real page.
 4. **`security.txt` Expires** · **legal review** · **the first real deploy** (unchanged; the
    deploy README carries the sequence; D18: first deploy is the quiet test channel).
-5. **APP defect, buildable now:** the handoff packet's editor-handoff pages fail AA on their
-   `.num` section numbers (axe, all three sample documents) — fix in the app's packet
-   generator as its own unit, then `pnpm run sample` rebuilds the browsable copy.
+5. **DONE the same night:** the packet's `.num` AA defect is fixed at the generator and the
+   sample + capture are rebuilt (ADR 0027 addendum) — nothing left on this row.
 6. **Social templates** (LinkedIn/YouTube/avatars) sit in `brand/identity/templates/` for the
    owner's platform uploads; nothing in-repo consumes them.
 7. The OPEN-QUESTIONS §A queue (A18, A17, A15, A13 …) is untouched by this phase — raise
