@@ -1,0 +1,132 @@
+---
+/**
+ * The primary navigation.
+ *
+ * Precedent: docs/studio/reference/website-spec-system-2026-08-30.md §1 (six real
+ * navs measured live at desktop and 375×812 on 2026-08-30) and §6.4 (CTA gating).
+ *
+ * Three decisions, each taken from a measured precedent rather than from taste:
+ *
+ * 1. ONE sticky bar — Adobe's measured `position: sticky; top: 0` on its product
+ *    pages. Apple's split two-tier system exists because Apple has two genuinely
+ *    different nav tiers; this nav is one tier, so building the two-bar system would
+ *    be over-building for three links.
+ *
+ * 2. THREE links plus a CTA — Product · Handoff · Help · Open Studio. The Standard
+ *    and About sit in the footer: across the corpus's 13-site census, About is
+ *    footer-tier in 10 of 13, and no site makes a manifesto page a co-equal tab.
+ *
+ * 3. The CTA NEVER LEAVES THE BAR. §1.3 requires iA Writer's precedent — a short nav
+ *    needs no collapse at all — to be TESTED against the real rendered labels before
+ *    a breakpoint is assumed, and in both languages. Measured in Chromium at the
+ *    shipped type, 2026-08-30:
+ *
+ *      English  wordmark 120 + links 215 (64/65/38, 24px gaps) + CTA 134 + 2×16 = 501px
+ *      Arabic   wordmark  98 + links 180 (37/40/55, 24px gaps) + CTA 121 + 2×16 = 431px
+ *      Available at a 375px phone, minus the 16px gutters              =        343px
+ *
+ *    Both overflow, so iA Writer's outcome does not transfer — its bar fits because it
+ *    carries two links and a three-letter CTA. The fallback applies, and §1.3 names
+ *    which one: Linear's, where the link list collapses and "Open Studio" stays
+ *    visible at every width — not Zed's or Obsidian's, where the CTA leaves the bar
+ *    and re-homes in the hero.
+ *    The CTA is also never gated by viewport or platform (§6.4: neither Apple nor
+ *    Adobe changes its CTA on a device the product cannot run on) — the
+ *    "needs a bigger screen" message lives inside the app, after the click, where it
+ *    already ships (ADR 0150).
+ *
+ * The collapse breakpoint is 600px: the product's own compact bound (ADR 0110), so
+ * the site and the app agree on where "small" starts.
+ */
+import { localePath, type Locale } from '../i18n/config'
+import { strings, STUDIO_URL } from '../i18n/ui'
+
+interface Props {
+  locale: Locale
+  route: string
+}
+
+const { locale, route } = Astro.props
+const t = strings(locale)
+
+const links = [
+  { route: 'product', label: t.navProduct },
+  { route: 'handoff', label: t.navHandoff },
+  { route: 'help', label: t.navHelp },
+]
+---
+
+<header class="site-header">
+  <div class="wrap site-header-inner">
+    <a class="wordmark" href={localePath(locale, '')}>{t.siteName}</a>
+
+    <button
+      class="nav-disclosure"
+      type="button"
+      aria-expanded="false"
+      aria-controls="site-nav-links"
+      data-nav-disclosure
+    >
+      {t.menuOpen}
+    </button>
+
+    <nav id="site-nav-links" class="site-nav" aria-label={t.navLabel} data-nav-panel>
+      <ul class="site-nav-list list-plain">
+        {
+          links.map((link) => (
+            <li>
+              <a
+                class="site-nav-link"
+                href={localePath(locale, link.route)}
+                aria-current={route === link.route ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <a class="cta" href={STUDIO_URL}>{t.openStudio}</a>
+  </div>
+</header>
+
+<script>
+  /*
+   * The disclosure. A real WAI-ARIA disclosure pattern: a button owning
+   * aria-expanded, pointing at the panel it controls with aria-controls, and the
+   * panel carrying the `hidden` attribute rather than a CSS-only hide — so it leaves
+   * the tab order when it is closed, which a `display: none` class alone would also
+   * do but an opacity/height trick would not.
+   *
+   * The button is only present below the breakpoint (CSS), and the panel is only
+   * `hidden` below it: above the breakpoint the links are always in the bar, so the
+   * attribute is cleared on resize. Without that, a reader who opens the menu, then
+   * rotates to landscape, gets a nav that has vanished.
+   */
+  const button = document.querySelector<HTMLButtonElement>('[data-nav-disclosure]')
+  const panel = document.querySelector<HTMLElement>('[data-nav-panel]')
+  const compact = window.matchMedia('(width < 600px)')
+
+  if (button && panel) {
+    const apply = () => {
+      if (compact.matches) {
+        const open = button.getAttribute('aria-expanded') === 'true'
+        panel.hidden = !open
+      } else {
+        button.setAttribute('aria-expanded', 'false')
+        panel.hidden = false
+      }
+    }
+
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') === 'true'
+      button.setAttribute('aria-expanded', String(!open))
+      apply()
+    })
+
+    compact.addEventListener('change', apply)
+    apply()
+  }
+</script>

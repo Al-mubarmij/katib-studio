@@ -1,0 +1,61 @@
+---
+/**
+ * The bare root — the x-default language gate.
+ *
+ * Precedent: docs/studio/reference/website-implementation-grounding-2026-08-30.md
+ * (routing/hreflang grounding) and docs/studio/reference/website-spec-system-2026-08-30.md §3.
+ *
+ * No language ever lives at the root. That is what makes the Arabic release a
+ * zero-URL-change event: every content page is already inside a locale tree, so
+ * nothing moves when the second tree arrives. This page is what sits in the space
+ * that would otherwise be "the English site".
+ *
+ * In production an edge Worker answers `/` with a 302 by Accept-Language; this page
+ * is the fallback a crawler, a Worker failure, or a header-less request gets. It does
+ * NOT auto-redirect with a meta refresh: an x-default that bounces is both a poor
+ * experience for anyone who lands here deliberately and a well-known way to confuse
+ * the crawler the x-default exists for.
+ *
+ * `data-language-gate` is what the parity gate reads to confirm the root is this page
+ * and not a language's content.
+ */
+import { LIVE_LOCALES, LOCALE_NATIVE_NAME, LOCALE_TAG, absolute, alternates, localePath } from '../i18n/config'
+import { strings } from '../i18n/ui'
+import '../styles/tokens.css'
+import '../styles/fonts.css'
+import '../styles/global.css'
+import '../styles/chrome.css'
+import '../styles/gate.css'
+
+const t = strings('en')
+const langAlternates = alternates('')
+---
+
+<html lang="en" dir="ltr" data-language-gate>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.siteName}</title>
+    <meta name="description" content="Choose a language for Katib Studio." />
+    <link rel="canonical" href={absolute('/')} />
+    {langAlternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+  </head>
+  <body>
+    <main id="main" class="gate">
+      <p class="gate-mark">{t.siteName}</p>
+      <ul class="gate-list list-plain">
+        {
+          LIVE_LOCALES.map((locale) => (
+            <li>
+              <a href={localePath(locale, '')} hreflang={LOCALE_TAG[locale]} lang={LOCALE_TAG[locale]}>
+                {LOCALE_NATIVE_NAME[locale]}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </main>
+  </body>
+</html>

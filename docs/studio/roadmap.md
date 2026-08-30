@@ -127,27 +127,34 @@ re-research it, and do not improvise past it — a value the plan does not carry
 a judgement call. Every string additionally passes the plan's Part 1 claim ledger and the
 60-sign catalog [`ai-writing-signs.md`](reference/ai-writing-signs.md).
 
-- [x] **0 · The improvised skeleton, discarded** (SHIPPED, this commit) — `apps/web` removed
+- [x] **0 · The improvised skeleton, discarded** (SHIPPED, `7f18692`) — `apps/web` removed
   wholesale, source and lockfile entry together, on the owner's directive. The first build was
   code-first: a generic layout with precedent names attached afterwards, then patched. Patching
   it would have kept the invented spine, so it goes and the rebuild starts from the plan
   (ADR 0045's record-the-false-start precedent; ADR 0151 addendum 2). Nothing is lost — the
   grounding corpus stays, and the fonts re-derive from the product, which is where the plan
   says they come from.
-- [ ] **1 · Foundation** — the `apps/web` package; Astro i18n (`/en/` + `/ar/` prefixed, no
+- [x] **1 · Foundation** (SHIPPED, this commit — with rows 2 and 3; see below) — the `apps/web` package; Astro i18n (`/en/` + `/ar/` prefixed, no
   bare-root language, `/` = the language gate); the grounded design tokens (plan Part 2);
   fonts (per-script conditional load + metric-matched fallbacks); the site's own first-paint
   theme script and light/dark toggle; the parity gate; the logical-CSS, a11y, link-check and
   Lighthouse-budget gate scaffolding; the precedents census.
-- [ ] **2 · Chrome** — Base layout (head: lang/dir/canonical/staged hreflang/OG/
+- [x] **2 · Chrome** (SHIPPED, this commit) — Base layout (head: lang/dir/canonical/staged hreflang/OG/
   `WebApplication` + `Organization` with **no** `founder`/`Person`/theme-color/favicon), the
   nav (iA Writer's no-hamburger shape first, Linear's CTA-persistent collapse as the fallback),
   the footer, the language switcher in its own slot, the skip link.
-- [ ] **3 · Pages** — Home, Product (**non-alternating** — the zigzag was invented and none of
+- [x] **3 · Pages** (SHIPPED, this commit) — Home, Product (**non-alternating** — the zigzag was invented and none of
   the three precedents alternates), Handoff (browsable + provenance line), Standard (single
   column + print styles), About (product-led, least visual weight), Help, Accessibility
   Statement, Privacy/Terms/Licenses, bilingual 404 — from plan Part 4, with the copy deck's
   scaffold copy for the owner's rewrite.
+**Rows 1–3 are one commit, and that is stated rather than hidden.** They were built in
+order, but they cannot be gated in order: the chrome's job is to link the whole information
+architecture, so the moment the nav and footer exist the link checker fails a build whose pages
+do not; and the parity gate deliberately fails a build with zero content pages, because a gate
+that passes on an empty build is not a gate. Splitting the commit meant weakening a guard or
+shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
+
 - [ ] **4 · Assets** — the Playwright screenshot pipeline (a seeded neutral non-identifying
   project, English and Arabic states, a dated re-capture policy) and Satori OG generation with
   a bilingual RTL template.

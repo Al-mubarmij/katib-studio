@@ -1,0 +1,92 @@
+---
+/**
+ * Help.
+ *
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §HELP — Apple
+ * Support (support.apple.com/final-cut-pro) and Adobe Help (helpx.adobe.com/
+ * premiere-pro.html), both measured 2026-08-30, plus Bear/Obsidian/Things from the
+ * corpus. Copy: the launch folder's copy deck 05-COPY-DECK.md §8 (the section list)
+ * and §9 (the one email address), verbatim, checked against the claim ledger in
+ * docs/studio/reference/website-build-plan-2026-08-30.md Part 1.
+ *
+ * THE REAL, REPEATED CONVENTION, per the spec: no hero imagery and no marketing
+ * copy — a plain H1 then straight into content. So there is no lead paragraph here;
+ * Apple's own Help landing has none either, and Adobe's stand-in for one ("What's
+ * new") does not apply to a one-page landing with no release notes. The page's
+ * `description` below carries the summary instead, where a reader never sees it.
+ *
+ * THE GROUPING is the spec's own recommended anatomy for this exact page: "Get
+ * started / Storage & safety / Languages / If something goes wrong" (§HELP,
+ * "Recommended Katib Help anatomy"). The eight items from copy deck §8 sort into
+ * those four without leftovers; the deck's internal aside on the seventh item
+ * ("stated as fact") is a note to whoever later writes that article, not display
+ * text, so it is dropped here and the item ships as "Supported browsers and
+ * screens". The fourth category's single item is "Data-loss emergency steps" —
+ * the spec quotes it exactly this way, as the category name carrying the specific
+ * step rather than repeating itself in the item text — and confirms it twice as a
+ * real, deliberate improvement over both Apple's and Adobe's precedent, not
+ * something to walk back.
+ *
+ * Items are plain text, not links: the real Help articles do not exist yet, and
+ * linking to pages that are not built would fail the site's own link checker
+ * correctly. They become task-titled links (Apple/Adobe's convention) once the
+ * articles are written.
+ *
+ * The closing line is the spec's own cited example of Katib's honest equivalent to
+ * Adobe's closing cross-sell: "Still stuck? hello@katibstudio.com" — a contact line,
+ * not a pitch (§HELP, "Found along the way").
+ *
+ * A 2-column grid, not Apple's 4-column tile field: the spec names 2-column as
+ * Apple's own real measured shape and a legitimate choice alongside the wider tile
+ * grid; four cards read better as 2×2 than as a single row of four on a laptop.
+ */
+import Base from '../../layouts/Base.astro'
+import '../../styles/help.css'
+
+const title = 'Help'
+const description =
+  'Answers for using Katib Studio, grouped by getting started, storage and safety, language behavior, and what to do if something goes wrong.'
+
+/* Copy deck §8, grouped per the spec's recommended anatomy. */
+const categories = [
+  {
+    heading: 'Get started',
+    items: ['Start a project', 'Install as an app (desktop/tablet)', 'Supported browsers and screens'],
+  },
+  {
+    heading: 'Storage & safety',
+    items: ['Where your work is stored', 'Save, export, restore, move between devices', 'Work offline'],
+  },
+  {
+    heading: 'Languages',
+    items: ['Arabic and English keyboards, direction behavior'],
+  },
+  {
+    heading: 'If something goes wrong',
+    items: ['Data-loss emergency steps'],
+  },
+]
+---
+
+<Base locale="en" route="help" title={title} description={description}>
+  <section class="band wrap">
+    <div class="stack-8">
+      <h1>{title}</h1>
+      <div class="card-grid">
+        {
+          categories.map((category) => (
+            <div class="help-card">
+              <h2>{category.heading}</h2>
+              <ul class="list-plain">
+                {category.items.map((item) => <li>{item}</li>)}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+      <p>
+        Still stuck? <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>
+      </p>
+    </div>
+  </section>
+</Base>

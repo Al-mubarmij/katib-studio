@@ -1,0 +1,57 @@
+---
+/**
+ * Licenses.
+ *
+ * Precedent: docs/studio/reference/website-build-plan-2026-08-30.md Part 4
+ * ("Privacy / Terms / Licenses. Honest labelled drafts pending legal review") and
+ * the claim ledger in the same document's Part 1: "Repo is All-Rights-Reserved —
+ * never imply open source."
+ *
+ * What is actually true and shippable: the two self-hosted typefaces, Newsreader
+ * and IBM Plex Sans Arabic, both under the SIL Open Font License 1.1. Both license
+ * files were confirmed on disk before writing this page:
+ *   apps/web/public/fonts/LICENSES/OFL-newsreader.txt
+ *   apps/web/public/fonts/LICENSES/OFL-ibm-plex-sans-arabic.txt
+ * Both open with "This Font Software is licensed under the SIL Open Font License,
+ * Version 1.1." — the wording below matches that line exactly.
+ *
+ * THE LOAD-BEARING DISTINCTION on this page, per the claim ledger: shipping fonts
+ * under a free license is not the same thing as the product being open source, and
+ * this page states that directly rather than leaving it to be inferred.
+ */
+import Base from '../../layouts/Base.astro'
+import '../../styles/document.css'
+
+const title = 'Licenses'
+const description =
+  'The open-source typefaces Katib Studio ships, and the licenses that cover them.'
+---
+
+<Base locale="en" route="licenses" title={title} description={description}>
+  <section class="band wrap">
+    <div class="stack-8 measure">
+      <h1>{title}</h1>
+
+      <p class="lead">
+        Katib Studio's software and this website are proprietary. All rights reserved. The typefaces
+        below are the exception: they ship under their own open license.
+      </p>
+
+      <div class="stack-2">
+        <h2>Typefaces</h2>
+        <ul class="list-plain stack-6">
+          <li class="stack-2">
+            <p><strong>Newsreader</strong> — SIL Open Font License, Version 1.1.</p>
+            <p><a href="/fonts/LICENSES/OFL-newsreader.txt">Read the full license text</a>.</p>
+          </li>
+          <li class="stack-2">
+            <p><strong>IBM Plex Sans Arabic</strong> — SIL Open Font License, Version 1.1.</p>
+            <p><a href="/fonts/LICENSES/OFL-ibm-plex-sans-arabic.txt">Read the full license text</a>.</p>
+          </li>
+        </ul>
+      </div>
+
+      <p>A typeface license is separate from the product. It does not make Katib Studio's software open source.</p>
+    </div>
+  </section>
+</Base>

@@ -69,6 +69,31 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-30 — THE WEBSITE REBUILT FROM THE APPROVED PLAN: FOUNDATION, CHROME AND ALL TEN
+PAGES (ADR 0151 addendum 3), site gate green.** `apps/web` exists again, built from the plan
+rather than from taste. Every token names its source — PRODUCT, MEASURED, or DERIVED — and the
+provenance is EXECUTABLE, not commented: the light palette is the product's own light theme with
+its hue removed (the achromatic gray of equal WCAG luminance, so no hue is chosen anywhere), and
+`derive-grays.mjs` re-derives it from `warraq.css` every gate run and fails on drift, checking
+each ink against both grounds (15.52 / 6.51 / 5.02 : 1, all clear of AA). `fonts.css` is
+GENERATED from the product's own font files with a `--check` mode. The nav's collapse was
+MEASURED, not assumed, as the spec demands and in both languages: a flat bar needs 501px in
+English and 431px in Arabic against a 375px phone's 343px, so iA Writer's no-hamburger outcome
+does not transfer and Linear's rule ships — links collapse, "Open Studio" never leaves the bar
+and is never platform-gated. The Product page drops the alternating zigzag: measuring the three
+sites it was cited from found none of them alternates. Seven zero-dependency guards ship with
+it, including a precedents census that fails when an `.astro` surface cites a document that is
+not on disk. **Rows 1–3 are ONE commit and the roadmap says why** — the chrome links the whole
+IA, so the link checker fails a build without the pages, and the parity gate fails a build with
+zero pages on purpose. Built with four Sonnet lanes on the separable leaves and the serial spine
+in the main session; the briefs' hard rule (a value the specs do not carry is a STOP) held —
+both page lanes reported real stops rather than inventing, so the Standard page's rules and the
+Terms text ship as labelled placeholders. One over-claim was caught in review and fixed: the
+Accessibility Statement had asserted the APP's axe-and-three-engines record as the site's.
+Honest limits in the ADR: no `og:image`, screenshots are labelled slots, no axe/keyboard/CWV in
+the per-commit gate yet, the wordmark's serif has no Arabic glyphs (D6), and the Arabic tree is
+still one flag away.
+
 **2026-08-30 — THE WEBSITE'S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS FROM THE
 APPROVED PLAN (ADR 0151 addendum 2, owner directive).** The `apps/web` package built earlier
 this day is REMOVED wholesale — source and its lockfile importer entry — not patched. It was
@@ -174,31 +199,9 @@ gone, never a fabricated id, the `ac2ec38` pattern); the `duplicateDocument` rem
 Red-first (5 core + 3 studio failed at HEAD); core 1209, studio 2042. Limits 3 (Cuts
 tray) and 4 (no surface yet — phases 3/4) stand.
 
-**2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped
-cleanly mid-queue on the owner's word, after landing five build units and one
-records note, each its own full-gate commit (rows 63 · 67-unit-2 · 60 · 56 · 50
-phase 1 · the §A14 identity concept). The live launcher is
-[`reference/next-session-launcher-2026-08-29.md`](reference/next-session-launcher-2026-08-29.md):
-row 50's remaining phases lead the queue (phase 2 portability closes ADR 0149's
-stated limits first), the format-leakage audit is committed and grounds phase 2b,
-and the owner-decision list opens with the still-unanswered look verdict and the
-identity mark's two one-liners.
-
-**2026-08-29 — REGISTER ROW 50, PHASE 1 BUILT: EVERY DERIVED SECTION KEEPS ITS
-BIRTH RECORD (ADR 0149 — the linked project), gate green.** Row 55's three approval
-conditions folded into the design doc's phases first (§8: format capability gating,
-the Short's own preview, per-format instrument sets), then phase 1 of the
-owner-approved model shipped red-first (10 failed/1192 at HEAD; core 1202 after):
-`sectionLinks` on `StudioDocument` — per copied section, which script section it came
-from and the exact words it was cut from — captured inside `deriveDocumentFromSource`
-and `promoteShortToDocument` (never the typed hook), the pure two-axis
-`linkedSectionState` (in-step / script-changed / script-section-removed ×
-still-the-scripts-words / rewritten), and the residue-free `removeSectionLink`
-sweep in the provider's removal chain. The phase's stated limits are in the ADR
-(no `.ktb` carry until phase 2 — next; duplicates drop the field; the Cuts tray does
-not carry a link). No surface reads the record yet — phases 3/4 draw it.
-
-**Before this window:** ROW 60 — SUBSTANTIALLY SHIPPED, §B18 OPENED (the stamp) ·
+**Before this window:** THE 2026-08-29 MID-QUEUE CLEAN SHUTDOWN HANDOFF ·
+ROW 50, PHASE 1 — EVERY DERIVED SECTION KEEPS ITS BIRTH RECORD (ADR 0149) ·
+ROW 60 — SUBSTANTIALLY SHIPPED, §B18 OPENED (the stamp) ·
 ROW 56 — READING ONE KEYWORD STATES ITS REACH (ADR 0079 addendum) ·
 ROW 67, UNIT 2 — THE ANNOTATION IS TYPED IN THE LINE
 (ADR 0145 addendum 3) ·

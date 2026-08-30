@@ -1,0 +1,77 @@
+/*
+ * Handoff.
+ *
+ * The one borrowed mechanic is GitHub's repository page: the file listing and its
+ * provenance are PEERS, side by side, rather than the provenance living on a separate
+ * page or only at the foot of this one. The spec could not reproduce GitHub's exact
+ * column proportions — its client-side shell resisted the measurement that worked on
+ * every other precedent — so no pixel proportion here claims to be transcribed. What
+ * is transcribed is the adjacency.
+ */
+
+.packet-page {
+  display: grid;
+  gap: var(--site-space-8);
+}
+
+@media (width >= 900px) {
+  .packet-page {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--site-space-12);
+    align-items: start;
+  }
+}
+
+.file-list {
+  margin-block-start: var(--site-space-6);
+}
+
+.file-row {
+  display: grid;
+  gap: var(--site-space-1);
+  padding-block: var(--site-space-4);
+  border-block-start: 1px solid var(--site-line-hairline);
+}
+
+@media (width >= 700px) {
+  .file-row {
+    grid-template-columns: minmax(0, 15rem) 1fr;
+    gap: var(--site-space-6);
+    align-items: baseline;
+  }
+}
+
+/*
+ * A file name is an identifier. Identifiers stay left-to-right even inside RTL text —
+ * the same rule the app applies to IDs, hashes and versions.
+ */
+.file-row code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--site-text-meta);
+}
+
+.file-row span {
+  color: var(--site-ink-secondary);
+}
+
+.provenance {
+  padding: var(--site-space-6);
+  border: 1px solid var(--site-line-hairline);
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface-card);
+}
+
+/* The provenance block is a note beside the content, not a section competing with it,
+ * so its heading takes the meta size rather than the section-title rung. */
+.provenance-heading {
+  margin-block-end: var(--site-space-3);
+  font-family: inherit;
+  font-size: var(--site-text-meta);
+  font-weight: var(--site-weight-medium);
+  line-height: var(--site-leading-body);
+  letter-spacing: normal;
+  text-transform: uppercase;
+  color: var(--site-ink-secondary);
+}

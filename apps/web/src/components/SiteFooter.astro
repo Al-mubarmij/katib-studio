@@ -1,0 +1,85 @@
+---
+/**
+ * The footer.
+ *
+ * Precedent: docs/studio/reference/website-spec-system-2026-08-30.md §2 (Apple's and
+ * Adobe's real footers read live 2026-08-30) and the corpus's 13-site indie census in
+ * docs/studio/research/website-marketing-site.md.
+ *
+ * The column set is the near-universal small-footer shape the census converged on —
+ * Product · Studio · Support · Legal — and NOT Apple's eleven columns or Adobe's
+ * audience segmentation. Those are fat because those companies have that much real,
+ * distinct destination content; a fat footer earns its size, it is not a convention
+ * to copy. About lives here, which is where 10 of the 13 sites put it.
+ *
+ * The one thing §2.3 adds, from a 2-for-2 precedent: the language control gets its
+ * OWN slot, adjacent to but outside the Legal list. Apple keeps its country link out
+ * of its legal row; Adobe puts "Change region" on its own row above the copyright.
+ * The appearance control sits in the same bottom row, being the site's other
+ * reader-level preference.
+ *
+ * The copyright name is deliberately the studio's, not a person's: the launch is
+ * brand-first (decision D12), the same reason the structured data in Base.astro
+ * carries no founder.
+ */
+import { localePath, type Locale } from '../i18n/config'
+import { strings } from '../i18n/ui'
+import LanguageSwitcher from './LanguageSwitcher.astro'
+import ThemeToggle from './ThemeToggle.astro'
+
+interface Props {
+  locale: Locale
+  route?: string
+}
+
+const { locale, route = '' } = Astro.props
+const t = strings(locale)
+const year = new Date().getFullYear()
+
+const columns = [
+  { heading: t.footerProduct, links: [
+    { route: 'product', label: t.navProduct },
+    { route: 'handoff', label: t.navHandoff },
+  ] },
+  { heading: t.footerCompany, links: [
+    { route: 'about', label: t.navAbout },
+    { route: 'standard', label: t.navStandard },
+  ] },
+  { heading: t.footerSupport, links: [
+    { route: 'help', label: t.navHelp },
+    { route: 'accessibility', label: t.footerAccessibility },
+  ] },
+  { heading: t.footerLegal, links: [
+    { route: 'privacy', label: t.footerPrivacy },
+    { route: 'terms', label: t.footerTerms },
+    { route: 'licenses', label: t.footerLicenses },
+  ] },
+]
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav class="footer-columns" aria-label={t.footerLabel}>
+      {
+        columns.map((column) => (
+          <div class="footer-column">
+            <h2 class="footer-heading">{column.heading}</h2>
+            <ul class="list-plain stack-2">
+              {column.links.map((link) => (
+                <li>
+                  <a href={localePath(locale, link.route)}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+
+    <div class="footer-bottom">
+      <p class="meta">© {year} {t.siteName}</p>
+      <LanguageSwitcher locale={locale} route={route} />
+      <ThemeToggle locale={locale} />
+    </div>
+  </div>
+</footer>

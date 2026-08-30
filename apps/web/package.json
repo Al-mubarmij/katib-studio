@@ -1,0 +1,46 @@
+{
+  "name": "@katib/web",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "fonts": "node scripts/build-fonts-css.mjs",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "lint:logical": "node ../../tools/lint-logical-css.mjs src",
+    "lint:location": "node scripts/css-guard.mjs",
+    "lint": "pnpm run lint:css && pnpm run lint:logical && pnpm run lint:location",
+    "grays": "node scripts/derive-grays.mjs",
+    "fonts:check": "node scripts/build-fonts-css.mjs --check",
+    "parity": "node scripts/parity-gate.mjs",
+    "precedents": "node scripts/precedents-gate.mjs",
+    "links": "node scripts/link-check.mjs",
+    "budget": "node scripts/asset-budget.mjs",
+    "gate": "pnpm run grays && pnpm run fonts:check && pnpm run lint && pnpm run precedents && pnpm run typecheck && pnpm run build && pnpm run parity && pnpm run links && pnpm run budget",
+    "test:a11y": "playwright test",
+    "cwv": "node scripts/cwv-budget.mjs",
+    "og": "node scripts/build-og-images.mjs",
+    "shots": "node scripts/capture-screenshots.mjs"
+  },
+  "dependencies": {
+    "astro": "^5.14.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@astrojs/sitemap": "^3.6.0",
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.62.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^22.13.1",
+    "axe-core": "^4.13.0",
+    "fontaine": "^0.6.0",
+    "satori": "^0.33.4",
+    "stylelint": "^17.14.1",
+    "typescript": "^5.7.3",
+    "wawoff2": "^2.0.1"
+  }
+}

@@ -1,0 +1,133 @@
+---
+/**
+ * Handoff.
+ *
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §HANDOFF and the
+ * corpus entry docs/studio/research/website-marketing-site.md.
+ * Copy: the launch folder's copy deck 05-COPY-DECK.md §4, verbatim, checked against
+ * the claim ledger in docs/studio/reference/website-build-plan-2026-08-30.md Part 1.
+ *
+ * THIS IS THE PAGE WITH THE LEAST PRECEDENT, and the spec says so twice — no close
+ * analogue exists in the comparable set, and it re-checked without finding one. What
+ * it does have is a borrowed MECHANIC: GitHub's repository page, whose real anatomy is
+ * identity strip → file browser → the document rendered IN PLACE rather than offered
+ * as a download → a provenance block sitting beside the content, not on a separate
+ * page. The load-bearing lesson is "content rendered in place, not downloaded", and
+ * the second is that the file tree and the provenance are PEERS of the content.
+ *
+ * The spec is honest about the limit of its own measurement here: GitHub renders
+ * through a client-side app shell that resisted the DOM measurement that worked on
+ * every other precedent, so exact column proportions were not reproducible and are
+ * not claimed. The structure is confirmed; the pixel numbers are not.
+ *
+ * TWO THINGS THIS PAGE DOES THAT THE SPEC ASKED FOR:
+ *  1. The provenance line sits DIRECTLY BESIDE the file list, not only in a closing
+ *     section — GitHub keeps licence and history adjacent to the content.
+ *  2. The file rows are built to become real links into the browsable sample. Right
+ *     now they are not links, because the sample does not exist yet.
+ *
+ * THE PLACEHOLDER STATE IS DEFINED, NOT LEFT OPEN. The real sample is a neutral,
+ * non-identifying project (decision D14) that the owner picks or creates; until it
+ * lands, this page shows the labelled file list and says plainly that it is a
+ * description of the structure rather than a live instance. Linking these rows to a
+ * sample that does not exist would fail the link checker, correctly.
+ *
+ * CLAIM LEDGER, applied to this page specifically: captions are UNTIMED DRAFTS
+ * derived from the script and are never called auto-generated subtitles; translations
+ * are hand-written by the writer with no machine translation anywhere; shot times are
+ * estimates and wear a ~; the manifest is real SHA-256 and can be checked with shasum.
+ *
+ * ⚠ THE OWNER IS THE COPYWRITER. The lines below are the deck's scaffold drafts.
+ */
+import Base from '../../layouts/Base.astro'
+import ShotSlot from '../../components/ShotSlot.astro'
+import '../../styles/handoff.css'
+
+const title = 'What the editor receives'
+const description =
+  'The handoff is a folder, not an export: an index page, the script, the deliverables, and a checksum for every file. It opens in any browser.'
+
+/*
+ * The real packet, top level. Every entry is a shipped capability (ADRs 0021, 0025,
+ * 0027, 0081, 0086, 0088, 0103, 0143) — nothing here is aspirational.
+ */
+const packet = [
+  {
+    name: '00-START-HERE.html',
+    note: 'The index, and a SHA-256 manifest of every file beside it. Checkable with shasum.',
+  },
+  {
+    name: '01-script/',
+    note: 'The script as plain text, as a PDF, and as a Word file, with the bidirectional text correct in each.',
+  },
+  {
+    name: '02-packaging/',
+    note: 'Title, description, chapters — each counted against the platform’s real limits.',
+  },
+  {
+    name: '03-deliverables/',
+    note: 'Shot list, on-screen text, quote cards, caption drafts, pronunciation notes, and the translations.',
+  },
+  {
+    name: '04-working-notes/',
+    note: 'Comments and version history. Included only if the writer asks for them.',
+  },
+]
+---
+
+<Base locale="en" route="handoff" title={title} description={description}>
+  <section class="band wrap">
+    <div class="stack-6 measure">
+      <h1>{title}</h1>
+      <p class="lead">
+        Not an export — a package. One folder: a start-here page, the script, the shot list, on-screen
+        text, captions formatted so the platform keeps the breaks, pronunciations at first mention,
+        per-language translations with staleness flags, and checksums for the lot. It opens in any browser.
+        The person receiving it never needs Katib Studio.
+      </p>
+    </div>
+  </section>
+
+  <section class="band wrap packet-page">
+    <div class="packet-files">
+      <h2>The folder</h2>
+      <ul class="file-list list-plain">
+        {
+          packet.map((row) => (
+            <li class="file-row">
+              <code>{row.name}</code>
+              <span>{row.note}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <aside class="provenance" aria-labelledby="provenance-heading">
+      <h2 id="provenance-heading" class="provenance-heading">About this listing</h2>
+      <p class="meta">
+        This is the structure of a real handoff folder, written out. It is not yet a live sample you can
+        click into. A sanitised project will replace it, and the rows below will become links into the
+        folder itself.
+      </p>
+    </aside>
+  </section>
+
+  <section class="band wrap">
+    <ShotSlot label="Capture: 00-START-HERE.html open in a phone browser, index and manifest visible." aspect="tall" />
+  </section>
+
+  <section class="band wrap">
+    <div class="stack-6 measure">
+      <h2>What this is not</h2>
+      <p>
+        The handoff is a folder the writer downloads and sends. It is not a hosted link the editor opens
+        and comments on. If that ever exists it will be said here plainly, and not before.
+      </p>
+      <p>
+        Captions are drafts derived from the script, without timecodes. Translations are written by the
+        writer. Shot lengths are estimates and are marked as estimates.
+      </p>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,61 @@
+---
+/**
+ * The language control.
+ *
+ * Precedent: docs/studio/reference/website-spec-system-2026-08-30.md §3 — Apple's
+ * country/language page and Adobe's region modal both read live on 2026-08-30, plus
+ * the corpus's iA Writer / Obsidian / UN switchers.
+ *
+ * What actually transfers from those, and what does not:
+ *  - LABELS: native script, each language naming itself in itself, never a flag.
+ *    Adobe's real list carries "مصر - اللغة العربية" beside "Egypt - English"; no
+ *    flag appears in its 90+ entries. A flag names a country, not a language.
+ *  - MECHANISM: not Apple's dedicated continent-grouped page, and not Adobe's
+ *    region-tied modal. Both bundle language with a commercial region — currency,
+ *    jurisdiction, catalogue — which Adobe states outright in its own modal copy.
+ *    This site has no regions and no commerce, so it takes the UN's flat two-item
+ *    switcher instead.
+ *  - PLACEMENT: its own always-visible slot, never folded into a menu with
+ *    everything else. Obsidian keeps its language control out of the hamburger at
+ *    every width tested, including 375px.
+ *
+ * It always links to THIS SAME PAGE in the other language, never to that language's
+ * home — landing somewhere else is the thing that makes a language switch feel like
+ * being thrown out of the document.
+ *
+ * DORMANT DURING THE ENGLISH-FIRST PERIOD. With one live locale this renders
+ * nothing, on the owner's ruling (2026-08-30, ADR 0151 addendum 1): the Arabic
+ * release is announced when it is almost ready, never teased. Flipping ARABIC_LIVE
+ * is what brings the control back — no markup changes.
+ */
+import { LIVE_LOCALES, LOCALE_NATIVE_NAME, LOCALE_TAG, localePath, type Locale } from '../i18n/config'
+import { strings } from '../i18n/ui'
+
+interface Props {
+  locale: Locale
+  route: string
+}
+
+const { locale, route } = Astro.props
+const t = strings(locale)
+const others = LIVE_LOCALES.filter((candidate) => candidate !== locale)
+---
+
+{
+  others.length > 0 && (
+    <div class="lang-slot">
+      <span class="meta" id="lang-slot-label">
+        {t.languageLabel}
+      </span>
+      <ul class="lang-list list-plain" aria-labelledby="lang-slot-label">
+        {others.map((other) => (
+          <li>
+            <a href={localePath(other, route)} hreflang={LOCALE_TAG[other]} lang={LOCALE_TAG[other]}>
+              {LOCALE_NATIVE_NAME[other]}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

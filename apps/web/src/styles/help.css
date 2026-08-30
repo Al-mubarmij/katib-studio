@@ -1,0 +1,32 @@
+/*
+ * Help.
+ *
+ * The grid is Apple Support's measured 2-column card layout
+ * (support.apple.com/final-cut-pro, ~318px cards on a ~374px pitch —
+ * website-spec-pages-2026-08-30.md §HELP). A card is a plain bordered surface with a
+ * heading and a list, the same restrained shape the spec found on Bear/Obsidian/
+ * Things too — no icon, no illustration, nothing to invent.
+ */
+
+.card-grid {
+  display: grid;
+  gap: var(--site-space-6);
+}
+
+@media (width >= 700px) {
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--site-space-8);
+  }
+}
+
+.help-card {
+  padding: var(--site-space-6);
+  border: 1px solid var(--site-line-hairline);
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface-card);
+}
+
+.help-card li + li {
+  margin-block-start: var(--site-space-2);
+}

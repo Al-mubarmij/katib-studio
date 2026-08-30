@@ -1,0 +1,141 @@
+---
+/**
+ * Product — the key page.
+ *
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §PRODUCT — Apple
+ * Final Cut Pro, Adobe Premiere and Descript, all measured live on 2026-08-30.
+ * Copy: the launch folder's copy deck 05-COPY-DECK.md §3, the eight heads and lead
+ * lines verbatim, checked against the claim ledger in
+ * docs/studio/reference/website-build-plan-2026-08-30.md Part 1.
+ *
+ * TWO THINGS THE SPEC SETTLED, one kept and one corrected:
+ *
+ * KEPT — the ORDER. Organising by the writer's real stages of work rather than by
+ * feature name is the one triply-precedented finding in the whole pass: Apple, Adobe
+ * and Descript all do it, none of them organises by feature. So the eight stations
+ * run in the writer's own order, brief through protection.
+ *
+ * CORRECTED — the MECHANISM. An earlier build laid these out as a vertical stack
+ * that alternated left and right, and cited these same three sites for it. Measuring
+ * them found that NONE of the three alternates: Apple uses a fixed feature-tile grid
+ * per topic, Adobe stacks every stage identically (each stage's media measured at the
+ * same left:249, width:464 — centred, never mirrored), and Descript — the closest
+ * domain match — is a horizontal carousel whose cards are text-left/screenshot-right
+ * every single time. The zigzag was an invented detail layered on a real principle.
+ * This page takes Adobe's measured shape: one stage per section, text then media,
+ * the media in the same place every time. No mirroring anywhere.
+ *
+ * The 01/02 index above each station IS precedented — it is Descript's own device,
+ * and the spec confirms it as one detail the earlier build had already got right.
+ *
+ * THE FRAMING PARAGRAPH IS LOAD-BEARING, not decoration (copy deck §3, corrected
+ * 2026-08-29). These eight stations are the FIRST SHIPPED PROJECT TYPE, shown because
+ * it is real and tested end to end. The studio is a general multi-format writing
+ * studio; the page has to say so, or the journey reads as the whole definition of the
+ * product rather than as proof of it.
+ *
+ * SCREENSHOT CONVENTION: the spec names two real, shipped conventions — bare cropped
+ * UI (Descript, Linear) and device-framed photography (Apple, iA Writer) — and says
+ * plainly that this is a genuine open choice with precedent on both sides, not a gap.
+ * So it is not decided here. What IS decided, because every precedent checked does it,
+ * is that whichever is chosen must be applied identically down the whole page: the
+ * slots below all sit in the same position, at the same ratio.
+ *
+ * ⚠ THE OWNER IS THE COPYWRITER. The lines below are the deck's scaffold drafts so no
+ * section starts blank.
+ */
+import Base from '../../layouts/Base.astro'
+import ShotSlot from '../../components/ShotSlot.astro'
+import { STUDIO_URL } from '../../i18n/ui'
+import '../../styles/product.css'
+
+const title = 'The journey, in eight stations'
+const description =
+  'How a project moves through Katib Studio: from the brief, through one continuous bilingual page, to a folder an editor can open on a phone.'
+
+/*
+ * Copy deck §3, verbatim. `shot` is the capture that belongs in that station — written
+ * for whoever runs the capture pipeline, and honest to a reader who sees it first.
+ */
+const stations = [
+  {
+    head: 'Begin with a brief',
+    lead: 'State what the video must do before a word of script exists.',
+    shot: 'Capture: the brief, filled in, on a real project.',
+  },
+  {
+    head: 'Write on one continuous page',
+    lead: 'No cards, no fragments — a script is one piece of writing, in Arabic, English, or both, with real bidirectional text.',
+    shot: 'Capture: the Script page showing an Arabic passage and an English passage in the same document.',
+  },
+  {
+    head: 'Shape structure and timing',
+    lead: 'Sections carry roles; two honest clocks read the script at your measured pace — and say so when they estimate.',
+    shot: 'Capture: the section roles and both clocks, with an estimate showing its ~ marker.',
+  },
+  {
+    head: 'Mark production intent',
+    lead: 'Shorts, shots, on-screen text, quote cards, delivery cues — marked in the script, where they belong.',
+    shot: 'Capture: a passage carrying a shot mark, an on-screen text mark and a delivery cue.',
+  },
+  {
+    head: 'Review: versions, comments, takes',
+    lead: 'Named versions, comments that know their sentence, takes and cuts and held beats — the writing’s whole history, kept honestly.',
+    shot: 'Capture: the version list beside a comment anchored to its sentence.',
+  },
+  {
+    head: 'Package against real limits',
+    lead: 'Titles, descriptions, chapters, captions — checked against the platform’s actual limits, not guesses.',
+    shot: 'Capture: the Packaging panel with a real platform limit being counted against.',
+  },
+  {
+    head: 'Hand off',
+    lead: 'One folder with an index page: shot list, on-screen text, captions, pronunciations, translations — a producer opens it on a phone with nothing installed.',
+    shot: 'Capture: the Hand off screen with its pre-flight, before the folder is written.',
+  },
+  {
+    head: 'Your work is protected',
+    lead: 'Local storage, explicit save, automatic safety copies, a backup file you own. The studio treats your draft like it matters — because it is the product.',
+    shot: 'Capture: the storage surface, showing where the work lives and the backup control.',
+  },
+]
+---
+
+<Base locale="en" route="product" title={title} description={description}>
+  <section class="band wrap">
+    <div class="stack-6 measure">
+      <h1>{title}</h1>
+      <p class="lead">
+        Katib Studio is a multi-format writing studio. What follows is its first shipped project type — a
+        YouTube video, taken from brief to handoff — shown because it is real and tested end to end. It is
+        proof of how the studio works, not the whole of what it is for. New project types arrive as data,
+        not as new apps.
+      </p>
+    </div>
+  </section>
+
+  <ol class="stations list-plain">
+    {
+      stations.map((station, index) => (
+        <li class="station">
+          <div class="wrap station-inner">
+            <p class="station-index meta">{String(index + 1).padStart(2, '0')}</p>
+            <h2>{station.head}</h2>
+            <p class="measure">{station.lead}</p>
+            <div class="station-media">
+              <ShotSlot label={station.shot} />
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
+  <section class="band wrap">
+    <div class="stack-6 measure">
+      <h2>Start a project</h2>
+      <p>The studio opens in your browser. There is nothing to install and no account to make.</p>
+      <p><a class="cta" href={STUDIO_URL}>Open Studio</a></p>
+    </div>
+  </section>
+</Base>

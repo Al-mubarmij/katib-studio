@@ -1,0 +1,249 @@
+/*
+ * The shared chrome — header, nav, footer, language slot, appearance control.
+ *
+ * Every measurement here traces to website-spec-system-2026-08-30.md; the values
+ * themselves come from tokens.css, which carries their provenance.
+ */
+
+/* ---- Header ---------------------------------------------------------------
+ * ONE sticky bar. Adobe's measured `position: sticky; top: 0` on its product pages —
+ * not Apple's split two-tier system, which exists for two nav tiers this site does
+ * not have.
+ */
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  background: var(--site-surface-page);
+  border-block-end: 1px solid var(--site-line-hairline);
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--site-space-4);
+  padding-block: var(--site-space-3);
+}
+
+.wordmark {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-size: var(--site-text-lead);
+  font-weight: var(--site-weight-display);
+  letter-spacing: var(--site-tracking-display);
+  text-decoration: none;
+}
+
+/*
+ * The nav sits between the wordmark and the CTA, and takes the free space so the CTA
+ * lands at the far end of the bar.
+ */
+.site-nav {
+  flex: 1 1 auto;
+}
+
+.site-nav-list {
+  display: flex;
+  gap: var(--site-space-6);
+  margin-block: 0;
+}
+
+.site-nav-link {
+  display: inline-block;
+  /* WCAG 2.2 SC 2.5.8 asks 24px minimum; the product's own --w-touch-min aims at 44.
+   * Padding, not a fixed height, so a longer Arabic label still grows the box. */
+  min-block-size: var(--site-target-min);
+  padding-block: var(--site-space-1);
+  text-decoration: none;
+  color: var(--site-ink-secondary);
+}
+
+.site-nav-link:hover,
+.site-nav-link[aria-current='page'] {
+  color: var(--site-ink-primary);
+}
+
+.site-nav-link[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+}
+
+/*
+ * The CTA. It never leaves the bar and it never changes by viewport or platform —
+ * §6.4: neither Apple nor Adobe alters its CTA on a device the product cannot run
+ * on, and the "needs a bigger screen" message belongs inside the app, after the
+ * click, where it already ships.
+ */
+.cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--site-target-aim);
+  padding-inline: var(--site-space-4);
+  border-radius: var(--site-radius-control);
+  background: var(--site-accent);
+  color: var(--site-ink-on-accent);
+  font-weight: var(--site-weight-medium);
+  text-decoration: none;
+  transition: background-color var(--site-motion-fast) var(--site-motion-easing);
+}
+
+.cta:hover {
+  background: var(--site-accent-hover);
+  color: var(--site-ink-on-accent);
+}
+
+/*
+ * The disclosure button exists only below the breakpoint. Above it the links are
+ * always in the bar, so the button would be a control that does nothing.
+ */
+.nav-disclosure {
+  display: none;
+  min-block-size: var(--site-target-aim);
+  padding-inline: var(--site-space-3);
+  border: 1px solid var(--site-line-hairline);
+  border-radius: var(--site-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/*
+ * The collapse. 600px is the product's own compact bound (ADR 0110), so the site and
+ * the app agree on where "small" starts. iA Writer's no-collapse precedent was tested
+ * first and the real labels do not fit; the fallback §1.3 names is Linear's — the
+ * link list collapses, the CTA stays.
+ */
+@media (width < 600px) {
+  .nav-disclosure {
+    display: inline-block;
+    order: 3;
+  }
+
+  .site-nav {
+    order: 4;
+    flex-basis: 100%;
+  }
+
+  .site-header-inner {
+    flex-wrap: wrap;
+    gap: var(--site-space-2);
+  }
+
+  .wordmark {
+    flex: 1 1 auto;
+  }
+
+  .site-nav-list {
+    flex-direction: column;
+    gap: var(--site-space-1);
+    padding-block-end: var(--site-space-2);
+  }
+
+  .site-nav-link {
+    min-block-size: var(--site-target-aim);
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* ---- Footer ---------------------------------------------------------------
+ * Product · Studio · Support · Legal — the small-footer shape the 13-site census
+ * converged on, not Apple's eleven columns.
+ */
+.site-footer {
+  margin-block-start: var(--site-section-rhythm);
+  padding-block: var(--site-space-12);
+  border-block-start: 1px solid var(--site-line-hairline);
+  background: var(--site-surface-card);
+}
+
+.footer-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--site-space-8);
+}
+
+.footer-heading {
+  margin-block-end: var(--site-space-3);
+  font-family: inherit;
+  font-size: var(--site-text-meta);
+  font-weight: var(--site-weight-medium);
+  line-height: var(--site-leading-body);
+  letter-spacing: normal;
+  text-transform: uppercase;
+  color: var(--site-ink-secondary);
+}
+
+.footer-column a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--site-target-min);
+  text-decoration: none;
+}
+
+.footer-column a:hover {
+  text-decoration: underline;
+}
+
+/*
+ * The language control and the appearance control sit here, together, and outside
+ * the Legal list — §2.3's 2-for-2 precedent (Apple's country link and Adobe's
+ * "Change region" both sit apart from the legal row).
+ */
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--site-space-6);
+  margin-block-start: var(--site-space-12);
+  padding-block-start: var(--site-space-6);
+  border-block-start: 1px solid var(--site-line-hairline);
+}
+
+.footer-bottom > :first-child {
+  flex: 1 1 auto;
+}
+
+.lang-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--site-space-3);
+}
+
+.lang-list {
+  display: flex;
+  gap: var(--site-space-3);
+  margin-block: 0;
+}
+
+/* ---- Appearance -----------------------------------------------------------
+ * A real radio group (the repo's own single-choice rule), styled as a segment row.
+ */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--site-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.theme-toggle legend {
+  float: inline-start;
+  padding-inline-end: var(--site-space-3);
+}
+
+.theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--site-space-1);
+  min-block-size: var(--site-target-min);
+  font-size: var(--site-text-meta);
+  color: var(--site-ink-secondary);
+  cursor: pointer;
+}
+
+.theme-option:has(input:checked) {
+  color: var(--site-ink-primary);
+}

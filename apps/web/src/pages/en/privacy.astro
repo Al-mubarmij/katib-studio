@@ -1,0 +1,83 @@
+---
+/**
+ * Privacy.
+ *
+ * Precedent: docs/studio/reference/website-build-plan-2026-08-30.md Part 4
+ * ("Privacy / Terms / Licenses. Honest labelled drafts pending legal review;
+ * Privacy states the true analytics state") and
+ * docs/studio/reference/website-completeness-gaps-2026-08-30.md §4 (Security &
+ * privacy — the analytics/cookie posture) and §9 (a labelled draft is the correct
+ * shape, not silent absence).
+ *
+ * THE ONE THING THIS PAGE MUST NOT GET WRONG (owner brief): the claim ledger in
+ * docs/studio/reference/website-build-plan-2026-08-30.md Part 1 records that an
+ * earlier version of this site claimed Cloudflare Web Analytics was running when no
+ * such code existed. This page says the true, current state instead: no analytics
+ * runs on this site. §4 of the completeness-gaps doc records the actual future
+ * plan — cookieless Cloudflare Web Analytics, disclosed — which is the promise made
+ * below for if and when it ships, not a claim that it already has.
+ *
+ * The studio-app paragraph is the claim ledger's own verified line: "verified by
+ * code search: no fetch/API/server for project data, no accounts, no login;
+ * IndexedDB local... the only outbound request is the font CDN" — that last detail
+ * describes the STUDIO APP (a separate deployment) and is not repeated here, to
+ * avoid overstating what was verified for this website specifically.
+ *
+ * The fonts line is this website's own, separate, directly-grounded fact: this
+ * site's fonts.css states plainly that both faces are "served from this site's own
+ * origin — no font CDN, so a blocked third party can never degrade Arabic
+ * typography." That file cannot be cited as a Precedent (it is CSS, not a spec),
+ * so the fact is restated here in prose instead.
+ *
+ * This is a labelled draft, not a reviewed policy — stated plainly, per the owner's
+ * instruction not to write confident legal boilerplate that cannot be grounded.
+ */
+import Base from '../../layouts/Base.astro'
+import '../../styles/document.css'
+
+const title = 'Privacy'
+const description =
+  'What Katib Studio collects today: no analytics on this website, and no project data leaves your browser in the studio app.'
+---
+
+<Base locale="en" route="privacy" title={title} description={description}>
+  <section class="band wrap">
+    <div class="stack-8 measure">
+      <div class="stack-2">
+        <h1>{title}</h1>
+        <p class="doc-status">Draft — 2026-08-30</p>
+      </div>
+
+      <p class="lead">
+        This is a draft, not a final privacy policy. It has not had a legal review yet. It says what is
+        true today.
+      </p>
+
+      <div class="stack-2">
+        <h2>This website</h2>
+        <p>
+          This website does not run analytics. No visit is tracked, no cookie is set, and nothing about
+          you is collected. If analytics is added later, it will be cookieless, and the change will be
+          disclosed here first.
+        </p>
+        <p>Its fonts are loaded from its own server, not a third-party font provider.</p>
+      </div>
+
+      <div class="stack-2">
+        <h2>The studio app</h2>
+        <p>
+          Katib Studio, the writing app, runs in your browser. Your projects are saved locally, on your
+          own device. The app does not send your project data to a server. There is no account and no
+          login.
+        </p>
+      </div>
+
+      <div class="stack-2">
+        <h2>Contact</h2>
+        <p>
+          Questions about privacy can go to <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>

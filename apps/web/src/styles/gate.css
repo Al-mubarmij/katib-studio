@@ -1,0 +1,37 @@
+/*
+ * The language gate. Deliberately the plainest surface on the site: it has one job,
+ * it is usually answered by the edge Worker before anyone sees it, and anything more
+ * than the name and the choice would be decoration on a doorway.
+ */
+.gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--site-space-8);
+  min-block-size: 100svh;
+  padding: var(--site-space-8);
+  text-align: center;
+}
+
+.gate-mark {
+  margin: 0;
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-size: var(--site-text-section);
+  font-weight: var(--site-weight-display);
+  letter-spacing: var(--site-tracking-display);
+}
+
+.gate-list {
+  display: flex;
+  gap: var(--site-space-6);
+  margin: 0;
+  font-size: var(--site-text-lead);
+}
+
+.gate-list a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--site-target-aim);
+  padding-inline: var(--site-space-4);
+}

@@ -1,0 +1,51 @@
+/*
+ * The 404. Modelled on gate.css's own restraint: this is a doorway, not a page, so
+ * it gets the same plain centred treatment and nothing more. Kept as its own file
+ * (not an import of gate.css) because the two pages are independent surfaces that
+ * happen to agree on how plain a doorway should be.
+ *
+ * Two message blocks stack rather than sit side by side: a 404 can be reached from
+ * anywhere, so both languages are shown, in the order the site's own locale list
+ * gives them (English first, matching LIVE_LOCALES today) rather than picked by a
+ * guess at the reader's language.
+ */
+.notfound {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--site-space-8);
+  min-block-size: 100svh;
+  padding: var(--site-space-8);
+  text-align: center;
+}
+
+.notfound-mark {
+  margin: 0;
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-size: var(--site-text-section);
+  font-weight: var(--site-weight-display);
+  letter-spacing: var(--site-tracking-display);
+}
+
+.notfound-messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--site-space-6);
+}
+
+.notfound-message {
+  padding-block-start: var(--site-space-6);
+  border-block-start: 1px solid var(--site-line-hairline);
+  font-size: var(--site-text-lead);
+}
+
+.notfound-message:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.notfound-message a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

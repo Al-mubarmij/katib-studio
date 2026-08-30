@@ -1,0 +1,20 @@
+/*
+ * Shared CSS for the three legal pages — Privacy, Terms, Licenses.
+ *
+ * There is almost nothing here on purpose: a legal draft is plain prose, and the
+ * existing utilities (.band, .wrap, .measure, .stack-2/-8, .list-plain) already
+ * carry it. The one real addition is the draft label — a plainly labelled status,
+ * not a colour verdict (ADR 0004), which is why it is ink-on-outline rather than a
+ * status colour.
+ */
+
+.doc-status {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--site-space-3);
+  padding-block: var(--site-space-1);
+  border: 1px solid var(--site-line-strong);
+  border-radius: var(--site-radius-control);
+  font-size: var(--site-text-meta);
+  color: var(--site-ink-secondary);
+}

@@ -1,0 +1,68 @@
+---
+/**
+ * The 404 — bilingual, language-aware.
+ *
+ * Precedent: docs/studio/reference/website-completeness-gaps-2026-08-30.md §9
+ * ("Bilingual 404... an Arabic reader lost on the site is not lost in English") and
+ * docs/studio/reference/website-build-plan-2026-08-30.md Part 4 ("Bilingual 404
+ * (language-aware)"). Structural model: src/pages/index.astro, the bare-root
+ * language gate — this page lives outside the locale trees the same way, so it
+ * writes its own `<html>` shell instead of using Base, and it must not emit a
+ * canonical or hreflang tags for the same reason the gate does not.
+ *
+ * §9 of the completeness-gaps doc leaves one question explicitly open: does a 404
+ * under `/ar/some-typo` render in Arabic, or show a bilingual chooser? This build
+ * resolves it as a bilingual chooser, always — a 404 can be reached from anywhere
+ * (a stale bookmark, a search result, a typo under either tree) and cannot know
+ * which language the reader wanted, so it shows both rather than guessing.
+ *
+ * Copy: the launch folder's copy deck 05-COPY-DECK.md §1, verbatim in both
+ * languages:
+ *   EN: "There's nothing at this address. Start from the home page."
+ *   AR: "لا شيء عند هذا العنوان. ابدأ من الصفحة الرئيسية."
+ * The "back to home" link is not new copy — it is the phrase "the home page" /
+ * "الصفحة الرئيسية" from that same sentence, made clickable in place. Both links
+ * point at `/`, the site's own language gate, rather than `/en/` or `/ar/`
+ * directly: `/ar/` does not exist yet (ARABIC_LIVE is false in src/i18n/config.ts),
+ * and `/` is the one destination that resolves for both languages today and keeps
+ * resolving unchanged once the Arabic tree ships — the same "doorway to a doorway"
+ * logic the gate itself is built on.
+ *
+ * No canonical, no hreflang, no Open Graph tags: this page is excluded from the
+ * sitemap (astro.config.ts) and from the parity gate (which skips files starting
+ * with `404`) for the same reason index.astro carries none of these either — it is
+ * not content in either language tree.
+ */
+import { strings } from '../i18n/ui'
+import '../styles/tokens.css'
+import '../styles/fonts.css'
+import '../styles/global.css'
+import '../styles/chrome.css'
+import '../styles/notfound.css'
+
+const t = strings('en')
+---
+
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>404 · {t.siteName}</title>
+    <meta name="description" content="There's nothing at this address." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+  </head>
+  <body>
+    <main id="main" class="notfound">
+      <p class="notfound-mark">{t.siteName}</p>
+      <div class="notfound-messages">
+        <p class="notfound-message" lang="en" dir="ltr">
+          There's nothing at this address. Start from <a href="/">the home page</a>.
+        </p>
+        <p class="notfound-message" lang="ar" dir="rtl">
+          لا شيء عند هذا العنوان. ابدأ من <a href="/">الصفحة الرئيسية</a>.
+        </p>
+      </div>
+    </main>
+  </body>
+</html>

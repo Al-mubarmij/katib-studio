@@ -1,0 +1,61 @@
+---
+/**
+ * Terms.
+ *
+ * Precedent: docs/studio/reference/website-build-plan-2026-08-30.md Part 4
+ * ("Privacy / Terms / Licenses. Honest labelled drafts pending legal review") and
+ * the claim ledger in the same document's Part 1 (access status and the
+ * All-Rights-Reserved fact, both restated below exactly as recorded there).
+ *
+ * The owner's brief for this page was explicit: do not write confident legal
+ * boilerplate that cannot be grounded. Acceptable use, liability, disputes,
+ * governing law — none of that is written here, because none of it is grounded in
+ * anything this project has decided. A short, honestly labelled draft is the
+ * correct output; the gap is named on the page itself rather than papered over,
+ * and again in this build's STOPPED ON list.
+ *
+ * "Free to use while it is early" is not new copy — it is the exact sentence
+ * src/pages/en/index.astro already ships, under "Your work stays on your device",
+ * reused verbatim rather than restated in different words.
+ */
+import Base from '../../layouts/Base.astro'
+import '../../styles/document.css'
+
+const title = 'Terms'
+const description =
+  'A short, honestly labelled draft: what is decided about using Katib Studio today, and what is not written yet.'
+---
+
+<Base locale="en" route="terms" title={title} description={description}>
+  <section class="band wrap">
+    <div class="stack-8 measure">
+      <div class="stack-2">
+        <h1>{title}</h1>
+        <p class="doc-status">Draft — 2026-08-30</p>
+      </div>
+
+      <p class="lead">
+        These terms are not final. Katib Studio has not published reviewed terms of service yet.
+      </p>
+
+      <div class="stack-2">
+        <h2>What is true today</h2>
+        <p>Katib Studio is free to use while it is early.</p>
+        <p>The software and this website are proprietary. All rights reserved.</p>
+      </div>
+
+      <div class="stack-2">
+        <h2>What is not written yet</h2>
+        <p>
+          This page does not yet cover acceptable use, liability, or what happens if the service changes
+          or stops. Those terms will be added after legal review, before this site is announced publicly.
+        </p>
+      </div>
+
+      <div class="stack-2">
+        <h2>Contact</h2>
+        <p>Questions can go to <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.</p>
+      </div>
+    </div>
+  </section>
+</Base>

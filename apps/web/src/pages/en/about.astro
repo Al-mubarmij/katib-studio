@@ -1,0 +1,51 @@
+---
+/**
+ * About.
+ *
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §ABOUT — Zed
+ * (zed.dev/about) and iA Writer (ia.net/about-us), both measured 2026-08-30: pure
+ * single-column text, no product screenshot, no founder portrait. This is the one
+ * page on the site that carries the LEAST visual weight (spec, emphatic on this
+ * point) — so no ShotSlot, no image of any kind.
+ *
+ * Content: copy deck (05-COPY-DECK.md) §6, the studio-led draft, verbatim — D10
+ * chose product-led over the person-led variant the deck also carries. The
+ * "Principles already visible..." line is laid out as the spec's recommended
+ * `<ul>` (website-spec-pages-2026-08-30.md §ABOUT: "a plain principles list"),
+ * splitting the deck's own middle-dot-separated fragments into list items without
+ * changing a word. The maker's name is not stated: the studio-led draft does not
+ * name one, and decision D12 (brand-first launch) is the reason why.
+ */
+import Base from '../../layouts/Base.astro'
+
+const title = 'About'
+const description =
+  'Katib Studio is a one-person studio practice: writing for production, and building the tool that writing deserved.'
+---
+
+<Base locale="en" route="about" title={title} description={description}>
+  <article class="band wrap">
+    <div class="stack-8 measure">
+      <h1>{title}</h1>
+
+      <p class="lead">
+        Katib Studio is a one-person studio practice: writing for production, and building the tool
+        that writing deserved. It exists because serious writing tools treat Arabic as an
+        afterthought, and because what a writer produces gets retyped everywhere it goes. Here, the
+        writing is the source of truth, and Arabic is not a feature — it is half of the idea.
+      </p>
+
+      <div class="stack-2">
+        <p class="meta">Principles already visible in the product:</p>
+        <ul class="list-plain stack-2">
+          <li>honest labels, never scores</li>
+          <li>real precedents, never invented interfaces</li>
+          <li>your data on your device</li>
+          <li>pre-production only — it ends at hand-off, on purpose.</li>
+        </ul>
+      </div>
+
+      <p class="meta">Contact: <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a></p>
+    </div>
+  </article>
+</Base>

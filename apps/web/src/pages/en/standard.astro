@@ -1,0 +1,81 @@
+---
+/**
+ * The Standard.
+ *
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §STANDARD and
+ * docs/studio/reference/website-completeness-gaps-2026-08-30.md §15 (print styles).
+ *
+ * Anatomy (Keep a Changelog, measured 2026-08-30 — single centered column, no
+ * sidebar, no in-page jump nav, even as the checklist grows):
+ *  1. VERSION+STATUS MASTHEAD, then H1 — the copy deck's own bold lead sentence
+ *     (05-COPY-DECK.md §5) used as the page's one thesis heading.
+ *  2. FRAMING PARAGRAPH — copy deck §5, verbatim.
+ *  3. NUMBERED RULES as a real <ol>.
+ *  4. A NAMED-SOURCING STATEMENT.
+ *  5. THE DOCUMENT'S OWN CHANGELOG.
+ *
+ * ⚠ STOP, read before touching the rule list: neither the specs nor the copy deck
+ * give the actual numbered rules for "what a complete bilingual video package
+ * contains," nor the named sources each rule would cite. Inventing a production
+ * standard here would be exactly the failure this build guards against, so the
+ * list and the sourcing statement below are clearly labelled placeholders, not
+ * content. Reported under STOPPED ON in the build report.
+ *
+ * The one thing NOT a stop: the changelog's single entry states this page's own
+ * publication (version and date), which is real, present-tense metadata about the
+ * page itself rather than a claim about production practice.
+ */
+import Base from '../../layouts/Base.astro'
+import '../../styles/standard.css'
+
+const title = 'What a complete bilingual video package contains.'
+const description =
+  'The Standard: a versioned, sourced checklist for what a complete bilingual video package contains, free to adopt with or without Katib Studio.'
+---
+
+<Base locale="en" route="standard" title={title} description={description}>
+  <article class="band wrap">
+    <div class="standard-doc stack-8">
+      <div class="standard-masthead">
+        <p class="meta">Version 0.1 · draft</p>
+        <h1>{title}</h1>
+      </div>
+
+      <p class="lead measure">
+        A working checklist, assembled from real production practice and named sources — versioned,
+        dated, and free to adopt with or without Katib Studio. This is the studio’s definition of
+        <em>done</em>, published so it can be argued with.
+      </p>
+
+      <ol class="rule-list">
+        <li>
+          <div class="standard-placeholder">
+            <p class="meta">Placeholder — not yet written</p>
+            <p>
+              The numbered rules are not written yet. Nothing is listed here until each rule can be
+              sourced to real production practice, named.
+            </p>
+          </div>
+        </li>
+      </ol>
+
+      <section class="stack-2">
+        <h2>Sourcing</h2>
+        <div class="standard-placeholder">
+          <p class="meta">Placeholder — not yet written</p>
+          <p>Named sources for the rules above are not compiled yet. They land with the rules themselves.</p>
+        </div>
+      </section>
+
+      <section class="stack-2">
+        <h2>Changelog</h2>
+        <dl>
+          <div class="standard-changelog-row">
+            <dt>0.1</dt>
+            <dd>2026-08-30 — First published draft.</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  </article>
+</Base>

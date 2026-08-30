@@ -1,0 +1,232 @@
+/*
+ * The site's design tokens — EVERY value traces to a cited source.
+ *
+ * The acceptance test here is PROVENANCE, not appearance (owner directive
+ * 2026-08-30, ADR 0151 addendum 2). A value that traces only to taste does not
+ * ship, regardless of how it looks. Each token below names where it comes from:
+ *
+ *   PRODUCT   the studio's own shipped token, packages/ui/src/tokens/warraq.css
+ *   MEASURED  a real site read live with getComputedStyle on 2026-08-30, recorded
+ *             in reference/website-spec-system-2026-08-30.md with the section
+ *   DERIVED   computed from a PRODUCT value by a stated, reproducible method
+ *
+ * Colour is DEFERRED and that is a decision, not a "we'll see": the product
+ * palette is reopened (owner-feedback register row 65) and every direction tried
+ * was rejected, so no hue is chosen here. Light mode is achromatic — literally
+ * R=G=B — and dark mode inherits the product's own shipped [data-theme='ink']
+ * neutrals verbatim. When row 65 lands, this file is the only one that changes.
+ *
+ * Logical properties only (ADR 0125) — enforced by stylelint's
+ * property-layout-mappings and by tools/lint-logical-css.mjs.
+ */
+
+:root {
+  /* ---- Spacing -------------------------------------------------------------
+   * PRODUCT: warraq.css --w-space-0..16, the studio's real 4px-based scale.
+   * The scale tops out at 64px in the product, on purpose. */
+  --site-space-0: 0px;
+  --site-space-1: 4px;
+  --site-space-2: 8px;
+  --site-space-3: 12px;
+  --site-space-4: 16px;
+  --site-space-6: 24px;
+  --site-space-8: 32px;
+  --site-space-12: 48px;
+  --site-space-16: 64px;
+
+  /* MEASURED: Apple's Final Cut Pro page, real repeated <section> padding of 96px
+   * (and ~196px at its largest breaks) — website-spec-system §5.2. This is the one
+   * rung ABOVE the product's 64px ceiling, and it is marketing-site-specific on
+   * purpose: a product page's vertical rhythm is not an app shell's. An earlier
+   * build carried 96px as an INVENTED value and it caused a measured hero overflow;
+   * the number is the same, the difference is that it now has a source. */
+  --site-section-rhythm: 96px;
+
+  /* PRODUCT: warraq.css --w-gutter-phone / --w-gutter-tablet / --w-gutter-desktop. */
+  --site-gutter-phone: 16px;
+  --site-gutter-tablet: 24px;
+  --site-gutter-desktop: 32px;
+
+  /* ---- Layout --------------------------------------------------------------
+   * Two independent groundings for the same number: the product's own
+   * --w-max-content (1440px) AND Adobe's measured outermost container tier
+   * (1440px, website-spec-system §5.1). The earlier build's 1152px matched
+   * neither and was flagged ungrounded. */
+  --site-container: 1440px;
+
+  /* PRODUCT: --w-reading-column, which base.css itself cites Butterick's Practical
+   * Typography for. A measure, not a container. */
+  --site-measure: 70ch;
+
+  /* PRODUCT: --w-radius-control / --w-radius-card. Two real rungs, not one flat
+   * invented value. */
+  --site-radius-control: 6px;
+  --site-radius-card: 10px;
+
+  /* ---- Type ----------------------------------------------------------------
+   * PRODUCT rungs, used for their real roles:
+   *   meta      --w-text-meta      13px
+   *   body      --w-reading-size   18px  (the studio's own reading size)
+   *   lead      --w-text-title     22px
+   *   section   --w-text-page      28px */
+  --site-text-meta: 13px;
+  --site-text-body: 18px;
+  --site-text-lead: 22px;
+  --site-text-section: 28px;
+
+  /* The marketing hero has no product rung — the app ships no display type — so it
+   * is built from the MEASURED band instead. Real desktop hero sizes cluster
+   * 38–44px across three unrelated registers (Linear 38, Apple 40, Adobe 44;
+   * website-spec-system §4.1). 40px is Apple's measured value and sits at the
+   * restrained end, which is the register CLAUDE.md names for this studio ("closer
+   * to iA Writer / Linear than a busy SaaS page"). The floor is the product's own
+   * --w-text-page (28px), so the fluid range runs between two cited values and
+   * invents neither end. */
+  --site-text-display: clamp(28px, 1.25rem + 2.5vw, 40px);
+
+  /* MEASURED: Apple 44/40 and Linear 41.8/38 both compute to 1.1 — and the product's
+   * own --w-leading-stat is 1.1 as well. Three sources, one number. */
+  --site-leading-display: 1.1;
+
+  /* PRODUCT --w-leading-body (1.6), independently corroborated by four measured
+   * sites at 1.5–1.6 (Adobe 1.5, iA Writer 1.55, Linear ~1.5–1.6). */
+  --site-leading-body: 1.6;
+  /* PRODUCT --w-leading-title. */
+  --site-leading-tight: 1.4;
+
+  /* MEASURED: Linear tightens display letter-spacing to −0.836px at 38px
+   * (= −0.022em) and leaves body effectively normal; iA Writer leaves both normal
+   * (§4.1). Tightening large sans display type is a standard typographic
+   * correction, not an invention — it compensates for the gaps that widen with
+   * size. Body stays normal. */
+  --site-tracking-display: -0.022em;
+
+  /* PRODUCT --w-weight-regular / -medium / -semibold. The measured pattern is that
+   * WEIGHT carries a site's personality, not size: Apple's 600 and Adobe's 800 sit
+   * 4px apart in size and read as different worlds (§4.2). This site takes Apple's
+   * restrained 600 for display and never Adobe's 800. */
+  --site-weight-regular: 400;
+  --site-weight-medium: 500;
+  --site-weight-display: 600;
+
+  /* Font stacks are deliberately NOT tokens. They are written literally in
+   * global.css, because `fontaine` rewrites `font-family` DECLARATIONS to append
+   * its metric-matched fallback faces and cannot see a stack hidden inside a custom
+   * property — so putting them here would silently disable the CLS fix. Their
+   * provenance lives beside them in global.css. */
+
+  /* ---- Motion --------------------------------------------------------------
+   * MEASURED hover transitions: Linear 100ms, iA Writer 200ms, Apple 320ms
+   * (§6.1). Every real site transitions; none is abrupt. This site takes the
+   * indie/fast end of the measured band, matching its register — Apple's 320ms is
+   * cinematic pacing for a motion product, which this is not (§6.3).
+   * The easing is Linear's own measured curve. */
+  --site-motion-fast: 100ms;
+  --site-motion: 200ms;
+  --site-motion-easing: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+  /* ---- Colour: light — ACHROMATIC, no hue chosen ---------------------------
+   * DERIVED. Each value is the product's own light-theme colour with its hue
+   * removed: the gray whose WCAG relative luminance equals the product colour's,
+   * so lightness relationships are the product's exactly and only the hue is gone.
+   * Method: WCAG 2.2 relative luminance (w3.org/TR/WCAG22/#dfn-relative-luminance),
+   * solved for R=G=B. Reproduced by scripts/derive-grays.mjs, which the contrast
+   * gate re-runs so these cannot drift.
+   *
+   *   --w-surface-page   #F6F3EC -> #F3F3F3
+   *   --w-surface-card   #FDFBF6 -> #FBFBFB
+   *   --w-surface-sunken #EBE4D5 -> #E4E4E4
+   *   --w-ink-primary    #1C1B1A -> #1B1B1B   15.52:1 on page
+   *   --w-ink-secondary  #5C574E -> #575757    6.51:1 on page
+   *   --w-ink-faint      #6D685F -> #686868    5.02:1 on page
+   *
+   * All three inks clear WCAG AA for normal text against both grounds. An earlier
+   * build's ink-faint was a lighter invented value that failed AA; deriving it
+   * removes the whole class of error. */
+  --site-surface-page: #f3f3f3;
+  --site-surface-card: #fbfbfb;
+  --site-surface-sunken: #e4e4e4;
+  --site-ink-primary: #1b1b1b;
+  --site-ink-secondary: #575757;
+  --site-ink-faint: #686868;
+
+  /* DERIVED, same method, from the product's --w-line-hairline / --w-line-strong,
+   * which are already achromatic-by-alpha (a near-black at 12% / 28%). Kept as
+   * alpha so they sit correctly on either ground. */
+  --site-line-hairline: rgb(27 27 27 / 0.12);
+  --site-line-strong: rgb(27 27 27 / 0.28);
+
+  /* The accent is INK. Not a placeholder hue, not a muted brand colour — the
+   * literal, honest form of "no colour has been chosen yet" (row 65). */
+  --site-accent: var(--site-ink-primary);
+  --site-accent-hover: #000000;
+  --site-ink-on-accent: var(--site-surface-card);
+
+  /* PRODUCT --w-focus-ring is a colour token; here the ring is ink, per the above.
+   * The 2px width and 2px offset are what WCAG 2.2's 2.4.13 focus-appearance and
+   * 1.4.11 non-text-contrast need to be satisfiable against these grounds. */
+  --site-focus-ring: var(--site-ink-primary);
+  --site-focus-width: 2px;
+  --site-focus-offset: 2px;
+
+  /* PRODUCT --w-touch-min (44px, the platform minimum the studio already ships).
+   * WCAG 2.2's 2.5.8 floor is 24px; 44 is the aim, 24 the never-below. */
+  --site-target-min: 24px;
+  --site-target-aim: 44px;
+
+  color-scheme: light;
+}
+
+/*
+ * ---- Colour: dark -----------------------------------------------------------
+ * PRODUCT, verbatim: the studio's own shipped [data-theme='ink'] neutrals. These
+ * are inherited rather than derived precisely because they are already a real,
+ * shipped, owner-accepted set — nothing here is chosen by the site.
+ *
+ * Three states, because the toggle has three: an explicit choice stamps
+ * data-theme on <html> and always wins; with no choice stamped, the OS decides.
+ */
+:root[data-theme='dark'] {
+  --site-surface-page: #101114;
+  --site-surface-card: #1d1f25;
+  --site-surface-sunken: #0c0d10;
+  --site-ink-primary: #ecedf0;
+  --site-ink-secondary: #a9abb4;
+  --site-ink-faint: #8a8680;
+  --site-line-hairline: rgb(255 255 255 / 0.14);
+  --site-line-strong: rgb(255 255 255 / 0.3);
+  --site-accent: var(--site-ink-primary);
+  --site-accent-hover: #ffffff;
+  --site-ink-on-accent: var(--site-surface-page);
+  --site-focus-ring: var(--site-ink-primary);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --site-surface-page: #101114;
+    --site-surface-card: #1d1f25;
+    --site-surface-sunken: #0c0d10;
+    --site-ink-primary: #ecedf0;
+    --site-ink-secondary: #a9abb4;
+    --site-ink-faint: #8a8680;
+    --site-line-hairline: rgb(255 255 255 / 0.14);
+    --site-line-strong: rgb(255 255 255 / 0.3);
+    --site-accent: var(--site-ink-primary);
+    --site-accent-hover: #ffffff;
+    --site-ink-on-accent: var(--site-surface-page);
+    --site-focus-ring: var(--site-ink-primary);
+    color-scheme: dark;
+  }
+}
+
+/*
+ * Reduced motion zeroes the durations centrally, exactly as the product's own
+ * warraq.css does for --w-motion-*. Nothing else in the site needs to know.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --site-motion-fast: 0ms;
+    --site-motion: 0ms;
+  }
+}

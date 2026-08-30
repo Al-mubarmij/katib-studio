@@ -1,0 +1,244 @@
+/*
+ * The site's base layer — element defaults and the few layout primitives every
+ * page shares. Component CSS (nav, footer, cards) lives beside its component.
+ *
+ * All CSS is authored in .css files, never in an .astro <style> block, on purpose:
+ * both of this repo's CSS guards — stylelint's property-layout-mappings and
+ * tools/lint-logical-css.mjs — read .css files, so a component-scoped <style>
+ * block would silently escape both. `pnpm run lint` fails the build if a <style>
+ * block appears in an .astro file, so the rule is executable rather than written.
+ *
+ * Logical properties only (ADR 0125): the whole site mirrors under dir="rtl" with
+ * no separate RTL stylesheet, which is what "structurally equal" means in CSS.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Smooth scrolling is motion, so it is asked for only where motion is welcome. */
+@media (prefers-reduced-motion: no-preference) {
+  html:focus-within {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--site-surface-page);
+  color: var(--site-ink-primary);
+  /* PRODUCT: warraq.css --w-font-ui, verbatim. IBM Plex Sans Arabic carries Latin
+   * AND Arabic, which is why one family serves both language trees rather than the
+   * site swapping faces at the language boundary. Written literally, not as a
+   * token, so fontaine can append its metric-matched fallback (tokens.css). */
+  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: var(--site-text-body);
+  font-weight: var(--site-weight-regular);
+  line-height: var(--site-leading-body);
+  /* The app's own reading surface leaves these on; the same reasons apply to a
+   * page of prose. */
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+/*
+ * Headings take the display face and its measured proportions. The steps are the
+ * product's own type rungs (tokens.css); only h1 uses the fluid marketing display
+ * size, because only a hero needs one.
+ */
+h1,
+h2,
+h3 {
+  /* PRODUCT: the vendored Newsreader serif (packages/ui/src/fonts-serif.css).
+   * HONEST NOTE from website-spec-system §4.2: every site measured in the reference
+   * class — Apple, Adobe, Linear, and iA Writer, the one whose whole product is
+   * about writing typography — uses ONE sans for display and body. A serif display
+   * paired with a sans body is an editorial-publishing convention, not a
+   * software-marketing one. It has no precedent in this reference class; it is a
+   * deliberate identity choice, the fonts were fixed before the research pass, and
+   * it is flagged here rather than presented as a precedent match. */
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-weight: var(--site-weight-display);
+  line-height: var(--site-leading-display);
+  letter-spacing: var(--site-tracking-display);
+  text-wrap: balance;
+  margin-block: 0;
+}
+
+h1 {
+  font-size: var(--site-text-display);
+}
+
+h2 {
+  font-size: var(--site-text-section);
+}
+
+h3 {
+  font-size: var(--site-text-lead);
+  line-height: var(--site-leading-tight);
+}
+
+/* Blocks set their rhythm where they are laid out, so spacing is stated once per
+ * section rather than inherited from element margins. */
+p,
+ul,
+ol,
+dl {
+  margin-block: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  transition: color var(--site-motion-fast) var(--site-motion-easing);
+}
+
+a:hover {
+  color: var(--site-accent-hover);
+}
+
+/*
+ * One focus treatment for the whole site. :focus-visible only, so a mouse press
+ * never paints a ring the reader did not ask for while keyboard and
+ * assistive-technology focus always shows. WCAG 2.2 SC 2.4.13.
+ */
+:focus-visible {
+  outline: var(--site-focus-width) solid var(--site-focus-ring);
+  outline-offset: var(--site-focus-offset);
+  border-radius: var(--site-radius-control);
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+img,
+picture,
+svg,
+video {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+/* ---- Layout primitives ---------------------------------------------------- */
+
+/*
+ * The one container. Its width is the product's --w-max-content and Adobe's
+ * measured outermost tier, which are the same number (tokens.css). The gutter
+ * steps at the two widths the product's own gutter tokens name.
+ */
+.wrap {
+  inline-size: 100%;
+  max-inline-size: var(--site-container);
+  margin-inline: auto;
+  padding-inline: var(--site-gutter-phone);
+}
+
+@media (width >= 600px) {
+  .wrap {
+    padding-inline: var(--site-gutter-tablet);
+  }
+}
+
+@media (width >= 1024px) {
+  .wrap {
+    padding-inline: var(--site-gutter-desktop);
+  }
+}
+
+/* A band of page. The rhythm is Apple's measured section padding (tokens.css); it
+ * halves on phones, where 96px of air is most of a viewport. */
+.band {
+  padding-block: var(--site-space-12);
+}
+
+@media (width >= 600px) {
+  .band {
+    padding-block: var(--site-section-rhythm);
+  }
+}
+
+/* Prose measure — the product's own reading column. */
+.measure {
+  max-inline-size: var(--site-measure);
+}
+
+/* Stacks declare vertical rhythm where the layout is, not on every element. */
+.stack > * + * {
+  margin-block-start: var(--site-space-4);
+}
+
+.stack-2 > * + * {
+  margin-block-start: var(--site-space-2);
+}
+
+.stack-6 > * + * {
+  margin-block-start: var(--site-space-6);
+}
+
+.stack-8 > * + * {
+  margin-block-start: var(--site-space-8);
+}
+
+/* A list that carries content, not bullets. */
+.list-plain {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.lead {
+  font-size: var(--site-text-lead);
+  line-height: var(--site-leading-tight);
+  color: var(--site-ink-secondary);
+}
+
+.meta {
+  font-size: var(--site-text-meta);
+  color: var(--site-ink-secondary);
+}
+
+/*
+ * The skip link. It stays in the DOM and moves off-screen rather than being
+ * hidden, because display:none and visibility:hidden both remove it from the tab
+ * order — the one thing it exists for. WCAG 2.2 SC 2.4.1.
+ */
+.skip-link {
+  position: absolute;
+  inset-block-start: var(--site-space-2);
+  inset-inline-start: var(--site-space-2);
+  z-index: 100;
+  padding: var(--site-space-2) var(--site-space-4);
+  border-radius: var(--site-radius-control);
+  background: var(--site-surface-card);
+  color: var(--site-ink-primary);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Visible to a screen reader, not to an eye. */
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

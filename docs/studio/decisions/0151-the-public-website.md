@@ -108,3 +108,136 @@ groundings; About carries the least visual weight on the site and no founder por
 `Organization` structured data never carries `founder` or a `Person` (it leaks identity and
 violates D12); and the language switcher shows no "Arabic coming" tease (owner override,
 addendum 1).
+
+## Addendum 3, 2026-08-30 — the rebuild: foundation, chrome, and all ten pages
+
+The owner approved the build plan and it was executed in its Part 6 order. This addendum
+records the first unit and, honestly, why it is one unit rather than the plan's three.
+
+**Why units 1–3 landed together.** The plan separates Foundation, Chrome and Pages. They were
+built in that order, but they could not COMMIT in that order: the chrome's whole job is to link
+the site's information architecture, so the moment the nav and footer exist they point at ten
+pages, and the link checker — correctly — fails a build where those pages do not exist.
+Foundation alone is worse still: the parity gate deliberately fails a build with zero content
+pages, because a gate that passes on an empty build is not a gate. Splitting the commit would
+have meant either weakening a guard or shipping a chrome that links nowhere. So the three are
+one commit, and this paragraph is the "say so plainly" that CLAUDE.md's never-bundle rule asks
+for when a diff genuinely does not allow the split.
+
+### The tokens, and why they are checkable rather than commented
+
+Every value in `src/styles/tokens.css` names its source in one of three forms — PRODUCT (the
+studio's own `warraq.css`), MEASURED (a real site read with `getComputedStyle` on 2026-08-30,
+recorded in the spec files with its section), or DERIVED (computed from a product value by a
+stated method). The whole class of defect this closes is the one addendum 1 found: comments
+claiming product-inheritance over values that were invented.
+
+**The light palette is derived, not chosen.** Each light-mode colour is the product's own
+light-theme colour with its hue removed: the achromatic gray whose WCAG relative luminance
+equals the product colour's, so every lightness relationship is the product's exactly and only
+the hue is gone. That is the literal form of the deferred palette (register row 65) — no hue is
+picked here or anywhere else. `scripts/derive-grays.mjs` re-runs the derivation from
+`warraq.css` on every gate run and fails if the shipped tokens have drifted, and it re-checks
+each ink against BOTH grounds it can sit on. Measured: 15.52:1 primary, 6.51:1 secondary,
+5.02:1 faint — all clear of WCAG AA. Addendum 1's ink-faint contrast failure came from a
+lighter INVENTED value; deriving removes the class of error, not just the instance.
+
+The one value deliberately above the product's own scale is the 96px section rhythm. The
+product's spacing tops out at 64px, and addendum 1 correctly flagged an invented 96px rung as
+the cause of a hero overflow. It returns here with a source: Apple's Final Cut Pro page has real,
+repeated, measured `<section>` padding of 96px. Same number; the difference is that it is now
+cited, and it is scoped to the marketing site, where a product page's vertical rhythm is not an
+app shell's.
+
+**Fonts are generated, not copied by hand.** `scripts/build-fonts-css.mjs` emits
+`src/styles/fonts.css` from the product's own `packages/ui/src/fonts.css` and `fonts-serif.css`,
+and `--check` fails the gate when the two drift. Plex Mono, Noto Naskh, and the Cyrillic and
+Greek subsets are dropped: the site displays none of them. Per-script loading needs no mechanism
+beyond `unicode-range` — a browser fetches a subset only when a codepoint in its range renders,
+so an English page never pulls the Arabic face. Metric-matched fallbacks come from `fontaine`,
+which is why the font stacks are written literally in `global.css` instead of as tokens:
+fontaine rewrites `font-family` declarations and cannot see a stack hidden in a custom property,
+so tokenising them would have silently disabled the CLS fix.
+
+### The nav's collapse is measured, not assumed
+
+The system spec requires iA Writer's no-hamburger precedent to be TESTED against the real
+rendered labels before a breakpoint is assumed, and in both languages. Measured in Chromium at
+the shipped type, 2026-08-30: a flat bar needs **501px in English** (wordmark 120 + links 215 +
+CTA 134 + gaps) and **431px in Arabic**; a 375px phone offers **343px**. Both overflow, so iA
+Writer's outcome does not transfer — its bar fits on two links and a three-letter CTA. The
+fallback the spec names is Linear's, and that is what ships: the link list collapses behind a
+real WAI-ARIA disclosure at the product's own 600px compact bound, and **"Open Studio" stays in
+the bar at every width, never relabelled, never platform-gated** (§6.4: neither Apple nor Adobe
+alters its CTA on a device the product cannot run on; the bigger-screen message lives inside the
+app, after the click, where ADR 0150 already ships it). Verified live at 375px: no horizontal
+scroll, `aria-expanded` flips, the panel leaves the tab order when closed, links at 44px.
+
+### The Product page's mechanism, corrected
+
+The eight stations keep their order — organising by the writer's real stages is the one
+triply-precedented finding in the whole research pass. What is gone is the alternating left/right
+zigzag: measuring the three sites it was cited from found that **none of them alternates**
+(Apple uses a fixed tile grid per topic, Adobe stacks every stage identically at the same
+measured offset, and Descript — the closest domain match — is a carousel whose cards are
+text-left/screenshot-right every time). The page now takes Adobe's measured shape, and
+`product.css` says in its header that the ABSENCE of an alternation rule is the correction, so a
+later edit reintroducing `:nth-child(even)` ordering would be reintroducing the defect.
+
+### The guards this unit ships
+
+Seven, all zero-dependency plain Node so a gate can never be the thing that breaks:
+`parity-gate` (the equality standard as CI — readiness mode now, and it fails on zero content
+pages and on any hreflang naming a locale with no built pages), `precedents-gate` (every
+`.astro` surface must cite a grounding document that EXISTS on disk), `css-guard` (no `<style>`
+blocks and no inline `style` attributes, because both CSS linters read only `.css` files and a
+component-scoped block would smuggle physical-direction CSS past both), `link-check`,
+`asset-budget` (the app's `size-limit` discipline applied to a static site), `derive-grays`, and
+`build-fonts-css --check`. Plus stylelint's `property-layout-mappings` and the repo's own
+`lint-logical-css.mjs`.
+
+The precedents census is honest about its own reach, in its output: it proves the citation is
+real and points at something on disk. Only a person reading the precedent beside the shipped
+surface proves the surface follows it. That look is still owed.
+
+### How it was built, and what supervision caught
+
+The owner asked for delegation. The serial spine — tokens, chrome, Home, Product, Handoff — was
+built by the main session, because every downstream value inherits from it and a wrong value
+there becomes a site-wide defect. Four Sonnet lanes took the separable leaves. Every brief
+carried the same hard rule: **a value the specs do not carry is a STOP, not a judgement call**,
+and report it rather than fill it.
+
+That held. Both page lanes reported real stops rather than inventing: the Standard page's
+numbered rules do not exist anywhere in the specs, so the page ships a labelled placeholder
+instead of an invented production standard; the Terms page says plainly that it is not written
+rather than carrying plausible boilerplate.
+
+One over-claim did get through and was caught in review: the Accessibility Statement asserted
+that axe runs on every change and a three-engine suite runs — both true of the APP (ADRs
+0122–0126) and not yet of this site. Publishing the app's record as the site's would have been
+the same error as the Privacy page's false analytics claim that addendum 1 already records. The
+page now states the two surfaces separately, and its head comment says why they must not be
+merged back.
+
+### Honest limits of this unit
+
+- **The Standard page has no rules and no sourcing statement** — the checklist content does not
+  exist in any spec. Labelled placeholders, not invented content.
+- **The Terms page is not written**, and says so. Privacy carries no retention policy, no
+  processor list, and no Global Privacy Control answer, because none is grounded.
+- **Every screenshot is a labelled slot**, naming exactly the capture that belongs there. The
+  capture pipeline is a later unit and the neutral sample is D14, still the owner's to choose.
+  The slots double as that pipeline's manifest.
+- **No `og:image` and no Twitter tags.** A placeholder card would be the invented visual this
+  project refuses; the tags land with the generated images.
+- **The per-commit gate has no axe run, no keyboard walk and no Core Web Vitals measurement.**
+  Those need a browser and land with the testing lane, at the app's own e2e cadence —
+  per-release, not per-commit. Stated here rather than implied by the gate's silence.
+- **The wordmark's serif has no Arabic glyphs.** Newsreader is Latin-only, so the Arabic tree's
+  wordmark falls back to a system face. This is the deferred D6 Arabic display face appearing in
+  a concrete place; recorded, not silently patched by picking a face.
+- **The copy is the deck's scaffold throughout.** The owner is the copywriter.
+- **The favicon is the app's provisional letterform**, and there is no SVG icon, because the
+  real identity mark is an owner decision (§A14). Drawing one here would be deciding it.
+- **The Arabic tree is not built.** `ARABIC_LIVE` is still the only flip.

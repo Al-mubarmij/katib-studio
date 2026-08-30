@@ -1,0 +1,30 @@
+---
+/**
+ * A labelled placeholder for a real screenshot that has not been captured yet.
+ *
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md (HOME §3 —
+ * "restraint means deferring marketing spectacle, not deferring evidence") and the
+ * product's own standing rule that a visual is never invented (ADR 0025 + owner
+ * directive).
+ *
+ * Why a labelled box rather than a stock image, an illustration, or a mockup: those
+ * would all be inventing the evidence the box is reserving space for. The label says
+ * exactly which capture belongs here, so this doubles as the capture manifest the
+ * screenshot pipeline works from — and so a reader who somehow sees it before the
+ * captures land is told plainly that it is a placeholder rather than shown something
+ * misleading.
+ *
+ * `aspect` takes the product's own 16/9, or 9/16 for a phone-shaped capture.
+ */
+interface Props {
+  /** Exactly what to capture. Written for whoever runs the capture, and honest to a reader. */
+  label: string
+  aspect?: 'wide' | 'tall'
+}
+
+const { label, aspect = 'wide' } = Astro.props
+---
+
+<figure class:list={['shot-slot', aspect === 'tall' && 'shot-slot-tall']}>
+  <figcaption class="meta">{label}</figcaption>
+</figure>

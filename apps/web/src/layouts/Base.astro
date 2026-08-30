@@ -1,0 +1,140 @@
+---
+/**
+ * The site's one layout.
+ *
+ * Precedent: docs/studio/reference/website-spec-system-2026-08-30.md (chrome anatomy,
+ * measured 2026-08-30) and docs/studio/reference/website-completeness-gaps-2026-08-30.md
+ * (§2 accessibility, §3 SEO, §7 theming, §10 identity assets).
+ *
+ * The head is where the language-equality standard is actually enforced: lang, dir,
+ * a self-canonical, and an hreflang set that names ONLY locales with built pages.
+ * The parity gate reads these out of the built HTML, so they cannot quietly rot.
+ */
+import { DIR, LOCALE_TAG, absolute, alternates, localePath, type Locale } from '../i18n/config'
+import { strings } from '../i18n/ui'
+import { THEME_INIT_SCRIPT } from '../lib/theme'
+import SiteNav from '../components/SiteNav.astro'
+import SiteFooter from '../components/SiteFooter.astro'
+import '../styles/tokens.css'
+import '../styles/fonts.css'
+import '../styles/global.css'
+import '../styles/chrome.css'
+
+interface Props {
+  locale: Locale
+  /** The route inside the locale tree, e.g. 'product'. Empty string for Home. */
+  route: string
+  title: string
+  description: string
+}
+
+const { locale, route, title, description } = Astro.props
+const t = strings(locale)
+const canonical = absolute(localePath(locale, route))
+const langAlternates = alternates(route)
+const fullTitle = route === '' ? `${t.siteName} — a bilingual writing studio` : `${title} · ${t.siteName}`
+
+/**
+ * Structured data. `WebApplication` because that is what the product is: a browser
+ * application, free, no install. `Organization` names the studio.
+ *
+ * There is deliberately NO `founder` and no `Person` anywhere. The launch is
+ * brand-first (decision D12); a founder property would publish an identity the owner
+ * has chosen not to lead with, and structured data is exactly the kind of field that
+ * gets scraped and surfaced. There is also no `aggregateRating` — inventing one would
+ * be a fabricated review.
+ */
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': absolute('/#organization'),
+      name: t.siteName,
+      url: absolute('/'),
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': absolute('/#app'),
+      name: t.siteName,
+      url: 'https://app.katibstudio.com/',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      inLanguage: ['en', 'ar'],
+      publisher: { '@id': absolute('/#organization') },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+  ],
+}
+---
+
+<html lang={LOCALE_TAG[locale]} dir={DIR[locale]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    {/*
+      Before any stylesheet, so the right appearance is on the first painted frame
+      rather than flashing the other one. `is:inline` because a bundled module runs
+      after paint, which is the whole failure this prevents.
+    */}
+    <script is:inline set:html={THEME_INIT_SCRIPT} />
+
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
+
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    {langAlternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={t.siteName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={locale === 'ar' ? 'ar_AR' : 'en_US'} />
+    {/*
+      og:image is deliberately absent until a real capture exists. A placeholder card
+      would be exactly the invented visual this project refuses; the asset unit
+      generates per-language images from each page's own title, and the tag lands
+      with them. Twitter's tags wait for the same reason — summary_large_image
+      without an image is worse than no tag.
+    */}
+
+    {/*
+      The provisional letterform icon, shared with the app. It is provisional on
+      purpose: the real identity mark is an owner decision (OPEN-QUESTIONS §A14), and
+      drawing one here would be deciding it. No SVG favicon for the same reason.
+    */}
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    {/*
+      Only the faces the first screen actually paints. Preloading more would compete
+      with the page's own critical path — and the Arabic face is never preloaded on
+      an English page, which is the point of the per-script split.
+    */}
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-latin.woff2" crossorigin />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={locale === 'ar' ? '/fonts/plex-sans-arabic-fc42c572.woff2' : '/fonts/plex-sans-arabic-27d30306.woff2'}
+      crossorigin
+    />
+
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData)} />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">{t.skipToContent}</a>
+    <SiteNav locale={locale} route={route} />
+    <main id="main">
+      <slot />
+    </main>
+    <SiteFooter locale={locale} />
+  </body>
+</html>

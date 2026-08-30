@@ -1,0 +1,52 @@
+/*
+ * Product.
+ *
+ * The layout is Adobe Premiere's measured stage shape (website-spec-pages §PRODUCT):
+ * one stage per section, a heading and a short lead, then ONE media block below,
+ * centred in the contained column — the same position for every stage. Adobe's own
+ * five stages measured at the identical left:249, width:464 down the whole page.
+ *
+ * There is deliberately NO rule anywhere in this file that flips a station's order or
+ * alignment. The alternating zigzag an earlier build shipped traced to none of the
+ * three precedents it cited; its absence here is the correction, so a future edit that
+ * reintroduces `:nth-child(even)` ordering would be reintroducing the defect.
+ */
+
+.stations {
+  margin-block: 0;
+}
+
+.station {
+  border-block-start: 1px solid var(--site-line-hairline);
+}
+
+.station-inner {
+  padding-block: var(--site-space-12);
+}
+
+@media (width >= 600px) {
+  .station-inner {
+    padding-block: var(--site-section-rhythm);
+  }
+}
+
+/* Descript's own device: a two-digit index that tells a reader this is a sequence
+ * rather than a list of features. */
+.station-index {
+  margin-block-end: var(--site-space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.station h2 {
+  margin-block-end: var(--site-space-4);
+}
+
+/*
+ * The media block. Centred in the column, at a fixed maximum, in the same place under
+ * every station — Adobe's measured pattern.
+ */
+.station-media {
+  max-inline-size: 720px;
+  margin-block-start: var(--site-space-8);
+  margin-inline: auto;
+}

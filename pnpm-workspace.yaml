@@ -12,3 +12,7 @@ packages:
 # prebuilt platform binary. Without this, pnpm blocks it by default and warns.
 onlyBuiltDependencies:
   - esbuild
+  # sharp is Astro's image optimizer (apps/web, ADR 0151). Modern sharp ships
+  # prebuilt platform binaries as optional deps; its install script is the
+  # fallback path, and pnpm blocks it by default the same way it blocks esbuild's.
+  - sharp

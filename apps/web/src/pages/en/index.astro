@@ -1,0 +1,144 @@
+---
+/**
+ * Home.
+ *
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §HOME — Apple's
+ * Final Cut Pro page, iA Writer, Linear and Obsidian, measured 2026-08-30.
+ * Copy: the launch folder's copy deck 05-COPY-DECK.md §2, verbatim where it has a
+ * line, and checked against the claim ledger in
+ * docs/studio/reference/website-build-plan-2026-08-30.md Part 1.
+ *
+ * Anatomy, and where each part comes from:
+ *  1. HERO WITH THE CTA IN IT. Apple's CTA-deferred hero is real and the spec notes
+ *     it as a legitimate alternative — it is not the one taken. A zero-install
+ *     product with exactly one action benefits from stating it immediately (Adobe's
+ *     hero-with-buttons pattern). The split shape — text beside figure — is iA
+ *     Writer's and Linear's convention.
+ *  2. THE REAL INTERFACE IMMEDIATELY (copy deck §2 item 1). Every comparable site
+ *     shows real UI in the first two screens. The spec is explicit that restraint
+ *     here means no invented spectacle, NOT fewer real screenshots — so the shot
+ *     slots are reserved at full density and the capture pipeline fills them.
+ *  3. FOUR FRAMES, ONE LINE EACH (copy deck §2 item 2) — the proof sequence.
+ *  4. THE PACKET BEFORE ANY FEATURE LIST (copy deck §2 item 3): show the real folder,
+ *     name the real files.
+ *  5. OWNERSHIP FACTS, stated exactly (copy deck §2 item 4).
+ *  6. ACCESS STATUS, one sentence (copy deck §2 item 5, decision D1).
+ *  7. WHO IT IS FOR, AND WHAT IT IS NOT (copy deck §2 item 6).
+ *
+ * ⚠ THE OWNER IS THE COPYWRITER. Every line below is the deck's scaffold draft so no
+ * page starts blank. The hero has three approved candidates and this ships the first;
+ * the other two are kept here so swapping is one edit:
+ *     "Writing that leaves ready."
+ *     "Write once. Hand off everything."
+ */
+import Base from '../../layouts/Base.astro'
+import ShotSlot from '../../components/ShotSlot.astro'
+import { STUDIO_URL } from '../../i18n/ui'
+import { localePath } from '../../i18n/config'
+import '../../styles/home.css'
+
+const title = 'You write. Everything else is derived.'
+const description =
+  'Katib Studio is a bilingual, multi-format writing studio — Arabic and English as equals on one continuous page, and everything the work needs derived from the writing itself.'
+
+/* Copy deck §2 item 2, verbatim. */
+const frames = [
+  { name: 'Brief', line: 'Every project starts from what the video must do.' },
+  { name: 'Writing', line: 'One page, both languages, real bidirectional text.' },
+  {
+    name: 'Marks',
+    line: 'Shorts, shots, on-screen text, delivery — marked where they live, in the script.',
+  },
+  { name: 'Handoff', line: 'One folder. Opens on a phone. Nothing to install.' },
+]
+
+/*
+ * The real packet contents (ADRs 0021/0025/0027/0081/0086/0088/0103/0143). Named, not
+ * described: naming the actual files is the evidence.
+ */
+const packet = [
+  { file: '00-START-HERE.html', line: 'The index, and a SHA-256 manifest of everything in the folder.' },
+  { file: '01-script/', line: 'The script as plain text, PDF and Word, with the bidirectional text correct.' },
+  { file: '02-packaging/', line: 'Title, description and the rest, checked against each platform’s real limits.' },
+  { file: '03-deliverables/', line: 'Shot list, on-screen text, quote cards, caption drafts, pronunciation notes.' },
+  { file: '04-working-notes/', line: 'Comments and versions — included only if you ask for them.' },
+]
+---
+
+<Base locale="en" route="" title={title} description={description}>
+  <section class="hero wrap">
+    <div class="hero-text stack-6">
+      <h1>{title}</h1>
+      <p class="lead measure">
+        Katib Studio is a bilingual, multi-format writing studio — Arabic and English as equals on one
+        continuous page, and everything the work needs derived from the writing itself. Its first shipped
+        project type takes a YouTube video from brief to a production-ready handoff.
+      </p>
+      <p class="hero-actions">
+        <a class="cta" href={STUDIO_URL}>Open Studio</a>
+        <a class="hero-secondary" href={localePath('en', 'product')}>See the journey</a>
+      </p>
+    </div>
+    <ShotSlot label="Capture: the Script page mid-edit, a real bilingual project, English chrome." />
+  </section>
+
+  <section class="band wrap">
+    <h2>From the brief to the folder you hand over</h2>
+    <ol class="frames list-plain">
+      {
+        frames.map((frame, index) => (
+          <li class="frame">
+            <p class="frame-index meta">{String(index + 1).padStart(2, '0')}</p>
+            <h3>{frame.name}</h3>
+            <p>{frame.line}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="band wrap packet-band">
+    <div class="stack-6 measure">
+      <h2>What you hand over</h2>
+      <p>
+        One folder. It opens on a phone with nothing installed, and everything in it is derived from the
+        script you wrote.
+      </p>
+    </div>
+    <dl class="packet">
+      {
+        packet.map((row) => (
+          <div class="packet-row">
+            <dt><code>{row.file}</code></dt>
+            <dd>{row.line}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <ShotSlot label="Capture: 00-START-HERE.html open in a phone browser, showing the file index." aspect="tall" />
+  </section>
+
+  <section class="band wrap">
+    <div class="stack-6 measure">
+      <h2>Your work stays on your device</h2>
+      <p>
+        The studio runs in your browser, works offline, and saves to files you own. No account. No upload.
+        Explicit save, safety copies, and a backup you can hold.
+      </p>
+      <p>Free to use while it is early.</p>
+    </div>
+  </section>
+
+  <section class="band wrap">
+    <div class="stack-6 measure">
+      <h2>Who it is for</h2>
+      <p>
+        For people who write in Arabic, English, or both — the studio is built for every format a writer
+        takes to finished, and its first shipped project type serves video creators and production teams.
+        It is not an editor and not an AI writer, and each project ends where the writing’s job ends — at
+        hand-off, on purpose.
+      </p>
+      <p><a class="cta" href={STUDIO_URL}>Open Studio</a></p>
+    </div>
+  </section>
+</Base>

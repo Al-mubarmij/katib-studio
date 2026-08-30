@@ -1,0 +1,156 @@
+/*
+ * Home.
+ *
+ * The hero is the split shape — text beside figure — that iA Writer and Linear both
+ * ship, not Adobe's centered-then-full-bleed stack. Both are real precedents; the
+ * split is the one that matches this site's left-aligned editorial alignment
+ * (Linear's measured `text-align: start`, website-spec-system §5.3).
+ */
+
+.hero {
+  display: grid;
+  gap: var(--site-space-12);
+  padding-block: var(--site-space-12);
+  align-items: center;
+}
+
+@media (width >= 900px) {
+  .hero {
+    grid-template-columns: 1fr 1fr;
+    padding-block: var(--site-section-rhythm);
+  }
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--site-space-6);
+}
+
+.hero-secondary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--site-target-min);
+  color: var(--site-ink-secondary);
+}
+
+/* ---- The shot slot -------------------------------------------------------- */
+
+/*
+ * A reserved, honestly-labelled space for a capture that does not exist yet. The
+ * dashed edge says "not content" without needing a word for it; the caption says
+ * exactly which capture belongs here.
+ */
+.shot-slot {
+  display: flex;
+  align-items: flex-end;
+  margin: 0;
+  padding: var(--site-space-4);
+  aspect-ratio: 16 / 9;
+  border: 1px dashed var(--site-line-strong);
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface-sunken);
+}
+
+.shot-slot-tall {
+  aspect-ratio: 9 / 16;
+  max-inline-size: 320px;
+}
+
+/* ---- The four frames ------------------------------------------------------ */
+
+/*
+ * A staged sequence in the writer's own order. It does NOT alternate: none of the
+ * three measured precedents alternates, and the zigzag an earlier build shipped was
+ * invented (website-spec-pages, headline correction).
+ */
+.frames {
+  display: grid;
+  gap: var(--site-space-8);
+  margin-block-start: var(--site-space-12);
+}
+
+@media (width >= 700px) {
+  .frames {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (width >= 1100px) {
+  .frames {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.frame {
+  padding-block-start: var(--site-space-4);
+  border-block-start: 1px solid var(--site-line-hairline);
+}
+
+/* The step index is Descript's measured convention — it tells a reader this is a
+ * sequence rather than a list of features. */
+.frame-index {
+  margin-block-end: var(--site-space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.frame h3 {
+  margin-block-end: var(--site-space-2);
+}
+
+/* ---- The packet ----------------------------------------------------------- */
+
+.packet-band {
+  display: grid;
+  gap: var(--site-space-12);
+}
+
+@media (width >= 900px) {
+  .packet-band {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+  }
+
+  .packet-band > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.packet {
+  margin: 0;
+}
+
+.packet-row {
+  display: grid;
+  gap: var(--site-space-1);
+  padding-block: var(--site-space-4);
+  border-block-start: 1px solid var(--site-line-hairline);
+}
+
+@media (width >= 700px) {
+  .packet-row {
+    grid-template-columns: minmax(0, 14rem) 1fr;
+    gap: var(--site-space-6);
+  }
+}
+
+.packet-row dt {
+  font-weight: var(--site-weight-medium);
+}
+
+.packet-row dd {
+  margin: 0;
+  color: var(--site-ink-secondary);
+}
+
+/*
+ * A file name is an identifier, and identifiers stay left-to-right even inside RTL
+ * text — the same rule the app applies to IDs and hashes.
+ */
+.packet-row code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--site-text-meta);
+}
