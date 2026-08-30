@@ -75,3 +75,18 @@ One gated commit, every surface from the delivered artwork, nothing redrawn:
 
 Site gate green end to end (palette · type-scale · fonts · lint · breakpoints ·
 precedents · evidence · typecheck · build · parity · links · budget · headers · csp).
+
+## Part c — 2026-08-31: the identity applied to the app's own icons
+
+One gated commit, artwork only. The four PNGs in `apps/studio/public/` —
+`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`
+(from the package's `apple-touch-icon-180.png`) — are now the delivered exports
+verbatim, byte-identical to the package (checksummed, not re-rendered). Pixel-verified
+before landing: every icon samples terracotta `#e08a72` at the symbol and Ink
+`#101114` at the field edge, and the maskable variant is opaque full-bleed Ink to the
+corner (§13 of the standard). Dimensions match what the app already declared
+(192/512/512/180), so `webManifest.ts` changes only its comment — the manifest's
+`background_color`/`theme_color` stay the owner-accepted paper token, untouched; the
+identity standard governs icon artwork only. The app ships and links no favicon, so
+none was added. ADR 0113's provisional Fraunces-"K" letterform (its Decision §3) is
+superseded on this surface; a dated note there points here.

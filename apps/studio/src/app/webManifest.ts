@@ -14,13 +14,13 @@ import type { ManifestOptions } from 'vite-plugin-pwa'
  *    `short_name` is a TECHNICAL field (the home-screen label under the ~12-char
  *    budget Chromium recommends), not a branding decision — see ADR 0113.
  *  - `background_color`/`theme_color` — `#F6F3EC`, the Warraq paper page token
- *    (`--w-surface-page`, `packages/ui/src/tokens/warraq.css:72`, the same value the
- *    provisional app icons were generated against) — reused, not invented. A plain
- *    manifest cannot consume a CSS custom property, so the resolved hex is copied
- *    here with this comment as its citation.
- *  - `icons` — the three provisional letterform PNGs already in `public/` (ADR
- *    0113): two `any`-purpose sizes (the Chromium installability minimum) plus the
- *    dedicated `maskable` variant for Android's adaptive-icon safe zone.
+ *    (`--w-surface-page`, `packages/ui/src/tokens/warraq.css:72`) — reused, not
+ *    invented. A plain manifest cannot consume a CSS custom property, so the
+ *    resolved hex is copied here with this comment as its citation.
+ *  - `icons` — the identity mark's PNG exports in `public/`, verbatim from the
+ *    owner-delivered package (ADR 0152 part c; supersedes ADR 0113's provisional
+ *    letterform): two `any`-purpose sizes (the Chromium installability minimum)
+ *    plus the dedicated `maskable` variant for Android's adaptive-icon safe zone.
  */
 // The Warraq paper page token's resolved value (`--w-surface-page`,
 // `packages/ui/src/tokens/warraq.css:72`) — a manifest is read by the browser's

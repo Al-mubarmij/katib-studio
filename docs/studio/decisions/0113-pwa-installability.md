@@ -81,6 +81,10 @@ composed mark — **the real app icon is this phase's one owner-only residual de
 open to owner override at any time**, exactly like `short_name` above. Nothing here
 should be read as the studio's finished visual identity.
 
+> **2026-08-31:** that residual is closed — the icon artwork is now the owner-delivered
+> identity mark, applied verbatim in ADR 0152 part c; the file names, sizes, and manifest
+> wiring above are unchanged.
+
 **4. `registerType: 'prompt'`, never `'autoUpdate'`.** Reasoned directly from ADR
 0003/ADR 0011: nothing may silently replace what the writer is looking at, and
 `'autoUpdate'` does precisely that — it activates a new service worker and reloads every
