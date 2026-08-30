@@ -579,3 +579,24 @@ splits and the frames go four-up with no overflow. (One pane artifact noted: the
 viewport emulation does not re-dispatch `matchMedia` change on resize, so the panel state reads
 stale after an in-place resize; a fresh load at the same width is correct, and the real
 keyboard suite tests fixed viewports.)
+
+### 10d — the footer matches this ADR's own IA, and the switcher cites its real precedent (launcher §4.5, §4.6, §4.14)
+
+**The conflict is ruled: this ADR's IA line governs.** The census ("Company … Support") is
+evidence; the ADR is the decision record; and the tiebreaker on the one live label was the
+studio's own vocabulary rule (ADR 0039) — the page is named Help, so a column headed "Support"
+would be a second word for the same thing. The footer now ships exactly Product · Studio
+(About, Contact) · Help · Legal. Contact exists at last: a plain `mailto:` to hello@ (decision
+D8; the plan's own "a visible address is more honest anyway"), defined once in `ui.ts`. Three
+column placements no record named are recorded as decisions in the component: The Standard in
+the Product column (the studio's definition of the product's finished output; the census only
+proves manifesto pages are footer-tier), and Accessibility in the Legal cluster — measured this
+evening that neither GitHub's nor Linear's homepage footer links its statement at all (corpus,
+third pass), so there is no transcribable placement, and the flag says so plainly.
+
+**The switcher's citation is honest now (P6's pattern, closed).** It cited Obsidian's
+always-visible HEADER icon for a FOOTER link. The real 2-for-2 footer precedent was in the spec
+all along: Adobe's control IS a plain footer text link ("Change region", its own row above the
+copyright) and Apple's country link sits apart from the legal row (§2.3/§3.2). Component and
+build plan both corrected; Obsidian's header-icon precedent is reserved, in writing, for a
+future header control if the Arabic release wants one.

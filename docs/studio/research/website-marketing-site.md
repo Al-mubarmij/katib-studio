@@ -145,3 +145,10 @@ comparable sites ship a manual toggle" line in the completeness pass is refuted,
 (Linear, Obsidian — secondary ink up to primary ink is the exact analogue) and the
 `aria-current="page"` attribute (Adobe, and Obsidian's language list). A text underline is not
 a form any measured site uses. And no appearance control ships anywhere in the comparable set.
+
+**One more check from the same evening, for the accessibility statement's footer link:**
+the completeness pass grounds the PAGE on GitHub and Linear publishing one voluntarily, but
+neither GitHub's nor Linear's homepage footer links its statement at all — measured live
+(github.com and linear.app footers, full link-text sweeps, zero accessibility hits). So a
+footer link to an accessibility statement has no transcribable placement in the measured
+set; where such a page hangs off the site is a recorded decision, not a precedent match.

@@ -31,8 +31,8 @@ export const UI = {
     navMenuLabel: 'Main menu',
     footerLabel: 'Site',
     footerProduct: 'Product',
-    footerCompany: 'Studio',
-    footerSupport: 'Support',
+    footerStudio: 'Studio',
+    footerHelp: 'Help',
     footerLegal: 'Legal',
     footerPrivacy: 'Privacy',
     footerTerms: 'Terms',
@@ -54,8 +54,8 @@ export const UI = {
     navMenuLabel: 'القائمة الرئيسية',
     footerLabel: 'الموقع',
     footerProduct: 'المنتج',
-    footerCompany: 'الاستوديو',
-    footerSupport: 'المساعدة',
+    footerStudio: 'الاستوديو',
+    footerHelp: 'المساعدة',
     footerLegal: 'القانوني',
     footerPrivacy: 'الخصوصية',
     footerTerms: 'الشروط',
@@ -77,3 +77,11 @@ export function strings(locale: Locale): UIStrings {
  * search-indexed — ADR 0150), so the site links out to it rather than routing to it.
  */
 export const STUDIO_URL = 'https://app.katibstudio.com/'
+
+/**
+ * The one public address (launch decision D8: hello@ is the single public
+ * mailbox; the plan's own reasoning — no contact form at launch, "a visible
+ * address is more honest anyway"). The footer's Contact link and every page
+ * that names an address use this constant, so the address has one definition.
+ */
+export const CONTACT_MAILTO = 'mailto:hello@katibstudio.com'

@@ -6,11 +6,29 @@
  * Adobe's real footers read live 2026-08-30) and the corpus's 13-site indie census in
  * docs/studio/research/website-marketing-site.md.
  *
- * The column set is the near-universal small-footer shape the census converged on —
- * Product · Studio · Support · Legal — and NOT Apple's eleven columns or Adobe's
- * audience segmentation. Those are fat because those companies have that much real,
- * distinct destination content; a fat footer earns its size, it is not a convention
- * to copy. About lives here, which is where 10 of the 13 sites put it.
+ * The column set is the near-universal small-footer shape the census converged on,
+ * with the labels ADR 0151's own IA line fixes — Product · Studio (About, Contact) ·
+ * Help · Legal — and NOT Apple's eleven columns or Adobe's audience segmentation.
+ * Those are fat because those companies have that much real, distinct destination
+ * content; a fat footer earns its size, it is not a convention to copy. About lives
+ * here, which is where 10 of the 13 sites put it.
+ *
+ * THE RECORDS CONFLICT, RESOLVED (launcher §4.14): the census says "Company …
+ * Support", ADR 0151's IA line says "Studio (About, Contact) · Help", and the first
+ * build shipped one label from each. The ADR governs — it is the decision record;
+ * the census is evidence — and the tiebreaker is the studio's own vocabulary rule
+ * (ADR 0039, one word one thing): the page is named Help, so a column heading
+ * "Support" would be a second word for the same thing. Three placements recorded
+ * as decisions where no record names a column: The Standard sits in the Product
+ * column (it is the studio's definition of the product's finished output; the
+ * census only proves manifesto pages are footer-tier). Contact is a plain mailto
+ * to the launch's one public address (hello@, decision D8; the plan's own words:
+ * a visible address is more honest than a form). Accessibility sits in the Legal
+ * cluster beside its kin — measured this evening (corpus, third pass): neither
+ * GitHub's nor Linear's homepage footer links its statement at all, so there is
+ * no transcribable placement; the page needs a route, and the statement's kin
+ * (Privacy, Terms) are where a reader looks for conduct statements. Flagged as a
+ * decision, not dressed as a transcription.
  *
  * The one thing §2.3 adds, from a 2-for-2 precedent: the language control gets its
  * OWN slot, adjacent to but outside the Legal list. Apple keeps its country link out
@@ -28,6 +46,10 @@
  *
  * Evidence: "columns modeled on the census: Product · Company · Support · Legal
  * (universal)" — research/website-marketing-site.md
+ * Evidence: "Product · Studio (About, Contact) · Help · Legal (Privacy, Terms, Licenses) +
+ * the language control." — decisions/0151-the-public-website.md
+ * Evidence: "neither GitHub's nor Linear's homepage footer links its statement at
+ * all" — research/website-marketing-site.md
  * Evidence: "About is universal but footer-tier" — research/website-marketing-site.md
  * Evidence: "separate from and not nested inside the Legal column, matching the
  * Apple/Adobe pattern of keeping region/language distinct from the Privacy/Terms
@@ -35,7 +57,7 @@
  * Evidence: "contradicting D12's brand-first/no-personal-association ruling" — reference/website-completeness-gaps-2026-08-30.md
  */
 import { localePath, type Locale } from '../i18n/config'
-import { strings } from '../i18n/ui'
+import { CONTACT_MAILTO, strings } from '../i18n/ui'
 import LanguageSwitcher from './LanguageSwitcher.astro'
 
 interface Props {
@@ -51,19 +73,20 @@ const columns = [
   { heading: t.footerProduct, links: [
     { route: 'product', label: t.navProduct },
     { route: 'handoff', label: t.navHandoff },
-  ] },
-  { heading: t.footerCompany, links: [
-    { route: 'about', label: t.navAbout },
     { route: 'standard', label: t.navStandard },
   ] },
-  { heading: t.footerSupport, links: [
+  { heading: t.footerStudio, links: [
+    { route: 'about', label: t.navAbout },
+    { href: CONTACT_MAILTO, label: t.footerContact },
+  ] },
+  { heading: t.footerHelp, links: [
     { route: 'help', label: t.navHelp },
-    { route: 'accessibility', label: t.footerAccessibility },
   ] },
   { heading: t.footerLegal, links: [
     { route: 'privacy', label: t.footerPrivacy },
     { route: 'terms', label: t.footerTerms },
     { route: 'licenses', label: t.footerLicenses },
+    { route: 'accessibility', label: t.footerAccessibility },
   ] },
 ]
 ---
@@ -78,7 +101,7 @@ const columns = [
             <ul class="list-plain stack-2">
               {column.links.map((link) => (
                 <li>
-                  <a href={localePath(locale, link.route)}>{link.label}</a>
+                  <a href={'href' in link ? link.href : localePath(locale, link.route)}>{link.label}</a>
                 </li>
               ))}
             </ul>

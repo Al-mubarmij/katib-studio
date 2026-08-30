@@ -147,6 +147,13 @@ Every string on the site is checked against this ledger **and** the 60-sign AI-w
   always-visible control** (Obsidian keeps the language icon out of the hamburger at every
   width); routing `un.org`-style `/en/` `/ar/` prefixes. **No "Arabic coming" tease** during the
   English-first period (owner ruling) — the control appears when Arabic is live.
+  **Correction, 2026-08-30 (evening):** the "own always-visible control" line conflated two
+  different precedents — Obsidian's is an always-visible HEADER icon, while what ships is a
+  FOOTER slot, whose honest 2-for-2 precedent is Adobe's "Change region" footer link and
+  Apple's country link, both kept apart from the legal row (spec §2.3/§3.2). The audit named
+  the conflation (launcher §4.5); the component now cites the footer precedent, and Obsidian's
+  header-icon precedent is reserved for a future header control if the Arabic release wants
+  one (ADR 0151 addendum 10d).
 
 ---
 
