@@ -380,3 +380,52 @@ against the shipped token on every gate run, confirms the curve actually hits bo
 and fails when it does not. Today established that a head comment can cite a real document and
 still describe the code wrongly, so "this is derived" written in prose is not evidence of
 anything. The gate is.
+
+## Addendum 7, 2026-08-30 — the end-to-end audit, and what it found
+
+Commissioned by the owner after catching the invented "Menu" button, and widened on his
+instruction to cover structure and layout, not only content: "how do we make sure you didn't
+throw away the grounding and just improvised". Two adversarial passes, each defaulting every
+item to INVENTED until a specific sentence could be quoted for it, and each explicitly told not
+to trust the head comments — because the head comments are what let the first defect through.
+
+- **Form and structure:** `reference/website-form-audit-2026-08-30.md`. ~42 TRANSCRIBED,
+  **6 MISREAD**, 8 IN-HOUSE, **~26 INVENTED**, 5 UNGROUNDABLE.
+- **Copy:** `reference/website-copy-audit-2026-08-30.md`. 73 DECK, 16 PRODUCT, 67 DERIVED,
+  **51 INVENTED**, 3 false-or-overclaiming, 0 AI-sounding.
+
+**The three findings worth naming here, because each is a different failure mode.**
+
+**1. A fabricated measurement.** `src/lib/theme.ts` justified the appearance control with "every
+comparable marketing site measured carries one". **No site was ever measured for a theme
+control** — verified directly: every occurrence of "toggle" in the measurement specs refers to
+Apple's hamburger. The claim traces to an uncited assertion in the completeness pass, which the
+shipped code then promoted to a measured fact. This is worse than inventing a value, because it
+invents the EVIDENCE for a value.
+
+**2. A direct instruction, read and then contradicted.** The completeness pass says in as many
+words: *"Pick one breakpoint set for the SITE, stated once, and do not borrow the app's 600px
+compact bound (ADR 0110) uncritically… A site-specific set is a decision nobody has made yet."*
+The build borrowed exactly that number, and cited ADR 0110 — the ADR the warning names — as
+though it were the authority. Alongside it, 11 of the package's 13 media queries cite nothing at
+all: 700px, 900px and 1100px appear across four stylesheets as round numbers nobody chose.
+
+**3. The "Menu" failure repeated, in a place nobody had looked.** `LanguageSwitcher.astro`
+quotes Obsidian's measured behaviour accurately — a control that keeps *its own always-visible
+slot* and never folds into the menu at any width — and attaches it to a **footer-only** link. A
+footer link is a different guarantee from a header control that survives collapse. The honest
+citation for footer placement existed (Apple's and Adobe's region links, §2.3) and was not the
+one used. The conflation is in the build plan too, not only the component.
+
+**One false claim about the product**, from the copy pass: Home and Handoff both said the Word
+file ships "with the bidirectional text correct". ADR 0143's own addendum states the Arabic
+`.docx` **has never been opened in real Microsoft Word** — its bidi is asserted by unzipping the
+file and checking XML properties, and the same ADR records a real Word bidi bug that had to be
+worked around. The claim ledger names this exact gap.
+
+**What the audit changes about how this site is reviewed.** The precedents census proves a cited
+document exists; addendum 5 established it cannot prove the code matches what the document says.
+This audit is the first systematic application of that check, and it found the failure six more
+times. **A head-comment citation is now to be read as a claim under review, not as evidence.**
+Both audit documents stay in the repository as the standing record of which surfaces are
+genuinely transcribed and which are decisions wearing a citation.
