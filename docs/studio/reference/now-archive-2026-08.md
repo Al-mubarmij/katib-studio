@@ -9,6 +9,51 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-30 — THE WEBSITE'S DEPLOY SURFACE, AND A CSP THAT WOULD HAVE SHIPPED BROKEN
+(ADR 0151 addendum 4), site gate green.** The `katib-web` Worker config, the edge language gate,
+the OWASP header set, `robots.txt` and `security.txt`. The plan's load-bearing seam is closed the
+way it asked: `_headers` does not cover a Worker's own responses on Cloudflare, so ONE module
+(`deploy/headers.mjs`) generates `public/_headers` AND is imported by the Worker, and
+`headers-check.mjs` fails when the generated file drifts or the Worker stops calling the shared
+helper — it checks the CALL, because a copied list passes a diff today and drifts tomorrow. The
+gate's redirect reads `LIVE_LOCALES` from the same config the build reads, so the Arabic release
+needs no Worker edit. **The unit's real find:** the lane derived the CSP script hash correctly
+from source, but Astro was also INLINING two component scripts (the nav disclosure, the
+appearance toggle) that the policy allowed by nothing — the site would have deployed with a
+policy that killed its own navigation while every check passed. The lane could not have seen it:
+it was correctly forbidden from building, and inlining is a build-time decision source cannot
+show. Fixed at the cause (`assetsInlineLimit: 0`, so those become `/_astro/*.js` under `'self'`)
+and guarded by `csp-inline-check.mjs`, which reads the BUILT HTML and fails on any executed
+inline script the policy misses. JSON-LD is exempt and not counted — the HTML Standard never
+executes it. Limits in the ADR: nothing deployed, `security.txt`'s Expires is a deliberately-dead
+placeholder for the owner, fonts are not opted into immutable caching because the hash-looking
+suffixes could not be confirmed as content hashes, and preview URLs are not noindex-enforced.
+
+**2026-08-30 — THE WEBSITE REBUILT FROM THE APPROVED PLAN: FOUNDATION, CHROME AND ALL TEN
+PAGES (ADR 0151 addendum 3), site gate green.** `apps/web` exists again, built from the plan
+rather than from taste. Every token names its source — PRODUCT, MEASURED, or DERIVED — and the
+provenance is EXECUTABLE, not commented: the light palette is the product's own light theme with
+its hue removed (the achromatic gray of equal WCAG luminance, so no hue is chosen anywhere), and
+`derive-grays.mjs` re-derives it from `warraq.css` every gate run and fails on drift, checking
+each ink against both grounds (15.52 / 6.51 / 5.02 : 1, all clear of AA). `fonts.css` is
+GENERATED from the product's own font files with a `--check` mode. The nav's collapse was
+MEASURED, not assumed, as the spec demands and in both languages: a flat bar needs 501px in
+English and 431px in Arabic against a 375px phone's 343px, so iA Writer's no-hamburger outcome
+does not transfer and Linear's rule ships — links collapse, "Open Studio" never leaves the bar
+and is never platform-gated. The Product page drops the alternating zigzag: measuring the three
+sites it was cited from found none of them alternates. Seven zero-dependency guards ship with
+it, including a precedents census that fails when an `.astro` surface cites a document that is
+not on disk. **Rows 1–3 are ONE commit and the roadmap says why** — the chrome links the whole
+IA, so the link checker fails a build without the pages, and the parity gate fails a build with
+zero pages on purpose. Built with four Sonnet lanes on the separable leaves and the serial spine
+in the main session; the briefs' hard rule (a value the specs do not carry is a STOP) held —
+both page lanes reported real stops rather than inventing, so the Standard page's rules and the
+Terms text ship as labelled placeholders. One over-claim was caught in review and fixed: the
+Accessibility Statement had asserted the APP's axe-and-three-engines record as the site's.
+Honest limits in the ADR: no `og:image`, screenshots are labelled slots, no axe/keyboard/CWV in
+the per-commit gate yet, the wordmark's serif has no Arabic glyphs (D6), and the Arabic tree is
+still one flag away.
+
 **2026-08-29 — THE PHONE WALL AND THE UNINDEXED APP (ADR 0150), gate green.** The
 public deployment's posture, ahead of the quiet test channel (owner rulings
 2026-08-28/29): on phone-shaped screens the DEPLOYED studio shows a full-screen

@@ -24,8 +24,8 @@
 
 - **The data-safety readiness phase is COMPLETE (2026-08-26, ADRs 0111–0115)** — all four
   units shipped, gated, and live-verified (the assessment's §11 item 1 is marked done in
-  place). Its one residual is owner-only: the provisional letterform app icon
-  (OPEN-QUESTIONS §A14). **The launch-hygiene & deployability phase is COMPLETE
+  place). Its one residual — the provisional letterform app icon — is CLOSED 2026-08-31:
+  the owner delivered the identity and it is applied (§A14, ADR 0152). **The launch-hygiene & deployability phase is COMPLETE
   (2026-08-26, ADRs 0116–0121)** — all five units shipped and gated, the deploy config
   live-verified from the built bundle (the assessment's §11 item 2 is marked done in
   place, except the repo split, which ADR 0116 records out of scope). Its residual is
@@ -68,6 +68,25 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-31 — THE IDENTITY APPLIED EVERYWHERE; THE SITE MIRRORS THE STUDIO; THE WHOLE STORY
+ON ONE PAGE (ADR 0152 a–c · ADR 0151 addendum 11a–11b), site gate green per commit, 123
+browser tests green on three engines, CWV within budget, full app gate green.** The
+owner-delivered identity package was VERIFIED value-by-value against the studio before
+anything applied — every master hex is a real shipped value, the type system is the studio's
+own — and §A14 CLOSED. Masters live at `brand/identity/` with provenance. The site now wears
+the studio's palette verbatim, both themes, accent included (`palette-check.mjs` replaces the
+achromatic deriver in the gate: cascade-accurate drift check + AA floors on all 24 painted
+pairs — and it caught that the old dark set had missed base.css's ink-faint fix). The
+identity is applied as one unit: site favicon/icons (pixel-verified), the nav's EN horizontal
+lockup at the master's measured ratios, OG cards on the delivered template's ink colorway
+with the symbol read from the repo master, Organization `logo`, and the app's own four icons
+byte-identical to the package. /product is REMOVED on the fourth research pass's measurement
+(12 of 12 single-product comparables tell the whole story on home) — the stations, the named
+YouTube-type section (the owner restated the frame: the studio is the subject, the type is a
+worked example inside its named section) and the grids moved to Home verbatim; the root
+x-default forwards to `/en/` while one locale is live (data-conditional; the Arabic flip
+restores the chooser). Next session: `reference/next-session-launcher-2026-08-31.md`.
 
 **2026-08-31 (after midnight) — THE SPINE CORRECTED: THE STUDIO IS THE SUBJECT; THE SAMPLE IS
 REAL; CLEAN STOP (ADR 0151 addenda 10j–10k), gate green, 141 browser tests green.** The owner
@@ -132,52 +151,9 @@ CWV re-measured with images (CLS 0.000). Still owner-gated: the identity mark (�
 English copy pass (51 invented strings listed in the copy audit), the palette (row 65), the
 Arabic release, `security.txt`'s Expires, legal review, and the first real deploy.
 
-**2026-08-30 — THE WEBSITE'S DEPLOY SURFACE, AND A CSP THAT WOULD HAVE SHIPPED BROKEN
-(ADR 0151 addendum 4), site gate green.** The `katib-web` Worker config, the edge language gate,
-the OWASP header set, `robots.txt` and `security.txt`. The plan's load-bearing seam is closed the
-way it asked: `_headers` does not cover a Worker's own responses on Cloudflare, so ONE module
-(`deploy/headers.mjs`) generates `public/_headers` AND is imported by the Worker, and
-`headers-check.mjs` fails when the generated file drifts or the Worker stops calling the shared
-helper — it checks the CALL, because a copied list passes a diff today and drifts tomorrow. The
-gate's redirect reads `LIVE_LOCALES` from the same config the build reads, so the Arabic release
-needs no Worker edit. **The unit's real find:** the lane derived the CSP script hash correctly
-from source, but Astro was also INLINING two component scripts (the nav disclosure, the
-appearance toggle) that the policy allowed by nothing — the site would have deployed with a
-policy that killed its own navigation while every check passed. The lane could not have seen it:
-it was correctly forbidden from building, and inlining is a build-time decision source cannot
-show. Fixed at the cause (`assetsInlineLimit: 0`, so those become `/_astro/*.js` under `'self'`)
-and guarded by `csp-inline-check.mjs`, which reads the BUILT HTML and fails on any executed
-inline script the policy misses. JSON-LD is exempt and not counted — the HTML Standard never
-executes it. Limits in the ADR: nothing deployed, `security.txt`'s Expires is a deliberately-dead
-placeholder for the owner, fonts are not opted into immutable caching because the hash-looking
-suffixes could not be confirmed as content hashes, and preview URLs are not noindex-enforced.
-
-**2026-08-30 — THE WEBSITE REBUILT FROM THE APPROVED PLAN: FOUNDATION, CHROME AND ALL TEN
-PAGES (ADR 0151 addendum 3), site gate green.** `apps/web` exists again, built from the plan
-rather than from taste. Every token names its source — PRODUCT, MEASURED, or DERIVED — and the
-provenance is EXECUTABLE, not commented: the light palette is the product's own light theme with
-its hue removed (the achromatic gray of equal WCAG luminance, so no hue is chosen anywhere), and
-`derive-grays.mjs` re-derives it from `warraq.css` every gate run and fails on drift, checking
-each ink against both grounds (15.52 / 6.51 / 5.02 : 1, all clear of AA). `fonts.css` is
-GENERATED from the product's own font files with a `--check` mode. The nav's collapse was
-MEASURED, not assumed, as the spec demands and in both languages: a flat bar needs 501px in
-English and 431px in Arabic against a 375px phone's 343px, so iA Writer's no-hamburger outcome
-does not transfer and Linear's rule ships — links collapse, "Open Studio" never leaves the bar
-and is never platform-gated. The Product page drops the alternating zigzag: measuring the three
-sites it was cited from found none of them alternates. Seven zero-dependency guards ship with
-it, including a precedents census that fails when an `.astro` surface cites a document that is
-not on disk. **Rows 1–3 are ONE commit and the roadmap says why** — the chrome links the whole
-IA, so the link checker fails a build without the pages, and the parity gate fails a build with
-zero pages on purpose. Built with four Sonnet lanes on the separable leaves and the serial spine
-in the main session; the briefs' hard rule (a value the specs do not carry is a STOP) held —
-both page lanes reported real stops rather than inventing, so the Standard page's rules and the
-Terms text ship as labelled placeholders. One over-claim was caught in review and fixed: the
-Accessibility Statement had asserted the APP's axe-and-three-engines record as the site's.
-Honest limits in the ADR: no `og:image`, screenshots are labelled slots, no axe/keyboard/CWV in
-the per-commit gate yet, the wordmark's serif has no Arabic glyphs (D6), and the Arabic tree is
-still one flag away.
-
-**Before this window:** THE WEBSITE AUDITED END TO END, AND STOPPED FOR A HANDOFF (launcher
+**Before this window:** THE WEBSITE'S DEPLOY SURFACE, AND A CSP THAT WOULD HAVE SHIPPED BROKEN
+(ADR 0151 addendum 4) · THE WEBSITE REBUILT FROM THE APPROVED PLAN: FOUNDATION, CHROME AND
+ALL TEN PAGES (ADR 0151 addendum 3) · THE WEBSITE AUDITED END TO END, AND STOPPED FOR A HANDOFF (launcher
 2026-08-30b) · THE WEBSITE’S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS
 (ADR 0151 addendum 2) · THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
 addendum 4) · THE PHONE WALL AND THE UNINDEXED APP (ADR 0150) ·
