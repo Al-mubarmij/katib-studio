@@ -25,12 +25,43 @@
   padding-block: var(--site-space-3);
 }
 
+/*
+ * The horizontal lockup (ADR 0152): the delivered symbol beside the live-text
+ * wordmark. The name's treatment is the identity standard's own wordmark spec
+ * (Newsreader 600, title case, -0.022em — KATIB-VISUAL-IDENTITY.md §8, which
+ * transcribed THIS element). Symbol size and gap are the lockup master's ratios,
+ * not taste: in katib-lockup-en-horizontal-*.svg the symbol fills the 208-unit
+ * height, the wordmark cap height is 137.15 units (K glyph 1352 × scale
+ * 0.10143934), and the gap is 44 units. Newsreader 600 at the shipped 22px
+ * measures a 14.87px cap height (canvas actualBoundingBoxAscent, 2026-08-31), so:
+ *   symbol = 14.87 × 208/137.15 = 22.55px = 1.025em
+ *   gap    = 44/208 × symbol    =  4.77px = 0.217em
+ * (em of this element's own font-size, so the pair scales together).
+ */
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.217em;
   font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
   font-size: var(--site-text-lead);
   font-weight: var(--site-weight-display);
   letter-spacing: var(--site-tracking-display);
   text-decoration: none;
+}
+
+/* The Arabic wordmark face is IBM Plex Sans Arabic Semibold, per the identity
+ * standard's §8 (its letters must stay joined; no added tracking). Inert until
+ * the Arabic tree ships. */
+.wordmark:lang(ar) {
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  letter-spacing: normal;
+}
+
+.wordmark-symbol {
+  inline-size: 1.025em;
+  block-size: 1.025em;
+  color: var(--site-accent);
+  fill: currentcolor;
 }
 
 /*

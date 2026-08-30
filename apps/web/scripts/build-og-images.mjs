@@ -112,13 +112,42 @@ const SITE_ORIGIN_LABEL = 'katibstudio.com'
 const CARD_WIDTH = 1200
 const CARD_HEIGHT = 630
 
-/* The light palette, hand-copied from `apps/web/src/styles/tokens.css` `:root` — see
- * this file's header for why a copy rather than an import. */
+/* The card wears the identity's OG colorway (ADR 0152): the Ink field with paper
+ * text and the terracotta symbol, transcribed from the delivered template
+ * `brand/identity/templates/og-en.svg` — not the site's light theme anymore. The
+ * values are the product's own dark set, hand-copied from `tokens.css`'s dark
+ * block — see this file's header for why a copy rather than an import. */
 const TOKENS = {
-  surfacePage: '#f3f3f3',
-  inkPrimary: '#1b1b1b',
-  inkSecondary: '#575757',
-  lineHairline: 'rgba(27, 27, 27, 0.16)',
+  surfacePage: '#101114',
+  inkPrimary: '#f6f3ec',
+  inkSecondary: '#a9abb4',
+  lineHairline: 'rgba(255, 255, 255, 0.14)',
+  accent: '#e08a72',
+}
+
+/* The symbol — the artwork of record itself, read from the repo's identity masters
+ * (ADR 0152; accent-ink colorway, the approved pair on the Ink field) and embedded
+ * as a data URI, so nothing here redraws the mark. */
+const SYMBOL_MASTER = resolve(WEB_ROOT, '../../brand/identity/masters/symbol/katib-symbol-accent-ink.svg')
+const symbolDataUri = () => {
+  if (!existsSync(SYMBOL_MASTER)) throw new Error(`symbol master not found: ${SYMBOL_MASTER}`)
+  return `data:image/svg+xml;base64,${readFileSync(SYMBOL_MASTER).toString('base64')}`
+}
+
+/* The template's diagonal background lines, transcribed from og-en.svg's own
+ * geometry: paper strokes, width 2, opacity 0.12, one line every 75px running
+ * (x, 630) → (x + 453.6, 0), x from -630 to 1770 — the direction of the upper kaf
+ * stroke, as the identity standard's §10 allows. Generated to the same numbers
+ * rather than pasted, so the transcription is stated once and checkable. */
+const linesDataUri = () => {
+  const lines = []
+  for (let x = -630; x <= 1770; x += 75) {
+    lines.push(`<line x1="${x}" y1="630" x2="${x + 453.6}" y2="0"/>`)
+  }
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">` +
+    `<g stroke="#F6F3EC" stroke-width="2" opacity="0.12">${lines.join('')}</g></svg>`
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 }
 
 /* ---------------------------------------------------------------------------------
@@ -265,11 +294,20 @@ function h(type, props, children) {
 /* Satori's layout engine (Yoga) is flex-only: every node with more than one child
  * needs an explicit `display: 'flex'` and `flexDirection` — there is no implicit
  * block layout the way a real browser has one. */
-function buildCard({ title, description, locale, dir }) {
+function buildCard({ title, description, locale, dir }, assets) {
   const rtl = dir === 'rtl'
   const siteName = SITE_NAME_FOR_LOCALE[locale] ?? SITE_NAME_FOR_LOCALE.en
   const titleFont = rtl ? 'IBM Plex Sans Arabic' : 'Newsreader'
   const align = rtl ? 'right' : 'left'
+
+  /* Lockup geometry from the master (the same derivation chrome.css documents):
+   * symbol = cap height × 208/137.15; gap = 44/208 × symbol. Newsreader 600's cap
+   * height at the 28px label ≈ 18.93px (measured 14.87px at 22px, linear in size),
+   * so symbol ≈ 28.7px, gap ≈ 6.1px. The wordmark faces are the standard's own:
+   * Newsreader 600 (EN), IBM Plex Sans Arabic 600 (AR, §8 — letters stay joined).
+   * Symbol-first under RTL puts the symbol on the right, the §9 Arabic order. */
+  const symbolSize = 28.7
+  const lockupGap = 6.1
 
   const lineClamp = (lines) => ({
     display: '-webkit-box',
@@ -289,29 +327,59 @@ function buildCard({ title, description, locale, dir }) {
         justifyContent: 'space-between',
         padding: '72px',
         backgroundColor: TOKENS.surfacePage,
+        backgroundImage: `url("${assets.lines}")`,
+        backgroundSize: `${CARD_WIDTH}px ${CARD_HEIGHT}px`,
         fontFamily: 'IBM Plex Sans Arabic',
         direction: rtl ? 'rtl' : 'ltr',
         boxSizing: 'border-box',
       },
     },
     [
-      // Site name — a plain text label, never a mark: the real identity mark is an
-      // owner decision not yet made (OPEN-QUESTIONS §A14; Base.astro's own comment
-      // on the provisional favicon says the same), so nothing graphical stands in
-      // for it here.
+      // The horizontal lockup (ADR 0152): the delivered symbol beside the name in
+      // the standard's own wordmark face — replacing the plain text label this row
+      // carried while the mark was an open owner decision (§A14, now closed).
       h(
         'div',
         {
           style: {
             display: 'flex',
-            fontSize: 28,
-            fontWeight: 600,
-            color: TOKENS.inkPrimary,
-            textAlign: align,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: `${lockupGap}px`,
             direction: rtl ? 'rtl' : 'ltr',
           },
         },
-        siteName,
+        [
+          h(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                width: `${symbolSize}px`,
+                height: `${symbolSize}px`,
+                backgroundImage: `url("${assets.symbol}")`,
+                backgroundSize: `${symbolSize}px ${symbolSize}px`,
+              },
+            },
+            [],
+          ),
+          h(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                fontFamily: rtl ? 'IBM Plex Sans Arabic' : 'Newsreader',
+                fontSize: 28,
+                fontWeight: 600,
+                letterSpacing: rtl ? undefined : '-0.022em',
+                color: TOKENS.inkPrimary,
+                textAlign: align,
+                direction: rtl ? 'rtl' : 'ltr',
+              },
+            },
+            siteName,
+          ),
+        ],
       ),
       // Title + description.
       h(
@@ -393,8 +461,8 @@ function buildCard({ title, description, locale, dir }) {
  * 4. RENDER — satori (vnode → SVG, fonts embedded) → resvg (SVG → PNG bytes).
  * ------------------------------------------------------------------------------- */
 
-async function renderCard(page, fonts) {
-  const vnode = buildCard(page)
+async function renderCard(page, fonts, assets) {
+  const vnode = buildCard(page, assets)
   const svg = await satori(vnode, { width: CARD_WIDTH, height: CARD_HEIGHT, fonts, embedFont: true })
   // `loadSystemFonts: false` — satori already embedded the font data in the SVG
   // (`embedFont: true` above), so resvg has no reason to scan the host's installed
@@ -415,10 +483,11 @@ async function main() {
   }
 
   const fonts = await loadFonts()
+  const assets = { symbol: symbolDataUri(), lines: linesDataUri() }
   const written = []
 
   for (const page of pages) {
-    const png = await renderCard(page, fonts)
+    const png = await renderCard(page, fonts, assets)
     const slug = page.route === '' ? 'home' : page.route.replace(/\//g, '-')
     const outDir = resolve(OUT_DIR, page.locale)
     mkdirSync(outDir, { recursive: true })

@@ -41,3 +41,37 @@ Newsreader name — is moot now that the mark is the kaf+K symbol, not a letterf
   deploy on those platforms; nothing in the repo consumes them yet.
 - The identity book PDF and proof renders stay outside the repo; the usage standard
   (`brand/identity/standards/KATIB-VISUAL-IDENTITY.md`) is the reference copy.
+
+## Part b — 2026-08-31: the identity applied to the public site
+
+One gated commit, every surface from the delivered artwork, nothing redrawn:
+
+- **Favicon + icon set** (`apps/web/public/`): the package's favicon template and
+  platform exports verbatim — terracotta symbol on the opaque Ink tile (§13 of the
+  standard; pixel-verified `#e08a72` on `#101114` before landing). The provisional
+  letterform SVG's dark-aware pair is gone because an opaque tile needs none.
+- **The nav wears the horizontal lockup**: the symbol master's path inline (fill
+  `var(--site-accent)` — exactly the two approved terracotta colorways per theme)
+  beside the live-text wordmark, whose treatment the standard itself transcribed from
+  this element. Geometry is the lockup master's ratios against a MEASURED cap height
+  (14.87px at 22px, canvas measurement): symbol 1.025em, gap 0.217em — derivation in
+  chrome.css. Grounding: the fourth research pass found icon+wordmark pairing is a
+  real convention (4 of 13; Obsidian's brand page prescribes the lockup for most
+  applications), superseding the six-site "never paired" finding that reverted the
+  earlier guessed mark; the old typographic objection is moot (the mark is a symbol,
+  not a Fraunces letterform). Symbol-first markup under RTL yields the standard's §9
+  Arabic order; the §8 Arabic wordmark face rule ships as a `:lang(ar)` override,
+  inert until the Arabic release. The measured nav-collapse arithmetic still clears
+  (~529px needed vs 592px available at the sm rung).
+- **OG cards rebuilt on the delivered OG template's colorway and geometry**: Ink
+  field, the template's own diagonal-line texture (transcribed by its numbers, stated
+  in the script), the symbol read from the repo master as a data URI — never
+  redrawn — beside the name in the standard's wordmark faces; title in paper
+  Newsreader, secondary text in the product's dark ink-secondary. Per-page titles
+  stay: they are the pages' own shipped, published wording (§14 allows approved
+  wording), and the card source of truth remains the built HTML.
+- **Organization schema gains `logo`** (the square identity export), and the light
+  `theme-color` follows the inherited paper `#f6f3ec`.
+
+Site gate green end to end (palette · type-scale · fonts · lint · breakpoints ·
+precedents · evidence · typecheck · build · parity · links · budget · headers · csp).

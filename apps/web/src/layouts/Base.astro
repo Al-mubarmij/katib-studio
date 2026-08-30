@@ -77,6 +77,9 @@ const structuredData = {
       '@id': absolute('/#organization'),
       name: t.siteName,
       url: absolute('/'),
+      /* The identity mark (ADR 0152) — schema.org's logo, pointing at the square
+       * identity export already served for the icon links below. */
+      logo: absolute('/icon-512.png'),
     },
     {
       '@type': 'WebApplication',
@@ -106,7 +109,7 @@ const structuredData = {
       sites carries one. With no stamp to restore, nothing can flash.
     */}
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
 
     <title>{fullTitle}</title>
@@ -128,16 +131,12 @@ const structuredData = {
     <meta name="twitter:card" content="summary_large_image" />
 
     {/*
-      The provisional letterform icon, shared with the app — the real identity mark
-      is an owner decision (OPEN-QUESTIONS §A14), and drawing one here would be
-      deciding it. The SVG is the SAME transcription the PNGs are (ADR 0113: "K" in
-      Fraunces 600, ink on page, product tokens only), not a new mark: its outline
-      is extracted from the exact Fraunces file the app's own index.html loads,
-      instanced at weight 600, and its dark pair is the product's shipped ink theme
-      — which is what makes it dark-aware where the PNG cannot be. An earlier
-      comment here skipped the SVG "for the same reason" as deferring the identity —
-      reasoning the audit flagged as one that would equally have blocked the PNG
-      that DID ship.
+      The identity mark — the owner-delivered kaf/K symbol (ADR 0152), replacing
+      the provisional Fraunces letterform §A14 always said was a stand-in. The SVG
+      and the PNGs are the package's own artwork verbatim (brand/identity/,
+      templates/favicon.svg and the platform exports): the terracotta symbol on an
+      opaque Ink field, the identity standard's §13 prescription — one opaque tile
+      for every tab bar, so there is no dark-aware pair to derive anymore.
     */}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
