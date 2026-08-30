@@ -1,0 +1,54 @@
+---
+/**
+ * A real product screenshot, captured from the real, built studio.
+ *
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md — the spec
+ * names two real shipped screenshot conventions (bare cropped UI: Descript,
+ * Linear; device-framed photography: Apple, iA Writer) and requires whichever is
+ * chosen to be applied identically down the whole page. The capture pipeline
+ * (scripts/capture-screenshots.mjs) chose bare cropped UI as the lower-risk
+ * default — it adds no invented chrome — and every image this component renders
+ * came from that one pipeline, driving the shipped app's own tutorial project
+ * through its own doors. Nothing is staged, mocked, or invented; the app is
+ * captured in the appearance it actually opens in.
+ *
+ * The image carries NO decoration of its own — no frame, no shadow, no bezel —
+ * because a decoration would be exactly the invented chrome the bare-UI
+ * convention avoids. Width and height come from the file, so the box reserves
+ * its space and cannot shift layout (the CLS discipline the build plan sets).
+ *
+ * `priority` marks the one above-the-fold hero image per page: it loads eagerly
+ * with high fetch priority (the build plan's own LCP instruction); everything
+ * else lazy-loads below the fold.
+ *
+ * Evidence: "a genuine open choice with precedent on both sides, not a gap" — reference/website-spec-pages-2026-08-30.md
+ * Evidence: "the way every precedent checked applies one convention uniformly
+ * down its own page." — reference/website-spec-pages-2026-08-30.md
+ * Evidence: "don't thin them out in the name of restraint" — reference/website-spec-pages-2026-08-30.md
+ */
+import { Picture } from 'astro:assets'
+import type { ImageMetadata } from 'astro'
+
+interface Props {
+  /** The captured image, imported from src/assets/shots/. */
+  image: ImageMetadata
+  /** Authored per page language (completeness pass §2: alt text is copy). */
+  alt: string
+  /** True for the one above-the-fold image on a page — eager, high priority. */
+  priority?: boolean
+}
+
+const { image, alt, priority = false } = Astro.props
+---
+
+<figure class="shot">
+  <Picture
+    src={image}
+    alt={alt}
+    formats={['avif', 'webp']}
+    widths={[720, 1280, image.width]}
+    sizes={`(min-width: 1024px) 720px, 100vw`}
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'auto'}
+  />
+</figure>

@@ -38,27 +38,6 @@
 
 /* ---- The shot slot -------------------------------------------------------- */
 
-/*
- * A reserved, honestly-labelled space for a capture that does not exist yet. The
- * dashed edge says "not content" without needing a word for it; the caption says
- * exactly which capture belongs here.
- */
-.shot-slot {
-  display: flex;
-  align-items: flex-end;
-  margin: 0;
-  padding: var(--site-space-4);
-  aspect-ratio: 16 / 9;
-  border: 1px dashed var(--site-line-strong);
-  border-radius: var(--site-radius-card);
-  background: var(--site-surface-sunken);
-}
-
-.shot-slot-tall {
-  aspect-ratio: 9 / 16;
-  max-inline-size: 320px;
-}
-
 /* ---- The four frames ------------------------------------------------------ */
 
 /*

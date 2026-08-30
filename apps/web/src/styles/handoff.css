@@ -77,3 +77,48 @@
   text-transform: uppercase;
   color: var(--site-ink-secondary);
 }
+
+/*
+ * The writer's view beside the recipient's — the copy deck's own prescription for
+ * this page. Stacked on a phone; two columns from the site's lg rung, the same
+ * bound the packet layout above already uses.
+ */
+.side-by-side {
+  display: grid;
+  gap: var(--site-space-8);
+  align-items: start;
+}
+
+/* site breakpoint lg (tokens.css) */
+@media (width >= 1024px) {
+  .side-by-side {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.compare-figure {
+  margin: 0;
+}
+
+.compare-figure figcaption {
+  margin-block-start: var(--site-space-2);
+  color: var(--site-ink-secondary);
+}
+
+/*
+ * Print, lightly — the build plan's own scoping ("/standard (and lightly
+ * /handoff) get @media print"): a recipient printing the folder description gets
+ * the content without the site chrome; nothing more.
+ */
+@media print {
+  .site-header,
+  .site-footer,
+  .skip-link {
+    display: none;
+  }
+
+  .file-row,
+  .compare-figure {
+    break-inside: avoid;
+  }
+}

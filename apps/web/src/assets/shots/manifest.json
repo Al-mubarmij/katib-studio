@@ -1,0 +1,57 @@
+[
+  {
+    "label": "Capture: the section roles and both clocks, with an estimate showing its ~ marker.",
+    "file": "product-roles-clocks.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
+    "label": "Capture: the version list beside a comment anchored to its sentence.",
+    "file": "product-versions-comment.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
+    "label": "Capture: the Script page mid-edit, a real bilingual project, English chrome.",
+    "file": "home-hero-script.png",
+    "page": "apps/web/src/pages/en/index.astro"
+  },
+  {
+    "label": "Capture: the Script page showing an Arabic passage and an English passage in the same document.",
+    "file": "product-script-bilingual.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
+    "label": "Capture: a passage carrying a shot mark, an on-screen text mark and a delivery cue.",
+    "file": "product-production-marks.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
+    "label": "Capture: the brief, filled in, on a real project.",
+    "file": "product-brief.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
+    "label": "Capture: the Packaging panel with a real platform limit being counted against.",
+    "file": "product-packaging-limit.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
+    "label": "Capture: the storage surface, showing where the work lives and the backup control.",
+    "file": "product-storage-backup.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
+    "label": "Capture: the Hand off screen with its pre-flight, before the folder is written.",
+    "file": "product-handoff-preflight.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
+    "label": "Capture: 00-START-HERE.html open in a phone browser, showing the file index.",
+    "file": "handoff-index-phone.png",
+    "page": "apps/web/src/pages/en/index.astro"
+  },
+  {
+    "label": "Capture: 00-START-HERE.html open in a phone browser, index and manifest visible.",
+    "file": "handoff-index-phone.png",
+    "page": "apps/web/src/pages/en/handoff.astro"
+  }
+]

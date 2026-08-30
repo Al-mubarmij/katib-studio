@@ -48,6 +48,16 @@ const canonical = absolute(localePath(locale, route))
 const langAlternates = alternates(route)
 const fullTitle = route === '' ? `${t.siteName} — a bilingual writing studio` : `${title} · ${t.siteName}`
 
+/*
+ * The per-page Open Graph card, generated at build by scripts/build-og-images.mjs
+ * from this page's own og:title/og:description in the built HTML (its header
+ * explains the path shape: public/og/<locale>/<route-or-home>.png, 1200×630 —
+ * ogp.me's 4th required property, the one the implementation-grounding audit
+ * flagged missing). The card is a text card — the title and description set in
+ * the site's own faces — so its alt is the title itself.
+ */
+const ogImage = absolute(`/og/${locale}/${route === '' ? 'home' : route}.png`)
+
 /**
  * Structured data. `WebApplication` because that is what the product is: a browser
  * application, free, no install. `Organization` names the studio.
@@ -111,19 +121,25 @@ const structuredData = {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={locale === 'ar' ? 'ar_AR' : 'en_US'} />
-    {/*
-      og:image is deliberately absent until a real capture exists. A placeholder card
-      would be exactly the invented visual this project refuses; the asset unit
-      generates per-language images from each page's own title, and the tag lands
-      with them. Twitter's tags wait for the same reason — summary_large_image
-      without an image is worse than no tag.
-    */}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
 
     {/*
-      The provisional letterform icon, shared with the app. It is provisional on
-      purpose: the real identity mark is an owner decision (OPEN-QUESTIONS §A14), and
-      drawing one here would be deciding it. No SVG favicon for the same reason.
+      The provisional letterform icon, shared with the app — the real identity mark
+      is an owner decision (OPEN-QUESTIONS §A14), and drawing one here would be
+      deciding it. The SVG is the SAME transcription the PNGs are (ADR 0113: "K" in
+      Fraunces 600, ink on page, product tokens only), not a new mark: its outline
+      is extracted from the exact Fraunces file the app's own index.html loads,
+      instanced at weight 600, and its dark pair is the product's shipped ink theme
+      — which is what makes it dark-aware where the PNG cannot be. An earlier
+      comment here skipped the SVG "for the same reason" as deferring the identity —
+      reasoning the audit flagged as one that would equally have blocked the PNG
+      that DID ship.
     */}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
@@ -147,7 +163,15 @@ const structuredData = {
   <body>
     <a class="skip-link" href="#main">{t.skipToContent}</a>
     <SiteNav locale={locale} route={route} />
-    <main id="main">
+    {/*
+      tabindex="-1": the skip link's target must be programmatically focusable, or
+      activating the link scrolls without moving focus and a keyboard user's next
+      Tab starts from the top again — the classic skip-link failure (WebAIM's own
+      skip-link guidance; WCAG 2.4.1's intent). The keyboard suite proved this the
+      red-green way: without it, no engine lands focus in <main>. An earlier record
+      claimed the bare markup passed; re-running the suite found it never did.
+    */}
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <SiteFooter locale={locale} />

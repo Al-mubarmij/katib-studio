@@ -124,6 +124,16 @@ a:hover {
   outline: none;
 }
 
+/*
+ * The skip-link target. Programmatically focusable (tabindex="-1", Base.astro) so
+ * the jump moves real focus — but a 2px ring drawn around the ENTIRE page body is
+ * noise, not feedback, and WebAIM's skip-link guidance says to remove it on the
+ * target region itself. Interactive elements inside keep the ring.
+ */
+#main:focus-visible {
+  outline: none;
+}
+
 img,
 picture,
 svg,
@@ -244,4 +254,25 @@ video {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/*
+ * A real captured screenshot (Shot.astro), used on Home, Product and Handoff. No
+ * frame, no shadow, no bezel — the bare-cropped-UI convention the capture
+ * pipeline chose; decoration would be invented chrome. The image's own
+ * width/height reserve its box.
+ */
+.shot {
+  margin: 0;
+}
+
+.shot img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* The phone-viewport capture is genuinely tall; cap it like a phone, not a wall. */
+.shot-tall {
+  max-inline-size: 320px;
 }

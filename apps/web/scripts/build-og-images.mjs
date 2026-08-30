@@ -128,7 +128,19 @@ const TOKENS = {
 /* Filenames copied from `apps/web/src/styles/fonts.css`'s own `@font-face` rules —
  * see that generated file for the weight/subset → filename mapping this mirrors. */
 const FONT_FILES = {
-  newsreaderLatin: 'newsreader-latin.woff2', // Newsreader, weight 400–700 (variable), latin
+  // Newsreader is NOT loaded from the site's own WOFF2: that file is a VARIABLE
+  // font (one wght axis, 200–800, default 400), and satori's bundled
+  // @shuding/opentype.js beta fails outright parsing its fvar table
+  // ("parseFvarAxis" — hit on the first real run of this script). The committed
+  // static instance below is DERIVED from that exact product file by a stated,
+  // reproducible method: wawoff2-decompress the site's newsreader-latin.woff2,
+  // then fontTools.varLib.instancer at wght=600 (the site's own
+  // --site-weight-display; the file's one axis — no opsz axis exists in the
+  // vendored cut) — fonttools 4.63.0, 2026-08-30. This also retires the header's
+  // "does satori actually render the heavier instance" uncertainty: the instance
+  // IS weight 600, there is no axis left to guess about. Same OFL licence, same
+  // shipped LICENSES/ text.
+  newsreaderStatic600: 'og-assets/newsreader-600.ttf',
   plexLatin400: 'plex-sans-arabic-27d30306.woff2', // IBM Plex Sans Arabic, weight 400, latin
   plexLatin600: 'plex-sans-arabic-bf693e06.woff2', // IBM Plex Sans Arabic, weight 600, latin
   plexArabic400: 'plex-sans-arabic-fc42c572.woff2', // IBM Plex Sans Arabic, weight 400, arabic
@@ -148,20 +160,32 @@ async function woff2ToTtf(filename) {
 /** Every font this script might need, for BOTH scripts, loaded on every run — see
  * "BILINGUAL, STRUCTURALLY" in the header for why this is not gated on whether an
  * `ar` page exists yet. */
+function loadStaticTtf(relPath) {
+  const path = resolve(HERE, relPath)
+  if (!existsSync(path)) {
+    throw new Error(`static font not found: ${path} — see FONT_FILES for how it is derived`)
+  }
+  return readFileSync(path)
+}
+
 async function loadFonts() {
-  const [newsreaderLatin, plexLatin400, plexLatin600, plexArabic400, plexArabic600] = await Promise.all([
-    woff2ToTtf(FONT_FILES.newsreaderLatin),
-    woff2ToTtf(FONT_FILES.plexLatin400),
-    woff2ToTtf(FONT_FILES.plexLatin600),
-    woff2ToTtf(FONT_FILES.plexArabic400),
-    woff2ToTtf(FONT_FILES.plexArabic600),
-  ])
+  // SEQUENTIAL on purpose, not Promise.all: wawoff2 is an Emscripten/wasm build
+  // with shared module state, and five concurrent decompress() calls interleave
+  // in that heap — the first run of this script died on "Unsupported OpenType
+  // signature P?V5", a garbage buffer, while every one of the same files
+  // decompresses cleanly one at a time (verified directly). Deterministic and
+  // slower beats parallel and corrupted for five small files.
+  const newsreaderLatin = loadStaticTtf(FONT_FILES.newsreaderStatic600)
+  const plexLatin400 = await woff2ToTtf(FONT_FILES.plexLatin400)
+  const plexLatin600 = await woff2ToTtf(FONT_FILES.plexLatin600)
+  const plexArabic400 = await woff2ToTtf(FONT_FILES.plexArabic400)
+  const plexArabic600 = await woff2ToTtf(FONT_FILES.plexArabic600)
   return [
     { name: 'Newsreader', data: newsreaderLatin, weight: 600, style: 'normal' },
     { name: 'IBM Plex Sans Arabic', data: plexLatin400, weight: 400, style: 'normal' },
     { name: 'IBM Plex Sans Arabic', data: plexLatin600, weight: 600, style: 'normal' },
-    { name: 'IBM Plex Sans Arabic', data: plexArabic400, weight: 400, style: 'normal', lang: 'ar' },
-    { name: 'IBM Plex Sans Arabic', data: plexArabic600, weight: 600, style: 'normal', lang: 'ar' },
+    { name: 'IBM Plex Sans Arabic', data: plexArabic400, weight: 400, style: 'normal', lang: 'ar-AR' },
+    { name: 'IBM Plex Sans Arabic', data: plexArabic600, weight: 600, style: 'normal', lang: 'ar-AR' },
   ]
 }
 

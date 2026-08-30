@@ -41,7 +41,9 @@
  * thin them out in the name of restraint" — reference/website-spec-pages-2026-08-30.md
  */
 import Base from '../../layouts/Base.astro'
-import ShotSlot from '../../components/ShotSlot.astro'
+import Shot from '../../components/Shot.astro'
+import heroScript from '../../assets/shots/home-hero-script.png'
+import phoneIndex from '../../assets/shots/handoff-index-phone.png'
 import { STUDIO_URL } from '../../i18n/ui'
 import { localePath } from '../../i18n/config'
 import '../../styles/home.css'
@@ -88,7 +90,11 @@ const packet = [
         <a class="hero-secondary" href={localePath('en', 'product')}>See the journey</a>
       </p>
     </div>
-    <ShotSlot label="Capture: the Script page mid-edit, a real bilingual project, English chrome." />
+    <Shot
+      image={heroScript}
+      alt="The Script page mid-edit in Katib Studio: a real bilingual tutorial project, an Arabic word inside an English passage, section roles and comments in the margin, the reading and speaking clocks in the status bar."
+      priority
+    />
   </section>
 
   <section class="band wrap">
@@ -124,7 +130,12 @@ const packet = [
         ))
       }
     </dl>
-    <ShotSlot label="Capture: 00-START-HERE.html open in a phone browser, showing the file index." aspect="tall" />
+    <div class="shot-tall">
+      <Shot
+        image={phoneIndex}
+        alt="The handoff folder's start-here page open in a phone browser: a plain-language index naming every file and what it is for."
+      />
+    </div>
   </section>
 
   <section class="band wrap">

@@ -70,6 +70,19 @@ function contentPages(): Array<{ url: string; locale: string }> {
   return result
 }
 
+
+/*
+ * WebKit follows the macOS platform convention: plain Tab skips links entirely
+ * (Apple's "Press Tab to highlight each item on a webpage" setting, off by
+ * default), and Option+Tab is the stroke that walks every focusable element —
+ * which is exactly what a real Mac Safari keyboard user presses. Chromium and
+ * Firefox walk links on plain Tab. Discovered red-green: the first full run of
+ * this suite failed all 21 WebKit keyboard tests on the very first Tab press.
+ */
+function tabKey(browserName: string): string {
+  return browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+}
+
 test.describe('page discovery', () => {
   test('the build produced at least one content page to walk', () => {
     expect(contentPages().length, 'zero locale-prefixed pages found in dist/ — a keyboard walk over nothing must fail, not pass by omission').toBeGreaterThan(0)
@@ -77,13 +90,13 @@ test.describe('page discovery', () => {
 })
 
 for (const { url } of contentPages()) {
-  test(`${url} — skip link is first, visible on focus, and lands focus in <main> without the sticky header hiding it (WCAG 2.4.1, 2.4.11)`, async ({ page }) => {
+  test(`${url} — skip link is first, visible on focus, and lands focus in <main> without the sticky header hiding it (WCAG 2.4.1, 2.4.11)`, async ({ page, browserName }) => {
     await page.setViewportSize(DESKTOP)
     await page.goto(url)
 
     // Nothing may precede the skip link in the tab order — that is the entire reason
     // it exists (WCAG 2.4.1 Bypass Blocks).
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(tabKey(browserName))
     const skip = page.locator('.skip-link')
     await expect(skip).toBeFocused()
 
@@ -127,7 +140,7 @@ for (const { url } of contentPages()) {
     ).toBeGreaterThan(headerBox!.height)
   })
 
-  test(`${url} — focus order follows the visual order through header, main and footer, with a real ring at every stop (desktop viewport)`, async ({ page }) => {
+  test(`${url} — focus order follows the visual order through header, main and footer, with a real ring at every stop (desktop viewport)`, async ({ page, browserName }) => {
     await page.setViewportSize(DESKTOP)
     await page.goto(url)
 
@@ -142,9 +155,9 @@ for (const { url } of contentPages()) {
      * directly rather than re-deriving a Y-position claim under CSS `order`.
      */
     const CAP = 100
-    const stops: Array<{ label: string; y: number; focusVisible: boolean; outlineStyle: string; outlineWidth: number }> = []
+    const stops: Array<{ label: string; x: number; y: number; focusVisible: boolean; outlineStyle: string; outlineWidth: number }> = []
     for (let i = 0; i < CAP; i++) {
-      await page.keyboard.press('Tab')
+      await page.keyboard.press(tabKey(browserName))
       const info = await page.evaluate(() => {
         const el = document.activeElement
         // Tabbing past the last focusable element lands on <body> in this harness
@@ -155,6 +168,7 @@ for (const { url } of contentPages()) {
         const s = getComputedStyle(el)
         return {
           label: (el.getAttribute('aria-label') ?? el.textContent?.trim() ?? el.tagName).slice(0, 40),
+          x: Math.round(r.left + window.scrollX),
           y: Math.round(r.top + window.scrollY),
           focusVisible: el.matches(':focus-visible'),
           outlineStyle: s.outlineStyle,
@@ -167,8 +181,22 @@ for (const { url } of contentPages()) {
 
     expect(stops.length, `${url}: the keyboard walk reached no focusable elements at all — nav/CTA/footer should all be reachable`).toBeGreaterThan(3)
 
+    /*
+     * "Visual order" has TWO real shapes on this site, and the first version of
+     * this assertion modelled only one of them — and was never actually green:
+     * re-running it red-green found it failing on every page, because the footer
+     * is a COLUMNED grid (the census's own universal footer shape) whose real
+     * reading order runs down each column and then to the next column's top. A
+     * strict page-global top-to-bottom walk calls that correct order a defect.
+     * So: Y must not decrease WITHIN a column flow, and a stop that moves
+     * clearly rightward (a new column — the footer's minmax(160px, 1fr) pitch
+     * means a real column step is ≥ 100px) may reset the baseline to its own top.
+     */
     let previousY = -Infinity
+    let previousX = -Infinity
     for (const stop of stops) {
+      const newColumn = stop.x >= previousX + 100
+      if (newColumn) previousY = stop.y
       // A 4px tolerance absorbs same-row baseline differences (nav links, footer
       // columns) without hiding a real regression, which moves by tens of pixels at
       // minimum (a whole section, not sub-pixel jitter).
@@ -176,6 +204,7 @@ for (const { url } of contentPages()) {
         .soft(stop.y, `"${stop.label}" sits above the previous focus stop by more than 4px — focus order does not follow visual order`)
         .toBeGreaterThanOrEqual(previousY - 4)
       previousY = Math.max(previousY, stop.y)
+      previousX = stop.x
 
       // global.css: `:focus-visible { outline: var(--site-focus-width) solid
       // var(--site-focus-ring) }` — 2px (tokens.css). Every keyboard stop must show it.
@@ -215,7 +244,7 @@ for (const { url } of contentPages()) {
   })
 }
 
-test('the nav disclosure is a real WAI-ARIA disclosure at a narrow viewport (SiteNav.astro)', async ({ page }) => {
+test('the nav disclosure is a real WAI-ARIA disclosure at a narrow viewport (SiteNav.astro)', async ({ page, browserName }) => {
   const target = contentPages()[0]
   expect(target, 'need at least one built content page to test the nav disclosure against').toBeDefined()
 
@@ -261,7 +290,7 @@ test('the nav disclosure is a real WAI-ARIA disclosure at a narrow viewport (Sit
 
   // Closed panel out of the tab order: Tab from the button must reach the CTA next,
   // never a link inside the hidden panel.
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey(browserName))
   await expect(page.locator('.cta')).toBeFocused()
 
   // Open it with a real Enter (native <button> activation — Enter, not just Space,
@@ -274,7 +303,7 @@ test('the nav disclosure is a real WAI-ARIA disclosure at a narrow viewport (Sit
   // Open panel back in the tab order: Tab from the button must now reach the
   // panel's own first link, not skip over it to the CTA.
   await button.focus()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey(browserName))
   await expect(panel.locator('.site-nav-link').first()).toBeFocused()
 })
 

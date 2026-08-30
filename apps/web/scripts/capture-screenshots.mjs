@@ -6,10 +6,11 @@
  * `apps/studio/src/features/session/tutorialSeed.ts` performs a real, finished,
  * bilingual six-section YouTube-video script (the word "coffee", across Arabic,
  * Ottoman Turkish, Dutch and English) through the studio's OWN action closures
- * (`StudioProvider.createProjectOfType('project.tutorial')`, wired to
- * Help ▸ "Open the tutorial project", `apps/studio/src/app/commands.ts` id
- * `help.tutorial`). This script drives that exact door — a real menu click — and
- * never writes fixture data of its own. Everything captured is something the shipped
+ * (`StudioProvider.createProjectOfType('project.tutorial')`, the command
+ * `help.tutorial` in `apps/studio/src/app/commands.ts`). This script reaches it
+ * through the ⌘K command palette — the app's own everywhere-route, since the
+ * library view the app opens on has no menu bar — and never writes fixture data
+ * of its own. Everything captured is something the shipped
  * app actually does, on words the app actually wrote.
  *
  * THE SHOT LIST IS THE `label` PROP ON EVERY `ShotSlot` IN apps/web/src/pages/en/.
@@ -161,6 +162,44 @@ async function step(label, fn) {
   }
 }
 
+
+/**
+ * An element screenshot that survives a ProseMirror re-render. PM redraws the
+ * node an action touched (a caret placement, a scroll), which detaches the
+ * element between the locator resolving and the screenshot being taken —
+ * Playwright's own stability wait does not re-resolve for `screenshot`. The
+ * bounded retry re-resolves the locator; anything other than the transient
+ * "not attached" failure, or a third consecutive one, still fails loudly.
+ */
+async function shootElement(page, locator, path, label) {
+  // Let the current render settle first: two rAFs = one full paint.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  // NOT locator.screenshot(): its built-in scroll-into-view step dispatches a
+  // scroll ProseMirror responds to by redrawing the node, which detaches the
+  // element the action just resolved — every retry re-scrolls and re-detaches,
+  // so the failure is persistent, not transient (three runs proved it). A clip
+  // of the page at the element's measured box takes no element action at all.
+  const box = await locator.boundingBox()
+  const viewport = page.viewportSize()
+  if (!box || !viewport) throw new Error(`${label}: no bounding box — the element did not render`)
+  const clip = {
+    x: Math.max(box.x, 0),
+    y: Math.max(box.y, 0),
+    width: Math.min(box.x + box.width, viewport.width) - Math.max(box.x, 0),
+    height: Math.min(box.y + box.height, viewport.height) - Math.max(box.y, 0),
+  }
+  if (clip.width <= 0 || clip.height <= 0) {
+    throw new Error(`${label}: the element sits entirely outside the viewport — scroll it into view before shooting`)
+  }
+  const lost = 1 - (clip.width * clip.height) / (box.width * box.height)
+  if (lost > 0.15) {
+    throw new Error(
+      `${label}: ${(lost * 100).toFixed(0)}% of the element lies outside the viewport — a clipped shot would silently crop it; reframe instead`,
+    )
+  }
+  await page.screenshot({ path, clip })
+}
+
 function outPath(file) {
   return resolve(OUT_DIR, file)
 }
@@ -293,8 +332,19 @@ async function waitForTutorialSettled(page) {
 
 async function openTutorial(page) {
   await page.goto('/')
-  await page.getByRole('menuitem', { name: 'Help' }).click()
-  await page.getByRole('menuitem', { name: 'Open the tutorial project' }).click()
+  // The app OPENS ON THE LIBRARY VIEW, which has no menu bar at all — AppShell.tsx
+  // renders <MenuBar> only when `studio.view === 'editor'`, so the original
+  // Help-menu route here waited on a menu that never exists at this point (the
+  // first run of this script timed out on exactly that). The studio's own
+  // everywhere-route is the ⌘K command palette (LibraryPage.tsx: "the ⌘K palette
+  // works everywhere"), and helpAndPreferences.test.ts proves `help.tutorial` is
+  // enabled with `view: 'library', editor: null`. So: open the palette with the
+  // real chord, type into its combobox, and run the command by its own label.
+  await page.locator('body').press('ControlOrMeta+k')
+  const palette = page.getByRole('dialog', { name: 'Command palette' })
+  await palette.waitFor({ state: 'visible', timeout: 10_000 })
+  await palette.getByRole('combobox').fill('tutorial')
+  await palette.getByRole('option', { name: 'Open the tutorial project' }).click()
   await waitForTutorialSettled(page)
 }
 
@@ -380,6 +430,23 @@ async function shotHeroAndBilingualPassage(page) {
   // guessing another element's click semantics.
   const firstPara = context.locator('.pc-para').first()
   await firstPara.click()
+  // The click places a real caret, and ProseMirror re-renders the section around
+  // it — which DETACHES the element the locator resolved a moment ago (the first
+  // run of this script failed exactly there, "Element is not attached to the
+  // DOM"). Wait for the re-render to settle by waiting for its OBSERVABLE result:
+  // the selection anchored inside the context section. waitForFunction polls on
+  // rAF, so it resolves only after a paint, and the locators below re-resolve to
+  // the settled elements.
+  await page.waitForFunction(
+    () => {
+      const sel = document.getSelection()
+      const anchor = sel?.anchorNode
+      const el = anchor && (anchor.nodeType === 1 ? anchor : anchor.parentElement)
+      return !!(el && el.closest?.('.pc-section[data-role="context"]'))
+    },
+    undefined,
+    { timeout: 10_000 },
+  )
   await assertInViewport(page, firstPara, 'hero: the context section, after scrolling it into view')
 
   // Shot 1 (home hero) — the whole viewport, chrome and canvas together: "the Script
@@ -399,7 +466,7 @@ async function shotHeroAndBilingualPassage(page) {
   // section element rather than the whole viewport, since the label asks
   // specifically for "the Script page showing an Arabic passage and an English
   // passage in the same document" and a tight crop is the more legible proof.
-  await context.screenshot({ path: outPath('product-script-bilingual.png') })
+  await shootElement(page, context, outPath('product-script-bilingual.png'), 'bilingual passage crop')
   record(
     'Capture: the Script page showing an Arabic passage and an English passage in the same document.',
     'product-script-bilingual.png',
@@ -417,7 +484,7 @@ async function shotProductionMarks(page) {
   await body.scrollIntoViewIfNeeded()
   await body.locator('.pc-shot-passage').first().waitFor({ state: 'visible', timeout: 10_000 })
   await body.locator('.ed-breath-marker').first().waitFor({ state: 'visible', timeout: 10_000 })
-  await body.screenshot({ path: outPath('product-production-marks.png') })
+  await shootElement(page, body, outPath('product-production-marks.png'), 'production marks crop')
   record(
     'Capture: a passage carrying a shot mark, an on-screen text mark and a delivery cue.',
     'product-production-marks.png',

@@ -57,7 +57,9 @@
  * Evidence: "Translation is hand-written, zero AI/MT." — reference/website-build-plan-2026-08-30.md
  */
 import Base from '../../layouts/Base.astro'
-import ShotSlot from '../../components/ShotSlot.astro'
+import Shot from '../../components/Shot.astro'
+import phoneIndex from '../../assets/shots/handoff-index-phone.png'
+import preflight from '../../assets/shots/product-handoff-preflight.png'
 import '../../styles/handoff.css'
 
 const title = 'What the editor receives'
@@ -130,8 +132,28 @@ const packet = [
     </aside>
   </section>
 
-  <section class="band wrap">
-    <ShotSlot label="Capture: 00-START-HERE.html open in a phone browser, index and manifest visible." aspect="tall" />
+  <section class="band wrap side-by-side">
+    {/*
+      What the writer saw beside what the recipient sees — the comparison the copy
+      deck's own §4 prescribes for this page ("what the writer saw beside what the
+      recipient sees"), buildable now that both captures are real: the writer's
+      Hand off screen with its pre-flight, and the recipient's start-here page on
+      a phone.
+    */}
+    <figure class="compare-figure">
+      <Shot
+        image={preflight}
+        alt="The writer's Hand off screen in Katib Studio: the pre-flight list stating plainly which parts of the package are written and which are empty, before the folder is made."
+      />
+      <figcaption class="meta">What the writer saw: the Hand off pre-flight.</figcaption>
+    </figure>
+    <figure class="compare-figure shot-tall">
+      <Shot
+        image={phoneIndex}
+        alt="The recipient's view: the folder's start-here page open in a phone browser, a plain-language index naming every file and what it is for."
+      />
+      <figcaption class="meta">What the recipient sees: the folder, on a phone.</figcaption>
+    </figure>
   </section>
 
   <section class="band wrap">

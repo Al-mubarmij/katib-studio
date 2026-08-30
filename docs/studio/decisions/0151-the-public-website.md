@@ -632,3 +632,50 @@ out-of-scope rule reads as set aside, not overlooked), and a changelog whose 0.1
 true statement about a published draft. Rule 29 keeps its compiler's lower-confidence flag in its
 own source line. The masthead drops "draft" for the version and date, matching Keep a Changelog's
 version-first shape. Owner's copy pass still owed here as everywhere.
+
+### 10g — the real app lands on the site: screenshots, OG cards, the favicon — and a green claim that wasn't (launcher §5, §4.12, §4.9's favicon half)
+
+**The site now shows the real studio.** The capture pipeline runs end to end: its guessed
+Help-menu entry is replaced with the app's own everywhere-route (the ⌘K palette — the library
+view the app opens on has no menu bar at all, which is why the first run timed out), and the two
+ProseMirror element shots take a page clip at the element's measured box instead of
+`locator.screenshot()`, whose built-in scroll step kept re-triggering the exact re-render that
+detached the element (three runs proved the loop). Eleven captures from the shipped app's own
+tutorial project — the bilingual قهوة script, real chrome, real clocks — now fill every slot:
+the Home hero (eager, high-priority — the LCP), the phone-browser start-here page, and all
+eight Product stations. Served as AVIF/WebP with PNG fallback through Astro's image pipeline
+(`sharp` added, the build plan's own prescription), width/height reserved so CLS stays 0.000 —
+re-measured. `ShotSlot` is deleted with its last placeholder; station 4's subject is reworded to
+the two marks genuinely co-located in the product, per the launcher's direction that the words
+follow the product, not the capture stretched to match the words.
+
+**Handoff gains the deck's own comparison** — what the writer saw (the Hand off pre-flight)
+beside what the recipient sees (the folder on a phone) — and its light print styles. Both were
+prescribed and simply missing (§4.12).
+
+**The OG pipeline ran, after three real fixes:** wawoff2's wasm corrupts under concurrent
+decompression (five parallel calls produced a garbage buffer; sequential is clean — verified
+file by file); satori's bundled opentype beta cannot parse the variable Newsreader's fvar table,
+so a static weight-600 instance is DERIVED from the site's own font file (fontTools instancer,
+method stated in the script) and committed as a build asset; and satori's font `lang` enum wants
+`ar-AR`. Ten per-page cards generated from each page's own built title/description; the
+`og:image` tag set (+ width/height/alt and `twitter:card`) is live in Base — ogp.me's fourth
+required property, the audit's flagged miss, closed.
+
+**The favicon is dark-aware without deciding the identity** (§4.9's second half): an SVG of the
+SAME transcription the PNGs are — the K outline extracted from the exact Fraunces file the app's
+own index.html loads, instanced at 600, product tokens both ways, the ink theme as the dark
+pair. The "provisional, so no SVG" reasoning the audit flagged is gone with it.
+
+**And the honest correction this unit forced: the keyboard suite was NOT green at the handoff
+commit.** Addendum 8 recorded 112 passing; re-running the suite found 61 failures, and a
+worktree at the handoff commit reproduces them — the claim did not hold at the commit that
+carried it. Three real causes, each fixed at its root: `<main>` was not programmatically
+focusable, so no engine ever landed focus from the skip link (`tabindex="-1"` now, the classic
+fix — the very hypothesis addendum 8 recorded as disproven); the focus-order walk's
+page-global top-to-bottom model never described the columned footer's real reading order (down
+a column, then the next column's top — the walk now models columns); and WebKit follows the
+macOS convention where plain Tab skips links, so every WebKit keyboard test failed on its first
+keystroke — the suite now presses Option+Tab there, the stroke a real Mac Safari user presses.
+**171 tests now pass on all three engines, from an honest red.** The lesson joins addendum 8's
+own control story: a green claim nobody re-ran is not a green suite.

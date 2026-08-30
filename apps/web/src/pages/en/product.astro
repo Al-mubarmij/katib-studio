@@ -37,11 +37,11 @@
  * product rather than as proof of it.
  *
  * SCREENSHOT CONVENTION: the spec names two real, shipped conventions — bare cropped
- * UI (Descript, Linear) and device-framed photography (Apple, iA Writer) — and says
- * plainly that this is a genuine open choice with precedent on both sides, not a gap.
- * So it is not decided here. What IS decided, because every precedent checked does it,
- * is that whichever is chosen must be applied identically down the whole page: the
- * slots below all sit in the same position, at the same ratio.
+ * UI (Descript, Linear) and device-framed photography (Apple, iA Writer) — a genuine
+ * open choice with precedent on both sides. The capture pipeline chose bare cropped
+ * UI (its header says why: no invented chrome), and per the rule every precedent
+ * agrees on, that one convention is applied identically down the whole page — every
+ * station's media sits in the same position, from the same pipeline.
  *
  * ⚠ THE OWNER IS THE COPYWRITER. The lines below are the deck's scaffold drafts so no
  * section starts blank.
@@ -59,7 +59,15 @@
  * down its own page." — reference/website-spec-pages-2026-08-30.md
  */
 import Base from '../../layouts/Base.astro'
-import ShotSlot from '../../components/ShotSlot.astro'
+import Shot from '../../components/Shot.astro'
+import shotBrief from '../../assets/shots/product-brief.png'
+import shotBilingual from '../../assets/shots/product-script-bilingual.png'
+import shotClocks from '../../assets/shots/product-roles-clocks.png'
+import shotMarks from '../../assets/shots/product-production-marks.png'
+import shotVersions from '../../assets/shots/product-versions-comment.png'
+import shotPackaging from '../../assets/shots/product-packaging-limit.png'
+import shotPreflight from '../../assets/shots/product-handoff-preflight.png'
+import shotStorage from '../../assets/shots/product-storage-backup.png'
 import { STUDIO_URL } from '../../i18n/ui'
 import '../../styles/product.css'
 
@@ -68,29 +76,40 @@ const description =
   'How a project moves through Katib Studio: from the brief, through one continuous bilingual page, to a folder an editor can open on a phone.'
 
 /*
- * Copy deck §3, verbatim. `shot` is the capture that belongs in that station — written
- * for whoever runs the capture pipeline, and honest to a reader who sees it first.
+ * Each station's `image` is a real capture from the shipped app's own tutorial
+ * project (scripts/capture-screenshots.mjs), and its `alt` describes what the
+ * capture actually shows. Station 4's subject was REWORDED to match the product:
+ * the old slot label asked for a shot mark, an on-screen-text mark and a delivery
+ * cue in one passage, but in the real tutorial the on-screen-text mark lives two
+ * sections away from the other two — so the capture shows the two marks that are
+ * genuinely co-located, and the words follow the product rather than the capture
+ * being stretched to match the words (the capture lane's own STOPPED-ON finding,
+ * resolved the way the launcher directed).
  */
 const stations = [
   {
     head: 'Begin with a brief',
     lead: 'State what the video must do before a word of script exists.',
-    shot: 'Capture: the brief, filled in, on a real project.',
+    image: shotBrief,
+    alt: 'The Brief view on the tutorial project, its fields filled in before the script exists.',
   },
   {
     head: 'Write on one continuous page',
     lead: 'No cards, no fragments — a script is one piece of writing, in Arabic, English, or both, with real bidirectional text.',
-    shot: 'Capture: the Script page showing an Arabic passage and an English passage in the same document.',
+    image: shotBilingual,
+    alt: 'A section of the script holding an Arabic word inside an English passage, the bidirectional text rendered correctly on one page.',
   },
   {
     head: 'Shape structure and timing',
     lead: 'Sections carry roles; two honest clocks read the script at your measured pace — and say so when they estimate.',
-    shot: 'Capture: the section roles and both clocks, with an estimate showing its ~ marker.',
+    image: shotClocks,
+    alt: 'The script with a section role marker in view and the status bar’s two clocks reading the script, each marked as an estimate.',
   },
   {
     head: 'Mark production intent',
     lead: 'Shorts, shots, on-screen text, quote cards, delivery cues — marked in the script, where they belong.',
-    shot: 'Capture: a passage carrying a shot mark, an on-screen text mark and a delivery cue.',
+    image: shotMarks,
+    alt: 'A passage carrying a shot mark and a delivery cue, marked in the script where they belong.',
   },
   {
     head: 'Review: versions, comments, takes',
@@ -99,22 +118,26 @@ const stations = [
      * "whole" was an overclaim the copy audit flagged. The ledger governs every
      * string, deck lines included. */
     lead: 'Named versions, comments that know their sentence, takes and cuts and held beats — the writing’s history, kept honestly. Cuts keep the most recent 50.',
-    shot: 'Capture: the version list beside a comment anchored to its sentence.',
+    image: shotVersions,
+    alt: 'The History panel showing a named version beside the script, with a comment anchored to its own sentence in the page.',
   },
   {
     head: 'Package against real limits',
     lead: 'Titles, descriptions, chapters, captions — checked against the platform’s actual limits, not guesses.',
-    shot: 'Capture: the Packaging panel with a real platform limit being counted against.',
+    image: shotPackaging,
+    alt: 'The Packaging view counting a description against the platform’s real character limit.',
   },
   {
     head: 'Hand off',
     lead: 'One folder with an index page: shot list, on-screen text, captions, pronunciations, translations — a producer opens it on a phone with nothing installed.',
-    shot: 'Capture: the Hand off screen with its pre-flight, before the folder is written.',
+    image: shotPreflight,
+    alt: 'The Hand off screen’s pre-flight, stating plainly which parts of the package are written and which are empty, before the folder is made.',
   },
   {
     head: 'Your work is protected',
     lead: 'Local storage, explicit save, automatic safety copies, a backup file you own. The studio treats your draft like it matters — because it is the product.',
-    shot: 'Capture: the storage surface, showing where the work lives and the backup control.',
+    image: shotStorage,
+    alt: 'The Backups preferences: where the work is stored, how much space it uses, and the backup control.',
   },
 ]
 ---
@@ -141,7 +164,7 @@ const stations = [
             <h2>{station.head}</h2>
             <p class="measure">{station.lead}</p>
             <div class="station-media">
-              <ShotSlot label={station.shot} />
+              <Shot image={station.image} alt={station.alt} />
             </div>
           </div>
         </li>
