@@ -35,3 +35,74 @@ Nav/footer census, checked 2026-08-30: iA Writer, Bear, Obsidian, Ulysses, Scriv
 - Financial/scale transparency (Ghost, Are.na) is a third credibility path — not a fit for Katib (no numbers to show).
 - Startup-failure postmortems blame product-market fit, never founder-visibility/IA choices — association and IA are second-order to whether the product solves a real problem.
 - Craft's homepage is founder-narrative-led while its nav is entirely conventional — IA conventionality and content-tone are independent axes.
+
+## Second pass, 2026-08-30 — the measured layer, and one correction to the pass above
+
+The first pass (above) established the site's IA and the About question from 13 + 18 real
+sites, read as content and structure. It did not measure anything. A second pass, the same
+day, read six sites live with `getComputedStyle` and DOM measurement — **Apple** (Final Cut
+Pro, Logic Pro), **Adobe** (Photoshop, Premiere), **Linear**, **iA Writer**, **Obsidian**,
+**Zed**, plus **Descript**, **Keep a Changelog**, **Apple Support** and **Adobe Help** — and
+added the creative-studio precedent group the first pass had missed entirely. Its full
+findings are kept, at length, in four committed files:
+
+- [`website-spec-system-2026-08-30.md`](../reference/website-spec-system-2026-08-30.md) — nav,
+  footer, language switcher, typography, spacing, motion. Measured values.
+- [`website-spec-pages-2026-08-30.md`](../reference/website-spec-pages-2026-08-30.md) —
+  per-page anatomy, measured.
+- [`website-completeness-gaps-2026-08-30.md`](../reference/website-completeness-gaps-2026-08-30.md)
+  — performance, accessibility, SEO, security, RTL depth, theming, assets, testing, print.
+- [`website-implementation-grounding-2026-08-30.md`](../reference/website-implementation-grounding-2026-08-30.md)
+  — the provenance audit of the first, discarded implementation.
+
+The numbers worth carrying in the head, each measured 2026-08-30:
+
+- **Hero display type clusters 38–44px** across three unrelated registers (Linear 38, Apple 40,
+  Adobe 44) — tight, not sprawling, even for big brands. **Weight carries a site's personality
+  more than size**: Apple's 600 and Adobe's 800 sit 4px apart and read as different worlds.
+- **Body line-height is 1.5–1.6 everywhere** (Adobe 1.5, iA Writer 1.55, Linear ~1.5–1.6) —
+  four external corroborations of the value the product's own `base.css` already cites
+  Butterick for.
+- **Containers**: iA Writer 1024, Linear 1376, Apple a nested 1024/980/734/646 set, Adobe a
+  nested set topping out at **1440** — which is also the product's own `--w-max-content`.
+- **Apple's section padding measures 96px**, repeated. That is the citation for a
+  marketing-site rhythm above the product's own 64px ceiling.
+- **Hover transitions run 100–320ms**, never instant: Linear 100ms, iA Writer 200ms, Apple
+  320ms. The indie end matches this studio's register; Apple's pacing belongs to a motion
+  product.
+- **Alignment is a real fork, measured not assumed**: Apple's hero computes `text-align:
+  center`, Linear's computes `start`. Editorial/left is this studio's side.
+- **Every site measured uses ONE sans for display and body** — including iA Writer, whose whole
+  product is about writing typography. Katib's serif-display pairing has **no precedent in this
+  reference class**; it is an editorial convention and a deliberate identity choice, and the
+  honest thing is to flag it rather than claim a precedent match.
+- **Neither Apple nor Adobe gates its primary CTA by viewport or platform**, even for products
+  that cannot run on a phone at all. Platform incompatibility is never solved on the marketing
+  page; it is left for the moment of use.
+- **Three real mobile-nav strategies exist among the indie set**, not one: no collapse needed
+  (iA Writer, 2 links + CTA), CTA persists while links collapse (Linear), everything collapses
+  and the hero carries the CTA (Zed, Obsidian).
+- **Adobe's real Arabic labelling**, transcribed from its live region list: "مصر - اللغة
+  العربية" beside "Egypt - English". Native script, the language naming itself in itself, **no
+  flags anywhere** in 90+ entries.
+
+**The correction.** The first pass described Descript's product page as validating a
+vertically-stacked, alternating left/right zigzag, and a build was made on that reading.
+Measuring the real page found it is **not a vertical zigzag at all**: it is a horizontally
+scrolling carousel of five fixed-size cards, and inside every card the text is left and the
+screenshot right — never mirrored. Checking the other two staged precedents found the same
+absence: Apple uses a fixed feature-tile grid per topic, and Adobe stacks each stage
+identically (all five stage videos measured at the same left:249, width:464). **None of the
+three supports alternation.** The PRINCIPLE the first pass took from them — organise by the
+writer's real stages of work, never by feature name — is genuinely triply-precedented and
+stands. The MECHANISM was an invented detail layered on a real principle, which is a failure
+mode worth naming: a correct citation for the idea does not make the shape it was built into
+cited.
+
+**Honest limits of the second pass.** GitHub's repository page renders through a client-side
+shell that resisted the measurement technique that worked on every other site, so the Handoff
+page's borrowed mechanic is grounded in structure but not in pixel proportions, and no number
+is claimed for it. The Final Cut Pro hero rendered as a black rectangle in every capture —
+consistent with an undecoded background video or a scroll-gated reveal, and stated as partial
+rather than full confirmation. The browser automation twice drifted to an unrelated site
+mid-sequence; every finding was re-verified on a fresh tab afterwards.
