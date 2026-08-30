@@ -137,6 +137,65 @@ against the AI-signs catalog.
 CWV re-run at phase end (per-phase suites, not per-commit); fresh full-page screenshots
 for the owner's look-pass. OG/screenshot pipelines re-run where their inputs changed.
 
+## §6 — The site blueprint (written BEFORE any page edit, on the owner's 2026-08-31 order)
+
+**The frame that governs every section (owner, 2026-08-31, restated and confirmed):** the
+subject of the site is the STUDIO — a bilingual, multi-format writing studio. The YouTube
+video project is the FIRST PROJECT TYPE: on the site it is a worked example that
+showcases the studio's model, inside one section that names it as a type — never the
+spine, never the headline, never what the studio "is". No internal data leaks; the only
+project material shown is the sanitized tutorial sample built for public use. (This is
+D2 made structural, third statement; the 10k restructure already built the sections this
+way and the merge preserves it.)
+
+**Page set after this phase:** `/` (redirect) → `/en/` Home (the complete story) ·
+`/en/handoff/` (the novel page, real browsable sample) · `/en/help/` · footer tier:
+about, licenses, privacy, terms · 404. **`/en/product/` is REMOVED** — §3(a): 12/12
+comparables carry the whole story on Home; a second page is only ever additive, and ours
+was the story's only home, the exact shape nothing in the set backs.
+
+**Home, section by section (sources: the existing owner-ruled sections, re-homed; the
+measured shapes from passes 1–4):**
+
+1. **Hero** — unchanged shape (Adobe stacked, owner ruling 10h): headline, lead, Open
+   Studio + a secondary link that now scrolls to the stations (was `/product`), then the
+   full-workspace capture.
+2. **The stations** — the eight-station narrative moves here from /product verbatim
+   (Adobe's measured stacked-centered-per-stage mechanism, the triply-precedented
+   stage-order principle). Home's old four-frame "How it works" strip is CUT as the
+   low-resolution duplicate of the same model (its four facts are stations 2/4/3/7).
+   Linear's home doing exactly this — the sub-page sections repeated inline as the home
+   narrative — is the measured license (§3(a)).
+3. **It ends as a folder** — the packet band with the phone capture, unchanged (distinct
+   fact from station 7: the artifact outside the app).
+4. **The first project type: YouTube video** — the named-type section from /product,
+   verbatim (marks capture + six capabilities). The showcase frame per the owner's rule.
+5. **Also in the studio** — the type-independent grid (translations, offline, basis
+   cards), from /product.
+6. **Your work stays on your device** — ownership facts + access status, unchanged.
+7. **Who it is for** — unchanged, and it already closes with the CTA; /product's
+   separate "Start a project" close is CUT as a duplicate CTA band.
+
+**Chrome changes:** nav links become Handoff · Help (+ Open Studio CTA; Home = the
+lockup); the nav wordmark becomes the EN horizontal lockup — the delivered symbol inline
+(fill `var(--site-accent)`, which renders the two approved terracotta colorways
+per theme) beside the existing live-text Newsreader-600 wordmark, geometry transcribed
+from `brand/identity/masters/lockup/katib-lockup-en-horizontal-accent-paper.svg`
+(§3(b) precedent: Bear/Obsidian/Descript/iA pair icon+wordmark; Obsidian's brand page
+prescribes the lockup for most applications). Footer's Product column re-homes to the
+pages that exist (Home · Handoff · Sample); everything else in the footer stays as the
+owner ruled it (10h).
+
+**Root:** `/` becomes an instant redirect to `/en/` (meta refresh 0 + canonical to
+`/en/` + a plain link), matching the deployed Worker's existing unconditional 302 while
+`LIVE_LOCALES` is `['en']`. The chooser returns with the Arabic release — recorded as an
+owner decision in the ADR; the parity gate keeps asserting no content lives at the root.
+
+**Gates that change and why (each with its reasoning in the ADR part that lands it):**
+`derive-grays.mjs` → verbatim-inheritance + AA-floor check (both themes now PRODUCT);
+the OG page list loses `product`; link-check/parity re-run over the new tree; the
+precedents census rows for deleted files go with them.
+
 ## §5 — Standing constraints that bind every unit
 
 - The owner's delivered artwork is applied, not patched or "improved" (launcher §3c:

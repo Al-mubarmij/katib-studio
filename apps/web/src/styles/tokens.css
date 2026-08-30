@@ -10,11 +10,15 @@
  *             in reference/website-spec-system-2026-08-30.md with the section
  *   DERIVED   computed from a PRODUCT value by a stated, reproducible method
  *
- * Colour is DEFERRED and that is a decision, not a "we'll see": the product
- * palette is reopened (owner-feedback register row 65) and every direction tried
- * was rejected, so no hue is chosen here. Light mode is achromatic — literally
- * R=G=B — and dark mode inherits the product's own shipped [data-theme='ink']
- * neutrals verbatim. When row 65 lands, this file is the only one that changes.
+ * Colour is INHERITED, verbatim, both themes (owner directive 2026-08-31; ADR 0151
+ * addendum 11): the site wears the studio's own shipped palette — the Warraq
+ * neutrals as base.css EFFECTIVELY ships them (its recorded ink-faint contrast
+ * fixes included) and the standing terracotta accent (ADR 0148 addendum 3).
+ * No hue is chosen here: inheriting the app's accepted state IS the choice, and
+ * it ends the achromatic-derivation deferral this file used to carry (row 65
+ * remains the APP's own open palette question — when it moves, this file follows
+ * it through the same check). scripts/palette-check.mjs re-reads the product
+ * files every gate run and fails on any drift, plus re-proves the AA floors.
  *
  * Logical properties only (ADR 0125) — enforced by stylelint's
  * property-layout-mappings and by tools/lint-logical-css.mjs.
@@ -174,52 +178,38 @@
   --site-motion-fast: 100ms;
   --site-motion-easing: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
-  /* ---- Colour: light — ACHROMATIC, no hue chosen ---------------------------
-   * DERIVED. Each value is the product's own light-theme colour with its hue
-   * removed: the gray whose WCAG relative luminance equals the product colour's,
-   * so lightness relationships are the product's exactly and only the hue is gone.
-   * Method: WCAG 2.2 relative luminance (w3.org/TR/WCAG22/#dfn-relative-luminance),
-   * solved for R=G=B. Reproduced by scripts/derive-grays.mjs, which the contrast
-   * gate re-runs so these cannot drift.
-   *
-   *   --w-surface-page   #F6F3EC -> #F3F3F3
-   *   --w-surface-card   #FDFBF6 -> #FBFBFB
-   *   --w-surface-sunken #EBE4D5 -> #E4E4E4
-   *   --w-ink-primary    #1C1B1A -> #1B1B1B   15.52:1 on page
-   *   --w-ink-secondary  #5C574E -> #575757    6.51:1 on page
-   *   --w-ink-faint      #6D685F -> #686868    5.02:1 on page
-   *
-   * All three inks clear WCAG AA for normal text against both grounds. An earlier
-   * build's ink-faint was a lighter invented value that failed AA; deriving it
-   * removes the whole class of error. */
-  --site-surface-page: #f3f3f3;
-  --site-surface-card: #fbfbfb;
-  --site-surface-sunken: #e4e4e4;
-  --site-ink-primary: #1b1b1b;
-  --site-ink-secondary: #575757;
-  --site-ink-faint: #686868;
+  /* ---- Colour: light — PRODUCT, verbatim ------------------------------------
+   * The studio's own shipped Paper theme, as EFFECTIVELY served: warraq.css's
+   * neutrals with base.css's recorded overrides applied — ink-faint is base.css's
+   * #6B665D contrast fix (ADR 0123 addendum), not the vendored #6D685F it
+   * corrects. Nothing here is chosen by the site; palette-check.mjs re-reads
+   * both product files each gate run and fails on drift or an AA miss. */
+  --site-surface-page: #f6f3ec;
+  --site-surface-card: #fdfbf6;
+  --site-surface-sunken: #ebe4d5;
+  --site-ink-primary: #1c1b1a;
+  --site-ink-secondary: #5c574e;
+  --site-ink-faint: #6b665d;
 
-  /* DERIVED, same method, from the product's --w-line-hairline / --w-line-strong,
-   * which are already achromatic-by-alpha (a near-black at 12% / 28%). Kept as
-   * alpha so they sit correctly on either ground. */
-  --site-line-hairline: rgb(27 27 27 / 0.12);
-  --site-line-strong: rgb(27 27 27 / 0.28);
+  /* PRODUCT: --w-line-hairline / --w-line-strong, verbatim (alpha over the
+   * theme's own near-black, so they sit correctly on either ground). */
+  --site-line-hairline: rgb(28 27 26 / 0.12);
+  --site-line-strong: rgb(28 27 26 / 0.28);
 
-  /* The accent is INK. Not a placeholder hue, not a muted brand colour — the
-   * literal, honest form of "no colour has been chosen yet" (row 65). */
-  --site-accent: var(--site-ink-primary);
-  --site-accent-hover: #000000;
-  --site-ink-on-accent: var(--site-surface-card);
+  /* PRODUCT: the studio's standing accent — the terracotta restored by the
+   * owner's live verdict (ADR 0148 addendum 3), Paper values from base.css, with
+   * the app's own on-accent ink (warraq.css --w-ink-on-accent). */
+  --site-accent: #a23b24;
+  --site-accent-hover: #8a3120;
+  --site-ink-on-accent: #fdfbf6;
 
   /* PRODUCT: the studio's own shipped focus geometry — `outline: 2px solid
    * var(--w-focus-ring); outline-offset: 2px` is the one treatment repeated
    * across the app (apps/studio/src/app/styles.css:260, the editor's canvas.css,
-   * coverage.css). The ring colour is ink per the accent rule above. An earlier
-   * comment dressed these two numbers in a WCAG 2.4.13 citation — a criterion
-   * that names no number, at a level (AAA) this project does not target; the
-   * audit flagged it. The real source is the product, and now the comment says
-   * so. */
-  --site-focus-ring: var(--site-ink-primary);
+   * coverage.css) — and base.css points --w-focus-ring at the accent so "focus
+   * indication and accent are one colour" (its own words); the site inherits
+   * that aliasing exactly. */
+  --site-focus-ring: var(--site-accent);
   --site-focus-width: 2px;
   --site-focus-offset: 2px;
 
@@ -233,9 +223,11 @@
 
 /*
  * ---- Colour: dark -----------------------------------------------------------
- * PRODUCT, verbatim: the studio's own shipped [data-theme='ink'] neutrals. These
- * are inherited rather than derived precisely because they are already a real,
- * shipped, owner-accepted set — nothing here is chosen by the site.
+ * PRODUCT, verbatim: the studio's own shipped [data-theme='ink'] theme as
+ * EFFECTIVELY served — warraq.css's neutrals with base.css's overrides applied
+ * (ink-faint is base.css's #9DA0A9 readability fix, not the vendored #8A8680;
+ * the accent is the terracotta's Ink values, ADR 0148 addendum 3). Nothing here
+ * is chosen by the site.
  *
  * The operating system decides which appearance paints (prefers-color-scheme).
  * There is no manual override: the control that briefly shipped rested on a
@@ -250,13 +242,12 @@
     --site-surface-sunken: #0c0d10;
     --site-ink-primary: #ecedf0;
     --site-ink-secondary: #a9abb4;
-    --site-ink-faint: #8a8680;
+    --site-ink-faint: #9da0a9;
     --site-line-hairline: rgb(255 255 255 / 0.14);
     --site-line-strong: rgb(255 255 255 / 0.3);
-    --site-accent: var(--site-ink-primary);
-    --site-accent-hover: #ffffff;
-    --site-ink-on-accent: var(--site-surface-page);
-    --site-focus-ring: var(--site-ink-primary);
+    --site-accent: #e08a72;
+    --site-accent-hover: #d76a4b;
+    --site-ink-on-accent: #0b1214;
     color-scheme: dark;
   }
 }

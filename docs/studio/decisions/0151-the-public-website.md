@@ -810,3 +810,36 @@ masters (§A14's long-open decision) mid-session —
 stop. Nothing was done with them; applying the identity properly (favicon, app icons, nav,
 OG cards, the Organization schema's logo — as one designed unit) is the next session's first
 job.
+
+## Addendum 11 — 2026-08-31: the identity session (owner directive: verify, then one consistent surface)
+
+The owner's directive opened the session: the STUDIO APP is the source of truth for colors
+and fonts; the delivered identity package is verified against it BEFORE anything applies;
+the site's structure, pages and content are rebuilt against measured convention (the fourth
+research pass, 13 sites); and `/` routes straight to `/en` while Arabic is unreleased. The
+committed plan is `reference/identity-application-grounding-2026-08-31.md` (blueprint §6,
+written before any page edit, per the owner's mid-session order). The package's verification
+and the mark's application surfaces are ADR 0152's; the SITE parts land here, lettered per
+commit.
+
+### 11a — the site wears the studio's palette, verbatim (ends the achromatic deferral)
+
+The owner ruled the site and studio may not diverge in color. So the deferral this ADR's
+base entry recorded ("Colour is deferred, on purpose") ENDS — not by choosing a hue (still
+forbidden) but by INHERITING the app's accepted standing state: both themes in `tokens.css`
+are now the product's EFFECTIVE values verbatim — warraq.css neutrals with base.css's
+recorded overrides applied (the ink-faint contrast fixes of ADR 0123's addendum: light
+`#6B665D`, dark `#9DA0A9` — the old "verbatim" dark set had missed the dark fix and shipped
+the vendored `#8A8680`), plus the standing terracotta accent pair and its hovers
+(ADR 0148 addendum 3: `#A23B24`/`#8A3120` on Paper, `#E08A72`/`#D76A4B` on Ink), the app's
+own on-accent inks, and the app's focus-ring-is-accent aliasing (base.css's own rule).
+`derive-grays.mjs` is replaced by `scripts/palette-check.mjs`, which re-reads BOTH product
+files each gate run, reproduces the cascade (base.css's shared block outranks warraq's ink
+block by specificity; the ink-only blocks outrank both), fails on any drift, and re-proves
+the floors on every pair the site paints: AA 4.5:1 for the three inks and the hover-link
+color on both grounds, both themes; on-accent text at rest and hovered; 3:1 for the accent
+focus ring. All 24 pairs clear (light accent-on-page is 5.95:1 — the identity book's own
+stated ratio, independently reproduced). The fourth research pass's Q4 backs the direction:
+every comparable whose site/app relationship could be verified keeps one system across both
+(Linear, Apple confirmed; none diverge deliberately). Row 65 stays the APP's open question;
+when the app's palette moves, the site now follows it mechanically through the check.
