@@ -30,7 +30,7 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative, resolve } from 'node:path'
 
@@ -117,7 +117,27 @@ async function expectClean(page: Page, label: string): Promise<void> {
   expect(results.violations).toEqual([])
 }
 
-for (const { url } of pages) {
+for (const { file, url } of pages) {
+  /*
+   * The x-default root forwards while a single locale is live (ADR 0151
+   * addendum 11b): its built HTML carries an instant meta refresh, so a real
+   * browser leaves it before axe can finish — "Execution context was destroyed"
+   * is that navigation, not a finding. The meaningful browser assertion for a
+   * forwarding page IS the forward, so that is what gets tested; the moment the
+   * Arabic flip removes the refresh and the chooser returns, this branch stops
+   * matching and the full axe pair below applies again, mechanically. The landed
+   * page is scanned by its own entry in this same loop.
+   */
+  const forwards = readFileSync(join(DIST, file), 'utf8').includes('http-equiv="refresh"')
+  if (forwards) {
+    test(`${url} forwards to the single live locale`, async ({ page }) => {
+      await page.goto(url)
+      await page.waitForURL('**/en/')
+      expect(new URL(page.url()).pathname).toBe('/en/')
+    })
+    continue
+  }
+
   test(`${url} is axe-clean (WCAG 2.2 AA, light)`, async ({ page }) => {
     // Deterministic scheme rather than trusting the runner's own OS/CI theme —
     // the site follows prefers-color-scheme alone (no manual control), and
