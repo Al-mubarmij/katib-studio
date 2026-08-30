@@ -12,9 +12,10 @@ transcription passes over real comparable sites — writing/creative tools **and
 software the studio's own UI was built from (Apple Final Cut/Logic/Motion, Adobe Premiere/
 Photoshop) — measured live with `getComputedStyle`/DOM reads, dated 2026-08-30; a
 professional-completeness pass (a senior FE/UX lens) against current standards (web.dev, W3C
-WCAG 2.2, Google, Cloudflare, Astro, OGP). Source files in `reference/` and `research/`:
-`website-build-spec-system.md`, `website-build-spec-pages.md`, `website-completeness-gaps.md`,
-`website-marketing-site.md`, `website-implementation-grounding.md`, `d10`/`d12` groundings.
+WCAG 2.2, Google, Cloudflare, Astro, OGP). Source files (persisted in the repo): `reference/website-spec-system-2026-08-30.md`,
+`reference/website-spec-pages-2026-08-30.md`, `reference/website-completeness-gaps-2026-08-30.md`,
+`research/website-marketing-site.md`, `reference/website-implementation-grounding-2026-08-30.md`;
+the About/association groundings are distilled into this plan (Part 1) and the launch folder's D10/D12.
 
 **The acceptance test, per the owner:** provenance, not appearance. Every value, layout,
 section, and string traces to a cited real source or the product's own tokens/records; if it
