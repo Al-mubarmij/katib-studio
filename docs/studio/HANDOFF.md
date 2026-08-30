@@ -27,17 +27,18 @@ Per-unit state lives in [`NOW.md`](NOW.md) (the window) and each unit's ADR — 
 - **★ INFRA-STALL MITIGATION — apply to EVERY future build agent.** Delegated build agents hang on (a) starting a browser / dev server to "verify," and (b) very large monolithic edits. The proven fix: **brief each agent to NOT start a browser and to COMMIT the instant the gate is green, and DECOMPOSE broad features into narrow pieces.** When an agent does hang, its worktree WIP is often complete — SALVAGE it (`git -C <worktree> status`; finish records + gate + commit) rather than rebuild. macOS has no `timeout` — use `gtimeout` or none.
 - **⚠ Every writer-facing Arabic string in the packs/chrome catalogs is a first-pass professional-MSA translation that NEEDS OWNER (native-speaker) VERIFICATION** — flagged in each catalog file's header and in ADRs 0101/0102; several code comments cite this file for that flag.
 - **★ THE SESSION ENTRY POINT IS THE LIVE LAUNCHER:**
-  [`reference/next-session-launcher-2026-08-30b.md`](reference/next-session-launcher-2026-08-30b.md)
-  — the PUBLIC WEBSITE (`apps/web`, ADR 0151 + eight addenda). The site is BUILT, gated and
-  audited end to end; what remains is a located list of defects, not a search for them. **Its §1
-  is the owner's own pushbacks from the 2026-08-30 session and should be read before touching the
-  site** — eight surfaces shipped with a justification that was generated rather than retrieved,
-  and §2 names the traps that produced each one. §4 is the outstanding list (a false Word-bidi
-  claim on two pages, an ungrounded breakpoint set, a fabricated measurement in `theme.ts`, a
-  footer that does not match ADR 0151's own IA, and more). §5 has the screenshot blocker, already
-  diagnosed. Behind it: `reference/website-form-audit-2026-08-30.md` and
-  `reference/website-copy-audit-2026-08-30.md` (the two audits, committed),
-  `reference/website-build-plan-2026-08-30.md` (owner-approved, do not re-plan), and
+  [`reference/next-session-launcher-2026-08-30c.md`](reference/next-session-launcher-2026-08-30c.md)
+  — the PUBLIC WEBSITE (`apps/web`, ADR 0151 + ten addenda). The outstanding list from the
+  evening handoff is WORKED DOWN (addendum 10a–10g): the false claim is gone, the ungrounded
+  chrome was measured and either grounded or deleted, one cited breakpoint set is enforced by a
+  gate, the Standard page carries its 29 sourced rules, and the site shows ELEVEN real captures
+  of the shipped app with OG cards and a dark-aware favicon. The browser suite is honestly green
+  (171 on three engines) after the previous green claim failed to reproduce — the launcher's §2
+  records that correction. What remains is owner-gated (identity mark §A14, copy pass, palette,
+  Arabic, security.txt Expires, legal review, first deploy). The prior launcher
+  (`next-session-launcher-2026-08-30b.md`, the owner's pushbacks §1–§2) remains the standing
+  record of the failure modes; read it before writing any justification. Behind both: the two
+  audits, `reference/website-build-plan-2026-08-30.md` (owner-approved), and
   `reference/next-session-launcher-2026-08-29.md` (the prior studio-app state).
 - **★ MOBILE BUILD IS IN PROGRESS (ADR 0110).** The binding acceptance bar is `reference/mobile-ux-acceptance-criteria-2026-08-25.md`; grounding is the three `research/mobile-*` corpus entries. Two operational rules for every mobile unit: **(1) desktop must stay untouched** — gate touch behaviour behind `@media (pointer: coarse)` and layout behind a width breakpoint (neither can match a full-width mouse desktop); touch handling is ADDITIVE, never removing the mouse/keyboard path; verify at a real 375px coarse-pointer viewport in a fresh tab, minding the harness blindness list below. **(2) The mobile editing unit (accessory bar + typing) carries a STANDING REAL-DEVICE OBLIGATION**: ProseMirror has documented Android software-keyboard/composition bugs tied specifically to MARKS (bold/italic/highlight) — the studio's own model — so it is not "done" until typing with a mark toggled on is verified on a real Android device with the stock keyboard; DevTools device emulation does not reproduce IME timing and is insufficient.
 
@@ -48,7 +49,7 @@ The LIVE stop boundary is [`NOW.md`](NOW.md)'s "Stop boundary" section — one f
 ## Run and verify
 
 - Studio: `pnpm --filter @katib/studio dev` → `http://localhost:5175`.
-- Public site (ADR 0151, `apps/web`): `pnpm --filter @katib/web dev`. Its own gate is `pnpm --filter @katib/web run gate` (fourteen steps; every one must stay green). The browser suite is `pnpm --filter @katib/web run test:a11y` and the vitals budget `… run cwv` — both start browsers, so they are per-phase/pre-release like the app's own e2e, never per-commit. `… run shots` and `… run og` produce the real assets and have NOT yet succeeded (launcher §5). Do not start a browser to "verify" this package in a delegated agent (infra-stall rule).
+- Public site (ADR 0151, `apps/web`): `pnpm --filter @katib/web dev`. Its own gate is `pnpm --filter @katib/web run gate` (fourteen steps; every one must stay green). The browser suite is `pnpm --filter @katib/web run test:a11y` and the vitals budget `… run cwv` — both start browsers, so they are per-phase/pre-release like the app's own e2e, never per-commit. `… run shots` and `… run og` produce the real assets — both RUN GREEN as of addendum 10g (the shots drive the app's ⌘K palette; re-capture triggers are in the script header). Do not start a browser to "verify" this package in a delegated agent (infra-stall rule).
 - Production bundle: `pnpm --filter @katib/studio build` → `apps/studio/dist/` (static; the PWA files plus the `_headers`/`_redirects` deploy config, ADR 0120); serve it locally with `pnpm --filter @katib/studio preview`.
 - Targeted checks: `pnpm --filter @katib/studio typecheck`, `pnpm --filter @katib/studio lint`, `pnpm --filter @katib/studio test`; core: `pnpm --filter @katib/core test`.
 - Real-browser acceptance (per-phase / pre-release, NOT the per-commit gate): `pnpm run studio:e2e` — Playwright over Chromium/Firefox/WebKit + a Pixel-7 profile (ADR 0126). This suite, not the browser pane, is where timing/real-key/focus claims get proven — constraint 7 still binds the pane.

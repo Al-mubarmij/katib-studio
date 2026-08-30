@@ -69,6 +69,34 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-30 (late) — THE OUTSTANDING LIST WORKED DOWN: THE SITE SHOWS THE REAL STUDIO
+(ADR 0151 addendum 10a–10g), site gate green, 171 browser tests green on three engines.**
+The owner opened the session with three rulings: the site is FOR the studio, not beside it; read
+the whole launch folder (`~/Downloads/KATIB-STUDIO-360`) so the site serves the launch; and
+anything ungrounded GOES. Seven gated commits landed. The one outright FALSE claim (Word bidi
+"correct" — never opened in real Word, ADR 0143) is gone from both pages. The appearance control
+and the nav underline were MEASURED against all six comparable sites — zero ship a toggle, none
+underlines — so the control, its first-paint script and its CSP hash are deleted (script-src is
+'self', nothing else) and the current page brightens the way Linear and Obsidian really do. One
+breakpoint set (Tailwind sm/md/lg, corpus-cited) replaced 600/700/900/1100, enforced by a new
+gate. The footer matches the ADR's own IA (Studio · Help ruled over Company · Support, the
+vocabulary rule as tiebreaker; Contact exists at last), and the switcher cites Adobe's real
+footer "Change region" link instead of Obsidian's header icon. Focus/motion/media tokens
+reground to the product and to single-site pairs. The Standard page carries its 29 sourced
+rules, placed from the committed compilation. And the site finally shows the product: the
+capture pipeline runs end to end through the app's ⌘K palette (the guessed Help menu never
+existed on the library view), eleven real tutorial-project captures fill every slot as
+AVIF/WebP, the OG pipeline runs (three real fixes: wasm decompress corrupts in parallel, satori
+cannot parse variable fvar — a static 600 instance is derived from the site's own font — and
+its `ar-AR` lang enum) with tags live, and a dark-aware SVG favicon derives from the same
+provisional letterform transcription. **One record corrected loudly: addendum 8's "112 tests
+pass" was NOT true at the handoff commit** — a worktree reproduced 61 failures; the roots were a
+skip target that was never focusable (`tabindex="-1"` now), a focus-walk model that did not
+understand columned footers, and WebKit's Option+Tab convention. From an honest red: 171 green,
+CWV re-measured with images (CLS 0.000). Still owner-gated: the identity mark (§A14), the
+English copy pass (51 invented strings listed in the copy audit), the palette (row 65), the
+Arabic release, `security.txt`'s Expires, legal review, and the first real deploy.
+
 **2026-08-30 — THE WEBSITE AUDITED END TO END, AND STOPPED FOR A HANDOFF (owner-directed).**
 The site is BUILT, gated and audited; the session stopped on the owner's word — "you don't fix
 anything, this happens in the next session, you need to make a proper handoff that has my push
@@ -139,45 +167,9 @@ Honest limits in the ADR: no `og:image`, screenshots are labelled slots, no axe/
 the per-commit gate yet, the wordmark's serif has no Arabic glyphs (D6), and the Arabic tree is
 still one flag away.
 
-**2026-08-30 — THE WEBSITE'S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS FROM THE
-APPROVED PLAN (ADR 0151 addendum 2, owner directive).** The `apps/web` package built earlier
-this day is REMOVED wholesale — source and its lockfile importer entry — not patched. It was
-assembled the wrong way round: a generic layout composed first, precedent names attached
-afterwards, then the measured defects fixed. The owner ruled that patching keeps the invented
-spine. ADR 0151's DECISIONS stand unchanged (stack, routing, `ARABIC_LIVE`, the parity gate,
-logical CSS, two-tier nav, About product-led, Handoff as the novel page, colour deferred);
-only the implementation goes. Nothing is lost: the four grounding files and the corpus entry
-are committed, and the fonts re-derive from `apps/studio/public/fonts` where the ADR already
-says they come from. The rebuild's authority is the owner-approved
-[`website-build-plan-2026-08-30.md`](reference/website-build-plan-2026-08-30.md), built in its
-Part 6 order — Foundation · Chrome · Pages · Assets · Deploy surface, each its own gated
-commit. The binding method, from the owner: **provenance is the acceptance test, not
-appearance** — every value, layout, section and string traces to a cited real source or the
-product's own tokens, "does it look AI" is circular and is not the test, transcribe before
-building, and **a value the plan does not carry is a stop, not a judgement call**. The full
-prior entry is preserved verbatim in the archive.
-
-**2026-08-30 — THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
-addendum 4, owner ruling), gate green.** The owner overruled the "pre-performs nothing"
-design: every feature is already performed in the tutorial when it opens — an example,
-not a text; the teaching moved into the comments. A real short video script (the word
-"coffee" across four languages: قهوة → kahve → koffie → coffee) now carries, performed at
-birth through the studio's OWN action layer (`tutorialSeed.ts`, called from
-`createProjectOfType`, seed DTO unwidened per the ruling): three teaching comments,
-on-screen text, a quote card, a shot, a pronunciation guide, a keep-as-is mark, a breath,
-an emphasis, a held beat, a closed promise, keywords, a full first-pass Arabic
-translation, full Packaging, a teaser, a passage link, a filed take, a named version, and
-one section cut into the tray. It opens clean — history reset and saved, so the first ⌘Z
-does nothing. `tutorialPerformsAtBirth.test.tsx` (a headless provider render) proves every
-record end to end and guards the `indexOf` anchoring against body drift. A **second gated
-unit** added the multi-format siblings — a promoted Short (with its own plan: title, hook,
-cover line, caption) and a derived Newsletter beside the Script, the writer landing back on
-the Script, the multi-document flow's crash backups cleared so no spurious restore banner;
-one real bug fixed along the way (`promoteShort` read a render-stale `projectsRef` in the
-synchronous seed). Studio 2075. Owner look-pass on the example's tone still open (the
-قهوة-first-named-wine etymology note flagged for their call).
-
-**Before this window:** THE PHONE WALL AND THE UNINDEXED APP (ADR 0150) ·
+**Before this window:** THE WEBSITE’S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS
+(ADR 0151 addendum 2) · THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
+addendum 4) · THE PHONE WALL AND THE UNINDEXED APP (ADR 0150) ·
 THE 2026-08-29 EVENING CLEAN SHUTDOWN HANDOFF ·
 ROW 50, PHASE 2 — THE BIRTH RECORD IS PORTABLE (ADR 0149) ·
 ROW 50, PHASE 2b — CAPABILITY FOLLOWS THE FORMAT (ADR 0149) ·

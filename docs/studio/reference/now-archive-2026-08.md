@@ -2457,3 +2457,41 @@ The one change: the dead `--w-motion-pulse` token (foundation scaffolding, consu
 by nothing) is removed. Deliberately NOT built, recorded as §B18 with the reasoning:
 the enter/exit easing split (no exit animation exists to consume it yet) and View
 Transitions (its own adoption decision). Register row 60 ► stamped.
+
+**2026-08-30 — THE WEBSITE'S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS FROM THE
+APPROVED PLAN (ADR 0151 addendum 2, owner directive).** The `apps/web` package built earlier
+this day is REMOVED wholesale — source and its lockfile importer entry — not patched. It was
+assembled the wrong way round: a generic layout composed first, precedent names attached
+afterwards, then the measured defects fixed. The owner ruled that patching keeps the invented
+spine. ADR 0151's DECISIONS stand unchanged (stack, routing, `ARABIC_LIVE`, the parity gate,
+logical CSS, two-tier nav, About product-led, Handoff as the novel page, colour deferred);
+only the implementation goes. Nothing is lost: the four grounding files and the corpus entry
+are committed, and the fonts re-derive from `apps/studio/public/fonts` where the ADR already
+says they come from. The rebuild's authority is the owner-approved
+[`website-build-plan-2026-08-30.md`](reference/website-build-plan-2026-08-30.md), built in its
+Part 6 order — Foundation · Chrome · Pages · Assets · Deploy surface, each its own gated
+commit. The binding method, from the owner: **provenance is the acceptance test, not
+appearance** — every value, layout, section and string traces to a cited real source or the
+product's own tokens, "does it look AI" is circular and is not the test, transcribe before
+building, and **a value the plan does not carry is a stop, not a judgement call**. The full
+prior entry is preserved verbatim in the archive.
+
+**2026-08-30 — THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
+addendum 4, owner ruling), gate green.** The owner overruled the "pre-performs nothing"
+design: every feature is already performed in the tutorial when it opens — an example,
+not a text; the teaching moved into the comments. A real short video script (the word
+"coffee" across four languages: قهوة → kahve → koffie → coffee) now carries, performed at
+birth through the studio's OWN action layer (`tutorialSeed.ts`, called from
+`createProjectOfType`, seed DTO unwidened per the ruling): three teaching comments,
+on-screen text, a quote card, a shot, a pronunciation guide, a keep-as-is mark, a breath,
+an emphasis, a held beat, a closed promise, keywords, a full first-pass Arabic
+translation, full Packaging, a teaser, a passage link, a filed take, a named version, and
+one section cut into the tray. It opens clean — history reset and saved, so the first ⌘Z
+does nothing. `tutorialPerformsAtBirth.test.tsx` (a headless provider render) proves every
+record end to end and guards the `indexOf` anchoring against body drift. A **second gated
+unit** added the multi-format siblings — a promoted Short (with its own plan: title, hook,
+cover line, caption) and a derived Newsletter beside the Script, the writer landing back on
+the Script, the multi-document flow's crash backups cleared so no spurious restore banner;
+one real bug fixed along the way (`promoteShort` read a render-stale `projectsRef` in the
+synchronous seed). Studio 2075. Owner look-pass on the example's tone still open (the
+قهوة-first-named-wine etymology note flagged for their call).
