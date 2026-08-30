@@ -69,7 +69,20 @@ const links = [
 
 <header class="site-header">
   <div class="wrap site-header-inner">
-    <a class="wordmark" href={localePath(locale, '')}>{t.siteName}</a>
+    <a class="wordmark" href={localePath(locale, '')}>
+      {/*
+        The mark, and then the name. Linear ships mark-plus-wordmark; Apple and Zed ship
+        a mark alone; Adobe and iA Writer ship a wordmark alone — all four are real, and
+        mark-plus-wordmark is the one that works for a name nobody has seen before.
+
+        The mark itself is NOT drawn here. It is the app's own shipped icon (ADR 0113):
+        the title's initial set in Fraunces 600, explicitly provisional until the real
+        identity mark is decided (OPEN-QUESTIONS §A14). Drawing a different one for the
+        site would both invent an identity and split it from the app's.
+      */}
+      <img class="wordmark-mark" src="/icon-192.png" alt="" width="28" height="28" decoding="async" />
+      <span>{t.siteName}</span>
+    </a>
 
     <button
       class="nav-disclosure"

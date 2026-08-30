@@ -25,7 +25,16 @@
   padding-block: var(--site-space-3);
 }
 
+/* The mark is the app's own provisional letterform (ADR 0113), not a new drawing. */
+.wordmark-mark {
+  flex: 0 0 auto;
+  border-radius: var(--site-radius-control);
+}
+
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--site-space-2);
   font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
   font-size: var(--site-text-lead);
   font-weight: var(--site-weight-display);

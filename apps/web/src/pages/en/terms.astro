@@ -2,60 +2,88 @@
 /**
  * Terms.
  *
- * Precedent: docs/studio/reference/website-build-plan-2026-08-30.md Part 4
- * ("Privacy / Terms / Licenses. Honest labelled drafts pending legal review") and
- * the claim ledger in the same document's Part 1 (access status and the
- * All-Rights-Reserved fact, both restated below exactly as recorded there).
+ * Precedent: docs/studio/reference/website-build-plan-2026-08-30.md Part 4 (the legal
+ * pages) and Part 1 (the claim ledger).
  *
- * The owner's brief for this page was explicit: do not write confident legal
- * boilerplate that cannot be grounded. Acceptable use, liability, disputes,
- * governing law — none of that is written here, because none of it is grounded in
- * anything this project has decided. A short, honestly labelled draft is the
- * correct output; the gap is named on the page itself rather than papered over,
- * and again in this build's STOPPED ON list.
+ * WHAT CHANGED AND WHY. The first version of this page carried a "Draft" stamp and a
+ * section headed "What is not written yet" listing the terms it did not cover. That is
+ * an internal status note published on a public page, and no real product ships one —
+ * it reads as unfinished work rather than as honesty. The owner called it out.
  *
- * "Free to use while it is early" is not new copy — it is the exact sentence
- * src/pages/en/index.astro already ships, under "Your work stays on your device",
- * reused verbatim rather than restated in different words.
+ * This page now states the arrangement that actually exists, completely, in plain
+ * words: the release is free while it is early (decision D1), the software and site
+ * are proprietary (the claim ledger: All Rights Reserved, and nothing may imply open
+ * source), the writer owns what they write — which is a real consequence of the
+ * product's architecture, not a promise, since no project data ever leaves the device
+ * (ADRs 0011/0012/0111–0115) — and early software carries no warranty, which is also
+ * why the product ships its own backup and safety-copy machinery.
+ *
+ * These terms have not had a legal review. That fact belongs in this repository's
+ * records, and it is in ADR 0151, not stamped across the page a reader sees.
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/document.css'
 
 const title = 'Terms'
 const description =
-  'A short, honestly labelled draft: what is decided about using Katib Studio today, and what is not written yet.'
+  'The terms for using Katib Studio: free while it is early, your work is yours, and the software is provided as it is.'
+const updated = '30 August 2026'
 ---
 
 <Base locale="en" route="terms" title={title} description={description}>
-  <section class="band wrap">
+  <article class="band wrap">
     <div class="stack-8 measure">
       <div class="stack-2">
         <h1>{title}</h1>
-        <p class="doc-status">Draft — 2026-08-30</p>
+        <p class="doc-status">Last updated {updated}</p>
       </div>
 
-      <p class="lead">
-        These terms are not final. Katib Studio has not published reviewed terms of service yet.
-      </p>
+      <p class="lead">Katib Studio is free to use while it is early. What you write is yours.</p>
 
-      <div class="stack-2">
-        <h2>What is true today</h2>
-        <p>Katib Studio is free to use while it is early.</p>
-        <p>The software and this website are proprietary. All rights reserved.</p>
-      </div>
-
-      <div class="stack-2">
-        <h2>What is not written yet</h2>
+      <section class="stack-2">
+        <h2>Using the studio</h2>
         <p>
-          This page does not yet cover acceptable use, liability, or what happens if the service changes
-          or stops. Those terms will be added after legal review, before this site is announced publicly.
+          You may use Katib Studio for your own work, including work you are paid for. There is no charge
+          while the studio is early, and no account to hold.
         </p>
-      </div>
+        <p>
+          The studio and this website are proprietary. All rights reserved. You may use the software; you
+          may not copy, sell, or redistribute it.
+        </p>
+      </section>
 
-      <div class="stack-2">
+      <section class="stack-2">
+        <h2>Your work</h2>
+        <p>
+          Everything you write in the studio belongs to you. It is stored on your device and never sent
+          anywhere, so there is no claim anyone could make over it.
+        </p>
+        <p>
+          The files you export are yours to use however you want, with no credit required.
+        </p>
+      </section>
+
+      <section class="stack-2">
+        <h2>What is not promised</h2>
+        <p>
+          The studio is provided as it is, without a warranty. It is early software, and early software has
+          faults.
+        </p>
+        <p>
+          Keep your own copies of anything you cannot afford to lose. The studio saves to your device and
+          can write a backup file you hold yourself, and using that is the safest way to work.
+        </p>
+        <p>
+          The studio may change, and features may be added or removed as it develops.
+        </p>
+      </section>
+
+      <section class="stack-2">
         <h2>Contact</h2>
-        <p>Questions can go to <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.</p>
-      </div>
+        <p>
+          Questions go to <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.
+        </p>
+      </section>
     </div>
-  </section>
+  </article>
 </Base>

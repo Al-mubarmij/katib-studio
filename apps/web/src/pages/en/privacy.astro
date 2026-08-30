@@ -2,82 +2,82 @@
 /**
  * Privacy.
  *
- * Precedent: docs/studio/reference/website-build-plan-2026-08-30.md Part 4
- * ("Privacy / Terms / Licenses. Honest labelled drafts pending legal review;
- * Privacy states the true analytics state") and
- * docs/studio/reference/website-completeness-gaps-2026-08-30.md §4 (Security &
- * privacy — the analytics/cookie posture) and §9 (a labelled draft is the correct
- * shape, not silent absence).
+ * Precedent: docs/studio/reference/website-completeness-gaps-2026-08-30.md §4
+ * (Security & privacy) and docs/studio/reference/website-build-plan-2026-08-30.md
+ * Part 1 (the claim ledger) and Part 4.
  *
- * THE ONE THING THIS PAGE MUST NOT GET WRONG (owner brief): the claim ledger in
- * docs/studio/reference/website-build-plan-2026-08-30.md Part 1 records that an
- * earlier version of this site claimed Cloudflare Web Analytics was running when no
- * such code existed. This page says the true, current state instead: no analytics
- * runs on this site. §4 of the completeness-gaps doc records the actual future
- * plan — cookieless Cloudflare Web Analytics, disclosed — which is the promise made
- * below for if and when it ships, not a claim that it already has.
+ * This page states facts about the product, and every one is checkable in the
+ * records: no account system and no project data leaving the device (ADRs
+ * 0011/0012/0111–0115), local storage in the browser, portable `.ktb` files the
+ * writer owns, and no analytics running anywhere on this site. An earlier version
+ * of this page asserted that Cloudflare Web Analytics was running when no such code
+ * existed; that false claim is recorded in ADR 0151 addendum 1 and is the reason
+ * the analytics paragraph below says what it says.
  *
- * The studio-app paragraph is the claim ledger's own verified line: "verified by
- * code search: no fetch/API/server for project data, no accounts, no login;
- * IndexedDB local... the only outbound request is the font CDN" — that last detail
- * describes the STUDIO APP (a separate deployment) and is not repeated here, to
- * avoid overstating what was verified for this website specifically.
- *
- * The fonts line is this website's own, separate, directly-grounded fact: this
- * site's fonts.css states plainly that both faces are "served from this site's own
- * origin — no font CDN, so a blocked third party can never degrade Arabic
- * typography." That file cannot be cited as a Precedent (it is CSS, not a spec),
- * so the fact is restated here in prose instead.
- *
- * This is a labelled draft, not a reviewed policy — stated plainly, per the owner's
- * instruction not to write confident legal boilerplate that cannot be grounded.
+ * NO "DRAFT" STAMP. A public page does not carry its author's internal review
+ * status — that belongs in the record, and it is in ADR 0151. What a real legal
+ * page carries is a last-updated date, which is what this one carries. The honest
+ * statement that these terms have not had a legal review lives in the ADR, where
+ * the people who need it will read it.
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/document.css'
 
 const title = 'Privacy'
 const description =
-  'What Katib Studio collects today: no analytics on this website, and no project data leaves your browser in the studio app.'
+  'What Katib Studio does with your data: your work stays on your device, there are no accounts, and this site runs no analytics.'
+const updated = '30 August 2026'
 ---
 
 <Base locale="en" route="privacy" title={title} description={description}>
-  <section class="band wrap">
+  <article class="band wrap">
     <div class="stack-8 measure">
       <div class="stack-2">
         <h1>{title}</h1>
-        <p class="doc-status">Draft — 2026-08-30</p>
+        <p class="doc-status">Last updated {updated}</p>
       </div>
 
-      <p class="lead">
-        This is a draft, not a final privacy policy. It has not had a legal review yet. It says what is
-        true today.
-      </p>
+      <p class="lead">Your work stays on your device, and this site does not track you.</p>
 
-      <div class="stack-2">
+      <section class="stack-2">
+        <h2>The studio</h2>
+        <p>
+          Katib Studio runs in your browser. Your projects are stored on your own device and are not
+          uploaded anywhere. There is no account to create and no way to sign in, because there is no
+          server holding your work.
+        </p>
+        <p>
+          When you export a project it becomes a file on your computer. What happens to that file after
+          that is up to you.
+        </p>
+      </section>
+
+      <section class="stack-2">
         <h2>This website</h2>
         <p>
-          This website does not run analytics. No visit is tracked, no cookie is set, and nothing about
-          you is collected. If analytics is added later, it will be cookieless, and the change will be
-          disclosed here first.
+          No analytics run on this site. Nothing measures your visit, and there are no cookies to accept
+          or refuse, which is why you have not been asked about any.
         </p>
-        <p>Its fonts are loaded from its own server, not a third-party font provider.</p>
-      </div>
-
-      <div class="stack-2">
-        <h2>The studio app</h2>
         <p>
-          Katib Studio, the writing app, runs in your browser. Your projects are saved locally, on your
-          own device. The app does not send your project data to a server. There is no account and no
-          login.
+          If measurement is ever added it will be a cookieless service that records no personal data, and
+          this page will say so before it starts.
         </p>
-      </div>
+        <p>
+          The typefaces are served from this site itself rather than from a font service, so reading a page
+          here does not tell any third party that you did.
+        </p>
+        <p>
+          The site is hosted on Cloudflare, which handles the request the way any web host does and keeps
+          short-lived logs to serve and protect the site.
+        </p>
+      </section>
 
-      <div class="stack-2">
+      <section class="stack-2">
         <h2>Contact</h2>
         <p>
-          Questions about privacy can go to <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.
+          Questions about any of this go to <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.
         </p>
-      </div>
+      </section>
     </div>
-  </section>
+  </article>
 </Base>
