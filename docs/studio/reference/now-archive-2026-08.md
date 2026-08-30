@@ -9,6 +9,28 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-29 — THE PHONE WALL AND THE UNINDEXED APP (ADR 0150), gate green.** The
+public deployment's posture, ahead of the quiet test channel (owner rulings
+2026-08-28/29): on phone-shaped screens the DEPLOYED studio shows a full-screen
+bilingual notice instead of the workspace — the honest wall ("not ready to our
+standard yet"), no URL hardcoded so it stays true across the workers.dev channel and
+the later domain. Posture precedent: Descript's desktop-only editor and Figma
+mobile's scoped-down app (mobile corpus entry, As-applied note added); form reuses
+the boundary-fallback notice (ADR 0128) and the ONE compact bound (`useCompactShell`,
+ADR 0110). Build-flag scoped — `VITE_SMALL_SCREEN_GATE=1`, set only by the
+deployment's build command — and deliberately NOT `PROD`-keyed, because e2e runs the
+BUILT bundle: the Pixel-7 project and the mobile build stay ungated, and
+flag-off-narrow-screen-still-renders is the new test's load-bearing assertion
+(5 tests). With it: the app surface is never search-indexed — meta robots in
+`index.html` plus `X-Robots-Tag: noindex` in `_headers`, belt and braces. The wall
+lifts by decision when ADR 0110's acceptance bar is met, never by drift. Built by the
+main session. Deployed same day (Cloudflare Workers, ADR 0150 addenda: headers
+live-verified on the wire; `_redirects` refused by the platform and removed, ADR 0120
+addendum) — and revised same day by the owner's look-pass (addendum 2): ONE centered
+line in ONE language at a time, browser-language first, a remembered switcher, no
+excuse text, and the ruled Arabic name **استديو الكاتب**; the first copy's register is
+recorded honestly as the AI-writing catch it was.
+
 **2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The live launcher is
 [`reference/next-session-launcher-2026-08-29.md`](reference/next-session-launcher-2026-08-29.md):
 the tutorial-at-full-capacity unit first (owner ruling; spec in

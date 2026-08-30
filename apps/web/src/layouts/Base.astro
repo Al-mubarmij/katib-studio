@@ -9,6 +9,21 @@
  * The head is where the language-equality standard is actually enforced: lang, dir,
  * a self-canonical, and an hreflang set that names ONLY locales with built pages.
  * The parity gate reads these out of the built HTML, so they cannot quietly rot.
+ *
+ * Evidence: "is schema.org's own subtype for a browser-based tool and is the honest,
+ * precise type" — reference/website-completeness-gaps-2026-08-30.md
+ * Evidence: "no `Person`/`founder`, ever" — reference/website-build-plan-2026-08-30.md
+ * Evidence: "no fake `aggregateRating`" — reference/website-build-plan-2026-08-30.md
+ * Evidence: "emit only `self` + `x-default` hreflang, and add the `ar` alternate
+ * only once the corresponding Arabic page is actually published" — reference/website-completeness-gaps-2026-08-30.md
+ * Evidence: "each `/en/...` page's canonical points at itself" — reference/website-completeness-gaps-2026-08-30.md
+ * Evidence: "so native form controls/scrollbars match without a flash of their
+ * own" — reference/website-completeness-gaps-2026-08-30.md
+ * Evidence: "worth shipping regardless of whether a full manifest exists, since it
+ * colors the mobile browser chrome/status bar" — reference/website-completeness-gaps-2026-08-30.md
+ * Evidence: "split font loading with `unicode-range` per script, so each page
+ * loads only the font(s) its OWN dominant-script content needs" — reference/website-completeness-gaps-2026-08-30.md
+ * Evidence: "no full web manifest" — reference/website-build-plan-2026-08-30.md
  */
 import { DIR, LOCALE_TAG, absolute, alternates, localePath, type Locale } from '../i18n/config'
 import { strings } from '../i18n/ui'
@@ -42,7 +57,8 @@ const fullTitle = route === '' ? `${t.siteName} — a bilingual writing studio` 
  * brand-first (decision D12); a founder property would publish an identity the owner
  * has chosen not to lead with, and structured data is exactly the kind of field that
  * gets scraped and surfaced. There is also no `aggregateRating` — inventing one would
- * be a fabricated review.
+ * be a fabricated review. (Evidence for this is in the file's top head comment —
+ * this gate reads only the first doc comment in a file.)
  */
 const structuredData = {
   '@context': 'https://schema.org',

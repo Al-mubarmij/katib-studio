@@ -18,6 +18,11 @@
  *
  * `data-language-gate` is what the parity gate reads to confirm the root is this page
  * and not a language's content.
+ *
+ * Evidence: "no unprefixed content route is ever generated" — decisions/0151-the-public-website.md
+ * Evidence: "(static fallback; in production the edge Worker 302s by
+ * `Accept-Language`)." — decisions/0151-the-public-website.md
+ * Evidence: "zero URL changes, zero new redirects, zero layout rework" — decisions/0151-the-public-website.md
  */
 import { LIVE_LOCALES, LOCALE_NATIVE_NAME, LOCALE_TAG, absolute, alternates, localePath } from '../i18n/config'
 import { strings } from '../i18n/ui'

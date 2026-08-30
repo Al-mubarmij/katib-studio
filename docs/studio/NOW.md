@@ -69,6 +69,31 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-30 — THE WEBSITE AUDITED END TO END, AND STOPPED FOR A HANDOFF (owner-directed).**
+The site is BUILT, gated and audited; the session stopped on the owner's word — "you don't fix
+anything, this happens in the next session, you need to make a proper handoff that has my push
+backs" — so the outstanding list is LOCATED, not attempted. **The live launcher is
+[`reference/next-session-launcher-2026-08-30b.md`](reference/next-session-launcher-2026-08-30b.md),
+and its §1 is the owner's own pushbacks, recorded unsoftened.** What they were about: eight
+surfaces shipped a justification that was GENERATED rather than retrieved — an invented "Menu"
+button, an invented fluid type slope, a fabricated "every comparable site measured" claim for the
+theme control, a nav mark justified by a "mark-plus-wordmark" precedent that appears nowhere and
+set the app's Fraunces letterform beside a Newsreader wordmark. Each passed
+`precedents-gate.mjs`, which can only prove a cited FILE EXISTS. The root answer is
+`evidence-gate.mjs`: a surface must QUOTE its source verbatim and the gate checks the words are
+really there. It fails all 18 surfaces today, which is the honest baseline. Two committed
+adversarial audits (form: 6 MISREAD, ~26 INVENTED; copy: 51 invented strings, 3 overclaiming,
+one outright FALSE claim — Home and Handoff say the Word file's bidi is correct when ADR 0143
+says the Arabic `.docx` has never been opened in real Word) are the outstanding list. Fixed and
+committed this session: the hamburger, the derived type scale, the legal pages (no more "Draft"
+stamps or "not written yet" sections on public pages), and the reverted mark. Also landed: the
+deploy surface with a CSP that would have shipped BROKEN (Astro was inlining two component
+scripts the policy blocked — the nav and theme control would have been dead in production), and
+the browser verification lane, 112 tests on three engines with the vitals budget actually run.
+Still placeholders: seven shot slots and the Standard page, both unblocked — the Standard's 29
+sourced rules are committed and need placing, and the capture script's failure is diagnosed
+(it guesses a menu path; the real route is the `help.tutorial` command).
+
 **2026-08-30 — THE WEBSITE'S DEPLOY SURFACE, AND A CSP THAT WOULD HAVE SHIPPED BROKEN
 (ADR 0151 addendum 4), site gate green.** The `katib-web` Worker config, the edge language gate,
 the OWASP header set, `robots.txt` and `security.txt`. The plan's load-bearing seam is closed the
@@ -152,29 +177,8 @@ one real bug fixed along the way (`promoteShort` read a render-stale `projectsRe
 synchronous seed). Studio 2075. Owner look-pass on the example's tone still open (the
 قهوة-first-named-wine etymology note flagged for their call).
 
-**2026-08-29 — THE PHONE WALL AND THE UNINDEXED APP (ADR 0150), gate green.** The
-public deployment's posture, ahead of the quiet test channel (owner rulings
-2026-08-28/29): on phone-shaped screens the DEPLOYED studio shows a full-screen
-bilingual notice instead of the workspace — the honest wall ("not ready to our
-standard yet"), no URL hardcoded so it stays true across the workers.dev channel and
-the later domain. Posture precedent: Descript's desktop-only editor and Figma
-mobile's scoped-down app (mobile corpus entry, As-applied note added); form reuses
-the boundary-fallback notice (ADR 0128) and the ONE compact bound (`useCompactShell`,
-ADR 0110). Build-flag scoped — `VITE_SMALL_SCREEN_GATE=1`, set only by the
-deployment's build command — and deliberately NOT `PROD`-keyed, because e2e runs the
-BUILT bundle: the Pixel-7 project and the mobile build stay ungated, and
-flag-off-narrow-screen-still-renders is the new test's load-bearing assertion
-(5 tests). With it: the app surface is never search-indexed — meta robots in
-`index.html` plus `X-Robots-Tag: noindex` in `_headers`, belt and braces. The wall
-lifts by decision when ADR 0110's acceptance bar is met, never by drift. Built by the
-main session. Deployed same day (Cloudflare Workers, ADR 0150 addenda: headers
-live-verified on the wire; `_redirects` refused by the platform and removed, ADR 0120
-addendum) — and revised same day by the owner's look-pass (addendum 2): ONE centered
-line in ONE language at a time, browser-language first, a remembered switcher, no
-excuse text, and the ruled Arabic name **استديو الكاتب**; the first copy's register is
-recorded honestly as the AI-writing catch it was.
-
-**Before this window:** THE 2026-08-29 EVENING CLEAN SHUTDOWN HANDOFF ·
+**Before this window:** THE PHONE WALL AND THE UNINDEXED APP (ADR 0150) ·
+THE 2026-08-29 EVENING CLEAN SHUTDOWN HANDOFF ·
 ROW 50, PHASE 2 — THE BIRTH RECORD IS PORTABLE (ADR 0149) ·
 ROW 50, PHASE 2b — CAPABILITY FOLLOWS THE FORMAT (ADR 0149) ·
 THE 2026-08-29 MID-QUEUE CLEAN SHUTDOWN HANDOFF ·

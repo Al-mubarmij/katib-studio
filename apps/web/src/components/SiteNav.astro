@@ -48,6 +48,18 @@
  *    them as visible text is how the invented version happened. So: three bars, with
  *    Apple's own accessible name on the button. The border is Zed's, which is the one
  *    precedent that describes the control's box.
+ *
+ * Evidence: "A single `position: sticky; top: 0` bar (Adobe's exact, measured pattern) is
+ * the correctly-scoped precedent — building Apple's two-bar system would be over-building
+ * for a 3-link nav." — reference/website-spec-system-2026-08-30.md
+ * Evidence: "sits in a footer/Company column in 10 of 13 sites checked, and no site treats
+ * a Standard/manifesto-type page as a co-equal primary tab" — reference/website-spec-system-2026-08-30.md
+ * Evidence: "The primary CTA is never hidden at any width." — reference/website-spec-system-2026-08-30.md
+ * Evidence: "a single square-bordered hamburger icon — no CTA, no secondary links, nothing
+ * else in the bar" — reference/website-spec-system-2026-08-30.md
+ * Evidence: "hamburger (≡) all remain visible in the top bar" — reference/website-spec-system-2026-08-30.md
+ * Evidence: "should stay visible and identically labelled at every breakpoint on the
+ * marketing site" — reference/website-spec-system-2026-08-30.md
  */
 import { localePath, type Locale } from '../i18n/config'
 import { strings, STUDIO_URL } from '../i18n/ui'
