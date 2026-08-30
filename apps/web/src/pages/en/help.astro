@@ -27,10 +27,16 @@
  * real, deliberate improvement over both Apple's and Adobe's precedent, not
  * something to walk back.
  *
- * Items are plain text, not links: the real Help articles do not exist yet, and
- * linking to pages that are not built would fail the site's own link checker
- * correctly. They become task-titled links (Apple/Adobe's convention) once the
- * articles are written.
+ * THE ANSWERS ARE WRITTEN IN PLACE (owner directive, 2026-08-30: finish, don't
+ * hold topics open). The deck said each item "becomes a short article"; at this
+ * site's size the honest form is the article's whole content inline — a topic
+ * list with nothing behind it was one more page waiting out loud. Every sentence
+ * below maps to a shipped, recorded capability and is checked against the claim
+ * ledger: explicit save and no autosave (ADR 0011), the .ktb file (ADR 0012),
+ * install/offline (ADR 0113, the PWA), device storage and safety copies (ADRs
+ * 0111–0115), the bigger-screen notice (ADR 0150), engines never browsers
+ * (WebKit ≠ Safari), and content bidi with an English chrome — no Arabic-UI
+ * claim anywhere.
  *
  * The closing line is the spec's own cited example of Katib's honest equivalent to
  * Adobe's closing cross-sell: "Still stuck? hello@katibstudio.com" — a contact line,
@@ -58,23 +64,60 @@ const title = 'Help'
 const description =
   'Answers for using Katib Studio, grouped by getting started, storage and safety, language behavior, and what to do if something goes wrong.'
 
-/* Copy deck §8, grouped per the spec's recommended anatomy. */
+/* Copy deck §8's topics, grouped per the spec's recommended anatomy, each with
+ * its answer written in place. */
 const categories = [
   {
     heading: 'Get started',
-    items: ['Start a project', 'Install as an app (desktop/tablet)', 'Supported browsers and screens'],
+    items: [
+      {
+        name: 'Start a project',
+        text: 'The studio opens in your browser. There is no account and nothing to install. A finished tutorial project comes with it — open it from the Help menu inside the studio to see a real project before starting your own.',
+      },
+      {
+        name: 'Install as an app',
+        text: 'Where the browser offers an install control, the studio can be installed like an app: it gets its own window and icon, and works the same either way.',
+      },
+      {
+        name: 'Supported browsers and screens',
+        text: 'The studio runs in current browsers and is tested on the Chromium, Firefox and WebKit engines. On a phone-sized screen it shows a notice instead: Katib Studio needs a bigger screen. This website works on any screen.',
+      },
+    ],
   },
   {
     heading: 'Storage & safety',
-    items: ['Where your work is stored', 'Save, export, restore, move between devices', 'Work offline'],
+    items: [
+      {
+        name: 'Where your work is stored',
+        text: 'Projects are stored on your own device, in the browser’s storage. Nothing is uploaded. Clearing the browser’s site data removes them — which is why the studio can also write a backup file you keep yourself.',
+      },
+      {
+        name: 'Save, export, restore',
+        text: 'Saving is explicit: the studio saves when you save, and there is no autosave. A project exports as one .ktb file; importing that file on another device restores the whole project, so the same file is both your backup and your way to move between machines.',
+      },
+      {
+        name: 'Work offline',
+        text: 'After the first visit the studio works without a connection. Your work never needed one — it is on your device.',
+      },
+    ],
   },
   {
     heading: 'Languages',
-    items: ['Arabic and English keyboards, direction behavior'],
+    items: [
+      {
+        name: 'Arabic and English writing',
+        text: 'Write in Arabic, English, or both. Direction follows the text itself: an Arabic passage runs right to left inside an English page, and the reverse. Switch keyboards the way you normally do. The studio’s own menus and buttons are in English today.',
+      },
+    ],
   },
   {
     heading: 'If something goes wrong',
-    items: ['Data-loss emergency steps'],
+    items: [
+      {
+        name: 'Data-loss steps',
+        text: 'Do not clear the browser’s site data — that is the one step that can destroy work. Reopen the studio: work from an interrupted session is offered back. The studio keeps safety copies under Preferences, and any .ktb file you exported can be imported again. If none of that brings the work back, write to hello@katibstudio.com.',
+      },
+    ],
   },
 ]
 ---
@@ -88,9 +131,12 @@ const categories = [
           categories.map((category) => (
             <div class="help-card">
               <h2>{category.heading}</h2>
-              <ul class="list-plain">
-                {category.items.map((item) => <li>{item}</li>)}
-              </ul>
+              {category.items.map((item) => (
+                <div class="help-item">
+                  <h3>{item.name}</h3>
+                  <p>{item.text}</p>
+                </div>
+              ))}
             </div>
           ))
         }

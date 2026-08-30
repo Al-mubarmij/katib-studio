@@ -28,6 +28,16 @@
   background: var(--site-surface-card);
 }
 
-.help-card li + li {
-  margin-block-start: var(--site-space-2);
+.help-item {
+  margin-block-start: var(--site-space-4);
+}
+
+.help-item h3 {
+  font-size: var(--site-text-body);
+  font-weight: var(--site-weight-medium);
+}
+
+.help-item p {
+  margin-block-start: var(--site-space-1);
+  color: var(--site-ink-secondary);
 }

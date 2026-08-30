@@ -754,3 +754,16 @@ aside's GitHub citation is pruned with it, and Product's framing loses its own
 "shown because it is real and tested" self-justification. The writer-beside-recipient
 comparison (a deck prescription) is dropped with the captions that carried it — the deck is
 scaffolding; the owner's ruling governs. Gate green, 141 browser tests green.
+
+### 10j — finish, not patch: the Help answers are written, the copy is one voice
+
+The owner's directive: stop patching what gets pointed at and finish the site. Two content
+gaps closed on a full sweep of every page (the chooser and 404 audited for the first time —
+both clean): **Help's dead topic list becomes real help.** Eight answers written in place,
+every sentence mapped to a shipped record — explicit save and no autosave (ADR 0011), the
+`.ktb` file as backup and transfer (ADR 0012), install and offline (ADR 0113), device storage
+and safety copies (ADRs 0111–0115), the bigger-screen notice stated as fact (ADR 0150, the
+plan's own requirement), engines never browsers, content bidi with the chrome honestly English.
+A topic list with nothing behind it was one more page waiting out loud. And Home's Marks frame
+line joins the same de-AI pass Product's stations already got, so the two pages state the same
+fact in the same voice.
