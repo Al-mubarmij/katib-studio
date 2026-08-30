@@ -600,3 +600,21 @@ all along: Adobe's control IS a plain footer text link ("Change region", its own
 copyright) and Apple's country link sits apart from the legal row (§2.3/§3.2). Component and
 build plan both corrected; Obsidian's header-icon precedent is reserved, in writing, for a
 future header control if the Arabic release wants one.
+
+### 10e — three token regrounds (launcher §4.7, §4.8, §4.11)
+
+- **Focus geometry** (§4.8): the 2px ring and 2px offset were dressed in a WCAG 2.4.13 citation
+  that names no number, at a level this project does not target. The real source was in the
+  product all along: `outline: 2px solid var(--w-focus-ring); outline-offset: 2px` is the one
+  focus treatment repeated across the app's own stylesheets. The tokens are unchanged; their
+  provenance is now PRODUCT, honestly.
+- **Motion** (§4.11): the shipped easing blended Linear's measured curve with iA Writer's 200ms
+  duration — a combination neither site produces. The audit flagged it; checking usages found
+  the 200ms token was not even used. The site now ships Linear's complete measured pair verbatim
+  (`0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94)`) and the dead token is deleted.
+- **The Product page's media width** (§4.7): the uncited 720px is gone. The media block now takes
+  the text column's own measure (70ch, a PRODUCT token) at the site's left-aligned editorial
+  ground, with the comment stating plainly which half is transcribed (Adobe's one-block,
+  same-position, no-alternation invariant) and which half is a flagged decision (the width
+  relationship — Adobe's own is 464px in a centred ~801px column, which its centred text
+  explains and ours does not have).

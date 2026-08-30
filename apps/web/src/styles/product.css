@@ -43,11 +43,18 @@
 }
 
 /*
- * The media block. Centred in the column, at a fixed maximum, in the same place under
- * every station — Adobe's measured pattern.
+ * The media block: the same place under every station, never mirrored — Adobe's
+ * measured non-alternating shape. Its WIDTH is the text column's own measure
+ * (70ch, a PRODUCT token), and its alignment follows the site's left-aligned
+ * editorial ground (Linear's measured `text-align: start`) rather than Adobe's
+ * centring, which exists because Adobe's text is centred too. Stated honestly:
+ * Adobe's measured media is 464px inside an ~801px centred column, so the
+ * width RELATIONSHIP here (media matches the text column) is a decision aligned
+ * to cited tokens, not a transcription — replacing an uncited 720px the audit
+ * flagged. What IS transcribed is the invariant every precedent agrees on: one
+ * media block per station, same position, no alternation.
  */
 .station-media {
-  max-inline-size: 720px;
+  max-inline-size: var(--site-measure);
   margin-block-start: var(--site-space-8);
-  margin-inline: auto;
 }

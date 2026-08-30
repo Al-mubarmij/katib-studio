@@ -163,13 +163,15 @@
    * provenance lives beside them in global.css. */
 
   /* ---- Motion --------------------------------------------------------------
-   * MEASURED hover transitions: Linear 100ms, iA Writer 200ms, Apple 320ms
-   * (§6.1). Every real site transitions; none is abrupt. This site takes the
-   * indie/fast end of the measured band, matching its register — Apple's 320ms is
-   * cinematic pacing for a motion product, which this is not (§6.3).
-   * The easing is Linear's own measured curve. */
+   * MEASURED, and taken as ONE site's complete pair rather than a blend: Linear's
+   * nav-link hover transition is `color 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94)`
+   * (§6.1, verbatim) — duration and easing together, exactly as Linear ships
+   * them. An earlier version paired this curve with iA Writer's 200ms duration, a
+   * combination neither site produces; the audit flagged the blend, and the 200ms
+   * token — which nothing even used — is gone. The measured band (Linear 100ms,
+   * iA 200ms, Apple 320ms) still grounds the register: the fast indie end, never
+   * Apple's cinematic pacing (§6.3). */
   --site-motion-fast: 100ms;
-  --site-motion: 200ms;
   --site-motion-easing: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
   /* ---- Colour: light — ACHROMATIC, no hue chosen ---------------------------
@@ -209,9 +211,14 @@
   --site-accent-hover: #000000;
   --site-ink-on-accent: var(--site-surface-card);
 
-  /* PRODUCT --w-focus-ring is a colour token; here the ring is ink, per the above.
-   * The 2px width and 2px offset are what WCAG 2.2's 2.4.13 focus-appearance and
-   * 1.4.11 non-text-contrast need to be satisfiable against these grounds. */
+  /* PRODUCT: the studio's own shipped focus geometry — `outline: 2px solid
+   * var(--w-focus-ring); outline-offset: 2px` is the one treatment repeated
+   * across the app (apps/studio/src/app/styles.css:260, the editor's canvas.css,
+   * coverage.css). The ring colour is ink per the accent rule above. An earlier
+   * comment dressed these two numbers in a WCAG 2.4.13 citation — a criterion
+   * that names no number, at a level (AAA) this project does not target; the
+   * audit flagged it. The real source is the product, and now the comment says
+   * so. */
   --site-focus-ring: var(--site-ink-primary);
   --site-focus-width: 2px;
   --site-focus-offset: 2px;
@@ -261,6 +268,5 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --site-motion-fast: 0ms;
-    --site-motion: 0ms;
   }
 }
