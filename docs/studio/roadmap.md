@@ -98,6 +98,16 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
 
+### Apple Pencil + hardware gestures — owner-adopted 2026-08-30, needs its own research + ADR
+
+The app will support **Apple Pencil (English AND Arabic)** and **hardware gestures**, in the
+browser — the owner believes this a strong selling point. It is research-heavy and partly
+unsolved (Arabic-side pencil input; browser hardware-gesture support), so it must be grounded
+thoroughly, with creative/proactive solutions for the parts that may not have been solved
+before, and adopted as its own unit with its own ADR (relates to the tablet follow-on above).
+Not built — captured here so it is not lost (also in Claude's memory). Owner directive; do not
+narrow the scope to any single example when it is grounded.
+
 ## Adopted and in build — the public website (ADR 0151)
 
 **Goal:** a bilingual public marketing site at `katibstudio.com`, a NEW surface separate from
