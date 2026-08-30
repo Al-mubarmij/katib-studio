@@ -56,3 +56,55 @@ The skeleton above was built code-first: the page STRUCTURE was grounded (the tw
 - **Deferred, tracked (not faked):** `og:image` (needs a real capture — the deploy/asset unit; a placeholder card would be slop); the Product page's 8-way zigzag repetition count (verify against Descript's real page when real screenshots land); the container could later be reground to a measured real marketing site rather than the app's shell; the Astro 6.x upgrade (no functional need).
 
 **Standing method correction for every future web unit:** ground the implementation against real sources and write the committed spec BEFORE coding — never code-first.
+
+## Addendum 2, 2026-08-30 — the implementation above is DISCARDED WHOLESALE, and the rebuild's method
+
+**Owner directive, 2026-08-30, after reading the addendum-1 pass.** The fixes in addendum 1
+were real, but they were fixes to a body that was assembled the wrong way round: the layout
+was composed first and precedent names were attached to it afterwards. The owner named that
+plainly — lazy, and the kind of thing that costs credibility on a site whose whole job is to
+BE the craft proof — and ruled that the skeleton is **discarded wholesale, not patched**.
+Patching keeps the invented spine; only a rebuild removes it.
+
+**What that means concretely.** The `apps/web` package is removed in this commit — source and
+its `pnpm-lock.yaml` importer entry together, so no phantom package remains — and the
+DECISIONS recorded above (the stack, the routing, `ARABIC_LIVE`, the parity gate, logical-CSS,
+the two-tier nav, About product-led, Handoff as the novel page, colour deferred) **stand
+unchanged**: they were grounded and they survive into the rebuild. It is the IMPLEMENTATION
+that goes. Nothing is lost by the removal: the four grounding files and the corpus entry are
+committed, and the fonts re-derive from `apps/studio/public/fonts`, which is where this ADR
+already says they come from.
+
+**The rebuild's authority is the committed plan** —
+`reference/website-build-plan-2026-08-30.md`, approved by the owner 2026-08-30 — which stands
+on four committed grounding files (`website-spec-system-*`, `website-spec-pages-*`,
+`website-completeness-gaps-*`, `website-implementation-grounding-*`) and the corpus entry
+`research/website-marketing-site.md`. It is built in the order the plan's Part 6 sets:
+Foundation · Chrome · Pages · Assets · Deploy surface, each a committed, gated unit.
+
+**The method, binding on every rebuild unit:**
+
+1. **Provenance is the acceptance test, not appearance.** Every value, layout, section and
+   string traces to a cited real source or the product's own tokens/records. A value that
+   traces only to taste does not ship regardless of how it looks. Judging "does this look AI"
+   is circular and is NOT the test — the owner said so in those words.
+2. **Transcribe, then build.** The form comes from the named precedent in the spec. Building
+   first and citing afterwards is what produced the discarded skeleton.
+3. **A value the plan does not carry is a STOP, not a judgement call.** Report it and get it
+   grounded; do not fill the gap from knowledge. This is the rule that separates the rebuild
+   from the thing being discarded, and it binds delegated agents as hard as the main session.
+4. **The claim ledger (plan Part 1) governs every string**, and every string also passes the
+   60-sign catalog `reference/ai-writing-signs.md`. The ledger's lines are credibility
+   protections, not stylistic preferences: no "WCAG compliant", no "Arabic interface",
+   "WebKit engine" never "Safari", translation is hand-written with zero AI, captions are
+   untimed drafts, mobile is in progress, the repo is not open source, colour is unsettled,
+   "Promise" is a two-meaning word so the site says Setup/Payoff.
+
+**Known corrections the rebuild carries in from the specs** (each a real finding, not a
+restyle): the Product page does **not** alternate left/right — none of Apple, Adobe or
+Descript alternates, and the zigzag was invented; the section rhythm is 96px because Final Cut
+Pro measures 96px, not because 96 looked right; the container is 1440px on two independent
+groundings; About carries the least visual weight on the site and no founder portrait; the
+`Organization` structured data never carries `founder` or a `Person` (it leaks identity and
+violates D12); and the language switcher shows no "Arabic coming" tease (owner override,
+addendum 1).

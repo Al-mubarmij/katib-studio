@@ -112,31 +112,55 @@ narrow the scope to any single example when it is grounded.
 
 **Goal:** a bilingual public marketing site at `katibstudio.com`, a NEW surface separate from
 the app, under the language-equality standard (English content first; the structure
-equality-ready so Arabic later slots in with zero URL/redirect/layout change). Built the
-disciplined way: page structure transcribed from real comparable sites (corpus
-[`website-marketing-site.md`](research/website-marketing-site.md)), never invented; scaffold
-copy from the launch folder's copy deck for the owner's rewrite; colour deferred to the
-product's row-65 pass; its own gate (astro build · parity · logical-CSS lint · astro check).
+equality-ready so Arabic later slots in with zero URL/redirect/layout change).
 
-- [x] **1 · The English skeleton** (SHIPPED, this commit) — the `apps/web` Astro package;
-  i18n `/en/` + a `/` x-default chooser (no bare-root language); the parity gate in CI
-  (readiness mode); the two-tier nav + footer + language control; fonts inherited (Newsreader
-  + IBM Plex Sans Arabic, OFL texts shipped); all six pages built with grounded structure and
-  scaffold copy (Home, Product, Handoff, Standard, About [product-led], Help) + Privacy/Terms/
-  Licenses placeholders. Green: build · parity · logical-CSS · typecheck; `pnpm -r typecheck` clean.
-  Followed by an owner-directed **implementation-grounding pass** (ADR 0151 addendum;
-  `reference/website-implementation-grounding-2026-08-30.md`): every token value regrounded to
-  a real source (product tokens / cited modular scale / honest grayscale), and the measured
-  defects fixed and live-verified (hero fit, mobile-nav WAI-ARIA disclosure, WCAG contrast, the
-  `.footer-col` bug, a false Privacy analytics claim, "Arabic soon" removed per owner).
-- [ ] **2 · The owner's copy pass + real screenshots** — the owner rewrites every page; real
-  product captures replace the labelled shot-slots (real interfaces only).
-- [ ] **3 · Deploy surface** — the second Cloudflare Worker (`katib-web`), the edge
-  language-gate Worker at `/`, headers/CSP, sitemap, per-language OG images (incl. the
-  now-deferred `og:image` tag), twitter:card.
-- [ ] **4 · The Arabic release** — the `/ar/` tree authored by the owner, `ARABIC_LIVE`
-  flipped, the parity gate to parity mode (D3/D11; native read + RTL visual pass + Arabic
-  screen-reader smoke its own gate).
+**The method, set by the owner 2026-08-30 and binding on every row below:** provenance is the
+acceptance test, not appearance — every value, layout, section and string traces to a cited
+real source (a measured real site, an official doc, the product's own tokens/records) or it
+does not ship. Transcribe first, then build; never build and cite afterwards. The committed
+plan is [`website-build-plan-2026-08-30.md`](reference/website-build-plan-2026-08-30.md)
+(owner-approved 2026-08-30), standing on four committed grounding files
+(`website-spec-system-*`, `website-spec-pages-*`, `website-completeness-gaps-*`,
+`website-implementation-grounding-*`) and the corpus entry
+[`website-marketing-site.md`](research/website-marketing-site.md). Build FROM the plan; do not
+re-research it, and do not improvise past it — a value the plan does not carry is a stop, not
+a judgement call. Every string additionally passes the plan's Part 1 claim ledger and the
+60-sign catalog [`ai-writing-signs.md`](reference/ai-writing-signs.md).
+
+- [x] **0 · The improvised skeleton, discarded** (SHIPPED, this commit) — `apps/web` removed
+  wholesale, source and lockfile entry together, on the owner's directive. The first build was
+  code-first: a generic layout with precedent names attached afterwards, then patched. Patching
+  it would have kept the invented spine, so it goes and the rebuild starts from the plan
+  (ADR 0045's record-the-false-start precedent; ADR 0151 addendum 2). Nothing is lost — the
+  grounding corpus stays, and the fonts re-derive from the product, which is where the plan
+  says they come from.
+- [ ] **1 · Foundation** — the `apps/web` package; Astro i18n (`/en/` + `/ar/` prefixed, no
+  bare-root language, `/` = the language gate); the grounded design tokens (plan Part 2);
+  fonts (per-script conditional load + metric-matched fallbacks); the site's own first-paint
+  theme script and light/dark toggle; the parity gate; the logical-CSS, a11y, link-check and
+  Lighthouse-budget gate scaffolding; the precedents census.
+- [ ] **2 · Chrome** — Base layout (head: lang/dir/canonical/staged hreflang/OG/
+  `WebApplication` + `Organization` with **no** `founder`/`Person`/theme-color/favicon), the
+  nav (iA Writer's no-hamburger shape first, Linear's CTA-persistent collapse as the fallback),
+  the footer, the language switcher in its own slot, the skip link.
+- [ ] **3 · Pages** — Home, Product (**non-alternating** — the zigzag was invented and none of
+  the three precedents alternates), Handoff (browsable + provenance line), Standard (single
+  column + print styles), About (product-led, least visual weight), Help, Accessibility
+  Statement, Privacy/Terms/Licenses, bilingual 404 — from plan Part 4, with the copy deck's
+  scaffold copy for the owner's rewrite.
+- [ ] **4 · Assets** — the Playwright screenshot pipeline (a seeded neutral non-identifying
+  project, English and Arabic states, a dated re-capture policy) and Satori OG generation with
+  a bilingual RTL template.
+- [ ] **5 · Deploy surface** — the `katib-web` Worker + the edge language-gate Worker sharing
+  ONE header helper (the load-bearing seam: `_headers` does not cover the Worker's own
+  responses), `_headers` with hashed `_astro/*` opted into `immutable`, sitemap, robots,
+  `security.txt`.
+- [ ] **6 · The owner's copy pass + the real sample** — the owner rewrites every page; D14's
+  neutral non-identifying sample lands and the Handoff page's labelled-list placeholder is
+  replaced by the real browsable instance.
+- [ ] **7 · The Arabic release** — the `/ar/` tree authored by the owner, `ARABIC_LIVE`
+  flipped, the parity gate moved to parity mode (D3/D11; a native read + an RTL visual pass +
+  Arabic screen-reader smoke are its own gate).
 
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 

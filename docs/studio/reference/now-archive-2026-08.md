@@ -9,6 +9,29 @@
 
 ## Entries (moved out of the window, newest first)
 
+_Moved out 2026-08-30 when the skeleton it describes was discarded wholesale (ADR 0151 addendum 2). Kept verbatim: the work it records really happened, and the record of a false start is the point (ADR 0045)._
+
+**2026-08-30 — THE PUBLIC WEBSITE, ENGLISH SKELETON (ADR 0151), gate green.** A NEW
+workspace package `apps/web` — the bilingual marketing site (Astro static), built the
+disciplined way from two grounding passes (13 real sites for the IA, 18 for About; corpus
+`research/website-marketing-site.md`), never invented. English-first under the
+equality standard: `/en/` pages + a `/` x-default chooser, no bare-root language,
+hreflang/x-default wired, and the `ARABIC_LIVE` flip the ONLY change the Arabic release
+makes (readiness → parity). A zero-dep parity gate is the standard as CI. Two-tier nav
+(Product/Handoff/Help + Open Studio; About/Standard footer-tier — every precedent puts
+About in the footer). All six pages built with grounded structure + the copy deck's
+scaffold copy (About product-led per D10/D12); Pricing/Download deliberately absent (free
+release D1, zero-install app). Colour deferred (row 65) — a near-monochrome placeholder,
+one-file swap; fonts inherited (Newsreader + IBM Plex Sans Arabic, OFL texts shipped). Its
+own gate green: build · parity · logical-CSS · astro check; `pnpm -r typecheck` clean. An
+owner-directed implementation-grounding pass then regrounded every token value to a real
+source (product tokens / a cited modular scale / honest grayscale — the invented values were
+the defect, not the look) and fixed the measured defects — hero fit, mobile-nav disclosure,
+WCAG contrast, the `.footer-col` bug, and a false Privacy analytics claim — live-verified in
+Chromium (ADR 0151 addendum; `reference/website-implementation-grounding-2026-08-30.md`).
+"Arabic soon" removed per the owner (announce when almost ready). Next units: the owner's
+copy pass + real screenshots, the deploy surface (incl. og:image), the Arabic tree.
+
 **2026-08-28 — REGISTER ROW 67, UNIT 2 BUILT: THE ANNOTATION IS TYPED IN THE LINE
 (ADR 0145 addendum 3), gate green, three engines green, §B17 item 1 closed.** The
 design's part 1.2, whole: filter the trigger menu to an act that carries text of its

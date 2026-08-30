@@ -69,26 +69,23 @@
 
 ## Recent units (the window — full records in their ADRs)
 
-**2026-08-30 — THE PUBLIC WEBSITE, ENGLISH SKELETON (ADR 0151), gate green.** A NEW
-workspace package `apps/web` — the bilingual marketing site (Astro static), built the
-disciplined way from two grounding passes (13 real sites for the IA, 18 for About; corpus
-`research/website-marketing-site.md`), never invented. English-first under the
-equality standard: `/en/` pages + a `/` x-default chooser, no bare-root language,
-hreflang/x-default wired, and the `ARABIC_LIVE` flip the ONLY change the Arabic release
-makes (readiness → parity). A zero-dep parity gate is the standard as CI. Two-tier nav
-(Product/Handoff/Help + Open Studio; About/Standard footer-tier — every precedent puts
-About in the footer). All six pages built with grounded structure + the copy deck's
-scaffold copy (About product-led per D10/D12); Pricing/Download deliberately absent (free
-release D1, zero-install app). Colour deferred (row 65) — a near-monochrome placeholder,
-one-file swap; fonts inherited (Newsreader + IBM Plex Sans Arabic, OFL texts shipped). Its
-own gate green: build · parity · logical-CSS · astro check; `pnpm -r typecheck` clean. An
-owner-directed implementation-grounding pass then regrounded every token value to a real
-source (product tokens / a cited modular scale / honest grayscale — the invented values were
-the defect, not the look) and fixed the measured defects — hero fit, mobile-nav disclosure,
-WCAG contrast, the `.footer-col` bug, and a false Privacy analytics claim — live-verified in
-Chromium (ADR 0151 addendum; `reference/website-implementation-grounding-2026-08-30.md`).
-"Arabic soon" removed per the owner (announce when almost ready). Next units: the owner's
-copy pass + real screenshots, the deploy surface (incl. og:image), the Arabic tree.
+**2026-08-30 — THE WEBSITE'S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS FROM THE
+APPROVED PLAN (ADR 0151 addendum 2, owner directive).** The `apps/web` package built earlier
+this day is REMOVED wholesale — source and its lockfile importer entry — not patched. It was
+assembled the wrong way round: a generic layout composed first, precedent names attached
+afterwards, then the measured defects fixed. The owner ruled that patching keeps the invented
+spine. ADR 0151's DECISIONS stand unchanged (stack, routing, `ARABIC_LIVE`, the parity gate,
+logical CSS, two-tier nav, About product-led, Handoff as the novel page, colour deferred);
+only the implementation goes. Nothing is lost: the four grounding files and the corpus entry
+are committed, and the fonts re-derive from `apps/studio/public/fonts` where the ADR already
+says they come from. The rebuild's authority is the owner-approved
+[`website-build-plan-2026-08-30.md`](reference/website-build-plan-2026-08-30.md), built in its
+Part 6 order — Foundation · Chrome · Pages · Assets · Deploy surface, each its own gated
+commit. The binding method, from the owner: **provenance is the acceptance test, not
+appearance** — every value, layout, section and string traces to a cited real source or the
+product's own tokens, "does it look AI" is circular and is not the test, transcribe before
+building, and **a value the plan does not carry is a stop, not a judgement call**. The full
+prior entry is preserved verbatim in the archive.
 
 **2026-08-30 — THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
 addendum 4, owner ruling), gate green.** The owner overruled the "pre-performs nothing"
