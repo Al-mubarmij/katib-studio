@@ -10,25 +10,30 @@
  *  1. VERSION+STATUS MASTHEAD, then H1 — the copy deck's own bold lead sentence
  *     (05-COPY-DECK.md §5) used as the page's one thesis heading.
  *  2. FRAMING PARAGRAPH — copy deck §5, verbatim.
- *  3. NUMBERED RULES as a real <ol>.
- *  4. A NAMED-SOURCING STATEMENT.
- *  5. THE DOCUMENT'S OWN CHANGELOG.
+ *  3. NUMBERED RULES as a real <ol> (12factor's numbered-factors shape), grouped
+ *     under five plain headings, the numbering continuous across groups.
+ *  4. A NAMED-SOURCING STATEMENT (12factor names its real sources).
+ *  5. WHAT WAS CONSIDERED AND DROPPED — the compiled content's own honesty
+ *     section, kept: a rule with no real source is named as set aside, not
+ *     silently absent.
+ *  6. THE DOCUMENT'S OWN CHANGELOG.
  *
- * ⚠ STOP, read before touching the rule list: neither the specs nor the copy deck
- * give the actual numbered rules for "what a complete bilingual video package
- * contains," nor the named sources each rule would cite. Inventing a production
- * standard here would be exactly the failure this build guards against, so the
- * list and the sourcing statement below are clearly labelled placeholders, not
- * content. Reported under STOPPED ON in the build report.
+ * THE RULES ARE PLACED, NOT WRITTEN HERE. An earlier version of this page shipped
+ * a labelled placeholder because no spec carried the rules and inventing a
+ * production standard would be exactly the failure this build guards against. The
+ * rules now come from the committed compilation
+ * reference/website-standard-content-2026-08-30.md — 29 rules, each naming its
+ * source (the studio's own recorded decisions, and the outside standards those
+ * decisions themselves checked: BBC, Netflix, BagIt/RFC 8493, RO-Crate, XLIFF,
+ * CLDR, FTC and the rest), machine-extracted from that file rather than retyped,
+ * with its "Considered and dropped" list and sourcing statement carried whole.
+ * Rule 29 keeps its compiler's own lower-confidence flag in its source line.
  *
- * The one thing NOT a stop: the changelog's single entry states this page's own
- * publication (version and date), which is real, present-tense metadata about the
- * page itself rather than a claim about production practice.
- *
+ * Evidence: "This document assembles the checklist from two real sources" — reference/website-standard-content-2026-08-30.md
+ * Evidence: "Every rule below names its source. A rule this pass could not source is not
+ * on the list; it is named instead in "Considered and dropped."" — reference/website-standard-content-2026-08-30.md
  * Evidence: "for the entire document — no sidebar navigation despite the page
  * being long" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "a spec/manifesto document does not need in-page navigation to feel
- * usable" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "keep it single-column, no sidebar, no in-page jump nav" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "does `/standard` get real print styling (a legitimate, low-cost,
  * high-value addition given its documentary nature)" — reference/website-completeness-gaps-2026-08-30.md
@@ -39,13 +44,213 @@ import '../../styles/standard.css'
 const title = 'What a complete bilingual video package contains.'
 const description =
   'The Standard: a versioned, sourced checklist for what a complete bilingual video package contains, free to adopt with or without Katib Studio.'
+
+/*
+ * reference/website-standard-content-2026-08-30.md, THE CHECKLIST — extracted
+ * mechanically (the group headings, each rule's bold lead, its explanation, and
+ * its source bracket), backticks dropped for prose. The numbering is continuous
+ * across groups, as in the source.
+ */
+const groups = [
+  {
+    heading: 'The script',
+    rules: [
+      {
+        lead: 'The script is the one thing everything else is built from.',
+        detail: 'No other file in the package retypes words the writer already wrote; every other file is derived from the script, never a second, independently-kept copy.',
+        source: 'Katib Studio ADR 0025 ("derived, not duplicated"); ADR 0038 ("one script, many outputs")',
+      },
+      {
+        lead: 'The script leaves in a format the recipient can open without installing anything made for video production.',
+        detail: 'Plain text, and either a PDF or a word-processor file — nothing that requires the recipient to own or learn the sender\'s own tool.',
+        source: 'ADR 0143 — the print-driver PDF route and the real .docx route, both chosen specifically because they need no proprietary reader',
+      },
+      {
+        lead: 'A Word or PDF script defines its own body-text style (typeface, size, line spacing) rather than leaving formatting to whichever program happens to open it.',
+        detail: 'An unconfigured export looks different in every reader; a defined style looks the same in all of them.',
+        source: 'ADR 0143 addendum, 2026-08-28, citing Microsoft\'s own documented default-style hierarchy (Normal.dotm) and the docx package\'s own DocumentDefaults API',
+      },
+      {
+        lead: 'A bilingual script states each block\'s own reading direction.',
+        detail: 'A right-to-left paragraph is marked and aligned right-to-left; it does not silently inherit the direction of whatever surrounds it.',
+        source: 'ADR 0143 §4, citing W3C Internationalization\'s "Structural markup and right-to-left text in HTML"',
+      },
+    ],
+  },
+  {
+    heading: 'What the edit needs',
+    rules: [
+      {
+        lead: 'Paperwork for a shoot is included only for a piece actually meant to be read aloud on camera.',
+        detail: 'A shot list, a reading script, or spoken chapter timestamps do not belong in the package for a written article or newsletter — a piece nobody is going to read aloud gets no paperwork for a shoot that was never going to happen.',
+        source: 'ADR 0081 — "format-true deliverable sets"',
+      },
+      {
+        lead: 'A shot list names what is heard and what is seen, side by side — the two-column form the trade calls an AV script or a paper edit.',
+        detail: 'It does not use camera-crew terms (shot size, lens, angle) that a writer, who has not been to the shoot, has no way to know.',
+        source: 'ADR 0025, citing Celtx, Boords and StudioBinder\'s own published AV-script/paper-edit templates',
+      },
+      {
+        lead: 'Any time or duration printed on a shot list is marked as an estimate, never presented as a locked schedule.',
+        detail: 'It is a position on an estimated reading pace, not a measurement of footage that does not exist yet.',
+        source: 'ADR 0089; ADR 0004 (no fabricated precision)',
+      },
+      {
+        lead: 'On-screen text (a name-and-role card) and a quote card are kept as two distinct, correctly labelled things',
+        detail: ', matching how broadcast graphics tools store them, not merged into one generic "graphic."',
+        source: 'ADR 0025, citing broadcast practice: a lower-third/chyron identifies a person; a quote graphic is a quotation with its speaker and source. Katib Studio\'s own on-screen-text-and-quote-graphics research entry',
+      },
+      {
+        lead: 'A pronunciation guide gives a plain respelling right next to a name\'s first mention',
+        detail: ', not only inside a separate glossary a reader has to go find.',
+        source: 'ADR 0073, citing the BBC Pronunciation Unit\'s and the AP\'s own published respelling conventions, and broadcast-writing guidance (Texas A&M–Commerce) for the inline, first-mention placement',
+      },
+      {
+        lead: 'Delivery cues (what to stress, where to pause) are marked as delivery cues, not left for the reader to guess from the prose alone.',
+        source: 'ADR 0091, citing the broadcast-rundown convention: an underline for stress, a slash for a pause',
+      },
+    ],
+  },
+  {
+    heading: 'Captions and translation',
+    rules: [
+      {
+        lead: 'A caption or subtitle draft that has not been timed against real recorded audio says so, plainly, and is never presented as a finished, timed file.',
+        detail: 'Manufacturing a timecode for audio that does not exist yet is a fabrication dressed as a measurement.',
+        source: 'ADR 0025, citing the BBC\'s Online Subtitling Editorial Guidelines and Netflix\'s Timed Text Style Guide for the splitting rules, and YouTube\'s own untimed-transcript upload path as the documented hand-off for finishing the timing later',
+      },
+      {
+        lead: 'Each language gets its own aligned file, keyed to the same structure as the source.',
+        detail: 'Languages are never blended into one file or overwritten in place.',
+        source: 'ADR 0053, citing YouTube\'s own unbounded per-language caption tracks and Netflix\'s parallel per-language subtitle files; ADR 0106 — per-language files travel in the hand-off packet itself, not only as a separate download',
+      },
+      {
+        lead: 'Translation is done by a person.',
+        detail: 'Nothing in the package presents machine-translated text as the writer\'s own words.',
+        source: 'ADR 0053; ADR 0004 (no AI-generated content presented as authored)',
+      },
+      {
+        lead: 'A translated passage carries a plain flag when its source text changes afterward',
+        detail: ', so nobody works from a translation that has quietly gone stale.',
+        source: 'ADR 0069, citing gettext PO\'s fuzzy flag, Weblate\'s "Needs editing" and Poedit\'s "Needs Work" — the same mechanism under three names',
+      },
+      {
+        lead: 'A phrase marked "keep as is" (a brand, a proper name, an exact quotation) stays untranslated in every language, and the package states which phrases those are.',
+        source: 'ADR 0072, citing HTML\'s translate="no", XLIFF\'s inline translate="no", and Weblate\'s read-only segment',
+      },
+      {
+        lead: 'A note written for the translator travels with the exact source passage it explains, and is shown beside every language — never retyped once per language.',
+        source: 'ADR 0071, citing XLIFF 2.0\'s <note> element, gettext PO\'s extracted comments, and Crowdin\'s context field',
+      },
+      {
+        lead: 'Numerals in translated text follow the digit family that language actually reads',
+        detail: ', decided once and stated, not left inconsistent from file to file.',
+        source: 'ADR 0068, citing Unicode CLDR (UTS #35)\'s named numbering-system families — Western, Arabic-Indic, Extended Arabic-Indic',
+      },
+    ],
+  },
+  {
+    heading: 'Sourcing and rights',
+    rules: [
+      {
+        lead: 'Every source used is named with how it was obtained, what restriction (if any) applies to it, and when the rights to use it expire.',
+        source: 'ADR 0080, citing DACS (Describing Archives: A Content Standard)\'s Acquisition and Conditions Governing Access elements, and digital-asset-management licence practice',
+      },
+      {
+        lead: 'Any sponsorship or paid arrangement behind the video is disclosed in plain language, naming who funded or restricted it.',
+        source: 'ADR 0080, citing FTC 16 CFR 255.5 (material-connection disclosure) and YouTube\'s own paid-promotion disclosure control',
+      },
+    ],
+  },
+  {
+    heading: 'The package itself',
+    rules: [
+      {
+        lead: 'The package is one folder, or one archive — not a scatter of files sent separately.',
+        source: 'ADR 0027, citing Scrivener\'s Compile, DaVinci Resolve\'s Deliver page and Adobe InDesign\'s Package command as the trade\'s own "assemble the pieces into one thing for a reader" convention',
+      },
+      {
+        lead: 'One index page states what is in the package, in plain language, and doubles as a checksum manifest',
+        detail: ', so a recipient can confirm a file was not corrupted or altered on the way to them.',
+        source: 'ADR 0027, citing RO-Crate\'s ro-crate-preview.html and BagIt (IETF RFC 8493)\'s bag-info.txt + checksum-manifest split — the same "one human-readable page beside a verifiable list" shape under two names',
+      },
+      {
+        lead: 'Whatever was deliberately left out of the package is stated on the index, not just silently absent.',
+        detail: 'A recipient who cannot see the writer\'s own notes should be told they exist and were held back, not left to wonder whether there were ever any.',
+        source: 'ADR 0027 — Katib Studio\'s own honesty extension. Stated plainly: this pass found no outside archival standard (BagIt, RO-Crate) that requires stating what was withheld; this rule is the product\'s own practice, not a transcribed convention',
+      },
+      {
+        lead: 'Every file gets its own plain description.',
+        detail: 'One caption is not reused across a group of unrelated files, so a reader can tell files apart by the description alone.',
+        source: 'ADR 0099, citing RO-Crate\'s per-file description property and BagIt\'s per-file manifest line — both describe at the file level, never the group level',
+      },
+      {
+        lead: 'The package\'s own folder or archive name carries a date',
+        detail: ', so a second hand-off of the same project does not look identical to the first.',
+        source: 'ADR 0086, citing Netflix\'s own IMF folder-naming guidance ([Version]_[Date] in the folder name a human browses) and Frame.io\'s published file-naming guide',
+      },
+      {
+        lead: 'Once a package holds more than a handful of files, they are grouped by kind',
+        detail: ', not left in one flat folder.',
+        source: 'ADR 0086, citing The Post Flow\'s post-production folder templates ("finals get their own clearly separated place")',
+      },
+      {
+        lead: 'Any spreadsheet file in the package opens with non-Latin text intact and cannot execute as a formula when opened in a spreadsheet program.',
+        source: 'ADR 0025, citing RFC 4180 (CSV field quoting) and OWASP\'s CSV/formula-injection guidance',
+      },
+      {
+        lead: 'Before it goes out, the package states plainly which of its own parts are actually written and which are still empty — a plain state per part, never a score or a percentage.',
+        source: 'ADR 0088, citing Adobe InDesign\'s Preflight panel',
+      },
+      {
+        lead: 'A recipient who only needs part of the package (an editor, a translator, a captioner) can get a named, smaller slice of the same material',
+        detail: ', instead of everything or nothing.',
+        source: 'ADR 0103, citing real film and television post-production turnover practice: Evercast\'s own post-production checklist and Forte AI\'s audio post-production workflow, both naming a different, narrower subset of the same finished material per downstream department',
+      },
+      {
+        lead: 'Filenames and folder names, where practical, read in the recipient\'s own delivery language, with a plain fallback alongside them so the name still means something if it is forwarded on its own.',
+        source: 'ADR 0107 — stated honestly: this is a reasoned construction from adjacent real conventions (language-code file suffixes such as file.ar.srt), not a transcribed industry standard. No source was found for exactly this pattern; the adjacent conventions and the reasoning are named in the studio’s own research record.',
+      },
+    ],
+  },
+]
+
+const dropped = [
+  {
+    lead: 'Music and sound-effect cues, and an assets/B-roll checklist (a bill of materials).',
+    text: 'Real, common production practice — but Katib Studio deliberately deferred building it, and this pass did not independently verify it against a named outside source. A citable professional production-checklist or post-house asset-manifest standard would close this.',
+  },
+  {
+    lead: 'A full, long-term, human-readable project archive — everything, for the long term.',
+    text: 'A promise the studio has never built, distinct from Save-a-Copy, Export and Hand off. Not sourced against outside long-term archival-delivery practice in this pass.',
+  },
+  {
+    lead: 'Real, non-blank shot timing inside the hand-off packet\'s own exported shot-list files.',
+    text: 'The studio computes and shows this on screen, but has not yet threaded it into the exported files — a deliberate, scoped gap. It cannot honestly appear in a checklist of what actually leaves in the package today.',
+  },
+  {
+    lead: 'Legal or standards clearance, and a fact-check sign-off, attached to the package.',
+    text: 'Real in professional broadcast practice, but this pass found no independently-checked, named source for it, and the product carries no equivalent to point to.',
+  },
+  {
+    lead: 'Finished, timed subtitles synced to picture.',
+    text: 'Real, and needed for a fully delivered video — but timing against picture needs the shoot to have happened, which places it in post-production. This package ends at hand-off, before a shoot. Named here so its absence reads as a stated boundary, not an oversight.',
+  },
+]
+
+let ruleNumber = 0
+const groupStarts = groups.map((group) => {
+  const start = ruleNumber + 1
+  ruleNumber += group.rules.length
+  return start
+})
 ---
 
 <Base locale="en" route="standard" title={title} description={description}>
   <article class="band wrap">
     <div class="standard-doc stack-8">
       <div class="standard-masthead">
-        <p class="meta">Version 0.1 · draft</p>
+        <p class="meta">Version 0.1 · 2026-08-30</p>
         <h1>{title}</h1>
       </div>
 
@@ -55,32 +260,81 @@ const description =
         <em>done</em>, published so it can be argued with.
       </p>
 
-      <ol class="rule-list">
-        <li>
-          <div class="standard-placeholder">
-            <p class="meta">Placeholder — not yet written</p>
-            <p>
-              The numbered rules are not written yet. Nothing is listed here until each rule can be
-              sourced to real production practice, named.
-            </p>
-          </div>
-        </li>
-      </ol>
+      <div class="stack-2">
+        <p>
+          How to read the source lines: an ADR is one of Katib Studio’s own numbered, recorded
+          decisions — each rule below states a decision the studio made and recorded, and where that
+          record checked an outside source, the source is named directly so it can be verified
+          without the record. A few rules are the studio’s own practice with no outside precedent
+          found; those say so plainly rather than dressing up as a transcribed convention.
+        </p>
+        <p>
+          One boundary, stated once rather than on every rule: Katib Studio ends at hand-off, before
+          a shoot happens. This checklist is the pre-production package — what a writer owes the
+          people who will shoot, edit, translate and caption a video — not the finished, delivered
+          film. Real post-production requirements are named at the end, under “Considered and
+          dropped”, so their absence reads as a stated boundary and not an oversight.
+        </p>
+      </div>
+
+      {
+        groups.map((group, groupIndex) => (
+          <section class="stack-2">
+            <h2>{group.heading}</h2>
+            <ol class="rule-list" start={groupStarts[groupIndex]}>
+              {group.rules.map((rule) => (
+                <li>
+                  <strong>{rule.lead}</strong>
+                  {'detail' in rule && rule.detail ? ' ' + rule.detail : ''}
+                  <p class="rule-source meta">{rule.source}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))
+      }
 
       <section class="stack-2">
         <h2>Sourcing</h2>
-        <div class="standard-placeholder">
-          <p class="meta">Placeholder — not yet written</p>
-          <p>Named sources for the rules above are not compiled yet. They land with the rules themselves.</p>
-        </div>
+        <p>
+          This checklist comes from two places: Katib Studio’s own hand-off packet, the
+          pre-production package the studio already builds today, and the outside sources named
+          beside each rule above. Those outside sources include the BBC’s Online Subtitling
+          Editorial Guidelines and Pronunciation Unit conventions, Netflix’s Timed Text Style Guide
+          and IMF delivery documentation, the AP Stylebook, RO-Crate and the BagIt file-packaging
+          standard (IETF RFC 8493), XLIFF 2.0 and gettext PO’s translation conventions, Weblate and
+          Poedit, Unicode CLDR’s numbering-system standard, Adobe InDesign’s Preflight panel,
+          Frame.io’s published file-naming guide, DACS (Describing Archives: A Content Standard),
+          FTC 16 CFR 255.5, and real film and television post-production turnover practice. Every
+          rule above names its own source. A rule with no real source did not make this list — see
+          “Considered and dropped” for what was set aside, and why.
+        </p>
+      </section>
+
+      <section class="stack-2">
+        <h2>Considered and dropped</h2>
+        <p>
+          Rules this compilation could not source to a real standard, or that are genuinely out of
+          the pre-production package’s own scope. Named so they are not lost by omission, not
+          because the idea is wrong.
+        </p>
+        <ol class="rule-list">
+          {
+            dropped.map((item) => (
+              <li>
+                <strong>{item.lead}</strong> {item.text}
+              </li>
+            ))
+          }
+        </ol>
       </section>
 
       <section class="stack-2">
         <h2>Changelog</h2>
         <dl>
           <div class="standard-changelog-row">
-            <dt>0.1</dt>
-            <dd>2026-08-30 — First published draft.</dd>
+            <dt>0.1 — 2026-08-30</dt>
+            <dd>First published draft: 29 rules under five headings, compiled and sourced.</dd>
           </div>
         </dl>
       </section>

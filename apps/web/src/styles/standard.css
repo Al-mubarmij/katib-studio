@@ -42,20 +42,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Honest placeholders ----------------------------------------------------
- * The same dashed-edge, sunken-ground language ShotSlot already uses for
- * "not content yet" — reused here for the same reason: it says "placeholder"
- * without needing a reader to parse a sentence to find that out.
+/* ---- Each rule's source line ------------------------------------------------
+ * The source sits under its rule in the meta size, the register the packet rows
+ * already use for secondary description — a citation is metadata about the rule,
+ * not part of it.
  */
-.standard-placeholder {
-  padding: var(--site-space-6);
-  border: 1px dashed var(--site-line-strong);
-  border-radius: var(--site-radius-card);
-  background: var(--site-surface-sunken);
-}
-
-.standard-placeholder > * + * {
+.rule-source {
   margin-block-start: var(--site-space-2);
+  color: var(--site-ink-secondary);
 }
 
 /* ---- The changelog ----------------------------------------------------------
@@ -100,10 +94,6 @@
     max-inline-size: var(--site-measure);
   }
 
-  .standard-placeholder {
-    background: transparent;
-  }
-
   a {
     text-decoration: underline;
   }
@@ -122,8 +112,7 @@
   }
 
   li,
-  .standard-changelog-row,
-  .standard-placeholder {
+  .standard-changelog-row {
     break-inside: avoid;
   }
 }

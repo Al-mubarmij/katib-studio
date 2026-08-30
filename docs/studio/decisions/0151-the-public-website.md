@@ -618,3 +618,17 @@ future header control if the Arabic release wants one.
   same-position, no-alternation invariant) and which half is a flagged decision (the width
   relationship — Adobe's own is 464px in a centred ~801px column, which its centred text
   explains and ours does not have).
+
+### 10f — the Standard page carries its rules (launcher §5, "a placement job")
+
+The page's labelled placeholder is gone. The 29 rules from the committed compilation
+(`reference/website-standard-content-2026-08-30.md`) are PLACED — machine-extracted from that
+file rather than retyped, so the page carries the compilation verbatim: five group headings with
+continuous numbering, every rule's source line beneath it in the meta register, the how-to-read
+primer (what an ADR is, and that a few rules are the studio's own practice with no outside
+precedent — said plainly), the pre-production scope boundary stated once, the sourcing statement,
+the compilation's own "Considered and dropped" list of five (so a real-but-unsourced or
+out-of-scope rule reads as set aside, not overlooked), and a changelog whose 0.1 entry is now a
+true statement about a published draft. Rule 29 keeps its compiler's lower-confidence flag in its
+own source line. The masthead drops "draft" for the version and date, matching Keep a Changelog's
+version-first shape. Owner's copy pass still owed here as everywhere.
