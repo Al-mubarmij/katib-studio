@@ -121,10 +121,13 @@ Sources: `reference/website-form-audit-2026-08-30.md` and
 `reference/website-copy-audit-2026-08-30.md` (both committed). Work down this list; do not
 re-audit first.
 
-**4.1 — Ground the remaining surfaces with verbatim Evidence quotes.** `evidence-gate.mjs`
-started failing on all 18. An agent was mid-task when the session stopped and got it down to
-**7 remaining** — its partial work is committed, so run `node apps/web/scripts/evidence-gate.mjs`
-to see exactly which are left rather than assuming this number is current. **The valuable output is its CANNOT-GROUND list** — every surface it
+**4.1 — DONE, and the gate is live.** All 18 surfaces now carry verbatim Evidence quotes — 82
+of them — and `evidence-gate.mjs` is wired into the `gate` chain. **But read the next line before
+treating any surface as grounded:** the gate proves the quoted words exist, not that they support
+the code. The grounding pass produced its own CANNOT-GROUND list, and every item on it is a
+surface that PASSES the gate while still not being grounded — 4.3, 4.4, 4.5, 4.6, 4.9 below are
+exactly those. That is the gate working as designed and being honest about its ceiling, not the
+gate failing. **The valuable output is its CANNOT-GROUND list** — every surface it
 could not quote is a surface that is not grounded, and stretching a quote to make the gate pass
 would be the exact failure the gate exists to stop. Wire the gate into `package.json`'s `gate`
 chain only once it passes honestly.
@@ -171,14 +174,26 @@ column.
 only values in `tokens.css` with no PRODUCT/MEASURED/DERIVED grounding, dressed with a WCAG
 2.4.13 citation that names no number and is a level this project does not target.
 
-**4.9 — The logo. The site has no mark anywhere.** The nav is a wordmark alone (which IS
-grounded — three of six measured sites do that). But the attempt to add a mark failed on two
+**4.9 — The logo. The site has no mark anywhere.** The nav is a wordmark alone. **Correcting
+this document itself:** it first said that was grounded because "three of six measured sites
+do that". Wrong on both counts — it is TWO (Adobe and iA Writer; Apple ships a mark, and
+Linear, Zed and Obsidian each ship a logo), and it is a count read off the §1.1 table rather
+than a sentence anyone wrote. An invented number, in the handoff about invented numbers,
+caught by the grounding agent and not by me. Left here rather than quietly corrected,
+because it is the clearest evidence in this file that the failure mode does not announce
+itself. But the attempt to add a mark failed on two
 counts (P6), so the question the owner asked — _where does the logo go?_ — is still open and is
 **an owner decision** (OPEN-QUESTIONS §A14, the identity mark). Do not guess it again. Related:
 the plan requires an SVG dark-aware favicon that was skipped with "it's provisional" reasoning
 that would equally have blocked the PNG favicon which DID ship.
 
 **4.10 — The current-page nav underline** — no site was checked for this convention at all.
+
+**4.14 — Two sources disagree and only one was checked** (found by the grounding pass). ADR 0151's
+own IA line names the footer columns "Studio (About, Contact) · Help"; the later build plan and
+the census say "Company … Support". The code follows the ADR for one label and the census for the
+other, without flagging that the two records conflict. Decide which record governs and say so in
+whichever one loses.
 
 **4.11 — `--site-motion-easing`** pairs Linear's exact measured cubic-bezier with iA Writer's
 200ms duration, a combination neither site produces. Minor; each half is individually correct.

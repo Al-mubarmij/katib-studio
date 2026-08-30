@@ -471,3 +471,41 @@ browsers and takes minutes. It is a per-phase and pre-release step.
 **What it does not cover**, so the accessibility statement can keep saying it: it is not WCAG
 conformance; axe-type automation reaches roughly 57% of criteria; no real screen-reader pass has
 been run in either language; nothing tests RTL keyboard order, because no `/ar/` pages exist yet.
+
+## Addendum 9, 2026-08-30 — the evidence gate is live, and it caught the handoff itself
+
+All 18 surfaces now carry verbatim Evidence quotes — 82 of them — and `evidence-gate.mjs` is in
+the `gate` chain. A surface may no longer describe its source; it must quote it, and the gate
+checks the words are really in the cited file.
+
+**The grounding pass proved the mechanism twice over, once on the person who built the gate.**
+
+The launcher written the same evening — the handoff whose entire subject is justifications that
+are generated rather than retrieved — asserted that a wordmark alone "IS grounded — three of six
+measured sites do that". The grounding agent could not find that sentence, said so, and flagged
+it for the owner rather than working around it. It is wrong twice: the real count is **two**
+(Adobe and iA Writer; Apple ships a mark, and Linear, Zed and Obsidian each ship a logo), and it
+is a count read off a table rather than a sentence anyone wrote. Both the component comment and
+the launcher now say two, and say it is a derivation. The error is left visible in the launcher
+rather than quietly corrected, because it is the clearest available evidence that this failure
+does not announce itself — it happened inside the document written to prevent it, hours after
+the pattern had been named, by the same author who named it.
+
+The agent also reported that one quote it first built from memory was subtly wrong ("the ledger
+already records" for the real "addendum 1 already records") and only surfaced when the gate
+rejected it. That is the gate doing precisely its job on a small scale.
+
+**The ceiling, stated so it is never overclaimed.** The pass produced a CANNOT-GROUND list of
+six, and **every item on it passes the gate**: the language switcher quoting Obsidian's *header*
+control for a *footer* link; the theme control's "every comparable site measured" existence
+claim; the 600px breakpoint citing the ADR the spec forbids borrowing; the footer's columns
+against ADR 0151's own IA; the favicon's SVG-skip reasoning; and the wordmark count above. The
+quotes are real; the inferences are not. So the gate raises the floor from "a cited file exists"
+to "the cited words exist", and no further. **A person reading the quote against the code is
+still the only check for the last step, and there is now a written list of exactly where that
+reading is owed** (launcher §4).
+
+One more conflict the pass surfaced, recorded rather than resolved: ADR 0151's own IA line names
+the footer columns "Studio (About, Contact) · Help", while the build plan and the census say
+"Company … Support". The shipped code follows the ADR for one label and the census for the other.
+Two authoritative-looking records disagree and only one was checked. Launcher §4.14.
