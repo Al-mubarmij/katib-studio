@@ -509,3 +509,27 @@ One more conflict the pass surfaced, recorded rather than resolved: ADR 0151's o
 the footer columns "Studio (About, Contact) · Help", while the build plan and the census say
 "Company … Support". The shipped code follows the ADR for one label and the census for the other.
 Two authoritative-looking records disagree and only one was checked. Launcher §4.14.
+
+## Addendum 10, 2026-08-30 — the outstanding list, worked down (grows per commit this session)
+
+The owner's directive opening this session: the site is FOR the studio, not beside it — read the
+launch folder (`~/Downloads/KATIB-STUDIO-360`) whole so the site stays relevant to what the
+launch is actually doing; the handoff's constraints are not hard where they fight that goal; and
+anything not grounded goes — destroy over patch. Work proceeds down launcher §4/§5, one gated
+commit per unit, each recorded here as it lands.
+
+### 10a — the false product claim is gone (launcher §4.2)
+
+Home and Handoff both said the Word file ships "with the bidirectional text correct". ADR 0143's
+addendum: the Arabic `.docx` has never been opened in real Microsoft Word — its bidi is asserted
+by unzipping the file and reading XML properties, and the same ADR records a real Word bidi bug
+that had to be worked around. The site may not claim what the product has not verified.
+
+- Both packet lines now name the formats and stop: "The script as plain text, PDF and Word."
+- Handoff's honesty section — the page whose whole job is stating exactly what the recipient
+  gets — carries the true state in one plain sentence: the Word file's right-to-left layout is
+  verified by automated checks of the file itself, not yet in Microsoft Word.
+- Product station 5's lead is scoped per the claim ledger: "whole history" (a deck line) said
+  completeness where the Cuts tray keeps the most recent 50. The deck is scaffolding; the ledger
+  governs every string, deck lines included. The lead now says "the writing's history … Cuts
+  keep the most recent 50."
