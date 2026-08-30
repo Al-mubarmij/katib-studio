@@ -73,17 +73,15 @@
  * running. 4301 is free of all of them and reads as "the studio preview family, one
  * over".
  *
- * VIEWPORT 1280×720, deviceScaleFactor 2. 1280×720 is not picked in a vacuum — it is
- * the studio's OWN e2e default (`apps/studio/e2e/playwright.config.ts` `use.viewport`),
- * and several specs assert the chrome fits it with no clipping and no overflow kebab
- * at exactly this size (`apps/studio/e2e/statusBar.spec.ts` "wide: every cluster
- * control sits on the bar", `apps/studio/e2e/menus.spec.ts`'s 720-height clamp check).
- * Reusing it means every capture is a state this app's own suite already proves
- * renders correctly, not a size nobody has tested. deviceScaleFactor 2 is the
- * ordinary "retina" baseline (2x the CSS pixels, matching Apple's own device-pixel
- * convention) so the marketing site never ships a soft screenshot; it was not raised
- * further because 1280×720 at 2x is already 2560×1440 physical pixels, plenty for a
- * hero image without bloating the asset.
+ * VIEWPORT 1512×982, deviceScaleFactor 2 — the 14-inch MacBook Pro's default
+ * logical resolution (Apple's own tech specs), i.e. a real laptop's real browser
+ * window, maximised. The first capture run used the e2e suite's 1280×720 and the
+ * owner rejected it on sight (2026-08-30 look-pass): the chrome read narrow and
+ * the workspace was not shown in its standard width. The owner's ruling is the
+ * spec here — the app's standard presentation is the WIDE workspace with the
+ * Properties panel open — so every desktop capture below opens Properties first
+ * and stays at this width. deviceScaleFactor 2 is the ordinary retina baseline;
+ * 1512×982 at 2x is 3024×1964 physical pixels.
  *
  * THE PHONE SHOTS use Playwright's built-in `devices['Pixel 7']` — the SAME device
  * descriptor `apps/studio/e2e/mobile.spec.ts` already standardises on for this app's
@@ -141,7 +139,7 @@ const PORT = 4301
 // `http://localhost:4300` — vite preview binds the loopback interface either way.
 const BASE_URL = `http://localhost:${PORT}`
 
-const DESKTOP_VIEWPORT = { width: 1280, height: 720 }
+const DESKTOP_VIEWPORT = { width: 1512, height: 982 }
 const DESKTOP_SCALE = 2
 
 /** Every capture, in the order this script takes it. `sitePage` is which site page
@@ -162,43 +160,6 @@ async function step(label, fn) {
   }
 }
 
-
-/**
- * An element screenshot that survives a ProseMirror re-render. PM redraws the
- * node an action touched (a caret placement, a scroll), which detaches the
- * element between the locator resolving and the screenshot being taken —
- * Playwright's own stability wait does not re-resolve for `screenshot`. The
- * bounded retry re-resolves the locator; anything other than the transient
- * "not attached" failure, or a third consecutive one, still fails loudly.
- */
-async function shootElement(page, locator, path, label) {
-  // Let the current render settle first: two rAFs = one full paint.
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-  // NOT locator.screenshot(): its built-in scroll-into-view step dispatches a
-  // scroll ProseMirror responds to by redrawing the node, which detaches the
-  // element the action just resolved — every retry re-scrolls and re-detaches,
-  // so the failure is persistent, not transient (three runs proved it). A clip
-  // of the page at the element's measured box takes no element action at all.
-  const box = await locator.boundingBox()
-  const viewport = page.viewportSize()
-  if (!box || !viewport) throw new Error(`${label}: no bounding box — the element did not render`)
-  const clip = {
-    x: Math.max(box.x, 0),
-    y: Math.max(box.y, 0),
-    width: Math.min(box.x + box.width, viewport.width) - Math.max(box.x, 0),
-    height: Math.min(box.y + box.height, viewport.height) - Math.max(box.y, 0),
-  }
-  if (clip.width <= 0 || clip.height <= 0) {
-    throw new Error(`${label}: the element sits entirely outside the viewport — scroll it into view before shooting`)
-  }
-  const lost = 1 - (clip.width * clip.height) / (box.width * box.height)
-  if (lost > 0.15) {
-    throw new Error(
-      `${label}: ${(lost * 100).toFixed(0)}% of the element lies outside the viewport — a clipped shot would silently crop it; reframe instead`,
-    )
-  }
-  await page.screenshot({ path, clip })
-}
 
 function outPath(file) {
   return resolve(OUT_DIR, file)
@@ -416,7 +377,10 @@ async function shotVersionsAndComment(page) {
     'product-versions-comment.png',
     'apps/web/src/pages/en/product.astro',
   )
-  await setPropertiesOpen(page, false)
+  // Properties stays open — the workspace's standard presentation (owner ruling).
+  // Put the dock back on its default tab so later shots do not inherit History.
+  const firstTab = page.getByRole('tablist', { name: 'Properties' }).getByRole('tab').first()
+  await firstTab.click()
 }
 
 async function shotHeroAndBilingualPassage(page) {
@@ -457,16 +421,21 @@ async function shotHeroAndBilingualPassage(page) {
   // "do not claim an Arabic interface".
   await page.screenshot({ path: outPath('home-hero-script.png') })
   record(
-    'Capture: the Script page mid-edit, a real bilingual project, English chrome.',
+    'Capture: the full workspace mid-edit — project tree, bilingual script, Properties panel — English chrome.',
     'home-hero-script.png',
     'apps/web/src/pages/en/index.astro',
   )
 
-  // Shot 2 (product station 2) — the SAME real bidi passage, cropped tight to the
-  // section element rather than the whole viewport, since the label asks
-  // specifically for "the Script page showing an Arabic passage and an English
-  // passage in the same document" and a tight crop is the more legible proof.
-  await shootElement(page, context, outPath('product-script-bilingual.png'), 'bilingual passage crop')
+  // Shot 2 (product station 2) — the SAME real bidi passage, as a full-workspace
+  // screenshot framed one scroll lower than the hero (the context section at the
+  // top of the canvas, the sections after it following), so the two frames are
+  // genuinely different pictures of the same honest state. The first run cropped
+  // tight to the section element; the owner rejected the cropped style on sight
+  // (2026-08-30 look-pass), so every desktop capture is the whole workspace, one
+  // convention down the page.
+  await context.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  await page.screenshot({ path: outPath('product-script-bilingual.png') })
   record(
     'Capture: the Script page showing an Arabic passage and an English passage in the same document.',
     'product-script-bilingual.png',
@@ -478,13 +447,15 @@ async function shotProductionMarks(page) {
   // The "section"-role passage (role name, not a meta-reference — see the header's
   // "ONE HONEST GAP" note) carries a real shot mark and a real delivery/breath cue
   // together. The on-screen-text mark lives two sections away (in "context") and is
-  // not co-located here in the real seed; this crop shows exactly what is really
-  // co-located, nothing invented to fill the gap.
+  // not co-located here in the real seed; the frame shows exactly what is really
+  // co-located, nothing invented to fill the gap. Full workspace, not a crop —
+  // the owner rejected the cropped style on sight (2026-08-30 look-pass).
   const body = page.locator('.ProseMirror .pc-section[data-role="section"]')
   await body.scrollIntoViewIfNeeded()
   await body.locator('.pc-shot-passage').first().waitFor({ state: 'visible', timeout: 10_000 })
   await body.locator('.ed-breath-marker').first().waitFor({ state: 'visible', timeout: 10_000 })
-  await shootElement(page, body, outPath('product-production-marks.png'), 'production marks crop')
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  await page.screenshot({ path: outPath('product-production-marks.png') })
   record(
     'Capture: a passage carrying a shot mark, an on-screen text mark and a delivery cue.',
     'product-production-marks.png',
@@ -668,6 +639,10 @@ async function main() {
     const page = await context.newPage()
 
     await step('open the tutorial project', () => openTutorial(page))
+    // The workspace's standard presentation (owner ruling): Properties open. Every
+    // manuscript shot below carries it; view-level shots (Brief, Packaging, Hand
+    // off) replace the canvas and are unaffected.
+    await step('open the Properties dock', () => setPropertiesOpen(page, true))
     await step('roles + both clocks', () => shotRolesAndClocks(page))
     await step('version list + anchored comment', () => shotVersionsAndComment(page))
     await step('hero + bilingual passage', () => shotHeroAndBilingualPassage(page))

@@ -10,7 +10,7 @@
     "page": "apps/web/src/pages/en/product.astro"
   },
   {
-    "label": "Capture: the Script page mid-edit, a real bilingual project, English chrome.",
+    "label": "Capture: the full workspace mid-edit — project tree, bilingual script, Properties panel — English chrome.",
     "file": "home-hero-script.png",
     "page": "apps/web/src/pages/en/index.astro"
   },

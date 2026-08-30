@@ -188,6 +188,10 @@ Every string on the site is checked against this ledger **and** the 60-sign AI-w
 - **Standard.** **Single column, no sidebar** (Keep a Changelog measured) — version masthead →
   framing → numbered rules (12factor) → named sourcing → the document's own changelog. Gets
   **print styles** (it's a documentary page people save/print).
+  **REMOVED — owner ruling, 2026-08-30 (late):** "an internal leak by definition" — and a
+  YouTube-project-type document that must not speak as the studio (D2). The page, its styles
+  and its footer link are gone; the compiled content stays in
+  `reference/website-standard-content-2026-08-30.md` (ADR 0151 addendum 10h).
 - **About.** Product-led (D10/D12), the **least visual weight** on the site — single column, **no
   product screenshot, no founder portrait** (Zed/iA Writer/BBEdit all keep About near image-free;
   if any image, a place or a small credibility mark, never the product or a face). The maker's
@@ -201,6 +205,9 @@ Every string on the site is checked against this ledger **and** the 60-sign AI-w
 - **New: Accessibility Statement** page (voluntary, GitHub/Linear precedent) — states the WCAG
   2.2 AA target, the known gaps (no screen-reader pass yet), and a contact route. Honest, and it
   keeps the a11y claims scoped.
+  **REMOVED — owner ruling, 2026-08-30 (late).** Measurement had already found neither GitHub's
+  nor Linear's homepage footer links one (corpus, third pass). The ledger's scoping discipline
+  stands internally; the site claims no conformance anywhere (ADR 0151 addendum 10h).
 - **Bilingual 404** (language-aware) + a static bilingual fallback for the language-gate Worker's
   own failure. Offline is N/A (no service worker for the site) — stated, not silently absent.
 

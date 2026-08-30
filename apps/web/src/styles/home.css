@@ -1,23 +1,23 @@
 /*
  * Home.
  *
- * The hero is the split shape — text beside figure — that iA Writer and Linear both
- * ship, not Adobe's centered-then-full-bleed stack. Both are real precedents; the
- * split is the one that matches this site's left-aligned editorial alignment
- * (Linear's measured `text-align: start`, website-spec-system §5.3).
+ * The hero is Adobe's measured stacked shape — the text block, then the
+ * screenshot in its own full-width block below (spec-pages §HOME: Adobe's hero
+ * screenshot sits in its own following block, full-bleed) — on the owner's
+ * ruling: the earlier iA/Linear side-by-side split halved the screenshot and
+ * made the workspace illegible. The text keeps the site's left-aligned
+ * editorial alignment (Linear's measured `text-align: start`, §5.3).
  */
 
 .hero {
   display: grid;
   gap: var(--site-space-12);
   padding-block: var(--site-space-12);
-  align-items: center;
 }
 
 /* site breakpoint lg (tokens.css) */
 @media (width >= 1024px) {
   .hero {
-    grid-template-columns: 1fr 1fr;
     padding-block: var(--site-section-rhythm);
   }
 }
@@ -72,10 +72,6 @@
 
 /* The step index is Descript's measured convention — it tells a reader this is a
  * sequence rather than a list of features. */
-.frame-index {
-  margin-block-end: var(--site-space-2);
-  font-variant-numeric: tabular-nums;
-}
 
 .frame h3 {
   margin-block-end: var(--site-space-2);

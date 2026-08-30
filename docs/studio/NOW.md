@@ -69,6 +69,25 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-30 (night) — THE OWNER’S LOOK-PASS: TWO PAGES REMOVED, THE WIDE WORKSPACE IS THE
+STANDARD (ADR 0151 addendum 10h), site gate green, 141 browser tests green on three engines.**
+The owner reviewed the site and ruled live; their decisions outrank the records and several of
+this same day’s own earlier parts. **The Standard page is REMOVED** — an internal leak by
+definition, and a YouTube-project-type document that must never speak as the studio (D2); the
+compiled content stays in the reference file. **The Accessibility page is REMOVED** outright.
+The footer is three columns (Product · Studio (About, Help, Contact) · Legal) — the
+single-link Help column was the owner’s exact objection. Every screenshot is recaptured at
+1512×982 with the Properties dock open — the owner’s spec: the WIDE workspace is the app’s
+standard presentation, and the 1280×720 no-panel captures were rejected on sight — and the two
+tight element crops became full-workspace frames. The 01/02 index numbers are gone; the Home
+hero takes Adobe’s stacked shape so the screenshot is legible at content width; About is
+rewritten (no “one-person”, no AI register); a de-AI pass ran over every page against the
+catalog; and a compact “Also in the studio” grid (Adobe’s own hybrid) answers the owner’s
+left-out-features question with six shipped, ledger-checked capabilities — the honest answer
+was that the deck’s eight stations had simply never mentioned them. Two standing rules: **an
+internal record never becomes a public page, and a project-type document never speaks as the
+studio.**
+
 **2026-08-30 (late) — THE OUTSTANDING LIST WORKED DOWN: THE SITE SHOWS THE REAL STUDIO
 (ADR 0151 addendum 10a–10g), site gate green, 171 browser tests green on three engines.**
 The owner opened the session with three rulings: the site is FOR the studio, not beside it; read
@@ -96,31 +115,6 @@ understand columned footers, and WebKit's Option+Tab convention. From an honest 
 CWV re-measured with images (CLS 0.000). Still owner-gated: the identity mark (§A14), the
 English copy pass (51 invented strings listed in the copy audit), the palette (row 65), the
 Arabic release, `security.txt`'s Expires, legal review, and the first real deploy.
-
-**2026-08-30 — THE WEBSITE AUDITED END TO END, AND STOPPED FOR A HANDOFF (owner-directed).**
-The site is BUILT, gated and audited; the session stopped on the owner's word — "you don't fix
-anything, this happens in the next session, you need to make a proper handoff that has my push
-backs" — so the outstanding list is LOCATED, not attempted. **The live launcher is
-[`reference/next-session-launcher-2026-08-30b.md`](reference/next-session-launcher-2026-08-30b.md),
-and its §1 is the owner's own pushbacks, recorded unsoftened.** What they were about: eight
-surfaces shipped a justification that was GENERATED rather than retrieved — an invented "Menu"
-button, an invented fluid type slope, a fabricated "every comparable site measured" claim for the
-theme control, a nav mark justified by a "mark-plus-wordmark" precedent that appears nowhere and
-set the app's Fraunces letterform beside a Newsreader wordmark. Each passed
-`precedents-gate.mjs`, which can only prove a cited FILE EXISTS. The root answer is
-`evidence-gate.mjs`: a surface must QUOTE its source verbatim and the gate checks the words are
-really there. It fails all 18 surfaces today, which is the honest baseline. Two committed
-adversarial audits (form: 6 MISREAD, ~26 INVENTED; copy: 51 invented strings, 3 overclaiming,
-one outright FALSE claim — Home and Handoff say the Word file's bidi is correct when ADR 0143
-says the Arabic `.docx` has never been opened in real Word) are the outstanding list. Fixed and
-committed this session: the hamburger, the derived type scale, the legal pages (no more "Draft"
-stamps or "not written yet" sections on public pages), and the reverted mark. Also landed: the
-deploy surface with a CSP that would have shipped BROKEN (Astro was inlining two component
-scripts the policy blocked — the nav and theme control would have been dead in production), and
-the browser verification lane, 112 tests on three engines with the vitals budget actually run.
-Still placeholders: seven shot slots and the Standard page, both unblocked — the Standard's 29
-sourced rules are committed and need placing, and the capture script's failure is diagnosed
-(it guesses a menu path; the real route is the `help.tutorial` command).
 
 **2026-08-30 — THE WEBSITE'S DEPLOY SURFACE, AND A CSP THAT WOULD HAVE SHIPPED BROKEN
 (ADR 0151 addendum 4), site gate green.** The `katib-web` Worker config, the edge language gate,
@@ -167,7 +161,8 @@ Honest limits in the ADR: no `og:image`, screenshots are labelled slots, no axe/
 the per-commit gate yet, the wordmark's serif has no Arabic glyphs (D6), and the Arabic tree is
 still one flag away.
 
-**Before this window:** THE WEBSITE’S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS
+**Before this window:** THE WEBSITE AUDITED END TO END, AND STOPPED FOR A HANDOFF (launcher
+2026-08-30b) · THE WEBSITE’S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS
 (ADR 0151 addendum 2) · THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
 addendum 4) · THE PHONE WALL AND THE UNINDEXED APP (ADR 0150) ·
 THE 2026-08-29 EVENING CLEAN SHUTDOWN HANDOFF ·

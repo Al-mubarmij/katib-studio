@@ -12,8 +12,12 @@
  *  1. HERO WITH THE CTA IN IT. Apple's CTA-deferred hero is real and the spec notes
  *     it as a legitimate alternative — it is not the one taken. A zero-install
  *     product with exactly one action benefits from stating it immediately (Adobe's
- *     hero-with-buttons pattern). The split shape — text beside figure — is iA
- *     Writer's and Linear's convention.
+ *     hero-with-buttons pattern). The hero SHAPE is Adobe's stacked one — text
+ *     block, then the screenshot in its own full-width block below — taken on the
+ *     owner's ruling (2026-08-30, late look-pass): the earlier iA/Linear split
+ *     halved the screenshot's width and made the workspace illegible ("not
+ *     visible in its current width"). The spec documented Adobe's stack as the
+ *     option for exactly this case: when the split fights the screenshot.
  *  2. THE REAL INTERFACE IMMEDIATELY (copy deck §2 item 1). Every comparable site
  *     shows real UI in the first two screens. The spec is explicit that restraint
  *     here means no invented spectacle, NOT fewer real screenshots — so the shot
@@ -34,7 +38,8 @@
  * Evidence: "Keep the CTA in the hero (`Open Studio` + `See the journey`)" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "a zero-install web app with exactly one real action benefits from
  * stating it immediately" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "closer to iA Writer/Linear's convention than Adobe's stacked one" — reference/website-spec-pages-2026-08-30.md
+ * Evidence: "hero screenshot placed in its own following block, full-bleed
+ * edge-to-edge" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "Home is the one page where screenshot density is expected and
  * precedented" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "keep real screenshots in the hero and the journey strip; don't
@@ -81,7 +86,7 @@ const packet = [
     <div class="hero-text stack-6">
       <h1>{title}</h1>
       <p class="lead measure">
-        Katib Studio is a bilingual, multi-format writing studio — Arabic and English as equals on one
+        Katib Studio is a bilingual, multi-format writing studio: Arabic and English as equals on one
         continuous page, and everything the work needs derived from the writing itself. Its first shipped
         project type takes a YouTube video from brief to a production-ready handoff.
       </p>
@@ -92,7 +97,7 @@ const packet = [
     </div>
     <Shot
       image={heroScript}
-      alt="The Script page mid-edit in Katib Studio: a real bilingual tutorial project, an Arabic word inside an English passage, section roles and comments in the margin, the reading and speaking clocks in the status bar."
+      alt="The full Katib Studio workspace on a bilingual tutorial project: the project tree, the script with an Arabic word inside an English passage, the properties panel, and the reading and speaking clocks in the status bar."
       priority
     />
   </section>
@@ -101,9 +106,8 @@ const packet = [
     <h2>From the brief to the folder you hand over</h2>
     <ol class="frames list-plain">
       {
-        frames.map((frame, index) => (
+        frames.map((frame) => (
           <li class="frame">
-            <p class="frame-index meta">{String(index + 1).padStart(2, '0')}</p>
             <h3>{frame.name}</h3>
             <p>{frame.line}</p>
           </li>
@@ -134,6 +138,7 @@ const packet = [
       <Shot
         image={phoneIndex}
         alt="The handoff folder's start-here page open in a phone browser: a plain-language index naming every file and what it is for."
+        sizes="320px"
       />
     </div>
   </section>
@@ -153,10 +158,10 @@ const packet = [
     <div class="stack-6 measure">
       <h2>Who it is for</h2>
       <p>
-        For people who write in Arabic, English, or both — the studio is built for every format a writer
-        takes to finished, and its first shipped project type serves video creators and production teams.
-        It is not an editor and not an AI writer, and each project ends where the writing’s job ends — at
-        hand-off, on purpose.
+        For people who write in Arabic, English, or both. The studio is built for every format a
+        writer takes to finished; its first shipped project type serves video creators and
+        production teams. It is not a video editor and it does not write for you. Each project ends
+        at hand-off.
       </p>
       <p><a class="cta" href={STUDIO_URL}>Open Studio</a></p>
     </div>

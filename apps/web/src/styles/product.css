@@ -31,13 +31,6 @@
   }
 }
 
-/* Descript's own device: a two-digit index that tells a reader this is a sequence
- * rather than a list of features. */
-.station-index {
-  margin-block-end: var(--site-space-2);
-  font-variant-numeric: tabular-nums;
-}
-
 .station h2 {
   margin-block-end: var(--site-space-4);
 }
@@ -54,7 +47,50 @@
  * flagged. What IS transcribed is the invariant every precedent agrees on: one
  * media block per station, same position, no alternation.
  */
+/*
+ * Full content width, on the owner's ruling (2026-08-30): a capture of the whole
+ * workspace was illegible at a text-column cap — "not visible in its current
+ * width". Adobe's own precedent already carries media wider than its text column
+ * (its hero screenshot is full-bleed at the viewport while its text sits in an
+ * ~801px column); the invariant that transfers is unchanged — one media block per
+ * station, same position, never mirrored.
+ */
 .station-media {
-  max-inline-size: var(--site-measure);
   margin-block-start: var(--site-space-8);
+}
+
+/* ---- Also in the studio ----------------------------------------------------
+ * Adobe's measured hybrid: a compact supplementary grid after the staged
+ * narrative (its own is six cards, three columns). Text-only until real captures
+ * exist for these items — a stated deviation from Adobe's image cards, chosen
+ * over inventing imagery.
+ */
+.also-grid {
+  display: grid;
+  gap: var(--site-space-8);
+  margin: 0;
+}
+
+/* site breakpoint md (tokens.css) */
+@media (width >= 768px) {
+  .also-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* site breakpoint lg (tokens.css) */
+@media (width >= 1024px) {
+  .also-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.also-item dt {
+  font-weight: var(--site-weight-medium);
+}
+
+.also-item dd {
+  margin: 0;
+  margin-block-start: var(--site-space-1);
+  color: var(--site-ink-secondary);
 }

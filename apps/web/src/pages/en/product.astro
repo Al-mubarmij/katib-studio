@@ -27,14 +27,25 @@
  * This page takes Adobe's measured shape: one stage per section, text then media,
  * the media in the same place every time. No mirroring anywhere.
  *
- * The 01/02 index above each station IS precedented — it is Descript's own device,
- * and the spec confirms it as one detail the earlier build had already got right.
+ * The 01/02 station index (Descript's device) was REMOVED on the owner's ruling
+ * (2026-08-30, late look-pass): precedented or not, the owner judged the small
+ * numbers noise on this page, and the owner's live decision outranks the record.
  *
  * THE FRAMING PARAGRAPH IS LOAD-BEARING, not decoration (copy deck §3, corrected
- * 2026-08-29). These eight stations are the FIRST SHIPPED PROJECT TYPE, shown because
- * it is real and tested end to end. The studio is a general multi-format writing
- * studio; the page has to say so, or the journey reads as the whole definition of the
- * product rather than as proof of it.
+ * 2026-08-29; owner re-ruling 2026-08-30: never confuse the STUDIO with the
+ * YouTube PROJECT TYPE). These eight stations are the FIRST SHIPPED PROJECT TYPE,
+ * shown because it is real and tested end to end. The studio is a general
+ * multi-format writing studio; the page says so in its own first sentence, and the
+ * closing grid shows studio capabilities the stations leave out — the owner asked
+ * whether those were omitted on purpose, and the honest answer was that the deck's
+ * eight stations simply never mentioned them. The grid is Adobe's own measured
+ * hybrid (staged narrative first, a compact supplementary grid second), text-only
+ * until real captures exist for its items — a stated deviation, not an invention.
+ *
+ * A DE-AI PASS RAN OVER EVERY LEAD on the owner's order (2026-08-30): the deck
+ * scaffolding carried catalog-listed tics (negative parallelisms, em-dash chains,
+ * honesty theater). Claims are unchanged; the sentences are shorter and plainer.
+ * Checked against reference/ai-writing-signs.md. Still the owner's to rewrite.
  *
  * SCREENSHOT CONVENTION: the spec names two real, shipped conventions — bare cropped
  * UI (Descript, Linear) and device-framed photography (Apple, iA Writer) — a genuine
@@ -57,6 +68,8 @@
  * Evidence: "a genuine open choice with precedent on both sides, not a gap" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "the way every precedent checked applies one convention uniformly
  * down its own page." — reference/website-spec-pages-2026-08-30.md
+ * Evidence: "staged narrative first (the five real production stages), a compact
+ * supplementary grid second" — reference/website-spec-pages-2026-08-30.md
  */
 import Base from '../../layouts/Base.astro'
 import Shot from '../../components/Shot.astro'
@@ -95,19 +108,19 @@ const stations = [
   },
   {
     head: 'Write on one continuous page',
-    lead: 'No cards, no fragments — a script is one piece of writing, in Arabic, English, or both, with real bidirectional text.',
+    lead: 'A script is one piece of writing, in Arabic, English, or both, with real bidirectional text.',
     image: shotBilingual,
     alt: 'A section of the script holding an Arabic word inside an English passage, the bidirectional text rendered correctly on one page.',
   },
   {
     head: 'Shape structure and timing',
-    lead: 'Sections carry roles; two honest clocks read the script at your measured pace — and say so when they estimate.',
+    lead: 'Sections carry roles, and two clocks read the script at your measured pace. An estimate is marked as one.',
     image: shotClocks,
     alt: 'The script with a section role marker in view and the status bar’s two clocks reading the script, each marked as an estimate.',
   },
   {
     head: 'Mark production intent',
-    lead: 'Shorts, shots, on-screen text, quote cards, delivery cues — marked in the script, where they belong.',
+    lead: 'Shorts, shots, on-screen text, quote cards and delivery cues are marked in the script, where they belong.',
     image: shotMarks,
     alt: 'A passage carrying a shot mark and a delivery cue, marked in the script where they belong.',
   },
@@ -117,28 +130,44 @@ const stations = [
      * ledger's instruction: the per-document Cuts tray keeps the most recent 50, so
      * "whole" was an overclaim the copy audit flagged. The ledger governs every
      * string, deck lines included. */
-    lead: 'Named versions, comments that know their sentence, takes and cuts and held beats — the writing’s history, kept honestly. Cuts keep the most recent 50.',
+    lead: 'Named versions, comments anchored to their own sentence, takes, cuts and held beats. The cuts tray keeps the most recent 50.',
     image: shotVersions,
     alt: 'The History panel showing a named version beside the script, with a comment anchored to its own sentence in the page.',
   },
   {
     head: 'Package against real limits',
-    lead: 'Titles, descriptions, chapters, captions — checked against the platform’s actual limits, not guesses.',
+    lead: 'Titles, descriptions, chapters and captions are checked against the platform’s real limits.',
     image: shotPackaging,
-    alt: 'The Packaging view counting a description against the platform’s real character limit.',
+    alt: 'The Packaging view on the tutorial project: title choices kept beside the chosen one, thumbnail text, and a search-result preview.',
   },
   {
     head: 'Hand off',
-    lead: 'One folder with an index page: shot list, on-screen text, captions, pronunciations, translations — a producer opens it on a phone with nothing installed.',
+    lead: 'One folder with an index page: shot list, on-screen text, captions, pronunciations, translations. A producer opens it on a phone with nothing installed.',
     image: shotPreflight,
     alt: 'The Hand off screen’s pre-flight, stating plainly which parts of the package are written and which are empty, before the folder is made.',
   },
   {
     head: 'Your work is protected',
-    lead: 'Local storage, explicit save, automatic safety copies, a backup file you own. The studio treats your draft like it matters — because it is the product.',
+    lead: 'Local storage, explicit save, automatic safety copies, and a backup file you own.',
     image: shotStorage,
     alt: 'The Backups preferences: where the work is stored, how much space it uses, and the backup control.',
   },
+]
+
+/*
+ * The rest of the studio, in one compact grid — the capabilities the eight
+ * stations never mention. The owner asked whether these were left out on purpose;
+ * they were not, so here they are. Every line maps to a shipped, tested feature
+ * and is checked against the claim ledger (the teleprompter reads and never
+ * records; translations are hand-written; nothing here implies AI writing).
+ */
+const also = [
+  { name: 'Teleprompter', line: 'Reads the script at your pace. It never records.' },
+  { name: 'Shorts', line: 'A passage marked in the script becomes its own Short, with its own plan.' },
+  { name: 'Teaser', line: 'The announcement post, drafted before the video exists.' },
+  { name: 'Translations', line: 'Hand-written, per language, flagged when the source text changes.' },
+  { name: 'Pronunciation', line: 'A plain respelling beside a name, at its first mention.' },
+  { name: 'Basis cards', line: 'Click a number to see how it was computed.' },
 ]
 ---
 
@@ -147,20 +176,18 @@ const stations = [
     <div class="stack-6 measure">
       <h1>{title}</h1>
       <p class="lead">
-        Katib Studio is a multi-format writing studio. What follows is its first shipped project type — a
-        YouTube video, taken from brief to handoff — shown because it is real and tested end to end. It is
-        proof of how the studio works, not the whole of what it is for. New project types arrive as data,
-        not as new apps.
+        Katib Studio is a multi-format writing studio. This page follows its first shipped project
+        type, a YouTube video, from brief to handoff — shown because it is real and tested end to
+        end. The studio itself is bigger than this one type.
       </p>
     </div>
   </section>
 
   <ol class="stations list-plain">
     {
-      stations.map((station, index) => (
+      stations.map((station) => (
         <li class="station">
           <div class="wrap station-inner">
-            <p class="station-index meta">{String(index + 1).padStart(2, '0')}</p>
             <h2>{station.head}</h2>
             <p class="measure">{station.lead}</p>
             <div class="station-media">
@@ -171,6 +198,22 @@ const stations = [
       ))
     }
   </ol>
+
+  <section class="band wrap">
+    <div class="stack-6">
+      <h2>Also in the studio</h2>
+      <dl class="also-grid">
+        {
+          also.map((item) => (
+            <div class="also-item">
+              <dt>{item.name}</dt>
+              <dd>{item.line}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
 
   <section class="band wrap">
     <div class="stack-6 measure">

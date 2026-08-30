@@ -6,28 +6,29 @@
  * (zed.dev/about) and iA Writer (ia.net/about-us), both measured 2026-08-30: pure
  * single-column text, no product screenshot, no founder portrait. This is the one
  * page on the site that carries the LEAST visual weight (spec, emphatic on this
- * point) — so no ShotSlot, no image of any kind.
+ * point) — so no image of any kind.
  *
- * Content: copy deck (05-COPY-DECK.md) §6, the studio-led draft, verbatim — D10
- * chose product-led over the person-led variant the deck also carries. The
- * "Principles already visible..." line is laid out as the spec's recommended
- * `<ul>` (website-spec-pages-2026-08-30.md §ABOUT: "a plain principles list"),
- * splitting the deck's own middle-dot-separated fragments into list items without
- * changing a word. The maker's name is not stated: the studio-led draft does not
- * name one, and decision D12 (brand-first launch) is the reason why.
+ * REWRITTEN ON THE OWNER'S RULING (2026-08-30, late look-pass). The deck's
+ * studio-led draft shipped here first and the owner rejected it on sight: AI in
+ * content and style (the "not a feature — it is half of the idea" negative
+ * parallelism, "on purpose" honesty theater, "the tool that writing deserved"),
+ * and "one-person studio practice" both read as personal-brand leakage against
+ * D12 and as register the AI-writing catalog bans. This text keeps the same
+ * facts in short declarative sentences and names no person and no headcount.
+ * Checked against reference/ai-writing-signs.md. Still the owner's to rewrite.
  *
  * Evidence: "About is the one page on the site that should carry the LEAST visual
  * weight" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "pure single-column text" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "No product screenshot, no team photo, no hero image at all" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "a plain principles list" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "contradicting D12's brand-first/no-personal-association ruling" — reference/website-completeness-gaps-2026-08-30.md
  */
 import Base from '../../layouts/Base.astro'
+import { CONTACT_MAILTO } from '../../i18n/ui'
 
 const title = 'About'
 const description =
-  'Katib Studio is a one-person studio practice: writing for production, and building the tool that writing deserved.'
+  'Katib Studio is a writing studio for Arabic and English. The writing lives in one place, and everything the work needs is derived from it.'
 ---
 
 <Base locale="en" route="about" title={title} description={description}>
@@ -36,23 +37,18 @@ const description =
       <h1>{title}</h1>
 
       <p class="lead">
-        Katib Studio is a one-person studio practice: writing for production, and building the tool
-        that writing deserved. It exists because serious writing tools treat Arabic as an
-        afterthought, and because what a writer produces gets retyped everywhere it goes. Here, the
-        writing is the source of truth, and Arabic is not a feature — it is half of the idea.
+        Katib Studio is a writing studio for Arabic and English. It was built because serious
+        writing tools treat Arabic as an afterthought, and because finished writing gets retyped
+        everywhere it goes. Here the writing lives in one place, and everything the work needs is
+        derived from it.
       </p>
 
-      <div class="stack-2">
-        <p class="meta">Principles already visible in the product:</p>
-        <ul class="list-plain stack-2">
-          <li>honest labels, never scores</li>
-          <li>real precedents, never invented interfaces</li>
-          <li>your data on your device</li>
-          <li>pre-production only — it ends at hand-off, on purpose.</li>
-        </ul>
-      </div>
+      <p>
+        The product shows what the studio believes. Labels are plain. Interfaces follow familiar
+        patterns. Your work stays on your device. Every project ends at hand-off.
+      </p>
 
-      <p class="meta">Contact: <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a></p>
+      <p class="meta">Contact: <a href={CONTACT_MAILTO}>hello@katibstudio.com</a></p>
     </div>
   </article>
 </Base>

@@ -36,9 +36,16 @@ interface Props {
   alt: string
   /** True for the one above-the-fold image on a page — eager, high priority. */
   priority?: boolean
+  /**
+   * The rendered display width, for the browser's source selection. Defaults to
+   * the container-wide case (screenshots display at the content width, capped by
+   * the 1440px container minus its gutters); the phone-shaped capture passes its
+   * own smaller cap.
+   */
+  sizes?: string
 }
 
-const { image, alt, priority = false } = Astro.props
+const { image, alt, priority = false, sizes = '(min-width: 1440px) 1376px, 100vw' } = Astro.props
 ---
 
 <figure class="shot">
@@ -46,8 +53,8 @@ const { image, alt, priority = false } = Astro.props
     src={image}
     alt={alt}
     formats={['avif', 'webp']}
-    widths={[720, 1280, image.width]}
-    sizes={`(min-width: 1024px) 720px, 100vw`}
+    widths={[768, 1376, image.width]}
+    sizes={sizes}
     loading={priority ? 'eager' : 'lazy'}
     fetchpriority={priority ? 'high' : 'auto'}
   />

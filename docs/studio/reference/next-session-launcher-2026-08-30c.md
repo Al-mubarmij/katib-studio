@@ -62,9 +62,10 @@ Seven commits, `04a5f28` → `1c6b741`, all on `main`, each with its ADR part in
 - **10e** — focus ring regrounded to the product's own shipped 2px/2px; motion is Linear's
   complete measured pair (the iA-duration blend and the unused token gone); station media takes
   the measure token, the transcribed half and decided half stated separately.
-- **10f** — the Standard page carries all 29 sourced rules from
-  `reference/website-standard-content-2026-08-30.md`, machine-extracted, with the
-  considered-and-dropped list, sourcing statement and changelog. No placeholder remains.
+- **10f** — the Standard page carried all 29 sourced rules from the committed compilation.
+  **SUPERSEDED the same night by 10h:** the owner ruled the page an internal leak by
+  definition — and a YouTube-project-type document that must not speak as the studio (D2) —
+  and it was REMOVED entirely. The compilation stays in the reference file.
 - **10g** — ELEVEN real captures from the shipped app's tutorial project fill every slot
   (pipeline fixed: ⌘K palette route; clip-shots against ProseMirror re-renders); AVIF/WebP via
   Astro images (`sharp` added); Handoff's writer-beside-recipient comparison + print styles;
@@ -74,6 +75,22 @@ Seven commits, `04a5f28` → `1c6b741`, all on `main`, each with its ADR part in
 
 Gates: the site gate (now FIFTEEN steps, breakpoints included) green; `test:a11y` 171 green on
 three engines; `cwv` re-run WITH images — CLS 0.000 everywhere, LCP far under budget.
+
+## 3b. The owner's late look-pass (addendum 10h) — rulings applied the same night
+
+The owner reviewed the live site and ruled, in their own words, and everything below is now
+DONE: **the Standard page and the Accessibility page are REMOVED** (the first an internal leak
+and a project-type document speaking as the studio; the second ruled out entirely); the footer
+is THREE columns (Product · Studio (About, Help, Contact) · Legal); every screenshot is
+recaptured at 1512×982 with the Properties dock open (the owner's spec: the WIDE workspace is
+the standard presentation; the 1280×720 no-panel captures were rejected on sight); the two
+tight element crops became full-workspace frames; the 01/02 index numbers are gone from Home
+and Product; the Home hero takes Adobe's stacked shape so the screenshot is actually legible;
+About is rewritten (no "one-person", no AI register); a de-AI pass ran over every page against
+the catalog; and a compact "Also in the studio" grid answers the owner's left-out-features
+question with six shipped, ledger-checked capabilities. Two standing rules came out of it: an
+internal record never becomes a public page, and a project-type document never speaks as the
+studio.
 
 ## 4. What genuinely remains — every item owner-gated
 

@@ -40,8 +40,14 @@ let queriesChecked = 0
 for (const file of walk(SRC)) {
   const source = readFileSync(file, 'utf8')
   const rel = relative(ROOT, file)
-  // @media (width >= 768px) / (width < 640px) in CSS, and matchMedia('(width < 640px)') in TS.
-  for (const match of source.matchAll(/\(\s*(?:min-|max-)?width\s*(?:[<>]=?|:)\s*(\d+(?:\.\d+)?)px\s*\)/g)) {
+  // Only real breakpoint constructs: @media rules in CSS and matchMedia() calls in
+  // TS. An <img>/<Picture> `sizes` descriptor also carries a width condition, but
+  // it describes DISPLAY width against the cited 1440px container token for source
+  // selection — it is not a layout switch, and holding it to the layout set would
+  // force a lie about how wide the image actually renders (this gate caught its
+  // own false positive there once).
+  const constructs = [...source.matchAll(/@media[^{]*|matchMedia\([^)]*\)/g)].map((m) => m[0]).join('\n')
+  for (const match of constructs.matchAll(/\(\s*(?:min-|max-)?width\s*(?:[<>]=?|:)\s*(\d+(?:\.\d+)?)px\s*\)/g)) {
     queriesChecked += 1
     const width = Number(match[1])
     if (!ALLOWED.has(width)) {

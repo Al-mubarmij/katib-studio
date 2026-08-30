@@ -679,3 +679,62 @@ macOS convention where plain Tab skips links, so every WebKit keyboard test fail
 keystroke — the suite now presses Option+Tab there, the stroke a real Mac Safari user presses.
 **171 tests now pass on all three engines, from an honest red.** The lesson joins addendum 8's
 own control story: a green claim nobody re-ran is not a green suite.
+
+## Addendum 10h, 2026-08-30 (late) — the owner's look-pass: rulings applied, two pages removed
+
+The owner reviewed the rebuilt site and ruled, live. Their decisions outrank every record and
+several of this addendum's own earlier parts (CLAUDE.md's standing rule). Applied in full:
+
+**Two pages are REMOVED, not fixed.**
+- **The Standard page** — "an internal leak by definition." Its first placement leaked ADR
+  numbers and compilation process onto a public page; the deeper defect the owner named is
+  IDENTITY: a "complete bilingual VIDEO package" checklist is the YouTube PROJECT TYPE's
+  document, and publishing it as THE STUDIO's standard bakes the first type into the studio's
+  public identity — the exact error decision D2 forbids ("never confuse the studio with the
+  YouTube project type"). The compiled content survives where it belongs, in
+  `reference/website-standard-content-2026-08-30.md`; the page, its styles, its OG card and its
+  footer link are gone. Standing rule for every future page: an internal record never becomes a
+  public page, and a project-type document never speaks as the studio.
+- **The Accessibility Statement** — the owner ruled the page out entirely; the measurement had
+  already found no comparable site footer-links one. Removed with its link and strings. The
+  claim ledger still governs internally: the site itself never claims WCAG conformance anywhere.
+
+**The footer is THREE columns** — Product (Product, Handoff) · Studio (About, Help, Contact) ·
+Legal (Privacy, Terms, Licenses). The single-link "Help" column (a heading and its one link
+carrying the same word) was the owner's exact objection to 10d's shape; this ruling supersedes
+the ADR IA line and 10d's own resolution.
+
+**The screenshots are recaptured at the workspace's standard width.** The owner rejected the
+1280×720 captures on sight: no Properties panel, chrome not wide — "the small width is not the
+standard." Every desktop capture now runs at 1512×982 (the 14-inch MacBook Pro's default
+logical resolution — a real laptop, maximised) with the Properties dock open, and the two tight
+element crops (stations 2 and 4) become full-workspace frames: one convention down the page.
+The e2e-default-viewport rationale is overridden in the script's own header.
+
+**The station and frame index numbers are gone** — Descript's 01/02 device, precedented but
+ruled noise by the owner. **The Home hero takes Adobe's stacked shape** — text block, then the
+screenshot in its own full-width block — because the iA/Linear split halved the screenshot and
+made the workspace illegible; the spec had documented Adobe's stack as the alternative for
+exactly this case. **Product station media spans the content width** for the same reason.
+
+**About is rewritten.** The deck's studio-led draft read as AI on sight (negative parallelism,
+honesty theater, "the tool that writing deserved") and "one-person studio practice" leaked
+headcount against brand-first D12. The new text keeps the same facts in short declarative
+sentences and names no person and no headcount.
+
+**A de-AI pass ran over every page's copy** on the owner's order ("we made a file for not
+having any AI style"): the negative-parallel openers ("Not an export — a package", "No cards,
+no fragments", "not guesses"), the em-dash chain leads, and the honesty-theater tails ("on
+purpose", "said here plainly, and not before", "because it is the product") are gone. Every
+claim is unchanged; the catalog (`reference/ai-writing-signs.md`) was the checklist. The copy
+remains the owner's to rewrite.
+
+**The left-out features were an omission, not a decision — answered by building.** The owner
+asked whether the studio's other capabilities were excluded on purpose; they were not: the
+Product page transcribed the deck's eight stations and everything unmentioned fell off. A
+compact "Also in the studio" grid now follows the stations — Adobe's own measured hybrid
+(staged narrative first, a compact supplementary grid second) — carrying six shipped,
+ledger-checked capabilities: teleprompter (reads, never records), Shorts, the Teaser,
+hand-written translations with staleness flags, pronunciation, Basis cards. Text-only until
+real captures exist for its items: a stated deviation from Adobe's image cards, chosen over
+inventing imagery.

@@ -2495,3 +2495,28 @@ the Script, the multi-document flow's crash backups cleared so no spurious resto
 one real bug fixed along the way (`promoteShort` read a render-stale `projectsRef` in the
 synchronous seed). Studio 2075. Owner look-pass on the example's tone still open (the
 قهوة-first-named-wine etymology note flagged for their call).
+
+**2026-08-30 — THE WEBSITE AUDITED END TO END, AND STOPPED FOR A HANDOFF (owner-directed).**
+The site is BUILT, gated and audited; the session stopped on the owner's word — "you don't fix
+anything, this happens in the next session, you need to make a proper handoff that has my push
+backs" — so the outstanding list is LOCATED, not attempted. **The live launcher is
+[`reference/next-session-launcher-2026-08-30b.md`](reference/next-session-launcher-2026-08-30b.md),
+and its §1 is the owner's own pushbacks, recorded unsoftened.** What they were about: eight
+surfaces shipped a justification that was GENERATED rather than retrieved — an invented "Menu"
+button, an invented fluid type slope, a fabricated "every comparable site measured" claim for the
+theme control, a nav mark justified by a "mark-plus-wordmark" precedent that appears nowhere and
+set the app's Fraunces letterform beside a Newsreader wordmark. Each passed
+`precedents-gate.mjs`, which can only prove a cited FILE EXISTS. The root answer is
+`evidence-gate.mjs`: a surface must QUOTE its source verbatim and the gate checks the words are
+really there. It fails all 18 surfaces today, which is the honest baseline. Two committed
+adversarial audits (form: 6 MISREAD, ~26 INVENTED; copy: 51 invented strings, 3 overclaiming,
+one outright FALSE claim — Home and Handoff say the Word file's bidi is correct when ADR 0143
+says the Arabic `.docx` has never been opened in real Word) are the outstanding list. Fixed and
+committed this session: the hamburger, the derived type scale, the legal pages (no more "Draft"
+stamps or "not written yet" sections on public pages), and the reverted mark. Also landed: the
+deploy surface with a CSP that would have shipped BROKEN (Astro was inlining two component
+scripts the policy blocked — the nav and theme control would have been dead in production), and
+the browser verification lane, 112 tests on three engines with the vitals budget actually run.
+Still placeholders: seven shot slots and the Standard page, both unblocked — the Standard's 29
+sourced rules are committed and need placing, and the capture script's failure is diagnosed
+(it guesses a menu path; the real route is the `help.tutorial` command).

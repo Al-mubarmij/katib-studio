@@ -31,8 +31,11 @@ Per-unit state lives in [`NOW.md`](NOW.md) (the window) and each unit's ADR — 
   — the PUBLIC WEBSITE (`apps/web`, ADR 0151 + ten addenda). The outstanding list from the
   evening handoff is WORKED DOWN (addendum 10a–10g): the false claim is gone, the ungrounded
   chrome was measured and either grounded or deleted, one cited breakpoint set is enforced by a
-  gate, the Standard page carries its 29 sourced rules, and the site shows ELEVEN real captures
-  of the shipped app with OG cards and a dark-aware favicon. The browser suite is honestly green
+  gate, and the site shows ELEVEN real wide-workspace captures of the shipped app with OG cards
+  and a dark-aware favicon. The owner's late look-pass (addendum 10h) then REMOVED the Standard
+  and Accessibility pages outright, recut the footer to three columns, and forced the wide
+  recapture — its two standing rules: an internal record never becomes a public page, and a
+  project-type document never speaks as the studio. The browser suite is honestly green
   (171 on three engines) after the previous green claim failed to reproduce — the launcher's §2
   records that correction. What remains is owner-gated (identity mark §A14, copy pass, palette,
   Arabic, security.txt Expires, legal review, first deploy). The prior launcher
