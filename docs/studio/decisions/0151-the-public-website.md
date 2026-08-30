@@ -767,3 +767,46 @@ plan's own requirement), engines never browsers, content bidi with the chrome ho
 A topic list with nothing behind it was one more page waiting out loud. And Home's Marks frame
 line joins the same de-AI pass Product's stations already got, so the two pages state the same
 fact in the same voice.
+
+### 10k — the studio becomes the subject, and the sample becomes real (owner rulings; clean stop)
+
+**The D2 confusion was STRUCTURAL, and the owner had to say so twice.** After the Standard
+page's removal, the same disease remained in the site's architecture: the Product page WAS the
+video journey, the Handoff page WAS the video packet, Home's proof strip WAS
+brief→shots→handoff — the multi-format identity existed only as disclaimer sentences. Root
+cause: the copy deck's §2/§3 built the site's spine out of the video journey, and D2's first
+correction only reframed sentences around that spine. The owner's ruling outranks the deck.
+Restructured: the Product stations are the STUDIO's model (they were always general
+capabilities wearing video copy), with a new station the model was missing — **one project,
+several formats**, carried by a new capture of the derived Newsletter open in the same studio,
+its own anatomy (Subject, Dek, P.S.) in the tree beside the script and the Short. Everything
+video-specific lives in ONE section that names itself as the first project type. Home's frames
+are the studio's model; the video packet listing left the homepage. **Standing rule: a project
+type appears on this site only inside a section that names it as a type.**
+
+**The hand-off sample is real and browsable.** `scripts/build-sample.mjs` drives the shipped
+app through its own doors and hosts the packet it builds under `public/sample/` — the neutral
+tutorial sample D14's direction names. The Handoff page now lists the REAL folder's own top
+level, which is PER DOCUMENT (the video script, the Short, the newsletter — the earlier
+single-document file list did not match the linked artifact one click away, and the real list
+is itself the multi-format proof). `/sample/*` carries its own scoped CSP via Cloudflare's
+documented header detach (the packet styles itself with embedded style blocks the site's
+global policy would strip — verify the detach on the first real deploy, nothing is deployed).
+The parity gate and the a11y suite both exempt `sample/` with the same stated reasoning: an
+artifact is not a site page.
+
+**One real APP finding, recorded not hidden:** running axe over the artifact found the
+packet's own editor-handoff pages fail AA contrast on their section numbers (`.num`). The fix
+belongs in the app's packet generator, as its own app unit — never by editing the artifact —
+then the sample rebuilds.
+
+**Landed as one commit, said plainly:** the sample and the restructure share the Handoff
+page's core — its file rows ARE the sample's real top level — so the diff does not split.
+
+**Delivered and deliberately NOT applied: the identity mark.** The owner handed four symbol
+masters (§A14's long-open decision) mid-session —
+`~/Documents/ChatGPT/Katib Studio/brand/identity/masters/symbol/katib-symbol-{ink,reverse,accent-paper,accent-ink}.svg`
+— with the instruction "see where they should be used and don't patch", then ordered a clean
+stop. Nothing was done with them; applying the identity properly (favicon, app icons, nav,
+OG cards, the Organization schema's logo — as one designed unit) is the next session's first
+job.

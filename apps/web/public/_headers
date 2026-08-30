@@ -27,3 +27,7 @@
 
 /robots.txt
   Content-Type: text/plain; charset=utf-8
+
+/sample/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

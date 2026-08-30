@@ -42,8 +42,9 @@
   color: var(--site-ink-secondary);
 }
 
-/* The recipient's phone, centered — capped at the tall-shot width global.css sets. */
+/* The recipient's phone, centered — and a real link into the sample it shows. */
 .phone-shot {
+  display: block;
   max-inline-size: 320px;
   margin-inline: auto;
 }

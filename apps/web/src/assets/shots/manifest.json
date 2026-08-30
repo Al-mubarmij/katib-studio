@@ -40,6 +40,11 @@
     "page": "apps/web/src/pages/en/product.astro"
   },
   {
+    "label": "Capture: the derived Newsletter document open in the same studio.",
+    "file": "product-derived-newsletter.png",
+    "page": "apps/web/src/pages/en/product.astro"
+  },
+  {
     "label": "Capture: the Hand off screen with its pre-flight, before the folder is written.",
     "file": "product-handoff-preflight.png",
     "page": "apps/web/src/pages/en/product.astro"

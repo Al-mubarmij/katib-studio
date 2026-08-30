@@ -1,6 +1,11 @@
 ---
 /**
- * Handoff.
+ * Hand off — the STUDIO's ending, not the video type's (owner D2 ruling,
+ * structural application 2026-08-30: the page was titled and written as the
+ * video packet — "What the editor receives", a single-document video file list —
+ * while the real, linked sample is a PER-DOCUMENT, multi-format folder. The page
+ * now describes the studio's hand-off model and lists the real sample's own top
+ * level, which carries the multi-format proof in its folder names).
  *
  * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §HANDOFF and the
  * corpus entry docs/studio/research/website-marketing-site.md.
@@ -18,11 +23,18 @@
  * of one disease). Three things shipped here and were ripped out on sight: an
  * "About this listing" aside narrating the page's own placeholder state, two
  * compare-figure captions ("What the writer saw / What the recipient sees"), and
- * a "The limits" section reciting caveats. All meta-talk. The page now shows the
- * folder and the start-here page on a phone, and stops. The honest scoping lives
- * in what the page CLAIMS (it claims caption drafts, not captions; it claims
- * nothing about Word bidi), never in a disclaimers section. The file rows become
- * links when the D14 sample lands; until then they are plain rows, unexplained.
+ * a "The limits" section reciting caveats. All meta-talk. The page shows the
+ * folder and stops. The honest scoping lives in what the page CLAIMS (it claims
+ * caption drafts, not captions; it claims nothing about Word bidi), never in a
+ * disclaimers section.
+ *
+ * THE SAMPLE IS REAL AND BROWSABLE. public/sample/ holds the packet the shipped
+ * app built from its own tutorial project (scripts/build-sample.mjs — the
+ * neutral, non-identifying sample D14's direction names), and the index row and
+ * the phone capture both open its real start-here page. GitHub's borrowed
+ * mechanic, finally literal: the content in place, not a description of it.
+ * /sample/* carries its own scoped CSP (deploy/headers.mjs) because the packet
+ * styles itself with the app's own embedded style blocks.
  *
  * CLAIM LEDGER, applied to this page specifically: captions are UNTIMED DRAFTS
  * derived from the script and are never called auto-generated subtitles; translations
@@ -43,36 +55,40 @@
 import Base from '../../layouts/Base.astro'
 import Shot from '../../components/Shot.astro'
 import phoneIndex from '../../assets/shots/handoff-index-phone.png'
+import sample from '../../assets/sample-manifest.json'
 import '../../styles/handoff.css'
 
-const title = 'What the editor receives'
+const title = 'Hand off'
 const description =
-  'The handoff is a folder, not an export: an index page, the script, the deliverables, and a checksum for every file. It opens in any browser.'
+  'Every Katib Studio project ends as one folder: an index page, a checksum for every file, and each document’s own deliverables. It opens in any browser.'
 
 /*
- * The real packet, top level. Every entry is a shipped capability (ADRs 0021, 0025,
- * 0027, 0081, 0086, 0088, 0103, 0143) — nothing here is aspirational.
+ * The REAL packet's real top level — these are the browsable sample's own
+ * entries, verbatim (public/sample/, built by scripts/build-sample.mjs from the
+ * tutorial project). An earlier version listed a single-document video packet
+ * (01-script/02-packaging/03-deliverables) that did not match the linked sample
+ * one click away: a multi-document project packs PER DOCUMENT, and the real
+ * folder is itself the multi-format proof — a video script, a Short and a
+ * newsletter from one project. Each document folder carries its own script,
+ * packaging and deliverables; what those contain comes from the project type.
  */
 const packet = [
   {
     name: '00-START-HERE.html',
     note: 'The index, and a SHA-256 manifest of every file beside it. Checkable with shasum.',
+    href: sample.indexPath,
   },
   {
-    name: '01-script/',
-    note: 'The script as plain text, as a PDF, and as a Word file.',
+    name: 'the-word-for-coffee/',
+    note: 'The video script: its script files, its packaging, and the deliverables the video type defines.',
   },
   {
-    name: '02-packaging/',
-    note: 'Title, description, chapters — each counted against the platform’s real limits.',
+    name: 'where-the-word-coffee-comes-from/',
+    note: 'A Short, cut from a marked passage. Its own plan, its own files.',
   },
   {
-    name: '03-deliverables/',
-    note: 'Shot list, on-screen text, quote cards, caption drafts, pronunciation notes, and the translations.',
-  },
-  {
-    name: '04-working-notes/',
-    note: 'Comments and version history. Included only if the writer asks for them.',
+    name: 'newsletter/',
+    note: 'A newsletter, derived from the same writing.',
   },
 ]
 ---
@@ -82,10 +98,10 @@ const packet = [
     <div class="stack-6 measure">
       <h1>{title}</h1>
       <p class="lead">
-        One folder: a start-here page, the script, the shot list, on-screen text, captions formatted
-        so the platform keeps the breaks, pronunciations at first mention, per-language translations
-        with staleness flags, and checksums for the lot. It opens in any browser. The person
-        receiving it never needs Katib Studio.
+        Every project ends the same way: one folder, with a start-here page that lists and checksums
+        every file, and each document’s own script, packaging and deliverables. It opens in any
+        browser. The person receiving it never needs Katib Studio. Below is the real folder the
+        tutorial project hands off.
       </p>
     </div>
   </section>
@@ -97,7 +113,11 @@ const packet = [
         {
           packet.map((row) => (
             <li class="file-row">
-              <code>{row.name}</code>
+              {'href' in row ? (
+                <a href={row.href}><code>{row.name}</code></a>
+              ) : (
+                <code>{row.name}</code>
+              )}
               <span>{row.note}</span>
             </li>
           ))
@@ -108,12 +128,12 @@ const packet = [
   </section>
 
   <section class="band wrap">
-    <div class="phone-shot">
+    <a class="phone-shot" href={sample.indexPath}>
       <Shot
         image={phoneIndex}
-        alt="The folder's start-here page open in a phone browser: a plain-language index naming every file and what it is for."
+        alt="The folder's start-here page open in a phone browser: a plain-language index naming every file and what it is for. Opens the real sample."
         sizes="320px"
       />
-    </div>
+    </a>
   </section>
 </Base>

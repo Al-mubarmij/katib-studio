@@ -514,6 +514,41 @@ async function shotStorage(page) {
   await dialog.waitFor({ state: 'hidden', timeout: 10_000 })
 }
 
+/**
+ * THE MULTI-FORMAT PROOF (owner ruling, 2026-08-30: never confuse the studio with
+ * the YouTube project type). The tutorial project's own tree holds three documents
+ * in three formats — the video Script, a promoted Short, a derived Newsletter —
+ * and this shot opens the NEWSLETTER in the same studio: the one image that says
+ * "not a video app" without a word. Navigates via the project tree (a real
+ * click), shoots the full workspace, then returns to the Script so the shots
+ * after this one see the state they expect.
+ */
+async function shotNewsletter(page) {
+  const tree = page.getByRole('tree', { name: 'Project' })
+  await tree.getByRole('treeitem', { name: /Newsletter/ }).click()
+  await page.waitForFunction(
+    () => {
+      const h1 = document.querySelector('h1')
+      return !!h1 && /newsletter/i.test(h1.textContent ?? '')
+    },
+    undefined,
+    { timeout: 15_000 },
+  )
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  await page.screenshot({ path: outPath('product-derived-newsletter.png') })
+  record(
+    'Capture: the derived Newsletter document open in the same studio.',
+    'product-derived-newsletter.png',
+    'apps/web/src/pages/en/product.astro',
+  )
+  await tree.getByRole('treeitem', { name: 'The word for coffee', exact: false }).first().click()
+  await page.waitForFunction(
+    () => document.querySelector('h1')?.textContent?.trim() === 'The word for coffee',
+    undefined,
+    { timeout: 15_000 },
+  )
+}
+
 /** Returns the Hand-off button, and opens the view. Left open afterwards on purpose:
  * `runHandoffAndExtract` immediately reuses this same view to trigger the real
  * download. */
@@ -650,6 +685,7 @@ async function main() {
     await step('brief', () => shotBrief(page))
     await step('packaging limit', () => shotPackaging(page))
     await step('storage + backup', () => shotStorage(page))
+    await step('the derived newsletter (multi-format proof)', () => shotNewsletter(page))
     await step('hand-off pre-flight', () => shotHandoffPreflight(page))
 
     const indexPath = await step('make the folder + extract with ditto', () => runHandoffAndExtract(page))

@@ -92,6 +92,42 @@ question with six shipped, ledger-checked capabilities. Two standing rules came 
 internal record never becomes a public page, and a project-type document never speaks as the
 studio.
 
+## 3c — the night's last units, and the clean stop (addendum 10j–10k)
+
+Landed after 3b, each gated: the Help page's dead topic list became eight REAL answers, every
+sentence mapped to a shipped record (10j). Then the big one (10k): **the owner caught the D2
+confusion a second time, at the level that matters — the site's whole SPINE was the video
+type** (Product = the video journey, Handoff = the video packet, Home's strip = the video
+pipeline), because the copy deck itself was built that way and the first D2 fix only reframed
+sentences. Restructured: the stations are the STUDIO's model with a new "one project, several
+formats" station carried by a fresh capture of the derived Newsletter open in the app; ALL
+video-specific capability lives in one section named "The first project type: YouTube video";
+Home's frames are the studio's model. **Standing rule: a type appears only inside a section
+that names it as a type.** And the hand-off sample is REAL: `pnpm run sample` builds the
+tutorial packet through the app's own doors into `public/sample/`, the Handoff page lists that
+folder's real per-document top level and links into it, `/sample/*` has a scoped CSP
+(Cloudflare header detach — verify on first deploy), and parity + a11y exempt the artifact
+with stated reasoning.
+
+**A located APP defect from this work:** the packet's editor-handoff pages fail AA contrast on
+their `.num` section numbers (axe, all three sample documents). Fix in the APP's packet
+generator as its own unit, then rebuild the sample. Never edit the artifact.
+
+**THE NEXT SESSION'S FIRST JOB — the identity mark is here.** The owner delivered §A14's
+symbol masters:
+`~/Documents/ChatGPT/Katib Studio/brand/identity/masters/symbol/katib-symbol-{ink,reverse,accent-paper,accent-ink}.svg`
+with the instruction: *"see where they should be used and don't patch."* Nothing has been done
+with them. Apply the identity as ONE designed unit — favicon (replacing the derived
+letterform), the app's icon set, the nav (measure whether the indie comparables pair
+symbol+wordmark before pairing), the OG cards, the Organization schema's `logo` — with the
+masters copied into the repo with provenance first.
+
+**And the owner's standing criticism of this session's MODE, which the next session must not
+repeat:** working reactively, item by item, off whatever the owner pointed at — "patching" —
+instead of owning the whole surface at once. Read the whole thing, find the whole class, fix
+the whole class. Every one of this session's real corrections (the meta-talk sweep, the D2
+restructure) came only after the owner escalated. Start from the class next time.
+
 ## 4. What genuinely remains — every item owner-gated
 
 1. **The identity mark (§A14)** — still THE open owner decision. The wordmark stands alone; the

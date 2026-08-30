@@ -102,6 +102,15 @@ for (const file of files) {
     continue
   }
   if (file.startsWith('404')) continue
+  /*
+   * public/sample/ is the app's OWN hand-off packet (scripts/build-sample.mjs),
+   * hosted as a browsable artifact — not a site page. The equality law binds the
+   * SITE's pages; the packet's bilinguality lives inside the packet itself
+   * (per-language caption files, the translations the app wrote), exactly as it
+   * does for the person a writer sends it to. Prefixing an artifact's files by
+   * site locale would misdescribe what it is.
+   */
+  if (file.startsWith('sample/')) continue
   add(file, 'a content page outside a locale prefix — every page lives under /en/ or /ar/')
 }
 

@@ -30,7 +30,8 @@
     "cwv": "node scripts/cwv-budget.mjs",
     "og": "node scripts/build-og-images.mjs",
     "shots": "node scripts/capture-screenshots.mjs",
-    "breakpoints": "node scripts/breakpoints-check.mjs"
+    "breakpoints": "node scripts/breakpoints-check.mjs",
+    "sample": "node scripts/build-sample.mjs"
   },
   "dependencies": {
     "astro": "^5.14.1"

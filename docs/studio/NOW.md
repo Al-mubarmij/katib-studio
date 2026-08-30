@@ -69,6 +69,22 @@
 
 ## Recent units (the window — full records in their ADRs)
 
+**2026-08-31 (after midnight) — THE SPINE CORRECTED: THE STUDIO IS THE SUBJECT; THE SAMPLE IS
+REAL; CLEAN STOP (ADR 0151 addenda 10j–10k), gate green, 141 browser tests green.** The owner
+caught the D2 confusion STRUCTURALLY — the site's whole spine was the video type, because the
+copy deck was built that way. Product's stations are now the studio's model (with a new
+one-project-several-formats station, carried by a fresh capture of the derived Newsletter open
+in the app); all video capability sits in one section named as the first project type; Home's
+strip is the studio's model; Help's dead topic list became eight real, record-mapped answers.
+The hand-off sample is REAL: the tutorial packet, built through the app's own doors, hosted
+browsable under /sample/ with a scoped CSP, and the Handoff page lists its real per-document
+top level — itself the multi-format proof. One located APP defect recorded (packet
+editor-handoff `.num` numbers fail AA contrast — an app unit, then rebuild the sample). **The
+owner delivered §A14's symbol masters and ordered a clean stop before application — applying
+the identity as one designed unit is the next session's first job** (launcher §3c, which also
+records the owner's standing criticism of this session's reactive mode: fix the class, not the
+pointed-at instance).
+
 **2026-08-30 (night) — THE OWNER’S LOOK-PASS: TWO PAGES REMOVED, THE WIDE WORKSPACE IS THE
 STANDARD (ADR 0151 addendum 10h), site gate green, 141 browser tests green on three engines.**
 The owner reviewed the site and ruled live; their decisions outrank the records and several of

@@ -31,16 +31,19 @@
  * (2026-08-30, late look-pass): precedented or not, the owner judged the small
  * numbers noise on this page, and the owner's live decision outranks the record.
  *
- * THE FRAMING PARAGRAPH IS LOAD-BEARING, not decoration (copy deck §3, corrected
- * 2026-08-29; owner re-ruling 2026-08-30: never confuse the STUDIO with the
- * YouTube PROJECT TYPE). These eight stations are the FIRST SHIPPED PROJECT TYPE,
- * shown because it is real and tested end to end. The studio is a general
- * multi-format writing studio; the page says so in its own first sentence, and the
- * closing grid shows studio capabilities the stations leave out — the owner asked
- * whether those were omitted on purpose, and the honest answer was that the deck's
- * eight stations simply never mentioned them. The grid is Adobe's own measured
- * hybrid (staged narrative first, a compact supplementary grid second), text-only
- * until real captures exist for its items — a stated deviation, not an invention.
+ * THE SUBJECT OF THIS PAGE IS THE STUDIO — restructured on the owner's ruling
+ * (2026-08-30, the second and structural application of D2: "don't confuse the
+ * studio with the YouTube project type"). The copy deck's §3 built this page as
+ * the VIDEO journey and D2's first correction only reframed sentences around
+ * that spine; the owner caught the confusion at the level that matters. Now: the
+ * stations are the STUDIO's own model (they always were general capabilities —
+ * the brief, the continuous bilingual page, documents deriving from each other,
+ * structure and timing, review, packaging, hand-off, protection), and everything
+ * video-specific lives inside ONE section that names itself as the first project
+ * type. The tutorial project stays the example in every capture, which is
+ * honest: an example instance, labeled as one. The supplementary grid keeps only
+ * type-independent items. Standing rule: a project type appears on this site
+ * only inside a section that names it as a type.
  *
  * A DE-AI PASS RAN OVER EVERY LEAD on the owner's order (2026-08-30): the deck
  * scaffolding carried catalog-listed tics (negative parallelisms, em-dash chains,
@@ -81,12 +84,13 @@ import shotVersions from '../../assets/shots/product-versions-comment.png'
 import shotPackaging from '../../assets/shots/product-packaging-limit.png'
 import shotPreflight from '../../assets/shots/product-handoff-preflight.png'
 import shotStorage from '../../assets/shots/product-storage-backup.png'
+import shotNewsletter from '../../assets/shots/product-derived-newsletter.png'
 import { STUDIO_URL } from '../../i18n/ui'
 import '../../styles/product.css'
 
-const title = 'The journey, in eight stations'
+const title = 'The studio, station by station'
 const description =
-  'How a project moves through Katib Studio: from the brief, through one continuous bilingual page, to a folder an editor can open on a phone.'
+  'How a project moves through Katib Studio: one continuous bilingual page, everything the work needs derived from the writing, ending as one folder anyone can open.'
 
 /*
  * Each station's `image` is a real capture from the shipped app's own tutorial
@@ -102,27 +106,27 @@ const description =
 const stations = [
   {
     head: 'Begin with a brief',
-    lead: 'State what the video must do before a word of script exists.',
+    lead: 'State what the work must do before a word of it exists.',
     image: shotBrief,
-    alt: 'The Brief view on the tutorial project, its fields filled in before the script exists.',
+    alt: 'The Brief view on the tutorial project, its fields filled in before the writing exists.',
   },
   {
     head: 'Write on one continuous page',
-    lead: 'A script is one piece of writing, in Arabic, English, or both, with real bidirectional text.',
+    lead: 'A document is one piece of writing, in Arabic, English, or both, with real bidirectional text.',
     image: shotBilingual,
-    alt: 'A section of the script holding an Arabic word inside an English passage, the bidirectional text rendered correctly on one page.',
+    alt: 'A section of the tutorial script holding an Arabic word inside an English passage, the bidirectional text rendered correctly on one page.',
+  },
+  {
+    head: 'One project, several formats',
+    lead: 'Documents come from the writing. The tutorial project ends as a video script, a Short cut from a marked passage, and a newsletter derived from the same writing.',
+    image: shotNewsletter,
+    alt: 'The derived Newsletter document open in the same studio, beside the project tree that also holds the script and the Short.',
   },
   {
     head: 'Shape structure and timing',
-    lead: 'Sections carry roles, and two clocks read the script at your measured pace. An estimate is marked as one.',
+    lead: 'Sections carry roles, and clocks read the writing at your measured pace. An estimate is marked as one.',
     image: shotClocks,
-    alt: 'The script with a section role marker in view and the status bar’s two clocks reading the script, each marked as an estimate.',
-  },
-  {
-    head: 'Mark production intent',
-    lead: 'Shorts, shots, on-screen text, quote cards and delivery cues are marked in the script, where they belong.',
-    image: shotMarks,
-    alt: 'A passage carrying a shot mark and a delivery cue, marked in the script where they belong.',
+    alt: 'The tutorial script with a section role marker in view and the status bar’s two clocks reading it, each marked as an estimate.',
   },
   {
     head: 'Review: versions, comments, takes',
@@ -136,13 +140,13 @@ const stations = [
   },
   {
     head: 'Package against real limits',
-    lead: 'Titles, descriptions, chapters and captions are checked against the platform’s real limits.',
+    lead: 'Titles, descriptions and the rest are checked against the destination’s real limits.',
     image: shotPackaging,
     alt: 'The Packaging view on the tutorial project: title choices kept beside the chosen one, thumbnail text, and a search-result preview.',
   },
   {
     head: 'Hand off',
-    lead: 'One folder with an index page: shot list, on-screen text, captions, pronunciations, translations. A producer opens it on a phone with nothing installed.',
+    lead: 'Every project ends as one folder with an index page. It opens on a phone, with nothing installed.',
     image: shotPreflight,
     alt: 'The Hand off screen’s pre-flight, stating plainly which parts of the package are written and which are empty, before the folder is made.',
   },
@@ -155,18 +159,25 @@ const stations = [
 ]
 
 /*
- * The rest of the studio, in one compact grid — the capabilities the eight
- * stations never mention. The owner asked whether these were left out on purpose;
- * they were not, so here they are. Every line maps to a shipped, tested feature
+ * The first project type's own capabilities — everything video-specific lives
+ * HERE and nowhere else on the site (owner ruling: a type appears only inside a
+ * section that names it as a type). Every line maps to a shipped, tested feature
  * and is checked against the claim ledger (the teleprompter reads and never
- * records; translations are hand-written; nothing here implies AI writing).
+ * records; captions are drafts without timecodes; nothing implies AI writing).
  */
-const also = [
+const videoType = [
+  { name: 'Production marks', line: 'Shots, shorts, on-screen text, quote cards and delivery cues, marked in the script where they belong.' },
+  { name: 'Captions', line: 'Drafted from the script, per language, without timecodes.' },
   { name: 'Teleprompter', line: 'Reads the script at your pace. It never records.' },
-  { name: 'Shorts', line: 'A passage marked in the script becomes its own Short, with its own plan.' },
+  { name: 'Shorts', line: 'A marked passage becomes its own Short, with its own plan.' },
   { name: 'Teaser', line: 'The announcement post, drafted before the video exists.' },
-  { name: 'Translations', line: 'Hand-written, per language, flagged when the source text changes.' },
   { name: 'Pronunciation', line: 'A plain respelling beside a name, at its first mention.' },
+]
+
+/* Type-independent capabilities the stations do not carry. */
+const also = [
+  { name: 'Translations', line: 'Hand-written, per language, flagged when the source text changes.' },
+  { name: 'Works offline', line: 'Installs as an app where the browser offers it; after the first visit, no connection needed.' },
   { name: 'Basis cards', line: 'Click a number to see how it was computed.' },
 ]
 ---
@@ -176,9 +187,9 @@ const also = [
     <div class="stack-6 measure">
       <h1>{title}</h1>
       <p class="lead">
-        Katib Studio is a multi-format writing studio. This page follows its first shipped project
-        type, a YouTube video, from brief to handoff. The studio itself is bigger than this one
-        type.
+        You write; the studio derives the rest. The stations below are the studio’s own model,
+        shown on its tutorial project. What a project derives comes from its type — the first
+        shipped type, a YouTube video, has its own section further down.
       </p>
     </div>
   </section>
@@ -198,6 +209,32 @@ const also = [
       ))
     }
   </ol>
+
+  <section class="band wrap">
+    <div class="stack-6">
+      <h2>The first project type: YouTube video</h2>
+      <p class="measure">
+        Project types are how the studio grows, and one ships today: a YouTube video, from brief
+        to a production-ready folder. These are its own capabilities.
+      </p>
+      <div class="station-media">
+        <Shot
+          image={shotMarks}
+          alt="A script passage carrying a shot mark and a delivery cue, marked in the writing where they belong."
+        />
+      </div>
+      <dl class="also-grid">
+        {
+          videoType.map((item) => (
+            <div class="also-item">
+              <dt>{item.name}</dt>
+              <dd>{item.line}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
 
   <section class="band wrap">
     <div class="stack-6">

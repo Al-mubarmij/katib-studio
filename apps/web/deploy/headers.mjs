@@ -239,7 +239,9 @@ export function applySecurityHeaders(response) {
  * separator" when the SAME header name appears in more than one matching rule.
  * `/*` never sets `Cache-Control` for exactly this reason: if it did, a request
  * to `/_astro/foo.js` would match both rules and receive a broken, comma-joined
- * Cache-Control value. Every header name below appears in at most one rule.
+ * Cache-Control value. Every header name below appears in at most one rule —
+ * except the sample rule's Content-Security-Policy, which is exactly why that
+ * rule DETACHES the global value first instead of joining it.
  */
 export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
@@ -253,10 +255,41 @@ export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable'
  */
 export const TEXT_PLAIN_UTF8 = 'text/plain; charset=utf-8'
 
+/**
+ * The browsable sample packet (public/sample/, built by scripts/build-sample.mjs)
+ * is the app's OWN output, and the app styles its hand-off pages with a <style>
+ * block in each file — which the site's global `style-src 'self'` would strip,
+ * shipping the sample unstyled. That is the addendum-4 class of defect (a policy
+ * correct for the site breaking a page it serves), so the sample path carries its
+ * OWN policy: scripts stay impossible (`default-src 'none'` and no script-src —
+ * verified: zero <script> tags anywhere in the packet, and csp-inline-check scans
+ * these files too), inline styles are allowed because they ARE the packet's real
+ * styling, and the frame/base/form lockdowns match the site's.
+ *
+ * Mechanism: Cloudflare's documented header DETACH (a `!`-prefixed header name
+ * removes the value earlier rules set for a matching path) followed by the scoped
+ * value in the same rule. NOT VERIFIED against a real deployment yet — nothing is
+ * deployed at all (this unit's standing caveat); confirm the override on the
+ * first real deploy alongside the rest of the headers checklist.
+ */
+export const SAMPLE_CSP = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "img-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ')
+
 export const CACHE_RULES = [
   { pattern: '/_astro/*', headers: { 'Cache-Control': IMMUTABLE_CACHE_CONTROL } },
   { pattern: '/.well-known/security.txt', headers: { 'Content-Type': TEXT_PLAIN_UTF8 } },
   { pattern: '/robots.txt', headers: { 'Content-Type': TEXT_PLAIN_UTF8 } },
+  {
+    pattern: '/sample/*',
+    detach: ['Content-Security-Policy'],
+    headers: { 'Content-Security-Policy': SAMPLE_CSP },
+  },
 ]
 
 // ---------------------------------------------------------------------------
@@ -289,6 +322,9 @@ export function buildHeadersFileText() {
   for (const rule of CACHE_RULES) {
     lines.push('')
     lines.push(rule.pattern)
+    for (const name of rule.detach ?? []) {
+      lines.push(`  ! ${name}`)
+    }
     for (const [name, value] of Object.entries(rule.headers)) {
       lines.push(`  ${name}: ${value}`)
     }

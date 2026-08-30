@@ -22,9 +22,11 @@
  *     shows real UI in the first two screens. The spec is explicit that restraint
  *     here means no invented spectacle, NOT fewer real screenshots — so the shot
  *     slots are reserved at full density and the capture pipeline fills them.
- *  3. FOUR FRAMES, ONE LINE EACH (copy deck §2 item 2) — the proof sequence.
- *  4. THE PACKET BEFORE ANY FEATURE LIST (copy deck §2 item 3): show the real folder,
- *     name the real files.
+ *  3. FOUR FRAMES, ONE LINE EACH — the deck's proof-sequence SHAPE with the
+ *     studio's own model as the content (the deck's frames were the video journey;
+ *     the owner's D2 ruling outranks the deck — see the frames comment below).
+ *  4. THE HAND-OFF FACT with the real phone capture; the packet's file listing
+ *     lives on the Handoff page beside the browsable sample, not here twice.
  *  5. OWNERSHIP FACTS, stated exactly (copy deck §2 item 4).
  *  6. ACCESS STATUS, one sentence (copy deck §2 item 5, decision D1).
  *  7. WHO IT IS FOR, AND WHAT IT IS NOT (copy deck §2 item 6).
@@ -57,28 +59,22 @@ const title = 'You write. Everything else is derived.'
 const description =
   'Katib Studio is a bilingual, multi-format writing studio — Arabic and English as equals on one continuous page, and everything the work needs derived from the writing itself.'
 
-/* Copy deck §2 item 2, the Marks line run through the same de-AI pass as Product's. */
+/*
+ * The studio's own model, not the video pipeline — restructured on the owner's
+ * D2 ruling (the deck's §2 proof sequence was the VIDEO journey; the ruling
+ * outranks the deck). Four frames, each a type-independent fact, the third
+ * carrying the multi-format proof by naming the real tutorial documents.
+ */
 const frames = [
-  { name: 'Brief', line: 'Every project starts from what the video must do.' },
-  { name: 'Writing', line: 'One page, both languages, real bidirectional text.' },
+  { name: 'Write', line: 'One continuous page. Arabic, English, or both, with real bidirectional text.' },
+  { name: 'Derive', line: 'Structure, timing, marks and versions come from the writing itself.' },
   {
-    name: 'Marks',
-    line: 'Shorts, shots, on-screen text and delivery cues, marked in the script.',
+    name: 'Formats',
+    line: 'One project can end as several documents. The tutorial ends as a video script, a Short and a newsletter.',
   },
-  { name: 'Handoff', line: 'One folder. Opens on a phone. Nothing to install.' },
+  { name: 'Hand off', line: 'Every project ends as one folder. It opens on a phone, with nothing installed.' },
 ]
 
-/*
- * The real packet contents (ADRs 0021/0025/0027/0081/0086/0088/0103/0143). Named, not
- * described: naming the actual files is the evidence.
- */
-const packet = [
-  { file: '00-START-HERE.html', line: 'The index, and a SHA-256 manifest of everything in the folder.' },
-  { file: '01-script/', line: 'The script as plain text, PDF and Word.' },
-  { file: '02-packaging/', line: 'Title, description and the rest, checked against each platform’s real limits.' },
-  { file: '03-deliverables/', line: 'Shot list, on-screen text, quote cards, caption drafts, pronunciation notes.' },
-  { file: '04-working-notes/', line: 'Comments and versions — included only if you ask for them.' },
-]
 ---
 
 <Base locale="en" route="" title={title} description={description}>
@@ -103,7 +99,7 @@ const packet = [
   </section>
 
   <section class="band wrap">
-    <h2>From the brief to the folder you hand over</h2>
+    <h2>How it works</h2>
     <ol class="frames list-plain">
       {
         frames.map((frame) => (
@@ -118,22 +114,12 @@ const packet = [
 
   <section class="band wrap packet-band">
     <div class="stack-6 measure">
-      <h2>What you hand over</h2>
+      <h2>It ends as a folder</h2>
       <p>
-        One folder. It opens on a phone with nothing installed, and everything in it is derived from the
-        script you wrote.
+        One folder, an index page, a checksum for every file — and everything in it derived from
+        what you wrote. It opens on a phone, with nothing installed.
       </p>
     </div>
-    <dl class="packet">
-      {
-        packet.map((row) => (
-          <div class="packet-row">
-            <dt><code>{row.file}</code></dt>
-            <dd>{row.line}</dd>
-          </div>
-        ))
-      }
-    </dl>
     <div class="shot-tall">
       <Shot
         image={phoneIndex}
