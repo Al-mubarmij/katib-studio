@@ -48,7 +48,7 @@
  * Evidence: "contradicting D12's brand-first/no-personal-association ruling" — reference/website-completeness-gaps-2026-08-30.md
  */
 import { localePath, type Locale } from '../i18n/config'
-import { CONTACT_MAILTO, strings } from '../i18n/ui'
+import { CONTACT_MAILTO, STUDIO_URL, strings } from '../i18n/ui'
 import LanguageSwitcher from './LanguageSwitcher.astro'
 
 interface Props {
@@ -60,9 +60,14 @@ const { locale, route = '' } = Astro.props
 const t = strings(locale)
 const year = new Date().getFullYear()
 
+/* The Product column after the /product merge (ADR 0151 addendum 11): the page is
+ * gone — Home carries the story — so the column holds the app itself and the
+ * Handoff page. An app-access link in the footer is Linear's own measured shape
+ * (its footer carries the download link its hero demotes; fourth pass). Two links,
+ * never one: the single-link column was the owner's exact 10h objection. */
 const columns = [
   { heading: t.footerProduct, links: [
-    { route: 'product', label: t.navProduct },
+    { href: STUDIO_URL, label: t.openStudio },
     { route: 'handoff', label: t.navHandoff },
   ] },
   { heading: t.footerStudio, links: [

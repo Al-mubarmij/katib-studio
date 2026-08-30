@@ -10,11 +10,17 @@
  * nothing moves when the second tree arrives. This page is what sits in the space
  * that would otherwise be "the English site".
  *
- * In production an edge Worker answers `/` with a 302 by Accept-Language; this page
- * is the fallback a crawler, a Worker failure, or a header-less request gets. It does
- * NOT auto-redirect with a meta refresh: an x-default that bounces is both a poor
- * experience for anyone who lands here deliberately and a well-known way to confuse
- * the crawler the x-default exists for.
+ * WHILE ONE LOCALE IS LIVE, THE ROOT FORWARDS TO IT (owner directive 2026-08-31,
+ * ADR 0151 addendum 11): a chooser with one choice is a stop sign with one road, so
+ * this page carries an instant meta refresh to the single live locale — the exact
+ * behaviour the edge Worker already ships (`deploy/language-gate-worker.mjs`
+ * redirects everyone unconditionally while `LIVE_LOCALES.length === 1`; this is the
+ * same rule at the static fallback). The refresh is CONDITIONAL ON THE DATA: the
+ * moment `ARABIC_LIVE` flips and a second locale exists, the refresh disappears and
+ * this page is the chooser again — the earlier "an x-default that bounces confuses
+ * the crawler" reasoning was written for that multi-locale future and holds there;
+ * with one locale there is nothing to choose. The visible link stays for anyone
+ * whose agent ignores the refresh.
  *
  * `data-language-gate` is what the parity gate reads to confirm the root is this page
  * and not a language's content.
@@ -34,17 +40,20 @@ import '../styles/gate.css'
 
 const t = strings('en')
 const langAlternates = alternates('')
+const singleLocale = LIVE_LOCALES.length === 1 ? LIVE_LOCALES[0] : null
 ---
 
 <html lang="en" dir="ltr" data-language-gate>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {singleLocale && <meta http-equiv="refresh" content={`0; url=${localePath(singleLocale, '')}`} />}
     <title>{t.siteName}</title>
     <meta name="description" content="Choose a language for Katib Studio." />
     <link rel="canonical" href={absolute('/')} />
     {langAlternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}
     <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
   </head>
   <body>

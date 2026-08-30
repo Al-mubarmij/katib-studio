@@ -38,43 +38,89 @@
 
 /* ---- The shot slot -------------------------------------------------------- */
 
-/* ---- The four frames ------------------------------------------------------ */
+/* ---- The stations ----------------------------------------------------------
+ * Moved here with the /product merge (ADR 0151 addendum 11; the fourth research
+ * pass: every single-product comparable tells the whole story on home). The
+ * layout is Adobe Premiere's measured stage shape (website-spec-pages §PRODUCT):
+ * one stage per section, a heading and a short lead, then ONE media block below —
+ * the same position for every stage, never mirrored. There is deliberately NO
+ * rule here that flips a station's order or alignment: the alternating zigzag an
+ * earlier build shipped traced to none of the three precedents it cited, and a
+ * future `:nth-child(even)` would be reintroducing that defect. The old
+ * four-frame strip these rules replace was the narrative's own low-resolution
+ * duplicate and went with the merge.
+ */
+
+.stations {
+  margin-block: 0;
+}
+
+.station {
+  border-block-start: 1px solid var(--site-line-hairline);
+}
+
+.station-inner {
+  padding-block: var(--site-space-12);
+}
+
+/* site breakpoint sm (tokens.css) */
+@media (width >= 640px) {
+  .station-inner {
+    padding-block: var(--site-section-rhythm);
+  }
+}
+
+/* h3 under this page's outline (the narrative's one h2 heads the section); the
+ * type role is unchanged. */
+.station h3 {
+  margin-block-end: var(--site-space-4);
+  font-size: var(--site-text-section);
+  line-height: var(--site-leading-tight);
+}
 
 /*
- * A staged sequence in the writer's own order. It does NOT alternate: none of the
- * three measured precedents alternates, and the zigzag an earlier build shipped was
- * invented (website-spec-pages, headline correction).
+ * The media block: full content width on the owner's ruling (2026-08-30) — a
+ * capture of the whole workspace was illegible at a text-column cap, and Adobe's
+ * own precedent already carries media wider than its text column. The invariant
+ * that transfers: one media block per station, same position, never mirrored.
  */
-.frames {
+.station-media {
+  margin-block-start: var(--site-space-8);
+}
+
+/* ---- The supplementary grids -----------------------------------------------
+ * Adobe's measured hybrid: a compact grid after the staged narrative (its own is
+ * six cards, three columns). Text-only where no real capture exists — a stated
+ * deviation from Adobe's image cards, chosen over inventing imagery.
+ */
+.also-grid {
   display: grid;
   gap: var(--site-space-8);
-  margin-block-start: var(--site-space-12);
+  margin: 0;
 }
 
 /* site breakpoint md (tokens.css) */
 @media (width >= 768px) {
-  .frames {
+  .also-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 /* site breakpoint lg (tokens.css) */
 @media (width >= 1024px) {
-  .frames {
-    grid-template-columns: repeat(4, 1fr);
+  .also-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
-.frame {
-  padding-block-start: var(--site-space-4);
-  border-block-start: 1px solid var(--site-line-hairline);
+.also-item dt {
+  font-weight: var(--site-weight-medium);
 }
 
-/* The step index is Descript's measured convention — it tells a reader this is a
- * sequence rather than a list of features. */
-
-.frame h3 {
-  margin-block-end: var(--site-space-2);
+.also-item dd {
+  margin: 0;
+  margin-block-start: var(--site-space-1);
+  color: var(--site-ink-secondary);
 }
 
 /* ---- The packet ----------------------------------------------------------- */

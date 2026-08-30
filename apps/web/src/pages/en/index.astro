@@ -1,58 +1,80 @@
 ---
 /**
- * Home.
+ * Home — the complete product story on one page.
  *
- * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §HOME — Apple's
- * Final Cut Pro page, iA Writer, Linear and Obsidian, measured 2026-08-30.
- * Copy: the launch folder's copy deck 05-COPY-DECK.md §2, verbatim where it has a
- * line, and checked against the claim ledger in
- * docs/studio/reference/website-build-plan-2026-08-30.md Part 1.
+ * Precedent: docs/studio/reference/website-spec-pages-2026-08-30.md §HOME and §PRODUCT
+ * (Apple Final Cut Pro, Adobe, Descript, iA Writer, Linear, Obsidian, measured
+ * 2026-08-30) and the FOURTH research pass, docs/studio/research/website-marketing-site.md
+ * (2026-08-31, 13 sites): every single-product comparable tells the whole story on the
+ * home page; a second page, where one exists, is only additive. On that measurement —
+ * and the owner's own ruling that the separate page was unnecessary — /product was
+ * REMOVED and its owner-ruled sections moved HERE verbatim (the merge plan is
+ * reference/identity-application-grounding-2026-08-31.md §6). Linear's home doing
+ * exactly this — the sub-page sections repeated inline as the home narrative — is the
+ * measured license.
+ *
+ * THE SUBJECT OF THIS PAGE IS THE STUDIO (owner, restated 2026-08-31, third statement
+ * of D2): a bilingual, multi-format writing studio. The YouTube video project is the
+ * FIRST PROJECT TYPE — on this page it is a worked example inside the one section that
+ * names it as a type, never the spine, never the headline. The only project material
+ * shown is the sanitized tutorial sample built for public use.
  *
  * Anatomy, and where each part comes from:
- *  1. HERO WITH THE CTA IN IT. Apple's CTA-deferred hero is real and the spec notes
- *     it as a legitimate alternative — it is not the one taken. A zero-install
- *     product with exactly one action benefits from stating it immediately (Adobe's
- *     hero-with-buttons pattern). The hero SHAPE is Adobe's stacked one — text
- *     block, then the screenshot in its own full-width block below — taken on the
- *     owner's ruling (2026-08-30, late look-pass): the earlier iA/Linear split
- *     halved the screenshot's width and made the workspace illegible ("not
- *     visible in its current width"). The spec documented Adobe's stack as the
- *     option for exactly this case: when the split fights the screenshot.
- *  2. THE REAL INTERFACE IMMEDIATELY (copy deck §2 item 1). Every comparable site
- *     shows real UI in the first two screens. The spec is explicit that restraint
- *     here means no invented spectacle, NOT fewer real screenshots — so the shot
- *     slots are reserved at full density and the capture pipeline fills them.
- *  3. FOUR FRAMES, ONE LINE EACH — the deck's proof-sequence SHAPE with the
- *     studio's own model as the content (the deck's frames were the video journey;
- *     the owner's D2 ruling outranks the deck — see the frames comment below).
- *  4. THE HAND-OFF FACT with the real phone capture; the packet's file listing
- *     lives on the Handoff page beside the browsable sample, not here twice.
- *  5. OWNERSHIP FACTS, stated exactly (copy deck §2 item 4).
- *  6. ACCESS STATUS, one sentence (copy deck §2 item 5, decision D1).
- *  7. WHO IT IS FOR, AND WHAT IT IS NOT (copy deck §2 item 6).
+ *  1. HERO, Adobe's stacked shape (owner ruling 2026-08-30: the split hero made the
+ *     workspace illegible). CTA in the hero; the secondary link now scrolls to the
+ *     stations on THIS page (its old target was /product).
+ *  2. THE STATIONS — the eight-station narrative, moved from /product verbatim:
+ *     Adobe's measured stacked-centered-per-stage mechanism, the triply-precedented
+ *     stage order (Apple/Adobe/Descript all organize by the creator's real stages).
+ *     The old four-frame "How it works" strip is CUT as this narrative's own
+ *     low-resolution duplicate (its four facts are stations 2, 4, 3 and 7).
+ *  3. THE FIRST PROJECT TYPE + ALSO IN THE STUDIO — the supplementary grids stay
+ *     adjacent to the staged narrative, Adobe's own measured hybrid (the shape the
+ *     product page already recorded); §6's draft order placed the packet band between
+ *     them and the stations, and this file follows the recorded precedent instead,
+ *     stated plainly rather than silently.
+ *  4. THE HAND-OFF FACT with the real phone capture (distinct from station 7: the
+ *     artifact outside the app).
+ *  5. OWNERSHIP FACTS · 6. ACCESS STATUS · 7. WHO IT IS FOR, closing with the CTA
+ *     (the old /product "Start a project" band was a duplicate close and is cut).
  *
- * ⚠ THE OWNER IS THE COPYWRITER. Every line below is the deck's scaffold draft so no
- * page starts blank. The hero has three approved candidates and this ships the first;
- * the other two are kept here so swapping is one edit:
- *     "Writing that leaves ready."
- *     "Write once. Hand off everything."
+ * Heading levels: the station heads were h2 on their own page; under this page's
+ * outline they are h3 beneath the narrative's one h2 — an outline requirement, not a
+ * copy change.
+ *
+ * ⚠ THE OWNER IS THE COPYWRITER. Every line is the deck's scaffold draft or a line the
+ * owner already ruled on, moved verbatim; the hero has three approved candidates and
+ * this ships the first ("Writing that leaves ready." / "Write once. Hand off
+ * everything." are the other two).
  *
  * Evidence: "Keep the CTA in the hero (`Open Studio` + `See the journey`)" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "a zero-install web app with exactly one real action benefits from
- * stating it immediately" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "hero screenshot placed in its own following block, full-bleed
  * edge-to-edge" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "Home is the one page where screenshot density is expected and
  * precedented" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "keep real screenshots in the hero and the journey strip; don't
- * thin them out in the name of restraint" — reference/website-spec-pages-2026-08-30.md
+ * Evidence: "Apple, Adobe, Descript all organize by the creator's real stages,
+ * never by feature name" — reference/website-spec-pages-2026-08-30.md
+ * Evidence: "staged narrative first (the five real production stages), a compact
+ * supplementary grid second" — reference/website-spec-pages-2026-08-30.md
+ * Evidence: "every single one tells a complete, standalone product story on the home
+ * page itself" — research/website-marketing-site.md
+ * Evidence: "No site in the set uses a separate product page as the primary or sole
+ * place its product story lives." — research/website-marketing-site.md
  */
 import Base from '../../layouts/Base.astro'
 import Shot from '../../components/Shot.astro'
 import heroScript from '../../assets/shots/home-hero-script.png'
 import phoneIndex from '../../assets/shots/handoff-index-phone.png'
+import shotBrief from '../../assets/shots/product-brief.png'
+import shotBilingual from '../../assets/shots/product-script-bilingual.png'
+import shotClocks from '../../assets/shots/product-roles-clocks.png'
+import shotMarks from '../../assets/shots/product-production-marks.png'
+import shotVersions from '../../assets/shots/product-versions-comment.png'
+import shotPackaging from '../../assets/shots/product-packaging-limit.png'
+import shotPreflight from '../../assets/shots/product-handoff-preflight.png'
+import shotStorage from '../../assets/shots/product-storage-backup.png'
+import shotNewsletter from '../../assets/shots/product-derived-newsletter.png'
 import { STUDIO_URL } from '../../i18n/ui'
-import { localePath } from '../../i18n/config'
 import '../../styles/home.css'
 
 const title = 'You write. Everything else is derived.'
@@ -60,21 +82,84 @@ const description =
   'Katib Studio is a bilingual, multi-format writing studio — Arabic and English as equals on one continuous page, and everything the work needs derived from the writing itself.'
 
 /*
- * The studio's own model, not the video pipeline — restructured on the owner's
- * D2 ruling (the deck's §2 proof sequence was the VIDEO journey; the ruling
- * outranks the deck). Four frames, each a type-independent fact, the third
- * carrying the multi-format proof by naming the real tutorial documents.
+ * Each station's `image` is a real capture from the shipped app's own tutorial
+ * project (scripts/capture-screenshots.mjs), and its `alt` describes what the
+ * capture actually shows. Moved verbatim from the removed /product page — including
+ * station 5's claim-ledger scoping (the Cuts tray keeps 50, so "whole history" was
+ * an overclaim) and station 4's capture-follows-the-product rewording.
  */
-const frames = [
-  { name: 'Write', line: 'One continuous page. Arabic, English, or both, with real bidirectional text.' },
-  { name: 'Derive', line: 'Structure, timing, marks and versions come from the writing itself.' },
+const stations = [
   {
-    name: 'Formats',
-    line: 'One project can end as several documents. The tutorial ends as a video script, a Short and a newsletter.',
+    head: 'Begin with a brief',
+    lead: 'State what the work must do before a word of it exists.',
+    image: shotBrief,
+    alt: 'The Brief view on the tutorial project, its fields filled in before the writing exists.',
   },
-  { name: 'Hand off', line: 'Every project ends as one folder. It opens on a phone, with nothing installed.' },
+  {
+    head: 'Write on one continuous page',
+    lead: 'A document is one piece of writing, in Arabic, English, or both, with real bidirectional text.',
+    image: shotBilingual,
+    alt: 'A section of the tutorial script holding an Arabic word inside an English passage, the bidirectional text rendered correctly on one page.',
+  },
+  {
+    head: 'One project, several formats',
+    lead: 'Documents come from the writing. The tutorial project ends as a video script, a Short cut from a marked passage, and a newsletter derived from the same writing.',
+    image: shotNewsletter,
+    alt: 'The derived Newsletter document open in the same studio, beside the project tree that also holds the script and the Short.',
+  },
+  {
+    head: 'Shape structure and timing',
+    lead: 'Sections carry roles, and clocks read the writing at your measured pace. An estimate is marked as one.',
+    image: shotClocks,
+    alt: 'The tutorial script with a section role marker in view and the status bar’s two clocks reading it, each marked as an estimate.',
+  },
+  {
+    head: 'Review: versions, comments, takes',
+    lead: 'Named versions, comments anchored to their own sentence, takes, cuts and held beats. The cuts tray keeps the most recent 50.',
+    image: shotVersions,
+    alt: 'The History panel showing a named version beside the script, with a comment anchored to its own sentence in the page.',
+  },
+  {
+    head: 'Package against real limits',
+    lead: 'Titles, descriptions and the rest are checked against the destination’s real limits.',
+    image: shotPackaging,
+    alt: 'The Packaging view on the tutorial project: title choices kept beside the chosen one, thumbnail text, and a search-result preview.',
+  },
+  {
+    head: 'Hand off',
+    lead: 'Every project ends as one folder with an index page. It opens on a phone, with nothing installed.',
+    image: shotPreflight,
+    alt: 'The Hand off screen’s pre-flight, stating plainly which parts of the package are written and which are empty, before the folder is made.',
+  },
+  {
+    head: 'Your work is protected',
+    lead: 'Local storage, explicit save, automatic safety copies, and a backup file you own.',
+    image: shotStorage,
+    alt: 'The Backups preferences: where the work is stored, how much space it uses, and the backup control.',
+  },
 ]
 
+/*
+ * The first project type's own capabilities — everything video-specific lives
+ * HERE and nowhere else on the site (owner ruling: a type appears only inside a
+ * section that names it as a type). Every line maps to a shipped, tested feature
+ * and is checked against the claim ledger.
+ */
+const videoType = [
+  { name: 'Production marks', line: 'Shots, shorts, on-screen text, quote cards and delivery cues, marked in the script where they belong.' },
+  { name: 'Captions', line: 'Drafted from the script, per language, without timecodes.' },
+  { name: 'Teleprompter', line: 'Reads the script at your pace. It never records.' },
+  { name: 'Shorts', line: 'A marked passage becomes its own Short, with its own plan.' },
+  { name: 'Teaser', line: 'The announcement post, drafted before the video exists.' },
+  { name: 'Pronunciation', line: 'A plain respelling beside a name, at its first mention.' },
+]
+
+/* Type-independent capabilities the stations do not carry. */
+const also = [
+  { name: 'Translations', line: 'Hand-written, per language, flagged when the source text changes.' },
+  { name: 'Works offline', line: 'Installs as an app where the browser offers it; after the first visit, no connection needed.' },
+  { name: 'Basis cards', line: 'Click a number to see how it was computed.' },
+]
 ---
 
 <Base locale="en" route="" title={title} description={description}>
@@ -88,7 +173,7 @@ const frames = [
       </p>
       <p class="hero-actions">
         <a class="cta" href={STUDIO_URL}>Open Studio</a>
-        <a class="hero-secondary" href={localePath('en', 'product')}>See the journey</a>
+        <a class="hero-secondary" href="#stations">See the journey</a>
       </p>
     </div>
     <Shot
@@ -98,18 +183,73 @@ const frames = [
     />
   </section>
 
+  <section class="band wrap" id="stations">
+    <div class="stack-6 measure">
+      <h2>The studio, station by station</h2>
+      <p class="lead">
+        You write; the studio derives the rest. The stations below are the studio’s own model,
+        shown on its tutorial project. What a project derives comes from its type — the first
+        shipped type, a YouTube video, has its own section further down.
+      </p>
+    </div>
+  </section>
+
+  <ol class="stations list-plain">
+    {
+      stations.map((station) => (
+        <li class="station">
+          <div class="wrap station-inner">
+            <h3>{station.head}</h3>
+            <p class="measure">{station.lead}</p>
+            <div class="station-media">
+              <Shot image={station.image} alt={station.alt} />
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
   <section class="band wrap">
-    <h2>How it works</h2>
-    <ol class="frames list-plain">
-      {
-        frames.map((frame) => (
-          <li class="frame">
-            <h3>{frame.name}</h3>
-            <p>{frame.line}</p>
-          </li>
-        ))
-      }
-    </ol>
+    <div class="stack-6">
+      <h2>The first project type: YouTube video</h2>
+      <p class="measure">
+        Project types are how the studio grows, and one ships today: a YouTube video, from brief
+        to a production-ready folder. These are its own capabilities.
+      </p>
+      <div class="station-media">
+        <Shot
+          image={shotMarks}
+          alt="A script passage carrying a shot mark and a delivery cue, marked in the writing where they belong."
+        />
+      </div>
+      <dl class="also-grid">
+        {
+          videoType.map((item) => (
+            <div class="also-item">
+              <dt>{item.name}</dt>
+              <dd>{item.line}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <section class="band wrap">
+    <div class="stack-6">
+      <h2>Also in the studio</h2>
+      <dl class="also-grid">
+        {
+          also.map((item) => (
+            <div class="also-item">
+              <dt>{item.name}</dt>
+              <dd>{item.line}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
   </section>
 
   <section class="band wrap packet-band">

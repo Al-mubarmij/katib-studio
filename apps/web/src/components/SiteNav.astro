@@ -76,8 +76,10 @@ interface Props {
 const { locale, route } = Astro.props
 const t = strings(locale)
 
+/* Product left the nav with the /product merge (ADR 0151 addendum 11): the home
+ * page carries the whole product story now, and Home is the lockup's own link —
+ * the fourth pass's measured pattern. The collapse arithmetic only relaxes. */
 const links = [
-  { route: 'product', label: t.navProduct },
   { route: 'handoff', label: t.navHandoff },
   { route: 'help', label: t.navHelp },
 ]

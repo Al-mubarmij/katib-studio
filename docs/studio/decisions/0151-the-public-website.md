@@ -843,3 +843,37 @@ stated ratio, independently reproduced). The fourth research pass's Q4 backs the
 every comparable whose site/app relationship could be verified keeps one system across both
 (Linear, Apple confirmed; none diverge deliberately). Row 65 stays the APP's open question;
 when the app's palette moves, the site now follows it mechanically through the check.
+
+### 11b — the complete story on one page: /product merged into Home, the root forwards
+
+**The measurement decided it, and the owner had already called it:** the fourth pass
+checked 13 comparable sites live — every single-product comparable tells a complete,
+standalone product story on the home page; where a second page exists it is additive
+depth, never the story's only home, which is exactly what our /product was. So
+**/product is REMOVED** and its owner-ruled sections moved to Home verbatim: the
+eight-station narrative (Adobe's stacked-centered-per-stage mechanism, unchanged), the
+first-project-type section (the D2 frame intact: the YouTube type appears only inside
+the section that names it as a type, restated by the owner this session as the page's
+governing rule), the "Also in the studio" grid, and the claim-ledger scopings. Home's
+old four-frame "How it works" strip is CUT as the narrative's own low-resolution
+duplicate; /product's "Start a project" band is CUT as a duplicate CTA close. Two
+stated adjustments, neither a copy change: the station heads are h3 under Home's
+outline (their 28px treatment preserved explicitly), and the supplementary grids stay
+ADJACENT to the staged narrative — Adobe's measured hybrid, the product page's own
+recorded precedent — where the blueprint's draft had slotted the packet band between
+them. The hero's secondary link scrolls to the stations. The nav is Handoff · Help +
+the CTA; the footer's Product column holds Open Studio (Linear's own footer app-access
+shape) and Handoff — two links, never the single-link column the owner already ruled
+out. `navProduct` left the string catalogs, both languages. OG regenerates to the
+seven-page set.
+
+**The root forwards while one locale is live (owner directive):** the x-default gate
+page now carries an instant meta refresh to the single live locale — the same
+unconditional-redirect rule the edge Worker has always applied in its single-locale
+phase, applied at the static fallback. The refresh is conditional on the DATA
+(`LIVE_LOCALES.length === 1`), so the Arabic flip removes it and restores the chooser
+mechanically; the base entry's bounce-confuses-the-crawler reasoning holds for that
+multi-locale future and is superseded only for the one-locale present. The parity
+gate's root assertion is unchanged and still passes.
+
+Site gate green end to end both parts; 7 content pages, 144 internal links resolve.
