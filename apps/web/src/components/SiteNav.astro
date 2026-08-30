@@ -35,8 +35,13 @@
  *    "needs a bigger screen" message lives inside the app, after the click, where it
  *    already ships (ADR 0150).
  *
- * The collapse breakpoint is 600px: the product's own compact bound (ADR 0110), so
- * the site and the app agree on where "small" starts.
+ * The collapse sits below the site's own sm rung (640px — the one breakpoint set,
+ * stated in tokens.css; Tailwind's published defaults). An earlier build borrowed
+ * the app's 600px compact bound (ADR 0110) against the completeness pass's
+ * explicit warning that the bound was derived for the studio's panel-collapse
+ * logic, not for a marketing page; the audit caught it and the site set replaced
+ * it. The measured label widths above clear 640 comfortably (592px available
+ * inside the gutters against a 501px English need).
  *
  * 4. THE COLLAPSED CONTROL IS A HAMBURGER ICON, NOT A BUTTON READING "MENU".
  *    This is a correction: the first version of this file shipped a visible text
@@ -161,7 +166,9 @@ const links = [
    */
   const button = document.querySelector<HTMLButtonElement>('[data-nav-disclosure]')
   const panel = document.querySelector<HTMLElement>('[data-nav-panel]')
-  const compact = window.matchMedia('(width < 600px)')
+  /* The site's sm rung — the one breakpoint set, stated in tokens.css. Must match
+   * chrome.css's collapse query, and breakpoints-check.mjs holds both to the set. */
+  const compact = window.matchMedia('(width < 640px)')
 
   if (button && panel) {
     const apply = () => {

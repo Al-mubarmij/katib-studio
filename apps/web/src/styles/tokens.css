@@ -47,6 +47,25 @@
   --site-gutter-tablet: 24px;
   --site-gutter-desktop: 32px;
 
+  /* ---- Breakpoints — ONE site set, stated here and nowhere else -------------
+   * MEASURED (corpus, touch-targets-gestures-and-responsive-strategy.md §5): no
+   * single authoritative breakpoint system exists — Material 3, Bootstrap and
+   * Tailwind each publish different numbers from their own primary docs. The
+   * completeness pass therefore requires the SITE to pick one published set,
+   * state it once, and NOT borrow the app's 600px compact bound (ADR 0110),
+   * which was derived for the studio's panel-collapse logic, not marketing
+   * prose. The set chosen is Tailwind's published defaults (tailwindcss.com,
+   * fetched 2026-08-25 for the corpus entry): sm 640 / md 768 / lg 1024. An
+   * earlier build used 600/700/900/1100 — round numbers nobody chose, 11 of 13
+   * media queries citing nothing; the audit called it out and this replaces it.
+   *
+   * CSS cannot read custom properties inside @media, so the three values appear
+   * as literals at each use site, each tagged with its rung name —
+   * scripts/breakpoints-check.mjs fails the gate on any width query outside
+   * this set. */
+
+  /* sm 640px · md 768px · lg 1024px — Tailwind defaults, see above. */
+
   /* ---- Layout --------------------------------------------------------------
    * Two independent groundings for the same number: the product's own
    * --w-max-content (1440px) AND Adobe's measured outermost container tier

@@ -561,3 +561,21 @@ appearances).
 Verified in the pane: dark paints the product's ink neutrals via the media query alone, light
 paints the derived achromatic set, the current link brightens with no decoration, no toggle in
 the DOM. Site gate green end to end; pages got lighter (home 7.4 → 6.7 kB gzipped).
+
+### 10c — one breakpoint set, cited, enforced (launcher §4.3)
+
+The audit's structural finding: the build borrowed the app's 600px compact bound against the
+completeness pass's explicit warning, and 11 of the package's 13 media queries (700/900/1100px)
+cited nothing. The decision the pass said nobody had made is now made: the site's set is
+**Tailwind's published defaults — sm 640 / md 768 / lg 1024** — the corpus's
+primary-source-confirmed system (`touch-targets-gestures-and-responsive-strategy.md` §5) and the
+exact cluster the completeness pass named as the answer's shape. Stated once in `tokens.css`;
+every query remapped (600→640, 700→768, 900/1100→1024, each tagged with its rung); the nav's
+`matchMedia` moved with it. **Enforced, not promised:** `scripts/breakpoints-check.mjs` joins
+the gate and fails any width query off the set — 15 queries checked. Verified live: at 640 the
+flat bar fits on one line (592px available against the measured 501px English need), at 375 the
+disclosure collapse works from a fresh load with no horizontal overflow, at 1024 the hero
+splits and the frames go four-up with no overflow. (One pane artifact noted: the pane's
+viewport emulation does not re-dispatch `matchMedia` change on resize, so the panel state reads
+stale after an in-place resize; a fresh load at the same width is correct, and the real
+keyboard suite tests fixed viewports.)

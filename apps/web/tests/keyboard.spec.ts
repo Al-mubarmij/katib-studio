@@ -133,8 +133,8 @@ for (const { url } of contentPages()) {
 
     /*
      * The site's own CSS reorders header children with flexbox `order` — but ONLY
-     * below 600px (chrome.css: `.nav-disclosure { order: 3 }`, `.site-nav { order: 4 }`
-     * inside `@media (width < 600px)`). At the desktop viewport this test runs at,
+     * below 640px (chrome.css: `.nav-disclosure { order: 3 }`, `.site-nav { order: 4 }`
+     * inside `@media (width < 640px)`). At the desktop viewport this test runs at,
      * source order and visual order are the same thing, so a plain top-to-bottom Y
      * walk is a valid test of "visual order" here. The narrow-viewport case, where
      * `order` genuinely could desync DOM tab order from visual order, is exercised
@@ -223,7 +223,7 @@ test('the nav disclosure is a real WAI-ARIA disclosure at a narrow viewport (Sit
    * 375×812 is not an invented breakpoint: it is the exact width SiteNav.astro's own
    * header comment measures the real bilingual label widths against ("Available at a
    * 375px phone, minus the 16px gutters = 343px", measured 2026-08-30) to justify why
-   * the disclosure exists below 600px at all.
+   * the disclosure exists below 640px at all.
    */
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto(target.url)

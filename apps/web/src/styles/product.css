@@ -24,7 +24,8 @@
   padding-block: var(--site-space-12);
 }
 
-@media (width >= 600px) {
+/* site breakpoint sm (tokens.css) */
+@media (width >= 640px) {
   .station-inner {
     padding-block: var(--site-section-rhythm);
   }

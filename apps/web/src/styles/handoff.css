@@ -14,7 +14,8 @@
   gap: var(--site-space-8);
 }
 
-@media (width >= 900px) {
+/* site breakpoint lg (tokens.css) */
+@media (width >= 1024px) {
   .packet-page {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: var(--site-space-12);
@@ -33,7 +34,8 @@
   border-block-start: 1px solid var(--site-line-hairline);
 }
 
-@media (width >= 700px) {
+/* site breakpoint md (tokens.css) */
+@media (width >= 768px) {
   .file-row {
     grid-template-columns: minmax(0, 15rem) 1fr;
     gap: var(--site-space-6);

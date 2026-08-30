@@ -147,12 +147,14 @@ video {
   padding-inline: var(--site-gutter-phone);
 }
 
-@media (width >= 600px) {
+/* site breakpoint sm (tokens.css) */
+@media (width >= 640px) {
   .wrap {
     padding-inline: var(--site-gutter-tablet);
   }
 }
 
+/* site breakpoint lg (tokens.css) */
 @media (width >= 1024px) {
   .wrap {
     padding-inline: var(--site-gutter-desktop);
@@ -165,7 +167,8 @@ video {
   padding-block: var(--site-space-12);
 }
 
-@media (width >= 600px) {
+/* site breakpoint sm (tokens.css) */
+@media (width >= 640px) {
   .band {
     padding-block: var(--site-section-rhythm);
   }

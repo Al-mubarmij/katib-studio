@@ -13,7 +13,8 @@
   gap: var(--site-space-6);
 }
 
-@media (width >= 700px) {
+/* site breakpoint md (tokens.css) */
+@media (width >= 768px) {
   .card-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: var(--site-space-8);

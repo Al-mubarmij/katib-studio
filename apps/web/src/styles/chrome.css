@@ -121,12 +121,15 @@
 }
 
 /*
- * The collapse. 600px is the product's own compact bound (ADR 0110), so the site and
- * the app agree on where "small" starts. iA Writer's no-collapse precedent was tested
- * first and the real labels do not fit; the fallback §1.3 names is Linear's — the
- * link list collapses, the CTA stays.
+ * The collapse, below the site's sm rung (640px — the one breakpoint set, stated
+ * in tokens.css; the app's 600px compact bound was borrowed here once against the
+ * completeness pass's explicit warning and is gone). The measured labels fit any
+ * bar the collapse leaves open: at 640px the bar offers 592px inside its gutters
+ * against the nav's measured 501px English / 431px Arabic need. iA Writer's
+ * no-collapse precedent was tested first and the real labels do not fit a phone;
+ * the fallback §1.3 names is Linear's — the link list collapses, the CTA stays.
  */
-@media (width < 600px) {
+@media (width < 640px) {
   .nav-disclosure {
     display: inline-flex;
     order: 3;
