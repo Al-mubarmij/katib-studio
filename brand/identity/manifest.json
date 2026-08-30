@@ -1,0 +1,25 @@
+{
+  "release": "1.2",
+  "date": "2026-08-30",
+  "names": {
+    "en": "Katib Studio",
+    "ar": "استديو الكاتب"
+  },
+  "colors": {
+    "ink": "#101114",
+    "inkPanel": "#17181D",
+    "inkCard": "#1D1F25",
+    "inkText": "#ECEDF0",
+    "inkQuiet": "#A9ABB4",
+    "paper": "#F6F3EC",
+    "paperPanel": "#F3EFE6",
+    "paperCard": "#FDFBF6",
+    "paperInk": "#1C1B1A",
+    "paperQuiet": "#5C574E",
+    "accentInk": "#E08A72",
+    "accentPaper": "#A23B24",
+    "linePaper": "#D6CFC2",
+    "lineInk": "#343740"
+  },
+  "files": 50
+}

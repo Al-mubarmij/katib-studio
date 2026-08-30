@@ -168,6 +168,15 @@ EXECUTION is deferred by the owner's own choice ("name yes, canvas later") — t
 kaf/K concept and the drafted Claude Design canvas brief wait for a later "go." So the
 DIRECTION and the NAME are both settled; only the drawing remains.
 
+**► 2026-08-31 — CLOSED. The owner delivered the drawing.** The finished identity
+package (release 1.2, the fused kaf/K symbol with wordmarks, lockups and platform
+templates) arrived with the instruction "see where they should be used and don't
+patch." It was verified value-by-value against the studio's shipped palette and type
+system BEFORE application and passed exactly
+(`reference/identity-application-grounding-2026-08-31.md` §1). The masters live at
+`brand/identity/` with provenance; the owning record for the delivery and every
+application surface is **ADR 0152**. This row is done.
+
 ### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
 
 The owner said, verbatim intent: *"I need to discuss the Inspector tab in the Properties
