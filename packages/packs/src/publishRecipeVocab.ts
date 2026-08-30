@@ -73,8 +73,10 @@ export interface PublishRecipeVocabOverlay {
  * 14 items as `LONG_VIDEO_PUBLISH_RECIPE` (`publishRecipes.ts`), translated.
  */
 export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
-  blurb:
-    'كل ما يلزم لتصوير هذا الفيديو ومونتاجه ونشره. افتح أولًا ملف 00-START-HERE.html — فهو يسرد كل ملف في هذا المجلد ويشرح الغرض منه.',
+  // One sentence, mirroring the English recipe's own blurb (owner order, 2026-08-31;
+  // ADR 0027 addendum): the second sentence told the reader of 00-START-HERE.html to
+  // open 00-START-HERE.html.
+  blurb: 'كل ما يلزم لتصوير هذا الفيديو ومونتاجه ونشره.',
   folders: {
     '01-script': 'النص — للقراءة والقراءة منه',
     '02-packaging': 'الكلمات التي يُستقبَل بها الفيديو',
@@ -93,7 +95,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     'script-sources': {
       label: 'النص مع مصادره',
-      note: 'النص نفسه مع ذكر مصادره أسفل كل جزء — ما هو كل مصدر ومن أين جاء. ملاحظاتك الخاصة عن هذه المصادر ليست مُدرَجة هنا. إسناد فقط، وليس ادعاءً بأن شيئًا قد جرى التحقق منه.',
+      note: 'النص نفسه مع ذكر مصادره أسفل كل جزء: ما هو كل مصدر ومن أين جاء. ملاحظاتك الخاصة عن هذه المصادر ليست مُدرَجة هنا. المصادر إسنادات فقط، ولم يُتحقق من صحة أي شيء.',
     },
     packaging: {
       label: 'نصوص التغليف',
@@ -115,7 +117,10 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     'shot-list': {
       label: 'قائمة اللقطات',
-      note: 'سطر واحد لكل قسم: ما يظهر على الشاشة، ونوع اللقطة، ومصدرها.',
+      // Mirrors the English note's own correction: rows are per marked passage, not
+      // per section (B11, ADR 0105) — the same wording the Arabic shot-list page note
+      // (`publishChrome.ts`) already uses.
+      note: 'سطر واحد لكل مقطع محدد في النص: ما يظهر على الشاشة، ونوع اللقطة، ومصدرها.',
     },
     'on-screen-text': {
       label: 'النص الظاهر على الشاشة',
@@ -139,7 +144,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     brief: {
       label: 'الموجز',
-      note: 'الفكرة الواحدة، والجمهور المقصود، والفعل المطلوب منه، والزاوية التي يُعالَج بها الموضوع. خاصة بك — أرسلها فقط إن أردت أن يقرأ المستلم النص في ضوئها.',
+      note: 'الفكرة الواحدة، والجمهور المقصود، والفعل المطلوب منه، والزاوية التي يُعالَج بها الموضوع. هذا الملف خاص بك. أرسله فقط إن أردت أن يقرأ المستلم النص في ضوئه.',
     },
     research: {
       label: 'البحث',
@@ -174,7 +179,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     {
       label: 'المحذوفات',
       reason:
-        'الأقسام واللقطات المحذوفة هي السجل التاريخي لعمل المستند. تُحفظ لتتمكن من استعادتها، لا لتسليمها لأحد.',
+        'الأقسام واللقطات المحذوفة هي السجل التاريخي لعمل المستند. تُحفظ لتتمكن من استعادتها.',
     },
     {
       label: 'الإصدارات',

@@ -60,8 +60,11 @@ import {
 export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
   id: 'publish.long-video',
   label: 'YouTube video handoff',
-  blurb:
-    'Everything needed to record, edit and publish this video. Open 00-START-HERE.html first — it lists every file in here and what it is for.',
+  // One sentence, on purpose (owner order, 2026-08-31; ADR 0027 addendum): the old
+  // second sentence told the reader of 00-START-HERE.html to open 00-START-HERE.html
+  // and then described the listing sitting right under it — the page talking about
+  // itself. The filename already does that work.
+  blurb: 'Everything needed to record, edit and publish this video.',
   folders: [
     { name: '01-script', label: 'The script — to read, and to read from' },
     { name: '02-packaging', label: 'The words the video is met by' },
@@ -86,7 +89,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'script-sources',
       label: 'Script with its sources',
-      note: 'The same script with its sources credited underneath — what each one is and where it came from. Your notes ON those sources are not in it. Attribution, never a claim that anything was checked.',
+      note: 'The same script with its sources credited underneath: what each one is and where it came from. Your notes on those sources are not in it. The sources are attributions; nothing has been checked.',
       folder: '01-script',
       nature: 'out',
       files: [{ artifactId: 'publish.script.sources', filename: 'script-with-sources.md' }],
@@ -154,7 +157,10 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'shot-list',
       label: 'Shot list',
-      note: 'One row per section: what is on screen, what kind of footage it is, and where it comes from.',
+      // "per marked passage", not the stale "per section": rows are writer-marked
+      // passages since the ADR 0025 addendum (B11, ADR 0105) — this note now says what
+      // the shot-list page's own note already says.
+      note: 'One row per marked passage of the script: what is on screen, what kind of footage it is, and where it comes from.',
       folder: '03-deliverables',
       nature: 'out',
       // Own subfolder (ADR 0086): `03-deliverables/` held 12 files of 6 kinds in one
@@ -276,7 +282,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'brief',
       label: 'Brief',
-      note: 'The one idea, who it is for, what they should do, and the angle. Yours — send it only if you want the recipient reading the script against it.',
+      note: 'The one idea, who it is for, what they should do, and the angle. Yours. Send it only if you want the recipient reading the script against it.',
       folder: '04-working-notes',
       nature: 'internal',
       // The JOB's, not the document's (ADR 0037 §1): one idea for the video and for
@@ -310,7 +316,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       label: 'Cuts',
       reason:
-        'Removed sections and takes are the document’s working history. They are kept so you can bring them back, not so they can be handed on.',
+        'Removed sections and takes are the document’s working history. They are kept so you can bring them back.',
     },
     {
       label: 'Versions',

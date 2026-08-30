@@ -249,3 +249,33 @@ an English project published five items and left the five empty packaging files 
 handoff and shot-list pages rendered RTL per cell with LTR ordinals; zero horizontal
 overflow in the Publish view and in every published page at 1440px and 700px; no console
 errors.
+
+## Addendum (2026-08-31) — the packet reads plainly, and the section numbers clear AA
+
+The owner read the sample packet's HTML and ordered it fixed at the root: the hand-off
+document carried signs of AI writing, and the studio's own rule is that every public
+string is measured against `docs/studio/reference/ai-writing-signs.md`. This pass read
+every recipient-facing string the packet generator writes — the chrome catalogs
+(`packages/core/src/publishChrome.ts`, `packages/packs/src/publishChrome.ts`), the
+recipe's labels and notes (`publishRecipes.ts`, `publishRecipeVocab.ts`) and the caption
+draft's two standing sentences (`deliverableSpecs.ts`, `deliverablesVocab.ts`) — against
+the catalog's tone gate, and rewrote the failures. What failed, concretely: clause-joining
+em dashes in running prose (the read-only notice, the footer, the chapters trailer, both
+quote-card notes, the naming rule's double-dash aside); the negative parallelisms
+"Attribution, never a claim that anything was checked" and "not so they can be handed on";
+the read-only notice saying "read-only" and "nothing here can be edited" in one breath;
+the blurb telling the reader of 00-START-HERE.html to open 00-START-HERE.html; and the
+caption note's unasked-for defence of why no WebVTT/SRT file exists. The Arabic catalog
+carried the same diseases as calques and got the same fixes. Dashes that work as labels
+("shot list — one row per…", the folder labels, the title suffixes) stayed: the tic is
+the dash splicing clauses in prose, not the separator. Two stale facts were corrected in
+the same motion: the shot-list note said "one row per section" where rows have been
+per-marked-passage since the ADR 0025 addendum (B11, ADR 0105), in English and Arabic.
+
+Same commit, same generator: the editor-handoff page's `span.num` section numbers failed
+WCAG AA on all three sample documents (axe; launcher 2026-08-31 §3.5). The embedded style
+moved `#888` (3.54:1 on the page's `#fff`) to `#555` (7.46:1) — the muted value
+`p.note`/`td.num` in the same stylesheet already use. `PUBLISH_BUILDER_REVISION` moved to
+`2026-08-31`: the bytes change for every packet, in both catalogued languages (ADR 0021
+§5). The tutorial project's own seeded content was not touched. The browsable sample under
+`apps/web/public/sample/` is rebuilt separately by `pnpm run sample`.

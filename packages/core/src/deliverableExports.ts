@@ -955,7 +955,11 @@ export function editorHandoffHtml(
     `<style>${PAGE_STYLE}`,
     'section.handoff-section{border-top:1px solid #e2e2e2;padding-top:1rem;margin-top:1.5rem}',
     'h2{font-size:1.15rem;margin:0 0 .5rem}',
-    'span.num{color:#888;margin-inline-end:.35rem}',
+    // #555 on the page's #fff background is 7.46:1 — clears WCAG AA's 4.5:1, and it is
+    // the same muted value `p.note`/`td.num` in the shared PAGE_STYLE already use. The
+    // old #888 measured 3.54:1 and failed axe on every sample document (launcher
+    // 2026-08-31 §3.5).
+    'span.num{color:#555;margin-inline-end:.35rem}',
     // Each line of a script decides its own direction, so an Arabic line inside an
     // English script does not drag the block around with it.
     //

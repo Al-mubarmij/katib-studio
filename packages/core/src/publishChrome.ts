@@ -141,10 +141,12 @@ export interface PublishChrome {
 }
 
 /**
- * The English catalog — every string exactly as it was hardcoded before ADR 0101, so a
- * caller that passes no chrome at all gets BYTE-IDENTICAL output. This is the studio's
- * one unconditional default; `packages/packs/src/publishChrome.ts` re-exports it as
- * the `'en'` entry rather than typing English out a second time.
+ * The English catalog — the studio's one unconditional default;
+ * `packages/packs/src/publishChrome.ts` re-exports it as the `'en'` entry rather than
+ * typing English out a second time. It shipped as ADR 0101's byte-identical copy of the
+ * old hardcoded strings; on 2026-08-31 the owner ordered the packet's own words read
+ * against `docs/studio/reference/ai-writing-signs.md`, and the strings that failed were
+ * rewritten plainly (ADR 0027 addendum). Same facts, fewer tics.
  */
 export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   code: 'en',
@@ -165,9 +167,9 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   },
   quoteCards: {
     pageTitle: 'quote cards',
-    note: 'The words on each card, who said them, and where the script says they came from. Attribution — nothing here has been checked.',
+    note: 'The words on each card, who said them, and where the script says they came from. These are attributions; nothing here has been checked.',
     cardTextHeader: 'Card text',
-    detachedCardNote: 'The line this was pinned to is no longer in the script — check it before use.',
+    detachedCardNote: 'The line this was pinned to is no longer in the script. Check it before use.',
   },
   pronunciation: {
     pageTitle: 'pronunciation',
@@ -190,7 +192,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   editorHandoff: {
     titleSuffix: ' — editor handoff',
     readOnlyNotice:
-      'The script and everything derived from it. Read-only — nothing here can be edited, and nothing here has been fact checked.',
+      'The script and everything derived from it, read-only. Nothing in it has been fact checked.',
     pronunciationHeading: 'Pronunciation',
     shortsHeading: 'Shorts to cut',
     captionsHeading: 'Captions',
@@ -208,7 +210,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     chosenPrefix: 'CHOSEN: ',
     alsoConsideredPrefix: 'also considered: ',
     chaptersTrailerTemplate:
-      'These times are the script read {basis} They also include any silence the writer wrote in, and are a proxy for a recording that does not exist yet — check them against the cut.\n',
+      'These times are the script read {basis} They also include any silence the writer wrote in, and are a proxy for a recording that does not exist yet. Check them against the cut.\n',
   },
   index: {
     titleSuffix: ' — start here',
@@ -220,14 +222,14 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
       'This folder’s own name ends in today’s date, so handing this project off again ' +
       'later makes a folder you can tell apart from this one. The numbered folders are ' +
       'ordered the way you would use them: the script first, then the words the video ' +
-      'is met by, then what the edit needs, then — only if you chose to send it — your ' +
-      'own working notes.',
+      'is met by, then what the edit needs, then your own working notes, if you chose ' +
+      'to send them.',
     notInFolderHeading: 'Not in this folder',
     fileHeader: 'File',
     whatItIsHeader: 'What it is',
     sha256Header: 'SHA-256',
     footer:
-      'The SHA-256 beside each file is the checksum of that file’s own bytes — run <code>shasum -a 256 &lt;file&gt;</code> (or <code>Get-FileHash</code> on Windows) and you should get the same value, which is how you tell whether a file has changed since it was written. Nothing in this folder has been fact checked; the sources listed are the writer’s attributions.',
+      'The SHA-256 beside each file is the checksum of that file’s own bytes. Run <code>shasum -a 256 &lt;file&gt;</code> (or <code>Get-FileHash</code> on Windows) and you should get the same value; a different value means the file has changed since it was written. Nothing in this folder has been fact checked; the sources listed are the writer’s attributions.',
     runtimeTemplate: 'This script runs about {runtime}.',
   },
 }

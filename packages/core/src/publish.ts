@@ -842,7 +842,15 @@ export function publishableItems(
 // back from Packaging when one is set. A document with no teaser written is
 // byte-for-byte unaffected — the file is left out of the archive entirely, the same
 // way every other empty item already is.
-const PUBLISH_BUILDER_REVISION = '2026-08-28'
+// 2026-08-31: the packet reads plainly (owner order; ADR 0027 addendum). Every
+// recipient-facing chrome string that failed the signs-of-AI-writing catalog
+// (`docs/studio/reference/ai-writing-signs.md`) was rewritten — the read-only notice,
+// the quote-card notes, the chapters trailer, the index page's naming rule, footer and
+// blurb, the caption draft's two standing sentences, and their Arabic counterparts —
+// and the editor-handoff page's `span.num` section number moved #888 → #555 to clear
+// WCAG AA (7.46:1 on white; the old value measured 3.54:1). The bytes change for every
+// packet, in both catalogued languages.
+const PUBLISH_BUILDER_REVISION = '2026-08-31'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

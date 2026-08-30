@@ -565,9 +565,9 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
         'The BBC’s recommended subtitle speed. The same reading speed as Netflix’s figure, counted the other way.',
     },
     untimedNote:
-      'This is an untimed draft. Every caption line below is the script’s own words, split at caption length — but there are no timecodes in it, because timecodes would have to come from the recorded audio and there is no audio yet. A WebVTT or SRT file made from a words-a-minute guess would look like a measurement and would be wrong.',
+      'This is an untimed draft. Every caption line below is the script’s own words, split at caption length. There are no timecodes: those would have to come from the recorded audio, and there is no audio yet.',
     handoffNote:
-      'Hand this to a service that times a transcript for you. YouTube’s own transcript upload takes plain text with no timings and syncs it to the video, and it treats a blank line as the start of a new caption — which is exactly how this file is written, so the way it is split here survives into the timed result.',
+      'Hand this to a service that times a transcript for you. YouTube’s own transcript upload takes plain text with no timings and syncs it to the video. It treats a blank line as the start of a new caption, which is how this file is split.',
     automationCaution:
       'The BBC’s subtitle guidelines say line breaks are better inserted by hand and that “implementers should avoid automatic line breaking”. This split is a starting draft on that basis: it breaks at sentences and never inside a word, and it is meant to be read over.',
   },
