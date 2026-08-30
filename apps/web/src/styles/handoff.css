@@ -1,27 +1,11 @@
 /*
  * Handoff.
  *
- * The one borrowed mechanic is GitHub's repository page: the file listing and its
- * provenance are PEERS, side by side, rather than the provenance living on a separate
- * page or only at the foot of this one. The spec could not reproduce GitHub's exact
- * column proportions — its client-side shell resisted the measurement that worked on
- * every other precedent — so no pixel proportion here claims to be transcribed. What
- * is transcribed is the adjacency.
+ * The page shows the folder and stops (owner ruling, 2026-08-30): no provenance
+ * aside, no compare captions, no limits section — a page never talks about
+ * itself. The file listing reads full width; the start-here capture sits below
+ * it, centered, phone-sized.
  */
-
-.packet-page {
-  display: grid;
-  gap: var(--site-space-8);
-}
-
-/* site breakpoint lg (tokens.css) */
-@media (width >= 1024px) {
-  .packet-page {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: var(--site-space-12);
-    align-items: start;
-  }
-}
 
 .file-list {
   margin-block-start: var(--site-space-6);
@@ -58,51 +42,10 @@
   color: var(--site-ink-secondary);
 }
 
-.provenance {
-  padding: var(--site-space-6);
-  border: 1px solid var(--site-line-hairline);
-  border-radius: var(--site-radius-card);
-  background: var(--site-surface-card);
-}
-
-/* The provenance block is a note beside the content, not a section competing with it,
- * so its heading takes the meta size rather than the section-title rung. */
-.provenance-heading {
-  margin-block-end: var(--site-space-3);
-  font-family: inherit;
-  font-size: var(--site-text-meta);
-  font-weight: var(--site-weight-medium);
-  line-height: var(--site-leading-body);
-  letter-spacing: normal;
-  text-transform: uppercase;
-  color: var(--site-ink-secondary);
-}
-
-/*
- * The writer's view beside the recipient's — the copy deck's own prescription for
- * this page. Stacked on a phone; two columns from the site's lg rung, the same
- * bound the packet layout above already uses.
- */
-.side-by-side {
-  display: grid;
-  gap: var(--site-space-8);
-  align-items: start;
-}
-
-/* site breakpoint lg (tokens.css) */
-@media (width >= 1024px) {
-  .side-by-side {
-    grid-template-columns: 2fr 1fr;
-  }
-}
-
-.compare-figure {
-  margin: 0;
-}
-
-.compare-figure figcaption {
-  margin-block-start: var(--site-space-2);
-  color: var(--site-ink-secondary);
+/* The recipient's phone, centered — capped at the tall-shot width global.css sets. */
+.phone-shot {
+  max-inline-size: 320px;
+  margin-inline: auto;
 }
 
 /*
@@ -117,8 +60,7 @@
     display: none;
   }
 
-  .file-row,
-  .compare-figure {
+  .file-row {
     break-inside: avoid;
   }
 }

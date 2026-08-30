@@ -738,3 +738,19 @@ ledger-checked capabilities: teleprompter (reads, never records), Shorts, the Te
 hand-written translations with staleness flags, pronunciation, Basis cards. Text-only until
 real captures exist for its items: a stated deviation from Adobe's image cards, chosen over
 inventing imagery.
+
+### 10i — the page never talks about itself (owner ruling, third strike of one disease)
+
+The owner caught the same failure three times in one day, in three costumes: the legal pages'
+"Draft" stamps (P5, the evening), then "About this listing" — an aside narrating the Handoff
+page's own placeholder state — plus two compare captions and a "The limits" section reciting
+caveats. All of it is a page talking ABOUT itself instead of showing the thing. **The standing
+rule, now in the record: a public page shows the thing and stops.** No placeholder narration, no
+self-provenance, no caveat sections, no captions restating what the image shows. The honest
+scoping lives in what a page CLAIMS — it says "caption drafts", so nothing needs disclaiming;
+it claims nothing about Word bidi, so nothing needs qualifying. Handoff is now: the lead, the
+folder's file rows full-width, and the start-here page on a phone, centered. The provenance
+aside's GitHub citation is pruned with it, and Product's framing loses its own
+"shown because it is real and tested" self-justification. The writer-beside-recipient
+comparison (a deck prescription) is dropped with the captions that carried it — the deck is
+scaffolding; the owner's ruling governs. Gate green, 141 browser tests green.

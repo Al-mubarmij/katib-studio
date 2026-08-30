@@ -8,61 +8,41 @@
  * the claim ledger in docs/studio/reference/website-build-plan-2026-08-30.md Part 1.
  *
  * THIS IS THE PAGE WITH THE LEAST PRECEDENT, and the spec says so twice — no close
- * analogue exists in the comparable set, and it re-checked without finding one. What
- * it does have is a borrowed MECHANIC: GitHub's repository page, whose real anatomy is
- * identity strip → file browser → the document rendered IN PLACE rather than offered
- * as a download → a provenance block sitting beside the content, not on a separate
- * page. The load-bearing lesson is "content rendered in place, not downloaded", and
- * the second is that the file tree and the provenance are PEERS of the content.
+ * analogue exists in the comparable set, and it re-checked without finding one. The
+ * borrowed MECHANIC is GitHub's repository page: content shown in place, never
+ * offered as a download-and-see. (GitHub's provenance-beside-content half was also
+ * borrowed once, as an "About this listing" aside — removed by the owner's ruling
+ * above; the citation went with it.)
  *
- * The spec is honest about the limit of its own measurement here: GitHub renders
- * through a client-side app shell that resisted the DOM measurement that worked on
- * every other precedent, so exact column proportions were not reproducible and are
- * not claimed. The structure is confirmed; the pixel numbers are not.
- *
- * TWO THINGS THIS PAGE DOES THAT THE SPEC ASKED FOR:
- *  1. The provenance line sits DIRECTLY BESIDE the file list, not only in a closing
- *     section — GitHub keeps licence and history adjacent to the content.
- *  2. The file rows are built to become real links into the browsable sample. Right
- *     now they are not links, because the sample does not exist yet.
- *
- * THE PLACEHOLDER STATE IS DEFINED, NOT LEFT OPEN. The real sample is a neutral,
- * non-identifying project (decision D14) that the owner picks or creates; until it
- * lands, this page shows the labelled file list and says plainly that it is a
- * description of the structure rather than a live instance. Linking these rows to a
- * sample that does not exist would fail the link checker, correctly.
+ * THE PAGE NEVER TALKS ABOUT ITSELF — the owner's ruling (2026-08-30, third strike
+ * of one disease). Three things shipped here and were ripped out on sight: an
+ * "About this listing" aside narrating the page's own placeholder state, two
+ * compare-figure captions ("What the writer saw / What the recipient sees"), and
+ * a "The limits" section reciting caveats. All meta-talk. The page now shows the
+ * folder and the start-here page on a phone, and stops. The honest scoping lives
+ * in what the page CLAIMS (it claims caption drafts, not captions; it claims
+ * nothing about Word bidi), never in a disclaimers section. The file rows become
+ * links when the D14 sample lands; until then they are plain rows, unexplained.
  *
  * CLAIM LEDGER, applied to this page specifically: captions are UNTIMED DRAFTS
  * derived from the script and are never called auto-generated subtitles; translations
- * are hand-written by the writer with no machine translation anywhere; shot times are
- * estimates and wear a ~; the manifest is real SHA-256 and can be checked with shasum.
+ * are hand-written by the writer with no machine translation anywhere; the manifest
+ * is real SHA-256 and can be checked with shasum.
  *
  * ⚠ THE OWNER IS THE COPYWRITER. The lines below are the deck's scaffold drafts,
- * run through a de-AI pass on the owner's order (2026-08-30): the "Not an export —
- * a package" negative-parallel opener and the "said here plainly, and not before"
- * honesty theater are gone; every claim is unchanged.
+ * run through a de-AI pass on the owner's order (2026-08-30); every claim is
+ * unchanged.
  *
  * Evidence: "This remains the page with the least direct precedent" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "a top identity strip (name, description, stats), then a file browser,
- * then the rendered document content inline (not a download), then a visible
- * provenance block" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "file tree and metadata are peers of the content, not a separate
- * destination" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "exact column-width numbers were not reliably reproducible this pass" — reference/website-spec-pages-2026-08-30.md
- * Evidence: "A provenance line belongs directly beside the file list, not only in
- * a separate" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "The real sanitized sample (D14) drops in later — harmless, freely
  * changeable." — decisions/0151-the-public-website.md
  * Evidence: "no real timecodes" — reference/website-build-plan-2026-08-30.md
- * Evidence: "Shot/short times are `~` estimates (and currently blank in the
- * exported CSV)." — reference/website-build-plan-2026-08-30.md
  * Evidence: "(verifiable with `shasum`)," — reference/website-build-plan-2026-08-30.md
  * Evidence: "Translation is hand-written, zero AI/MT." — reference/website-build-plan-2026-08-30.md
  */
 import Base from '../../layouts/Base.astro'
 import Shot from '../../components/Shot.astro'
 import phoneIndex from '../../assets/shots/handoff-index-phone.png'
-import preflight from '../../assets/shots/product-handoff-preflight.png'
 import '../../styles/handoff.css'
 
 const title = 'What the editor receives'
@@ -110,7 +90,7 @@ const packet = [
     </div>
   </section>
 
-  <section class="band wrap packet-page">
+  <section class="band wrap">
     <div class="packet-files">
       <h2>The folder</h2>
       <ul class="file-list list-plain">
@@ -125,51 +105,15 @@ const packet = [
       </ul>
     </div>
 
-    <aside class="provenance" aria-labelledby="provenance-heading">
-      <h2 id="provenance-heading" class="provenance-heading">About this listing</h2>
-      <p class="meta">
-        This is the structure of a real handoff folder, written out. It is not yet a live sample you can
-        click into. A sanitised project will replace it, and these rows will become links into the
-        folder itself.
-      </p>
-    </aside>
-  </section>
-
-  <section class="band wrap side-by-side">
-    {/*
-      What the writer saw beside what the recipient sees — the comparison the copy
-      deck's own §4 prescribes for this page ("what the writer saw beside what the
-      recipient sees"), buildable now that both captures are real: the writer's
-      Hand off screen with its pre-flight, and the recipient's start-here page on
-      a phone.
-    */}
-    <figure class="compare-figure">
-      <Shot
-        image={preflight}
-        alt="The writer's Hand off screen in Katib Studio: the pre-flight list stating plainly which parts of the package are written and which are empty, before the folder is made."
-      />
-      <figcaption class="meta">What the writer saw: the Hand off pre-flight.</figcaption>
-    </figure>
-    <figure class="compare-figure shot-tall">
-      <Shot
-        image={phoneIndex}
-        alt="The recipient's view: the folder's start-here page open in a phone browser, a plain-language index naming every file and what it is for."
-        sizes="320px"
-      />
-      <figcaption class="meta">What the recipient sees: the folder, on a phone.</figcaption>
-    </figure>
   </section>
 
   <section class="band wrap">
-    <div class="stack-6 measure">
-      <h2>The limits</h2>
-      <p>
-        The handoff is a folder the writer downloads and sends, not a hosted link the editor
-        comments on. Captions are drafts derived from the script, without timecodes. Translations
-        are written by the writer. Shot lengths are marked as estimates. The Word file’s
-        right-to-left layout is verified by automated checks of the file itself, not yet in
-        Microsoft Word.
-      </p>
+    <div class="phone-shot">
+      <Shot
+        image={phoneIndex}
+        alt="The folder's start-here page open in a phone browser: a plain-language index naming every file and what it is for."
+        sizes="320px"
+      />
     </div>
   </section>
 </Base>
