@@ -1,0 +1,69 @@
+// Deploy config for the public site's Cloudflare Worker — "katib-web"
+// (docs/studio/reference/website-build-plan-2026-08-30.md Part 6 step 5;
+// KATIB-STUDIO-360/03-WEB-AND-DEPLOYMENT.md §1: "Two separate Cloudflare Workers
+// (static assets) projects — katib-web and katib-studio-app — so a marketing
+// deploy can never break the app and an app rollback never rolls back the site").
+//
+// Precedent: this repo already has a live-verified Workers-assets config for the
+// studio at the repository root (`wrangler.jsonc`, ADR 0120/0150) — same file
+// format (JSONC), same `assets` shape. This file follows it, with the one real
+// difference the site actually needs: a Worker SCRIPT (`main`), because the site
+// has a language gate the studio does not.
+//
+// Deploy command: npx wrangler deploy   (run from apps/web/, reads this file)
+//
+// `compatibility_date` matches the root wrangler.jsonc's own value exactly
+// (2026-08-29, already deployed and live-verified for the studio's Worker) rather
+// than an invented "today" — Cloudflare's own guidance is that this date should
+// not be in the future relative to the real deploy, and copying an already-proven
+// value from this same repository is a grounded choice, not a guess.
+{
+  "name": "katib-web",
+  "compatibility_date": "2026-08-29",
+
+  // The language gate. Bundled by wrangler (esbuild) from deploy/language-gate-worker.mjs,
+  // which itself imports the shared header helper (./deploy/headers.mjs) and the
+  // live locale list (../src/i18n/config.ts) — see that file's own head comment
+  // for what is and is not verified about that bundling.
+  "main": "./deploy/language-gate-worker.mjs",
+
+  "assets": {
+    // Astro's static build output (astro.config.ts: output: 'static').
+    "directory": "./dist",
+
+    // So the Worker script can fetch the static gate page itself on the
+    // no-locale-resolved path (env.ASSETS.fetch(request) in
+    // deploy/language-gate-worker.mjs).
+    "binding": "ASSETS",
+
+    // Confirmed directly (developers.cloudflare.com/workers/static-assets/routing/static-site-generation/,
+    // fetched 2026-08-30): "Workers will serve the contents of the nearest
+    // `404.html` file with a `404 Not Found` status," and — if none exists
+    // anywhere in the asset directory — falls back to "a null-body response...
+    // with a 404 status" rather than erroring. Safe to set now even before the
+    // bilingual 404 page (build plan Part 6 step 3) exists; it starts doing real
+    // work the moment that page ships, with no config change needed here.
+    "not_found_handling": "404-page",
+
+    // Confirmed syntax (developers.cloudflare.com/workers/static-assets/binding/#run_worker_first,
+    // fetched 2026-08-30): an array of route patterns runs the Worker ONLY for
+    // matching requests; "requests that don't match any specified patterns will
+    // follow the default asset-first routing behaviour" — served as static
+    // assets directly, without invoking this Worker at all. Root-only, not
+    // `true` (every route): scoped to the one path that actually needs
+    // server-side logic, per this repo's own prior inference
+    // (KATIB-STUDIO-360/11-GROUNDING.md topic 5 — "the obviously cheaper option",
+    // stated there as inference, not a quoted Cloudflare recommendation, and
+    // carried forward here with the same honesty).
+    "run_worker_first": ["/"]
+
+    // `html_handling` is left UNSET, deliberately: astro.config.ts's own
+    // `trailingSlash: 'always'` + `build.format: 'directory'` already produce
+    // `/en/product/index.html`-shaped output, which Cloudflare's own default
+    // `html_handling` is documented to serve correctly for a trailing-slash URL
+    // — but the exact default value's name and behaviour were not independently
+    // re-verified this pass, so it is not written here as if it were. Spot-check
+    // trailing-slash and extensionless-URL behaviour on the first real deploy
+    // (see this report's STOPPED ON section).
+  }
+}

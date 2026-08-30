@@ -1,0 +1,36 @@
+# security.txt for katibstudio.com — RFC 9116 (rfc-editor.org/rfc/rfc9116,
+# fetched 2026-08-30). Required location per §3: "organizations MUST place the
+# 'security.txt' file under the '/.well-known/' path" — this is that file. The
+# RFC's OPTIONAL legacy copy/redirect at the top-level /security.txt is
+# deliberately NOT shipped: Cloudflare Workers Static Assets refused this repo's
+# one prior `_redirects` file outright (docs/studio/decisions/0120-static-hosting-deploy-config.md,
+# addendum 2026-08-29 — "Infinite loop detected in this rule"), it was deleted,
+# and CLAUDE.md now says plainly not to reintroduce one; the RFC itself says the
+# /.well-known/ copy alone is sufficient ("If a 'security.txt' file is present in
+# both locations, the one in the '/.well-known/' path MUST be used").
+#
+# Contact is REQUIRED (§2.5.3, "This field MUST always be present"). The address
+# is the launch folder's own single public contact
+# (KATIB-STUDIO-360/03-WEB-AND-DEPLOYMENT.md §6: "hello@katibstudio.com as the
+# public address").
+Contact: mailto:hello@katibstudio.com
+
+# Canonical is RECOMMENDED (§3.5.3) so a researcher can confirm this copy is the
+# authoritative one and not a spoofed or stale mirror.
+Canonical: https://katibstudio.com/.well-known/security.txt
+
+# Preferred-Languages (§3.5.5) matches the site's own CURRENTLY LIVE language —
+# English only, per src/i18n/config.ts's ARABIC_LIVE flag. Add "ar" here the same
+# release that flag flips to true; listing it sooner would overclaim readiness
+# the same way an early hreflang="ar" tag would (website-completeness-gaps-2026-08-30.md §3).
+Preferred-Languages: en
+
+# Expires is REQUIRED (§2.5.3) and MUST be an RFC 3339 date-time
+# ("Expires: 2021-12-31T18:37:07z" is the RFC's own example). THIS VALUE IS A
+# PLACEHOLDER, not a real commitment — deliberately set in the past (obviously
+# expired, not a plausible-looking future date nobody remembers to renew) because
+# this pass cannot reliably know today's real date and was explicitly told not to
+# guess one. THE OWNER MUST REPLACE THIS with a real date (RFC 9116 §2.5.3
+# recommends no more than one year out) before this file is genuinely live. See
+# this report's STOPPED ON section.
+Expires: 2000-01-01T00:00:00Z

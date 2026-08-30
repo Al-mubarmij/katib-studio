@@ -1,0 +1,22 @@
+# katibstudio.com — the public, indexable surface (ADR 0150). robots.txt applies
+# only to the origin (scheme + host + port) that serves it — RFC 9309 §2.3
+# (rfc-editor.org/rfc/rfc9309.html, fetched 2026-08-30) scopes it to "the initial
+# authority" a file is fetched under, so THIS file has no effect on
+# app.katibstudio.com, which is the separate, deliberately noindex studio surface
+# and carries its own noindex signal (meta + X-Robots-Tag) in its own package.
+#
+# Syntax per Google Search Central's own guide
+# (developers.google.com/search/docs/crawling-indexing/robots/create-robots-txt,
+# fetched 2026-08-30). The Sitemap directive is not part of the core Robots
+# Exclusion Protocol — RFC 9309 §2.2.4 permits it as an extension record
+# ("Crawlers MAY interpret other records that are not part of the robots.txt
+# protocol — for example, 'Sitemaps'") — and Google's guide requires an absolute
+# URL for it ("The sitemap URL must be a fully-qualified URL").
+#
+# sitemap-index.xml is @astrojs/sitemap's own emitted filename
+# (astro.config.ts), not chosen here.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://katibstudio.com/sitemap-index.xml

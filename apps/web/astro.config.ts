@@ -56,6 +56,26 @@ export default defineConfig({
     }),
   ],
   vite: {
+    build: {
+      /*
+       * Never inline a bundled component script into the HTML.
+       *
+       * Astro inlines a small hoisted <script> straight into the page by default.
+       * That is fine for caching and fatal for a strict Content-Security-Policy: every
+       * inlined script needs its own hash in the policy, and those hashes change
+       * whenever the component's code changes, so the policy rots silently and the
+       * page breaks in production while every local check still passes. Measured on
+       * this build: the nav disclosure and the appearance toggle were both being
+       * inlined, and the policy allowed neither.
+       *
+       * With the limit at 0 they are emitted as /_astro/*.js files, which `script-src
+       * 'self'` already covers. The only inline script left is the first-paint theme
+       * stamp, which is `is:inline` on purpose (a deferred module runs after paint),
+       * and it is the single hash the policy carries. JSON-LD is never executed, so
+       * CSP does not check it at all.
+       */
+      assetsInlineLimit: 0,
+    },
     plugins: [
       /**
        * Metric-matched fallback faces. Without them a webfont swap shifts every line

@@ -9,6 +9,53 @@
 
 ## Entries (moved out of the window, newest first)
 
+**2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The live launcher is
+[`reference/next-session-launcher-2026-08-29.md`](reference/next-session-launcher-2026-08-29.md):
+the tutorial-at-full-capacity unit first (owner ruling; spec in
+`reference/tutorial-full-capacity-grounding-2026-08-29.md` — perform-at-birth via the
+real domain actions, never a widened seed DTO), then the unbuilt inventory as the
+queue, plus the day's surfaced items and the DEPLOYMENT LOOP (the studio is live as a
+quiet test channel on Cloudflare from the filtered `katib-studio` GitHub mirror — the
+split-and-push procedure is recorded in the launcher and nowhere else). The day's
+shipped units, each in its ADR: the phone wall + noindex and its owner-ruled one-line
+single-language revision (ADR 0150 + addenda); Tab never leaves an open trigger list
+(ADR 0145 addendum 4 — committed and test-green, but the owner still reports Tab
+broken from their seat at shutdown; re-verification is the launcher's queue item 2,
+and the owner's experience outranks the green tests); Help's content refresh and its grounded typographic form
+(ADR 0034 addenda; `research/help-viewer-typography.md`; the `w-kbd` chip); Ink as
+the shipped default (ADR 0034 addendum 2); the terracotta accent restored on the
+owner's live verdict (ADR 0148 addendum 3); the tutorial's first rewrite to the seed
+shape's ceiling (superseded by the ruling above); the identity correction — a
+multi-format writing studio, never "a video-scripting app" (README, `7ec8993`); and
+the register gate: every writer-facing string measured against
+`reference/ai-writing-signs.md` (CLAUDE.md working rule). One process failure closed
+honestly: two commits rode a pipe-masked red typecheck, fixed forward in `1b5834b`.
+
+**2026-08-29 — REGISTER ROW 50, PHASE 2 BUILT: THE BIRTH RECORD IS PORTABLE
+(ADR 0149 phase 2), gate green.** `.ktb`/duplicate/import now carry `sectionLinks`,
+closing phase 1's stated limits 1 and 2. Strict parse in `parseSectionLinks`
+(`validateKtbAggregate` re-parses every document through the whitelist and replaces it,
+so an unparsed field silently drops — the whole reason limit 1 existed); import re-keys
+BOTH ends (keys through `mapSectionId` in `rekeyDoc`; source pointers through the source
+document's own map in the cross-document pass — kept verbatim when the script section is
+gone, never a fabricated id, the `ac2ec38` pattern); the `duplicateDocument` remap.
+Red-first (5 core + 3 studio failed at HEAD); core 1209, studio 2042. Limits 3 (Cuts
+tray) and 4 (no surface yet — phases 3/4) stand.
+
+_Moved out 2026-08-30 for the deploy-surface entry (ADR 0109's size budget). Verbatim._
+
+**2026-08-29 — REGISTER ROW 50, PHASE 2b (PIECES 1–2): CAPABILITY FOLLOWS THE FORMAT
+(ADR 0149 phase 2b), gate green.** Built from the committed leakage audit. **Piece 1:**
+Promises and Threads follow the Format's declared lanes — two bridge flags
+(`promisesDeclared`/`threadsDeclared`, computed like `heldBeatsDeclared`), the two Marker
+commands greyed-with-reason on a Thread, the Inspector Promises/Threads groups hidden on
+the undeclared lane. **Piece 2:** Shorts — a new per-Format `reelCapable` capability
+(pack DATA, only the Video script), so "Mark as a Short"/Promote grey and the Inspector
+Short row hides on text formats; Promote also checks `reelCapable` so a stale imported
+`reel` cannot promote. Red-first throughout, with positive controls on the Inspector
+hides; studio 2049. Remaining audit leaks (clocks/lenses/pronunciation, the Packaging/
+Deliverables tree rows) are next.
+
 _Moved out 2026-08-30 to make room in the window for the website rebuild entry (ADR 0109's size budget). Verbatim._
 
 **2026-08-29 — CLEAN SHUTDOWN HANDOFF (owner-directed).** The session stopped

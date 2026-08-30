@@ -241,3 +241,66 @@ merged back.
 - **The favicon is the app's provisional letterform**, and there is no SVG icon, because the
   real identity mark is an owner decision (§A14). Drawing one here would be deciding it.
 - **The Arabic tree is not built.** `ARABIC_LIVE` is still the only flip.
+
+## Addendum 4, 2026-08-30 — the deploy surface, and a CSP that would have shipped broken
+
+Plan Part 6 unit 5. The `katib-web` Worker config, the edge language gate, the header set,
+`robots.txt`, `security.txt`, and the gates that keep them honest.
+
+**The seam the plan warned about, closed.** On Cloudflare Workers Static Assets, `_headers` is
+applied only to responses the static-asset layer serves — never to a response the Worker's own
+script constructs, and not even to one it fetched through the `env.ASSETS` binding and returned
+unmodified (Cloudflare's own docs, fetched 2026-08-30). The language gate at `/` is a Worker, so
+without care its redirect would ship with none of the site's security headers. There is now ONE
+module, `deploy/headers.mjs`: `scripts/generate-headers.mjs` writes `public/_headers` from it, so
+that file is generated rather than hand-edited, and the Worker imports `applySecurityHeaders`
+from it and calls it on both the redirect it builds and the gate page it fetches through
+`env.ASSETS`. `scripts/headers-check.mjs` fails the gate when the committed `_headers` stops
+matching what the module generates, or when the Worker stops calling the shared helper — it
+checks the CALL, not a text diff, because a copied list passes a diff today and drifts tomorrow.
+
+**Which locales the gate redirects to is imported, never hardcoded** — the Worker reads
+`LIVE_LOCALES` from `src/i18n/config.ts`, the same module the build and the parity gate read, so
+the Arabic release needs no Worker edit. Sending a reader to `/ar/` today would be a 404.
+
+### The defect the gate caught
+
+The lane derived the CSP's script hash from the source of the first-paint theme script. That
+hash was right. But **Astro also inlines small bundled component scripts straight into the HTML**,
+and the build was emitting two more — the nav disclosure and the appearance toggle — that the
+policy allowed by nothing. The site would have deployed with a policy that killed its own
+navigation and its theme control, while every check anyone had run still passed. The lane could
+not have seen this: it was correctly forbidden from building, and **inlining is a build-time
+decision that source cannot show you**.
+
+Two things came out of it. The fix is `vite.build.assetsInlineLimit: 0` in `astro.config.ts`, so
+component scripts are emitted as `/_astro/*.js` files that `script-src 'self'` already covers and
+the policy carries exactly one hash — the `is:inline` theme stamp, which must be inline because a
+deferred module runs after paint. The guard is `scripts/csp-inline-check.mjs`, which reads the
+BUILT HTML, hashes every inline script the browser will actually execute, and fails when one is
+not in the policy. JSON-LD is deliberately not counted: `type="application/ld+json"` holds data,
+and the HTML Standard's prepare-the-script-element steps never execute it, so `script-src` never
+applies — a real finding from the lane, not an assumption.
+
+The general lesson is worth keeping: **a policy checked against source is checked against the
+wrong artifact.**
+
+### Honest limits of this unit
+
+- **`security.txt`'s `Expires` is a deliberately-expired placeholder** (`2000-01-01`). RFC 9116
+  requires the field; the date is the owner's to set, and a plausible-looking future date nobody
+  remembers to renew would be worse than an obviously dead one.
+- **Nothing was deployed.** No `wrangler` command has run against a real account. Whether the
+  Worker's TypeScript import bundles cleanly is unconfirmed until a real `wrangler deploy`.
+- **`/fonts/*.woff2` are NOT opted into immutable caching**, despite hash-looking filenames: the
+  generator was read and computes no hash, so the suffixes could not be confirmed as content
+  hashes. Cloudflare's safe default stands rather than a guess.
+- **Preview deployments are not `noindex`-enforced.** The Worker runs only for `/`, so it cannot
+  stamp every preview URL without running on every request. Flagged, not built.
+- **HSTS ships without `preload`** on purpose — submission to the preload list is a separate,
+  hard-to-reverse human step.
+- **The language gate page and the 404 carry no first-paint theme script**, because neither uses
+  the Base layout. Both still follow the operating system through `prefers-color-scheme`; what
+  they do not do is honour an explicit stored choice. A doorway usually answered by the Worker is
+  not worth a third copy of the script, but it is a real inconsistency and is recorded rather
+  than left to be discovered.

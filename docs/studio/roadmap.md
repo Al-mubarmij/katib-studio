@@ -158,7 +158,7 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
 - [ ] **4 · Assets** — the Playwright screenshot pipeline (a seeded neutral non-identifying
   project, English and Arabic states, a dated re-capture policy) and Satori OG generation with
   a bilingual RTL template.
-- [ ] **5 · Deploy surface** — the `katib-web` Worker + the edge language-gate Worker sharing
+- [x] **5 · Deploy surface** (SHIPPED, this commit) — the `katib-web` Worker + the edge language-gate Worker sharing
   ONE header helper (the load-bearing seam: `_headers` does not cover the Worker's own
   responses), `_headers` with hashed `_astro/*` opted into `immutable`, sitemap, robots,
   `security.txt`.
