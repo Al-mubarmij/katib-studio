@@ -340,3 +340,43 @@ A full adversarial audit of every surface and every string was commissioned in r
 defaulting each item to INVENTED until a specific sentence in a source is quoted for it, and
 explicitly instructed not to trust the head comments. Its findings land in
 `reference/website-form-audit-2026-08-30.md` and `reference/website-copy-audit-2026-08-30.md`.
+
+## Addendum 6, 2026-08-30 — the fluid display size was improvised between two cited endpoints
+
+**The owner asked who made the call on the font size.** Checked rather than defended, and the
+answer splits in two.
+
+The type NUMBERS were all real: 13, 18, 22 and 28 are the product's own rungs; 40px is Apple's
+measured Final Cut Pro hero; 1.1 display leading is Apple and Linear measured and the product's
+own `--w-leading-stat`; 1.6 body leading is the product plus four measured sites; −0.022em is
+Linear's measured tracking.
+
+Two things were not.
+
+**The role mapping was a decision presented as an inheritance.** The site's body size is 18px,
+and the comment justified it as "the studio's own reading size". But the app's UI body is 16px —
+18px is its MANUSCRIPT reading size — so using it here was a judgement that marketing prose
+reads longer than app chrome, not an inheritance. It happens to be defensible on a real
+external measurement (Adobe's page body default measures 18px, spec §4.1), and that is now the
+stated ground, with the product agreeing recorded as corroboration rather than as the source.
+The lead (22px) and section (28px) rungs are the same kind of mapping and are now flagged as
+decisions, not transcriptions — the nearest measured external value for a lead paragraph is
+Adobe's 20px, which is close but is not this number.
+
+**The fluid middle term was invented outright.** The token read
+`clamp(28px, 1.25rem + 2.5vw, 40px)`. Both endpoints were cited; `1.25rem` and `2.5vw` were
+numbers with no source at all, sitting between two real values where the citation made the whole
+declaration look grounded. It was not. This is the same shape of defect as the "Menu" button:
+something real adjacent to something invented, and the real part carrying the invented part's
+credibility.
+
+It is now the straight-line interpolation between the two cited sizes across the two cited
+viewport widths — 28px at 375px (the phone width the nav measurements were taken at) to 40px at
+1280px (the desktop width they were taken at) — giving `clamp(28px, 1.4392rem + 1.326vw, 40px)`.
+Every number in the declaration is now a consequence of something cited rather than a pick.
+
+**And it is checked, not commented.** `scripts/type-scale-check.mjs` re-runs the interpolation
+against the shipped token on every gate run, confirms the curve actually hits both endpoints,
+and fails when it does not. Today established that a head comment can cite a real document and
+still describe the code wrongly, so "this is derived" written in prose is not evidence of
+anything. The gate is.

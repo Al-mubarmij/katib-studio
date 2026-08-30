@@ -64,25 +64,53 @@
   --site-radius-card: 10px;
 
   /* ---- Type ----------------------------------------------------------------
-   * PRODUCT rungs, used for their real roles:
-   *   meta      --w-text-meta      13px
-   *   body      --w-reading-size   18px  (the studio's own reading size)
-   *   lead      --w-text-title     22px
-   *   section   --w-text-page      28px */
+   * HONEST NOTE ON WHAT IS TRANSCRIBED AND WHAT IS A DECISION. The NUMBERS below are
+   * all real. The MAPPING of a number to a role on this site was a judgement in one
+   * place, and saying so is the difference between a cited value and a value that
+   * merely looks cited:
+   *
+   *   meta     13px  PRODUCT --w-text-meta. Same role, same number.
+   *   body     18px  MEASURED. Adobe's page body default measures 18px
+   *                  (website-spec-system §4.1), and the product also carries 18px as
+   *                  --w-text-subtitle / --w-reading-size. An earlier version of this
+   *                  comment justified it only as "the studio's own reading size",
+   *                  which was the weaker claim: the app's UI body is 16px, so
+   *                  choosing 18 was a decision about marketing prose reading longer
+   *                  than app chrome, not an inheritance. The external measurement is
+   *                  the real ground; the product agreeing is corroboration.
+   *   lead     22px  PRODUCT --w-text-title, used here for a lead paragraph. This
+   *                  mapping is a DECISION, not a transcription — the nearest measured
+   *                  external value is Adobe's 20px hero paragraph, which is close but
+   *                  is not this number. Flagged rather than dressed up.
+   *   section  28px  PRODUCT --w-text-page, used here for a section heading. Same kind
+   *                  of role mapping, same flag. */
   --site-text-meta: 13px;
   --site-text-body: 18px;
   --site-text-lead: 22px;
   --site-text-section: 28px;
 
-  /* The marketing hero has no product rung — the app ships no display type — so it
-   * is built from the MEASURED band instead. Real desktop hero sizes cluster
-   * 38–44px across three unrelated registers (Linear 38, Apple 40, Adobe 44;
-   * website-spec-system §4.1). 40px is Apple's measured value and sits at the
-   * restrained end, which is the register CLAUDE.md names for this studio ("closer
-   * to iA Writer / Linear than a busy SaaS page"). The floor is the product's own
-   * --w-text-page (28px), so the fluid range runs between two cited values and
-   * invents neither end. */
-  --site-text-display: clamp(28px, 1.25rem + 2.5vw, 40px);
+  /* The marketing hero has no product rung — the app ships no display type — so it is
+   * built from the MEASURED band. Real desktop hero sizes cluster 38–44px across three
+   * unrelated registers (Linear 38, Apple 40, Adobe 44; website-spec-system §4.1);
+   * 40px is Apple's measured value and sits at the restrained end, which is this
+   * studio's stated register. The floor is the product's own --w-text-page, 28px.
+   *
+   * THE MIDDLE TERM IS DERIVED, NOT CHOSEN. An earlier version of this token carried
+   * `1.25rem + 2.5vw` — two numbers with no source, invented outright, sitting between
+   * two cited endpoints and quietly making the citation look like it covered the whole
+   * declaration. It did not. The slope is now the straight-line interpolation between
+   * the two cited sizes across two cited viewport widths, so every number in the
+   * declaration is a consequence of something real:
+   *
+   *   28px at 375px   the floor, at the phone width the nav measurements were taken at
+   *   40px at 1280px  Apple's measured hero, at the desktop width they were taken at
+   *   slope = (40 - 28) / (1280 - 375) = 0.0132597 px per viewport px = 1.326vw
+   *   intercept = 28 - 0.0132597 x 375 = 23.0276px = 1.4392rem
+   *
+   * scripts/type-scale-check.mjs re-runs that arithmetic against the shipped token and
+   * fails if the two disagree, so this comment cannot rot into a claim the CSS no
+   * longer honours. */
+  --site-text-display: clamp(28px, 1.4392rem + 1.326vw, 40px);
 
   /* MEASURED: Apple 44/40 and Linear 41.8/38 both compute to 1.1 — and the product's
    * own --w-leading-stat is 1.1 as well. Three sources, one number. */
