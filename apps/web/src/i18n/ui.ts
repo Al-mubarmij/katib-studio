@@ -39,9 +39,6 @@ type Chrome = {
     terms: string
     licenses: string
   }
-  /** honest status line shown by the language control during the English-first
-   * period, until the Arabic release lands (equality standard §1.4). */
-  arabicComing: string
 }
 
 export const ui: Record<Locale, Chrome> = {
@@ -61,7 +58,6 @@ export const ui: Record<Locale, Chrome> = {
       terms: 'Terms',
       licenses: 'Licenses',
     },
-    arabicComing: 'العربية — قريبًا',
   },
   ar: {
     brand: 'استديو الكاتب',
@@ -79,6 +75,5 @@ export const ui: Record<Locale, Chrome> = {
       terms: 'الشروط',
       licenses: 'التراخيص',
     },
-    arabicComing: 'English',
   },
 }

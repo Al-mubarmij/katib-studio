@@ -2,10 +2,12 @@
 import '../styles/tokens.css'
 import '../styles/fonts.css'
 import '../styles/global.css'
-import { ARABIC_LIVE } from '../i18n/config'
+import { ARABIC_LIVE, SITE_ORIGIN } from '../i18n/config'
 // Root `/` — the x-default language chooser (equality standard §2). In production the
 // edge Worker 302s `/` by Accept-Language; this static page is the honest fallback and
-// the x-default target. Two links of equal weight — never a bare-root language.
+// the x-default target. During the English-first period it offers English only — the
+// Arabic option appears when the Arabic tree is live (owner: announce when almost ready,
+// never a "coming" tease).
 ---
 
 <!doctype html>
@@ -14,9 +16,10 @@ import { ARABIC_LIVE } from '../i18n/config'
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Katib Studio · استديو الكاتب</title>
-    <meta name="description" content="Katib Studio — a bilingual, multi-format writing studio. Choose your language." />
-    <link rel="alternate" hreflang="en" href="https://katibstudio.com/en/" />
-    <link rel="alternate" hreflang="x-default" href="https://katibstudio.com/" />
+    <meta name="description" content="Katib Studio — a bilingual, multi-format writing studio." />
+    <link rel="alternate" hreflang="en" href={`${SITE_ORIGIN}/en/`} />
+    {ARABIC_LIVE && <link rel="alternate" hreflang="ar" href={`${SITE_ORIGIN}/ar/`} />}
+    <link rel="alternate" hreflang="x-default" href={`${SITE_ORIGIN}/`} />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
   </head>
@@ -25,13 +28,9 @@ import { ARABIC_LIVE } from '../i18n/config'
       <p class="brand">Katib Studio · <span lang="ar">استديو الكاتب</span></p>
       <div class="chooser-links">
         <a class="btn" href="/en/" lang="en">English</a>
-        {
-          ARABIC_LIVE ? (
-            <a class="btn btn-ghost" href="/ar/" lang="ar">العربية</a>
-          ) : (
-            <span class="lang-control" lang="ar">العربية — قريبًا</span>
-          )
-        }
+        {ARABIC_LIVE && (
+          <a class="btn btn-ghost" href="/ar/" lang="ar">العربية</a>
+        )}
       </div>
     </main>
   </body>

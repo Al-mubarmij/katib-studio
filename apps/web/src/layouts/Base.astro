@@ -21,12 +21,22 @@ const seg = route ? `${route}/` : ''
 const pathFor = (l: Locale) => `/${l}/${seg}`
 const canonical = new URL(pathFor(locale), Astro.site)
 const other: Locale = locale === 'en' ? 'ar' : 'en'
+// English-first period: the Arabic tree is not live yet, so the language control
+// does not appear at all — the Arabic release is announced when it's almost ready
+// (owner, 2026-08-30), never teased with a "coming" status.
 const otherLive = LIVE_LOCALES.includes(other)
 
+// Preload only the critical, above-the-fold faces for THIS tree's script
+// (equality: each tree preloads its own script's faces). en: Newsreader display,
+// Plex Latin 400 (body/nav) + 500 (the hero CTA button).
 const preloads =
   locale === 'ar'
     ? ['/fonts/plex-sans-arabic-fc42c572.woff2']
-    : ['/fonts/newsreader-latin.woff2', '/fonts/plex-sans-arabic-27d30306.woff2']
+    : [
+        '/fonts/newsreader-latin.woff2',
+        '/fonts/plex-sans-arabic-27d30306.woff2',
+        '/fonts/plex-sans-arabic-6174d9e2.woff2',
+      ]
 ---
 
 <!doctype html>
@@ -57,18 +67,17 @@ const preloads =
     <header class="site-header">
       <div class="container">
         <a class="brand" href={pathFor(locale)}>{t.brand}</a>
-        <nav class="nav" aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary'}>
+        <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+          {locale === 'ar' ? 'القائمة' : 'Menu'}
+        </button>
+        <nav id="site-nav" class="nav" aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary'}>
           <a href={`/${locale}/product/`} aria-current={active === 'product' ? 'page' : undefined}>{t.nav.product}</a>
           <a href={`/${locale}/handoff/`} aria-current={active === 'handoff' ? 'page' : undefined}>{t.nav.handoff}</a>
           <a href={`/${locale}/help/`} aria-current={active === 'help' ? 'page' : undefined}>{t.nav.help}</a>
           <a class="nav-secondary" href={`/${locale}/standard/`} aria-current={active === 'standard' ? 'page' : undefined}>{t.nav.standard}</a>
-          {
-            otherLive ? (
-              <a class="lang-control" href={pathFor(other)} lang={other}>{endonym[other]}</a>
-            ) : (
-              <span class="lang-control" aria-disabled="true">{t.arabicComing}</span>
-            )
-          }
+          {otherLive && (
+            <a class="lang-control" href={pathFor(other)} lang={other}>{endonym[other]}</a>
+          )}
           <a class="btn" href={APP_URL}>{t.cta}</a>
         </nav>
       </div>
@@ -110,15 +119,25 @@ const preloads =
         </div>
         <div class="footer-meta">
           <span>{t.brand}</span>
-          {
-            otherLive ? (
-              <a class="lang-control" href={pathFor(other)} lang={other}>{endonym[other]}</a>
-            ) : (
-              <span class="lang-control">{t.arabicComing}</span>
-            )
-          }
+          {otherLive && (
+            <a class="lang-control" href={pathFor(other)} lang={other}>{endonym[other]}</a>
+          )}
         </div>
       </div>
     </footer>
+    <script>
+      // Mobile nav disclosure (WAI-ARIA APG). Progressive enhancement: without JS
+      // the CSS media query still shows the toggle, and the nav is reachable because
+      // it is standard markup — the script only adds the open/close.
+      const btn = document.querySelector('.nav-toggle')
+      const nav = document.getElementById('site-nav')
+      if (btn && nav) {
+        btn.addEventListener('click', () => {
+          const open = btn.getAttribute('aria-expanded') === 'true'
+          btn.setAttribute('aria-expanded', String(!open))
+          nav.dataset.open = String(!open)
+        })
+      }
+    </script>
   </body>
 </html>

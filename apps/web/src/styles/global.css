@@ -3,6 +3,11 @@
  * margin-left…) so dir="rtl" mirrors the whole site — enforced by
  * tools/lint-logical-css.mjs. Low motion, generous space, serif display: the
  * Katib taste layer's dials (VARIANCE 5–6 / MOTION 2–3 / DENSITY 2–3).
+ *
+ * All values reference tokens.css, whose every value is grounded (product tokens,
+ * a cited modular scale, or the grayscale deferral) — see that file.
+ * Contrast: non-decorative text uses `--site-ink`/`--site-ink-soft` only (both
+ * clear WCAG AA 4.5:1); `--site-ink-faint` is for LARGE/decorative text.
  */
 
 *,
@@ -75,7 +80,7 @@ img {
   padding: var(--site-space-2) var(--site-space-4);
   background: var(--site-accent);
   color: var(--site-on-accent);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-radius-control);
   transform: translateY(-200%);
 }
 .skip-link:focus {
@@ -91,7 +96,7 @@ img {
 }
 
 .section {
-  padding-block: var(--site-space-24);
+  padding-block: var(--site-space-16);
   border-block-start: 1px solid var(--site-border);
 }
 .section:first-of-type {
@@ -102,12 +107,34 @@ img {
   font-size: var(--site-text-meta);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--site-ink-faint);
+  color: var(--site-ink-soft);
   margin-block: 0 var(--site-space-3);
 }
 
 .lead {
   font-size: var(--site-text-lead);
+  color: var(--site-ink-soft);
+  max-inline-size: var(--site-measure);
+}
+
+/* plain list reset — a real utility instead of borrowing .footer-col's
+ * descendant selectors on a bare <ul> (implementation-grounding fix). */
+.list-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--site-space-2);
+}
+.card .list-plain {
+  color: var(--site-ink-soft);
+  gap: var(--site-space-3);
+}
+.measure {
+  max-inline-size: var(--site-measure);
+}
+.section-note {
+  margin-block-start: var(--site-space-8);
   color: var(--site-ink-soft);
   max-inline-size: var(--site-measure);
 }
@@ -119,7 +146,7 @@ img {
   gap: var(--site-space-2);
   padding-block: var(--site-space-3);
   padding-inline: var(--site-space-6);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-radius-control);
   border: 1px solid var(--site-accent);
   background: var(--site-accent);
   color: var(--site-on-accent);
@@ -142,8 +169,7 @@ img {
   border-color: var(--site-ink-faint);
 }
 
-/* ---- Site header / primary nav (two-tier: primary items + CTA; About/Standard
- *      live in the footer per the grounding) ---- */
+/* ---- Site header / primary nav ---- */
 .site-header {
   border-block-end: 1px solid var(--site-border);
   background: var(--site-bg);
@@ -176,7 +202,6 @@ img {
   color: var(--site-ink);
 }
 .nav-secondary {
-  color: var(--site-ink-faint);
   font-size: var(--site-text-meta);
 }
 .lang-control {
@@ -188,9 +213,56 @@ img {
   color: var(--site-ink);
 }
 
-/* ---- Hero ---- */
+/* Mobile nav: a real disclosure (WAI-ARIA APG disclosure pattern), collapsing
+ * below the product's own shipped compact bound (37.5rem / 600px, useCompactShell,
+ * ADR 0110) instead of letting the bar overflow the viewport. */
+.nav-toggle {
+  display: none;
+  align-items: center;
+  gap: var(--site-space-2);
+  padding-block: var(--site-space-2);
+  padding-inline: var(--site-space-3);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-control);
+  background: transparent;
+  color: var(--site-ink);
+  font: inherit;
+  font-size: var(--site-text-meta);
+}
+
+@media (max-width: 37.5rem) {
+  .site-header .container {
+    flex-wrap: wrap;
+  }
+  .nav-toggle {
+    display: inline-flex;
+  }
+  .nav {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--site-space-4);
+    padding-block: var(--site-space-2) var(--site-space-4);
+  }
+  .nav[data-open='true'] {
+    display: flex;
+  }
+}
+
+/* ---- Hero: text + figure side by side on wide screens so the whole hero fits
+ *      the first viewport (iA Writer / Linear hero pattern); stacked on narrow. ---- */
 .hero {
-  padding-block: var(--site-space-24);
+  padding-block: var(--site-space-12);
+  display: grid;
+  gap: var(--site-space-8);
+  align-items: center;
+}
+@media (min-width: 60rem) {
+  .hero.hero-split {
+    grid-template-columns: 1fr minmax(0, 22rem);
+    gap: var(--site-space-16);
+  }
 }
 .hero p {
   font-size: var(--site-text-lead);
@@ -203,33 +275,35 @@ img {
   margin-block-start: var(--site-space-6);
 }
 .figure-frame {
-  margin-block-start: var(--site-space-12);
   border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-radius-card);
   background: var(--site-surface);
   padding: var(--site-space-4);
 }
 .figure-frame figcaption {
   font-size: var(--site-text-meta);
-  color: var(--site-ink-faint);
+  color: var(--site-ink-soft);
   margin-block-start: var(--site-space-3);
 }
 /* Placeholder for a real product screenshot (real interfaces only — no mockups;
- * this slot is filled with an actual capture during the copy/asset pass). */
+ * this slot is filled with an actual capture during the copy/asset pass).
+ * 16/9 (default) and 9/16 (tall) are the product's own frame ratios and the real
+ * YouTube standards (deliverables.css / preview.css). */
 .shot-slot {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   display: grid;
   place-items: center;
   background: var(--site-surface-sunken);
-  border-radius: calc(var(--site-radius) - 2px);
-  color: var(--site-ink-faint);
+  border-radius: calc(var(--site-radius-card) - 2px);
+  color: var(--site-ink-soft);
   font-size: var(--site-text-meta);
   text-align: center;
   padding: var(--site-space-4);
 }
 .shot-slot.tall {
   aspect-ratio: 9 / 16;
-  max-inline-size: 20rem;
+  max-block-size: 52vh;
+  inline-size: auto;
   margin-inline: auto;
 }
 
@@ -268,7 +342,7 @@ img {
 }
 .card {
   border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-radius-card);
   padding: var(--site-space-6);
   background: var(--site-surface);
 }
@@ -293,7 +367,7 @@ img {
 /* ---- Footer (secondary tier: Product / Company / Support / Legal) ---- */
 .site-footer {
   border-block-start: 1px solid var(--site-border);
-  margin-block-start: var(--site-space-24);
+  margin-block-start: var(--site-space-16);
   background: var(--site-surface);
 }
 .site-footer .container {
@@ -306,7 +380,7 @@ img {
   font-size: var(--site-text-meta);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--site-ink-faint);
+  color: var(--site-ink-soft);
   margin-block: 0 var(--site-space-3);
 }
 .footer-col ul {
@@ -327,7 +401,7 @@ img {
   grid-column: 1 / -1;
   border-block-start: 1px solid var(--site-border);
   padding-block-start: var(--site-space-6);
-  color: var(--site-ink-faint);
+  color: var(--site-ink-soft);
   font-size: var(--site-text-meta);
   display: flex;
   flex-wrap: wrap;

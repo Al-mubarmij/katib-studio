@@ -48,6 +48,22 @@
       "autoPort": false
     },
     {
+      "name": "katib-web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@katib/web",
+        "exec",
+        "astro",
+        "dev",
+        "--port",
+        "4322",
+        "--strictPort"
+      ],
+      "port": 4322,
+      "autoPort": false
+    },
+    {
       "name": "studio-verify",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [

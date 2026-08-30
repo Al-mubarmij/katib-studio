@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro'
 const title = 'Privacy — Katib Studio'
-const description = 'How Katib Studio handles data: your work stays on your device; the site uses cookieless, privacy-first analytics and no ad tracking.'
+const description =
+  'How Katib Studio handles data: your work stays on your device, the app carries no analytics, and the site adds none until this page says otherwise.'
 ---
 
 <Base title={title} description={description} locale="en" route="privacy" active="">
@@ -13,8 +14,12 @@ const description = 'How Katib Studio handles data: your work stays on your devi
     <p>In plain terms:</p>
     <ul class="rule-list">
       <li>The studio keeps your work on your device. No account, no upload to a server.</li>
-      <li>This site uses cookieless, privacy-first analytics (Cloudflare Web Analytics) to count visits. No cookies, no cross-site tracking, no ad pixels.</li>
-      <li>The app itself carries no behavioral analytics.</li>
+      <li>The app carries no analytics of any kind.</li>
+      <li>
+        This site does not run analytics yet. If it adds any, it will be cookieless and
+        privacy-first (Cloudflare Web Analytics) — no cookies, no cross-site tracking, no ad
+        pixels — and this page will say so plainly.
+      </li>
     </ul>
   </section>
 </Base>

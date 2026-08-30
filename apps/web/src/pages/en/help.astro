@@ -36,16 +36,16 @@ const groups = [
         groups.map((g) => (
           <div class="card">
             <h3>{g.h}</h3>
-            <ul class="footer-col" style="list-style: none; margin: 0; padding: 0; display: grid; gap: var(--site-space-2);">
+            <ul class="list-plain">
               {g.items.map((it) => (
-                <li style="color: var(--site-ink-soft);">{it}</li>
+                <li>{it}</li>
               ))}
             </ul>
           </div>
         ))
       }
     </div>
-    <p style="margin-block-start: var(--site-space-8);">
+    <p class="section-note">
       Still stuck? <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>
     </p>
   </section>

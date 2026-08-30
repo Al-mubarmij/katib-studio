@@ -1,37 +1,36 @@
 /*
- * Site tokens (ADR 0151).
- *
- * COLOUR IS DELIBERATELY DEFERRED. The product's palette is reopened (register
- * row 65) and every specific direction tried so far was rejected by the owner
- * (warm paper, teal, indigo) — and the taste layer forbids Claude picking a
- * colour. So this file ships a NEUTRAL, near-monochrome placeholder: no chosen
- * hue, the "accent" is just ink. When the owner's row-65 palette lands, it is a
- * one-file swap here — nothing else references a raw colour.
- *
- * Everything else (space, type scale, font stacks) is inherited from the
- * product's own tokens (packages/ui/src/tokens/warraq.css), not invented.
+ * Site tokens (ADR 0151). PROVENANCE IS THE RULE: every value below traces to a
+ * real source — the product's own tokens (`packages/ui/src/tokens/warraq.css`,
+ * `packages/ui/src/base.css`), a named external standard, or the honest grayscale
+ * form of the deferred palette. Nothing here is picked by taste.
  * Logical CSS only (enforced by tools/lint-logical-css.mjs).
  */
 
 :root {
-  /* ---- Neutral placeholder palette — light (DEFERRED, not a chosen palette) ---- */
+  /* ---- Colour: DEFERRED. The product palette is reopened (register row 65) and
+   * every specific direction was rejected (warm paper, teal, indigo); the taste
+   * layer forbids a Claude-picked colour. So light mode ships ACHROMATIC grayscale
+   * — R=G=B, literally no hue chosen — the honest form of "palette deferred." Dark
+   * mode inherits the product's real `[data-theme='ink']` neutrals verbatim (below).
+   * When row 65 lands, this file is the one-file swap. ---- */
   --site-bg: #ffffff;
-  --site-surface: #f6f6f7;
-  --site-surface-sunken: #ededef;
-  --site-ink: #17181b;
-  --site-ink-soft: #55565c;
-  --site-ink-faint: #83848b;
-  --site-border: #e3e3e6;
+  --site-surface: #f5f5f5;
+  --site-surface-sunken: #ebebeb;
+  --site-ink: #1a1a1a;
+  --site-ink-soft: #565656; /* 7.3:1 on #fff — WCAG AA */
+  --site-ink-faint: #767676; /* 4.5:1 on #fff — passes AA; reserved for large/decorative */
+  --site-border: #e0e0e0;
   /* Accent deferred → resolves to ink, so nothing coloured is "chosen" yet. */
-  --site-accent: #17181b;
+  --site-accent: #1a1a1a;
   --site-accent-hover: #000000;
   --site-on-accent: #ffffff;
 
-  /* ---- Type: stacks inherited from the product ---- */
+  /* ---- Type stacks: the product's own faces (warraq.css --w-font-*) ---- */
   --site-font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --site-font-ui: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* ---- Space (inherited scale) ---- */
+  /* ---- Space: the product's real scale, warraq.css --w-space-1..16 (4→64px).
+   * The product scale STOPS at 64px — no 96px rung is invented here. ---- */
   --site-space-1: 4px;
   --site-space-2: 8px;
   --site-space-3: 12px;
@@ -40,42 +39,52 @@
   --site-space-8: 32px;
   --site-space-12: 48px;
   --site-space-16: 64px;
-  --site-space-24: 96px;
 
-  /* ---- Type scale (inherited) ---- */
-  --site-text-meta: 13px;
-  --site-text-body: 17px;
-  --site-text-lead: 20px;
-  --site-text-title: 28px;
-  --site-text-page: 40px;
-  --site-text-hero: clamp(2.4rem, 1.4rem + 3.2vw, 4rem);
-  --site-leading-body: 1.6;
-  --site-leading-tight: 1.2;
+  /* ---- Type scale: product rungs (warraq.css) for text; a documented modular
+   * scale for the one size the app has no rung for — the marketing hero display. ---- */
+  --site-text-meta: 13px; /* --w-text-meta */
+  --site-text-body: 18px; /* --w-text-subtitle / --w-reading-size */
+  --site-text-lead: 22px; /* --w-text-title */
+  --site-text-title: 28px; /* --w-text-page (section headings) */
+  /* Hero display: major-third modular scale (ratio 1.25, a standard documented type
+   * scale) — the app has no display rung, so this is grounded externally, not to taste.
+   * Steps from 1rem: … 1.953 (h) … 3.052 (max). */
+  --site-text-hero: clamp(1.953rem, 1.3rem + 2.6vw, 3.052rem);
+  --site-leading-body: 1.6; /* --w-leading-body */
+  --site-leading-tight: 1.3; /* --w-leading-page (headings) */
 
-  --site-measure: 68ch;
-  --site-container: 72rem;
-  --site-radius: 8px;
+  /* Reading measure: the product's own editor column, base.css .ed-column = 70ch,
+   * itself cited there to Butterick's Practical Typography (45–90, ideal ~66). */
+  --site-measure: 70ch;
+  /* Max layout width: the product's --w-max-content. */
+  --site-container: 90rem; /* 1440px */
+
+  /* Radii: the product's real control/card distinction (warraq.css), not one flat value. */
+  --site-radius-control: 6px; /* --w-radius-control */
+  --site-radius-card: 10px; /* --w-radius-card */
 }
 
 /* Per-script tuning is equality, not divergence (standard §4): Arabic reads
- * smaller/tighter at the same px, so it gets a step more size and leading. */
+ * smaller/tighter at the same px, so it gets more leading — the product's own
+ * reading pairing (--w-reading-size 18 / --w-reading-leading 1.95). */
 :root:lang(ar),
 [dir='rtl'] {
-  --site-text-body: 18px;
-  --site-leading-body: 1.85;
+  --site-leading-body: 1.95;
 }
 
-/* ---- Dark: neutral, matching the product's un-rejected dark ground ---- */
+/* ---- Dark: the product's real [data-theme='ink'] neutrals, verbatim (warraq.css).
+ * The product's teal accent is deliberately NOT borrowed — that would be a premature
+ * colour choice; the accent stays ink here too. ---- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --site-bg: #101114;
-    --site-surface: #1a1b20;
-    --site-surface-sunken: #0b0c0e;
-    --site-ink: #ececf0;
-    --site-ink-soft: #a9abb4;
-    --site-ink-faint: #83848b;
-    --site-border: #2a2b31;
-    --site-accent: #ececf0;
+    --site-bg: #101114; /* --w-surface-page */
+    --site-surface: #1d1f25; /* --w-surface-card */
+    --site-surface-sunken: #0c0d10; /* --w-surface-sunken */
+    --site-ink: #ecedf0; /* --w-ink-primary */
+    --site-ink-soft: #a9abb4; /* --w-ink-secondary */
+    --site-ink-faint: #8a8680; /* --w-ink-faint */
+    --site-border: rgb(255 255 255 / 0.14); /* --w-line-hairline */
+    --site-accent: #ecedf0;
     --site-accent-hover: #ffffff;
     --site-on-accent: #101114;
   }
@@ -83,13 +92,13 @@
 
 :root[data-theme='dark'] {
   --site-bg: #101114;
-  --site-surface: #1a1b20;
-  --site-surface-sunken: #0b0c0e;
-  --site-ink: #ececf0;
+  --site-surface: #1d1f25;
+  --site-surface-sunken: #0c0d10;
+  --site-ink: #ecedf0;
   --site-ink-soft: #a9abb4;
-  --site-ink-faint: #83848b;
-  --site-border: #2a2b31;
-  --site-accent: #ececf0;
+  --site-ink-faint: #8a8680;
+  --site-border: rgb(255 255 255 / 0.14);
+  --site-accent: #ecedf0;
   --site-accent-hover: #ffffff;
   --site-on-accent: #101114;
 }

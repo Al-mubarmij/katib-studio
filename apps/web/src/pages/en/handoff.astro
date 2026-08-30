@@ -34,18 +34,16 @@ const packet = [
   <section class="container section">
     <p class="eyebrow">A real, sanitized packet</p>
     <h2>Browse it, don't imagine it.</h2>
-    <div class="card" style="max-inline-size: var(--site-measure);">
-      <ul class="footer-col" style="list-style: none; margin: 0; padding: 0; display: grid; gap: var(--site-space-3);">
+    <div class="card measure">
+      <ul class="list-plain">
         {
           packet.map((f) => (
-            <li>
-              <code>{f.name}</code> — <span style="color: var(--site-ink-soft);">{f.note}</span>
-            </li>
+            <li><code>{f.name}</code> — {f.note}</li>
           ))
         }
       </ul>
     </div>
-    <p class="lead" style="margin-block-start: var(--site-space-8);">
+    <p class="section-note">
       Placeholder — a real, sanitized sample packet is linked here as a browsable instance once chosen.
     </p>
   </section>

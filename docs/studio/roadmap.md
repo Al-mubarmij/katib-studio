@@ -114,10 +114,16 @@ product's row-65 pass; its own gate (astro build · parity · logical-CSS lint �
   + IBM Plex Sans Arabic, OFL texts shipped); all six pages built with grounded structure and
   scaffold copy (Home, Product, Handoff, Standard, About [product-led], Help) + Privacy/Terms/
   Licenses placeholders. Green: build · parity · logical-CSS · typecheck; `pnpm -r typecheck` clean.
+  Followed by an owner-directed **implementation-grounding pass** (ADR 0151 addendum;
+  `reference/website-implementation-grounding-2026-08-30.md`): every token value regrounded to
+  a real source (product tokens / cited modular scale / honest grayscale), and the measured
+  defects fixed and live-verified (hero fit, mobile-nav WAI-ARIA disclosure, WCAG contrast, the
+  `.footer-col` bug, a false Privacy analytics claim, "Arabic soon" removed per owner).
 - [ ] **2 · The owner's copy pass + real screenshots** — the owner rewrites every page; real
   product captures replace the labelled shot-slots (real interfaces only).
 - [ ] **3 · Deploy surface** — the second Cloudflare Worker (`katib-web`), the edge
-  language-gate Worker at `/`, headers/CSP, sitemap, per-language OG images.
+  language-gate Worker at `/`, headers/CSP, sitemap, per-language OG images (incl. the
+  now-deferred `og:image` tag), twitter:card.
 - [ ] **4 · The Arabic release** — the `/ar/` tree authored by the owner, `ARABIC_LIVE`
   flipped, the parity gate to parity mode (D3/D11; native read + RTL visual pass + Arabic
   screen-reader smoke its own gate).

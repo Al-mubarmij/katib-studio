@@ -81,8 +81,14 @@ About in the footer). All six pages built with grounded structure + the copy dec
 scaffold copy (About product-led per D10/D12); Pricing/Download deliberately absent (free
 release D1, zero-install app). Colour deferred (row 65) — a near-monochrome placeholder,
 one-file swap; fonts inherited (Newsreader + IBM Plex Sans Arabic, OFL texts shipped). Its
-own gate green: build · parity · logical-CSS · astro check; `pnpm -r typecheck` clean. Next
-units: the owner's copy pass + real screenshots, the deploy surface, the Arabic tree.
+own gate green: build · parity · logical-CSS · astro check; `pnpm -r typecheck` clean. An
+owner-directed implementation-grounding pass then regrounded every token value to a real
+source (product tokens / a cited modular scale / honest grayscale — the invented values were
+the defect, not the look) and fixed the measured defects — hero fit, mobile-nav disclosure,
+WCAG contrast, the `.footer-col` bug, and a false Privacy analytics claim — live-verified in
+Chromium (ADR 0151 addendum; `reference/website-implementation-grounding-2026-08-30.md`).
+"Arabic soon" removed per the owner (announce when almost ready). Next units: the owner's
+copy pass + real screenshots, the deploy surface (incl. og:image), the Arabic tree.
 
 **2026-08-30 — THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
 addendum 4, owner ruling), gate green.** The owner overruled the "pre-performs nothing"
