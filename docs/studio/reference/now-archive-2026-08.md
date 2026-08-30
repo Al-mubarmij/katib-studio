@@ -2315,3 +2315,27 @@ the `indexeddbRepo.save()` gap; `size-limit` as its own gate step BEFORE the spl
 the split is provable; `React.lazy` at the `studio.view` seam + lazy `HelpWindow` +
 `vite:preloadError` recovery through the existing notice; then measure-first
 large-project performance (fix only measured costs). Full record: ADR 0127.
+
+**2026-08-29 — REGISTER ROW 56 BUILT: READING ONE KEYWORD STATES ITS REACH
+(ADR 0079 addendum), gate green.** The grounding spec
+(`reference/row56-keywords-implementation-spec-2026-08-29.md`) found the dim half
+already shipped — the solo-lane mechanism dims non-matching sections to 20% in
+place, the Miro/iA Writer family where "highlighted" means "left at full strength"
+(one corpus entry called it a hide; corrected). Built: the missing half — while a
+keyword is solo'd the masthead states "N of M sections" beside the picker (Excel
+AutoFilter's shown-and-total, the research's clearest indicator precedent, in
+`CoverageView`'s own wording), computed from the same section data the dim reads so
+the number and the paint cannot disagree. Three recommendations recorded for the
+owner to override: highlight = not-dimmed, section grain stands, single-select
+stands. Red-first (4 failed at HEAD); studio 2039.
+
+**2026-08-29 — REGISTER ROW 60 CLOSED AS SUBSTANTIALLY SHIPPED (the stamp carries
+the evidence), one hygiene fix, §B18 opened.** A read-only re-check walked all 34
+dimensions of `research/interaction-craft-and-polish.md` against HEAD: everything
+the launcher still listed as a gap is BUILT and guarded (tooltip ADR 0142 · toast
+motion · `::selection` · press states/drag cursors ADR 0146 · tap-highlight ·
+teleprompter literals on the central tokens · first-paint theme ADR 0034 addendum).
+The one change: the dead `--w-motion-pulse` token (foundation scaffolding, consumed
+by nothing) is removed. Deliberately NOT built, recorded as §B18 with the reasoning:
+the enter/exit easing split (no exit animation exists to consume it yet) and View
+Transitions (its own adoption decision). Register row 60 ► stamped.

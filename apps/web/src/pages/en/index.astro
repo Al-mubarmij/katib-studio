@@ -1,0 +1,75 @@
+---
+import Base from '../../layouts/Base.astro'
+
+const title = 'Katib Studio — a bilingual writing studio'
+const description =
+  'A bilingual, multi-format writing studio. Arabic and English as equals on one continuous page, and everything the work needs derived from the writing itself.'
+
+// Journey overview — four frames, lead lines from the copy deck (05 §2).
+const frames = [
+  { k: 'Brief', line: 'Every project starts from what the video must do.' },
+  { k: 'Writing', line: 'One page, both languages, real bidirectional text.' },
+  { k: 'Marks', line: 'Shorts, shots, on-screen text, delivery — marked where they live, in the script.' },
+  { k: 'Handoff', line: 'One folder. Opens on a phone. Nothing to install.' },
+]
+---
+
+<Base title={title} description={description} locale="en" route="">
+  <section class="container hero">
+    <h1>You write. Everything else is derived.</h1>
+    <p>
+      Katib Studio is a bilingual, multi-format writing studio — Arabic and English as equals on one
+      continuous page, and everything the work needs derived from the writing itself. Its first shipped
+      project type takes a YouTube video from brief to a production-ready handoff.
+    </p>
+    <div class="hero-actions">
+      <a class="btn" href="https://app.katibstudio.com/">Open Studio</a>
+      <a class="btn btn-ghost" href="/en/product/">See the journey</a>
+    </div>
+    <figure class="figure-frame">
+      <div class="shot-slot tall">Real screenshot — the hand-off packet open on a phone</div>
+      <figcaption>Placeholder for a real capture. Real interfaces only; no mockups.</figcaption>
+    </figure>
+  </section>
+
+  <section class="container section">
+    <p class="eyebrow">From brief to hand-off</p>
+    <h2>The writing is the source. Everything follows from it.</h2>
+    <div class="steps">
+      {
+        frames.map((f) => (
+          <div class="step">
+            <div>
+              <h3>{f.k}</h3>
+              <p>{f.line}</p>
+            </div>
+            <div class="step-media">
+              <div class="shot-slot">Real screenshot — {f.k.toLowerCase()}</div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container section">
+    <h2>Your work stays on your device.</h2>
+    <p>
+      The studio runs in your browser, works offline, and saves to files you own. No account. No upload.
+      Explicit save, safety copies, and a backup you can hold.
+    </p>
+    <p class="lead">Open early release — free, no account, nothing to install.</p>
+  </section>
+
+  <section class="container section">
+    <h2>Who it's for</h2>
+    <p>
+      For people who write in Arabic, English, or both — built for every format a writer takes to finished,
+      its first shipped project type serving video creators and production teams. It is not an editor and
+      not an AI writer, and each project ends where the writing's job ends — at hand-off, on purpose.
+    </p>
+    <div class="hero-actions">
+      <a class="btn" href="https://app.katibstudio.com/">Open Studio</a>
+    </div>
+  </section>
+</Base>

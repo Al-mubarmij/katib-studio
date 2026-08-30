@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro'
+const title = 'Licenses — Katib Studio'
+const description = 'The open-source fonts this site uses, and their licenses.'
+
+const fonts = [
+  { name: 'Newsreader', use: 'Editorial / display', license: 'SIL Open Font License 1.1', file: '/fonts/LICENSES/OFL-newsreader.txt' },
+  { name: 'IBM Plex Sans Arabic', use: 'Interface (Latin + Arabic)', license: 'SIL Open Font License 1.1', file: '/fonts/LICENSES/OFL-ibm-plex-sans-arabic.txt' },
+]
+---
+
+<Base title={title} description={description} locale="en" route="licenses" active="">
+  <section class="container hero">
+    <h1>Licenses</h1>
+    <p class="lead">This site self-hosts its fonts. Each is free to use and redistribute under its license.</p>
+  </section>
+  <section class="container section">
+    <ul class="rule-list">
+      {
+        fonts.map((f) => (
+          <li>
+            <strong>{f.name}</strong> — {f.use}. {f.license} (<a href={f.file}>license text</a>).
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>

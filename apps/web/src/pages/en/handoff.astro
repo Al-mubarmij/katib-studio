@@ -1,0 +1,61 @@
+---
+import Base from '../../layouts/Base.astro'
+
+const title = 'Handoff — Katib Studio'
+const description =
+  'What the editor receives: not an export, a package. One folder that opens in any browser — the person receiving it never needs Katib Studio.'
+
+// The packet contents (copy deck 05 §4). Shown as a browsable file list — grounded on
+// GitHub's "browsable content + provenance" pattern and StudioBinder's live sample link,
+// not a screenshot. The real sanitized sample is dropped in when chosen (D14).
+const packet = [
+  { name: 'start-here.html', note: 'The index page — open this first.' },
+  { name: 'script.pdf', note: 'The script, as written.' },
+  { name: 'shot-list.pdf', note: 'Every shot, in order.' },
+  { name: 'on-screen-text.pdf', note: 'Text that appears on screen.' },
+  { name: 'captions/', note: 'Formatted so the platform keeps the breaks.' },
+  { name: 'pronunciations.pdf', note: 'Names, at first mention.' },
+  { name: 'translations/', note: 'Per language, with staleness flags.' },
+  { name: 'checksums.txt', note: 'A verification fingerprint for every file.' },
+]
+---
+
+<Base title={title} description={description} locale="en" route="handoff" active="handoff">
+  <section class="container hero">
+    <h1>What the editor receives.</h1>
+    <p>
+      Not an export — a package. One folder: a start-here page, the script, the shot list, on-screen text,
+      captions formatted so the platform keeps the breaks, pronunciations at first mention, per-language
+      translations with staleness flags, and checksums for the lot. It opens in any browser. The person
+      receiving it never needs Katib Studio.
+    </p>
+  </section>
+
+  <section class="container section">
+    <p class="eyebrow">A real, sanitized packet</p>
+    <h2>Browse it, don't imagine it.</h2>
+    <div class="card" style="max-inline-size: var(--site-measure);">
+      <ul class="footer-col" style="list-style: none; margin: 0; padding: 0; display: grid; gap: var(--site-space-3);">
+        {
+          packet.map((f) => (
+            <li>
+              <code>{f.name}</code> — <span style="color: var(--site-ink-soft);">{f.note}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <p class="lead" style="margin-block-start: var(--site-space-8);">
+      Placeholder — a real, sanitized sample packet is linked here as a browsable instance once chosen.
+    </p>
+  </section>
+
+  <section class="container section">
+    <h2>The honest limit</h2>
+    <p>
+      This is a downloaded folder you own, not a hosted review link — until that feature truly exists, the
+      page says so. The sample carries its provenance: what it is, when it was made, that it is a real
+      project, sanitized.
+    </p>
+  </section>
+</Base>

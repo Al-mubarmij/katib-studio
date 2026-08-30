@@ -1,0 +1,38 @@
+---
+import '../styles/tokens.css'
+import '../styles/fonts.css'
+import '../styles/global.css'
+import { ARABIC_LIVE } from '../i18n/config'
+// Root `/` — the x-default language chooser (equality standard §2). In production the
+// edge Worker 302s `/` by Accept-Language; this static page is the honest fallback and
+// the x-default target. Two links of equal weight — never a bare-root language.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Katib Studio · استديو الكاتب</title>
+    <meta name="description" content="Katib Studio — a bilingual, multi-format writing studio. Choose your language." />
+    <link rel="alternate" hreflang="en" href="https://katibstudio.com/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://katibstudio.com/" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
+  </head>
+  <body>
+    <main id="main" class="chooser">
+      <p class="brand">Katib Studio · <span lang="ar">استديو الكاتب</span></p>
+      <div class="chooser-links">
+        <a class="btn" href="/en/" lang="en">English</a>
+        {
+          ARABIC_LIVE ? (
+            <a class="btn btn-ghost" href="/ar/" lang="ar">العربية</a>
+          ) : (
+            <span class="lang-control" lang="ar">العربية — قريبًا</span>
+          )
+        }
+      </div>
+    </main>
+  </body>
+</html>

@@ -98,6 +98,30 @@ layout behind a width breakpoint — neither can match a full-width mouse deskto
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
 
+## Adopted and in build — the public website (ADR 0151)
+
+**Goal:** a bilingual public marketing site at `katibstudio.com`, a NEW surface separate from
+the app, under the language-equality standard (English content first; the structure
+equality-ready so Arabic later slots in with zero URL/redirect/layout change). Built the
+disciplined way: page structure transcribed from real comparable sites (corpus
+[`website-marketing-site.md`](research/website-marketing-site.md)), never invented; scaffold
+copy from the launch folder's copy deck for the owner's rewrite; colour deferred to the
+product's row-65 pass; its own gate (astro build · parity · logical-CSS lint · astro check).
+
+- [x] **1 · The English skeleton** (SHIPPED, this commit) — the `apps/web` Astro package;
+  i18n `/en/` + a `/` x-default chooser (no bare-root language); the parity gate in CI
+  (readiness mode); the two-tier nav + footer + language control; fonts inherited (Newsreader
+  + IBM Plex Sans Arabic, OFL texts shipped); all six pages built with grounded structure and
+  scaffold copy (Home, Product, Handoff, Standard, About [product-led], Help) + Privacy/Terms/
+  Licenses placeholders. Green: build · parity · logical-CSS · typecheck; `pnpm -r typecheck` clean.
+- [ ] **2 · The owner's copy pass + real screenshots** — the owner rewrites every page; real
+  product captures replace the labelled shot-slots (real interfaces only).
+- [ ] **3 · Deploy surface** — the second Cloudflare Worker (`katib-web`), the edge
+  language-gate Worker at `/`, headers/CSP, sitemap, per-language OG images.
+- [ ] **4 · The Arabic release** — the `/ar/` tree authored by the owner, `ARABIC_LIVE`
+  flipped, the parity gate to parity mode (D3/D11; native read + RTL visual pass + Arabic
+  screen-reader smoke its own gate).
+
 ## Waiting on an owner decision (raise early; details in [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A and `NOW.md`)
 
 - **The P7 rundown view** (the one unshipped piece of P7 and of the adopted Atlas set) —

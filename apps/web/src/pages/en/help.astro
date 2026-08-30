@@ -1,0 +1,52 @@
+---
+import Base from '../../layouts/Base.astro'
+
+const title = 'Help — Katib Studio'
+const description =
+  'Getting started and keeping your work safe: storage, save and restore, offline use, supported browsers, bilingual keyboards, and what to do if something goes wrong.'
+
+// No sales language (grounding: Bear/Obsidian/Things keep Help purely functional).
+// Categories grouped per the grounding; items from the copy deck (05 §8). Articles
+// come later — these are plain items, not links, until each is written.
+const groups = [
+  { h: 'Get started', items: ['Start a project', 'Install as an app (desktop / tablet)'] },
+  {
+    h: 'Storage & safety',
+    items: [
+      'Where your work is stored',
+      'Save, export, restore, and move between devices',
+      'Work offline',
+      'Supported browsers and screens',
+    ],
+  },
+  { h: 'Languages', items: ['Arabic and English keyboards, and direction behavior'] },
+  { h: 'If something goes wrong', items: ['Data-loss emergency steps'] },
+]
+---
+
+<Base title={title} description={description} locale="en" route="help" active="help">
+  <section class="container hero">
+    <h1>Help</h1>
+    <p class="lead">Start safely, and keep your work safe. Each item below becomes a short article.</p>
+  </section>
+
+  <section class="container section">
+    <div class="card-grid">
+      {
+        groups.map((g) => (
+          <div class="card">
+            <h3>{g.h}</h3>
+            <ul class="footer-col" style="list-style: none; margin: 0; padding: 0; display: grid; gap: var(--site-space-2);">
+              {g.items.map((it) => (
+                <li style="color: var(--site-ink-soft);">{it}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+    <p style="margin-block-start: var(--site-space-8);">
+      Still stuck? <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>
+    </p>
+  </section>
+</Base>

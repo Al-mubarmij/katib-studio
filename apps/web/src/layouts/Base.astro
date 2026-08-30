@@ -1,0 +1,124 @@
+---
+import '../styles/tokens.css'
+import '../styles/fonts.css'
+import '../styles/global.css'
+import { ui, endonym, dirOf, type Locale } from '../i18n/ui'
+import { LIVE_LOCALES, APP_URL } from '../i18n/config'
+
+interface Props {
+  title: string
+  description: string
+  locale?: Locale
+  /** locale-less route: '' = home, 'product', 'handoff', 'standard', 'about', 'help', … */
+  route?: string
+  active?: 'product' | 'handoff' | 'help' | 'standard' | ''
+}
+
+const { title, description, locale = 'en', route = '', active = '' } = Astro.props
+const t = ui[locale]
+const dir = dirOf(locale)
+const seg = route ? `${route}/` : ''
+const pathFor = (l: Locale) => `/${l}/${seg}`
+const canonical = new URL(pathFor(locale), Astro.site)
+const other: Locale = locale === 'en' ? 'ar' : 'en'
+const otherLive = LIVE_LOCALES.includes(other)
+
+const preloads =
+  locale === 'ar'
+    ? ['/fonts/plex-sans-arabic-fc42c572.woff2']
+    : ['/fonts/newsreader-latin.woff2', '/fonts/plex-sans-arabic-27d30306.woff2']
+---
+
+<!doctype html>
+<html lang={locale} dir={dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical.href} />
+    {
+      LIVE_LOCALES.map((l) => (
+        <link rel="alternate" hreflang={l} href={new URL(pathFor(l), Astro.site).href} />
+      ))
+    }
+    <link rel="alternate" hreflang="x-default" href={new URL('/', Astro.site).href} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:locale" content={locale === 'ar' ? 'ar_AR' : 'en_US'} />
+    {preloads.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t.skip}</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="brand" href={pathFor(locale)}>{t.brand}</a>
+        <nav class="nav" aria-label={locale === 'ar' ? 'التنقل الرئيسي' : 'Primary'}>
+          <a href={`/${locale}/product/`} aria-current={active === 'product' ? 'page' : undefined}>{t.nav.product}</a>
+          <a href={`/${locale}/handoff/`} aria-current={active === 'handoff' ? 'page' : undefined}>{t.nav.handoff}</a>
+          <a href={`/${locale}/help/`} aria-current={active === 'help' ? 'page' : undefined}>{t.nav.help}</a>
+          <a class="nav-secondary" href={`/${locale}/standard/`} aria-current={active === 'standard' ? 'page' : undefined}>{t.nav.standard}</a>
+          {
+            otherLive ? (
+              <a class="lang-control" href={pathFor(other)} lang={other}>{endonym[other]}</a>
+            ) : (
+              <span class="lang-control" aria-disabled="true">{t.arabicComing}</span>
+            )
+          }
+          <a class="btn" href={APP_URL}>{t.cta}</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-col">
+          <h4>{t.footer.product}</h4>
+          <ul>
+            <li><a href={`/${locale}/product/`}>{t.nav.product}</a></li>
+            <li><a href={`/${locale}/handoff/`}>{t.nav.handoff}</a></li>
+            <li><a href={`/${locale}/standard/`}>{t.nav.standard}</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>{t.footer.company}</h4>
+          <ul>
+            <li><a href={`/${locale}/about/`}>{t.footer.about}</a></li>
+            <li><a href="mailto:hello@katibstudio.com">{t.footer.contact}</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>{t.footer.support}</h4>
+          <ul>
+            <li><a href={`/${locale}/help/`}>{t.nav.help}</a></li>
+            <li><a href={APP_URL}>{t.cta}</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>{t.footer.legal}</h4>
+          <ul>
+            <li><a href={`/${locale}/privacy/`}>{t.footer.privacy}</a></li>
+            <li><a href={`/${locale}/terms/`}>{t.footer.terms}</a></li>
+            <li><a href={`/${locale}/licenses/`}>{t.footer.licenses}</a></li>
+          </ul>
+        </div>
+        <div class="footer-meta">
+          <span>{t.brand}</span>
+          {
+            otherLive ? (
+              <a class="lang-control" href={pathFor(other)} lang={other}>{endonym[other]}</a>
+            ) : (
+              <span class="lang-control">{t.arabicComing}</span>
+            )
+          }
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

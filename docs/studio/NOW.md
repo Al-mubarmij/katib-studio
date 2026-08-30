@@ -9,7 +9,7 @@
 > `records.test.ts` (apps/studio) enforces the size budget; when it fails, archive old
 > entries — never answer it by thinning the writing.
 
-## Current verified state (2026-08-29)
+## Current verified state (2026-08-30)
 
 - Everything is on `main`, tree clean, full gate green: **1209 core + 2075 studio tests**
   · lint · build · bundle budget · Feature Register · a11y · `git diff --check`. Always
@@ -68,6 +68,21 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-30 — THE PUBLIC WEBSITE, ENGLISH SKELETON (ADR 0151), gate green.** A NEW
+workspace package `apps/web` — the bilingual marketing site (Astro static), built the
+disciplined way from two grounding passes (13 real sites for the IA, 18 for About; corpus
+`research/website-marketing-site.md`), never invented. English-first under the
+equality standard: `/en/` pages + a `/` x-default chooser, no bare-root language,
+hreflang/x-default wired, and the `ARABIC_LIVE` flip the ONLY change the Arabic release
+makes (readiness → parity). A zero-dep parity gate is the standard as CI. Two-tier nav
+(Product/Handoff/Help + Open Studio; About/Standard footer-tier — every precedent puts
+About in the footer). All six pages built with grounded structure + the copy deck's
+scaffold copy (About product-led per D10/D12); Pricing/Download deliberately absent (free
+release D1, zero-install app). Colour deferred (row 65) — a near-monochrome placeholder,
+one-file swap; fonts inherited (Newsreader + IBM Plex Sans Arabic, OFL texts shipped). Its
+own gate green: build · parity · logical-CSS · astro check; `pnpm -r typecheck` clean. Next
+units: the owner's copy pass + real screenshots, the deploy surface, the Arabic tree.
 
 **2026-08-30 — THE TUTORIAL IS A WORKED EXAMPLE, PERFORMED AT BIRTH (ADR 0034
 addendum 4, owner ruling), gate green.** The owner overruled the "pre-performs nothing"
@@ -180,31 +195,9 @@ sweep in the provider's removal chain. The phase's stated limits are in the ADR
 (no `.ktb` carry until phase 2 — next; duplicates drop the field; the Cuts tray does
 not carry a link). No surface reads the record yet — phases 3/4 draw it.
 
-**2026-08-29 — REGISTER ROW 56 BUILT: READING ONE KEYWORD STATES ITS REACH
-(ADR 0079 addendum), gate green.** The grounding spec
-(`reference/row56-keywords-implementation-spec-2026-08-29.md`) found the dim half
-already shipped — the solo-lane mechanism dims non-matching sections to 20% in
-place, the Miro/iA Writer family where "highlighted" means "left at full strength"
-(one corpus entry called it a hide; corrected). Built: the missing half — while a
-keyword is solo'd the masthead states "N of M sections" beside the picker (Excel
-AutoFilter's shown-and-total, the research's clearest indicator precedent, in
-`CoverageView`'s own wording), computed from the same section data the dim reads so
-the number and the paint cannot disagree. Three recommendations recorded for the
-owner to override: highlight = not-dimmed, section grain stands, single-select
-stands. Red-first (4 failed at HEAD); studio 2039.
-
-**2026-08-29 — REGISTER ROW 60 CLOSED AS SUBSTANTIALLY SHIPPED (the stamp carries
-the evidence), one hygiene fix, §B18 opened.** A read-only re-check walked all 34
-dimensions of `research/interaction-craft-and-polish.md` against HEAD: everything
-the launcher still listed as a gap is BUILT and guarded (tooltip ADR 0142 · toast
-motion · `::selection` · press states/drag cursors ADR 0146 · tap-highlight ·
-teleprompter literals on the central tokens · first-paint theme ADR 0034 addendum).
-The one change: the dead `--w-motion-pulse` token (foundation scaffolding, consumed
-by nothing) is removed. Deliberately NOT built, recorded as §B18 with the reasoning:
-the enter/exit easing split (no exit animation exists to consume it yet) and View
-Transitions (its own adoption decision). Register row 60 ► stamped.
-
-**Before this window:** ROW 67, UNIT 2 — THE ANNOTATION IS TYPED IN THE LINE
+**Before this window:** ROW 60 — SUBSTANTIALLY SHIPPED, §B18 OPENED (the stamp) ·
+ROW 56 — READING ONE KEYWORD STATES ITS REACH (ADR 0079 addendum) ·
+ROW 67, UNIT 2 — THE ANNOTATION IS TYPED IN THE LINE
 (ADR 0145 addendum 3) ·
 ROW 63 — THE WORD EXPORT DEFINES ITS TYPOGRAPHY (ADR 0143 addendum) ·
 THE 2026-08-28 CLEAN SHUTDOWN HANDOFF (launcher

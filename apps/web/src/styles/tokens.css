@@ -1,0 +1,95 @@
+/*
+ * Site tokens (ADR 0151).
+ *
+ * COLOUR IS DELIBERATELY DEFERRED. The product's palette is reopened (register
+ * row 65) and every specific direction tried so far was rejected by the owner
+ * (warm paper, teal, indigo) — and the taste layer forbids Claude picking a
+ * colour. So this file ships a NEUTRAL, near-monochrome placeholder: no chosen
+ * hue, the "accent" is just ink. When the owner's row-65 palette lands, it is a
+ * one-file swap here — nothing else references a raw colour.
+ *
+ * Everything else (space, type scale, font stacks) is inherited from the
+ * product's own tokens (packages/ui/src/tokens/warraq.css), not invented.
+ * Logical CSS only (enforced by tools/lint-logical-css.mjs).
+ */
+
+:root {
+  /* ---- Neutral placeholder palette — light (DEFERRED, not a chosen palette) ---- */
+  --site-bg: #ffffff;
+  --site-surface: #f6f6f7;
+  --site-surface-sunken: #ededef;
+  --site-ink: #17181b;
+  --site-ink-soft: #55565c;
+  --site-ink-faint: #83848b;
+  --site-border: #e3e3e6;
+  /* Accent deferred → resolves to ink, so nothing coloured is "chosen" yet. */
+  --site-accent: #17181b;
+  --site-accent-hover: #000000;
+  --site-on-accent: #ffffff;
+
+  /* ---- Type: stacks inherited from the product ---- */
+  --site-font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --site-font-ui: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* ---- Space (inherited scale) ---- */
+  --site-space-1: 4px;
+  --site-space-2: 8px;
+  --site-space-3: 12px;
+  --site-space-4: 16px;
+  --site-space-6: 24px;
+  --site-space-8: 32px;
+  --site-space-12: 48px;
+  --site-space-16: 64px;
+  --site-space-24: 96px;
+
+  /* ---- Type scale (inherited) ---- */
+  --site-text-meta: 13px;
+  --site-text-body: 17px;
+  --site-text-lead: 20px;
+  --site-text-title: 28px;
+  --site-text-page: 40px;
+  --site-text-hero: clamp(2.4rem, 1.4rem + 3.2vw, 4rem);
+  --site-leading-body: 1.6;
+  --site-leading-tight: 1.2;
+
+  --site-measure: 68ch;
+  --site-container: 72rem;
+  --site-radius: 8px;
+}
+
+/* Per-script tuning is equality, not divergence (standard §4): Arabic reads
+ * smaller/tighter at the same px, so it gets a step more size and leading. */
+:root:lang(ar),
+[dir='rtl'] {
+  --site-text-body: 18px;
+  --site-leading-body: 1.85;
+}
+
+/* ---- Dark: neutral, matching the product's un-rejected dark ground ---- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --site-bg: #101114;
+    --site-surface: #1a1b20;
+    --site-surface-sunken: #0b0c0e;
+    --site-ink: #ececf0;
+    --site-ink-soft: #a9abb4;
+    --site-ink-faint: #83848b;
+    --site-border: #2a2b31;
+    --site-accent: #ececf0;
+    --site-accent-hover: #ffffff;
+    --site-on-accent: #101114;
+  }
+}
+
+:root[data-theme='dark'] {
+  --site-bg: #101114;
+  --site-surface: #1a1b20;
+  --site-surface-sunken: #0b0c0e;
+  --site-ink: #ececf0;
+  --site-ink-soft: #a9abb4;
+  --site-ink-faint: #83848b;
+  --site-border: #2a2b31;
+  --site-accent: #ececf0;
+  --site-accent-hover: #ffffff;
+  --site-on-accent: #101114;
+}

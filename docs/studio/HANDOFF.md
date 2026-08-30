@@ -36,6 +36,7 @@ The LIVE stop boundary is [`NOW.md`](NOW.md)'s "Stop boundary" section — one f
 ## Run and verify
 
 - Studio: `pnpm --filter @katib/studio dev` → `http://localhost:5175`.
+- Public site (ADR 0151, `apps/web`, English-first): `pnpm --filter @katib/web dev` (Astro dev server). Its own gate: `pnpm --filter @katib/web build` then `… run parity` · `… lint` (logical-CSS) · `… typecheck` (astro check). The site flows to the `katib-studio` mirror the usual way; do not start a browser to "verify" it in a delegated agent (infra-stall rule).
 - Production bundle: `pnpm --filter @katib/studio build` → `apps/studio/dist/` (static; the PWA files plus the `_headers`/`_redirects` deploy config, ADR 0120); serve it locally with `pnpm --filter @katib/studio preview`.
 - Targeted checks: `pnpm --filter @katib/studio typecheck`, `pnpm --filter @katib/studio lint`, `pnpm --filter @katib/studio test`; core: `pnpm --filter @katib/core test`.
 - Real-browser acceptance (per-phase / pre-release, NOT the per-commit gate): `pnpm run studio:e2e` — Playwright over Chromium/Firefox/WebKit + a Pixel-7 profile (ADR 0126). This suite, not the browser pane, is where timing/real-key/focus claims get proven — constraint 7 still binds the pane.
