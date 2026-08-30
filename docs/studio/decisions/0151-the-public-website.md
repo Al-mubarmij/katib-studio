@@ -429,3 +429,45 @@ This audit is the first systematic application of that check, and it found the f
 times. **A head-comment citation is now to be read as a claim under review, not as evidence.**
 Both audit documents stay in the repository as the standing record of which surfaces are
 genuinely transcribed and which are decisions wearing a citation.
+
+## Addendum 8, 2026-08-30 — the browser verification lane, and a control that had to be run twice
+
+Plan Part 5's accessibility and performance checks, as a real suite: `playwright.config.ts`,
+`tests/a11y.spec.ts` (axe-core over every built page, landmark and heading rules ON because
+these are full pages), `tests/keyboard.spec.ts` (the focus walk axe cannot do), and
+`scripts/cwv-budget.mjs`.
+
+**It runs against the BUILT site**, not the dev server — the webServer command builds and then
+previews, so what is tested is what ships. Three engines, and the config says in its own comment
+that **WebKit is not Safari**, which the claim ledger requires the site's records to keep saying.
+
+**112 tests pass across Chromium, Firefox and WebKit.** The keyboard suite covers what automated
+scanning provably cannot: the skip link is first and lands focus in `<main>`, focus order follows
+visual order with a real ring at every stop, WCAG 2.2's 2.4.11 focus-not-obscured against the
+sticky header, 2.5.8 target size, and the nav disclosure's ARIA contract at a narrow viewport.
+One hypothesis the lane raised did not survive contact: it expected the skip link to fail without
+`tabindex="-1"` on `<main>`. All three engines move focus correctly, so the markup stands and the
+concern is closed by measurement rather than by argument.
+
+**The control, and the correction.** An all-green suite is a negative result, and this repository's
+own rule is that a negative result without a positive control is not a finding. The control was to
+delete the focus ring from `global.css` and confirm the suite goes red. **The first attempt
+reported 13 passed** — which would have meant a test that cannot fail on the thing its own name
+claims, and it was reported to the owner as such. A clean re-run produced **10 real failures**,
+each naming the exact assertion line. The first control was faulty, not the test. Recorded
+because the wrong reading was stated out loud, and because it is a fair reminder that a control
+needs to be run as carefully as the thing it is controlling.
+
+**`cwv-budget.mjs` was run rather than shipped unrun.** LCP median 28–36ms and CLS 0.000 across
+all ten pages, three runs each, against the thresholds web.dev publishes. It refuses to print an
+INP number, and says why: INP is a field metric defined over a real session's interactions at the
+75th percentile, so an unattended script has nothing to aggregate and a synthetic click would not
+be an INP value. It states its own scope in its output — Chromium only, one desktop viewport, no
+throttling, a floor on quality rather than a field guarantee.
+
+**This suite is not in the per-commit gate**, matching the app's own e2e precedent: it starts
+browsers and takes minutes. It is a per-phase and pre-release step.
+
+**What it does not cover**, so the accessibility statement can keep saying it: it is not WCAG
+conformance; axe-type automation reaches roughly 57% of criteria; no real screen-reader pass has
+been run in either language; nothing tests RTL keyboard order, because no `/ar/` pages exist yet.
