@@ -96,10 +96,19 @@
  * The disclosure button exists only below the breakpoint. Above it the links are
  * always in the bar, so the button would be a control that does nothing.
  */
+/*
+ * The collapsed control is an icon button — three bars in a bordered box. That is
+ * what every site measured in §1.1 ships; a visible "Menu" word is not a pattern any
+ * of them uses. The border is Zed's ("a single square-bordered hamburger icon"), the
+ * one precedent that describes the box rather than just the glyph.
+ */
 .nav-disclosure {
   display: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--site-target-aim);
   min-block-size: var(--site-target-aim);
-  padding-inline: var(--site-space-3);
+  padding-inline: var(--site-space-2);
   border: 1px solid var(--site-line-hairline);
   border-radius: var(--site-radius-control);
   background: transparent;
@@ -116,7 +125,7 @@
  */
 @media (width < 600px) {
   .nav-disclosure {
-    display: inline-block;
+    display: inline-flex;
     order: 3;
   }
 

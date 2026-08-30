@@ -304,3 +304,39 @@ wrong artifact.**
   they do not do is honour an explicit stored choice. A doorway usually answered by the Worker is
   not worth a third copy of the script, but it is a real inconsistency and is recorded rather
   than left to be discovered.
+
+## Addendum 5, 2026-08-30 — an invented control, and the hole in the guard that passed it
+
+**The owner caught it on sight.** The collapsed nav shipped a visible text button reading
+"Menu". No measured precedent ships that. §1.1 of the system spec records what the six real
+sites actually ship: Apple "a single 'Main menu' hamburger", Adobe "a single hamburger
+('Navigation menu')", Zed "a single square-bordered hamburger icon", Linear and Obsidian
+"hamburger (≡)". **The quoted strings in Apple's and Adobe's entries are ACCESSIBLE NAMES on
+icon buttons, not visible labels** — and reading them as visible text is exactly how the
+invented control happened. Corrected: three bars, Zed's bordered box, Apple's own accessible
+name carried in `aria-label`. The component's comment now records the misreading so it cannot
+be repeated by the next edit.
+
+**The part worth keeping is not the fix, it is the hole it exposed.** The precedents census
+(`scripts/precedents-gate.mjs`) passed this file, because all it can check is that a cited
+document EXISTS. It cannot check that the shipped code matches what the document SAYS. That
+limit is written honestly in the gate's own output — "only a person reading the precedent
+beside the shipped surface proves the surface follows it" — and this is the first real
+demonstration of it. A head comment that cites a real source and then describes it wrongly
+passes every automated check in this repository.
+
+So a citation in a head comment is now known to be **weaker evidence than it reads as**. It
+proves the author looked at a document; it proves nothing about whether they read it
+correctly. Two consequences, recorded rather than assumed:
+
+1. **The human look-pass is not optional polish on this site — it is the only check that
+   exists for this class of defect.** Every previous statement that the census "guards" the
+   precedent rule should be read with that limit attached.
+2. **Reviewing a delegated surface means re-reading the cited passage**, not reading the
+   comment that cites it. The same applies to work the main session writes, which is where
+   this defect came from.
+
+A full adversarial audit of every surface and every string was commissioned in response,
+defaulting each item to INVENTED until a specific sentence in a source is quoted for it, and
+explicitly instructed not to trust the head comments. Its findings land in
+`reference/website-form-audit-2026-08-30.md` and `reference/website-copy-audit-2026-08-30.md`.

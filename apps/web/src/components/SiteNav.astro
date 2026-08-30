@@ -37,6 +37,17 @@
  *
  * The collapse breakpoint is 600px: the product's own compact bound (ADR 0110), so
  * the site and the app agree on where "small" starts.
+ *
+ * 4. THE COLLAPSED CONTROL IS A HAMBURGER ICON, NOT A BUTTON READING "MENU".
+ *    This is a correction: the first version of this file shipped a visible text
+ *    button labelled "Menu", which no measured precedent uses. §1.1 records what
+ *    they actually ship — Apple "a single 'Main menu' hamburger", Adobe "a single
+ *    hamburger ('Navigation menu')", Zed "a single square-bordered hamburger icon",
+ *    Linear and Obsidian "hamburger (≡)". The quoted strings in Apple's and Adobe's
+ *    entries are ACCESSIBLE NAMES on icon buttons, not visible labels, and reading
+ *    them as visible text is how the invented version happened. So: three bars, with
+ *    Apple's own accessible name on the button. The border is Zed's, which is the one
+ *    precedent that describes the control's box.
  */
 import { localePath, type Locale } from '../i18n/config'
 import { strings, STUDIO_URL } from '../i18n/ui'
@@ -65,9 +76,17 @@ const links = [
       type="button"
       aria-expanded="false"
       aria-controls="site-nav-links"
+      aria-label={t.navMenuLabel}
       data-nav-disclosure
     >
-      {t.menuOpen}
+      {/*
+        The three bars, drawn rather than typed. `aria-hidden` because the button's
+        own aria-label already names it; without that a screen reader would announce
+        the decoration and the name.
+      */}
+      <svg class="nav-disclosure-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
     </button>
 
     <nav id="site-nav-links" class="site-nav" aria-label={t.navLabel} data-nav-panel>
