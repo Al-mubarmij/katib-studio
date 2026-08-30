@@ -236,6 +236,11 @@ Every string on the site is checked against this ledger **and** the 60-sign AI-w
   app's can't be imported), `<meta name="color-scheme">`, and a **manual light/dark toggle**
   (most comparable marketing sites ship one; a marketing site is viewed in different light than
   the app). Built now against the grayscale placeholder; palette swaps in later.
+  **Correction, 2026-08-30 (evening):** the parenthetical premise was never measured — the audit
+  traced it to an uncited line in the completeness pass. Measured against all six comparable
+  sites (corpus, third pass): ZERO ship a manual appearance control. The toggle and the
+  first-paint script were removed; the site follows `prefers-color-scheme` alone and the CSP
+  carries no inline-script hash (ADR 0151 addendum 10b).
 - **States:** bilingual/language-aware 404; the Worker's own failure serves a static bilingual
   page; component states (link/hover/focus/active/disabled) guarded like the app's
   `patterns.test.ts`.

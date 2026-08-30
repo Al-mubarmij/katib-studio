@@ -26,18 +26,15 @@
  *   4. deploy/language-gate-worker.mjs imports LIVE_LOCALES/DEFAULT_LOCALE from
  *      ../src/i18n/config.ts rather than naming locales itself — the mechanical
  *      form of "derive from the flag, not a hardcoded list."
- *   5. THEME_SCRIPT_CSP_HASH in deploy/headers.mjs still matches a hash computed
- *      FRESH from the live text of ../src/lib/theme.ts — the mechanical form of
- *      "a hardcoded hash must not rot silently." Uses the same
- *      regex-the-source-then-hard-fail-if-it-doesn't-match pattern
- *      scripts/parity-gate.mjs already uses for ARABIC_LIVE, for the same reason:
- *      a silent fallback here would be worse than a loud failure.
+ *   5. The CSP carries NO inline-script hash — the site executes no inline
+ *      script (the manual theme control and its first-paint script were removed
+ *      2026-08-30 when the measurement behind them turned out fabricated). The
+ *      built-HTML side of that claim is scripts/csp-inline-check.mjs's job; this
+ *      check only asserts the policy text has not quietly grown a hash again.
  *
- * Zero dependencies: only Node built-ins (node:fs, node:path, node:url,
- * node:crypto).
+ * Zero dependencies: only Node built-ins (node:fs, node:path, node:url).
  */
 import { readFileSync, existsSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
@@ -47,7 +44,6 @@ const ROOT = resolve(HERE, '..')
 const HEADERS_MODULE = resolve(ROOT, 'deploy/headers.mjs')
 const WORKER_FILE = resolve(ROOT, 'deploy/language-gate-worker.mjs')
 const HEADERS_FILE = resolve(ROOT, 'public/_headers')
-const THEME_FILE = resolve(ROOT, 'src/lib/theme.ts')
 
 const problems = []
 const add = (message) => problems.push(message)
@@ -56,7 +52,6 @@ for (const [label, path] of [
   ['deploy/headers.mjs', HEADERS_MODULE],
   ['deploy/language-gate-worker.mjs', WORKER_FILE],
   ['public/_headers', HEADERS_FILE],
-  ['src/lib/theme.ts', THEME_FILE],
 ]) {
   if (!existsSync(path)) {
     console.error(`${label} not found at ${path} — the gate has nothing to check.`)
@@ -108,39 +103,15 @@ if (!/from\s*['"]\.\.\/src\/i18n\/config(\.ts)?['"]/.test(workerSource)) {
   )
 }
 
-/* ---- 5. The CSP hash still matches the live theme.ts source ------------------------ */
-const { THEME_SCRIPT_CSP_HASH } = await import(HEADERS_MODULE)
-const themeSource = readFileSync(THEME_FILE, 'utf8')
-
-const keyMatch = themeSource.match(/export const THEME_STORAGE_KEY = '([^']*)'/)
-const scriptMatch = themeSource.match(/export const THEME_INIT_SCRIPT = `([^`]*)`/)
-
-if (!keyMatch || !scriptMatch) {
+/* ---- 5. The policy has not quietly grown an inline-script hash again --------------- */
+const { CONTENT_SECURITY_POLICY } = await import(HEADERS_MODULE)
+if (/'sha(256|384|512)-/.test(CONTENT_SECURITY_POLICY) || CONTENT_SECURITY_POLICY.includes("'unsafe-inline'")) {
   add(
-    'Could not find THEME_STORAGE_KEY / THEME_INIT_SCRIPT in src/lib/theme.ts with the expected ' +
-      'shape — the gate cannot recompute the CSP hash. Update the regex in this script if the ' +
-      'source changed shape, and recompute deploy/headers.mjs\'s THEME_SCRIPT_CSP_HASH by hand.',
+    "The CSP names an inline-script hash or 'unsafe-inline', but this site ships no executed " +
+      'inline script (the first-paint theme script was removed 2026-08-30 with the manual ' +
+      'appearance control). Either dead policy weight crept back in, or an inline script was ' +
+      'added without updating this gate — scripts/csp-inline-check.mjs will say which.',
   )
-} else {
-  const placeholder = '${JSON.stringify(THEME_STORAGE_KEY)}'
-  if (!scriptMatch[1].includes(placeholder)) {
-    add(
-      'THEME_INIT_SCRIPT in src/lib/theme.ts no longer interpolates THEME_STORAGE_KEY the expected ' +
-        'way — the gate cannot safely recompute the CSP hash. Update this script and ' +
-        'deploy/headers.mjs\'s THEME_SCRIPT_CSP_HASH together, by hand, then re-run.',
-    )
-  } else {
-    const finalScript = scriptMatch[1].replace(placeholder, JSON.stringify(keyMatch[1]))
-    const computedHash = `sha256-${createHash('sha256').update(finalScript, 'utf8').digest('base64')}`
-    if (computedHash !== THEME_SCRIPT_CSP_HASH) {
-      add(
-        `deploy/headers.mjs's THEME_SCRIPT_CSP_HASH (${THEME_SCRIPT_CSP_HASH}) no longer matches ` +
-          `src/lib/theme.ts's THEME_INIT_SCRIPT (recomputed: ${computedHash}). theme.ts changed — ` +
-          "update THEME_SCRIPT_CSP_HASH in deploy/headers.mjs, then re-run this gate " +
-          '(and node scripts/generate-headers.mjs, since the CSP text embeds the hash too).',
-      )
-    }
-  }
 }
 
 if (problems.length > 0) {
@@ -148,4 +119,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  - ${p}`)
   process.exit(1)
 }
-console.log('Deploy headers gate: public/_headers is current, the Worker shares the same header helper, the live-locale list is imported not hardcoded, and the CSP hash matches theme.ts.')
+console.log('Deploy headers gate: public/_headers is current, the Worker shares the same header helper, the live-locale list is imported not hardcoded, and the CSP carries no inline-script allowance.')

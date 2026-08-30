@@ -20,7 +20,6 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative, resolve } from 'node:path'
 import { LOCALES } from '../src/i18n/config'
-import { THEME_STORAGE_KEY } from '../src/lib/theme'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const DIST = resolve(HERE, '..', 'dist')
@@ -200,7 +199,7 @@ for (const { url } of contentPages()) {
      * today, so its `count()` is legitimately 0 and this loop simply skips it until
      * then, rather than needing a rewrite when it does render.
      */
-    const selectors = ['.site-nav-link', '.cta', '.footer-column a', '.theme-option', '.lang-list a']
+    const selectors = ['.site-nav-link', '.cta', '.footer-column a', '.lang-list a']
     for (const selector of selectors) {
       const locator = page.locator(selector)
       const count = await locator.count()
@@ -279,58 +278,3 @@ test('the nav disclosure is a real WAI-ARIA disclosure at a narrow viewport (Sit
   await expect(panel.locator('.site-nav-link').first()).toBeFocused()
 })
 
-test('the appearance control (Light / Dark / System) is reachable and operable by keyboard (ThemeToggle.astro)', async ({ page }) => {
-  const target = contentPages()[0]
-  expect(target, 'need at least one built content page to test the appearance control against').toBeDefined()
-
-  await page.setViewportSize(DESKTOP)
-  await page.goto(target.url)
-
-  const group = page.locator('[data-theme-toggle]')
-  await expect(group).toBeVisible()
-
-  const light = group.locator('input[value="light"]')
-  const dark = group.locator('input[value="dark"]')
-  const system = group.locator('input[value="system"]')
-
-  // System is the default: nothing is stamped on <html> on a fresh load with no
-  // stored preference (THEME_INIT_SCRIPT, src/lib/theme.ts), and ThemeToggle.astro's
-  // own script leaves the control on System unless localStorage says otherwise.
-  await expect(system).toBeChecked()
-
-  await light.focus()
-  await expect(light).toBeFocused()
-
-  /*
-   * Real radio-group keyboard semantics, native to <input type="radio"> sharing one
-   * `name` — nothing this site wrote itself. ArrowRight both moves focus AND checks
-   * the newly-focused option, in every engine; the site's own DOM order is
-   * light -> dark -> system (ThemeToggle.astro's `options` array), so ArrowRight
-   * from "light" lands on "dark".
-   */
-  await page.keyboard.press('ArrowRight')
-  await expect(dark).toBeFocused()
-  await expect(dark).toBeChecked()
-
-  // The real, observable effect of the keyboard-only interaction — not just the
-  // input's own checked state, but the actual thing a reader sees (the change
-  // listener in ThemeToggle.astro's own <script> stamping the root element).
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark')
-
-  const stored = await page.evaluate(
-    (key) => {
-      try {
-        return localStorage.getItem(key)
-      } catch {
-        return null
-      }
-    },
-    THEME_STORAGE_KEY,
-  )
-  expect(stored, 'a keyboard-driven choice must persist the same way a mouse click would').toBe('dark')
-
-  // Leave the control the way it started, for any other test sharing this page.
-  await system.focus()
-  await page.keyboard.press('Space')
-  await expect(system).toBeChecked()
-})

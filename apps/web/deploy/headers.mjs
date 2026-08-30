@@ -52,61 +52,31 @@
 // ---------------------------------------------------------------------------
 
 /**
- * The hash for the site's ONE inline script that actually needs one.
- *
- * Base.astro (apps/web/src/layouts/Base.astro) carries two `is:inline` scripts:
- * the first-paint theme script (`THEME_INIT_SCRIPT`, from ../src/lib/theme.ts) and
- * a `type="application/ld+json"` block. Only the first needs a CSP entry. Per the
- * HTML Living Standard's "prepare the script element" algorithm
+ * The policy carries NO inline-script hash, because the site executes no inline
+ * script anywhere. The one `is:inline` block Base.astro ships is
+ * `type="application/ld+json"`, which is data, not script: per the HTML Living
+ * Standard's "prepare the script element" algorithm
  * (html.spec.whatwg.org/multipage/scripting.html#prepare-the-script-element,
- * fetched 2026-08-30, steps 9–13 then 21): if a script element's `type` is not a
- * JavaScript MIME type essence match, "module", "importmap", or
- * "speculationrules", the algorithm RETURNS before reaching the CSP check at step
- * 21 — the browser never treats the block as executable script and never
- * subjects it to `script-src` at all. `application/ld+json` is exactly such a
- * type, so the JSON-LD block needs no hash, no nonce, and no `unsafe-inline`.
- * Astro's own bundled scripts (ThemeToggle.astro, SiteNav.astro — both plain,
- * non-`is:inline` `<script>` blocks) compile to external
+ * fetched 2026-08-30, steps 9–13 then 21), a script element whose `type` is not
+ * a JavaScript MIME type essence match, "module", "importmap", or
+ * "speculationrules" returns before the CSP check is ever reached — the block is
+ * never executable and `script-src` never applies to it. Astro's own bundled
+ * component scripts (SiteNav.astro's disclosure) compile to external
  * `<script type="module" src="/_astro/....js">` tags (confirmed:
  * docs.astro.build/en/recipes/customizing-output-filenames/, fetched 2026-08-30,
  * "outputs your built assets... into an `_astro` directory with hashed
- * filenames"), which `script-src 'self'` already covers — no hash needed there
- * either.
+ * filenames"), which `script-src 'self'` covers.
  *
- * THE HONEST ANSWER TO "a hardcoded hash rots silently": this constant is NOT
- * hand-maintained in the sense of "trust me, it's still right." It is a plain
- * value here (a Cloudflare Worker has no filesystem to read theme.ts from at
- * request time, so it cannot be computed live at the edge), but
- * `apps/web/scripts/headers-check.mjs` re-derives the SAME hash from the live
- * text of `../src/lib/theme.ts` on every run — via the same
- * regex-the-source-then-hard-fail-on-mismatch pattern `scripts/parity-gate.mjs`
- * already uses for `ARABIC_LIVE` — and fails the gate the moment this constant
- * stops matching. So an edit to theme.ts that forgets to update this file breaks
- * CI loudly instead of shipping a CSP that's silently wrong (too strict, blocking
- * a changed script, or too loose, allowlisting a hash nothing uses any more).
- *
- * Derivation, so it can be checked by hand: THEME_INIT_SCRIPT is
- *   `try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`
- * with THEME_STORAGE_KEY = 'katibstudio.theme', so the exact 130-character string
- * CSP hashes is:
- *   try{var t=localStorage.getItem("katibstudio.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}
- * SHA-256 of that exact string, base64-encoded — the format CSP's hash-source
- * syntax requires (developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/script-src,
- * fetched 2026-08-30: "CSP supports sha256, sha384 and sha512"; "When generating
- * the hash, don't include the `<script>` tags and note that capitalization and
- * whitespace matter") — computed this pass with Node's `crypto` module, is:
- *
- * NOT VERIFIED against a real Astro build's rendered HTML — building is out of
- * scope for this pass (see the deploy README's "not automated" list). Astro's
- * `set:html` directive is documented to insert the given string as the element's
- * content without transformation, and `is:inline` is documented to leave the
- * script "exactly where it is authored" (docs.astro.build, "is:inline"), so the
- * two together should reproduce this string byte-for-byte — but that is an
- * inference from documentation, not a build-verified fact. Confirm on the first
- * real `pnpm --filter @katib/web build` by reading the emitted HTML's script
- * content back out; `headers-check.mjs` cannot do that part without `dist/`.
+ * A first-paint theme script WAS hashed here once. It existed to restore a
+ * stored manual appearance choice before paint — and the manual control it
+ * served was removed when the measurement behind it turned out to be fabricated
+ * (zero of the six comparable sites ships one; corpus third pass, 2026-08-30).
+ * With no stored choice to restore, the script has no job: the page follows
+ * `prefers-color-scheme` in CSS alone, which cannot flash. The guard that keeps
+ * this claim true is `scripts/csp-inline-check.mjs`, which reads the BUILT HTML
+ * and fails the gate the moment any executed inline script appears that the
+ * policy does not cover.
  */
-export const THEME_SCRIPT_CSP_HASH = 'sha256-HN2k4NEcgM1hAoRX8hilMlRSpXVkzpMmDLBIN93U/6I='
 
 /**
  * Directive-by-directive sourcing (OWASP CSP Cheat Sheet,
@@ -119,16 +89,15 @@ export const THEME_SCRIPT_CSP_HASH = 'sha256-HN2k4NEcgM1hAoRX8hilMlRSpXVkzpMmDLB
  * - `default-src 'none'`, `base-uri 'none'`, `object-src 'none'` — OWASP's strict
  *   baseline: deny everything not explicitly listed, block <base>-tag injection,
  *   block legacy plugin content.
- * - `script-src 'self' '<hash>'` — deliberately NOT `'strict-dynamic'`, even
- *   though OWASP's own "strict CSP" example pairs a hash with it. MDN's own text
- *   on `strict-dynamic` (fetched 2026-08-30): it "propagate[s]" trust "to all the
- *   scripts loaded by that root script, [while] any allowlist or source
- *   expressions such as 'self'... will be ignored." That is the right tool when
- *   one trusted bootstrap script dynamically injects everything else (a bundled
- *   SPA's pattern) — it is the WRONG tool here: Astro writes ThemeToggle's and
- *   SiteNav's scripts as independent, static `<script type="module" src="...">`
- *   tags directly in the HTML, not as something the theme script injects at
- *   runtime, so `'strict-dynamic'` would silently break them in any browser that
+ * - `script-src 'self'` — deliberately NOT `'strict-dynamic'`, even though
+ *   OWASP's own "strict CSP" example uses it. MDN's own text on `strict-dynamic`
+ *   (fetched 2026-08-30): it "propagate[s]" trust "to all the scripts loaded by
+ *   that root script, [while] any allowlist or source expressions such as
+ *   'self'... will be ignored." That is the right tool when one trusted
+ *   bootstrap script dynamically injects everything else (a bundled SPA's
+ *   pattern) — it is the WRONG tool here: Astro writes SiteNav's script as an
+ *   independent, static `<script type="module" src="...">` tag directly in the
+ *   HTML, so `'strict-dynamic'` would silently break it in any browser that
  *   honours it (by design — it would stop honouring `'self'`). `'self'` is the
  *   correct match for this site's actual (static, multi-tag) script shape.
  * - `style-src 'self'`, no hash/`unsafe-inline` — astro.config.ts sets
@@ -161,7 +130,7 @@ const CSP_DIRECTIVES = [
   "default-src 'none'",
   "base-uri 'none'",
   "object-src 'none'",
-  `script-src 'self' '${THEME_SCRIPT_CSP_HASH}'`,
+  "script-src 'self'",
   "style-src 'self'",
   "img-src 'self'",
   "font-src 'self'",

@@ -40,10 +40,6 @@ export const UI = {
     footerContact: 'Contact',
     footerAccessibility: 'Accessibility',
     languageLabel: 'Language',
-    appearanceLabel: 'Appearance',
-    appearanceLight: 'Light',
-    appearanceDark: 'Dark',
-    appearanceSystem: 'System',
   },
   ar: {
     siteName: 'استديو الكاتب',
@@ -67,10 +63,6 @@ export const UI = {
     footerContact: 'التواصل',
     footerAccessibility: 'الوصولية',
     languageLabel: 'اللغة',
-    appearanceLabel: 'المظهر',
-    appearanceLight: 'فاتح',
-    appearanceDark: 'داكن',
-    appearanceSystem: 'النظام',
   },
 } as const satisfies Record<Locale, Record<string, string>>
 

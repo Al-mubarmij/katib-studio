@@ -57,11 +57,10 @@
         "astro",
         "dev",
         "--port",
-        "4322",
-        "--strictPort"
+        "4322"
       ],
       "port": 4322,
-      "autoPort": false
+      "autoPort": true
     },
     {
       "name": "studio-verify",

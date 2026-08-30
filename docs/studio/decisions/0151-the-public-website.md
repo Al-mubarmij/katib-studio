@@ -533,3 +533,31 @@ that had to be worked around. The site may not claim what the product has not ve
   completeness where the Cuts tray keeps the most recent 50. The deck is scaffolding; the ledger
   governs every string, deck lines included. The lead now says "the writing's history … Cuts
   keep the most recent 50."
+
+### 10b — the appearance control is REMOVED, and the nav underline with it (launcher §4.4, §4.10)
+
+Both rested on nothing, so both were measured properly this evening — six comparable sites
+(Linear, Zed, Obsidian, iA Writer, Apple FCP, Adobe Premiere), live DOM reads, written to the
+corpus as a third pass (`research/website-marketing-site.md`) before any code moved.
+
+**The appearance control: zero of six sites ships one.** The claim behind it ("every comparable
+marketing site measured carries one") was already known fabricated; the measurement refutes it
+outright rather than leaving a decision dressed as a stop. Per the owner's ruling that ungrounded
+things GO, the whole mechanism is deleted: `ThemeToggle.astro`, `theme.ts`, the first-paint
+inline script, the localStorage key, the `data-theme` blocks in `tokens.css`, and the appearance
+strings in both catalogs. The site follows `prefers-color-scheme` alone — which cannot flash, so
+the CSP now carries NO inline-script hash at all (`script-src 'self'`, nothing else).
+`headers-check.mjs`'s check 5 now asserts the policy has not quietly grown a hash again, and
+`csp-inline-check.mjs` still guards the built HTML (0 executed inline scripts, measured). The
+keyboard suite's appearance test went with the control.
+
+**The current-page marker: none of the six uses an underline.** Three mark the state — Linear
+and Obsidian by brightening the current link's colour, Adobe with a real `aria-current="page"`
+plus a weight change — and two (Zed, iA Writer) do not mark it at all. The shipped underline is
+gone; what remains is exactly the measured form: `aria-current="page"` in the markup (Adobe) and
+secondary-to-primary ink brightening (Linear/Obsidian's mechanism, verified live in both
+appearances).
+
+Verified in the pane: dark paints the product's ink neutrals via the media query alone, light
+paints the derived achromatic set, the current link brightens with no decoration, no toggle in
+the DOM. Site gate green end to end; pages got lighter (home 7.4 → 6.7 kB gzipped).

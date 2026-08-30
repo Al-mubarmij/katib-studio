@@ -211,27 +211,14 @@
  * are inherited rather than derived precisely because they are already a real,
  * shipped, owner-accepted set — nothing here is chosen by the site.
  *
- * Three states, because the toggle has three: an explicit choice stamps
- * data-theme on <html> and always wins; with no choice stamped, the OS decides.
+ * The operating system decides which appearance paints (prefers-color-scheme).
+ * There is no manual override: the control that briefly shipped rested on a
+ * fabricated "every comparable site measured carries one" claim, and the real
+ * measurement (research/website-marketing-site.md, third pass 2026-08-30) found
+ * zero of the six comparable sites ships one.
  */
-:root[data-theme='dark'] {
-  --site-surface-page: #101114;
-  --site-surface-card: #1d1f25;
-  --site-surface-sunken: #0c0d10;
-  --site-ink-primary: #ecedf0;
-  --site-ink-secondary: #a9abb4;
-  --site-ink-faint: #8a8680;
-  --site-line-hairline: rgb(255 255 255 / 0.14);
-  --site-line-strong: rgb(255 255 255 / 0.3);
-  --site-accent: var(--site-ink-primary);
-  --site-accent-hover: #ffffff;
-  --site-ink-on-accent: var(--site-surface-page);
-  --site-focus-ring: var(--site-ink-primary);
-  color-scheme: dark;
-}
-
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root {
     --site-surface-page: #101114;
     --site-surface-card: #1d1f25;
     --site-surface-sunken: #0c0d10;

@@ -1,5 +1,5 @@
 /*
- * The shared chrome — header, nav, footer, language slot, appearance control.
+ * The shared chrome — header, nav, footer, language slot.
  *
  * Every measurement here traces to website-spec-system-2026-08-30.md; the values
  * themselves come from tokens.css, which carries their provenance.
@@ -57,14 +57,17 @@
   color: var(--site-ink-secondary);
 }
 
+/*
+ * The current page brightens from secondary ink to primary — the exact mechanism
+ * Linear and Obsidian ship (measured 2026-08-30, corpus third pass: Linear's
+ * current link at rgb(247,248,248) against muted siblings, Obsidian's at
+ * rgb(255,255,255) against rgb(188,188,188)); Adobe marks the same state with a
+ * real aria-current="page", which the markup here carries. An underline shipped
+ * here briefly with no citation; no measured site uses one, so it is gone.
+ */
 .site-nav-link:hover,
 .site-nav-link[aria-current='page'] {
   color: var(--site-ink-primary);
-}
-
-.site-nav-link[aria-current='page'] {
-  text-decoration: underline;
-  text-underline-offset: 0.4em;
 }
 
 /*
@@ -196,9 +199,9 @@
 }
 
 /*
- * The language control and the appearance control sit here, together, and outside
- * the Legal list — §2.3's 2-for-2 precedent (Apple's country link and Adobe's
- * "Change region" both sit apart from the legal row).
+ * The language control sits here, outside the Legal list — §2.3's 2-for-2
+ * precedent (Apple's country link and Adobe's "Change region" both sit apart
+ * from the legal row).
  */
 .footer-bottom {
   display: flex;
@@ -224,35 +227,4 @@
   display: flex;
   gap: var(--site-space-3);
   margin-block: 0;
-}
-
-/* ---- Appearance -----------------------------------------------------------
- * A real radio group (the repo's own single-choice rule), styled as a segment row.
- */
-.theme-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--site-space-3);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.theme-toggle legend {
-  float: inline-start;
-  padding-inline-end: var(--site-space-3);
-}
-
-.theme-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--site-space-1);
-  min-block-size: var(--site-target-min);
-  font-size: var(--site-text-meta);
-  color: var(--site-ink-secondary);
-  cursor: pointer;
-}
-
-.theme-option:has(input:checked) {
-  color: var(--site-ink-primary);
 }

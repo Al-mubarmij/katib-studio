@@ -15,8 +15,12 @@
  * The one thing §2.3 adds, from a 2-for-2 precedent: the language control gets its
  * OWN slot, adjacent to but outside the Legal list. Apple keeps its country link out
  * of its legal row; Adobe puts "Change region" on its own row above the copyright.
- * The appearance control sits in the same bottom row, being the site's other
- * reader-level preference.
+ *
+ * There is deliberately NO appearance control here. One shipped briefly, justified
+ * by "every comparable marketing site measured carries one" — a claim the audit
+ * found fabricated (no site was ever measured for one). Measured properly on
+ * 2026-08-30 (corpus, third pass): zero of the six comparable sites ships an
+ * appearance control; their pages follow the operating system. So does this one.
  *
  * The copyright name is deliberately the studio's, not a person's: the launch is
  * brand-first (decision D12), the same reason the structured data in Base.astro
@@ -33,7 +37,6 @@
 import { localePath, type Locale } from '../i18n/config'
 import { strings } from '../i18n/ui'
 import LanguageSwitcher from './LanguageSwitcher.astro'
-import ThemeToggle from './ThemeToggle.astro'
 
 interface Props {
   locale: Locale
@@ -87,7 +90,6 @@ const columns = [
     <div class="footer-bottom">
       <p class="meta">© {year} {t.siteName}</p>
       <LanguageSwitcher locale={locale} route={route} />
-      <ThemeToggle locale={locale} />
     </div>
   </div>
 </footer>

@@ -110,7 +110,7 @@ async function expectClean(page: Page, label: string): Promise<void> {
 for (const { url } of pages) {
   test(`${url} is axe-clean (WCAG 2.2 AA, light)`, async ({ page }) => {
     // Deterministic scheme rather than trusting the runner's own OS/CI theme —
-    // tokens.css has three real states (explicit light, explicit dark, system), and
+    // the site follows prefers-color-scheme alone (no manual control), and
     // "light" is what most crawlers and most first-time visitors actually see.
     await page.emulateMedia({ colorScheme: 'light' })
     const response = await page.goto(url)

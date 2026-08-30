@@ -106,3 +106,42 @@ is claimed for it. The Final Cut Pro hero rendered as a black rectangle in every
 consistent with an undecoded background video or a scroll-gated reveal, and stated as partial
 rather than full confirmation. The browser automation twice drifted to an unrelated site
 mid-sequence; every finding was re-verified on a fresh tab afterwards.
+
+## Third pass, 2026-08-30 (evening) — two conventions measured that the audits found uncited
+
+The form audit found two shipped chrome behaviours resting on no measurement at all: the
+appearance (light/dark) control, whose head comment claimed "every comparable marketing site
+measured carries one" when no site had ever been measured for one, and the current-page nav
+underline, which no pass had checked against any site. Both were measured this evening in a
+live Chromium pane against the same six-site comparable set the system spec uses. DOM reads
+via `getComputedStyle` and attribute checks, on a subpage that appears in each site's own nav
+so a current-page state genuinely existed.
+
+**Appearance/theme control — 0 of 6 sites ships one.** linear.app/pricing, zed.dev/pricing,
+obsidian.md/pricing, ia.net/writer, apple.com/final-cut-pro, adobe.com/products/premiere.html:
+a DOM sweep of every button/switch/radio/select/labelled control for theme/dark/light/
+appearance/color-scheme vocabulary returned zero appearance controls on all six (Zed's one hit
+is "Theme Builder", a product-feature link; Obsidian's is "Themes", the same). The comparable
+set answers the completeness pass's open question ("does the SITE need a manual toggle, or does
+it simply follow system preference?") by measurement: none of the six offers a manual control;
+their pages follow `prefers-color-scheme` or ship one fixed appearance. The uncited "most
+comparable sites ship a manual toggle" line in the completeness pass is refuted, not confirmed.
+
+**Current-page nav marker — 3 of 6 mark it; none uses an underline.**
+- **Linear** (pricing): the current link is brightened to full ink — `rgb(247,248,248)` against
+  siblings' muted `rgb(138,143,152)`. No `aria-current`, no underline, same weight.
+- **Obsidian** (pricing): same mechanism — current `rgb(255,255,255)` against siblings'
+  `rgb(188,188,188)`. No underline. (Its language list separately carries a real
+  `aria-current="true"` on the active language.)
+- **Adobe** (Premiere): real `aria-current="page"` on the product-local nav, with the current
+  "Overview" tab at weight 600 against siblings' 400. No underline; the 1px border-bottom is
+  shared by all tabs, not a marker.
+- **Zed** (pricing) and **iA Writer** (/writer): no current-page distinction at all — the
+  current link is byte-identical in color, weight and decoration to its siblings.
+- **Apple** (FCP): a different mechanism entirely — the local bar names the product (weight
+  600) as identity; no `aria-current` anywhere in either nav.
+
+**What transfers to Katib:** the precedented current-page forms are a brightened text colour
+(Linear, Obsidian — secondary ink up to primary ink is the exact analogue) and the
+`aria-current="page"` attribute (Adobe, and Obsidian's language list). A text underline is not
+a form any measured site uses. And no appearance control ships anywhere in the comparable set.
