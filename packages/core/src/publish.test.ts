@@ -1130,10 +1130,12 @@ describe('the files a packet contains', () => {
     expect(text).toContain('also considered: The Test That Killed a City')
   })
 
-  it('says in the chapters file that the times are a proxy', () => {
+  // The pinned sentence follows the chrome catalog's own words (ADR 0027 addendum,
+  // round two): the trailer now says plainly that there is no recording yet.
+  it('says in the chapters file that there is no recording yet', () => {
     const text = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(CONTEXT()) ?? ''
     expect(text).toContain('00:00')
-    expect(text).toContain('proxy for a recording that does not exist yet')
+    expect(text).toContain('There is no recording yet; check them against the cut.')
   })
 
   /* ---- chapters/description cross-reference (C-083.5, ADR 0093) --------------- */

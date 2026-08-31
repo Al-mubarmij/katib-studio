@@ -279,8 +279,9 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
     expect(html).toContain('<html lang="ar" dir="rtl">')
     expect(html).toContain('قائمة اللقطات')
     expect(html).toContain('ملاحظة تجريبية')
-    // English pageTitle/note strings are gone entirely for this language.
-    expect(html).not.toContain('Shot list — one row per marked passage')
+    // English pageTitle/note strings are gone entirely for this language. (The quoted
+    // words track the chrome catalog's own note, rewritten in ADR 0027's round-two pass.)
+    expect(html).not.toContain('The shot list: one row per marked passage')
   })
 
   it('reverses the table’s own column order for RTL, per §3f — never relies on dir="rtl" alone', () => {

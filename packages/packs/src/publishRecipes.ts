@@ -52,7 +52,7 @@ import {
 } from '@katib/core'
 
 /**
- * The long-video recipe: a script, the words it is met by, and what the edit needs.
+ * The long-video recipe: the script, the packaging, and what the edit needs.
  *
  * The four out-folders are the ledger's own hierarchy (§1.7). The internal group is
  * the writer's working material — present, named, and OFF.
@@ -65,25 +65,40 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
   // and then described the listing sitting right under it — the page talking about
   // itself. The filename already does that work.
   blurb: 'Everything needed to record, edit and publish this video.',
+  // Plain folder labels (owner's second read, 2026-08-31; ADR 0027 addendum round
+  // two): the old 01 label was a parallelism ("to read, and to read from"), the old 02
+  // label a flourish ("the words the video is met by") — "packaging" is the studio's
+  // own word (ADR 0039) — and 04 carried a spliced-on explainer.
   folders: [
-    { name: '01-script', label: 'The script — to read, and to read from' },
-    { name: '02-packaging', label: 'The words the video is met by' },
+    { name: '01-script', label: 'The script' },
+    { name: '02-packaging', label: 'The packaging' },
     { name: '03-deliverables', label: 'What the edit needs' },
-    { name: '04-working-notes', label: 'The writer’s own material — only here if they chose to send it' },
+    { name: '04-working-notes', label: 'The writer’s own material' },
   ],
   items: [
     {
       id: 'script',
       label: 'Script',
-      note: 'The script to read from on the day, and the same script as a document to read on a page.',
+      note: 'The script, as teleprompter text and as a document.',
       folder: '01-script',
       nature: 'out',
+      // Per-file notes (owner's second read, ADR 0027 addendum round two): without
+      // them the index page repeated the item's whole sentence beside both files, so
+      // neither file was described. Same one-line shape the shot-list files use.
       files: [
-        { artifactId: 'publish.script.teleprompter', filename: 'teleprompter.txt' },
+        {
+          artifactId: 'publish.script.teleprompter',
+          filename: 'teleprompter.txt',
+          note: 'The script as teleprompter text.',
+        },
         // Renamed from `master.md` (ADR 0086) — "master" is a real word inside
         // post-production, but a translator or a sponsor has no reason to know it; the
         // file is, plainly, the script as a document to read.
-        { artifactId: 'publish.script.master', filename: 'script.md' },
+        {
+          artifactId: 'publish.script.master',
+          filename: 'script.md',
+          note: 'The script as a document.',
+        },
       ],
     },
     {
@@ -149,7 +164,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'editor-handoff',
       label: 'Hand to my editor',
-      note: 'One page holding the script and everything derived from it, section by section. The page to send if you send only one.',
+      note: 'One page holding the script and everything derived from it, section by section.',
       folder: '03-deliverables',
       nature: 'out',
       files: [{ artifactId: 'publish.deliverables.handoff', filename: 'editor-handoff.html' }],
@@ -225,7 +240,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'captions',
       label: 'Captions (untimed draft)',
-      note: 'The caption text with no timecodes, because there is no recorded audio to time it against. The file says so in its own first lines.',
+      note: 'The caption text with no timecodes, because there is no recorded audio to time it against.',
       folder: '03-deliverables',
       nature: 'out',
       files: [
@@ -302,7 +317,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'comments',
       label: 'Comments',
-      note: 'Your margin notes on the script, open and resolved. Written to yourself, not to a reader.',
+      note: 'Your margin notes on the script, open and resolved.',
       folder: '04-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],

@@ -146,7 +146,9 @@ export interface PublishChrome {
  * typing English out a second time. It shipped as ADR 0101's byte-identical copy of the
  * old hardcoded strings; on 2026-08-31 the owner ordered the packet's own words read
  * against `docs/studio/reference/ai-writing-signs.md`, and the strings that failed were
- * rewritten plainly (ADR 0027 addendum). Same facts, fewer tics.
+ * rewritten plainly (ADR 0027 addendum). The owner's second read the same day revoked
+ * round one's label-dash and explainer exemptions: the naming rationale is gone, the
+ * label dashes are gone, and every note says its one thing once (addendum, round two).
  */
 export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   code: 'en',
@@ -155,10 +157,10 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   anchorHeader: 'Anchor',
   attached: 'attached',
   detached: 'detached',
-  detachedCheckLine: 'detached — check the line',
+  detachedCheckLine: 'detached; check the line',
   shotList: {
     pageTitle: 'shot list',
-    note: 'Shot list — one row per marked passage of the script.',
+    note: 'The shot list: one row per marked passage of the script.',
   },
   onScreenText: {
     pageTitle: 'on-screen text',
@@ -173,7 +175,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   },
   pronunciation: {
     pageTitle: 'pronunciation',
-    note: 'How the writer wants each name said. The respelling is for the read; the IPA is for reference.',
+    note: 'How the writer wants each name said.',
     termHeader: 'Term',
     sayItLikeHeader: 'Say it like',
     transliterationHeader: 'Transliteration',
@@ -183,7 +185,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   shorts: {
     pageTitle: 'shorts to cut',
     noteTemplate:
-      "The sections marked to become a short, with the words written for each. Each one's estimated duration is the script read {basis} A proxy for a recording that does not exist yet.",
+      "The sections marked to become a short, with the words written for each. Each one's estimated duration is the script read {basis}",
   },
   captionDraft: {
     titleSuffix: ' — UNTIMED CAPTION DRAFT',
@@ -210,20 +212,20 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     chosenPrefix: 'CHOSEN: ',
     alsoConsideredPrefix: 'also considered: ',
     chaptersTrailerTemplate:
-      'These times are the script read {basis} They also include any silence the writer wrote in, and are a proxy for a recording that does not exist yet. Check them against the cut.\n',
+      'These times are the script read {basis} They include any silence the writer wrote in. There is no recording yet; check them against the cut.\n',
   },
   index: {
     titleSuffix: ' — start here',
     madeFromOneTemplate: 'Made from the document {names} on {date}.',
     madeFromManyTemplate: 'Made from {count} documents: {names} on {date}.',
+    // The naming rationale that used to open this paragraph was cut on the owner's
+    // second read (ADR 0027 addendum, round two): the packet explaining its own naming
+    // scheme is an explanation nobody asked for — the listing shows the names. Only
+    // the folder order remains, in the folders' own plain words.
     namingRule:
-      'A note on names: every file in this folder starts with this ' +
-      'project’s own name, so one forwarded on its own still says where it came from. ' +
-      'This folder’s own name ends in today’s date, so handing this project off again ' +
-      'later makes a folder you can tell apart from this one. The numbered folders are ' +
-      'ordered the way you would use them: the script first, then the words the video ' +
-      'is met by, then what the edit needs, then your own working notes, if you chose ' +
-      'to send them.',
+      'The numbered folders are ordered the way you would use them: the script first, ' +
+      'then the packaging, then what the edit needs, then your own working notes, if ' +
+      'you chose to send them.',
     notInFolderHeading: 'Not in this folder',
     fileHeader: 'File',
     whatItIsHeader: 'What it is',

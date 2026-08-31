@@ -565,7 +565,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
         'The BBC’s recommended subtitle speed. The same reading speed as Netflix’s figure, counted the other way.',
     },
     untimedNote:
-      'This is an untimed draft. Every caption line below is the script’s own words, split at caption length. There are no timecodes: those would have to come from the recorded audio, and there is no audio yet.',
+      'This is an untimed draft. Every caption line below is the script’s own words, split at caption length. There are no timecodes; there is no recorded audio yet.',
     handoffNote:
       'Hand this to a service that times a transcript for you. YouTube’s own transcript upload takes plain text with no timings and syncs it to the video. It treats a blank line as the start of a new caption, which is how this file is split.',
     automationCaution:

@@ -279,3 +279,51 @@ moved `#888` (3.54:1 on the page's `#fff`) to `#555` (7.46:1) — the muted valu
 `2026-08-31`: the bytes change for every packet, in both catalogued languages (ADR 0021
 §5). The tutorial project's own seeded content was not touched. The browsable sample under
 `apps/web/public/sample/` is rebuilt separately by `pnpm run sample`.
+
+### Round two (2026-08-31) — the owner's second read
+
+The owner read the rebuilt sample and ruled the packet still reads as AI writing. The
+first pass had kept two exemptions: dashes used as labels, and explainer prose. Both are
+revoked. The operative signs this time are the catalog's explanations nobody asked for,
+poetic flourishes, and parallelisms in labels and headings.
+
+What went, English and Arabic alike:
+
+- The index page's whole naming rationale ("A note on names: every file in this folder
+  starts with…"). The packet was explaining its own naming scheme to a reader who only
+  needs to use it; the listing shows the names. The paragraph now carries only the
+  folder order, in the folders' own plain words.
+- The 01 folder label "The script — to read, and to read from" → "The script"; the 02
+  label "The words the video is met by" → "The packaging" — the studio's own word (ADR
+  0039), also used in the folder-order sentence; the 04 label's spliced-on "— only here
+  if they chose to send it" clause.
+- The one item note that described both script files identically on the index page.
+  `teleprompter.txt` and `script.md` now each carry their own one-line note ("The
+  script as teleprompter text." / "The script as a document."), the shape every other
+  multi-file item already uses (ADR 0099), and the Arabic overlay gains the matching
+  `fileNotes` entries.
+- The leftover explainers and flourishes the first pass had spared: "a proxy for a
+  recording that does not exist yet" in the chapters trailer and the shorts note (the
+  trailer now says "There is no recording yet"; the shorts note ends at the basis
+  sentence, since "estimated" already carries the caution); the pronunciation note's
+  second sentence restating what the table's own columns say; "The page to send if you
+  send only one"; "Written to yourself, not to a reader" (a negative parallelism); "The
+  file says so in its own first lines"; and the caption draft's "those would have to
+  come from the recorded audio" clause.
+- The label dashes themselves: the shot-list note's "Shot list — …" prefix became "The
+  shot list: …", `detachedCheckLine` became "detached; check the line" (mirrored by
+  hand in `HandoffView.tsx`, which repeats the words on the in-app preview), and the
+  "Not in this folder" list's `<strong>label</strong> — reason` separator became a
+  colon (the catalog's inline-header-list sign).
+
+Title suffixes (" — editor handoff", " — start here") stayed: there the dash separates
+a name from a page's role, which is how titles are written, not decoration. The index
+footer stayed: it tells the recipient how to check a file against its checksum, which
+is instruction, not explanation. Three tests were updated only where they quoted the
+changed strings (`publish.test.ts`'s chapters pin, `deliverableExports.test.ts`'s
+English-note pin, `PublishView.test.tsx`'s naming-rule and folder-label pins).
+`PUBLISH_BUILDER_REVISION` already carries today's date from round one and did not move
+again. In-app-only text (`shotListNote`, `automationCaution`, the Help window, node
+blurbs) is outside the packet and was left for its own pass — the "met by" flourish
+also lives in `ProjectNodeView.tsx`, `helpContent.ts`, `packaging.ts` and
+`document.ts`, named here so the class is on record.

@@ -77,21 +77,23 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   // ADR 0027 addendum): the second sentence told the reader of 00-START-HERE.html to
   // open 00-START-HERE.html.
   blurb: 'كل ما يلزم لتصوير هذا الفيديو ومونتاجه ونشره.',
+  // Plain folder labels, mirroring the English recipe's own round-two cut (ADR 0027
+  // addendum): "التغليف" is the packaging term this file's `filenameTerms` already uses.
   folders: {
-    '01-script': 'النص — للقراءة والقراءة منه',
-    '02-packaging': 'الكلمات التي يُستقبَل بها الفيديو',
+    '01-script': 'النص',
+    '02-packaging': 'التغليف',
     '03-deliverables': 'ما يحتاجه المونتاج',
-    '04-working-notes': 'مواد الكاتب الخاصة — لا تُدرَج هنا إلا إذا اختار إرسالها',
+    '04-working-notes': 'مواد الكاتب الخاصة',
   },
   items: {
     script: {
       // "السكريبت" (creator register), not "النص" — corrected 2026-08-23 (ADR 0107)
       // against the corpus's own finding (`research/arabic-video-production-naming-
       // conventions.md`): Arabic YouTube-creator usage settles on the transliteration
-      // for the artifact itself, while "النص" stays correct as the FOLDER's own longer
-      // label just above ("النص — للقراءة والقراءة منه"), left unchanged.
+      // for the artifact itself, while "النص" stays correct as the FOLDER's own label
+      // just above.
       label: 'السكريبت',
-      note: 'النص الذي يُقرأ منه يوم التصوير، والنص نفسه كمستند يُقرأ على صفحة.',
+      note: 'السكريبت كنص للبرومبتر وكمستند.',
     },
     'script-sources': {
       label: 'النص مع مصادره',
@@ -113,7 +115,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     'editor-handoff': {
       label: 'تسليم إلى محرر الفيديو',
-      note: 'صفحة واحدة تجمع النص وكل ما يُشتق منه، قسمًا بقسم. الصفحة التي تُرسَل إن اخترت إرسال واحدة فقط.',
+      note: 'صفحة واحدة تجمع النص وكل ما يُشتق منه، قسمًا بقسم.',
     },
     'shot-list': {
       label: 'قائمة اللقطات',
@@ -132,7 +134,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     captions: {
       label: 'الترجمة النصية (مسودة بلا توقيت)',
-      note: 'نص الترجمة النصية بلا رموز توقيت، لأنه لا يوجد صوت مسجَّل يُقاس التوقيت عليه. الملف يوضّح ذلك في سطوره الأولى.',
+      note: 'نص الترجمة النصية بلا رموز توقيت، لأنه لا يوجد صوت مسجَّل يُقاس التوقيت عليه.',
     },
     pronunciation: {
       label: 'النطق',
@@ -152,10 +154,15 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     comments: {
       label: 'التعليقات',
-      note: 'ملاحظاتك الهامشية على النص، المفتوحة منها والمغلقة. مكتوبة لنفسك، لا لقارئ.',
+      note: 'ملاحظاتك الهامشية على النص، المفتوحة منها والمغلقة.',
     },
   },
   fileNotes: {
+    // The two script files carry their own one-line notes since the round-two pass
+    // (ADR 0027 addendum) — without these, the Arabic index page would fall back to
+    // the item's note beside both files, the duplication the pass removed.
+    'publish.script.teleprompter': 'السكريبت كنص للبرومبتر.',
+    'publish.script.master': 'السكريبت كمستند.',
     'publish.packaging.titles': 'خيارات لعنوان الفيديو.',
     'publish.packaging.thumbnail-text': 'الكلمات التي تُكتب على الصورة المصغّرة.',
     'publish.packaging.description': 'وصف الفيديو.',

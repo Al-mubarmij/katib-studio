@@ -132,7 +132,9 @@ export function HandoffView(props: HandoffViewProps) {
                       <dt>{profile.shotColumns.passage}</dt>
                       <dd dir="auto">
                         <Bidi>{shot.passage.trim() ? `“${shot.passage}”` : '(empty passage)'}</Bidi>
-                        {shot.detached ? ' (detached — check the line)' : ''}
+                        {/* The same words as the packet's own `detachedCheckLine`
+                            (`publishChrome.ts`), kept in step by hand. */}
+                        {shot.detached ? ' (detached; check the line)' : ''}
                       </dd>
                     </div>
                     {profile.deliveryMarks.length > 0 && shot.row.delivery && (

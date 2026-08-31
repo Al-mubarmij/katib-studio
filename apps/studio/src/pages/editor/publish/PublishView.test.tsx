@@ -677,13 +677,15 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
     const text = archiveText()
     expect(text).toContain('dir="rtl"')
     expect(text).toContain('lang="ar"')
-    // The index page's own title suffix and naming-rule paragraph, in Arabic — real
-    // words from `@katib/packs`'s `PUBLISH_CHROME_AR`, not a placeholder.
+    // The index page's own title suffix and folder-order paragraph, in Arabic — real
+    // words from `@katib/packs`'s `PUBLISH_CHROME_AR`, not a placeholder. (Both quoted
+    // fragments track the `namingRule` strings ADR 0027's round-two pass cut down to
+    // the folder order alone.)
     expect(text).toContain('ابدأ من هنا')
-    expect(text).toContain('ملاحظة حول الأسماء')
+    expect(text).toContain('المجلدات المرقّمة')
     // The English chrome equivalents are gone from this packet entirely.
     expect(text).not.toContain('— start here')
-    expect(text).not.toContain('A note on names')
+    expect(text).not.toContain('The numbered folders')
     // The writer's own Arabic script survives untouched (nothing here retranslates it).
     expect(text).toContain('لم يكن قلب المفاعل هو ما فشل أولاً')
   })
@@ -699,9 +701,11 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
     expect(text).toContain('ابدأ من هنا')
     // The RECIPE's own words — never touched by ADR 0101's chrome pass — now come out
     // translated too (ADR 0102): the index page's `blurb` and a folder's own label,
-    // read verbatim from `publishRecipeVocab.ts`'s overlay.
+    // read verbatim from `publishRecipeVocab.ts`'s overlay. (The pinned label moved to
+    // the 03 folder's when ADR 0027's round-two pass cut the 01 label down to 'النص',
+    // too short a fragment to pin on its own.)
     expect(text).toContain('كل ما يلزم لتصوير هذا الفيديو ومونتاجه ونشره')
-    expect(text).toContain('النص — للقراءة والقراءة منه')
+    expect(text).toContain('ما يحتاجه المونتاج')
     // The caption file's own two sentences (`deliverablesVocab.ts`) — pack vocabulary,
     // not packet chrome, and previously English-only even inside an Arabic packet.
     expect(text).toContain('هذه مسودة بلا توقيت')
@@ -839,10 +843,12 @@ describe('the recipe’s own words, translated for the chosen language (ADR 0102
     // Both files under `shot-list` declare their OWN note in the English recipe.
     expect(shotList.files.every((file) => file.note !== undefined)).toBe(true)
     expect(new Set(shotList.files.map((file) => file.note)).size).toBe(shotList.files.length)
-    // `script`’s two files declare NO per-file note in the English recipe, so neither
-    // gains one here — they still fall back to the item’s own (translated) note.
+    // `script`’s two files declare their own notes too since ADR 0027’s round-two
+    // pass (they used to fall back to the item note, which repeated one sentence
+    // beside both files) — so each carries its own distinct translated note here.
     const script = translated.items.find((item) => item.id === 'script')
     if (!script) throw new Error('no “script” item')
-    expect(script.files.every((file) => file.note === undefined)).toBe(true)
+    expect(script.files.every((file) => file.note !== undefined)).toBe(true)
+    expect(new Set(script.files.map((file) => file.note)).size).toBe(script.files.length)
   })
 })

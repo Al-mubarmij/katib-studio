@@ -849,7 +849,10 @@ export function publishableItems(
 // blurb, the caption draft's two standing sentences, and their Arabic counterparts —
 // and the editor-handoff page's `span.num` section number moved #888 → #555 to clear
 // WCAG AA (7.46:1 on white; the old value measured 3.54:1). The bytes change for every
-// packet, in both catalogued languages.
+// packet, in both catalogued languages. The owner's second read the same day (round
+// two) revoked that pass's label-dash and explainer exemptions — the naming rationale,
+// the folder-label parallelisms and the leftover explainers went, and the two script
+// files gained their own notes — riding this same day's revision.
 const PUBLISH_BUILDER_REVISION = '2026-08-31'
 
 /**
@@ -1515,16 +1518,16 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
       '{names}',
       documentParts.map((part) => `<bdi>${escapeHtml(part.documentTitle)}</bdi>`).join(', '),
     )}</p>`,
-    // The naming rule itself, stated once (ADR 0086) — Harvard HMS's and SciLifeLab's
-    // own README guidance says a top-level index should state its OWN file-naming
-    // convention, not just list the files, so a file read later, out of context,
-    // still carries a rule to decode it by.
+    // The folder-order line. Until the owner's second read (ADR 0027 addendum, round
+    // two) this paragraph also explained the file- and folder-naming scheme, on Harvard
+    // HMS's and SciLifeLab's README guidance — the owner ruled that an explanation
+    // nobody asked for: the listing shows the names. Only the order remains.
     `<p class="note">${escapeHtml(chrome.index.namingRule)}</p>`,
     sections,
     held.length > 0 ? `<h2>${escapeHtml(chrome.index.notInFolderHeading)}</h2>` : '',
     held.length > 0
       ? `<ul>${held
-          .map((entry) => `<li><strong>${escapeHtml(entry.label)}</strong> — ${escapeHtml(entry.reason)}</li>`)
+          .map((entry) => `<li><strong>${escapeHtml(entry.label)}</strong>: ${escapeHtml(entry.reason)}</li>`)
           .join('')}</ul>`
       : '',
     // `chrome.index.footer` is trusted markup, exactly like the naming-rule paragraph
