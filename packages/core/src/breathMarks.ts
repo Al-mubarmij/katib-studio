@@ -22,7 +22,7 @@
  * does (Cut slice/restore, `.ktb` identity claiming, Duplicate/import remint — ADR
  * 0073's own pattern) — only its remap MATH is `TextMark`'s, not `RangeAnchor`'s.
  */
-import { graphemeBoundaries } from './textRange'
+import { graphemeBoundaries, hasGraphemeBoundary } from './textRange'
 
 /** One breath/pause mark: "take a breath here." A point, not a range. */
 export interface BreathMark {
@@ -36,7 +36,7 @@ export interface BreathMark {
 export function isValidBreathPosition(body: string, position: number): boolean {
   return (
     Number.isInteger(position) && position >= 0 && position <= body.length &&
-    graphemeBoundaries(body).has(position)
+    hasGraphemeBoundary(graphemeBoundaries(body), position)
   )
 }
 

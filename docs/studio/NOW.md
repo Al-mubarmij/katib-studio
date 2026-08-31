@@ -88,7 +88,10 @@ ids). Three units, each its own commit: byte-bounded `Uint32Array` caches → th
 cut at both edges → one document walk per keystroke. Acceptance is the
 investigation's own probes re-run per unit (plateau to single-digit MB; slope to ~0;
 patch-skip proven). Two deliberate leftovers → B19. Units land next; this entry
-gains their real measured numbers as they do.
+gains their real measured numbers as they do. **Unit 1 SHIPPED (byte-bounded
+`Uint32Array` caches + empty-marks early return): retention at 1,000 keys
+80.1 → 33.4 MB, the 46.7 MB grapheme-`Set` term gone; the measured remainder was
+re-profiled and is Root 1's chain (Unit 2's target), not a cache.**
 
 **2026-08-31 (dawn) — THE OWNER'S SECOND REVIEW BATCH: THE APP'S OWN WORDS PASS THE READ,
 THE TUTORIAL GAINS ITS WITNESS (ADR 0027 round two · ADR 0150 addendum 3 · ADR 0152 part d ·

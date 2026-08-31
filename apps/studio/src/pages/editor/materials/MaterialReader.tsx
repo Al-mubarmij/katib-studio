@@ -119,6 +119,7 @@ import {
 } from 'react'
 import {
   graphemeBoundaries,
+  hasGraphemeBoundary,
   type DocumentMaterialUsage,
   type MaterialItem,
   type MaterialPassageLink,
@@ -223,7 +224,9 @@ function MaterialBody({
     if (!field) return null
     const { selectionStart: start, selectionEnd: end } = field
     const boundaries = graphemeBoundaries(material.body)
-    return end > start && boundaries.has(start) && boundaries.has(end) ? { start, end } : null
+    return end > start && hasGraphemeBoundary(boundaries, start) && hasGraphemeBoundary(boundaries, end)
+      ? { start, end }
+      : null
   }
 
   // THE DETERMINISTIC FOCUS ORDER (ADR 0019's own practice, applied to this route):

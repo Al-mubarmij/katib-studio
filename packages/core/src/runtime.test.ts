@@ -95,11 +95,27 @@ describe('countWords / runtimeMinutesForText — bounded content-keyed caches (A
       expect(countWords(a)).toBe(expectedA)
       expect(countWords(b)).toBe(expectedB)
     }
-    // Push well past the cache's bound (500) with distinct strings, including some
+    // Push well past the cache's byte budget with distinct strings, including some
     // that count to zero words, so `a`/`b`'s own entries are evicted, then ask again.
-    for (let i = 0; i < 600; i += 1) countWords(i % 7 === 0 ? '   ' : `filler word count ${i}`)
+    for (let i = 0; i < 600; i += 1) {
+      countWords(i % 7 === 0 ? '   ' : `filler word count ${i} ${'padding '.repeat(120)}`)
+    }
     expect(countWords(a)).toBe(expectedA)
     expect(countWords(b)).toBe(expectedB)
+  })
+
+  it('countWords evicts by BYTES: one huge key can displace many small ones, all stay correct (ADR 0153)', () => {
+    const smalls = Array.from({ length: 8 }, (_, i) => `tiny ${i} entry`)
+    const expected = smalls.map((s) => countWords(s))
+    // Two ~480 KB keys in a row — each near the whole 512 KB budget, so the second
+    // insert must displace the first (and anything else) in ONE insert. The old
+    // entry-count bound could never evict more than one entry per insert.
+    const bigA = `${'alpha '.repeat(40_000)}end`
+    const bigB = `${'beta '.repeat(48_000)}end`
+    expect(countWords(bigA)).toBe(40_001)
+    expect(countWords(bigB)).toBe(48_001)
+    smalls.forEach((s, i) => expect(countWords(s)).toBe(expected[i]))
+    expect(countWords(bigA)).toBe(40_001)
   })
 
   it('runtimeMinutesForText caches per wpm — the SAME text at two tempos is not confused', () => {

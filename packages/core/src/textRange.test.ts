@@ -4,6 +4,9 @@ import {
   detachDurableTextRange,
   durableTextRangeIntegrity,
   graphemeBoundaries,
+  hasGraphemeBoundary,
+  nearestBoundaryAtOrAfter,
+  nearestBoundaryAtOrBefore,
   growDurableTextRangeAtEnd,
   growOrRemapDurableTextRangeInterior,
   reanchorDurableTextRange,
@@ -312,14 +315,41 @@ describe('graphemeBoundaries — bounded content-keyed cache (ADR 0131)', () => 
   it('stays correct once many distinct strings have pushed earlier entries out of the bound', () => {
     const target = 'a👩🏽‍💻b'
     const expected = [...graphemeBoundaries(target)]
-    // Push well past the cache's bound (300) with distinct strings so `target`'s own
+    // Push well past the cache's byte budget with distinct strings so `target`'s own
     // entry is evicted, then ask for it again — it must recompute correctly, not
-    // return a stale or wrong Set.
-    for (let i = 0; i < 400; i += 1) graphemeBoundaries(`filler-${i}-مرحبا`)
+    // return a stale or wrong table. Long fillers, so 400 of them genuinely exceed
+    // the 4 MB budget (each ~10 KB of boundary table + key).
+    for (let i = 0; i < 400; i += 1) graphemeBoundaries(`filler-${i}-${'مرحبا '.repeat(400)}`)
     expect([...graphemeBoundaries(target)]).toEqual(expected)
   })
 
-  it('returns a Set every caller in this file only reads — captureDurableTextRange keeps working off it', () => {
+  it('evicts by BYTES, not entry count: one oversized insert pushes out several small entries (ADR 0153)', () => {
+    // Fill with a handful of small entries, then insert ONE string whose boundary
+    // table alone approaches the whole 4 MB budget. Under the old entry-count bound
+    // a single insert could only ever evict a single entry; under the byte budget it
+    // must evict as many as it takes — and every survivor and the newcomer must
+    // still answer correctly (correctness is observable; the byte total is not).
+    const smalls = Array.from({ length: 6 }, (_, i) => `small-${i}-abc`)
+    const expectedSmalls = smalls.map((s) => [...graphemeBoundaries(s)])
+    const huge = 'x'.repeat(650_000) // ~2.6 MB of boundaries + ~1.3 MB of key
+    const hugeBoundaries = graphemeBoundaries(huge)
+    expect(hugeBoundaries.length).toBe(650_001)
+    const huge2 = 'y'.repeat(650_000) // a second oversized entry forces real eviction
+    expect(graphemeBoundaries(huge2).length).toBe(650_001)
+    smalls.forEach((s, i) => {
+      expect([...graphemeBoundaries(s)]).toEqual(expectedSmalls[i])
+    })
+  })
+
+  it('still admits a single entry larger than the whole budget, like the old bound always cached at least one', () => {
+    const oversized = 'z'.repeat(1_200_000) // ~4.8 MB of boundaries alone, over the 4 MB budget
+    const table = graphemeBoundaries(oversized)
+    expect(table.length).toBe(1_200_001)
+    expect(hasGraphemeBoundary(table, 0)).toBe(true)
+    expect(hasGraphemeBoundary(table, 1_200_000)).toBe(true)
+  })
+
+  it('returns a table no caller can mutate — captureDurableTextRange keeps working off it', () => {
     // Regression guard for cache-sharing safety: if any caller ever mutated the
     // returned Set, a shared cache entry would corrupt every OTHER caller of the same
     // text. Round-tripping through the public capture/reanchor API exercises exactly
@@ -352,5 +382,58 @@ describe('CORE-014 — the one shared "unresolved state" vocabulary (ADR 0079)',
     const anchor = captureDurableTextRange('one two', 0, 3, 'a')!
     const detached = detachDurableTextRange(anchor)
     expect(UNRESOLVED_STATES).toContain(detached.state)
+  })
+})
+
+/**
+ * The binary-search boundary queries (ADR 0153) — proven equivalent to a plain linear
+ * reference scan over the same table, across the scripts this studio actually holds:
+ * ASCII, Arabic with heavy diacritics, emoji ZWJ families, flag-emoji regional
+ * indicators, and mixes. The grounding pass ran 3,186 ad-hoc assertions of the same
+ * comparison before the code changed; this is the committed, property-shaped residue.
+ */
+describe('grapheme boundary queries — binary search agrees with a linear scan (ADR 0153)', () => {
+  const fixtures = [
+    '',
+    'a',
+    'plain ascii words here',
+    'مَرْحَبًا بِكَ فِي هَذَا الِاخْتِبَارِ',
+    'a👩‍👩‍👧‍👦b',
+    '🇸🇩🇸🇦 مَرْحَبًا and ascii',
+    'mixed مرحبا text élan 👩🏽‍💻 end',
+  ]
+
+  it('hasGraphemeBoundary matches a linear membership scan at every offset', () => {
+    for (const text of fixtures) {
+      const table = graphemeBoundaries(text)
+      const linear = new Set(table)
+      for (let at = 0; at <= text.length + 1; at += 1) {
+        expect(hasGraphemeBoundary(table, at)).toBe(linear.has(at))
+      }
+    }
+  })
+
+  it('nearestBoundaryAtOrBefore/After match linear scans at every offset in range', () => {
+    for (const text of fixtures) {
+      const table = graphemeBoundaries(text)
+      const all = [...table]
+      for (let at = 0; at <= text.length; at += 1) {
+        const before = all.filter((b) => b <= at).at(-1) ?? 0
+        const after = all.find((b) => b >= at) ?? text.length
+        expect(nearestBoundaryAtOrBefore(table, at)).toBe(before)
+        expect(nearestBoundaryAtOrAfter(table, at)).toBe(after)
+      }
+    }
+  })
+
+  it('the table is sorted, strictly increasing, and framed by 0 and text.length', () => {
+    for (const text of fixtures) {
+      const table = graphemeBoundaries(text)
+      expect(table[0]).toBe(0)
+      expect(table[table.length - 1]).toBe(text.length)
+      for (let i = 1; i < table.length; i += 1) {
+        expect(table[i]!).toBeGreaterThan(table[i - 1]!)
+      }
+    }
   })
 })

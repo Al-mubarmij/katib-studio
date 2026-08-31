@@ -114,7 +114,18 @@ investigation's own probes re-run on the production build:
 Shipped markers (appended as each unit lands, with its real measured numbers —
 nothing is written here before it is measured):
 
-- Unit 1: not yet shipped.
+- Unit 1: SHIPPED 2026-08-31 — gate green (1217 core, +8 · 2085 studio · lint · build
+  · size · register). Probe (production build, forced-GC Chromium, same seeded
+  12k-char section): retention at 1,000 keystrokes **80.1 MB → 33.4 MB**; the grapheme
+  `Set` term (46.7 MB) is gone entirely, and with the empty-marks early return the
+  boundary cache is not even filled by an unmarked manuscript. The measured remainder
+  is LINEAR (~33 KB/key) and was re-profiled to name it before claiming victory: the
+  retained strings are each generation's `selectedBody` body-string object (flattened
+  inside the word-count cache's `Map.get`, RETAINED by Root 1's render-scope chain) —
+  i.e. the remainder is Unit 2's root, not a cache. Unit 1's own acceptance
+  (cache plateau to single-digit MB) is therefore judged on the cache term it owns,
+  which is now bounded at ~6 MB worst-case by construction and absent from the
+  retained profile; the phase-level plateau number lands with Unit 2.
 - Unit 2: not yet shipped.
 - Unit 3: not yet shipped.
 

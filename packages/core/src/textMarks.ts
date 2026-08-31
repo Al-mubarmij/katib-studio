@@ -15,7 +15,7 @@
  * So a mark is a plain span with a plain remap rule, and one whose text is gone is
  * dropped in silence — which is what every editor does, and what the writer means.
  */
-import { graphemeBoundaries } from './textRange'
+import { graphemeBoundaries, nearestBoundaryAtOrAfter, nearestBoundaryAtOrBefore } from './textRange'
 
 export type TextMarkKind =
   | 'bold'
@@ -188,18 +188,20 @@ export function marksOf(section: { body: string; marks?: unknown }): TextMark[] 
  * rebuild itself on top of the writer's cursor for no reason.
  */
 export function normaliseTextMarks(marks: readonly TextMark[], body: string): TextMark[] {
+  // No marks, nothing to snap or merge — and, deliberately, no grapheme pass at all.
+  // Most sections in an ordinary manuscript carry no formatting, yet the canvas echo
+  // guard fingerprints EVERY section on EVERY keystroke through this function; before
+  // this return, that meant computing (and caching) a whole-body boundary table per
+  // unmarked section version — the dominant fill traffic of the memory investigation
+  // (ADR 0153, grounding spec §1.3(a); traced behavior-identical: with zero marks the
+  // loops below never run and the function returned [] regardless of the boundaries).
+  if (marks.length === 0) return []
   const limit = body.length
   const boundaries = graphemeBoundaries(body)
-  const snapDown = (at: number): number => {
-    let i = Math.max(0, Math.min(at, limit))
-    while (i > 0 && !boundaries.has(i)) i -= 1
-    return i
-  }
-  const snapUp = (at: number): number => {
-    let i = Math.max(0, Math.min(at, limit))
-    while (i < limit && !boundaries.has(i)) i += 1
-    return i
-  }
+  const snapDown = (at: number): number =>
+    nearestBoundaryAtOrBefore(boundaries, Math.max(0, Math.min(at, limit)))
+  const snapUp = (at: number): number =>
+    nearestBoundaryAtOrAfter(boundaries, Math.max(0, Math.min(at, limit)))
 
   const cleaned: TextMark[] = []
   for (const mark of marks) {

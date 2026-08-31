@@ -41,9 +41,19 @@ const SHORT_PARAGRAPH_FACTOR = 0.9 // short lines land fast (dialogue beats, one
  * unchanged section's text. Bounded because the actively-edited section's body changes on
  * every keystroke and must not grow this without limit; see `graphemeBoundaries`'
  * matching cache in `textRange.ts` for the fuller rationale, shared here.
+ *
+ * The bound counts BYTES, not entries (ADR 0153): the value is one number, so the KEY
+ * string dominates every entry — an entry-count bound left the ceiling proportional to
+ * the actively-edited section's length, which is how the 2026-08-31 memory
+ * investigation found ~25 KB retained per cached version of a 12k-character section.
+ * Same oldest-first LRU as before; one large insert may evict several small entries.
  */
-const WORD_COUNT_CACHE_LIMIT = 500
+const WORD_COUNT_BUDGET_BYTES = 512 * 1024
 const wordCountCache = new Map<string, number>()
+let wordCountCacheBytes = 0
+
+/** Key string (UTF-16, deliberately generous) + Map-entry/boxed-number overhead. */
+const wordCountEntryBytes = (key: string) => key.length * 2 + 16
 
 function computeWordCount(text: string): number {
   const trimmed = text.trim()
@@ -59,11 +69,15 @@ export function countWords(text: string): number {
     return cached
   }
   const words = computeWordCount(text)
-  if (wordCountCache.size >= WORD_COUNT_CACHE_LIMIT) {
+  const bytes = wordCountEntryBytes(text)
+  while (wordCountCache.size > 0 && wordCountCacheBytes + bytes > WORD_COUNT_BUDGET_BYTES) {
     const oldestKey = wordCountCache.keys().next().value
-    if (oldestKey !== undefined) wordCountCache.delete(oldestKey)
+    if (oldestKey === undefined) break
+    wordCountCache.delete(oldestKey)
+    wordCountCacheBytes -= wordCountEntryBytes(oldestKey)
   }
   wordCountCache.set(text, words)
+  wordCountCacheBytes += bytes
   return words
 }
 
@@ -110,30 +124,41 @@ function computeRuntimeMinutesForText(text: string, wpm: number): number {
  * elsewhere in the document, so this closes the identical whole-document-recomputed-per-
  * keystroke gap `countWords`' cache closes, at the one extra dimension (wpm) this
  * function's result actually depends on.
+ *
+ * Each bucket is bounded in BYTES (ADR 0153), tracked per bucket exactly as the old
+ * per-bucket entry count was — the key string dominates the entry, same reasoning as
+ * `countWords`' cache above.
  */
-const RUNTIME_MINUTES_CACHE_LIMIT_PER_WPM = 300
-const runtimeMinutesCache = new Map<number, Map<string, number>>()
+const RUNTIME_MINUTES_BUDGET_BYTES_PER_WPM = 256 * 1024
+const runtimeMinutesCache = new Map<number, { entries: Map<string, number>; bytes: number }>()
+
+/** Key string (UTF-16, deliberately generous) + Map-entry/boxed-number overhead. */
+const runtimeMinutesEntryBytes = (key: string) => key.length * 2 + 16
 
 /** Split an editable buffer into paragraphs (blank-line separated), infer each
  *  kind, and sum — so a ticker reflects exactly what is on screen. */
 export function runtimeMinutesForText(text: string, wpm: number = DEFAULT_WPM): number {
   let bucket = runtimeMinutesCache.get(wpm)
   if (!bucket) {
-    bucket = new Map<string, number>()
+    bucket = { entries: new Map<string, number>(), bytes: 0 }
     runtimeMinutesCache.set(wpm, bucket)
   }
-  const cached = bucket.get(text)
+  const cached = bucket.entries.get(text)
   if (cached !== undefined) {
-    bucket.delete(text)
-    bucket.set(text, cached)
+    bucket.entries.delete(text)
+    bucket.entries.set(text, cached)
     return cached
   }
   const minutes = computeRuntimeMinutesForText(text, wpm)
-  if (bucket.size >= RUNTIME_MINUTES_CACHE_LIMIT_PER_WPM) {
-    const oldestKey = bucket.keys().next().value
-    if (oldestKey !== undefined) bucket.delete(oldestKey)
+  const bytes = runtimeMinutesEntryBytes(text)
+  while (bucket.entries.size > 0 && bucket.bytes + bytes > RUNTIME_MINUTES_BUDGET_BYTES_PER_WPM) {
+    const oldestKey = bucket.entries.keys().next().value
+    if (oldestKey === undefined) break
+    bucket.entries.delete(oldestKey)
+    bucket.bytes -= runtimeMinutesEntryBytes(oldestKey)
   }
-  bucket.set(text, minutes)
+  bucket.entries.set(text, minutes)
+  bucket.bytes += bytes
   return minutes
 }
 

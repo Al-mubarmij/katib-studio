@@ -52,12 +52,13 @@ export interface DurableTextRange {
 export type DurableTextRangeIssue = 'id' | 'range' | 'quote' | 'context' | 'state'
 
 /**
- * Bounded, content-keyed cache for `graphemeBoundaries` (ADR 0131). Every writer-facing
- * per-keystroke recomputation this file is called from — `normaliseTextMarks` fingerprinting
- * every section for the canvas echo guard, a comment/link re-anchoring its quote, a breath
- * mark validating its position — asks for the SAME whole-body boundary Set again and again
- * for every section the writer did NOT just touch, because a document-wide pass re-derives
- * each section from scratch rather than remembering that section's own unchanged text.
+ * Bounded, content-keyed cache for `graphemeBoundaries` (ADR 0131; representation and
+ * bound reworked by ADR 0153). Every writer-facing per-keystroke recomputation this
+ * file is called from — `normaliseTextMarks` fingerprinting every section for the
+ * canvas echo guard, a comment/link re-anchoring its quote, a breath mark validating
+ * its position — asks for the SAME whole-body boundary table again and again for every
+ * section the writer did NOT just touch, because a document-wide pass re-derives each
+ * section from scratch rather than remembering that section's own unchanged text.
  *
  * Keyed by the exact string VALUE, not by object identity: `===` on a string is already a
  * value comparison in JavaScript, so two call sites that hand in separately-built but
@@ -65,27 +66,46 @@ export type DurableTextRangeIssue = 'id' | 'range' | 'quote' | 'context' | 'stat
  * keystroke, not only the edited one) still hit the same cache entry — no object-identity
  * plumbing is needed for this to be correct. `Intl.Segmenter` grapheme boundaries are a
  * pure function of the text (the runtime's default locale does not change mid-session), so
- * a cached Set is byte-identical to a freshly computed one; every caller here only ever
- * reads it (`.has(...)`, spread into an array), never mutates it, so sharing one Set
- * instance across callers is safe.
+ * a cached table is byte-identical to a freshly computed one, and a `Uint32Array` has no
+ * mutating API a reader could reach for, so sharing one instance across callers is safe
+ * STRUCTURALLY, not just by convention.
  *
- * Bounded (not a plain growing Map) so a long session that keeps re-editing one section —
- * whose body genuinely changes on every keystroke and so is a permanent cache miss — cannot
- * grow this without limit; eviction is oldest-first, which becomes LRU because a hit
- * re-inserts its key at the newest position (`Map` preserves insertion order).
+ * Two decisions from the 2026-08-31 memory investigation (ADR 0153, grounding spec
+ * `reference/memory-fix-grounding-2026-08-31.md` §1):
+ *  · The value is a SORTED `Uint32Array`, not a `Set<number>` — the Set was measured at
+ *    13.7 bytes per character retained (~46.7 MB for a filled cache at a 12k-character
+ *    section); a raw 4-byte slot per boundary is ~3.4× smaller, and the nearest-boundary
+ *    queries the callers actually make become O(log n) binary searches (the shipped
+ *    precedent is mozilla/source-map's GREATEST_LOWER_BOUND/LEAST_UPPER_BOUND search).
+ *  · The bound counts BYTES, not entries — an entry-count bound leaves the ceiling
+ *    proportional to entry size, which is exactly how the actively-edited section (a
+ *    permanent cache miss whose every version is a new key) filled ~100 MB. Eviction is
+ *    oldest-first, which becomes LRU because a hit re-inserts its key at the newest
+ *    position (`Map` preserves insertion order); one insert may evict SEVERAL small
+ *    entries to fit a large one. A single entry larger than the whole budget is still
+ *    admitted (the loop stops at an empty cache), matching the old bound's behavior of
+ *    always caching at least the current text.
  */
-const GRAPHEME_BOUNDARIES_CACHE_LIMIT = 300
-const graphemeBoundariesCache = new Map<string, Set<number>>()
+const GRAPHEME_BOUNDARIES_BUDGET_BYTES = 4 * 1024 * 1024
+const graphemeBoundariesCache = new Map<string, Uint32Array>()
+let graphemeBoundariesCacheBytes = 0
 
-function computeGraphemeBoundaries(text: string): Set<number> {
-  const boundaries = new Set<number>([0])
-  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-  for (const item of segmenter.segment(text)) boundaries.add(item.index)
-  boundaries.add(text.length)
-  return boundaries
+/** Key string (UTF-16, deliberately generous for latin1) + 4 bytes per boundary + overhead. */
+function graphemeBoundariesEntryBytes(key: string, boundaryCount: number): number {
+  return key.length * 2 + boundaryCount * 4 + 64
 }
 
-export function graphemeBoundaries(text: string): Set<number> {
+function computeGraphemeBoundaries(text: string): Uint32Array {
+  const boundaries: number[] = [0]
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  for (const item of segmenter.segment(text)) {
+    if (item.index !== boundaries[boundaries.length - 1]) boundaries.push(item.index)
+  }
+  if (boundaries[boundaries.length - 1] !== text.length) boundaries.push(text.length)
+  return Uint32Array.from(boundaries)
+}
+
+export function graphemeBoundaries(text: string): Uint32Array {
   const cached = graphemeBoundariesCache.get(text)
   if (cached) {
     graphemeBoundariesCache.delete(text)
@@ -93,12 +113,62 @@ export function graphemeBoundaries(text: string): Set<number> {
     return cached
   }
   const boundaries = computeGraphemeBoundaries(text)
-  if (graphemeBoundariesCache.size >= GRAPHEME_BOUNDARIES_CACHE_LIMIT) {
+  const bytes = graphemeBoundariesEntryBytes(text, boundaries.length)
+  while (
+    graphemeBoundariesCache.size > 0 &&
+    graphemeBoundariesCacheBytes + bytes > GRAPHEME_BOUNDARIES_BUDGET_BYTES
+  ) {
     const oldestKey = graphemeBoundariesCache.keys().next().value
-    if (oldestKey !== undefined) graphemeBoundariesCache.delete(oldestKey)
+    if (oldestKey === undefined) break
+    const oldest = graphemeBoundariesCache.get(oldestKey)
+    graphemeBoundariesCache.delete(oldestKey)
+    if (oldest) graphemeBoundariesCacheBytes -= graphemeBoundariesEntryBytes(oldestKey, oldest.length)
   }
   graphemeBoundariesCache.set(text, boundaries)
+  graphemeBoundariesCacheBytes += bytes
   return boundaries
+}
+
+/** Binary search: is `value` one of `boundaries` (sorted ascending)? O(log n). */
+export function hasGraphemeBoundary(boundaries: Uint32Array, value: number): boolean {
+  let lo = 0
+  let hi = boundaries.length - 1
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1
+    const v = boundaries[mid]
+    if (v === value) return true
+    if (v !== undefined && v < value) lo = mid + 1
+    else hi = mid - 1
+  }
+  return false
+}
+
+/** The largest boundary <= `at`. `boundaries[0]` is always 0, so this is always
+ *  defined for any `at >= 0` — every caller already clamps to that range. */
+export function nearestBoundaryAtOrBefore(boundaries: Uint32Array, at: number): number {
+  let lo = 0
+  let hi = boundaries.length - 1
+  let ans = boundaries[0] ?? 0
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1
+    const value = boundaries[mid]
+    if (value !== undefined && value <= at) { ans = value; lo = mid + 1 } else hi = mid - 1
+  }
+  return ans
+}
+
+/** The smallest boundary >= `at`. The last entry is always `text.length`, so this is
+ *  always defined for any `at <= text.length` — every caller already clamps. */
+export function nearestBoundaryAtOrAfter(boundaries: Uint32Array, at: number): number {
+  let lo = 0
+  let hi = boundaries.length - 1
+  let ans = boundaries[boundaries.length - 1] ?? 0
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1
+    const value = boundaries[mid]
+    if (value !== undefined && value >= at) { ans = value; hi = mid - 1 } else lo = mid + 1
+  }
+  return ans
 }
 
 /**
@@ -124,18 +194,18 @@ function graphemes(text: string): string[] {
 }
 
 function rangePrefix(text: string, at: number): string {
-  const boundaries = [...graphemeBoundaries(text)].filter((boundary) => boundary <= at)
+  const boundaries = graphemeBoundaries(text)
   const floor = Math.max(0, at - TEXT_RANGE_CONTEXT)
-  const start = boundaries.find((boundary) => boundary >= floor) ?? at
+  const candidate = nearestBoundaryAtOrAfter(boundaries, floor)
+  const start = candidate <= at ? candidate : at
   return text.slice(start, at)
 }
 
 function rangeSuffix(text: string, at: number): string {
+  const boundaries = graphemeBoundaries(text)
   const ceiling = Math.min(text.length, at + TEXT_RANGE_CONTEXT)
-  const boundaries = [...graphemeBoundaries(text)].filter(
-    (boundary) => boundary >= at && boundary <= ceiling,
-  )
-  const end = boundaries.at(-1) ?? at
+  const candidate = nearestBoundaryAtOrBefore(boundaries, ceiling)
+  const end = candidate >= at ? candidate : at
   return text.slice(at, end)
 }
 
@@ -149,7 +219,8 @@ export function captureDurableTextRange(
   const boundaries = graphemeBoundaries(text)
   if (
     !id.trim() || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 ||
-    end <= start || end > text.length || !boundaries.has(start) || !boundaries.has(end)
+    end <= start || end > text.length ||
+    !hasGraphemeBoundary(boundaries, start) || !hasGraphemeBoundary(boundaries, end)
   ) return null
   return {
     id,
@@ -180,7 +251,9 @@ export function reanchorDurableTextRange(
   nextText: string,
 ): DurableTextRange {
   const boundaries = graphemeBoundaries(nextText)
-  const validAt = (start: number) => boundaries.has(start) && boundaries.has(start + anchor.quote.length)
+  const validAt = (start: number) =>
+    hasGraphemeBoundary(boundaries, start) &&
+    hasGraphemeBoundary(boundaries, start + anchor.quote.length)
   const scored = occurrences(nextText, anchor.quote).filter(validAt).map((start) => {
     const end = start + anchor.quote.length
     const prefix = graphemes(rangePrefix(nextText, start))
@@ -390,7 +463,10 @@ export function durableTextRangeIntegrity(
   ) issues.push('context')
   if (ownerText !== undefined && anchor.state === 'attached') {
     const boundaries = graphemeBoundaries(ownerText)
-    const valid = anchor.end <= ownerText.length && boundaries.has(anchor.start) && boundaries.has(anchor.end)
+    const valid =
+      anchor.end <= ownerText.length &&
+      hasGraphemeBoundary(boundaries, anchor.start) &&
+      hasGraphemeBoundary(boundaries, anchor.end)
     if (!valid || ownerText.slice(anchor.start, anchor.end) !== anchor.quote) issues.push('range')
     if (valid && (anchor.prefix !== rangePrefix(ownerText, anchor.start) || anchor.suffix !== rangeSuffix(ownerText, anchor.end))) {
       issues.push('context')

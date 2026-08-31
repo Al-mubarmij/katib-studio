@@ -78,9 +78,17 @@ export interface ArabicLetterCounts {
  * `{letters, arabicLetters}` value object, never mutated once cached, so sharing one
  * instance across callers is safe. Bounded for the same reason: an actively-edited
  * section's text changes every keystroke and must not grow this without limit.
+ *
+ * The bound counts BYTES, not entries (ADR 0153): the value is two small numbers, so
+ * the KEY string dominates every entry — same reasoning and same eviction shape as
+ * `countWords`' cache in `runtime.ts`.
  */
-const ARABIC_LETTER_COUNTS_CACHE_LIMIT = 300
+const ARABIC_LETTER_COUNTS_BUDGET_BYTES = 512 * 1024
 const arabicLetterCountsCache = new Map<string, ArabicLetterCounts>()
+let arabicLetterCountsCacheBytes = 0
+
+/** Key string (UTF-16, deliberately generous) + Map-entry/value-object overhead. */
+const arabicLetterCountsEntryBytes = (key: string) => key.length * 2 + 32
 
 function computeArabicLetterCounts(text: string): ArabicLetterCounts {
   let letters = 0
@@ -102,11 +110,18 @@ export function arabicLetterCounts(text: string): ArabicLetterCounts {
     return cached
   }
   const counts = computeArabicLetterCounts(text)
-  if (arabicLetterCountsCache.size >= ARABIC_LETTER_COUNTS_CACHE_LIMIT) {
+  const bytes = arabicLetterCountsEntryBytes(text)
+  while (
+    arabicLetterCountsCache.size > 0 &&
+    arabicLetterCountsCacheBytes + bytes > ARABIC_LETTER_COUNTS_BUDGET_BYTES
+  ) {
     const oldestKey = arabicLetterCountsCache.keys().next().value
-    if (oldestKey !== undefined) arabicLetterCountsCache.delete(oldestKey)
+    if (oldestKey === undefined) break
+    arabicLetterCountsCache.delete(oldestKey)
+    arabicLetterCountsCacheBytes -= arabicLetterCountsEntryBytes(oldestKey)
   }
   arabicLetterCountsCache.set(text, counts)
+  arabicLetterCountsCacheBytes += bytes
   return counts
 }
 
