@@ -41,7 +41,10 @@
   `reference/mobile-ux-acceptance-criteria-2026-08-25.md`, each phase a committed, gated,
   desktop-safe unit; the hard rule for every mobile unit: **desktop is untouched** (touch
   behind `pointer: coarse`, layout behind a width breakpoint), and every new mobile surface
-  cites a precedent. **The performance & resilience phase is COMPLETE (2026-08-26,
+  cites a precedent. **The memory phase is owner-adopted and in build (2026-08-31,
+  ADR 0153)** — three grounded units from
+  `reference/memory-fix-grounding-2026-08-31.md`, each its own gated commit, acceptance
+  by the investigation's own probes. **The performance & resilience phase is COMPLETE (2026-08-26,
   ADRs 0127–0131)** — all four units shipped, gated, and measured in real Chromium
   (the assessment's §8.13 row is closed in place): the top-level error boundary +
   loud export/save failures; the size-limit budget as a per-commit gate step; the
@@ -68,6 +71,24 @@
   off — pre-production only (owner directive); craft/AI stay pull-only and post-hoc.
 
 ## Recent units (the window — full records in their ADRs)
+
+**2026-08-31 — THE MEMORY PHASE ADOPTED + GROUNDED (ADR 0153).** The ~1.3 GB Safari
+tab was root-caused by measurement (an earlier hand-off report's Slate.js finding was
+false — the string was `doNotTranslate`): (1) an unbounded ~6.5 KB-per-keystroke
+closure-chain retention through `commandBridge`/`contextMenuSeam`; (2) ADR 0131's
+content-keyed caches retaining ~7.5–10 KB per character of the edited section
+(~100 MB at 12k chars — the grapheme `Set` measured at 13.7 B/char); (3) three
+whole-document passes per keystroke driving WebKit to 450–650 MB while typing.
+The one batched grounding pass (`reference/memory-fix-grounding-2026-08-31.md`)
+mapped every fix to a real source and a shipped pattern — mozilla/source-map's
+binary-search shape, the app's own `ctxRef` ref-read pattern, `sameTextMarks` value
+equality — and resolved three correctness traps before any code (the `role` field a
+naive fast path would drop, the re-normalised marks array, the reactive selection
+ids). Three units, each its own commit: byte-bounded `Uint32Array` caches → the chain
+cut at both edges → one document walk per keystroke. Acceptance is the
+investigation's own probes re-run per unit (plateau to single-digit MB; slope to ~0;
+patch-skip proven). Two deliberate leftovers → B19. Units land next; this entry
+gains their real measured numbers as they do.
 
 **2026-08-31 (dawn) — THE OWNER'S SECOND REVIEW BATCH: THE APP'S OWN WORDS PASS THE READ,
 THE TUTORIAL GAINS ITS WITNESS (ADR 0027 round two · ADR 0150 addendum 3 · ADR 0152 part d ·
@@ -130,37 +151,10 @@ per-section fact corrected, then the browsable sample and the phone capture rebu
 the fixed app. Final state: site gate green, 123 browser tests on three engines, CWV in
 budget, full app gate green. Next session: `reference/next-session-launcher-2026-08-31.md`.
 
-**2026-08-30 (late) — THE OUTSTANDING LIST WORKED DOWN: THE SITE SHOWS THE REAL STUDIO
-(ADR 0151 addendum 10a–10g), site gate green, 171 browser tests green on three engines.**
-The owner opened the session with three rulings: the site is FOR the studio, not beside it; read
-the whole launch folder (`~/Downloads/KATIB-STUDIO-360`) so the site serves the launch; and
-anything ungrounded GOES. Seven gated commits landed. The one outright FALSE claim (Word bidi
-"correct" — never opened in real Word, ADR 0143) is gone from both pages. The appearance control
-and the nav underline were MEASURED against all six comparable sites — zero ship a toggle, none
-underlines — so the control, its first-paint script and its CSP hash are deleted (script-src is
-'self', nothing else) and the current page brightens the way Linear and Obsidian really do. One
-breakpoint set (Tailwind sm/md/lg, corpus-cited) replaced 600/700/900/1100, enforced by a new
-gate. The footer matches the ADR's own IA (Studio · Help ruled over Company · Support, the
-vocabulary rule as tiebreaker; Contact exists at last), and the switcher cites Adobe's real
-footer "Change region" link instead of Obsidian's header icon. Focus/motion/media tokens
-reground to the product and to single-site pairs. The Standard page carries its 29 sourced
-rules, placed from the committed compilation. And the site finally shows the product: the
-capture pipeline runs end to end through the app's ⌘K palette (the guessed Help menu never
-existed on the library view), eleven real tutorial-project captures fill every slot as
-AVIF/WebP, the OG pipeline runs (three real fixes: wasm decompress corrupts in parallel, satori
-cannot parse variable fvar — a static 600 instance is derived from the site's own font — and
-its `ar-AR` lang enum) with tags live, and a dark-aware SVG favicon derives from the same
-provisional letterform transcription. **One record corrected loudly: addendum 8's "112 tests
-pass" was NOT true at the handoff commit** — a worktree reproduced 61 failures; the roots were a
-skip target that was never focusable (`tabindex="-1"` now), a focus-walk model that did not
-understand columned footers, and WebKit's Option+Tab convention. From an honest red: 171 green,
-CWV re-measured with images (CLS 0.000). Still owner-gated: the identity mark (§A14), the
-English copy pass (51 invented strings listed in the copy audit), the palette (row 65), the
-Arabic release, `security.txt`'s Expires, legal review, and the first real deploy.
-
 **Before this window:** THE SPINE CORRECTED: THE STUDIO IS THE SUBJECT; THE SAMPLE IS REAL; CLEAN STOP
 (ADR 0151 addenda 10j–10k) · THE OWNER’S LOOK-PASS: TWO PAGES REMOVED, THE WIDE
-WORKSPACE IS THE STANDARD (ADR 0151 addendum 10h) · THE WEBSITE'S DEPLOY SURFACE, AND A CSP THAT WOULD HAVE SHIPPED BROKEN
+WORKSPACE IS THE STANDARD (ADR 0151 addendum 10h) · THE OUTSTANDING LIST WORKED
+DOWN: THE SITE SHOWS THE REAL STUDIO (ADR 0151 addendum 10a–10g) · THE WEBSITE'S DEPLOY SURFACE, AND A CSP THAT WOULD HAVE SHIPPED BROKEN
 (ADR 0151 addendum 4) · THE WEBSITE REBUILT FROM THE APPROVED PLAN: FOUNDATION, CHROME AND
 ALL TEN PAGES (ADR 0151 addendum 3) · THE WEBSITE AUDITED END TO END, AND STOPPED FOR A HANDOFF (launcher
 2026-08-30b) · THE WEBSITE’S IMPROVISED SKELETON DISCARDED; THE REBUILD BEGINS

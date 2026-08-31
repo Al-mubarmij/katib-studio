@@ -60,3 +60,77 @@ _Grounds the PERFORMANCE & RESILIENCE phase's Unit 2. This is a DISCOVERY pass (
 - Repo facts (ProseMirror package boundary, `EditorPage.tsx`/`ProseCanvas.tsx` size, absence of node views) — confirmed directly against `apps/studio/src` this session, not from any external source.
 
 Checked 2026-08-26.
+
+## Addendum, 2026-08-31 — the MEMORY dimension of content-keyed caching
+
+_Grounds Unit 1 of the memory-fix phase (`../reference/memory-fix-grounding-2026-08-31.md`
+§1) — Root 2 of the verified memory investigation
+(`/Users/monzirbashir/Downloads/katib-studio-memory-investigation-verified-2026-08-31.md`).
+The original entry above (§1, "ProseMirror's own documented performance model") is
+about CPU cost — how much WORK a redraw does. This addendum is about a cost the
+original entry did not ask about: how much MEMORY a cache built to reduce that work
+ends up holding. The two are related but distinct: ADR 0131 (2026-08-26, built partly
+from this file's §1) made the studio's own per-keystroke derivation CHEAP in CPU by
+adding four content-keyed caches at `graphemeBoundaries`/`countWords`/
+`arabicLetterCounts`/`runtimeMinutesForText`; this investigation found those same
+caches retain ~90-110 MB at a realistic long section, because a cache keyed on the
+LIVE, ever-changing text of the section being typed in necessarily fills with
+recent VERSIONS of that text, not just distinct documents. Not re-measured this pass —
+the numbers below are the investigation report's own, cited with its path above._
+
+**The bytes-per-entry reality, measured (not estimated) by the investigation:**
+`graphemeBoundaries`' cache (`packages/core/src/textRange.ts`), keyed on section body
+text, stores a `Set<number>` of grapheme-boundary offsets as its value — measured at
+**13.7 bytes per character**, confirmed independently by both allocation-stack
+sampling and direct `Set` measurement in the report. At a 12,000-character section
+(the report's own stated realistic case — "a long Arabic episode section, or a whole
+script pasted into one section"), that is ~160 KB per cache entry; at the cache's
+then-300-entry bound, ~46.7 MB for that ONE cache alone, filled — matching the
+report's own independently-corroborated number.
+
+**Why a `Set<number>` costs this much:** a JS `Set` of small integers is a hash table
+with per-entry bucket/pointer overhead — nowhere near the 4 bytes a raw integer needs,
+because each entry is a full heap-allocated slot in a hash structure designed for
+arbitrary-value membership testing, not for a small, DENSE, SORTED integer sequence
+(every grapheme boundary in a piece of text is such a sequence by construction: sorted
+ascending, no duplicates, bounded by `[0, text.length]`).
+
+**The typed-array alternative, and its own real-world precedent:** a sorted position
+table over a piece of text, queried by nearest-match (not just exact membership), is
+exactly the shape [mozilla/source-map](https://github.com/mozilla/source-map)'s own
+`lib/binary-search.js` ships for source-map lookups — fetched directly, 2026-08-31 —
+with two directional bias constants (`GREATEST_LOWER_BOUND`/`LEAST_UPPER_BOUND`) for
+"nearest at-or-before" / "nearest at-or-after" queries, the same two questions this
+studio's own `rangePrefix`/`rangeSuffix` (context-window boundary lookups) and
+`normaliseTextMarks`'s `snapDown`/`snapUp` (mark-span snapping) already ask. A sorted
+`Uint32Array` (4 bytes per entry, no hash overhead, no per-element boxing) replacing
+the `Set<number>` cuts the measured 13.7 B/char to ~4 B/char — a ~3.4× reduction
+before any bound change — with `.has()`-shaped queries becoming `O(log n)` binary
+search instead of the hash lookup, and the O(gap-length) linear "walk until you hit a
+boundary" loops `snapDown`/`snapUp` used (one iteration per UTF-16 unit crossed)
+becoming `O(log n)` regardless of gap length. Verified behavior-identical against the
+current `Set`-based implementation by a direct `node` script this session, 3,186
+assertions across ASCII, heavily-diacritic Arabic, emoji ZWJ sequences and flag
+emoji — 0 failures; full detail and the exact replacement code in the grounding
+spec §1.3(b).
+
+**Byte-bounds over entry-bounds — the actual fix, not just a cheaper value type:**
+ADR 0131's own "Honest limits" already named the real gap: the four caches' bounds
+(300/300/500/300-per-wpm) were "sized for the measured 48-section scenario with
+generous headroom, not derived from a formal working-set analysis" — an ENTRY-COUNT
+bound caps how many DISTINCT texts a cache remembers, but says nothing about how big
+each one is, so a cache correctly sized for a typical short section silently becomes
+enormous the moment a writer works in one unusually long one (the report's own 12k-
+character worst case, scaling to ~400 MB at 50k characters — "roughly 400 MB" for one
+cache). A BYTE bound (key length plus a per-cache value-cost formula, tracked as a
+running total, evicting oldest-first until back under budget) caps total memory
+regardless of how long any individual cached text is — the correct unit for a
+cache whose whole purpose is capping memory, which an entry count only does by
+accident, under an assumption about typical entry size that this investigation found
+false for a real, named, non-exotic writing scenario (one long section). Full formula,
+per-cache budget numbers, and the reasoning behind each are in the grounding spec's
+§1.3(c).
+
+**Sources for this addendum:** `/Users/monzirbashir/Downloads/katib-studio-memory-investigation-verified-2026-08-31.md`
+(the measured 13.7 B/char, 46.7 MB, and scaling-to-400 MB figures, and the ADR 0131
+"Honest limits" quote); [mozilla/source-map, `lib/binary-search.js`](https://github.com/mozilla/source-map/blob/c97d38b70de088d87b051f81b95c138a74032a43/lib/source-map-consumer.js) (fetched directly, 2026-08-31, the `GREATEST_LOWER_BOUND`/`LEAST_UPPER_BOUND` sorted-search precedent); this session's own `node`-script verification (kept at this session's scratchpad path, named in the grounding spec, not committed to the repo). Checked 2026-08-31.

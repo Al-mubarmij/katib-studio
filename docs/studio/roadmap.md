@@ -108,6 +108,30 @@ before, and adopted as its own unit with its own ADR (relates to the tablet foll
 Not built — captured here so it is not lost (also in Claude's memory). Owner directive; do not
 narrow the scope to any single example when it is grounded.
 
+## Adopted and in build — the memory phase (ADR 0153, owner-adopted 2026-08-31)
+
+**Goal:** the production tab stops swelling — the ~1.3 GB Safari-tab report was
+root-caused by measurement to three mechanisms (an unbounded per-keystroke
+closure-chain retention; ADR 0131's caches retaining ~7.5–10 KB per character of the
+edited section; three whole-document derivation passes per keystroke), and each gets
+its own gated unit, built strictly from the committed grounding spec
+([`reference/memory-fix-grounding-2026-08-31.md`](reference/memory-fix-grounding-2026-08-31.md))
+with no per-feature re-research:
+
+- [ ] **Unit 1 — the caches count bytes** (`packages/core`): empty-marks early return,
+  the grapheme table as a sorted `Uint32Array` + binary search (mozilla/source-map's
+  shipped pattern), byte-bounded LRU eviction on all four caches.
+- [ ] **Unit 2 — the closure chain cut at both edges** (`AppShell`/`EditorPage`/
+  `commands.ts`): the bridge carries `hasContent` instead of the live body string;
+  the context-menu seam's builders read through the app's own `ctxRef` pattern while
+  the selection ids stay reactive.
+- [ ] **Unit 3 — one document walk per keystroke** (`useProseCanvas`/`sync.ts`): the
+  redundant second snapshot goes; `canvasSnapshotsMatch` fast-paths the patch
+  effect's echo check without ever being able to skip a needed patch.
+
+Acceptance per unit is the investigation's own probes re-run (ADR 0153 records the
+real numbers as units land). Deliberate leftovers are OPEN-QUESTIONS B19.
+
 ## Adopted and in build — the public website (ADR 0151)
 
 **Goal:** a bilingual public marketing site at `katibstudio.com`, a NEW surface separate from

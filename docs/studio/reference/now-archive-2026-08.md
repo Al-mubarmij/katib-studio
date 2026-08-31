@@ -44,6 +44,34 @@ was that the deck’s eight stations had simply never mentioned them. Two standi
 internal record never becomes a public page, and a project-type document never speaks as the
 studio.**
 
+**2026-08-30 (late) — THE OUTSTANDING LIST WORKED DOWN: THE SITE SHOWS THE REAL STUDIO
+(ADR 0151 addendum 10a–10g), site gate green, 171 browser tests green on three engines.**
+The owner opened the session with three rulings: the site is FOR the studio, not beside it; read
+the whole launch folder (`~/Downloads/KATIB-STUDIO-360`) so the site serves the launch; and
+anything ungrounded GOES. Seven gated commits landed. The one outright FALSE claim (Word bidi
+"correct" — never opened in real Word, ADR 0143) is gone from both pages. The appearance control
+and the nav underline were MEASURED against all six comparable sites — zero ship a toggle, none
+underlines — so the control, its first-paint script and its CSP hash are deleted (script-src is
+'self', nothing else) and the current page brightens the way Linear and Obsidian really do. One
+breakpoint set (Tailwind sm/md/lg, corpus-cited) replaced 600/700/900/1100, enforced by a new
+gate. The footer matches the ADR's own IA (Studio · Help ruled over Company · Support, the
+vocabulary rule as tiebreaker; Contact exists at last), and the switcher cites Adobe's real
+footer "Change region" link instead of Obsidian's header icon. Focus/motion/media tokens
+reground to the product and to single-site pairs. The Standard page carries its 29 sourced
+rules, placed from the committed compilation. And the site finally shows the product: the
+capture pipeline runs end to end through the app's ⌘K palette (the guessed Help menu never
+existed on the library view), eleven real tutorial-project captures fill every slot as
+AVIF/WebP, the OG pipeline runs (three real fixes: wasm decompress corrupts in parallel, satori
+cannot parse variable fvar — a static 600 instance is derived from the site's own font — and
+its `ar-AR` lang enum) with tags live, and a dark-aware SVG favicon derives from the same
+provisional letterform transcription. **One record corrected loudly: addendum 8's "112 tests
+pass" was NOT true at the handoff commit** — a worktree reproduced 61 failures; the roots were a
+skip target that was never focusable (`tabindex="-1"` now), a focus-walk model that did not
+understand columned footers, and WebKit's Option+Tab convention. From an honest red: 171 green,
+CWV re-measured with images (CLS 0.000). Still owner-gated: the identity mark (§A14), the
+English copy pass (51 invented strings listed in the copy audit), the palette (row 65), the
+Arabic release, `security.txt`'s Expires, legal review, and the first real deploy.
+
 **2026-08-30 — THE WEBSITE'S DEPLOY SURFACE, AND A CSP THAT WOULD HAVE SHIPPED BROKEN
 (ADR 0151 addendum 4), site gate green.** The `katib-web` Worker config, the edge language gate,
 the OWASP header set, `robots.txt` and `security.txt`. The plan's load-bearing seam is closed the
