@@ -12,9 +12,12 @@
  *
  * §9 of the completeness-gaps doc leaves one question explicitly open: does a 404
  * under `/ar/some-typo` render in Arabic, or show a bilingual chooser? This build
- * resolves it as a bilingual chooser, always — a 404 can be reached from anywhere
- * (a stale bookmark, a search result, a typo under either tree) and cannot know
- * which language the reader wanted, so it shows both rather than guessing.
+ * resolves it as a bilingual chooser ONCE BOTH TREES EXIST — a 404 can be reached
+ * from anywhere and cannot know which language the reader wanted. While a single
+ * locale is live, only that locale's line renders (owner ruling 2026-08-31: no
+ * Arabic on an English-only site — the same LIVE_LOCALES condition the root's
+ * forward and the footer switcher already follow, so the Arabic line returns
+ * mechanically with the flip).
  *
  * Copy: the launch folder's copy deck 05-COPY-DECK.md §1, verbatim in both
  * languages:
@@ -37,7 +40,9 @@
  * Evidence: "(language-aware) + a static bilingual fallback for the language-gate
  * Worker's own failure." — reference/website-build-plan-2026-08-30.md
  */
+import { LIVE_LOCALES } from '../i18n/config'
 import { strings } from '../i18n/ui'
+import BrandSymbol from '../components/BrandSymbol.astro'
 import '../styles/tokens.css'
 import '../styles/fonts.css'
 import '../styles/global.css'
@@ -45,6 +50,7 @@ import '../styles/chrome.css'
 import '../styles/notfound.css'
 
 const t = strings('en')
+const arabicLive = LIVE_LOCALES.includes('ar')
 ---
 
 <html lang="en" dir="ltr">
@@ -58,14 +64,19 @@ const t = strings('en')
   </head>
   <body>
     <main id="main" class="notfound">
-      <p class="notfound-mark">{t.siteName}</p>
+      {/* The site's one name treatment — the lockup (ADR 0152), same as the nav. */}
+      <p class="notfound-mark"><BrandSymbol class="mark-symbol" /><span>{t.siteName}</span></p>
       <div class="notfound-messages">
         <p class="notfound-message" lang="en" dir="ltr">
           There's nothing at this address. Start from <a href="/">the home page</a>.
         </p>
-        <p class="notfound-message" lang="ar" dir="rtl">
-          لا شيء عند هذا العنوان. ابدأ من <a href="/">الصفحة الرئيسية</a>.
-        </p>
+        {
+          arabicLive && (
+            <p class="notfound-message" lang="ar" dir="rtl">
+              لا شيء عند هذا العنوان. ابدأ من <a href="/">الصفحة الرئيسية</a>.
+            </p>
+          )
+        }
       </div>
     </main>
   </body>

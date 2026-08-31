@@ -64,6 +64,16 @@
   fill: currentcolor;
 }
 
+/* The same symbol sizing for the standalone name-treatment surfaces (the 404 and
+ * the root gate marks) — one lockup geometry everywhere; their own stylesheets
+ * add only the flex pairing, same mechanism as .wordmark above. */
+.mark-symbol {
+  inline-size: 1.025em;
+  block-size: 1.025em;
+  color: var(--site-accent);
+  fill: currentcolor;
+}
+
 /*
  * The nav sits between the wordmark and the CTA, and takes the free space so the CTA
  * lands at the far end of the bar.

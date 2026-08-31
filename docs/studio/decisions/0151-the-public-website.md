@@ -939,3 +939,15 @@ because with the media gone its sentences were station 7's sentences again — c
 the same redundancy ruling applied to words. Its dead CSS went too.
 
 Site gate green; 143 internal links; heaviest page 11.4 kB gzipped; OG regenerated.
+
+### 11e — the 404 speaks the live language; the name treatment is one lockup everywhere
+
+Owner rulings on review of 11d: the focused station media STANDS ("I'm ok with the cropped
+screenshot" — and their clarification is recorded honestly: the original complaint was the
+COUNT of screenshots; the focused-media mechanism was accepted on sight, not demanded). And
+**no Arabic renders on an English-only site**: the 404's Arabic line now gates on
+`LIVE_LOCALES` — the same condition the root's forward and the footer switcher already
+follow, so the bilingual 404 returns mechanically with the Arabic flip (the base entry's
+bilingual-chooser reasoning holds for that future). The 404 and root-gate marks also take
+the lockup — the site has ONE name treatment (ADR 0152), and those two surfaces were still
+rendering the bare name beside a nav that pairs it with the symbol.

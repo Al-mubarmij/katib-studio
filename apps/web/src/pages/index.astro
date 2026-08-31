@@ -32,6 +32,7 @@
  */
 import { LIVE_LOCALES, LOCALE_NATIVE_NAME, LOCALE_TAG, absolute, alternates, localePath } from '../i18n/config'
 import { strings } from '../i18n/ui'
+import BrandSymbol from '../components/BrandSymbol.astro'
 import '../styles/tokens.css'
 import '../styles/fonts.css'
 import '../styles/global.css'
@@ -58,7 +59,7 @@ const singleLocale = LIVE_LOCALES.length === 1 ? LIVE_LOCALES[0] : null
   </head>
   <body>
     <main id="main" class="gate">
-      <p class="gate-mark">{t.siteName}</p>
+      <p class="gate-mark"><BrandSymbol class="mark-symbol" /><span>{t.siteName}</span></p>
       <ul class="gate-list list-plain">
         {
           LIVE_LOCALES.map((locale) => (

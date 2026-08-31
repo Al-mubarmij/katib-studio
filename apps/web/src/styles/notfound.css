@@ -20,7 +20,12 @@
   text-align: center;
 }
 
+/* The lockup form (ADR 0152) — the nav wordmark's exact pairing mechanism;
+ * geometry derivation in chrome.css. */
 .notfound-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.217em;
   margin: 0;
   font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
   font-size: var(--site-text-section);
