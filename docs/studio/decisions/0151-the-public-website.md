@@ -1022,3 +1022,13 @@ column, the document convention. Hand off keeps its left editorial column: its t
 above real media, the paired form 11c keeps.
 
 Site gate green; one commit.
+
+**Operational note, recorded because it is a trap (2026-08-31, post-cutover):** with a
+`wrangler.jsonc` at the repo ROOT (the app's), a bare `npx wrangler deploy` run anywhere
+but `apps/web` deploys the APP — and one directory slip did exactly that from a dist built
+WITHOUT the phone-wall flag. Caught within a minute; rebuilt with
+`VITE_SMALL_SCREEN_GATE=1`, redeployed, live app verified byte-identical to the flag
+build. The rule: site deploys run from `apps/web`; app deploys go through the mirror push
+(or, exceptionally, root deploy ONLY after a flag-carrying build). Also wired the same
+hour: Web Analytics' origin into the CSP (D7 live via Cloudflare's automatic injection)
+and security.txt's real one-year Expires (2027-08-31) — both verified on the wire.
