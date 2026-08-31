@@ -226,7 +226,7 @@ describe('the teleprompter row (ADR 0036 §1)', () => {
 })
 
 describe('the promise markers follow the format’s declared lanes (ADR 0149 phase 2b)', () => {
-  const section = { id: 's1', title: 'Hook', body: '', reel: false }
+  const section = { id: 's1', title: 'Hook', hasContent: false, reel: false }
 
   it('greys "Mark as setup", never hidden, when the format does not declare promises', () => {
     const off = editorCtx({ selectedSection: section, promisesDeclared: false })
@@ -256,8 +256,8 @@ describe('the promise markers follow the format’s declared lanes (ADR 0149 pha
 })
 
 describe('the Short mark follows the format’s reel capability (ADR 0149 phase 2b)', () => {
-  const section = { id: 's1', title: 'Hook', body: '', reel: false }
-  const marked = { id: 's1', title: 'Hook', body: '', reel: true }
+  const section = { id: 's1', title: 'Hook', hasContent: false, reel: false }
+  const marked = { id: 's1', title: 'Hook', hasContent: false, reel: true }
 
   it('greys "Mark as a Short", never hidden, on a format that is not reel-capable', () => {
     const off = editorCtx({ selectedSection: section, reelCapable: false })

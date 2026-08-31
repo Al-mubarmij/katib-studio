@@ -363,25 +363,61 @@ export function AppShell() {
   // menu back for the one commit it takes this context to catch up with a section (or
   // material, ADR 0040 second addendum) the click just picked — see the seam's own
   // comment.
-  const contextMenuSeam = useMemo<ContextMenuSeam>(
-    () => ({
-      build: (kind) => buildContextMenu(kind, ctx),
-      buildToolbarOverflow: () => buildToolbarOverflowMenu(ctx),
-      buildAtMenu: () => buildAtMenu(ctx),
-      buildSlashMenu: () => buildSlashMenu(ctx),
-      entryActIds: ENTRY_ACT_IDS,
-      selectedSectionId: ctx.editor?.selectedSection?.id ?? null,
-      selectedMaterialId: ctx.editor?.selectedMaterial?.id ?? null,
-    }),
-    [ctx],
-  )
-
-  // The keyboard listener reads the context through a ref, so it is attached ONCE for
-  // the life of the app instead of being torn down and rebuilt on every keystroke.
+  // The keyboard listener — and, since ADR 0153, the context-menu seam's builders —
+  // read the context through refs, so each closure is created ONCE for the life of
+  // the app instead of being torn down and rebuilt on every keystroke. Closing over
+  // ctx was one edge of the measured per-keystroke retention chain (ADR 0153,
+  // grounding spec §2.3 Edge B): ctx is a fresh object every keystroke, and four
+  // fresh closures capturing it round-tripped each render's whole scope into
+  // long-lived state.
+  //
+  // TWO refs, split by WHEN the reader runs — this is load-bearing, not style:
+  //  · `renderCtxRef` is written DURING RENDER (an idempotent latest-value
+  //    assignment) and read only by `build`, which EditorPage invokes DURING ITS OWN
+  //    RENDER (the tree-row hold-back gate builds the menu in the very commit the
+  //    picked section catches up). An effect-written ref would be exactly one commit
+  //    stale there, and the menu would name the PREVIOUS section — the precise bug
+  //    the gate exists to prevent. If a concurrent render is discarded, the build
+  //    that read its value is discarded with it, so the two can never disagree.
+  //  · `ctxRef` is written in an EFFECT (committed values only) and read by the
+  //    event-time readers — the keydown listener below and the three menu builders
+  //    that run from later clicks, well after effects have run.
+  const renderCtxRef = useRef(ctx)
+  renderCtxRef.current = ctx
   const ctxRef = useRef(ctx)
   useEffect(() => {
     ctxRef.current = ctx
   }, [ctx])
+
+  const stableSeamActions = useMemo<
+    Pick<ContextMenuSeam, 'build' | 'buildToolbarOverflow' | 'buildAtMenu' | 'buildSlashMenu'>
+  >(
+    () => ({
+      build: (kind) => buildContextMenu(kind, renderCtxRef.current),
+      buildToolbarOverflow: () => buildToolbarOverflowMenu(ctxRef.current),
+      buildAtMenu: () => buildAtMenu(ctxRef.current),
+      buildSlashMenu: () => buildSlashMenu(ctxRef.current),
+    }),
+    [],
+  )
+
+  // Reactive per render, but keyed on PRIMITIVE ids — not on `ctx` itself — so this
+  // object is only reallocated when the SELECTED section/material actually changes,
+  // not on every keystroke ctx's own identity churns for unrelated reasons. The two
+  // ids MUST stay live (never folded into the stable closures above): EditorPage
+  // holds a tree-row menu back for exactly one commit until they catch up with the
+  // section a right-click just picked — the gate its own comment describes.
+  const seamSelectedSectionId = ctx.editor?.selectedSection?.id ?? null
+  const seamSelectedMaterialId = ctx.editor?.selectedMaterial?.id ?? null
+  const contextMenuSeam = useMemo<ContextMenuSeam>(
+    () => ({
+      ...stableSeamActions,
+      entryActIds: ENTRY_ACT_IDS,
+      selectedSectionId: seamSelectedSectionId,
+      selectedMaterialId: seamSelectedMaterialId,
+    }),
+    [stableSeamActions, seamSelectedSectionId, seamSelectedMaterialId],
+  )
 
   // While a menu is open it owns the keyboard (arrows, Enter, Escape), so the app-wide
   // shortcuts stand aside.

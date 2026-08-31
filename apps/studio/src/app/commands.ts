@@ -1123,7 +1123,7 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Insert'],
     group: 'alternates',
-    enabled: (c) => (c.editor?.selectedSection?.body ?? '').trim().length > 0,
+    enabled: (c) => c.editor?.selectedSection?.hasContent === true,
     whyDisabled: (c) =>
       c.editor?.selectedSection == null
         ? 'Put the cursor in a section first.'

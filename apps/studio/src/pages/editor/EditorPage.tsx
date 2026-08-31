@@ -482,8 +482,17 @@ export interface EditorCommandBridge {
   /**
    * The section the writer is working IN — what the section commands act on. `reel`
    * rides along because Edit ▸ Mark for reel has to say which way it will flip.
+   *
+   * `hasContent` replaces the live `body` string (ADR 0153): the ONE consumer
+   * repo-wide (`commands.ts`'s `edit.addTake` enabled check) only ever asked "does
+   * this section have real words yet", never the text itself — and exposing the live
+   * string forced this whole bridge to be rebuilt, with ~15 fresh closures, on every
+   * keystroke, since the body changes every keystroke and a boolean does not (except
+   * on the one keystroke that first fills or last empties a section). Each retained
+   * bridge generation pinned its whole render scope — the measured ~6.5 KB/keystroke
+   * leak of the 2026-08-31 memory investigation.
    */
-  selectedSection: { id: string; title: string; body: string; reel: boolean } | null
+  selectedSection: { id: string; title: string; hasContent: boolean; reel: boolean } | null
   /** Is the left Navigator dock open (Sections · Materials · Cuts)? */
   showSections: boolean
   showProperties: boolean
@@ -821,6 +830,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // The writer's own settings (N6): how wide the writing runs, what right-click does in
   // the manuscript, and the pace every clock on this page counts at.
   const { preferences, setPreferences, pace } = usePreferences()
+
+  // The live document for CALL-TIME readers (ADR 0153, Unit 2): `activeDocument` is a
+  // fresh object every keystroke, so a callback that lists it as a dep only to read it
+  // when eventually invoked is re-minted every keystroke — and any such callback on the
+  // command bridge's deps rebuilt the whole bridge, whose retained generations were the
+  // measured per-keystroke leak. Event-time readers take the CURRENT document through
+  // this ref instead (an idempotent latest-value assignment; the same discipline
+  // `useProseCanvas`'s wiringRef already follows).
+  const activeDocumentRef = useRef(activeDocument)
+  activeDocumentRef.current = activeDocument
 
   // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
   // no recorded type — every project made before types existed — resolves to the plain
@@ -1288,13 +1307,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setBesideOpen(true)
     setProjectView(null)
     if (besideExpanded.size === 0) {
-      const first = activeDocument?.materials?.[0]
+      // Read at CALL time through the ref (ADR 0153): depending on `activeDocument`
+      // itself re-minted this callback — and the command bridge above it — every
+      // keystroke, for a value only needed when the pane actually opens.
+      const first = activeDocumentRef.current?.materials?.[0]
       if (first) {
         setBesideExpanded(new Set([first.id]))
         setBesideRevealId(first.id)
       }
     }
-  }, [besideOpen, besideExpanded, activeDocument])
+  }, [besideOpen, besideExpanded])
 
   /** Is this Material expanded in the pane right now — the per-material menu rows' tick. */
   const isBesideExpanded = useCallback(
@@ -1928,8 +1950,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // once for this view; the tab shows a Run/Refresh affordance either way.
   const [checks, setChecks] = useState<CheckFinding[] | null>(null)
   const runChecksNow = useCallback(() => {
-    if (activeDocument) setChecks(runChecks(activeDocument))
-  }, [activeDocument])
+    // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
+    // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
+    // it — every keystroke, for a read that only happens on an explicit run.
+    const doc = activeDocumentRef.current
+    if (doc) setChecks(runChecks(doc))
+  }, [])
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
   const openReview = useCallback(() => {
@@ -1948,9 +1974,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // document/version-store identities so an unrelated render (such as opening Rhythm)
   // cannot recreate `openComparison`, then the command bridge, then feed a new bridge
   // back through AppShell forever.
+  // Keyed on the three events that can actually CHANGE the list — a document switch
+  // (id), a save (every version is written on save, and every save moves
+  // `lastSavedAt`), and a store-side rename/name (which bumps `versions`' own
+  // identity) — never on `activeDocument` itself, which is a fresh object every
+  // keystroke and re-derived this list, then `openComparison`, then the command
+  // bridge, on every one of them (ADR 0153).
+  const activeDocumentId = activeDocument?.id ?? null
   const historyVersions = useMemo(
-    () => (activeDocument ? versions(activeDocument.id) : []),
-    [activeDocument, versions],
+    () => (activeDocumentId ? versions(activeDocumentId) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lastSavedAt is a memo-bust key: a save writes a version without changing `versions`' identity (same pattern as the provider's own versionsRev)
+    [activeDocumentId, lastSavedAt, versions],
   )
   /* ---- the tree's rows, and what a click on one does ------------------------- */
 
@@ -2492,12 +2526,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // same way `timelineLanes` is above; today only Video script and Short set it to
   // 'teleprompter'.
   const spokenSurface = activeFormat?.editorSurface === 'teleprompter'
+  // A boolean dep, not the section OBJECT (fresh every keystroke) — the guard only
+  // ever asks whether a section is selected at all (ADR 0153).
+  const hasSelectedSection = selectedSection !== null && selectedSection !== undefined
   const openHeldBeatComposer = useCallback(() => {
-    if (!selectedSection || !heldBeatsDeclared) return
+    if (!hasSelectedSection || !heldBeatsDeclared) return
     setShowProperties(true)
     setPropertiesTab('inspector')
     setHeldBeatComposerOpen(true)
-  }, [selectedSection, heldBeatsDeclared])
+  }, [hasSelectedSection, heldBeatsDeclared])
   const openCommentComposer = useCallback(() => {
     const selection = rangeActions.current?.read() ?? null
     if (!selection) {
@@ -3444,12 +3481,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // command can actually see has changed (not on every keystroke).
   const selectedId = selectedSection?.id ?? null
   const selectedTitle = selectedSection?.title ?? ''
-  const selectedBody = selectedSection?.body ?? ''
+  // A boolean, recomputed per render (cheap) and compared by VALUE in the deps below —
+  // so ordinary typing in a non-empty section no longer rebuilds the bridge (ADR 0153).
+  const selectedHasContent = (selectedSection?.body ?? '').trim().length > 0
   const selectedReel = selectedSection?.reel === true
   const commandBridge = useMemo<EditorCommandBridge>(
     () => ({
       selectedSection: selectedId
-        ? { id: selectedId, title: selectedTitle, body: selectedBody, reel: selectedReel }
+        ? { id: selectedId, title: selectedTitle, hasContent: selectedHasContent, reel: selectedReel }
         : null,
       showSections: showNavigator,
       showProperties,
@@ -3572,7 +3611,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [
       selectedId,
       selectedTitle,
-      selectedBody,
+      selectedHasContent,
       setEditorWidth,
       selectedReel,
       showNavigator,

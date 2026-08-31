@@ -126,7 +126,25 @@ nothing is written here before it is measured):
   (cache plateau to single-digit MB) is therefore judged on the cache term it owns,
   which is now bounded at ~6 MB worst-case by construction and absent from the
   retained profile; the phase-level plateau number lands with Unit 2.
-- Unit 2: not yet shipped.
+- Unit 2: SHIPPED 2026-08-31 — gate green (2086 studio, +1 · 1217 core · lint · build
+  · size · register). Probes (production build, forced-GC Chromium): constant-content
+  slope **~6.5 KB/key → ~0.26 KB/key** (flat after a ~3 MB warm-up); the full
+  growing-body curve at a 12k-char section now **plateaus at Δ3.9 MB** after 1,000
+  keystrokes (80.1 MB before the phase, 33.4 MB after Unit 1 alone, still climbing in
+  both). Two build-time corrections to the grounding spec, recorded rather than
+  silently absorbed: (1) the seam's `build` closure is invoked DURING EditorPage's
+  render (the tree-row hold-back gate), where the spec's effect-written `ctxRef`
+  would be one commit stale at exactly the catch-up commit — so `build` reads a
+  render-written latest ref and the three event-time builders keep the committed
+  `ctxRef` (the split is commented in place). (2) The new bridge-identity test
+  immediately caught FOUR more same-class churn deps one level below the spec's two
+  edges — `toggleBesidePane` and `runChecksNow` (each dep'd on `activeDocument` only
+  for a call-time read → the new `activeDocumentRef`), `historyVersions` (re-keyed on
+  id + `lastSavedAt` + the store's own identity, the provider's versionsRev memo-bust
+  pattern), and `openHeldBeatComposer` (a boolean dep, not the section object). The
+  test (`SmoothPage.integration.test.tsx`) pins the end property — the bridge keeps
+  its identity across ordinary typing and rebuilds when `hasContent` genuinely flips
+  — so any future dep of this class fails it on arrival.
 - Unit 3: not yet shipped.
 
 ## Honest limits and what this phase deliberately does not do

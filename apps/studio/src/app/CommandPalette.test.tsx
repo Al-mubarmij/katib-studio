@@ -282,7 +282,7 @@ describe('buildCommandGroups', () => {
       // The shell hands the editor's own add through as `ctx.addSection` while the
       // editor is open (AppShell), so the registry row reaches the revealing route.
       addSection,
-      editor: editorBridge({ selectedSection: { id: 's1', title: 'Hook', body: '', reel: false } }),
+      editor: editorBridge({ selectedSection: { id: 's1', title: 'Hook', hasContent: false, reel: false } }),
     })
     const command = resolveCommands(ctx).find((item) => item.id === 'edit.addSection')
     command?.run(ctx)
@@ -357,7 +357,7 @@ describe('buildCommandGroups', () => {
     const ctx = libraryCtx({
       view: 'editor',
       editor: editorBridge({
-        selectedSection: { id: 'sec-1', title: 'Cold open', body: 'Some real words', reel: false },
+        selectedSection: { id: 'sec-1', title: 'Cold open', hasContent: true, reel: false },
       }),
     })
     const groups = buildCommandGroups(ctx, '')
@@ -376,7 +376,7 @@ describe('buildCommandGroups', () => {
       view: 'editor',
       hasDocument: true,
       editor: editorBridge({
-        selectedSection: { id: 'sec-1', title: 'Cold open', body: '', reel: false },
+        selectedSection: { id: 'sec-1', title: 'Cold open', hasContent: false, reel: false },
         heldBeatsDeclared: true,
         addHeldBeat,
       }),
@@ -390,7 +390,7 @@ describe('buildCommandGroups', () => {
     expect(addHeldBeat).toHaveBeenCalledOnce()
 
     const undeclared = { ...ctx, editor: editorBridge({
-      selectedSection: { id: 'sec-1', title: 'Cold open', body: '', reel: false },
+      selectedSection: { id: 'sec-1', title: 'Cold open', hasContent: false, reel: false },
       heldBeatsDeclared: false,
       addHeldBeat,
     }) }
@@ -401,7 +401,7 @@ describe('buildCommandGroups', () => {
     const ctx = libraryCtx({
       view: 'editor',
       editor: editorBridge({
-        selectedSection: { id: 'sec-1', title: 'Cold open', body: '   ', reel: false },
+        selectedSection: { id: 'sec-1', title: 'Cold open', hasContent: false, reel: false },
       }),
     })
     const rows = buildCommandGroups(ctx, '').flatMap((g) => g.rows)
@@ -414,7 +414,7 @@ describe('buildCommandGroups', () => {
     const ctx = libraryCtx({
       view: 'editor',
       editor: editorBridge({
-        selectedSection: { id: 'sec-1', title: 'Cold open', body: 'words', reel: false },
+        selectedSection: { id: 'sec-1', title: 'Cold open', hasContent: true, reel: false },
         promisesDeclared: true,
       }),
     })
@@ -426,7 +426,7 @@ describe('buildCommandGroups', () => {
 
   it('drops the payoff row while nothing has been promised, and names it once something has', () => {
     const editor = editorBridge({
-      selectedSection: { id: 'sec-2', title: 'The turn', body: 'words', reel: false },
+      selectedSection: { id: 'sec-2', title: 'The turn', hasContent: true, reel: false },
       promisesDeclared: true,
     })
     const none = buildCommandGroups(libraryCtx({ view: 'editor', editor }), '').flatMap(
@@ -452,7 +452,7 @@ describe('buildCommandGroups', () => {
     const ctx = libraryCtx({
       view: 'editor',
       editor: editorBridge({
-        selectedSection: { id: 'sec-3', title: 'The turn', body: 'words', reel: false },
+        selectedSection: { id: 'sec-3', title: 'The turn', hasContent: true, reel: false },
         promisesDeclared: true,
       }),
       openPromises: [

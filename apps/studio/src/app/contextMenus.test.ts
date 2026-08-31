@@ -53,7 +53,7 @@ function contextWithEditor(): CommandContext {
     projectTitle: 'A project',
     exportEntries: [],
     editor: {
-      selectedSection: { id: 's1', title: 'Hook', body: 'Some words.', reel: false },
+      selectedSection: { id: 's1', title: 'Hook', hasContent: true, reel: false },
       showSections: true,
       showProperties: true,
       showShelf: false,

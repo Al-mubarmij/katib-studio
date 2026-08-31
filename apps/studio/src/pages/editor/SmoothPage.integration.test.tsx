@@ -315,3 +315,35 @@ describe('View ▸ Text size', () => {
     expect(bridge?.textSize).toBe('largest')
   })
 })
+
+/**
+ * ADR 0153, Unit 2 Edge A — the command bridge keeps its IDENTITY across ordinary
+ * typing. Before the fix its deps carried the live body string, so every keystroke
+ * minted a fresh bridge (~15 closures), and each retained generation pinned its whole
+ * render scope — the measured ~6.5 KB-per-keystroke chain. `hasContent` is a boolean,
+ * so useMemo's value comparison holds the bridge steady until the answer genuinely
+ * flips — and the flip itself is the positive control that the memo still listens.
+ */
+describe('the command bridge survives ordinary typing (ADR 0153)', () => {
+  it('keeps its identity across body edits that do not flip hasContent, and rebuilds when one does', async () => {
+    await openAScript()
+    // Adding a section selects it (pinned above), which is what puts a
+    // `selectedSection` on the bridge for this test to watch.
+    act(() => bridge?.addSection())
+    const sectionId = bridge!.selectedSection!.id
+    act(() => studio().editSection(sectionId, { body: 'Some real words.' }))
+    const settled = bridge
+    expect(settled?.selectedSection?.hasContent).toBe(true)
+
+    // Ordinary typing: the body's VALUE changes, the boolean does not — same bridge.
+    act(() => studio().editSection(sectionId, { body: 'Some real words. More.' }))
+    act(() => studio().editSection(sectionId, { body: 'Some real words. More still.' }))
+    expect(bridge).toBe(settled)
+
+    // Positive control: emptying the section (whitespace counts as empty — the
+    // .trim() semantics the palette test pins) flips the answer; the bridge rebuilds.
+    act(() => studio().editSection(sectionId, { body: '   ' }))
+    expect(bridge).not.toBe(settled)
+    expect(bridge?.selectedSection?.hasContent).toBe(false)
+  })
+})
