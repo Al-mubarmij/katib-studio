@@ -104,12 +104,11 @@
  *   `build.inlineStylesheets: 'never'`, which Astro's own config reference
  *   defines as "project styles are sent in external stylesheets" (regardless of
  *   size) — read directly from the shipped config, not assumed.
- * - `img-src 'self'`, `font-src 'self'`, `connect-src 'self'` — grepped
- *   apps/web/src for `data:` URIs and third-party origins; none found. No
- *   analytics-beacon origin is allowlisted because Cloudflare Web Analytics is
- *   NOT YET implemented (build plan Part 5: "when implemented; not before") —
- *   add `static.cloudflareinsights.com` here (script-src AND connect-src) the day
- *   it ships, and update this comment.
+ * - `img-src 'self'`, `font-src 'self'` — grepped apps/web/src for `data:` URIs
+ *   and third-party origins; none found. `script-src`/`connect-src` also carry
+ *   `static.cloudflareinsights.com` since the 2026-08-31 cutover: Web Analytics
+ *   is live (D7), added the day it shipped exactly as the earlier version of
+ *   this comment instructed.
  * - `form-action 'none'` — the site has no forms anywhere (completeness gaps §2:
  *   "Auth/form criteria are N/A, no forms").
  * - `frame-ancestors 'none'` — paired with `X-Frame-Options: DENY` below for
@@ -130,11 +129,16 @@ const CSP_DIRECTIVES = [
   "default-src 'none'",
   "base-uri 'none'",
   "object-src 'none'",
-  "script-src 'self'",
+  /* static.cloudflareinsights.com: Cloudflare Web Analytics went live at the
+   * 2026-08-31 cutover (D7; the dashboard shows it measuring via Cloudflare's
+   * automatic injection on this proxied zone), so the beacon's documented origin
+   * joins script-src and connect-src — exactly the addition the comment above
+   * always said to make "the day it ships". */
+  "script-src 'self' https://static.cloudflareinsights.com",
   "style-src 'self'",
   "img-src 'self'",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://static.cloudflareinsights.com",
   "form-action 'none'",
   "frame-ancestors 'none'",
   'upgrade-insecure-requests',

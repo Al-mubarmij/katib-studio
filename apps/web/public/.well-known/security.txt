@@ -25,12 +25,9 @@ Canonical: https://katibstudio.com/.well-known/security.txt
 # the same way an early hreflang="ar" tag would (website-completeness-gaps-2026-08-30.md §3).
 Preferred-Languages: en
 
-# Expires is REQUIRED (§2.5.3) and MUST be an RFC 3339 date-time
-# ("Expires: 2021-12-31T18:37:07z" is the RFC's own example). THIS VALUE IS A
-# PLACEHOLDER, not a real commitment — deliberately set in the past (obviously
-# expired, not a plausible-looking future date nobody remembers to renew) because
-# this pass cannot reliably know today's real date and was explicitly told not to
-# guess one. THE OWNER MUST REPLACE THIS with a real date (RFC 9116 §2.5.3
-# recommends no more than one year out) before this file is genuinely live. See
-# this report's STOPPED ON section.
-Expires: 2000-01-01T00:00:00Z
+# Expires is REQUIRED (§2.5.3) and MUST be an RFC 3339 date-time. Set at the
+# 2026-08-31 launch to one year out — the RFC's own recommendation ("no more
+# than one year"), so this contact information cannot be trusted stale forever.
+# Renew it before it lapses; a lapsed date tells researchers the file is
+# unmaintained.
+Expires: 2027-08-31T00:00:00Z
