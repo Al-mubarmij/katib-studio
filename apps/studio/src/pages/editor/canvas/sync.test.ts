@@ -12,11 +12,14 @@ import { EditorState } from 'prosemirror-state'
 import { attrString, canvasSchema } from './schema'
 import {
   canvasSignature,
+  canvasSnapshotsMatch,
   docToProse,
   joinBody,
   proseToSections,
+  snapshotProse,
   splitBody,
   type CanvasSectionInput,
+  type CanvasSnapshot,
 } from './sync'
 
 /** A counter-based id source, so a test never depends on a random value. */
@@ -217,5 +220,117 @@ describe('canvasSignature', () => {
     const none = { title: 'T', sections: [{ id: 'a', title: 'H', body: 'x' }] }
     const blank = { title: 'T', sections: [{ id: 'a', title: 'H', body: 'x', role: '' }] }
     expect(canvasSignature(none)).toBe(canvasSignature(blank))
+  })
+})
+
+/**
+ * ADR 0153, Unit 3 — the patch effect's identity fast path. `canvasSnapshotsMatch` is
+ * only allowed to exist because it can NEVER disagree with `canvasSignature`: every
+ * case below asserts the two functions give the same verdict on the same pair, not
+ * merely a hand-picked expected value — so a field ever added to one and not the
+ * other fails here the moment a fixture differs in it.
+ */
+describe('canvasSnapshotsMatch — provably the signature check, without the serialization', () => {
+  const snap = (
+    sections: {
+      id: string
+      title: string
+      body: string
+      role?: string
+      marks?: { kind: 'bold'; start: number; end: number }[]
+    }[],
+    title = 'T',
+  ): CanvasSnapshot => ({
+    title,
+    sections: sections.map((s) => ({
+      id: s.id,
+      title: s.title,
+      body: s.body,
+      role: s.role ?? '',
+      marker: '',
+      marks: s.marks ?? [],
+    })),
+  })
+
+  const agree = (a: CanvasSnapshot, b: Parameters<typeof canvasSnapshotsMatch>[1]) => {
+    expect(canvasSnapshotsMatch(a, b)).toBe(canvasSignature(a) === canvasSignature(b))
+    return canvasSnapshotsMatch(a, b)
+  }
+
+  it('a body change: both say "changed"', () => {
+    const a = snap([{ id: 'a', title: 'H', body: 'x' }])
+    expect(agree(a, { title: 'T', sections: [{ id: 'a', title: 'H', body: 'xy' }] })).toBe(false)
+  })
+
+  it('an unrendered field (threads) changing: both say "unchanged"', () => {
+    const a = snap([{ id: 'a', title: 'H', body: 'x' }])
+    const b = {
+      title: 'T',
+      sections: [{ id: 'a', title: 'H', body: 'x', threads: ['plot'] } as CanvasSectionInput],
+    }
+    expect(agree(a, b)).toBe(true)
+  })
+
+  it('a full round trip through the editor document: both say "unchanged"', () => {
+    const doc = { title: 'T', sections: [{ id: 'a', title: 'H', body: 'one\n\ntwo' }] }
+    const snapshot = snapshotProse(docToProse(doc))
+    expect(agree(snapshot, proseToSections(docToProse(doc)))).toBe(true)
+    expect(agree(snapshot, doc)).toBe(true)
+  })
+
+  it('the ADR 0026 role regression: a role-only change mismatches, so the patch still lands', () => {
+    // The trap the grounding pass caught: proseToSections' stripped shape carries no
+    // role at all, so a fast path over IT could never see this change. The snapshot
+    // shape does — and both verdicts must agree with the signature's.
+    const before = snap([{ id: 'a', title: 'Context', body: 'x', role: 'context' }])
+    const after = { title: 'T', sections: [{ id: 'a', title: 'Context', body: 'x', role: 'sponsor' }] }
+    expect(agree(before, after)).toBe(false)
+  })
+
+  it('a blank role and an absent one read the same, exactly as the signature reads them', () => {
+    const a = snap([{ id: 'a', title: 'H', body: 'x', role: '' }])
+    expect(agree(a, { title: 'T', sections: [{ id: 'a', title: 'H', body: 'x' }] })).toBe(true)
+  })
+
+  it('marks that are DIFFERENT ARRAYS but the same value still match — updateSection re-normalises them every round trip', () => {
+    const a = snap([{ id: 'a', title: 'H', body: 'four words here now', marks: [{ kind: 'bold', start: 0, end: 4 }] }])
+    const b = {
+      title: 'T',
+      sections: [
+        { id: 'a', title: 'H', body: 'four words here now', marks: [{ kind: 'bold' as const, start: 0, end: 4 }] },
+      ],
+    }
+    expect(a.sections[0]!.marks).not.toBe(b.sections[0]!.marks)
+    expect(agree(a, b)).toBe(true)
+  })
+
+  it('a changed mark value mismatches, both ways of asking', () => {
+    const a = snap([{ id: 'a', title: 'H', body: 'four words here now', marks: [{ kind: 'bold', start: 0, end: 4 }] }])
+    const b = {
+      title: 'T',
+      sections: [
+        { id: 'a', title: 'H', body: 'four words here now', marks: [{ kind: 'bold' as const, start: 0, end: 9 }] },
+      ],
+    }
+    expect(agree(a, b)).toBe(false)
+  })
+
+  it('a section added, removed, or reordered mismatches (the wholesale-change paths fall through)', () => {
+    const one = snap([{ id: 'a', title: 'H', body: 'x' }])
+    expect(
+      agree(one, { title: 'T', sections: [{ id: 'a', title: 'H', body: 'x' }, { id: 'b', title: 'I', body: 'y' }] }),
+    ).toBe(false)
+    const two = snap([
+      { id: 'a', title: 'H', body: 'x' },
+      { id: 'b', title: 'I', body: 'y' },
+    ])
+    expect(
+      agree(two, { title: 'T', sections: [{ id: 'b', title: 'I', body: 'y' }, { id: 'a', title: 'H', body: 'x' }] }),
+    ).toBe(false)
+  })
+
+  it('a title change mismatches', () => {
+    const a = snap([{ id: 'a', title: 'H', body: 'x' }], 'Old title')
+    expect(agree(a, { title: 'New title', sections: [{ id: 'a', title: 'H', body: 'x' }] })).toBe(false)
   })
 })

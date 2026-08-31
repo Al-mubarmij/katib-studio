@@ -95,7 +95,11 @@ re-profiled and is Root 1's chain (Unit 2's target), not a cache.** **Unit 2 SHI
 (the chain cut: `hasContent` on the bridge, the seam's builders on refs — plus four
 more same-class churn deps the new identity test caught): constant-content slope
 6.5 → ~0.26 KB/key, and the whole growing-body curve now PLATEAUS at Δ3.9 MB after
-1,000 keys.**
+1,000 keys.** **Unit 3 SHIPPED (one document walk per keystroke; the
+`canvasSnapshotsMatch` fast path, proven equivalent to the signature it fronts):
+phase acceptance measured — WebKit typing footprint 450–650 → 249–322 MB,
+idle-settled Δ+113 → Δ+5 MB. THE PHASE IS COMPLETE; the two named leftovers are
+B19.**
 
 **2026-08-31 (dawn) — THE OWNER'S SECOND REVIEW BATCH: THE APP'S OWN WORDS PASS THE READ,
 THE TUTORIAL GAINS ITS WITNESS (ADR 0027 round two · ADR 0150 addendum 3 · ADR 0152 part d ·

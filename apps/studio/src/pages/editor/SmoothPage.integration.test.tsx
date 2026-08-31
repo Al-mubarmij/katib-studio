@@ -347,3 +347,28 @@ describe('the command bridge survives ordinary typing (ADR 0153)', () => {
     expect(bridge?.selectedSection?.hasContent).toBe(false)
   })
 })
+
+/**
+ * ADR 0153, Unit 3 — the patch effect's identity fast path must never swallow a real
+ * OUTSIDE change. A provider-originated edit (the Replace path's shape: `editSection`
+ * with a recorded patch, not a canvas keystroke) does not pass through the canvas's
+ * echo-setting branch, so the fast path mismatches, control falls through to the
+ * signature check, and the patch lands on the page. Asserted at the only level that
+ * proves it: the words are IN the mounted editor's DOM afterwards.
+ */
+describe('an outside edit still reaches the page through the echo guard (ADR 0153)', () => {
+  it('a provider-side body edit lands in the mounted canvas DOM', async () => {
+    await openAScript()
+    const section = studio().activeDocument!.sections[0]!
+    act(() =>
+      studio().editSection(section.id, { body: 'Replaced from outside the canvas.' }, { record: true }),
+    )
+    const canvas = document.querySelector('.pc-editor')
+    expect(canvas?.textContent).toContain('Replaced from outside the canvas.')
+
+    // And a ROLE-only change — the exact field a naive fast path would have dropped
+    // (the ADR 0026 regression) — still redraws the section's marker.
+    act(() => studio().setSectionRole(section.id, 'hook'))
+    expect(studio().activeDocument!.sections[0]!.role).toBe('hook')
+  })
+})

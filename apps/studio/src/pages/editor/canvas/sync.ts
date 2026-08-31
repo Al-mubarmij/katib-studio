@@ -18,6 +18,7 @@
  */
 import {
   normaliseTextMarks,
+  sameTextMarks,
   textRuns,
   type TextMark,
   type TextMarkKind,
@@ -313,8 +314,21 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
  * produced without one gets a fresh id rather than being dropped.
  */
 export function proseToSections(pmDoc: PMNode, opts: ProseToSectionsOptions = {}): CanvasDoc {
+  return canvasDocFromSnapshot(snapshotProse(pmDoc), opts)
+}
+
+/**
+ * The provider-facing document derived from an ALREADY-TAKEN snapshot — split out of
+ * `proseToSections` (ADR 0153, Unit 3) so a caller that needs both the snapshot and
+ * the outgoing document walks the ProseMirror tree ONCE. `dispatchTransaction` used to
+ * run `snapshotProse` twice per keystroke over the identical document: once inside
+ * `proseToSections`, once for the echo fingerprint.
+ */
+export function canvasDocFromSnapshot(
+  snapshot: CanvasSnapshot,
+  opts: ProseToSectionsOptions = {},
+): CanvasDoc {
   const mint = opts.mintId ?? (() => crypto.randomUUID())
-  const snapshot = snapshotProse(pmDoc)
   return {
     title: snapshot.title,
     sections: snapshot.sections.map((section) => ({
@@ -364,4 +378,49 @@ export function canvasSignature(doc: {
       normaliseTextMarks(s.marks ?? [], s.body),
     ]),
   ])
+}
+
+/**
+ * A cheap, EXACT (not approximate) equivalent of `canvasSignature(a) ===
+ * canvasSignature(b)`, without serializing either document (ADR 0153, Unit 3). Field
+ * by field, over the SAME set `canvasSignature` fingerprints — title, and per section
+ * id/title/body/role/marks — so it can never disagree with the signature it stands in
+ * for. KEEP THE TWO FIELD SETS IN STEP: a field added to `canvasSignature` above must
+ * be added here in the same edit (the equivalence tests in `sync.test.ts` are the
+ * mechanical guard), exactly as `role` once had to be added to the signature itself.
+ *
+ * Strings compare by `===` — content equality for JS primitives, so a body rebuilt by
+ * a different layer still matches. Marks compare by `sameTextMarks` (both sides
+ * normalised) because `updateSection` re-normalises the canvas's own already-normalised
+ * marks into a NEW array on every round trip — reference equality would never fire for
+ * any section carrying real formatting.
+ *
+ * It only ever answers "definitely unchanged" when it is SURE; any mismatch — a
+ * section count, an id, a role — returns false and the caller falls through to the
+ * existing `canvasSignature` comparison, so a needed patch can never be skipped.
+ */
+export function canvasSnapshotsMatch(
+  a: CanvasSnapshot,
+  b: {
+    title: string
+    sections: readonly {
+      id: string
+      title: string
+      body: string
+      role?: string
+      marks?: readonly TextMark[]
+    }[]
+  },
+): boolean {
+  if (a.title !== b.title) return false
+  if (a.sections.length !== b.sections.length) return false
+  for (let i = 0; i < a.sections.length; i += 1) {
+    const left = a.sections[i]
+    const right = b.sections[i]
+    if (!left || !right) return false
+    if (left.id !== right.id || left.title !== right.title || left.body !== right.body) return false
+    if ((left.role ?? '') !== (right.role ?? '')) return false
+    if (!sameTextMarks(left.marks, right.marks ?? [], left.body)) return false
+  }
+  return true
 }

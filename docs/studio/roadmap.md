@@ -39,6 +39,12 @@ real seam — entry JS −50% gzip, throttled first-load −40% — and the meas
 large-project pass: typing 88 → 16 ms/key, zero long tasks; its sequenced section is
 in the archive verbatim; the assessment's §8.13 row is closed in place; the one
 owner residual is §A16, the deliberately-not-built "clear local data" hatch).
+**The memory phase SHIPPED complete 2026-08-31** (ADR 0153: the ~1.3 GB
+Safari-tab report root-caused by measurement and closed in three gated units — byte-bounded
+`Uint32Array` derivation caches, the per-keystroke closure-retention chain cut, one document
+walk per keystroke; measured on the final build: typing retention 80.1 MB climbing → 3.9 MB
+plateau, WebKit typing footprint 450–650 → 249–322 MB, idle Δ+113 → Δ+5 MB; its sequenced
+section is in the archive verbatim; two named leftovers are OPEN-QUESTIONS B19).
 **One initiative remains adopted and in build: the native mobile shell** (owner
 directive 2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the
 section directly below. Everything ELSE still needs the owner to adopt it (ADR 0006),
@@ -107,30 +113,6 @@ thoroughly, with creative/proactive solutions for the parts that may not have be
 before, and adopted as its own unit with its own ADR (relates to the tablet follow-on above).
 Not built — captured here so it is not lost (also in Claude's memory). Owner directive; do not
 narrow the scope to any single example when it is grounded.
-
-## Adopted and in build — the memory phase (ADR 0153, owner-adopted 2026-08-31)
-
-**Goal:** the production tab stops swelling — the ~1.3 GB Safari-tab report was
-root-caused by measurement to three mechanisms (an unbounded per-keystroke
-closure-chain retention; ADR 0131's caches retaining ~7.5–10 KB per character of the
-edited section; three whole-document derivation passes per keystroke), and each gets
-its own gated unit, built strictly from the committed grounding spec
-([`reference/memory-fix-grounding-2026-08-31.md`](reference/memory-fix-grounding-2026-08-31.md))
-with no per-feature re-research:
-
-- [ ] **Unit 1 — the caches count bytes** (`packages/core`): empty-marks early return,
-  the grapheme table as a sorted `Uint32Array` + binary search (mozilla/source-map's
-  shipped pattern), byte-bounded LRU eviction on all four caches.
-- [ ] **Unit 2 — the closure chain cut at both edges** (`AppShell`/`EditorPage`/
-  `commands.ts`): the bridge carries `hasContent` instead of the live body string;
-  the context-menu seam's builders read through the app's own `ctxRef` pattern while
-  the selection ids stay reactive.
-- [ ] **Unit 3 — one document walk per keystroke** (`useProseCanvas`/`sync.ts`): the
-  redundant second snapshot goes; `canvasSnapshotsMatch` fast-paths the patch
-  effect's echo check without ever being able to skip a needed patch.
-
-Acceptance per unit is the investigation's own probes re-run (ADR 0153 records the
-real numbers as units land). Deliberate leftovers are OPEN-QUESTIONS B19.
 
 ## Adopted and in build — the public website (ADR 0151)
 

@@ -499,3 +499,27 @@ reasoning:
   every key a long task) and fixed at the core seams (content-keyed bounded caches +
   ratio-of-sums decomposition): **p50 16 ms, zero long tasks**; save/lenses/find/library
   measured fine before and after.
+
+## Shipped 2026-08-31 — the memory phase (ADR 0153, owner-adopted the same day)
+
+**Goal:** the production tab stops swelling — the ~1.3 GB Safari-tab report was
+root-caused by measurement to three mechanisms (an unbounded per-keystroke
+closure-chain retention; ADR 0131's caches retaining ~7.5–10 KB per character of the
+edited section; three whole-document derivation passes per keystroke), and each gets
+its own gated unit, built strictly from the committed grounding spec
+([`reference/memory-fix-grounding-2026-08-31.md`](reference/memory-fix-grounding-2026-08-31.md))
+with no per-feature re-research:
+
+- [x] **Unit 1 — the caches count bytes** (`packages/core`): empty-marks early return,
+  the grapheme table as a sorted `Uint32Array` + binary search (mozilla/source-map's
+  shipped pattern), byte-bounded LRU eviction on all four caches.
+- [x] **Unit 2 — the closure chain cut at both edges** (`AppShell`/`EditorPage`/
+  `commands.ts`): the bridge carries `hasContent` instead of the live body string;
+  the context-menu seam's builders read through the app's own `ctxRef` pattern while
+  the selection ids stay reactive.
+- [x] **Unit 3 — one document walk per keystroke** (`useProseCanvas`/`sync.ts`): the
+  redundant second snapshot goes; `canvasSnapshotsMatch` fast-paths the patch
+  effect's echo check without ever being able to skip a needed patch.
+
+Acceptance per unit is the investigation's own probes re-run (ADR 0153 records the
+real numbers as units land). Deliberate leftovers are OPEN-QUESTIONS B19.

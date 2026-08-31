@@ -145,7 +145,25 @@ nothing is written here before it is measured):
   test (`SmoothPage.integration.test.tsx`) pins the end property — the bridge keeps
   its identity across ordinary typing and rebuilds when `hasContent` genuinely flips
   — so any future dep of this class fails it on arrival.
-- Unit 3: not yet shipped.
+- Unit 3: SHIPPED 2026-08-31 — gate green (2096 studio, +10 · 1217 core · lint ·
+  build · size · register). `dispatchTransaction` now takes ONE snapshot per
+  keystroke (the outgoing sections and the echo fingerprint both derive from it, via
+  the new shared `canvasDocFromSnapshot` — one implementation, not the spec's inline
+  copy), and the patch effect's `canvasSnapshotsMatch` fast path recognises the
+  ordinary-typing echo without the third whole-document serialization. The
+  equivalence property suite (`sync.test.ts`, 9 cases including the ADR 0026 role
+  regression and the value-equal-marks-arrays case) pins that the fast path can never
+  disagree with the signature it stands in for; the mounted-editor test
+  (`SmoothPage.integration.test.tsx`) pins that an outside edit still lands in the
+  canvas DOM.
+- **Phase acceptance, measured on the final build (all three units):** Chromium
+  typing retention at a 12k-char section, 1,000 keystrokes, forced GC —
+  **80.1 MB climbing → 3.9 MB plateau**; constant-content slope **~6.5 →
+  ~0.26 KB/keystroke**; WebKit (Safari's engine) footprint while typing —
+  oscillation band **450–650 MB → 249–322 MB**, idle-settled **Δ+113 MB → Δ+5 MB**
+  over baseline. The three measured mechanisms behind the owner's 1.3 GB tab are
+  closed; whether the real Safari profile now stays flat is the owner's two-minute
+  Web Inspector check in the investigation report.
 
 ## Honest limits and what this phase deliberately does not do
 

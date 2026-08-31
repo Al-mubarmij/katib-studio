@@ -64,12 +64,14 @@ import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
 import {
+  canvasDocFromSnapshot,
   canvasSignature,
+  canvasSnapshotsMatch,
   docToProse,
-  proseToSections,
   snapshotProse,
   type CanvasDoc,
   type CanvasSectionInput,
+  type CanvasSnapshot,
 } from './sync'
 
 /** What the canvas needs of a document. `StudioDocument` satisfies it as-is. */
@@ -501,6 +503,11 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
 
   // The fingerprint of what the canvas last wrote out — the feedback-loop guard.
   const echoRef = useRef('')
+  // The full snapshot behind that fingerprint (ADR 0153, Unit 3): the patch effect's
+  // identity fast path compares the returning document against it field by field
+  // (`canvasSnapshotsMatch`), so the ordinary-typing echo is recognised WITHOUT
+  // re-serializing the whole document — the guard's third full pass per keystroke.
+  const lastSnapshotRef = useRef<CanvasSnapshot | null>(null)
   // ProseMirror has no public command that clears redo without making a document edit.
   // When a studio-side action starts a new branch, remember how much of the editor's
   // actual redo pile was abandoned and stop reporting or navigating into that prefix.
@@ -668,11 +675,16 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
             // New input makes a real ProseMirror branch and clears its actual redo pile.
             // Undo/redo only navigates, so its invalidated-redo floor stays in place.
             if (!meta.historyNavigation) invalidRedoRef.current = 0
-            const out = proseToSections(next.doc)
+            // ONE walk of the document (ADR 0153, Unit 3): the outgoing sections and
+            // the echo fingerprint both derive from the same snapshot — this used to
+            // be two independent `snapshotProse` passes over the identical document.
             // The fingerprint comes from the SNAPSHOT, not from `out`: the snapshot
             // carries each section's role, and the guard has to compare like with like
             // or every keystroke would look like a role change to the patch effect.
-            echoRef.current = canvasSignature(snapshotProse(next.doc))
+            const snapshot = snapshotProse(next.doc)
+            const out = canvasDocFromSnapshot(snapshot)
+            echoRef.current = canvasSignature(snapshot)
+            lastSnapshotRef.current = snapshot
             wiringRef.current.onChange(out, meta)
           }
           publishSectionElements()
@@ -698,6 +710,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
 
     viewRef.current = view
     echoRef.current = canvasSignature(source)
+    // Not a snapshot of `source` (wrong shape, and nothing has been pushed out yet):
+    // null makes the patch effect's very next run fall through to the signature
+    // check, exactly as it does today, for that one document-open event only.
+    lastSnapshotRef.current = null
     selectedRef.current = null
     publishSectionElements()
     publishHistory()
@@ -754,6 +770,14 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   useEffect(() => {
     const view = viewRef.current
     if (!view || !source) return
+    // The identity fast path (ADR 0153, Unit 3), strictly in FRONT of the signature
+    // check: on an ordinary keystroke the returning document matches the snapshot the
+    // dispatch just pushed out, field by field, and the whole-document serialization
+    // below never runs. Anything it is not SURE about — a replace, a take swap, a
+    // restore, a role change, the first run after a mount — mismatches and falls
+    // through to the exact code that always ran here.
+    const last = lastSnapshotRef.current
+    if (last && canvasSnapshotsMatch(last, source)) return
     if (canvasSignature(source) === echoRef.current) return
     const plan = planCanvasPatch(snapshotProse(view.state.doc), source, { marker })
     const tr = buildCanvasPatch(view.state, plan, { marker })
@@ -761,7 +785,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // The fingerprint is taken from the PAGE, not from what arrived: it has to say what
     // the canvas is actually holding, or the next echo test would be answering about a
     // document nobody is looking at.
-    echoRef.current = canvasSignature(snapshotProse(view.state.doc))
+    const snapshot = snapshotProse(view.state.doc)
+    echoRef.current = canvasSignature(snapshot)
+    lastSnapshotRef.current = snapshot
     publishSectionElements()
   }, [source, marker, publishSectionElements])
 
