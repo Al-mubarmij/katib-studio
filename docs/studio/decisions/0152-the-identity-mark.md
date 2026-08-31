@@ -149,3 +149,17 @@ help and actions as the pattern's parts — no mark).
   that finer ratio — the same standing limitation the site's `:lang(ar)` wordmark
   override already carries. A measured pass with the real vendored fonts could
   close it; nothing was guessed in its place.
+
+## Part c addendum — 2026-08-31: the tab icon the inventory called a no-op
+
+The owner opened the live app and saw no identity anywhere — and in the place a browser
+user actually looks, the tab, they were right: the app had NEVER linked a favicon. Part
+c's inventory recorded "no favicon.svg or .ico exists... the favicon step was a
+legitimate no-op" — the wrong conclusion from a true fact. A missing icon link was the
+gap itself, not an absence of work to do: the manifest's icons cover install surfaces
+and never the tab. Fixed at the root: `apps/studio/public/favicon.svg` is the package's
+own favicon template verbatim, linked from index.html with the 192 PNG fallback — the
+same SVG+PNG pair the site's Base.astro ships. Where the identity now actually shows in
+the app, for the record: the browser tab (this fix), the install icons (part c), Help ▸
+About (part d), and the small-screen wall's lockup (part d); the working chrome stays
+mark-free by the twelve-app measurement.

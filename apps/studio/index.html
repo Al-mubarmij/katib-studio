@@ -39,6 +39,15 @@
          PNG is the identity mark, verbatim from the delivered package (ADR 0152
          part c). -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The TAB icon. Until 2026-08-31 the app linked no favicon at all — the
+         manifest's icons cover install surfaces, never the tab — so every browser
+         tab showed a blank: the gap that made the identity invisible in the one
+         place a browser user looks (owner catch, ADR 0152 part c addendum). Both
+         links carry the delivered mark verbatim: the package's own favicon
+         template (SVG, brand/identity/templates/favicon.svg) with the PNG
+         fallback the site's Base.astro also pairs with it. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <!--
       Display face — Fraunces (the endorsed mockup's display serif), for the
       document title + section scene-markers only. Loaded from Google Fonts, the
