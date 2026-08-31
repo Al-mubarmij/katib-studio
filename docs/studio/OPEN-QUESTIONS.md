@@ -666,6 +666,13 @@ stated reason rather than by omission.
 
 ### B12. Firefox scatters per-key Arabic typing in the canvas — found by ADR 0126's real-browser run (NEW, 2026-08-26)
 
+**► 2026-08-31 — the class gained a second member.** The identity phase's full e2e
+re-run: `teleprompter.spec.ts` "Play really scrolls the prompter at reading pace" times
+out on Firefox at its SETUP `page.keyboard.type` call (60s), twice, while 187/190 pass
+and the co-failing test flips between runs — the same synthetic-typing-into-ProseMirror
+signature this row records, unrelated to the night's changes (icons/strings). Same
+verdict: upstream-suspected, real-device/manual check when B12 itself is taken up.
+
 In Firefox only, typing Arabic WITH SPACES into the ProseMirror canvas scatters the
 words: after a space in an RTL run the caret jumps past the next section heading, so
 words land in different sections and characters drop. Isolated with positive controls

@@ -93,3 +93,21 @@ is `reference/identity-application-grounding-2026-08-31.md`.
 - Do not repeat a recorded verification claim without re-running it.
 - Do not let any page speak as the video type — a type appears only inside a section that
   names it as a type (owner, third statement, 2026-08-31).
+
+## 5. The dawn batch — the owner's second live review (verify against git log, 9 more commits)
+
+Landed after §1, each unit full-gate green: the packet's SECOND read (round one's label-dash
+and explainer exemptions revoked — ADR 0027); the app-wide explainer de-slop sweep, 23 files,
+facts kept (ADR 0150 addendum 3, plus a two-string met-by follow-through); the identity
+INSIDE the app from a fresh 12-app corpus pass — Help ▸ About with the symbol, the wall in
+the site's lockup, the chrome mark-free BY MEASUREMENT (ADR 0152 part d;
+`research/in-app-identity-placement.md`); the tutorial's owner-approved Al-A'sha verse,
+staggered by the owner's own whitespace mechanism (ADR 0034 addendum 5); Home's focused
+station media + the phone capture now Handoff-only (ADR 0151 addenda 11d–11e, owner-accepted);
+all site artifacts rebuilt from the corrected app. Measured answers given: theme toggle NO
+(0/6), site articles/newsletter NOT YET (the 360's own staging), CTA set complete (Linear's
+Open-app precedent). NEW standing facts: **the owner's disk hit 100% twice** (agents freed
+only regenerable caches — flag it, it is not repo-caused); **studio CSS budget at 29.72/30 kB**
+(the next CSS-adding unit likely trips it — raise via ADR or trim); the FF teleprompter e2e
+timeout is recorded under B12; the About surface shows NO version because no real version
+source exists (a version constant is a candidate unit if the owner wants one).
