@@ -156,6 +156,19 @@ nothing is written here before it is measured):
   disagree with the signature it stands in for; the mounted-editor test
   (`SmoothPage.integration.test.tsx`) pins that an outside edit still lands in the
   canvas DOM.
+- **Post-phase e2e correction (same day, its own fix commit):** the three-engine
+  suite's first run caught a real one-commit-stale regression the jsdom gate could
+  not see — a toolbar button that never armed on a real selection. The cause: Unit
+  2's Edge B had classified `buildToolbarOverflow`/`buildAtMenu`/`buildSlashMenu` as
+  event-time readers, but `FormattingToolbar` derives the bar's enabled/reason state
+  from `buildToolbarOverflow()` on every RENDER, and `AtMenu` calls its builder
+  during render too — so all four seam builders now read the render-written ref
+  (the comment at the seam records why). After the fix the suite reads **187 passed
+  · 2 skipped (by design) · 1 failed** — and the one failure
+  (`toolbar.spec.ts:35`, WebKit, times out at first-load only when the suite runs in
+  order, passes in isolation) was verified IDENTICAL at the pre-phase commit
+  `a3a0643` in a fresh worktree: a pre-existing environment/order flake of B12's
+  class, not this phase's.
 - **Phase acceptance, measured on the final build (all three units):** Chromium
   typing retention at a 12k-char section, 1,000 keystrokes, forced GC —
   **80.1 MB climbing → 3.9 MB plateau**; constant-content slope **~6.5 →

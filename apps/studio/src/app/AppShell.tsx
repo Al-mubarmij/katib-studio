@@ -373,15 +373,17 @@ export function AppShell() {
   //
   // TWO refs, split by WHEN the reader runs — this is load-bearing, not style:
   //  · `renderCtxRef` is written DURING RENDER (an idempotent latest-value
-  //    assignment) and read only by `build`, which EditorPage invokes DURING ITS OWN
-  //    RENDER (the tree-row hold-back gate builds the menu in the very commit the
-  //    picked section catches up). An effect-written ref would be exactly one commit
-  //    stale there, and the menu would name the PREVIOUS section — the precise bug
-  //    the gate exists to prevent. If a concurrent render is discarded, the build
-  //    that read its value is discarded with it, so the two can never disagree.
-  //  · `ctxRef` is written in an EFFECT (committed values only) and read by the
-  //    event-time readers — the keydown listener below and the three menu builders
-  //    that run from later clicks, well after effects have run.
+  //    assignment) and read by ALL FOUR seam builders, because every one of them is
+  //    invoked DURING A RENDER somewhere downstream: `build` by EditorPage's
+  //    tree-row hold-back gate, `buildToolbarOverflow` by `FormattingToolbar` (which
+  //    derives the bar buttons' enabled/reason state from it on every render), and
+  //    `buildAtMenu`/`buildSlashMenu` by `AtMenu`'s own render. An effect-written
+  //    ref is exactly one commit stale at each of those sites — the first e2e run of
+  //    this unit caught it as a toolbar button that never armed on a real selection.
+  //    If a concurrent render is discarded, whatever read the ref is discarded with
+  //    it, so the two can never disagree.
+  //  · `ctxRef` is written in an EFFECT (committed values only) and read by the one
+  //    genuinely event-time reader, the keydown listener below, unchanged.
   const renderCtxRef = useRef(ctx)
   renderCtxRef.current = ctx
   const ctxRef = useRef(ctx)
@@ -394,9 +396,9 @@ export function AppShell() {
   >(
     () => ({
       build: (kind) => buildContextMenu(kind, renderCtxRef.current),
-      buildToolbarOverflow: () => buildToolbarOverflowMenu(ctxRef.current),
-      buildAtMenu: () => buildAtMenu(ctxRef.current),
-      buildSlashMenu: () => buildSlashMenu(ctxRef.current),
+      buildToolbarOverflow: () => buildToolbarOverflowMenu(renderCtxRef.current),
+      buildAtMenu: () => buildAtMenu(renderCtxRef.current),
+      buildSlashMenu: () => buildSlashMenu(renderCtxRef.current),
     }),
     [],
   )
