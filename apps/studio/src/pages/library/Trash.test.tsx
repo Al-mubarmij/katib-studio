@@ -244,9 +244,9 @@ describe('the Trash page', () => {
 
     const back = document.querySelector<HTMLButtonElement>('.library__back')!
     expect(back.getAttribute('aria-label')).toBe('Back to your projects')
-    expect(back.querySelector('.library__back-label')?.textContent).toBe('Your projects')
+    expect(back.querySelector('.library__back-label')?.textContent).toBe('Library')
     await click(back)
-    expect(document.querySelector('.library__title')?.textContent).toBe('Your projects')
+    expect(document.querySelector('.library__brand')?.textContent).toBe('Katib Studio')
   })
 
   it('says plainly when there is nothing in it, and invents no retention promise', async () => {

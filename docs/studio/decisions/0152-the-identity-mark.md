@@ -163,3 +163,19 @@ same SVG+PNG pair the site's Base.astro ships. Where the identity now actually s
 the app, for the record: the browser tab (this fix), the install icons (part c), Help ▸
 About (part d), and the small-screen wall's lockup (part d); the working chrome stays
 mark-free by the twelve-app measurement.
+
+## Part d addendum — 2026-08-31: the launch surface wears the lockup; the ico that Safari needed
+
+Two owner-driven closures. **The library** now opens with the lockup as its heading — the
+symbol at the master's cap-height ratio beside the name, the exact treatment every other
+surface wears — grounded twice: the HIG's launch-screen rule carves out branding that is
+"a fixed part of your app's first screen" (the corpus entry), and the one-name-treatment
+rule. The owner proposed a large mark under the name; the horizontal form won because the
+delivered masters contain no name-over-symbol form and the standard says use the supplied
+masters. The "Your projects" h1 fell to the owner's own no-redundant-explainers rule (the
+PROJECTS label below it already names the list); the Trash page's back control now says
+Library, the name the rest of the app always used. **The disappearing favicon** was
+Safari: it auto-requests /favicon.ico, and the app's single-page fallback answered with
+index.html at HTTP 200 — a fake icon Safari cached as broken. Both apps now ship a real
+favicon.ico (PNG-in-ICO at 16/32/48, rendered from the package's own template by
+tools/build-favicon-ico.mjs), so the fallback can never masquerade as an icon again.

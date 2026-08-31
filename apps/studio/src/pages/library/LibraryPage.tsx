@@ -32,7 +32,7 @@ import {
 } from '@katib/core'
 import { listFormats, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
 import { useStudio } from '@/features/session/StudioProvider'
-import { CloseIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
+import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/shared/icons'
 // The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
 // Same cross-page import ProjectRow already makes, within ADR 0002's enforced law
 // (layers import only downward); promoting the menu machinery into shared/ stays the
@@ -329,8 +329,22 @@ export function LibraryPage() {
     <main className="library">
       <header className="library__header">
         <div className="library__heading">
-          <p className="w-stamp w-stamp--accent library__kicker">Katib Studio</p>
-          <h1 className="w-page-title library__title">Your projects</h1>
+          {/*
+            The launch surface wears the lockup (owner direction 2026-08-31; ADR 0152
+            part d addendum). Grounding: the HIG's launch-screen rule carves out
+            branding that is "a fixed part of your app's first screen"
+            (research/in-app-identity-placement.md), and the form is the ONE name
+            treatment every other surface already wears — symbol at cap-height
+            beside the name (site nav, 404, gate, wall, About) — never a new lockup
+            form the delivered masters do not contain. The old "Your projects" h1
+            was cut by the owner's own no-redundant-explainers rule: the PROJECTS
+            section label right below it already names the list, and the rest of
+            the app has always called this surface Library.
+          */}
+          <h1 className="w-stamp w-stamp--accent library__brand">
+            <KatibSymbolIcon className="library__brand-symbol" />
+            <span>Katib Studio</span>
+          </h1>
           {isFirstRun && (
             // NN/g's first-run rule: an empty screen must ORIENT before it asks for
             // anything. The sentence is the product's own — it was the caption on the

@@ -114,7 +114,7 @@ export function TrashPage({ onBack }: TrashPageProps) {
             accessibleName="Back to your projects"
             onBack={onBack}
           >
-            <span className="library__back-label">Your projects</span>
+            <span className="library__back-label">Library</span>
           </BackControl>
           <h1 className="w-page-title library__title">Trash</h1>
         </div>

@@ -28,18 +28,21 @@
   min-inline-size: 0;
 }
 
-.library__kicker {
-  margin: 0 0 var(--w-space-2);
+.library__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.217em;
+  margin: 0;
   font-family: var(--w-font-ui);
 }
 
-/* The Library is a page like Packaging or the Brief is a page, so its name is set like
-   theirs (`.w-page-title`). It was the one heading in the studio a step above every
-   other "you are here", which made the first screen a writer sees read as a different
-   product from the one behind it. */
-.library__title {
-  margin: 0;
-  font-family: var(--w-font-reading);
+/* The delivered symbol at the lockup master's ratios against the label's own
+   cap height — the same 1.025em/0.217em pair every other lockup surface uses
+   (the site's chrome.css carries the derivation; ADR 0152). Colour is the
+   accent the stamp already wears. */
+.library__brand-symbol {
+  inline-size: 1.025em;
+  block-size: 1.025em;
 }
 
 /* The one sentence that says what this is, shown only when there is nothing else on
