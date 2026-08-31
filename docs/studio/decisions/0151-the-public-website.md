@@ -1032,3 +1032,21 @@ build. The rule: site deploys run from `apps/web`; app deploys go through the mi
 (or, exceptionally, root deploy ONLY after a flag-carrying build). Also wired the same
 hour: Web Analytics' origin into the CSP (D7 live via Cloudflare's automatic injection)
 and security.txt's real one-year Expires (2027-08-31) — both verified on the wire.
+
+### 11i — the confirm-or-deny reflex cut, and one claim made true again
+
+The owner's question named the class better than the catalog does: *"why do you have the
+urge to confirm or deny anything?"* The scaffold copy was written to pre-answer an
+imagined skeptic — future promises ("if measurement is ever added…"), non-event
+explainers (the typefaces sentence), hosting internals, rights tails ("with no credit
+required"), and generalizing second clauses ("and early software has faults"). All cut,
+across Privacy, Terms and Home. A privacy page now states the visitor's facts and the ONE
+disclosure the launch plan itself requires (D7 ships "disclosed") — and that disclosure
+also FIXED A CLAIM THE MORNING HAD MADE STALE: "No analytics run on this site" stopped
+being true at the cutover when Web Analytics went live on the zone; the page now
+discloses the real cookieless measurement. (This claim has now moved twice, each time to
+match reality — the head comment carries the full history.) Home lost its meta-sentence
+("The stations below are…" — the page talking about itself), a grid label-explainer, the
+"backup you can hold" poeticism and the "every format a writer takes to finished"
+flourish; the og:description's em-dash became a colon and the OG set regenerated. Gate
+green; 123 browser tests on three engines.

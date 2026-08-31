@@ -9,10 +9,16 @@
  * This page states facts about the product, and every one is checkable in the
  * records: no account system and no project data leaving the device (ADRs
  * 0011/0012/0111–0115), local storage in the browser, portable `.ktb` files the
- * writer owns, and no analytics running anywhere on this site. An earlier version
- * of this page asserted that Cloudflare Web Analytics was running when no such code
- * existed; that false claim is recorded in ADR 0151 addendum 1 and is the reason
- * the analytics paragraph below says what it says.
+ * writer owns. The analytics claim has moved TWICE, each time to match reality:
+ * an earlier version asserted Cloudflare Web Analytics was running when no such
+ * code existed (the false claim, ADR 0151 addendum 1); the corrected "no
+ * analytics" claim then became stale at the 2026-08-31 cutover when Web
+ * Analytics went live on the zone (D7, addendum 11g-era operational note) — the
+ * paragraph below now discloses the real, cookieless measurement. The owner also
+ * cut the future-promise, typeface and hosting-log sentences the same day, with
+ * the ruling that names the whole class: a privacy page states the visitor's
+ * facts and the plan's one required disclosure (D7: "disclosed") — it does not
+ * confirm or deny things nobody asked.
  *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
@@ -31,7 +37,7 @@ import '../../styles/document.css'
 
 const title = 'Privacy'
 const description =
-  'What Katib Studio does with your data: your work stays on your device, there are no accounts, and this site runs no analytics.'
+  'What Katib Studio does with your data: your work stays on your device, there are no accounts, and this site sets no cookies.'
 const updated = '30 August 2026'
 ---
 
@@ -61,19 +67,8 @@ const updated = '30 August 2026'
       <section class="stack-2">
         <h2>This website</h2>
         <p>
-          No analytics run on this site, and there are no cookies to accept or refuse.
-        </p>
-        <p>
-          If measurement is ever added it will be a cookieless service that records no personal data, and
-          this page will say so before it starts.
-        </p>
-        <p>
-          The typefaces are served from this site itself, not from a font service, so reading a page
-          here does not tell any third party that you did.
-        </p>
-        <p>
-          The site is hosted on Cloudflare, which keeps short-lived request logs to serve and protect
-          the site.
+          This site sets no cookies. Its traffic is measured with Cloudflare Web Analytics, which is
+          cookieless and records no personal data.
         </p>
       </section>
 
