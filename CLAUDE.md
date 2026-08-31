@@ -64,6 +64,48 @@ This is written down because it kept not happening. `NOW.md` and the Feature Reg
 
 **And on 2026-08-20 the rule got a mechanism, because rules 1–9 are still only advice.** ADR 0046 made the point in the studio's own code: written rules did not hold here, executable ones did. The same applies to this section. So a **`Stop` hook** in [`.claude/settings.json`](.claude/settings.json) runs `git status --porcelain` at the end of every turn; if the tree is dirty it prints the dirty paths and exits 2, which feeds them back rather than letting the turn end quietly. It is deliberately **not** a gate: it cannot tell a coherent commit from a half-finished one, it never blocks twice in a row (`stop_hook_active` short-circuits it), and it exits 0 on any git failure. All it removes is the ability to leave unlanded work *unnoticed* — which is how every pile-up in this project's history began. Rule 7 still stands: the answer to the hook is almost always to commit, not to explain.
 
+## Deploy it (both surfaces are LIVE — owner directive 2026-08-31)
+
+Work is not delivered until the cloud serves it; the owner should never have to ask.
+**When a unit that touches `apps/studio`, `packages/*`, or `apps/web` is committed and
+gated, deploy it in the same breath.** Two surfaces, two channels:
+
+- **The app — app.katibstudio.com — deploys by refreshing the private GitHub mirror.**
+  Cloudflare's Git integration watches `github.com/al-mubarmij/katib-studio` and on every
+  push builds (`VITE_SMALL_SCREEN_GATE=1 pnpm --filter @katib/studio build`) and deploys
+  in ~2 minutes. Refresh = the deterministic filter-repo split, from a scratch clone,
+  pushed as a fast-forward (NEVER force; if the push is not a fast-forward, STOP and
+  diagnose):
+
+  ```
+  rm -rf /tmp/ks && git clone --no-local --quiet /Users/monzirbashir/Downloads/deewan-local /tmp/ks \
+  && cd /tmp/ks && git filter-repo --quiet --path apps --path packages --path docs \
+    --path tools --path .claude --path CLAUDE.md --path LICENSE --path README.md \
+    --path .gitignore --path pnpm-workspace.yaml --path package.json \
+    --path pnpm-lock.yaml --path tsconfig.base.json --path wrangler.jsonc --path brand \
+  && git remote add origin git@github.com:al-mubarmij/katib-studio.git \
+  && git push origin main && cd / && rm -rf /tmp/ks
+  ```
+
+  The keep-list's canonical home is `docs/studio/reference/next-session-launcher-2026-08-29.md`
+  §5 — if the tree gains a new root path the build needs, grow the list THERE and here in
+  the same commit. Verify after: poll `https://app.katibstudio.com/` until the new build
+  serves (compare a changed asset or `index.html` against the local flag build).
+
+- **The site — katibstudio.com — deploys directly from this machine.** From the repo:
+  `pnpm --filter @katib/web run gate` (green first, always), then
+  **`cd apps/web && npx wrangler deploy`**. The `cd` is load-bearing: a bare
+  `npx wrangler deploy` anywhere else reads the ROOT `wrangler.jsonc` and deploys the
+  APP — and if `apps/studio/dist` was last built without the phone-wall flag, it ships
+  wall-less (this happened once; ADR 0151's operational note). Verify after with a curl
+  of the changed page. Wrangler is already authenticated on this Mac (`wrangler whoami`).
+
+- Only gated, committed work deploys — never a dirty tree. If another session's commits
+  are sitting undeployed (HEAD ahead of the mirror; `git ls-remote
+  git@github.com:al-mubarmij/katib-studio.git main` shows the mirror's tip), run the
+  refresh; check `git diff --stat <since> -- apps/web` to see whether the site channel
+  is needed too.
+
 ## Run it
 
 - Studio: `pnpm --filter @katib/studio dev` → `http://localhost:5175`.
