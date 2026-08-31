@@ -83,11 +83,18 @@ git clone --no-local --quiet /Users/monzirbashir/Downloads/deewan-local /tmp/ks
 cd /tmp/ks && git filter-repo --quiet --path apps --path packages --path docs \
   --path tools --path .claude --path CLAUDE.md --path LICENSE --path README.md \
   --path .gitignore --path pnpm-workspace.yaml --path package.json \
-  --path pnpm-lock.yaml --path tsconfig.base.json --path wrangler.jsonc
+  --path pnpm-lock.yaml --path tsconfig.base.json --path wrangler.jsonc \
+  --path brand
 git remote add origin git@github.com:al-mubarmij/katib-studio.git && git push origin main
 ```
 
-Same keep-list every time (deterministic hashes → clean fast-forward). DNS is on
+Same keep-list every time (deterministic hashes → clean fast-forward). The list
+GREW once, per this section's own caution: `brand` joined on 2026-08-31 when the
+identity masters landed at the repo root (ADR 0152) — the site's asset pipeline
+cites them, and a keep-list that drops the artwork of record would mirror a repo
+that cannot explain its own icons. Growing the list changes the filtered hashes
+from that commit forward only; history before the path existed is untouched, so
+the push stays a fast-forward. DNS is on
 Cloudflare; mail (Google Workspace, hello@) rides the same zone — the domain
 `app.katibstudio.com` may still need its custom-domain attach (Worker → Settings →
 Domains & Routes) if the owner hasn't done it. A browser that held an old version
