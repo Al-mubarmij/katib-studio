@@ -216,6 +216,8 @@ export interface CommandContext {
   openHelp: (topic: string | null) => void
   /** Make and open the tutorial project — a real project, seeded from pack data (N6). */
   openTutorial: () => void
+  /** Open the About window — the standard About surface (ADR 0152 part d). */
+  openAbout: () => void
 }
 
 /**
@@ -2025,6 +2027,22 @@ const REGISTRY: CommandEntry[] = [
     menu: ['Help'],
     group: 'help',
     run: (c) => c.openTutorial(),
+  },
+  {
+    id: 'help.about',
+    // The standard About surface — the one dedicated identity surface every desktop
+    // app structurally has (research/in-app-identity-placement.md §1: macOS's own
+    // `orderFrontStandardAboutPanel`, Electron's `setAboutPanelOptions`), reached as
+    // Help ▸ About in VS Code and the Electron family (§2). Last row, its own
+    // separator group: VS Code's shipped Help menu closes with About after a
+    // separator, and macOS's app menu isolates About the same way — this app has no
+    // app menu, so Help-last is the convention that applies. No ellipsis: the
+    // menu-ordering corpus records Microsoft's own rule that About opens a window
+    // and correctly takes none (research/menu-ordering-and-command-names.md).
+    label: 'About Katib Studio',
+    menu: ['Help'],
+    group: 'about',
+    run: (c) => c.openAbout(),
   },
 ]
 

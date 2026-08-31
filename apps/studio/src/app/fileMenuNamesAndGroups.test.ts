@@ -138,6 +138,7 @@ function fullCtx(): CommandContext {
     openPreferences: () => {},
     openHelp: () => {},
     openTutorial: () => {},
+    openAbout: () => {},
   } as unknown as CommandContext
 }
 

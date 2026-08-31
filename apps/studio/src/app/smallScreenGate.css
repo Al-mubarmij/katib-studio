@@ -25,6 +25,27 @@
   margin-block: 0;
 }
 
+/* The name inside the ruled line wears the lockup (ADR 0152 part d) — the site's
+   own pairing mechanism and em ratios, transcribed from apps/web's chrome.css
+   (whose derivation measured the lockup master: symbol 1.025em, gap 0.217em of the
+   element's own font-size). Those ratios were derived against Newsreader 600's
+   measured cap height; the wall's UI face differs slightly in cap, the em-based
+   pair scaling together either way — one lockup geometry everywhere (ADR 0151
+   addendum 11e). inline-flex keeps symbol and name one unbreakable unit, and
+   follows the writing direction, so RTL yields the §9 Arabic order itself. */
+.ssg-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.217em;
+  vertical-align: bottom;
+}
+
+.ssg-symbol {
+  inline-size: 1.025em;
+  block-size: 1.025em;
+  color: var(--w-accent);
+}
+
 .small-screen-gate button {
   appearance: none;
   background: none;

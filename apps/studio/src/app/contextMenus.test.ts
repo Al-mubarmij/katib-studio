@@ -141,6 +141,7 @@ function contextWithEditor(): CommandContext {
     openPreferences: () => {},
     openHelp: () => {},
     openTutorial: () => {},
+    openAbout: () => {},
   }
 }
 

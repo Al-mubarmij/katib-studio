@@ -135,6 +135,7 @@ function libraryCtx(): CommandContext {
     openPreferences: noop,
     openHelp: noop,
     openTutorial: noop,
+    openAbout: noop,
   }
 }
 

@@ -98,6 +98,7 @@ describe('the File menu really runs them', () => {
       openPreferences: () => {},
       openHelp: () => {},
       openTutorial: () => {},
+      openAbout: () => {},
       ...overrides,
     }
   }

@@ -40,8 +40,8 @@ export interface StudioWindowProps {
   title: string
   onClose: () => void
   children: ReactNode
-  /** Distinguishes the two windows' CSS without either of them owning the shell. */
-  variant: 'preferences' | 'help'
+  /** Distinguishes the windows' CSS without any of them owning the shell. */
+  variant: 'preferences' | 'help' | 'about'
 }
 
 export function StudioWindow({ open, title, onClose, children, variant }: StudioWindowProps) {

@@ -97,6 +97,26 @@ describe('SmallScreenGate (ADR 0150)', () => {
     expect(container.querySelector('h1')?.textContent).toBe('استديو الكاتب يحتاج شاشة أكبر.')
   })
 
+  it('wears the identity symbol beside the name — the one lockup pairing (ADR 0152 part d)', () => {
+    stubMatchMedia(true)
+    mount(
+      <SmallScreenGate enabled>
+        <div />
+      </SmallScreenGate>,
+    )
+    // English: the mark wraps exactly the name, the symbol is decoration, and the
+    // ruled line's TEXT is untouched (the textContent tests above stay the proof).
+    const mark = container.querySelector('h1 .ssg-mark')
+    expect(mark?.textContent).toBe('Katib Studio')
+    expect(mark?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+    // Arabic: same pairing around the ruled Arabic name; §9's symbol-right order
+    // comes from the RTL direction the gate already sets, not from new markup.
+    act(() => container.querySelector('button')?.click())
+    const arMark = container.querySelector('h1 .ssg-mark')
+    expect(arMark?.textContent).toBe('استديو الكاتب')
+    expect(arMark?.querySelector('svg')).not.toBeNull()
+  })
+
   it('passes a wide screen through untouched even when enabled', () => {
     stubMatchMedia(false)
     mount(

@@ -90,3 +90,62 @@ corner (§13 of the standard). Dimensions match what the app already declared
 identity standard governs icon artwork only. The app ships and links no favicon, so
 none was added. ADR 0113's provisional Fraunces-"K" letterform (its Decision §3) is
 superseded on this surface; a dated note there points here.
+
+## Part d — 2026-08-31: the identity inside the app
+
+**The research verdict binds this part.** The measured corpus entry
+(`research/in-app-identity-placement.md`, committed with this part) surveyed twelve
+real applications and found the working UI near-universally mark-free — the one
+confirmed counter-example is Figma's logo-as-menu-button, a mark doing a job — while
+the platforms build every desktop app exactly ONE dedicated identity surface: the
+standard About panel (macOS's `orderFrontStandardAboutPanel`, Electron's
+`setAboutPanelOptions` — icon, name, version, credits), reached as Help ▸ About in
+VS Code and the Electron family. So the mark goes where the platform put it, and
+nowhere else.
+
+**What shipped, one gated commit:**
+
+- **Help ▸ About Katib Studio** (`commands.ts`, id `help.about`): the Help menu's
+  last row, its own separator group — VS Code's shipped Help menu closes with About
+  after a separator, and macOS's app menu isolates About the same way; this app has
+  no app menu, so Help-last is the applicable convention. No ellipsis (the
+  menu-ordering corpus records Microsoft's own rule: About opens a window and takes
+  none), no shortcut, enabled in the library as well as the editor.
+- **The About window** (`pages/about/AboutWindow.tsx`) reuses the shipped
+  `StudioWindow` shell as its third variant — no new dialog machinery. Its content
+  is already-real facts only: the identity symbol (the delivered master's path via
+  `shared/icons.tsx`'s new `KatibSymbolIcon` — the one place glyphs are drawn, per
+  the patterns guard — in `var(--w-accent)`, the approved colorway per theme); the
+  two names in the delivered bilingual stacked lockup's own order (symbol, English
+  name, Arabic name — sizes and gaps measured from that master by the cap-height
+  method chrome.css banked, derivation in `studioWindow.css`); and the LICENSE's
+  own rights line. The English name wears the §8 wordmark treatment (Newsreader
+  600, −0.022em), the Arabic name the §8 UI face at the same size.
+- **The small-screen wall wears the lockup** (`SmallScreenGate.tsx`): the owner's
+  one ruled line stands verbatim — the name inside it now carries the symbol with
+  the site's exact pairing mechanism and em ratios (symbol 1.025em, gap 0.217em,
+  ADR 0151 addendum 11e's one-name-treatment ruling; derivation note in
+  `smallScreenGate.css`). Symbol-first markup under the gate's own RTL direction
+  yields the standard's §9 Arabic order with no new markup.
+
+**What was deliberately NOT done.** No mark in the editor chrome, the menu bar, the
+library, or any working surface — that is the corpus entry's measured verdict, not
+restraint for its own sake. No splash or launch branding: Apple's HIG states it
+directly — "The launch screen isn't a branding opportunity. Avoid creating a screen
+that looks like a splash screen or an 'About' window, and don't include logos or
+other branding elements unless they're a fixed part of your app's first screen."
+The empty states stay unbranded too (NN/g's empty-state guidance names status text,
+help and actions as the pattern's parts — no mark).
+
+**Omission flags, stated rather than filled:**
+
+- **No version is shown, because none exists.** `apps/studio/package.json` carries
+  the placeholder `0.0.0` and no build stamps a real version constant, so the About
+  panel shows no version line at all (ADR 0004: no invented values). When a release
+  process mints a real version, the panel gains the line and this part gains a note.
+- **Equal type height is by shared font-size, not by the masters' optical scaling.**
+  The delivered bilingual masters scale the Arabic outline differently from the
+  English for optical equality; live text reproduces the faces and the size, not
+  that finer ratio — the same standing limitation the site's `:lang(ar)` wordmark
+  override already carries. A measured pass with the real vendored fonts could
+  close it; nothing was guessed in its place.

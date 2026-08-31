@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useCompactShell } from '@/shared/useCompactShell'
+import { KatibSymbolIcon } from '@/shared/icons'
 
 /**
  * The public deployment's small-screen gate (ADR 0150; owner decisions 2026-08-28/29):
@@ -14,7 +15,10 @@ import { useCompactShell } from '@/shared/useCompactShell'
  * (research/mobile-app-shell-and-navigation.md, checked 2026-08-25). The FORM reuses
  * the studio's shipped shapes: the full-screen notice of the boundary fallback
  * (ADR 0128) and the one compact breakpoint (`useCompactShell`, ADR 0110). The
- * language control names each language in itself, the switcher convention.
+ * language control names each language in itself, the switcher convention. The name
+ * inside the ruled line wears the identity symbol (ADR 0152 part d) with the site's
+ * own lockup pairing and em ratios — the one name treatment every standalone notice
+ * surface uses (ADR 0151 addendum 11e; geometry derivation in smallScreenGate.css).
  *
  * Build-flag scoped, deliberately NOT `import.meta.env.PROD`: the e2e suite runs the
  * BUILT bundle, so a PROD-keyed gate would wall off the Pixel-7 project and the
@@ -57,7 +61,17 @@ export function SmallScreenGate({
   const other: WallLang = lang === 'en' ? 'ar' : 'en'
   return (
     <main className="small-screen-gate" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-      <h1>{lang === 'ar' ? 'استديو الكاتب يحتاج شاشة أكبر.' : 'Katib Studio needs a bigger screen.'}</h1>
+      {/* The one ruled line stands verbatim; the studio's name inside it takes the
+          site's lockup pairing — symbol beside name, one name treatment everywhere
+          (ADR 0151 addendum 11e; ADR 0152 part d). Symbol-first markup under RTL
+          yields the standard's §9 Arabic order by direction alone. */}
+      <h1>
+        <span className="ssg-mark">
+          <KatibSymbolIcon className="ssg-symbol" />
+          <span>{lang === 'ar' ? 'استديو الكاتب' : 'Katib Studio'}</span>
+        </span>{' '}
+        {lang === 'ar' ? 'يحتاج شاشة أكبر.' : 'needs a bigger screen.'}
+      </h1>
       <button
         type="button"
         lang={other}

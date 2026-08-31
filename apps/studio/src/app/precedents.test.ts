@@ -149,6 +149,11 @@ const CENSUS: readonly string[] = [
   // Confirmed against live Adobe/Literature & Latte/VS Code sources, with one correction
   // folded into the file head: Premiere ships sixteen categories, not fifteen:
   'pages/preferences/PreferencesWindow.tsx',
+  // The standard About surface (ADR 0152 part d) — the platform-built identity panel
+  // (macOS's own orderFrontStandardAboutPanel, Electron's setAboutPanelOptions),
+  // reached as Help ▸ About per the identity-placement corpus entry's first-party
+  // findings; the same entry's measured verdict keeps the mark out of the working UI:
+  'pages/about/AboutWindow.tsx',
   // The manuscript's persistent toolbar (F5) — outside the suffix net, declared here
   // because ADR 0136 (and its addendum) changed its FORM: Google Docs' own toolbar
   // arrangement for the visible set (toolbars corpus entry), the five action glyphs

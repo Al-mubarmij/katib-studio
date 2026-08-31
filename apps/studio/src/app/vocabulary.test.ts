@@ -651,6 +651,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     openPreferences: () => {},
     openHelp: () => {},
     openTutorial: () => {},
+    openAbout: () => {},
     ...overrides,
   }
 }

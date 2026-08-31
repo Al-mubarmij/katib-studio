@@ -26,6 +26,7 @@ import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
+import { AboutWindow } from '@/pages/about/AboutWindow'
 
 /**
  * The two lazy screens (ADR 0130). `React.lazy` needs a default export, and both
@@ -224,6 +225,9 @@ export function AppShell() {
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [helpTopic, setHelpTopic] = useState<string | null>(null)
+  // The About window (ADR 0152 part d) — the third studio window, owned here for the
+  // same reason as the other two: Help ▸ About must work from the library as well.
+  const [aboutOpen, setAboutOpen] = useState(false)
   // Lazy-mount latch (ADR 0130): the Help window's chunk loads on the FIRST open and
   // the window then STAYS mounted, so closing keeps the exact open→false transition
   // it has always had — focus return and close semantics (ADR 0124) never see the
@@ -234,8 +238,8 @@ export function AppShell() {
   }, [helpOpen])
   const windowOpenRef = useRef(false)
   useEffect(() => {
-    windowOpenRef.current = preferencesOpen || helpOpen
-  }, [preferencesOpen, helpOpen])
+    windowOpenRef.current = preferencesOpen || helpOpen || aboutOpen
+  }, [preferencesOpen, helpOpen, aboutOpen])
 
   // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
   // under the Inspector, Packaging or the Teleprompter has no way to reach a window this
@@ -326,6 +330,7 @@ export function AppShell() {
         setHelpOpen(true)
       },
       openTutorial: () => void studio.createProjectOfType(TUTORIAL_PROJECT_TYPE.id),
+      openAbout: () => setAboutOpen(true),
     }),
     [
       studio,
@@ -441,7 +446,7 @@ export function AppShell() {
   // content behind the scrim). The dialogs are the shell's own later siblings, so they
   // stay live. The mobile sheet handles its own containment (its trap plus this bar's
   // scrim), so it is deliberately not in this list.
-  const modalOpen = paletteOpen || preferencesOpen || helpOpen
+  const modalOpen = paletteOpen || preferencesOpen || helpOpen || aboutOpen
 
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
@@ -489,6 +494,9 @@ export function AppShell() {
           shortcuts={shortcuts}
           onClose={() => setPreferencesOpen(false)}
         />
+        {/* Eagerly imported, unlike Help: the About window carries no content module,
+            only the names and the symbol, so there is no chunk worth splitting. */}
+        <AboutWindow open={aboutOpen} onClose={() => setAboutOpen(false)} />
         {/* Mounted from the first open onward (the latch above) — never unmounted on
             close, so ADR 0124's focus-return path is untouched. Fallback null: the
             window's own open transition is the visible response, and the chunk is

@@ -771,3 +771,29 @@ export function FootageIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+/**
+ * The identity symbol — the Arabic kaf and Latin K merged in one form (ADR 0152).
+ *
+ * The path data and its matrix transform are the delivered master's, verbatim:
+ * `brand/identity/masters/symbol/` (single path, fill-only, the artwork of record —
+ * "Use the supplied SVG masters. Do not redraw the mark from a font",
+ * KATIB-VISUAL-IDENTITY.md). Fill is `currentColor`, so the call site's `color`
+ * picks the colorway; every shipped use sets `var(--w-accent)`, which is the
+ * standard's two approved terracotta values per theme (base.css). Same mechanism
+ * as the site's `BrandSymbol.astro` — one artwork, never redrawn.
+ *
+ * `aria-hidden` like every icon here: wherever the symbol appears, the name is
+ * already present in text beside it, so the glyph is decorative.
+ */
+export function KatibSymbolIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 512 512" className={className} width={size} height={size} fill="currentColor" aria-hidden="true">
+      <path
+        fillRule="evenodd"
+        transform="matrix(1.6 0 0 1.6 -88.8 -116)"
+        d="M193.5 318.5 C160.0 319.5 128.0 314.0 107.0 301.0 C92.0 291.0 88.0 274.0 92.0 250.5 L89.7 252.2 C81.0 269.0 75.2 288.0 75.6 304.0 C76.0 320.0 86.0 334.0 105.5 344.0 C126.0 352.0 150.0 353.0 187.0 350.5 C225.0 347.0 267.0 338.0 290.5 330.0 C300.0 321.0 308.0 305.0 312.3 296.0 C317.0 278.0 308.0 259.0 295.5 244.0 C279.0 226.0 250.0 207.0 221.5 191.0 L337.5 150.0 L355.5 113.5 L221.5 163.8 L221.5 113.5 L193.5 113.5 Z M221.5 232.3 C230.0 237.0 239.0 241.0 247.4 247.1 C268.0 261.0 287.0 278.0 298.5 294.0 C300.5 298.0 297.5 301.0 293.5 303.0 C270.0 312.0 246.0 316.0 221.5 316.5 Z"
+      />
+    </svg>
+  )
+}

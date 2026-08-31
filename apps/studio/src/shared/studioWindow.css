@@ -49,6 +49,14 @@
   block-size: min(42rem, 100%);
 }
 
+/* About is the small one: the standard About panel holds an icon, a name and a
+   credit line, nothing that needs a measure or a rail (ADR 0152 part d;
+   research/in-app-identity-placement.md §1 — the platform built this surface for
+   exactly that content). Height is the content's own. */
+.sw-panel--about {
+  inline-size: min(24rem, 100%);
+}
+
 .sw-header {
   flex: none;
   display: flex;
@@ -72,6 +80,67 @@
   flex: 1;
   min-block-size: 0;
   display: flex;
+}
+
+/* ---- the About inside (ADR 0152 part d) ------------------------------------ */
+
+/*
+ * The identity block is the delivered bilingual STACKED lockup's own composition
+ * (brand/identity/masters/lockup/katib-lockup-bilingual-stacked-*.svg): symbol,
+ * English name, Arabic name, centred. The ratios are measured from that master,
+ * by the same cap-height method the site's chrome.css derivation records:
+ * the master's symbol is 240 units tall against a 76-unit English cap height
+ * (K glyph 1352 × the wordmark group's 0.05620 scale), so
+ *   symbol = cap × 240/76 = 14.87px × 3.158 = 46.96px = 2.135em at the 22px title
+ * (Newsreader 600 at 22px measures a 14.87px cap — the 2026-08-31 canvas
+ * measurement chrome.css already banked). The master's symbol→name distance is
+ * 24.6 units = 0.324 cap ≈ 0.219em; its name→name distance 21.6 units = 0.284 cap
+ * ≈ 0.192em. Both are applied as box gaps under line-height 1 — cap-referenced in
+ * the master, so each face's small ascender/descender overhang is the honest
+ * residue of live text.
+ */
+.aw {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--w-space-8) var(--w-space-6);
+  font-size: var(--w-text-title);
+}
+
+.aw-symbol {
+  inline-size: 2.135em;
+  block-size: 2.135em;
+  color: var(--w-accent);
+  margin-block-end: 0.219em;
+}
+
+/* The English wordmark treatment (KATIB-VISUAL-IDENTITY.md §8, transcribed by the
+ * standard from the site's own shipped element): Newsreader 600, -0.022em. */
+.aw-name {
+  margin: 0;
+  font-family: 'Newsreader', 'Noto Naskh Arabic', Georgia, serif;
+  font-weight: var(--w-weight-semibold);
+  letter-spacing: -0.022em;
+  line-height: 1;
+  color: var(--w-ink-primary);
+}
+
+/* The §8 Arabic name face — IBM Plex Sans Arabic Semibold, letters joined, no
+ * added tracking — at the same size (the site's :lang(ar) approach; the masters'
+ * finer optical-height scaling is not reproduced in live text, ADR 0152 part d). */
+.aw-name--ar {
+  margin-block-start: 0.192em;
+  font-family: var(--w-font-ui);
+  letter-spacing: normal;
+}
+
+.aw-rights {
+  margin-block: var(--w-space-6) 0;
+  font-size: var(--w-text-caption);
+  line-height: var(--w-leading-caption);
+  color: var(--w-ink-secondary);
 }
 
 /* ---- the two-column inside, shared by both windows ------------------------- */
