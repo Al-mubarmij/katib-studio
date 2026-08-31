@@ -150,6 +150,18 @@ export const SECURITY_HEADERS = {
   'Content-Security-Policy': CONTENT_SECURITY_POLICY,
 
   /**
+   * THE QUIET TEST CHANNEL, made explicit (launch decision D18: "the first
+   * deployment is the QUIET TEST CHANNEL, not the launch"; owner deploy order
+   * 2026-08-31). While the site serves from workers.dev — before the
+   * katibstudio.com cutover — nothing here should be indexed, the same posture
+   * the live app already ships (app.katibstudio.com serves this exact header,
+   * ADR 0150's unindexed-app rule). REMOVE THIS LINE at the domain cutover, in
+   * the same commit that attaches the custom domain — headers-check will
+   * propagate it to _headers and the Worker together.
+   */
+  'X-Robots-Tag': 'noindex',
+
+  /**
    * OWASP HTTP Headers Cheat Sheet (cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html,
    * fetched 2026-08-30) recommends `max-age=63072000; includeSubDomains; preload`
    * (2 years). This ships the same max-age and includeSubDomains WITHOUT
