@@ -403,7 +403,9 @@ function buildCard({ title, description, locale, dir }, assets) {
                 color: TOKENS.inkPrimary,
                 textAlign: align,
                 direction: rtl ? 'rtl' : 'ltr',
-                letterSpacing: '-0.01em',
+                /* The site's own display tracking (--site-tracking-display) — an
+                 * earlier -0.01em here traced to nothing. */
+                letterSpacing: '-0.022em',
                 ...lineClamp(3),
               },
             },

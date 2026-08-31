@@ -914,3 +914,28 @@ link box meets the product's 44px touch aim. The profile URLs live ONCE in i18n/
 consumed by the footer and by the Organization schema's new `sameAs`.
 
 Site gate green; 144 internal links resolve; heaviest page 11.7 kB gzipped.
+
+### 11d — the owner's second look: focused station media, the packet screenshot leaves Home
+
+Two rulings, both fixed at the mechanism:
+
+**"The home page feels redundant with screenshots."** True by count: after the merge the page
+carried nine near-identical full-workspace frames. The measured mechanism across the
+reference class is that per-stage media is FOCUSED on the stage's subject while only the
+hero carries the whole product — Adobe's stage media is a bounded 464px in its column
+(already measured), Descript's stage cards are focused screenshots, and the capture
+pipeline's own storage-dialog shot is the in-repo precedent for subject-scoped media. So
+station media is now a stated, reproducible CROP of the owner-ruled full capture
+(`scripts/crop-shots.mjs` holds the per-station rects and the geometry they derive from),
+bounded to the text-column measure. The full 1512×982 captures stay the source of record
+and the app's standard presentation (10h) — 10h's full-WIDTH page presentation is
+superseded for station media only, by the owner's own redundancy ruling. The page dropped
+from ~16,000px to ~11,600px at 1440 and every station's media now shows the thing its text
+names. The OG title's uncited -0.01em tracking also fell to the site's own -0.022em token.
+
+**"I don't want the html screenshot in the home page — keep it only in handoff."** The
+phone capture leaves Home; the Handoff page keeps its own. The packet band went WITH it,
+because with the media gone its sentences were station 7's sentences again — cutting it is
+the same redundancy ruling applied to words. Its dead CSS went too.
+
+Site gate green; 143 internal links; heaviest page 11.4 kB gzipped; OG regenerated.

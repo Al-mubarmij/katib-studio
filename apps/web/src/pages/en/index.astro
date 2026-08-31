@@ -34,13 +34,12 @@
  *     low-resolution duplicate (its four facts are stations 2, 4, 3 and 7).
  *  3. THE FIRST PROJECT TYPE + ALSO IN THE STUDIO — the supplementary grids stay
  *     adjacent to the staged narrative, Adobe's own measured hybrid (the shape the
- *     product page already recorded); §6's draft order placed the packet band between
- *     them and the stations, and this file follows the recorded precedent instead,
- *     stated plainly rather than silently.
- *  4. THE HAND-OFF FACT with the real phone capture (distinct from station 7: the
- *     artifact outside the app).
- *  5. OWNERSHIP FACTS · 6. ACCESS STATUS · 7. WHO IT IS FOR, closing with the CTA
- *     (the old /product "Start a project" band was a duplicate close and is cut).
+ *     product page already recorded).
+ *  4. OWNERSHIP FACTS · 5. ACCESS STATUS · 6. WHO IT IS FOR, closing with the CTA
+ *     (the old /product "Start a project" band was a duplicate close and is cut —
+ *     and so is the phone-capture packet band, on the owner's 2026-08-31 ruling:
+ *     the packet screenshot lives on the Handoff page only, and the band's own
+ *     sentences were station 7's sentences again).
  *
  * Heading levels: the station heads were h2 on their own page; under this page's
  * outline they are h3 beneath the narrative's one h2 — an outline requirement, not a
@@ -69,16 +68,24 @@ import Base from '../../layouts/Base.astro'
 import BrandSymbol from '../../components/BrandSymbol.astro'
 import Shot from '../../components/Shot.astro'
 import heroScript from '../../assets/shots/home-hero-script.png'
-import phoneIndex from '../../assets/shots/handoff-index-phone.png'
-import shotBrief from '../../assets/shots/product-brief.png'
-import shotBilingual from '../../assets/shots/product-script-bilingual.png'
-import shotClocks from '../../assets/shots/product-roles-clocks.png'
-import shotMarks from '../../assets/shots/product-production-marks.png'
-import shotVersions from '../../assets/shots/product-versions-comment.png'
-import shotPackaging from '../../assets/shots/product-packaging-limit.png'
-import shotPreflight from '../../assets/shots/product-handoff-preflight.png'
+/*
+ * Station media is FOCUSED — each image is a stated crop of the owner-ruled full
+ * workspace capture, isolating the thing the station's text names
+ * (scripts/crop-shots.mjs holds the specs and the grounding: Adobe's bounded
+ * per-stage media, Descript's focused stage cards; the hero alone carries the
+ * whole workspace). The owner ruled nine same-shaped full frames redundant
+ * (2026-08-31, addendum 11d — superseding 10h's full-width presentation for
+ * station media only; the captures themselves stay the wide standard).
+ */
+import shotBrief from '../../assets/shots/focus/product-brief.png'
+import shotBilingual from '../../assets/shots/focus/product-script-bilingual.png'
+import shotClocks from '../../assets/shots/focus/product-roles-clocks.png'
+import shotMarks from '../../assets/shots/focus/product-production-marks.png'
+import shotVersions from '../../assets/shots/focus/product-versions-comment.png'
+import shotPackaging from '../../assets/shots/focus/product-packaging-limit.png'
+import shotPreflight from '../../assets/shots/focus/product-handoff-preflight.png'
 import shotStorage from '../../assets/shots/product-storage-backup.png'
-import shotNewsletter from '../../assets/shots/product-derived-newsletter.png'
+import shotNewsletter from '../../assets/shots/focus/product-derived-newsletter.png'
 import { STUDIO_URL } from '../../i18n/ui'
 import '../../styles/home.css'
 
@@ -214,7 +221,9 @@ const also = [
             <h3>{station.head}</h3>
             <p class="measure">{station.lead}</p>
             <div class="station-media">
-              <Shot image={station.image} alt={station.alt} />
+              {/* The media box is capped at the 70ch measure (~630px at the body size),
+                  so the browser should pick sources for that box, not the container. */}
+              <Shot image={station.image} alt={station.alt} sizes="(min-width: 640px) 630px, 100vw" />
             </div>
           </div>
         </li>
@@ -233,6 +242,7 @@ const also = [
         <Shot
           image={shotMarks}
           alt="A script passage carrying a shot mark and a delivery cue, marked in the writing where they belong."
+          sizes="(min-width: 640px) 630px, 100vw"
         />
       </div>
       <dl class="also-grid">
@@ -261,23 +271,6 @@ const also = [
           ))
         }
       </dl>
-    </div>
-  </section>
-
-  <section class="band wrap packet-band">
-    <div class="stack-6 measure">
-      <h2>It ends as a folder</h2>
-      <p>
-        One folder, an index page, a checksum for every file — and everything in it derived from
-        what you wrote. It opens on a phone, with nothing installed.
-      </p>
-    </div>
-    <div class="shot-tall">
-      <Shot
-        image={phoneIndex}
-        alt="The handoff folder's start-here page open in a phone browser: a plain-language index naming every file and what it is for."
-        sizes="320px"
-      />
     </div>
   </section>
 

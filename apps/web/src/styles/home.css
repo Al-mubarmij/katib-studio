@@ -122,13 +122,19 @@
 }
 
 /*
- * The media block: full content width on the owner's ruling (2026-08-30) — a
- * capture of the whole workspace was illegible at a text-column cap, and Adobe's
- * own precedent already carries media wider than its text column. The invariant
- * that transfers: one media block per station, same position, never mirrored.
+ * The media block: bounded to the text column, one per station, same position,
+ * never mirrored. The bound is Adobe's own measured mechanism (its stage media
+ * is a bounded 464px inside its column, never a full-width window) and the
+ * media is a FOCUSED crop of the full capture (scripts/crop-shots.mjs). The
+ * earlier full-content-width rule came from the 2026-08-30 ruling against an
+ * illegible full-workspace frame at column width; with focused crops the
+ * legibility problem is gone, and the owner's 2026-08-31 redundancy ruling
+ * supersedes the full-width presentation for station media — the hero alone
+ * carries the whole workspace.
  */
 .station-media {
   margin-block-start: var(--site-space-8);
+  max-inline-size: var(--site-measure);
 }
 
 /* ---- The supplementary grids -----------------------------------------------
@@ -183,60 +189,6 @@
   color: var(--site-ink-secondary);
 }
 
-/* ---- The packet ----------------------------------------------------------- */
-
-.packet-band {
-  display: grid;
-  gap: var(--site-space-12);
-}
-
-/* site breakpoint lg (tokens.css) */
-@media (width >= 1024px) {
-  .packet-band {
-    grid-template-columns: 2fr 1fr;
-    align-items: start;
-  }
-
-  .packet-band > :first-child {
-    grid-column: 1 / -1;
-  }
-}
-
-.packet {
-  margin: 0;
-}
-
-.packet-row {
-  display: grid;
-  gap: var(--site-space-1);
-  padding-block: var(--site-space-4);
-  border-block-start: 1px solid var(--site-line-hairline);
-}
-
-/* site breakpoint md (tokens.css) */
-@media (width >= 768px) {
-  .packet-row {
-    grid-template-columns: minmax(0, 14rem) 1fr;
-    gap: var(--site-space-6);
-  }
-}
-
-.packet-row dt {
-  font-weight: var(--site-weight-medium);
-}
-
-.packet-row dd {
-  margin: 0;
-  color: var(--site-ink-secondary);
-}
-
-/*
- * A file name is an identifier, and identifiers stay left-to-right even inside RTL
- * text — the same rule the app applies to IDs and hashes.
- */
-.packet-row code {
-  direction: ltr;
-  unicode-bidi: isolate;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--site-text-meta);
-}
+/* The packet band and its phone capture left this page on the owner's
+ * 2026-08-31 ruling: the packet screenshot lives on the Handoff page only, and
+ * the band's sentences duplicated station 7's. Its rules went with it. */
