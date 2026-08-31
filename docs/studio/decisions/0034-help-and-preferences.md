@@ -223,3 +223,20 @@ the project is created — the seeding now syncs it from the repo first. Stated 
 AI-writing and Arabic checks are the human-look kind (a person reading the strings against
 the catalogs), and the owner's own look-pass on the example's tone (the قهوة-first-named-
 wine etymology note included) still closes it.
+
+## Addendum 5 — 2026-08-31: the tutorial's Arabic gains its witness
+
+The owner asked the tutorial to show its Arabic more fully and approved the exact
+content before it was seeded: in «Where the word starts», right after the sentence
+that says qahwa began as a name for wine, the script now carries the verse that
+proves it — Al-A'sha's line from his Mu'allaqa (ودّع هريرة), where قهوة IS wine —
+followed by a plain English translation. The bayt is set the classical staggered
+way: صدر on its line, عجز stepped left beneath it — the leftward step is leading
+whitespace on the عجز line, the owner's own demonstrated mechanism in this editor
+(the seed comment marks the spaces as content, not formatting). The attribution
+line is the owner's format. The verse was verified against three independent
+sources before seeding (aldiwan, poetsgate, she3r — the corpus rule); the owner
+cut the draft's extra Arabic sentence and the translation carries no em-dash. The
+seed's anchors are untouched — the diacritized قَهْوَةً cannot collide with the bare
+قهوة anchor. Sections downstream (captions, teleprompter, the packet) inherit the
+verse through the normal derivations; the sample and captures rebuild follows.

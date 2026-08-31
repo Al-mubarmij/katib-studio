@@ -67,8 +67,26 @@ const TUTORIAL_SECTIONS = [
   {
     role: 'context',
     title: 'Where the word starts',
+    /*
+     * The verse is real and verified (owner-approved 2026-08-31): Al-A'sha's
+     * Mu'allaqa (ودّع هريرة), where قهوة is wine — the primary-source witness for
+     * the sentence before it. The bayt is set the classical staggered way, صدر
+     * then عجز pushed leftward — the leading spaces on the عجز line are the
+     * owner's own demonstrated mechanism in this editor and are CONTENT, not
+     * formatting; do not trim them.
+     */
     body: [
-      "The word starts in Arabic, as قهوة, qahwa. Arabic writers used it first as an old name for wine. Sometime around the fifteenth century, in Yemen's coffee houses, people began giving that same name to a new dark drink brewed from roasted beans, and within a couple of generations the wine sense of the word had mostly dropped out of use.",
+      'The word starts in Arabic, as قهوة, qahwa. Arabic writers used it first as an old name for wine.',
+      '',
+      "Al-A'sha, one of the Jahili poets, used it that way in his Mu'allaqa:",
+      '',
+      'نازَعْتُهُمْ قُضُبَ الرَيْحانِ مُتَّكِئًا',
+      '                        وَقَهْوَةً مُزَّةً راوُوقُها خَضِلُ',
+      '- الأعشى، ودع هريرة.',
+      '',
+      '"Reclining, I passed sprigs of basil back and forth with them, and a tart qahwa, its strainer never dry."',
+      '',
+      "Sometime around the fifteenth century, in Yemen's coffee houses, people began giving that same name to a new dark drink brewed from roasted beans, and within a couple of generations the wine sense of the word had mostly dropped out of use.",
       '',
       'That is the whole story of how qahwa got its meaning. The drink did not get a freshly invented name. It inherited somebody else\'s.',
     ].join('\n'),
