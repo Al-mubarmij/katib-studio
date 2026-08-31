@@ -92,7 +92,11 @@ articles/newsletter yet (the 360's own staging: /notes at two+ real pieces; no e
 exists in the plan), and the CTA set is complete (Open Studio = Linear's measured Open-app
 pattern; nothing grounded is missing). Honest residuals: the FF teleprompter e2e timeout
 joined B12's upstream class; the machine's own disk hit 100% twice mid-build (owner-level);
-the studio CSS budget sits at 29.72/30 kB.
+the studio CSS budget sits at 29.72/30 kB. **And the deploys are REAL (addendum 11f):**
+the site's first deploy is live on the quiet channel (noindex, every recorded
+first-deploy uncertainty closed on the wire) and app.katibstudio.com rebuilt through its
+mirror flow in 80 seconds — the identity, the About surface and the plain words are what
+the world's copy now serves.
 
 **2026-08-31 — THE IDENTITY APPLIED EVERYWHERE; THE SITE MIRRORS THE STUDIO; THE WHOLE STORY
 ON ONE PAGE (ADR 0152 a–c · ADR 0151 addendum 11a–11b), site gate green per commit, 123

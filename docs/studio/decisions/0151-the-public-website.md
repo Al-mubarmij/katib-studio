@@ -951,3 +951,23 @@ follow, so the bilingual 404 returns mechanically with the Arabic flip (the base
 bilingual-chooser reasoning holds for that future). The 404 and root-gate marks also take
 the lockup — the site has ONE name treatment (ADR 0152), and those two surfaces were still
 rendering the bare name beside a nav that pairs it with the symbol.
+
+### 11f — 2026-08-31: the first real deploy — both channels live
+
+The owner authenticated wrangler and ordered the deploy. **The site**: `npx wrangler deploy`
+from `apps/web` created the `katib-web` Worker — live at
+`katib-web.monzirbashir.workers.dev`, the D18 quiet channel, wearing the new `X-Robots-Tag:
+noindex` until the domain cutover. Verified on the wire, closing every recorded
+first-deploy uncertainty: the Worker's TypeScript import bundled cleanly; `/` 302s to
+`/en/`; the full CSP and header set ride every page; and `/sample/*` serves its own scoped
+CSP — the Cloudflare header detach the records said could only be proven on a real deploy.
+**The app**: refreshed through its established mirror flow (launcher 2026-08-29 §5 — the
+living copy; its keep-list grew by `brand/` per its own caution, old hashes reproduced, the
+push was the clean fast-forward the procedure promises), and Cloudflare's Git integration
+built and published in ~80 seconds: `app.katibstudio.com` now serves the identity icon
+byte-identical to the delivered package, tonight's About surface, the lockup'd wall, and
+every de-slopped string. The deploy path split stands as the plan drew it: the app flows
+through the private GitHub mirror, the site (for now) deploys directly from this machine —
+folding `katib-web` into the same Git integration is a cutover-time decision, noted, not
+taken silently. Still owner-gated: the `katibstudio.com` custom-domain attach (the real
+launch), `security.txt`'s Expires date, and the analytics beacon token (D7).
