@@ -39,7 +39,7 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
   packaging: {
     title: 'Packaging',
     blurb:
-      'The words a piece is met by before anyone reads or watches it: title options, thumbnail text, the description and its fold, chapters, tags, and the pinned comment.',
+      'The words around the piece before anyone reads or watches it: title options, thumbnail text, the description and its fold, chapters, tags, and the pinned comment.',
     note: 'This kind of project declares no destination, so none of those limits or rules exist for it.',
   },
   deliverables: {

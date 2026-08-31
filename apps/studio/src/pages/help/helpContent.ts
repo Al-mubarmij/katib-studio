@@ -168,7 +168,7 @@ const PROJECT_TREE: HelpPage = {
           term: 'Materials',
           note: 'Your research. Click a source to read it at full size, or open Materials as a panel in the dock to work down the list.',
         },
-        { term: 'Packaging', note: 'The words the video is met by: title, description, tags, chapters.' },
+        { term: 'Packaging', note: 'The words around the video: title, description, tags, chapters.' },
         { term: 'Deliverables', note: 'What the edit needs, derived from the script you already wrote.' },
       ],
     },
