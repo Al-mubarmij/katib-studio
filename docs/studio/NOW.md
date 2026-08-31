@@ -96,7 +96,9 @@ the studio CSS budget sits at 29.72/30 kB. **And the deploys are REAL (addendum 
 the site's first deploy is live on the quiet channel (noindex, every recorded
 first-deploy uncertainty closed on the wire) and app.katibstudio.com rebuilt through its
 mirror flow in 80 seconds — the identity, the About surface and the plain words are what
-the world's copy now serves.
+the world's copy now serves. **And the site is LAUNCHED (addendum 11g):** the owner
+attached the domains, the noindex came off, and katibstudio.com serves the site on the
+wire — 302 to /en/, full headers, 123 browser tests green over the launched state.
 
 **2026-08-31 — THE IDENTITY APPLIED EVERYWHERE; THE SITE MIRRORS THE STUDIO; THE WHOLE STORY
 ON ONE PAGE (ADR 0152 a–c · ADR 0151 addendum 11a–11b), site gate green per commit, 123

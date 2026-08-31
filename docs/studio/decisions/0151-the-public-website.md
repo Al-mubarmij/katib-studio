@@ -971,3 +971,20 @@ through the private GitHub mirror, the site (for now) deploys directly from this
 folding `katib-web` into the same Git integration is a cutover-time decision, noted, not
 taken silently. Still owner-gated: the `katibstudio.com` custom-domain attach (the real
 launch), `security.txt`'s Expires date, and the analytics beacon token (D7).
+
+### 11g — 2026-08-31: the cutover — katibstudio.com is the site
+
+The owner attached the custom domains (correcting one mis-attach: `www` had landed on the
+app Worker and was moved); `katib-web` was recreated in seconds after being deleted in the
+dashboard exploring — the recorded direct-deploy path made that a non-event. The `noindex`
+line came off in this commit, exactly as its own comment instructed, and the wire confirms
+the launch: `katibstudio.com/` 302s to `/en/`, `/en/` serves 200 with the full header set
+and NO robots tag, `www` serves 200. The stations also took Descript's fixed two-column
+card shape at lg (text left, capture right, never mirrored) — the owner asked whether the
+left-pinned column was intended; the honest answer, recorded: it was a carry-over of the
+editorial left-align applied without re-measuring when the media became bounded crops, a
+composition no precedent ships; Descript's columns are the measured form, and the
+alternating zigzag stays the rejected invention. One infra note: the disk purge had eaten
+the Playwright browser cache (three engines reinstalled); the suite is green over the
+launched state — 123 on three engines. Still open, owner-held: the Web Analytics beacon
+token (D7) and security.txt's Expires date.
