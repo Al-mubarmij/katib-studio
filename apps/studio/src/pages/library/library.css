@@ -29,20 +29,24 @@
 }
 
 .library__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.217em;
+  display: inline-block;
+}
+
+.library__brand-name {
   margin: 0;
   font-family: var(--w-font-ui);
 }
 
-/* The delivered symbol at the lockup master's ratios against the label's own
-   cap height — the same 1.025em/0.217em pair every other lockup surface uses
-   (the site's chrome.css carries the derivation; ADR 0152). Colour is the
-   accent the stamp already wears. */
+/* The owner's ruled composition (2026-08-31): the symbol sits BELOW the name,
+   as wide as the name itself — the block's width is the name's intrinsic width,
+   and the symbol fills it, square by its own viewBox. Colour is the accent the
+   stamp already wears. */
 .library__brand-symbol {
-  inline-size: 1.025em;
-  block-size: 1.025em;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-start: var(--w-space-2);
+  color: var(--w-accent);
 }
 
 /* The one sentence that says what this is, shown only when there is nothing else on

@@ -179,3 +179,11 @@ Safari: it auto-requests /favicon.ico, and the app's single-page fallback answer
 index.html at HTTP 200 — a fake icon Safari cached as broken. Both apps now ship a real
 favicon.ico (PNG-in-ICO at 16/32/48, rendered from the package's own template by
 tools/build-favicon-ico.mjs), so the fallback can never masquerade as an icon again.
+
+**Correction, same day — the owner overruled the form.** The addendum above records the
+horizontal lockup "winning" on the library; the owner saw it live and ruled their
+original direction, in their own words: the symbol BELOW the name, at the name's width.
+That is what ships — the launch surface's composition is the owner's, and the earlier
+paragraph stands only as the record of a recommendation that was wrongly implemented
+ahead of the owner's answer. The cap-height horizontal lockup remains the treatment on
+every OTHER surface.

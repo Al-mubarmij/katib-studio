@@ -333,18 +333,19 @@ export function LibraryPage() {
             The launch surface wears the lockup (owner direction 2026-08-31; ADR 0152
             part d addendum). Grounding: the HIG's launch-screen rule carves out
             branding that is "a fixed part of your app's first screen"
-            (research/in-app-identity-placement.md), and the form is the ONE name
-            treatment every other surface already wears — symbol at cap-height
-            beside the name (site nav, 404, gate, wall, About) — never a new lockup
-            form the delivered masters do not contain. The old "Your projects" h1
+            (research/in-app-identity-placement.md), and the FORM here is the owner's own,
+            ruled directly (2026-08-31): the name on top, the symbol below it at
+            the name's width — the launch surface is the first screen, and the
+            owner chose its composition; the cap-height horizontal lockup remains
+            the treatment everywhere else. The old "Your projects" h1
             was cut by the owner's own no-redundant-explainers rule: the PROJECTS
             section label right below it already names the list, and the rest of
             the app has always called this surface Library.
           */}
-          <h1 className="w-stamp w-stamp--accent library__brand">
+          <div className="library__brand">
+            <h1 className="w-stamp w-stamp--accent library__brand-name">Katib Studio</h1>
             <KatibSymbolIcon className="library__brand-symbol" />
-            <span>Katib Studio</span>
-          </h1>
+          </div>
           {isFirstRun && (
             // NN/g's first-run rule: an empty screen must ORIENT before it asks for
             // anything. The sentence is the product's own — it was the caption on the
