@@ -366,12 +366,13 @@ describe('the list of projects', () => {
 })
 
 describe('a studio with nothing in it (NN/g\'s first-run rule)', () => {
-  it('says what this is, and offers one clear way to begin', async () => {
+  it('shows the mark and offers one clear way to begin', async () => {
     await openTheFrontDoor()
-    // ORIENT: the product's own sentence, on screen before anything is asked for.
-    expect(document.querySelector('.library__lead')?.textContent).toContain(
-      'A workspace for one job',
-    )
+    // ORIENT: the brand block itself — the name with the mark under it (owner's
+    // ruled composition, 2026-08-31; the old first-run caption was removed on the
+    // same ruling: the surface does not caption itself).
+    expect(document.querySelector('.library__brand')?.textContent).toContain('Katib Studio')
+    expect(document.querySelector('.library__lead')).toBeNull()
     // ONE CLEAR ACTION: the single filled control on the page — the corner button.
     expect(newProjectControl()).not.toBeNull()
     // And no list of nothing, and no search field over nothing.

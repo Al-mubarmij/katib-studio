@@ -276,10 +276,8 @@ export function LibraryPage() {
     }
   }, [projects, documents])
 
-  // Nothing written yet means nothing to search, so the field is not offered — the
-  // first-run screen is the one place this studio has exactly one thing to say.
+  // Nothing written yet means nothing to search, so the field is not offered.
   const hasWriting = !loadingLibrary && documents.length > 0
-  const isFirstRun = !loadingLibrary && rows.length === 0
 
   // THE LAUNCHER'S "NEW" CONTROL (§G16; owner register row 35). Every surveyed
   // card-grid launcher — Figma, Canva, Notion, Craft — puts "new" in a FIXED
@@ -346,15 +344,9 @@ export function LibraryPage() {
             <h1 className="w-stamp w-stamp--accent library__brand-name">Katib Studio</h1>
             <KatibSymbolIcon className="library__brand-symbol" />
           </div>
-          {isFirstRun && (
-            // NN/g's first-run rule: an empty screen must ORIENT before it asks for
-            // anything. The sentence is the product's own — it was the caption on the
-            // old home's New project card, and it is the truest one line about what
-            // this is.
-            <p className="w-note library__lead">
-              A workspace for one job — its writing, its research, and what goes out with it.
-            </p>
-          )}
+          {/* The first-run lead sentence that used to sit here was removed on the
+              owner's ruling (2026-08-31): the launch surface is the name, the mark,
+              and the work — it does not caption itself. */}
         </div>
 
         {/* THE LAUNCHER'S OWN CORNER CONTROLS (§G16 + ADR 0138 §5: a launch surface
