@@ -405,7 +405,9 @@ describe('the Packaging node (ADR 0024)', () => {
     const description = q<HTMLTextAreaElement>('.pk-textarea--tall')
     setValue(description, 'x'.repeat(300))
     expect(q('.pk-fold__marker').textContent).toContain('Show more')
-    expect(q('.pk-fold__label').textContent).toMatch(/estimate, not a limit/i)
+    // Pinned quote updated 2026-08-31 (de-slop sweep): the label says "an estimate"
+    // once, without the "not a limit" negation.
+    expect(q('.pk-fold__label').textContent).toMatch(/an estimate/i)
   })
 
   it('counts tags against YouTube’s 500', async () => {

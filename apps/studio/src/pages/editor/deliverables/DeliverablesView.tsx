@@ -1332,7 +1332,7 @@ type ShortFieldSpec = { field: 'title' | 'hook' | 'coverLine' | 'caption'; label
 
 /** The short's opening line — a beat of its script, not upload metadata. */
 const SHORT_SCRIPT_FIELDS: readonly ShortFieldSpec[] = [
-  { field: 'hook', label: 'Opening line', help: 'How it opens — its first seconds.' },
+  { field: 'hook', label: 'Opening line', help: 'Its first seconds.' },
 ]
 
 /** The short's upload words — a scoped-down Packaging, in the Packaging page's own order. */
@@ -1340,17 +1340,17 @@ const SHORT_PACKAGING_FIELDS: readonly ShortFieldSpec[] = [
   {
     field: 'title',
     label: 'Title',
-    help: 'This short’s own title — not the video’s, and not the description.',
+    help: 'This short’s own title.',
   },
   {
     field: 'coverLine',
     label: 'Cover line',
-    help: 'Which moment is the cover, in words. The studio holds the decision, never the picture.',
+    help: 'Which moment is the cover, in words. The picture is made elsewhere.',
   },
   {
     field: 'caption',
     label: 'Description',
-    help: 'The line it is posted with. Hashtags go in here, as they do on every platform.',
+    help: 'The line it is posted with. Hashtags go in here.',
   },
 ]
 

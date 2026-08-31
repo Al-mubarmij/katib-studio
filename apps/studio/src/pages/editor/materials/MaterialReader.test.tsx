@@ -207,7 +207,7 @@ describe('the placeholder only ever hints at an EMPTY body, in both mounts', () 
         <MaterialView {...shared} material={{ ...MATERIAL, body: '' }} onReadBeside={NOOP} besideOpen={false} focusToken={0} />,
       )
     })
-    expect(body().placeholder).toBe('Paste the research document here — it can be as long as it needs to be.')
+    expect(body().placeholder).toBe('Paste the research document here.')
   })
 
   it('carries no placeholder in the pane once the body holds text', () => {
@@ -217,7 +217,7 @@ describe('the placeholder only ever hints at an EMPTY body, in both mounts', () 
 
   it('shows the SAME editable hint in the pane as the full page (ADR 0040 second addendum: one field stack, two mounts)', () => {
     renderPane({ materials: [{ ...MATERIAL, body: '' }], expandedIds: new Set(['m1']) })
-    expect(body().placeholder).toBe('Paste the research document here — it can be as long as it needs to be.')
+    expect(body().placeholder).toBe('Paste the research document here.')
   })
 })
 
@@ -397,7 +397,7 @@ describe('APG accordion semantics, mirrored from NavigatorDock\'s DockSection', 
     renderPane()
     const stamp = host.querySelector<HTMLElement>('.mr-pane-section__usage')!
     expect(stamp.title).toBe(
-      'The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft.',
+      'The Materials panel filters to what you have drawn on and what you have not, with a count.',
     )
   })
 })

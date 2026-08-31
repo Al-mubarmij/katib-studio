@@ -417,7 +417,7 @@ export function TimelineLanes({
                 <>
                   <p className="w-note ed-exposure-caption">
                     Where footage is already marked, across the video&rsquo;s estimated
-                    runtime. Blank stretches have no footage marked yet.
+                    runtime.
                   </p>
                   <div className="ed-exposure-bar" aria-label="Footage across the runtime">
                     {exposureCoverage.map((shot) => {

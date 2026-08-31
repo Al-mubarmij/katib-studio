@@ -1072,7 +1072,7 @@ export function TakesGroup({ section }: { section: Section | null }) {
         <div className="ed-takes-adrift">
           <p className="w-sub ed-takes-sub">Lost their place</p>
           <p className="w-note ed-takes-note">
-            The section these belonged to is gone. Their text is kept here — select a
+            The section these belonged to is gone. Their text is kept here. Select a
             section to put one back into the page.
           </p>
           <BoundedList
@@ -1849,7 +1849,7 @@ function TargetGroup() {
       ) : (
         <p className="w-note ed-insp-note">
           No runtime target yet. Enter the runtime you are aiming at and this says how
-          many words that is — a guide, never a limit.
+          many words that is — a guide.
         </p>
       )}
     </>

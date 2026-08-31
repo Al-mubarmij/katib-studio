@@ -48,7 +48,7 @@ export const LONG_VIDEO_FORMAT: Format = {
     // use the identical role for the identical generic-content meaning, just extended to
     // a third Format. `seed: false` for the same reason `sponsor` below has it: this is a
     // role the writer can GIVE a section, not one every new script starts with.
-    { role: 'section', label: 'Section', seed: false, hint: 'An ordinary part of the script — not a special beat like Hook or CTA.' },
+    { role: 'section', label: 'Section', seed: false, hint: 'An ordinary part of the script.' },
     // A sponsor read is a real kind of beat in a video script and is marked as one in
     // trade practice, so it is a ROLE here rather than a section the writer has to
     // remember to label by hand. `seed: false` keeps it out of a new script: most

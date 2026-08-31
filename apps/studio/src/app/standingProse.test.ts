@@ -132,7 +132,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 417,
+    line: 416,
     classes: 'w-note dl-note',
     reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
   },
@@ -163,7 +163,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 734,
+    line: 733,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },
@@ -215,7 +215,7 @@ const TABLE: StandingNoteRow[] = [
     file: 'apps/studio/src/pages/editor/TensionStrip.tsx',
     line: 61,
     classes: 'w-note ed-tension-caption',
-    reason: 'The same short proxy-caption in the strip’s main branch — "a rough proxy, not a judgment" (ADR 0004).',
+    reason: 'The same short proxy-caption in the strip’s main branch — "a rough proxy" (ADR 0004).',
   },
   {
     file: 'apps/studio/src/pages/editor/TensionStrip.tsx',

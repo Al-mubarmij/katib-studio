@@ -362,8 +362,7 @@ const RESERVED: ReservedWord[] = [
       // The craft beat sheet's own record: its name ("15-beat sheet"), its summary and
       // its per-beat notes.
       /^packages\/core\/src\/craft\.ts$/,
-      // The Format's own role labels/hints that use the older sense ("Payoff beat", "an
-      // ordinary part of the script — not a special beat like Hook or CTA") and the
+      // The Format's own role labels/hints that use the older sense ("Payoff beat") and the
       // shot-list deliverable's own blurb ("a section can have as many rows as it has
       // beats").
       /^packages\/packs\//,

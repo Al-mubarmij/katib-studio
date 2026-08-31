@@ -307,7 +307,7 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
       id: 'home',
       label: 'Home feed',
       blurb:
-        'A grid of videos, with yours among them. The grey tiles stand for other people’s videos — the studio has no idea what they are.',
+        'A grid of videos, with yours among them. The grey tiles stand for other videos the studio knows nothing about.',
     },
   ],
   tagsNote:
@@ -321,14 +321,14 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
     {
       id: 'funder',
       label: 'Who funded or supplied this',
-      help: 'The FTC calls this a material connection — who paid for, or gave you, what you are covering.',
+      help: 'Who paid for, or gave you, what you are covering. The FTC calls this a material connection.',
       shape: 'line',
       placeholder: 'e.g. Acme Co. paid for this video · Acme Co. supplied the product free',
     },
     {
       id: 'restriction',
       label: 'What they restricted, if anything',
-      help: 'In your own words — a full sentence, since it is appended as one.',
+      help: 'A full sentence; it is appended as one.',
       shape: 'line',
       placeholder: 'e.g. They had no editorial control over the script · No restrictions',
     },

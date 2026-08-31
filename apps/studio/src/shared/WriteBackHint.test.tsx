@@ -27,14 +27,17 @@ function mount(node: React.ReactElement): HTMLElement {
 }
 
 describe('WriteBackHint (ADR 0079, IDE-042) — reuses LineageLine’s own three-state vocabulary', () => {
+  // Pinned quotes updated 2026-08-31 (de-slop sweep): the local-only sentence dropped
+  // its "— local to this field" re-explanation (back to LineageLine's exact words),
+  // and one-time-copy says its one fact once.
   it('states the local-only contract in LineageLine’s own words by default', () => {
     const el = mount(<WriteBackHint contract="local-only" />)
-    expect(el.textContent).toBe('Nothing here changes unless you change it — local to this field.')
+    expect(el.textContent).toBe('Nothing here changes unless you change it.')
   })
 
   it('states the one-time-copy contract', () => {
     const el = mount(<WriteBackHint contract="one-time-copy" />)
-    expect(el.textContent).toContain('will not update if the source changes later')
+    expect(el.textContent).toContain('does not update when the source changes')
   })
 
   it('states the writes-to-source contract', () => {

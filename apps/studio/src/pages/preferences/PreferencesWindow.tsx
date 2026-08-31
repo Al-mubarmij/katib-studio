@@ -364,16 +364,15 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
               <h3 className="w-view-title pw-section-title">Your pace</h3>
               <p className="w-note pw-note">
                 How fast you read and speak, in your own words a minute. Leave a field empty
-                and the studio counts at each format’s own labelled clock, which is what it
-                has always done. A script that carries its own runtime target can still set
-                its own pace, and where it does, that one wins — it is nearer the work.
+                and the studio counts at each format’s own labelled clock. A script that
+                sets its own pace counts at that instead.
               </p>
               <PaceField
                 id="pw-pace-speaking"
                 label="Speaking"
                 value={preferences.speakingWpm}
                 fallback={SPEAKING_WPM}
-                hint={`Used for the speaking clock, a runtime target’s word budget, a marked Short’s estimated length, the chapter times and the files you hand off — all at the same number, so they cannot disagree. English: ${ENGLISH_SPEAKING_RANGE}. Arabic: ${ARABIC_SPEAKING_BAND}.`}
+                hint={`Used for the speaking clock, a runtime target’s word budget, a marked Short’s estimated length, the chapter times and the files you hand off, all at this one number. English: ${ENGLISH_SPEAKING_RANGE}. Arabic: ${ARABIC_SPEAKING_BAND}.`}
                 source={`${ENGLISH_SPEAKING_SOURCE} ${ARABIC_SPEAKING_SOURCE}`}
                 onChange={(speakingWpm) => setPreferences({ speakingWpm })}
               />
@@ -403,8 +402,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 onChange={(editorWidth) => setPreferences({ editorWidth })}
               />
               <p className="w-note pw-note">
-                The same setting as View <PathSeparator /> Editor width — changing it in
-                either place changes it in both.
+                The same setting as View <PathSeparator /> Editor width.
               </p>
               <ChoiceGroup<TextSizeId>
                 legend="Text size"
@@ -418,8 +416,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 onChange={(textSize) => setPreferences({ textSize })}
               />
               <p className="w-note pw-note">
-                The same setting as View <PathSeparator /> Text size — changing it in
-                either place changes it in both.
+                The same setting as View <PathSeparator /> Text size.
               </p>
               <ChoiceGroup<RightClickChoice>
                 legend="Right-click in the writing"
@@ -430,20 +427,19 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                     id: 'selection',
                     label: 'The studio’s menu over a selection',
                     blurb:
-                      'Select words and right-click for the studio’s actions; right-click a plain caret and the browser’s own menu appears, so a misspelled word still has its suggestions and “Add to dictionary”.',
+                      'Select words and right-click for the studio’s actions. A plain caret keeps the browser’s own menu, so a misspelled word still has its suggestions and “Add to dictionary”.',
                   },
                   {
                     id: 'browser',
                     label: 'Always the browser’s menu',
                     blurb:
-                      'The writing keeps the browser’s menu everywhere. Nothing is lost: every action in the studio’s menu is also on the menu bar, in the command palette, and on its own key.',
+                      'The writing keeps the browser’s menu everywhere. Every action in the studio’s menu is also on the menu bar, in the command palette, and on its own key.',
                   },
                 ]}
                 onChange={(rightClick) => setPreferences({ rightClick })}
               />
               <p className="w-note pw-note">
-                Panels, tree rows and the project bar always show the studio’s menu — they
-                have no browser menu worth keeping.
+                Panels, tree rows and the project bar always show the studio’s menu.
               </p>
             </section>
           ) : null}
@@ -471,8 +467,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 onChange={(theme) => setPreferences({ theme })}
               />
               <p className="w-note pw-note">
-                There is one type scale and one set of faces, and they are not settings:
-                the reading measure is chosen typographically and lives under Editor, above.
+                Text size and the writing width are under Editor.
               </p>
             </section>
           ) : null}
@@ -481,10 +476,9 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
             <section className="pw-section">
               <h3 className="w-view-title pw-section-title">Keyboard shortcuts</h3>
               <p className="w-note pw-note">
-                Every key the studio claims, read from the one list the menus are built
-                from — so this page can never say something a menu does not. It shows them;
-                it does not change them. Anything without a key of its own is still one ⌘K
-                away in the command palette.
+                Every key the studio claims, read from the same list the menus are built
+                from. It shows them; it does not change them. Anything without a key of
+                its own is one ⌘K away in the command palette.
               </p>
               <label className="w-label pw-field-label">
                 Find a shortcut
@@ -528,27 +522,24 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
             <section className="pw-section">
               <h3 className="w-view-title pw-section-title">Saving and backups</h3>
               <p className="w-note pw-note">
-                This studio does not save behind your back, and there is nothing to set
-                here — the facts are below so you know exactly what is protecting your work.
+                The studio saves only when you save.
               </p>
               <dl className="pw-facts">
                 <dt className="w-label pw-fact-term">You save</dt>
                 <dd className="w-note pw-fact-note">
-                  ⌘S, or File <PathSeparator /> Save. It writes durably and records a
-                  version at the same time, so every save is also a point you can go back
-                  to in Properties <PathSeparator /> History.
+                  ⌘S, or File <PathSeparator /> Save. Every save also records a version
+                  you can go back to in Properties <PathSeparator /> History.
                 </dd>
                 <dt className="w-label pw-fact-term">The studio backs up in between</dt>
                 <dd className="w-note pw-fact-note">
                   While a document has unsaved changes, a copy is written about a
-                  half-second after you stop typing. It is a crash net, not a save: it goes
-                  in this browser’s own local storage, on this computer, and it is cleared
-                  once you save.
+                  half-second after you stop typing. It goes in this browser’s own local
+                  storage, on this computer, and is cleared once you save.
                 </dd>
                 <dt className="w-label pw-fact-term">If the studio closes unexpectedly</dt>
                 <dd className="w-note pw-fact-note">
                   Reopening the document offers that copy back, naming when it was taken.
-                  Nothing is ever restored silently — you choose.
+                  You choose whether to take it.
                 </dd>
                 {/* ADR 0115 SUPERSEDES this row's earlier claim, dated: it used to say
                     "no backup folder and no backup frequency", stated as this studio's
@@ -558,9 +549,9 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                     autosave) stays. */}
                 <dt className="w-label pw-fact-term">What is not here</dt>
                 <dd className="w-note pw-fact-note">
-                  No autosave. ⌘S, or File <PathSeparator /> Save, is still the only way this studio
-                  writes durably — an automatic backup folder (below) is a safety copy
-                  written alongside your saves, never a replacement for one.
+                  No autosave. ⌘S, or File <PathSeparator /> Save, is still the only way
+                  this studio saves. The automatic backup folder below writes a safety
+                  copy beside your saves, not in place of them.
                 </dd>
                 {/* ADR 0114 — three honest facts about the browser itself, draw.io's
                     at-the-decision-point precedent: surface the real storage facts where

@@ -292,7 +292,7 @@ function MaterialBody({
         // over real text but assistive tech can still surface, contradicting the value
         // it is reading.
         placeholder={
-          material.body ? undefined : 'Paste the research document here — it can be as long as it needs to be.'
+          material.body ? undefined : 'Paste the research document here.'
         }
         onChange={(event) => {
           setSelection(null)
@@ -788,7 +788,7 @@ export function MaterialView({
  * ADR 0039's rule working as intended rather than a second, drifting explanation.
  */
 const USAGE_STAMP_TITLE =
-  'The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft.'
+  'The Materials panel filters to what you have drawn on and what you have not, with a count.'
 
 /**
  * The Rights field's expiry date (ADR 0080, P5 element 3), surfaced beside a Material's
@@ -798,7 +798,7 @@ const USAGE_STAMP_TITLE =
  * a fact worth a stamp. Pull-only reference — stated, never enforced (ADR 0004).
  */
 const EXPIRY_STAMP_TITLE =
-  'A licence expiry you typed on the Rights fields below. Read-only reference — nothing here is enforced, exported or checked.'
+  'A licence expiry you typed on the Rights fields below. Nothing here is enforced, exported or checked.'
 
 /**
  * ONE material's row in the pane's accordion, mirroring `NavigatorDock`'s `DockSection`

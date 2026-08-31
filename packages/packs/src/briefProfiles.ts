@@ -89,14 +89,14 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       // plainly — a single-minded brief contains only ONE key message, and that
       // message is not a tagline.
       help:
-        'One sentence, and only one. The trade calls it the single-minded proposition — the single thing this video promises. It is not the title and not a tagline.',
+        'One sentence: the single thing this video promises. Advertising calls it the single-minded proposition.',
       shape: 'block',
       placeholder: 'The one thing a viewer should come away with…',
     },
     {
       id: 'audience',
       label: 'Who it’s for',
-      help: 'The target audience — the one person you are talking to, in your own words.',
+      help: 'The one person you are talking to. The trade calls this the target audience.',
       shape: 'block',
       placeholder: 'Who is watching, and what they already know…',
     },
@@ -106,7 +106,7 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       // Wikipedia's canon and HubSpot call it the call to action; the IPA calls the
       // same thing the behavioural objective; Google's own ABCD guidance calls it
       // "Direction — ask them to take action".
-      help: 'The call to action — what you are asking of them by the end.',
+      help: 'What you are asking of them by the end: the call to action.',
       shape: 'line',
       placeholder: 'Subscribe, read the report, change their mind…',
     },
@@ -118,7 +118,7 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       // is a different question — the audience truth rather than the way in — so the
       // two are not conflated here.
       help:
-        'How you are coming at it. Journalism’s word for the way in — the perspective this telling takes, not the subject itself.',
+        'The way you come at the subject. The word is journalism’s.',
       shape: 'block',
       placeholder: 'The way in that makes this telling different…',
     },

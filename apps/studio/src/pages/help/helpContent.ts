@@ -359,7 +359,7 @@ const RESEARCH: HelpPage = {
         },
         {
           term: 'Used and unused',
-          note: 'The Materials panel filters to what you have drawn on and what you have not, with a count. Unused is not a fault — it is a fact about this draft.',
+          note: 'The Materials panel filters to what you have drawn on and what you have not, with a count.',
         },
         {
           term: 'Coverage',

@@ -33,7 +33,7 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
   brief: {
     title: 'Brief',
     blurb:
-      'The few plain lines this piece is decided by — the one idea, who it is for, what they should do, and the angle.',
+      'The few plain lines this piece is decided by: the one idea, who it is for, what they should do, and the angle.',
     note: 'This kind of project declares no brief fields, so there is nothing to fill in here.',
   },
   packaging: {
@@ -54,13 +54,13 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
   material: {
     title: 'Source',
     blurb:
-      'One source at the size it really is — the document you pasted in, with what it said word for word, and what may be done with it.',
+      'One source at the size it really is: the document you pasted in, what it said word for word, and what may be done with it.',
     note: 'That source is no longer in this project. Open another from Materials in the tree.',
   },
   publish: {
     title: 'Hand off',
     blurb:
-      'The project’s finished material as one folder to hand to somebody else — the script, the packaging text and what the edit needs, with your own working notes held back.',
+      'The project’s finished material as one folder to hand to somebody else: the script, the packaging text and what the edit needs, with your own working notes held back.',
     note: 'This kind of project declares no handoff recipe, so there is no folder to make.',
   },
 }

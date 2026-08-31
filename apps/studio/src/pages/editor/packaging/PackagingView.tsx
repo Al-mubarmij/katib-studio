@@ -111,8 +111,9 @@ interface PackagingViewProps {
 interface OptionListConfig {
   kind: PackagingOptionKind
   title: string
-  /** Who writes it, what shape it is — the plain "what is this field" line. */
-  meta: string
+  /** The one fact about this field the input itself cannot say. Optional: a field the
+   *  control already explains carries none (de-slop sweep, 2026-08-31). */
+  meta?: string
   addLabel: string
 }
 
@@ -218,14 +219,14 @@ export function PackagingView({
     {
       kind: 'title',
       title: 'Title',
-      meta: 'You write it. One line of plain text.',
+      // No meta line: a single-line text input under "Title" already says what it is.
       addLabel: 'Add another title',
     },
     {
       kind: 'thumbnailText',
       title: 'Thumbnail text',
       meta:
-        'You write it. The few words that go ON the image — the studio holds the words, not the picture.',
+        'The words that go on the image. The picture is made elsewhere.',
       addLabel: 'Add another thumbnail text',
     },
   ]
@@ -262,8 +263,7 @@ export function PackagingView({
               Description
             </h2>
             <p className="w-meta pk-field__meta">
-              You write it. One block of plain text — it is not formatted, so nothing
-              you type is styled.
+              Plain text: nothing you type here is styled.
             </p>
             <textarea
               className="ed-input ed-input--well pk-textarea pk-textarea--tall"
@@ -282,7 +282,7 @@ export function PackagingView({
             {descriptionCount.bytes !== descriptionCount.used && (
               <p className="w-note pk-field__note">
                 {descriptionCount.used.toLocaleString('en-US')} characters,{' '}
-                {descriptionCount.bytes.toLocaleString('en-US')} bytes — {profile.label}{' '}
+                {descriptionCount.bytes.toLocaleString('en-US')} bytes. {profile.label}{' '}
                 states this limit both ways.
               </p>
             )}
@@ -381,7 +381,7 @@ export function PackagingView({
                 the citation are in Help; the operative sentence is here. */}
             <p className="w-note pk-field__note">
               Each button appends text you can then edit, once. A sponsorship line in the
-              description is not enough on its own — the US FTC requires the disclosure in
+              description is not enough on its own: the US FTC requires the disclosure in
               the video itself.
             </p>
             {/* The other half of the same fact (ADR 0026): whether the SCRIPT marks a
@@ -393,14 +393,14 @@ export function PackagingView({
                 ? `This script marks ${sponsorSections.length === 1 ? 'a sponsor read' : `${sponsorSections.length} sponsor reads`}: ${sponsorSections
                     .map((section) => section.title || 'Untitled section')
                     .join(', ')}. The disclosure belongs in those spoken words as well as here.`
-                : 'This script marks no sponsor read. If the video is sponsored, give the section that role in the Inspector — the disclosure has to be in the video itself.'}
+                : 'This script marks no sponsor read. If the video is sponsored, give the section that role in the Inspector. The disclosure has to be in the video itself.'}
             </p>
 
             {/* The fold, rendered rather than described: the part a viewer sees before
                 "Show more" is in normal ink and the rest is faint, so the writer reads
                 their own opening exactly as far as it goes. */}
             <div className="pk-fold">
-              <p className="w-label pk-fold__label">Before “Show more” — an estimate, not a limit.</p>
+              <p className="w-label pk-fold__label">Before “Show more” — an estimate.</p>
               {/* No isolate around the halves: the block resolves each LINE's own
                   direction (see `.pk-fold__text`), which is what keeps an Arabic
                   opening RTL above LTR `00:00 Hook` chapter lines. */}
@@ -430,15 +430,15 @@ export function PackagingView({
               Chapters
             </h2>
             <p className="w-meta pk-field__meta">
-              Derived from your script: one chapter per section. You can rename any of
-              them; the order and the boundaries follow the script.
+              One chapter per section, derived from your script. Rename any of them;
+              the order follows the script.
             </p>
             {/* The METHOD stays with the number, which is what ADR 0004 requires of a
                 proxy. The destination's three rules are reported as findings below, and
                 where they are published is in Help. */}
             <p className="w-note pk-field__note">
-              Counted from your words, {basis.sentence} Plus any held silence — an
-              estimate, not a recording.
+              Counted from your words, {basis.sentence} Plus any held silence. The
+              times are estimates.
               {basis.caution ? (
                 <>
                   {' '}
@@ -504,7 +504,7 @@ export function PackagingView({
             <h2 className="w-view-title pk-field__title" id="pk-tags-label">
               Tags
             </h2>
-            <p className="w-meta pk-field__meta">You write them, separated by commas.</p>
+            <p className="w-meta pk-field__meta">Separated by commas.</p>
             <textarea
               className="ed-input ed-input--well pk-textarea"
               dir="auto"
@@ -527,7 +527,7 @@ export function PackagingView({
               Pinned comment
             </h2>
             <p className="w-meta pk-field__meta">
-              You write it, and post it yourself after publishing. Plain text.
+              You post it yourself after publishing.
             </p>
             <textarea
               className="ed-input ed-input--well pk-textarea"
@@ -609,9 +609,8 @@ export function PackagingView({
               Story spine
             </h2>
             <p className="w-meta pk-field__meta">
-              The angle from your Brief, traced through every place it should show up —
-              a plain list to read against each other. Nothing here compares them for
-              you.
+              The angle from your Brief, in every place it should show up. Read them
+              against each other.
             </p>
             <dl className="pk-spine">
               {spine.map((row) => (
@@ -727,14 +726,14 @@ function OptionsField({
       <h2 className="w-view-title pk-field__title" id={`pk-${config.kind}-label`}>
         {config.title}
       </h2>
-      <p className="w-meta pk-field__meta">{config.meta}</p>
+      {config.meta ? <p className="w-meta pk-field__meta">{config.meta}</p> : null}
       {/* The labelled ESTIMATE stays — a number that is not a limit has to say so, or
           it reads as one (ADR 0004). Where it came from, and why nobody publishes a
           real figure, is a paragraph and is in Help (N6). */}
       <p className="w-note pk-field__note">
         {isTitle
-          ? `About ${profile.title.visibleEstimate ?? 0} characters usually show — an estimate, not a ${profile.label} number.`
-          : `${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words — a convention, not a rule.`}
+          ? `About ${profile.title.visibleEstimate ?? 0} characters usually show — an estimate.`
+          : `${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words is the convention.`}
       </p>
 
       <ul className="pk-options" role="radiogroup" aria-labelledby={`pk-${config.kind}-label`}>

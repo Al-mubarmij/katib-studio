@@ -43,7 +43,7 @@ export function TensionStrip() {
     [activeDocument],
   )
 
-  const caption = 'How close each part reads to your opening — a rough proxy, not a judgment.'
+  const caption = 'How close each part reads to your opening — a rough proxy.'
 
   if (!strip || strip.openingWords === 0 || strip.sections.length === 0) {
     return (
@@ -84,7 +84,7 @@ export function TensionStrip() {
       </div>
       <p className="w-note ed-tension-method">
         Counted as shared wording between each part&rsquo;s first {strip.windowWords} words and
-        the opening&rsquo;s (the title plus the first section). It measures words, not quality.
+        the opening&rsquo;s (the title plus the first section).
       </p>
     </div>
   )

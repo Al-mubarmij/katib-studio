@@ -201,7 +201,7 @@ export function ScreenNotesView({
                 {note.anchor.state !== 'attached' && (
                   <p className="w-note w-note--loud dl-warn dl-warn--inline">
                     These words are no longer in the script. The quote above is what it said
-                    when you marked it — check it before this is used.
+                    when you marked it. Check it before this is used.
                   </p>
                 )}
 
@@ -276,7 +276,7 @@ export function ScreenNotesView({
                   {note.holdSeconds === undefined && (
                     <p className="w-note dl-note">
                       How long it stays up. Blank uses the default{' '}
-                      {profile.defaultGraphicHoldSeconds} seconds — a convention, not a measurement.
+                      {profile.defaultGraphicHoldSeconds} seconds.
                     </p>
                   )}
                 </div>
@@ -407,8 +407,7 @@ function SourceOrigin({
     return (
       <p className="w-note dl-note">
         Leave this blank to use the source the script already records for these words:{' '}
-        <Bidi>{source.text}</Bidi>. That is what you recorded about where the passage came
-        from — it is not a check that anything is true.
+        <Bidi>{source.text}</Bidi>.
       </p>
     )
   }

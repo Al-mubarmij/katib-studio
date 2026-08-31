@@ -307,7 +307,8 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
       el.textContent?.startsWith('Counted from your words'),
     )
     expect(note?.textContent).toContain("at 150 words a minute — the Format's clock")
-    expect(note?.textContent).toContain('an estimate, not a recording')
+    // Pinned quote updated 2026-08-31 (de-slop sweep): the estimate hedge stays, said once.
+    expect(note?.textContent).toContain('The times are estimates')
   })
 
   it('Packaging cautions an Arabic script, with the way out in the sentence', async () => {

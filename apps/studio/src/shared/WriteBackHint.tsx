@@ -21,9 +21,9 @@ import { cn } from '@katib/ui'
 export type WriteBackContract = 'writes-to-source' | 'local-only' | 'one-time-copy'
 
 const SENTENCE: Record<WriteBackContract, string> = {
-  'writes-to-source': 'Writes back to the script — editing this changes your manuscript too.',
-  'local-only': 'Nothing here changes unless you change it — local to this field.',
-  'one-time-copy': 'A one-time copy of the words as they were — it will not update if the source changes later.',
+  'writes-to-source': 'Writes back to the script.',
+  'local-only': 'Nothing here changes unless you change it.',
+  'one-time-copy': 'A one-time copy; it does not update when the source changes.',
 }
 
 export interface WriteBackHintProps {

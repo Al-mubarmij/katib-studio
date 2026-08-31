@@ -613,8 +613,8 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
           overlays' own "never a file" captions were cut studio-wide (direction 16,
           register row 45; the frame's own crude drawn look already says what it is). */}
       <p className="w-note pv-estimate">
-        Every time here is an estimate (~) — your words at your pace, plus any held silence, not
-        a measured runtime.
+        Every time here is an estimate (~), counted from your words at your pace, plus
+        any held silence.
       </p>
     </div>
   )

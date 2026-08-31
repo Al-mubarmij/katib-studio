@@ -43,6 +43,12 @@ The owner saw the deployed wall and ruled four corrections, all shipped the same
 
 The test file pins all four: the exact one-line strings, single-language rendering, the switch with `lang`/`dir` and persistence, and the unchanged load-bearing flag-off case (7 tests).
 
+## Addendum 3 (2026-08-31, owner flag) — the in-app explainers pass the same gate
+
+The owner flagged live screenshots of the Brief view, the Packaging view and Preferences ▸ Saving and backups as AI-written, and ordered the class fixed, not the instances. The class is the app's explainer sublabels: the field helps, section metas and standing notes under labels. The gate is the same catalog Addendum 2 set for the wall (`reference/ai-writing-signs.md`); the operative signs found were em-dash spliced asides, "not X and not Y" negation chains, appositive re-explanations, reassurance address ("so you know exactly what is protecting your work", "does not save behind your back"), and labels re-explained to the writer who just read them.
+
+The sweep rewrote or cut those strings across the class: the Brief field helps (ADR 0026 — the trade terms stay, per that ADR's own rule and `BriefView.test.tsx`'s pin), the Packaging metas and notes (ADR 0024; the "You write it" openers are gone, and the ADR 0004 hedges stay said once — "an estimate", "the convention"), the Preferences panes (ADR 0034, with the backups facts of ADR 0114/0115 kept whole in plain sentences — the intro is now "The studio saves only when you save."), the write-back hints (ADR 0079), the materials stamps and their Help glossary twin (ADR 0040), the shorts plan helps and screen-note notes (ADR 0082 era), the tension strip and preview captions (ADR 0004's hedges kept without their negation tails), and the pack helps in `packagingProfiles.ts` and `formats.ts` (ADR 0002 data). Tests pinning changed strings had their quotes updated and nothing else; `standingProse.test.ts` rows moved with their lines. Two scope notes: the packet generator's files were left untouched on purpose (a parallel pass owns them tonight), and the app's explainer catalogs carry no Arabic mirrors — the in-scope Arabic (the wall, the tutorial script) was read and needed no change.
+
 ## The lift
 
 The wall comes down when the mobile build reaches its acceptance bar (`reference/mobile-ux-acceptance-criteria-2026-08-25.md`, ADR 0110 — including the standing real-Android-keyboard obligation) **and the owner says so** — by removing the flag from the deployment build command, with an addendum here. Never by drift.
