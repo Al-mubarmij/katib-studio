@@ -988,3 +988,37 @@ alternating zigzag stays the rejected invention. One infra note: the disk purge 
 the Playwright browser cache (three engines reinstalled); the suite is green over the
 launched state — 123 on three engines. Still open, owner-held: the Web Analytics beacon
 token (D7) and security.txt's Expires date.
+
+### 11h — the Help and legal pages pass the owner's read
+
+The owner ruled the Help and legal pages AI-slopped, said they mention internal data, and
+flagged the reading column sitting left with an empty right half at wide widths. Three
+diseases, each fixed at its root, and About and Hand off checked for the same three (the
+class, not the instance).
+
+**The register.** Every rendered sentence re-read against reference/ai-writing-signs.md.
+What fell: four em-dash asides on Help ("comes with it — open it…", "removes them — which
+is why…", "never needed one — it is on your device", "site data — that is the one step"),
+the "Saving is explicit:" definition, the recap sentences ("the same file is both your
+backup and your way to move between machines"; Terms' "and using that is the safest way to
+work"), Privacy's double statement ("Nothing measures your visit" beside "No analytics run
+on this site"), the normalizing clause "handles the request the way any web host does",
+"rather than" for "not", and the filler "about any of this". No claim on a legal page
+changed — wording only, checked sentence by sentence. Licenses was already plain. About and
+Hand off had been rewritten under earlier owner rulings (10 series) and needed no text
+change.
+
+**Internal data.** The sweep found none in the rendered text: every ADR number, ledger
+reference and repo path on these pages lives in head comments, which stay internal. That
+nothing needed cutting is the finding, recorded so a later sweep does not redo it.
+
+**The column.** Privacy, Terms, Licenses and About left-pinned the 70ch measure inside the
+1440px container — the composition 11c named and rejected for standalone text. document.css
+now centers `.measure`; About imports document.css (it is a document page and had no
+stylesheet carrying the rule); Help's content column takes the measure, centered, which
+also returns its cards to Apple's measured contained shape (~318px cards, never a
+full-width row — website-spec-pages §HELP). Text stays start-aligned inside the centered
+column, the document convention. Hand off keeps its left editorial column: its text sits
+above real media, the paired form 11c keeps.
+
+Site gate green; one commit.

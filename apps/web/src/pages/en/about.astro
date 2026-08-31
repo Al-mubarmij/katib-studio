@@ -17,6 +17,12 @@
  * facts in short declarative sentences and names no person and no headcount.
  * Checked against reference/ai-writing-signs.md. Still the owner's to rewrite.
  *
+ * COLUMN PLACEMENT: document.css centers the reading measure — the page is
+ * standalone text with no media, the band ADR 0151 addendum 11c's rule centers
+ * (applied to the document pages in addendum 11h). Zed's "identical narrow left
+ * margin" describes its own narrow page, not a 70ch column left-pinned in a
+ * 1440px container.
+ *
  * Evidence: "About is the one page on the site that should carry the LEAST visual
  * weight" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "pure single-column text" — reference/website-spec-pages-2026-08-30.md
@@ -25,6 +31,7 @@
  */
 import Base from '../../layouts/Base.astro'
 import { CONTACT_MAILTO } from '../../i18n/ui'
+import '../../styles/document.css'
 
 const title = 'About'
 const description =

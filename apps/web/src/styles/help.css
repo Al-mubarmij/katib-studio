@@ -8,6 +8,19 @@
  * Things too — no icon, no illustration, nothing to invent.
  */
 
+/*
+ * The content column is the site's reading measure, centered — the same placement
+ * rule as the document pages (ADR 0151 addendum 11c: standalone text with no media
+ * centers its column; document.css carries the fuller citation). Apple's measured
+ * Help landing is a contained two-column block, not a full-width row — ~318px
+ * cards on a ~374px pitch (website-spec-pages-2026-08-30.md §HELP) — and two
+ * columns of the measure land near that same card size. Text stays start-aligned
+ * inside the column.
+ */
+.measure {
+  margin-inline: auto;
+}
+
 .card-grid {
   display: grid;
   gap: var(--site-space-6);

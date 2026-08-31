@@ -1,13 +1,30 @@
 /*
- * Shared CSS for the three legal pages — Privacy, Terms, Licenses.
+ * Shared CSS for the document pages — Privacy, Terms, Licenses, About.
  *
- * There is almost nothing here on purpose: a legal draft is plain prose, and the
+ * There is almost nothing here on purpose: a document page is plain prose, and the
  * existing utilities (.band, .wrap, .measure, .stack-2/-8, .list-plain) already
- * carry it. The one real addition is the draft label — a plainly labelled status,
- * not a colour verdict (ADR 0004), which is why it is ink-on-outline rather than a
- * status colour.
+ * carry it. Two real things live here: where the reading column sits, and the
+ * last-updated line.
+ *
+ * The column centers. The pattern rule from the owner's look-pass (ADR 0151
+ * addendum 11c, stated in home.css): standalone text with no media centers its
+ * column — a left-pinned measure inside a wide row is a composition none of the
+ * measured sites ships, and these pages shipped exactly that. The corpus's one
+ * measured document precedent agrees: Keep a Changelog runs a single centered,
+ * narrow column for its whole document
+ * (docs/studio/reference/website-spec-pages-2026-08-30.md §STANDARD). Text stays
+ * start-aligned INSIDE the column — the document convention; only the column
+ * moves.
  */
 
+.measure {
+  margin-inline: auto;
+}
+
+/*
+ * The last-updated line — a plainly labelled status, not a colour verdict
+ * (ADR 0004), which is why it is ink-on-outline rather than a status colour.
+ */
 .doc-status {
   display: inline-flex;
   align-items: center;

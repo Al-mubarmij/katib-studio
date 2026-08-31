@@ -72,11 +72,11 @@ const categories = [
     items: [
       {
         name: 'Start a project',
-        text: 'The studio opens in your browser. There is no account and nothing to install. A finished tutorial project comes with it — open it from the Help menu inside the studio to see a real project before starting your own.',
+        text: 'The studio opens in your browser. There is no account and nothing to install. A finished tutorial project comes with it. Open it from the studio’s Help menu to see a real project before starting your own.',
       },
       {
         name: 'Install as an app',
-        text: 'Where the browser offers an install control, the studio can be installed like an app: it gets its own window and icon, and works the same either way.',
+        text: 'If your browser offers an install control, the studio installs like an app, with its own window and icon. It works the same either way.',
       },
       {
         name: 'Supported browsers and screens',
@@ -89,15 +89,15 @@ const categories = [
     items: [
       {
         name: 'Where your work is stored',
-        text: 'Projects are stored on your own device, in the browser’s storage. Nothing is uploaded. Clearing the browser’s site data removes them — which is why the studio can also write a backup file you keep yourself.',
+        text: 'Projects are stored on your own device, in the browser’s storage. Nothing is uploaded. Clearing the browser’s site data removes them. The studio can also write a backup file you keep yourself.',
       },
       {
         name: 'Save, export, restore',
-        text: 'Saving is explicit: the studio saves when you save, and there is no autosave. A project exports as one .ktb file; importing that file on another device restores the whole project, so the same file is both your backup and your way to move between machines.',
+        text: 'The studio saves when you save; there is no autosave. A project exports as one .ktb file, and importing that file on another device restores the whole project.',
       },
       {
         name: 'Work offline',
-        text: 'After the first visit the studio works without a connection. Your work never needed one — it is on your device.',
+        text: 'After the first visit the studio works without a connection.',
       },
     ],
   },
@@ -115,7 +115,7 @@ const categories = [
     items: [
       {
         name: 'Data-loss steps',
-        text: 'Do not clear the browser’s site data — that is the one step that can destroy work. Reopen the studio: work from an interrupted session is offered back. The studio keeps safety copies under Preferences, and any .ktb file you exported can be imported again. If none of that brings the work back, write to hello@katibstudio.com.',
+        text: 'Do not clear the browser’s site data. That is the one step that can destroy work. Reopen the studio: work from an interrupted session is offered back. The studio keeps safety copies under Preferences, and any .ktb file you exported can be imported again. If none of that brings the work back, write to hello@katibstudio.com.',
       },
     ],
   },
@@ -124,7 +124,7 @@ const categories = [
 
 <Base locale="en" route="help" title={title} description={description}>
   <section class="band wrap">
-    <div class="stack-8">
+    <div class="stack-8 measure">
       <h1>{title}</h1>
       <div class="card-grid">
         {
