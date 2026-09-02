@@ -104,7 +104,7 @@ const GETTING_STARTED: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'Katib Studio is a writing studio for video scripts, in English and Arabic. Everything you write stays on this computer — there is no account, no upload and no network. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
+      text: 'Katib Studio is a general writing studio for English and Arabic — its first shipped project type is the YouTube video script. Everything you write stays on this computer — there is no account, no upload and no network. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
     },
     {
       kind: 'para',
