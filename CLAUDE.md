@@ -1,9 +1,6 @@
 # Deewan — writing studio work (session launcher)
 
-**First action every session:** read the two window records — both deliberately small, and guarded that way (ADR 0109). A `SessionStart` hook prints the session brief automatically (HEAD, tree state, and the OPEN-QUESTIONS §A owner-queue — `tools/studio-session-brief.mjs`), so the ritual runs without anyone typing it:
-
-1. [`docs/studio/HANDOFF.md`](docs/studio/HANDOFF.md) — orientation, the non-negotiable constraints (including the harness-blindness list), and run commands.
-2. [`docs/studio/NOW.md`](docs/studio/NOW.md) — current verified state and the live stop boundary.
+**First action every session:** read [`docs/studio/NOW.md`](docs/studio/NOW.md) — the one entry file: the destination the owner set, where the studio stands against it, and the next unit (ADR 0154). A `SessionStart` hook prints its §1–§3 automatically with HEAD, tree state and the OPEN-QUESTIONS §A owner-queue (`tools/studio-session-brief.mjs`). Then read [`docs/studio/HANDOFF.md`](docs/studio/HANDOFF.md) for the non-negotiable constraints (including the harness-blindness list) and run commands. Both are small and guarded that way (ADR 0109).
 
 Open on demand, per their own stated purposes — they are registries, not session-start tolls: [`docs/studio/FEATURE-REGISTER.md`](docs/studio/FEATURE-REGISTER.md) before selecting or changing any recovered feature, and [`docs/studio/OPEN-QUESTIONS.md`](docs/studio/OPEN-QUESTIONS.md) for what is waiting on the owner and what a phase left open ON PURPOSE — raise its §A items early in a session rather than at the end, and add a row whenever you leave something unfixed deliberately.
 

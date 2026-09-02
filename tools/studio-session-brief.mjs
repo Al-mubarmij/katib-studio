@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * The EXECUTABLE session launcher (ADR 0109, second addendum). The SessionStart hook
- * prints this into every session's context, so the cold-start ritual no longer depends
- * on anyone — owner or session — remembering it: HEAD and tree state (so Git claims
- * start from truth), the two window records to read, and the §A owner-queue so nothing
- * waiting on the owner can slip to the end of a session again.
+ * The EXECUTABLE session launcher (ADR 0109, second addendum; shape ADR 0154). The
+ * SessionStart hook prints this into every session's context, so the cold start does not
+ * depend on anyone remembering it. It prints, in this order: the DESTINATION and the gap
+ * against it (NOW.md §1–§3, verbatim, so no session can optimise the one shipped type
+ * without seeing what the product is), then HEAD and tree state, then the §A owner-queue.
  *
- * Two hard rules for this file: output stays SMALL (the whole point of ADR 0109 was to
- * cut session-start bloat — titles and pointers, never content), and it NEVER breaks a
- * session start (any failure prints nothing and exits 0).
+ * Two hard rules for this file: output stays SMALL (NOW.md §1–§3 plus pointers, never
+ * more), and it NEVER breaks a session start (any failure prints nothing and exits 0).
  */
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -22,18 +21,28 @@ try {
   const head = git('git log -1 --oneline')
   const dirty = git('git status --porcelain')
 
+  // NOW.md §1–§3: the destination, the gap, the next unit. Sections are split on their
+  // "## N. " headings; the intro blockquote before §1 is not printed.
+  const now = readFileSync(resolve(root, 'docs/studio/NOW.md'), 'utf8')
+  const sections = now.split(/^## (?=\d\. )/m).slice(1)
+  const lead = sections
+    .filter((s) => /^[123]\. /.test(s))
+    .map((s) => '## ' + s.trim())
+    .join('\n\n')
+
   const openQuestions = readFileSync(resolve(root, 'docs/studio/OPEN-QUESTIONS.md'), 'utf8')
   // Only §A is the owner-queue — a row moved to §C keeps its "### A9." heading as
   // history, and listing it here would resurrect a closed question (caught on first run).
   const sectionA = openQuestions.split(/^## A\. /m)[1]?.split(/^## /m)[0] ?? ''
   const ownerQueue = [...sectionA.matchAll(/^### (A\d+\. .+)$/gm)].map((m) => m[1])
 
-  const lines = [
-    'STUDIO SESSION BRIEF (SessionStart hook; the ritual itself is ADR 0109):',
+  const lines = ['STUDIO SESSION BRIEF (SessionStart hook; ADR 0109 + ADR 0154):']
+  if (lead) lines.push('', lead, '')
+  lines.push(
     `- HEAD: ${head}`,
     `- Tree: ${dirty ? `DIRTY (${dirty.split('\n').length} paths) — land or explain before new work` : 'clean'}`,
-    '- Read docs/studio/HANDOFF.md then docs/studio/NOW.md before any work.',
-  ]
+    '- Then read docs/studio/NOW.md §4–§6 and docs/studio/HANDOFF.md before any work.',
+  )
   if (ownerQueue.length > 0) {
     lines.push('- Waiting on the owner (OPEN-QUESTIONS §A — raise these EARLY, not at session end):')
     for (const row of ownerQueue.slice(0, 15)) lines.push(`    ${row}`)

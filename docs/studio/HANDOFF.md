@@ -2,7 +2,7 @@
 
 Katib Studio is a local-first, multi-format writing studio for English and Arabic. The separate Deewan show/analytics product is later and remains out of scope (ADR 0001).
 
-Read this file and [`NOW.md`](NOW.md) first — the two window records (ADR 0109). The Charter and ADRs own product and decisions; [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) owns recovered-capability identity/disposition (open it before touching any recovered feature); the roadmap owns sequence; NOW owns the current state and the live stop boundary; [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) owns what is waiting on the owner and what was left open on purpose (raise its §A items early). `reference/` is supporting provenance/history, not a second plan.
+Read [`NOW.md`](NOW.md) first — the destination, the gap, the next unit (ADR 0154) — then this file (ADR 0109). The Charter and ADRs own product and decisions; [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) owns recovered-capability identity/disposition (open it before touching any recovered feature); the roadmap owns sequence; NOW owns the current state and the live stop boundary; [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) owns what is waiting on the owner and what was left open on purpose (raise its §A items early). `reference/` is supporting provenance/history, not a second plan.
 
 ## Non-negotiable working constraints
 
@@ -26,21 +26,6 @@ Per-unit state lives in [`NOW.md`](NOW.md) (the window) and each unit's ADR — 
 
 - **★ INFRA-STALL MITIGATION — apply to EVERY future build agent.** Delegated build agents hang on (a) starting a browser / dev server to "verify," and (b) very large monolithic edits. The proven fix: **brief each agent to NOT start a browser and to COMMIT the instant the gate is green, and DECOMPOSE broad features into narrow pieces.** When an agent does hang, its worktree WIP is often complete — SALVAGE it (`git -C <worktree> status`; finish records + gate + commit) rather than rebuild. macOS has no `timeout` — use `gtimeout` or none.
 - **⚠ Every writer-facing Arabic string in the packs/chrome catalogs is a first-pass professional-MSA translation that NEEDS OWNER (native-speaker) VERIFICATION** — flagged in each catalog file's header and in ADRs 0101/0102; several code comments cite this file for that flag.
-- **★ THE SESSION ENTRY POINT IS THE LIVE LAUNCHER:**
-  [`reference/next-session-launcher-2026-08-31.md`](reference/next-session-launcher-2026-08-31.md)
-  — the PUBLIC WEBSITE (`apps/web`, ADR 0151 + addenda) and the IDENTITY (ADR 0152). The
-  owner-delivered identity package was verified against the studio (every hex a real shipped
-  value) and applied as one unit — site favicon/icons/nav lockup/OG cards/schema logo and the
-  app's own icon set; §A14 is CLOSED. The site wears the studio's palette verbatim, both
-  themes, accent included (`palette-check.mjs` is the gate step). /product is merged into
-  Home on the fourth research pass's 13-site measurement; the root forwards to `/en/` while
-  one locale is live. Suite state at handoff: site gate green, 123 browser tests on three
-  engines, CWV in budget, full app gate green. What remains is owner-gated (copy pass,
-  Arabic, security.txt Expires, legal review, first deploy) plus one buildable app unit (the
-  packet's `.num` AA contrast). The pushback record
-  (`next-session-launcher-2026-08-30b.md` §1–§2) remains binding — read it before writing
-  any justification. Behind it: `next-session-launcher-2026-08-30c.md`, the two audits, and
-  `reference/website-build-plan-2026-08-30.md` (owner-approved).
 - **★ MOBILE BUILD IS IN PROGRESS (ADR 0110).** The binding acceptance bar is `reference/mobile-ux-acceptance-criteria-2026-08-25.md`; grounding is the three `research/mobile-*` corpus entries. Two operational rules for every mobile unit: **(1) desktop must stay untouched** — gate touch behaviour behind `@media (pointer: coarse)` and layout behind a width breakpoint (neither can match a full-width mouse desktop); touch handling is ADDITIVE, never removing the mouse/keyboard path; verify at a real 375px coarse-pointer viewport in a fresh tab, minding the harness blindness list below. **(2) The mobile editing unit (accessory bar + typing) carries a STANDING REAL-DEVICE OBLIGATION**: ProseMirror has documented Android software-keyboard/composition bugs tied specifically to MARKS (bold/italic/highlight) — the studio's own model — so it is not "done" until typing with a mark toggled on is verified on a real Android device with the stock keyboard; DevTools device emulation does not reproduce IME timing and is insufficient.
 
 ## Stop boundary — lives in NOW.md

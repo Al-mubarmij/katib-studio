@@ -45,10 +45,32 @@ Safari-tab report root-caused by measurement and closed in three gated units —
 walk per keystroke; measured on the final build: typing retention 80.1 MB climbing → 3.9 MB
 plateau, WebKit typing footprint 450–650 → 249–322 MB, idle Δ+113 → Δ+5 MB; its sequenced
 section is in the archive verbatim; two named leftovers are OPEN-QUESTIONS B19).
-**One initiative remains adopted and in build: the native mobile shell** (owner
-directive 2026-08-25, [ADR 0110](decisions/0110-native-mobile-shell.md)) — see the
-section directly below. Everything ELSE still needs the owner to adopt it (ADR 0006),
-checked against working software; what exists to adopt from is further down.
+**And the destination is not reached** (NOW.md §1–§2, ADR 0154): the Charter names five
+formats and the studio has one project type. **The road is the type sequence, directly
+below.** The native mobile shell stays adopted and in build (ADR 0110). Everything ELSE
+still needs the owner to adopt it (ADR 0006), checked against working software.
+
+## The road — one project type per Charter format (ADR 0154)
+
+Set 2026-09-02 on the owner's direction to stop polishing the one type. Each row is a
+project type a writer can START, with its own tree, packaging, deliverable set and hand
+off, in English and Arabic; each is grounded by ONE spec page the owner approves before
+any code (the website's lesson, ADR 0151 addendum 2) and lands as gated units. Building
+each one is also how the video assumptions surface: today every format's
+`deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
+
+- [ ] **1 · Newsletter** — format, paginated preview and repurposing target exist; the bridge
+  is small and standards-backed (subject/preheader lengths, plain-text part, links list,
+  image slots, send-ready export). Spec page first.
+- [ ] **2 · Article** — headline, dek, sections, closing ask exist; bridge: description/SEO
+  fields, pull quotes, image slots, CMS-ready export. Spec page first.
+- [ ] **3 · Social thread** — hook, points, closing post exist; bridge: per-post length
+  against the platform's published limit, media slots, the thread as a numbered export.
+- [ ] **4 · Short as its own project type** — today a document inside a video project
+  (ADR 0135); its own start and its own set.
+- [ ] **5 · A guard that makes the gap impossible to hide** — a format may declare only a
+  deliverable set whose deliverables it can produce; Newsletter pointing at a shot list
+  fails the suite.
 
 ## Adopted and in build — the native mobile shell (ADR 0110)
 
@@ -254,9 +276,8 @@ research — needs its own ADR lifting ADR 0020's link model cross-document) · 
 episode management across projects · sponsor-version diffs on the shipped compare engine ·
 a filming-day checklist derived from the shot list · a "what changed since the editor's
 zip" delta · the invisible-character inspector (`FR-U272`, the honest tool for the deferred
-no-break-space finding) · the idea inbox (`FR-U011`) · **other project types** once the
-video wedge is smooth (the YouTube type is a standard pipeline, just narrow — one type,
-one platform) · multi-destination packaging · bilingual chrome (`FR-U216`) · replacing the
+no-break-space finding) · the idea inbox (`FR-U011`) · **other project types beyond the five the Charter names**
+(the five are the road above, not the later bucket) · multi-destination packaging · bilingual chrome (`FR-U216`) · replacing the
 fiction-ported runtime multipliers · the copywriting pack family and coherence graph.
 
 ## The separate show product
