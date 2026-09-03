@@ -434,7 +434,7 @@ describe('on-screen text and quote cards', () => {
     // valid (UAX #9) and inert: the inner boundary still decides the run's direction.
     const linked = {
       ...withNotes(),
-      materials: [{ id: 'm1', title: 'INSAG-7', source: 'IAEA, 1992', body: '' }],
+      materials: [{ id: 'm1', title: 'INSAG-7', sources: [{ id: 's1', text: 'IAEA, 1992' }], body: '' }],
       passageLinks: [
         {
           id: 'l1',

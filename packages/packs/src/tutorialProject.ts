@@ -151,7 +151,7 @@ const TUTORIAL_SECTIONS = [
 const TUTORIAL_MATERIALS = [
   {
     title: 'How the Word "Coffee" Crossed Three Languages',
-    source: 'Merriam-Webster, Word History: "Coffee"',
+    sources: ['Merriam-Webster, Word History: "Coffee"'],
     body: [
       "Merriam-Webster's own word-history note traces coffee through Dutch koffie and Ottoman Turkish kahve back to Arabic qahwa, the same word Arabic dictionaries had long used for wine before it shifted onto the roasted drink sometime in the fifteenth century. The dictionary dates the English word's arrival to the late 1500s, by way of Dutch and Italian trade with the Ottoman Empire. It is a short entry, three sentences long, but every word in this video's sound-change chain is confirmed there.",
     ].join('\n'),

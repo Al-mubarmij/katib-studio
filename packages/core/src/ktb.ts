@@ -14,11 +14,14 @@
 import {
   isValidIsoTimestamp,
   materialPassageLinkIntegrity,
+  migrateLegacyMaterial,
   rangeCommentIntegrity,
   breathMarkIntegrity,
   type HeldBeat,
+  type LegacyMaterialFields,
   type MaterialItem,
   type MaterialPassageLink,
+  type MaterialSource,
   type RangeComment,
   type Section,
   type SectionLink,
@@ -896,6 +899,40 @@ function parseSavedLines(value: unknown): SavedLine[] {
   })
 }
 
+/** Every key a material carried before ADR 0170 — read forward, never written back. */
+const LEGACY_MATERIAL_KEYS: readonly (keyof LegacyMaterialFields)[] = [
+  'source',
+  'acquisition',
+  'accessLimits',
+  'unknowns',
+  'licenceSource',
+  'licenceNote',
+  'expiresOn',
+]
+
+/**
+ * One material's `sources` array (ADR 0170), or `undefined` when the file predates it —
+ * `undefined` is what tells `migrateLegacyMaterial` to fold the old single `source`
+ * line and the six retired Sourcing/Rights facts forward instead. An array that IS
+ * present is validated strictly, like every other identified record here: a row must be
+ * an object with a string id and string text, and two rows in ONE material may not share
+ * an id (they need not be unique across the archive — no other record points at them,
+ * which is why they are absent from `claim`'s own id space).
+ */
+function parseMaterialSources(value: unknown, path: string): MaterialSource[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  const ids = new Set<string>()
+  return value.map((row, index) => {
+    const rowPath = `${path}[${index}]`
+    if (!isPlainObject(row)) invalidArchiveField(rowPath)
+    const id = requiredString(row.id, `${rowPath}.id`)
+    if (ids.has(id)) invalidArchiveField(`${rowPath}.id`)
+    ids.add(id)
+    return { id, text: requiredString(row.text, `${rowPath}.text`) }
+  })
+}
+
 /** Validate the complete document shape stored inside a restorable version snapshot. */
 /**
  * Section birth records (ADR 0149): keyed by THIS document's own section ids, each a
@@ -977,27 +1014,28 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       // rule ADR 0052 used for `quoteFrom -> quoteText`): nothing on disk is rewritten,
       // and nothing is fabricated for a material that never had them.
       //
-      // P5 (ADR 0080) adds six optional facts back in a re-scoped shape — how it was
-      // acquired, access limits, named unknowns, a licence source/note and an expiry
-      // date. All six are optional and residue-free, the same tolerant pattern.
-      const acquisition = optionalString(material.acquisition, `${materialPath}.acquisition`)
-      const accessLimits = optionalString(material.accessLimits, `${materialPath}.accessLimits`)
-      const unknowns = optionalString(material.unknowns, `${materialPath}.unknowns`)
-      const licenceSource = optionalString(material.licenceSource, `${materialPath}.licenceSource`)
-      const licenceNote = optionalString(material.licenceNote, `${materialPath}.licenceNote`)
-      const expiresOn = optionalString(material.expiresOn, `${materialPath}.expiresOn`)
-      return {
+      // P5 (ADR 0080) added six optional facts back in a re-scoped shape; ADR 0170
+      // retired them again, together with the single `source` line, in favour of the
+      // sources LIST. This reader accepts BOTH shapes and folds the old one forward
+      // through `migrateLegacyMaterial` — the one definition of that fold, shared with
+      // the open path, so a file and a stored document can never migrate differently.
+      // A material carrying neither shape reads as a material with no sources, which is
+      // what it is; nothing is invented for it.
+      const sources = parseMaterialSources(material.sources, `${materialPath}.sources`)
+      // Each legacy key is spread in only when the file actually HAS it — a key present
+      // with an `undefined` value is still a key, and this material's whole shape is
+      // asserted byte-for-byte by the round-trip tests.
+      const legacy: Record<string, unknown> = {
         id: requiredString(material.id, `${materialPath}.id`),
         title: requiredString(material.title, `${materialPath}.title`),
-        source: requiredString(material.source, `${materialPath}.source`),
         body: requiredString(material.body, `${materialPath}.body`),
-        ...(acquisition === undefined || acquisition === '' ? {} : { acquisition }),
-        ...(accessLimits === undefined || accessLimits === '' ? {} : { accessLimits }),
-        ...(unknowns === undefined || unknowns === '' ? {} : { unknowns }),
-        ...(licenceSource === undefined || licenceSource === '' ? {} : { licenceSource }),
-        ...(licenceNote === undefined || licenceNote === '' ? {} : { licenceNote }),
-        ...(expiresOn === undefined || expiresOn === '' ? {} : { expiresOn }),
       }
+      if (sources !== undefined) legacy.sources = sources
+      for (const key of LEGACY_MATERIAL_KEYS) {
+        const value = optionalString(material[key], `${materialPath}.${key}`)
+        if (value !== undefined) legacy[key] = value
+      }
+      return migrateLegacyMaterial(legacy as unknown as MaterialItem & LegacyMaterialFields)
     })
   }
   if (value.links !== undefined) {
@@ -1409,12 +1447,17 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
   project.sharedMaterials = transportedShared.map((value, index) => {
     const path = `project.sharedMaterials[${index}]`
     if (!isPlainObject(value)) invalidArchiveField(path)
-    const material = {
+    // The same two-shape tolerance the per-document materials get above (ADR 0170):
+    // a shared material written before the sources list carries the old `source` line
+    // and is folded forward by the one shared `migrateLegacyMaterial`.
+    const sharedSources = parseMaterialSources(value.sources, `${path}.sources`)
+    const material = migrateLegacyMaterial({
       id: requiredString(value.id, `${path}.id`),
       title: requiredString(value.title, `${path}.title`),
-      source: requiredString(value.source, `${path}.source`),
       body: requiredString(value.body, `${path}.body`),
-    }
+      ...(sharedSources === undefined ? {} : { sources: sharedSources }),
+      source: optionalString(value.source, `${path}.source`),
+    } as MaterialItem & LegacyMaterialFields)
     if (sharedIds.has(material.id)) invalidArchiveField(`${path}.id`)
     sharedIds.add(material.id)
     claim(material.id, `${path}.id`)

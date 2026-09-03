@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  materialAttribution,
   onScreenTextCsv,
   quoteCardsText,
   quoteSourceLookup,
+  screenNotesOfKind,
   screenNoteSource,
   screenNoteSourcePull,
-  screenNotesOfKind,
   type ScreenNote,
   type ScreenNoteKind,
   type ScreenNoteSourcePull,
@@ -107,11 +108,7 @@ export function ScreenNotesView({
     const byId = new Map((doc.materials ?? []).map((material) => [material.id, material]))
     return (materialId: string): string => {
       const material = byId.get(materialId)
-      if (!material) return ''
-      const title = material.title.trim()
-      const source = material.source.trim()
-      if (title && source) return `${title} — ${source}`
-      return title || source
+      return material ? materialAttribution(material) : ''
     }
   }, [doc.materials])
 

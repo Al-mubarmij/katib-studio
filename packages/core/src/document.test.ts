@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   addHeldBeat,
   addMaterial,
+  addMaterialSource,
   addPromiseSetup,
   blankMaterial,
+  blankMaterialSource,
   blankSection,
   clockTempos,
   createDocument,
@@ -32,7 +34,15 @@ import {
   heldBeatSeconds,
   heldBeatsForSection,
   insertSectionAt,
+  materialAttribution,
+  materialCredit,
+  materialSourceTexts,
+  migrateLegacyMaterials,
   migrateLegacyNotes,
+  moveMaterialSource,
+  removeMaterialSource,
+  sourcesOf,
+  updateMaterialSource,
   reelRuntimeMinutes,
   sectionFrontTimeSeconds,
   reelSections,
@@ -315,7 +325,7 @@ describe('duplicateDocument', () => {
   })
 
   it('carries materials over as independent copies (nothing lost)', () => {
-    const materials: MaterialItem[] = [{ id: 'm1', title: 'Src', source: 'https://x', body: 'note' }]
+    const materials: MaterialItem[] = [{ id: 'm1', title: 'Src', sources: [{ id: 's1', text: 'https://x' }], body: 'note' }]
     const src = { ...makeSource(), materials }
     const copy = duplicateDocument(src, dupeOpts())
     expect(copy.materials).toEqual([{ ...materials[0], id: 'owned-0' }])
@@ -583,7 +593,7 @@ describe('documentWordCount', () => {
     const withMaterial = addMaterial(withBody, {
       id: 'm1',
       title: 'Source',
-      source: 'https://x',
+      sources: [{ id: 's1', text: 'https://x' }],
       body: 'these materials have several extra words in them',
     })
     expect(documentWordCount(withMaterial)).toBe(before)
@@ -620,7 +630,7 @@ describe('documentRuntimeMinutes', () => {
     const withMaterial = addMaterial(withBody, {
       id: 'm1',
       title: '',
-      source: '',
+      sources: [],
       body: 'materials that would add runtime if they counted',
     })
     expect(documentRuntimeMinutes(withMaterial, 240)).toBe(before)
@@ -768,13 +778,13 @@ describe('materials (linked research siblings of the draft)', () => {
     expect(a.id).toBeTruthy()
     expect(a.id).not.toBe(b.id)
     expect(a.title).toBe('')
-    expect(a.source).toBe('')
+    expect(a.sources).toEqual([])
     expect(a.body).toBe('')
   })
 
   it('appends a material without mutating the input', () => {
     const doc = base()
-    const item: MaterialItem = { id: 'm1', title: 'T', source: 'S', body: 'B' }
+    const item: MaterialItem = { id: 'm1', title: 'T', sources: [{ id: 's1', text: 'S' }], body: 'B' }
     const next = addMaterial(doc, item)
     expect(next.materials).toHaveLength(1)
     expect(next.materials?.[0]).toEqual(item)
@@ -790,21 +800,24 @@ describe('materials (linked research siblings of the draft)', () => {
   })
 
   it('patches only the matching material, and no-ops (same ref) on an unknown id', () => {
-    const doc = addMaterial(base(), { id: 'm1', title: 'Old', source: '', body: '' })
-    const updated = updateMaterial(doc, 'm1', { title: 'New', source: 'https://x' })
+    const doc = addMaterial(base(), { id: 'm1', title: 'Old', sources: [], body: '' })
+    const updated = updateMaterial(doc, 'm1', {
+      title: 'New',
+      sources: [{ id: 's1', text: 'https://x' }],
+    })
     expect(updated.materials?.[0]?.title).toBe('New')
-    expect(updated.materials?.[0]?.source).toBe('https://x')
+    expect(updated.materials?.[0]?.sources).toEqual([{ id: 's1', text: 'https://x' }])
     expect(updateMaterial(doc, 'nope', { title: 'X' })).toBe(doc)
   })
 
   it('does not mutate the input when updating', () => {
-    const doc = addMaterial(base(), { id: 'm1', title: 'Old', source: '', body: '' })
+    const doc = addMaterial(base(), { id: 'm1', title: 'Old', sources: [], body: '' })
     updateMaterial(doc, 'm1', { title: 'New' })
     expect(doc.materials?.[0]?.title).toBe('Old')
   })
 
   it('removes a material by id, and no-ops (same ref) on an unknown id', () => {
-    const doc = addMaterial(base(), { id: 'm1', title: '', source: '', body: '' })
+    const doc = addMaterial(base(), { id: 'm1', title: '', sources: [], body: '' })
     const removed = removeMaterial(doc, 'm1')
     expect(removed.materials).toEqual([])
     expect(removeMaterial(doc, 'nope')).toBe(doc)
@@ -819,7 +832,7 @@ describe('migrateLegacyNotes', () => {
     const migrated = migrateLegacyNotes(doc)
     expect(migrated.materials).toHaveLength(1)
     expect(migrated.materials?.[0]?.title).toBe('Notes')
-    expect(migrated.materials?.[0]?.source).toBe('')
+    expect(migrated.materials?.[0]?.sources).toEqual([])
     expect(migrated.materials?.[0]?.body).toBe('old research')
     expect(migrated.materials?.[0]?.id).toBeTruthy()
     expect(migrated.notes).toBe('')
@@ -840,7 +853,7 @@ describe('migrateLegacyNotes', () => {
     const doc: StudioDocument = {
       ...base(),
       notes: 'old research',
-      materials: [{ id: 'm1', title: 'Keep', source: '', body: 'existing' }],
+      materials: [{ id: 'm1', title: 'Keep', sources: [], body: 'existing' }],
     }
     expect(migrateLegacyNotes(doc)).toBe(doc)
   })
@@ -1320,70 +1333,205 @@ describe('setSectionRole', () => {
 // A4 (ADR 0077) cut `updateMaterial`'s "quotation"/"rights" patch fields along with the
 // Material's own two fields — the describe block that used to live here ('a material's
 // retained quotation and rights note') tested exactly those two fields and has no
-// re-pointed equivalent.
+// re-pointed equivalent. ADR 0170 then retired P5's own six re-scoped facts the same
+// way, so the block that tested THOSE has gone too; what stands in its place is the
+// migration below, which proves the words a writer typed into them are not lost.
 
-describe('a material’s Sourcing and Rights facts (ADR 0080, P5)', () => {
-  function withMaterial(): StudioDocument {
-    return {
-      ...createDocument(FORMAT, { now: NOW }),
-      materials: [{ id: 'm1', title: 'Report', source: 'example.org', body: 'My note' }],
-    }
-  }
+describe('a material’s sources (ADR 0170)', () => {
+  const material = (over: Partial<MaterialItem> = {}): MaterialItem => ({
+    id: 'm1',
+    title: 'Report',
+    sources: [],
+    body: 'My note',
+    ...over,
+  })
+  const withMaterial = (over: Partial<MaterialItem> = {}): StudioDocument => ({
+    ...createDocument(FORMAT, { now: NOW }),
+    materials: [material(over)],
+  })
+  const texts = (doc: StudioDocument): string[] =>
+    (doc.materials?.[0]?.sources ?? []).map((source) => source.text)
 
-  it('records how it was acquired, its access limits and its named unknowns, apart from the body', () => {
-    const doc = updateMaterial(withMaterial(), 'm1', {
-      acquisition: 'Gift of Jane Doe, 2026',
-      accessLimits: 'Source has since deleted this',
-      unknowns: 'Can’t confirm the original date',
-    })
-    expect(doc.materials?.[0]).toMatchObject({
-      body: 'My note',
-      acquisition: 'Gift of Jane Doe, 2026',
-      accessLimits: 'Source has since deleted this',
-      unknowns: 'Can’t confirm the original date',
-    })
+  it('mints a blank source row with a stable, unique id and empty text', () => {
+    const a = blankMaterialSource()
+    const b = blankMaterialSource()
+    expect(a.id).toBeTruthy()
+    expect(a.id).not.toBe(b.id)
+    expect(a.text).toBe('')
   })
 
-  it('records the licence source, a restriction note and an expiry date', () => {
-    const doc = updateMaterial(withMaterial(), 'm1', {
-      licenceSource: 'Purchased from Shutterstock, 2026',
-      licenceNote: 'Web use only, no broadcast',
-      expiresOn: '2026-09-01',
-    })
-    expect(doc.materials?.[0]).toMatchObject({
-      licenceSource: 'Purchased from Shutterstock, 2026',
-      licenceNote: 'Web use only, no broadcast',
-      expiresOn: '2026-09-01',
-    })
+  it('appends as many sources as the writer adds, in the order they were added', () => {
+    let doc = withMaterial()
+    doc = addMaterialSource(doc, 'm1', { id: 's1', text: 'IAEA, INSAG-7, 1992' })
+    doc = addMaterialSource(doc, 'm1', { id: 's2', text: 'https://example.org/report' })
+    doc = addMaterialSource(doc, 'm1', { id: 's3', text: 'Interview, 12 May' })
+    expect(texts(doc)).toEqual([
+      'IAEA, INSAG-7, 1992',
+      'https://example.org/report',
+      'Interview, 12 May',
+    ])
   })
 
-  it('is residue-free: blanking any of the six facts deletes its key rather than storing an empty string', () => {
-    let doc = updateMaterial(withMaterial(), 'm1', {
-      acquisition: 'A',
-      accessLimits: 'B',
-      unknowns: 'C',
-      licenceSource: 'D',
-      licenceNote: 'E',
-      expiresOn: '2026-09-01',
+  it('no-ops (same ref) when the material is unknown', () => {
+    const doc = withMaterial()
+    expect(addMaterialSource(doc, 'nope', { id: 's1', text: 'x' })).toBe(doc)
+    expect(updateMaterialSource(doc, 'nope', 's1', 'x')).toBe(doc)
+    expect(removeMaterialSource(doc, 'nope', 's1')).toBe(doc)
+    expect(moveMaterialSource(doc, 'nope', 's1', 1)).toBe(doc)
+  })
+
+  it('rewrites one row’s text and leaves its neighbours alone', () => {
+    const doc = withMaterial({ sources: [{ id: 's1', text: 'a' }, { id: 's2', text: 'b' }] })
+    expect(texts(updateMaterialSource(doc, 'm1', 's2', 'B'))).toEqual(['a', 'B'])
+    expect(updateMaterialSource(doc, 'm1', 'nope', 'x')).toBe(doc)
+  })
+
+  it('removes one row by id, keeping the rest in order', () => {
+    const doc = withMaterial({
+      sources: [{ id: 's1', text: 'a' }, { id: 's2', text: 'b' }, { id: 's3', text: 'c' }],
     })
-    doc = updateMaterial(doc, 'm1', {
-      acquisition: '  ',
-      accessLimits: '',
-      unknowns: '',
-      licenceSource: '',
-      licenceNote: '',
-      expiresOn: '',
+    expect(texts(removeMaterialSource(doc, 'm1', 's2'))).toEqual(['a', 'c'])
+    expect(removeMaterialSource(doc, 'm1', 'nope')).toBe(doc)
+  })
+
+  it('moves a row up and down, and no-ops (same ref) at either end', () => {
+    const doc = withMaterial({
+      sources: [{ id: 's1', text: 'a' }, { id: 's2', text: 'b' }, { id: 's3', text: 'c' }],
     })
+    expect(texts(moveMaterialSource(doc, 'm1', 's3', -1))).toEqual(['a', 'c', 'b'])
+    expect(texts(moveMaterialSource(doc, 'm1', 's1', 1))).toEqual(['b', 'a', 'c'])
+    expect(moveMaterialSource(doc, 'm1', 's1', -1)).toBe(doc)
+    expect(moveMaterialSource(doc, 'm1', 's3', 1)).toBe(doc)
+  })
+
+  it('does not mutate the document it was handed', () => {
+    const doc = withMaterial({ sources: [{ id: 's1', text: 'a' }] })
+    addMaterialSource(doc, 'm1', { id: 's2', text: 'b' })
+    removeMaterialSource(doc, 'm1', 's1')
+    moveMaterialSource(doc, 'm1', 's1', 1)
+    expect(texts(doc)).toEqual(['a'])
+  })
+
+  it('reads a damaged or absent sources array as none rather than throwing', () => {
+    expect(sourcesOf({ id: 'm', title: '', body: '' } as unknown as MaterialItem)).toEqual([])
+    expect(sourcesOf(material({ sources: undefined as unknown as [] }))).toEqual([])
+  })
+
+  it('lists only the source lines that hold something, trimmed and in order', () => {
+    const item = material({
+      sources: [
+        { id: 's1', text: '  IAEA, 1992  ' },
+        { id: 's2', text: '   ' },
+        { id: 's3', text: 'Interview' },
+      ],
+    })
+    expect(materialSourceTexts(item)).toEqual(['IAEA, 1992', 'Interview'])
+  })
+
+  it('attributes to the FIRST source, and credits every one of them', () => {
+    const item = material({
+      title: 'INSAG-7',
+      sources: [{ id: 's1', text: 'IAEA, 1992' }, { id: 's2', text: 'Interview, 12 May' }],
+    })
+    expect(materialAttribution(item)).toBe('INSAG-7 — IAEA, 1992')
+    expect(materialCredit(item)).toBe('INSAG-7 — IAEA, 1992; Interview, 12 May')
+  })
+
+  it('falls back to whichever of title and source exists, and to nothing when neither does', () => {
+    expect(materialAttribution(material({ title: 'Only a title' }))).toBe('Only a title')
+    expect(materialAttribution(material({ title: '  ', sources: [{ id: 's1', text: 'Only a source' }] })))
+      .toBe('Only a source')
+    expect(materialAttribution(material({ title: '  ' }))).toBe('')
+    expect(materialCredit(material({ title: '  ' }))).toBe('')
+  })
+
+  it('wraps each part of an attribution when an isolator is supplied', () => {
+    const item = material({ title: 'تقرير', sources: [{ id: 's1', text: 'IAEA' }] })
+    expect(materialAttribution(item, (text) => `[${text}]`)).toBe('[تقرير] — [IAEA]')
+  })
+
+  it('flattens whitespace inside a credit so a pasted citation still credits on one line', () => {
+    const item = material({ title: 'A\n  report', sources: [{ id: 's1', text: 'IAEA,\n1992' }] })
+    expect(materialCredit(item)).toBe('A report — IAEA, 1992')
+  })
+})
+
+describe('migrateLegacyMaterials (ADR 0170)', () => {
+  const legacyDoc = (materials: unknown[]): StudioDocument => ({
+    ...createDocument(FORMAT, { now: NOW }),
+    materials: materials as MaterialItem[],
+  })
+
+  it('folds the old single source line into the first row of the list', () => {
+    const doc = migrateLegacyMaterials(
+      legacyDoc([{ id: 'm1', title: 'Report', source: 'IAEA, 1992', body: 'B' }]),
+    )
     const material = doc.materials![0]!
-    for (const field of [
-      'acquisition',
-      'accessLimits',
-      'unknowns',
-      'licenceSource',
-      'licenceNote',
-      'expiresOn',
-    ]) {
-      expect(field in material).toBe(false)
+    expect(material.sources.map((source) => source.text)).toEqual(['IAEA, 1992'])
+    expect(material.sources[0]!.id).toBeTruthy()
+    expect('source' in material).toBe(false)
+    expect(material.body).toBe('B')
+  })
+
+  it('carries every retired Sourcing and Rights fact into its own row, under its own label', () => {
+    const doc = migrateLegacyMaterials(
+      legacyDoc([
+        {
+          id: 'm1',
+          title: 'Report',
+          source: 'IAEA, 1992',
+          acquisition: 'Gift of Jane Doe, 2026',
+          accessLimits: 'Source has since deleted this',
+          unknowns: 'Can’t confirm the original date',
+          licenceSource: 'Purchased from Shutterstock, 2026',
+          licenceNote: 'Web use only, no broadcast',
+          expiresOn: '2026-09-01',
+          body: 'B',
+        },
+      ]),
+    )
+    expect(doc.materials![0]!.sources.map((source) => source.text)).toEqual([
+      'IAEA, 1992',
+      'How you got this: Gift of Jane Doe, 2026',
+      'Access limits: Source has since deleted this',
+      'What you don’t know about this: Can’t confirm the original date',
+      'Licence: Purchased from Shutterstock, 2026',
+      'Restrictions: Web use only, no broadcast',
+      'Expires: 2026-09-01',
+    ])
+    for (const key of ['acquisition', 'accessLimits', 'unknowns', 'licenceSource', 'licenceNote', 'expiresOn']) {
+      expect(key in doc.materials![0]!).toBe(false)
     }
+  })
+
+  it('drops a blank legacy source rather than opening on an empty row', () => {
+    const doc = migrateLegacyMaterials(legacyDoc([{ id: 'm1', title: 'T', source: '   ', body: 'B' }]))
+    expect(doc.materials![0]!.sources).toEqual([])
+  })
+
+  it('is idempotent — running it again is a no-op (same ref)', () => {
+    const once = migrateLegacyMaterials(
+      legacyDoc([{ id: 'm1', title: 'T', source: 'S', body: 'B' }]),
+    )
+    expect(migrateLegacyMaterials(once)).toBe(once)
+  })
+
+  it('leaves a document already in the new shape untouched (same ref)', () => {
+    const doc = legacyDoc([{ id: 'm1', title: 'T', sources: [{ id: 's1', text: 'S' }], body: 'B' }])
+    expect(migrateLegacyMaterials(doc)).toBe(doc)
+  })
+
+  it('never invents a source for a material that recorded none', () => {
+    const doc = migrateLegacyMaterials(legacyDoc([{ id: 'm1', title: 'T', body: 'B' }]))
+    expect(doc.materials![0]!.sources).toEqual([])
+  })
+
+  it('folds an Arabic legacy source and a long Arabic body without touching the body', () => {
+    const body = 'قبل '.repeat(2000)
+    const doc = migrateLegacyMaterials(
+      legacyDoc([{ id: 'm1', title: 'تقرير', source: 'الوكالة الدولية، ١٩٩٢', body }]),
+    )
+    expect(doc.materials![0]!.sources.map((source) => source.text)).toEqual(['الوكالة الدولية، ١٩٩٢'])
+    expect(doc.materials![0]!.body).toBe(body)
   })
 })

@@ -17,6 +17,7 @@ import {
   documentIsPredominantlyArabic,
   formatHeldSeconds,
   heldBeatsForSection,
+  materialSourceTexts,
   PREDOMINANTLY_ARABIC_SHARE,
   type HeldBeat,
   type MaterialItem,
@@ -738,13 +739,20 @@ export function toScriptWithSources(doc: StudioDocument): string {
   return `${manuscript}\n## Sources\n\n${sources.join('\n')}\n`
 }
 
+/**
+ * One material as a `## Sources` line. EVERY source it records is listed, not just the
+ * first (ADR 0170): a bibliography is the one place the whole list belongs, and a piece
+ * that rests on four archives should credit four. They are joined with `; `, the
+ * separator a citation list already uses between locators, and the body still comes
+ * last so the line reads title — sources — what it said.
+ */
 function sourceLine(material: MaterialItem): string | null {
   const title = material.title.trim()
-  const source = material.source.trim().replace(/\s+/g, ' ')
+  const sources = materialSourceTexts(material).map((text) => text.replace(/\s+/g, ' '))
   const body = material.body.trim().replace(/\s+/g, ' ')
   const parts: string[] = []
   if (title) parts.push(`**${title}**`)
-  if (source) parts.push(source)
+  if (sources.length > 0) parts.push(sources.join('; '))
   if (body) parts.push(body)
   if (parts.length === 0) return null
   return `- ${parts.join(' — ')}`

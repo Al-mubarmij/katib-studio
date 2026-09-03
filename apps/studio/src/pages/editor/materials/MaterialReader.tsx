@@ -11,11 +11,23 @@
  * open/close control, plus ADR 0039 turned back on this feature — the masthead chip,
  * View ▸ Read beside and the tree row's context menu already carry the same fact).
  *
- * Precedent (P5, ADR 0080): research/sourcing-disclosure-and-material-facts.md — the
- * Sourcing/Rights fact groups below transcribe DACS (Describing Archives: A Content
- * Standard) Acquisition and Conditions Governing Access, First Draft News' named-unknown
- * practice, and DAM/stock-footage licence-and-expiry tracking (Aprimo), all onto this
- * same field-stack slot the cut `rights` field (A4, ADR 0077) left empty.
+ * Precedent (ADR 0170): research/many-sources-on-one-research-item.md — the sources
+ * LIST below the body transcribes GOV.UK's `add_another` (a stack of identical rows,
+ * each with its own remove, one "Add another" button after the last) and Zotero's
+ * Creator rows (per-row controls at the row's end, Move Up / Move Down rather than a
+ * drag handle, Shift-Enter for the next row); its PLACEMENT below the text is HTML's
+ * own rule that a quotation's attribution sits outside the `<blockquote>`, with MDN's
+ * worked example and every major citation style putting it after; and the measure now
+ * following View ▸ Editor width is WCAG 1.4.8's "mechanism" reading, corroborated by
+ * Firefox Reader View and Notion's Full width, which is the same fix
+ * research/research-materials-and-reference-readers.md §5 already named in 2026-08-21.
+ *
+ * (The Sourcing/Rights fact groups this file used to carry — DACS Acquisition and
+ * Conditions Governing Access, First Draft News' named unknowns, Aprimo's licence and
+ * expiry, all cited to research/sourcing-disclosure-and-material-facts.md — were
+ * retired by ADR 0170 on the owner's report that the section is not needed. Nothing a
+ * writer typed into them is lost: `migrateLegacyMaterial` carries each into the sources
+ * list under the label it was typed beneath.)
  */
 /**
  * THE RESEARCH READING SURFACE (ADR 0031, reworked by ADR 0040) — a Material's body at
@@ -47,13 +59,13 @@
  *     all present the reference surface as a real editor, and every Materials field
  *     already rides the provider's edit ledger wherever it is mounted (ADR 0024), so
  *     there was never a "whose caret owns ⌘Z" question to answer. So there is now
- *     exactly ONE editable field stack — Title · Source · body · Sourcing · Rights,
- *     plus the passage-links block — mounted twice: `MaterialView`'s full page, and each
- *     expanded section of the pane's accordion. (A4, ADR 0077, cut the stack's other two
- *     fields, Direct quotation and Rights — neither had a real consumer worth the
- *     promise of rigor they made. P5, ADR 0080, re-scoped Rights from scratch as a small
- *     named set rather than one free-text line, and added Sourcing alongside it — how a
- *     Material was acquired, its access limits, and its named unknowns.)
+ *     exactly ONE editable field stack — Title · body · Sources, plus the passage-links
+ *     block — mounted twice: `MaterialView`'s full page, and each expanded section of
+ *     the pane's accordion. (A4, ADR 0077, cut Direct quotation and Rights — neither had
+ *     a real consumer worth the promise of rigor they made. P5, ADR 0080, re-scoped
+ *     Rights from scratch as a small named set and added Sourcing alongside it. ADR 0170
+ *     retired both of those groups again on the owner's own report, turned the single
+ *     Source line into a LIST, and moved it BELOW the body where a citation belongs.)
  *  2. **The dock's Materials section is gone.** A material is now LISTED only in the
  *     project tree (`ProjectTree.tsx`), EDITED in `MaterialView` or the pane, and READ
  *     beside the script in the pane. The pane's own header carries the usage filter
@@ -69,8 +81,8 @@
  *    at one pane), an accordion of every material in the project, each collapsed to a
  *    title-only row and expanded to the SAME editable field stack `MaterialView` uses.
  *    The manuscript stays the only ProseMirror canvas, so ADR 0003 is untouched.
- *  - **`MaterialFieldStack`** — the shared field stack both mounts render: Title,
- *    Source, the body (`MaterialBody`), and the passage-links list. An `idPrefix`
+ *  - **`MaterialFieldStack`** — the shared field stack both mounts render: Title, the
+ *    body (`MaterialBody`), the sources list, and the passage-links list. An `idPrefix`
  *    keeps the two mounts' DOM ids apart — the full page and the
  *    pane can both hold the SAME material at once (one `hidden` behind the other while
  *    a project view is showing), and a bare `document.getElementById` could otherwise
@@ -120,13 +132,21 @@ import {
 import {
   graphemeBoundaries,
   hasGraphemeBoundary,
+  sourcesOf,
   type DocumentMaterialUsage,
   type MaterialItem,
   type MaterialPassageLink,
+  type MaterialSource,
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
 import { useAutoGrow } from '@/shared/autoGrow'
-import { ChevronRightIcon, PlusIcon } from '@/shared/icons'
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CloseSmallIcon,
+  PlusIcon,
+} from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { ChipRadioGroup } from '../ChipRadioGroup'
@@ -148,18 +168,21 @@ export interface MaterialReaderProps {
   onUnlinkPassage: (linkId: string) => void
   /** Open this Material beside the manuscript (or close the pane, from the pane). */
   onReadBeside: (materialId: string) => void
+  /**
+   * The sources this Material rests on — as many as it does (ADR 0170). Four acts, one
+   * per thing the writer can do to the list, each landing its own undo step through the
+   * provider's one door.
+   */
+  onAddSource: (materialId: string) => void
+  onEditSource: (materialId: string, sourceId: string, text: string) => void
+  onRemoveSource: (materialId: string, sourceId: string) => void
+  /** Move one source row by `delta` places — −1 up, +1 down. */
+  onMoveSource: (materialId: string, sourceId: string, delta: number) => void
 }
 
 export interface MaterialPatch {
   title?: string
-  source?: string
   body?: string
-  acquisition?: string
-  accessLimits?: string
-  unknowns?: string
-  licenceSource?: string
-  licenceNote?: string
-  expiresOn?: string
 }
 
 /** The name a Material shows under. Never an id — ADR 0013's "internal names never render". */
@@ -170,6 +193,8 @@ export const materialName = (material: MaterialItem): string =>
 
 interface BodyProps {
   material: MaterialItem
+  /** The mount's own DOM-id prefix, so the two mounts' bodies never share an id. */
+  idPrefix?: string
   onEdit: MaterialReaderProps['onEdit']
   passageTarget: MaterialReaderProps['passageTarget']
   onCancelPassageTarget: () => void
@@ -202,6 +227,7 @@ interface BodyProps {
 
 function MaterialBody({
   material,
+  idPrefix,
   onEdit,
   passageTarget,
   onCancelPassageTarget,
@@ -286,6 +312,10 @@ function MaterialBody({
       )}
       <textarea
         ref={bodyRef}
+        /* The mount's own id for this body — what "add a material, then put me in it"
+           focuses in the pane (`EditorPage`'s `pendingMaterialFocus`), and prefixed the
+           same way every other field here is so the two mounts cannot collide. */
+        id={idPrefix ? `${idPrefix}-body` : undefined}
         className="w-prose mr-text"
         aria-label={`${materialName(material)} — the source’s text`}
         dir="auto"
@@ -409,117 +439,179 @@ function PassageLinks({
   )
 }
 
-/* ---- Sourcing and Rights: the small named facts P5 re-scoped Rights into ------
- * (ADR 0080, elements 3/4). A4 (ADR 0077) cut the one free-text `rights` field for
- * having zero live consumers and promising a rigor the studio never backed. P5's own
- * grounding traced the real-world shape a rights tracker actually needs — DAM/
- * stock-footage licence-and-expiry practice (Aprimo), and DACS' (Describing Archives: A
- * Content Standard) named Acquisition and Conditions-Governing-Access elements — and it
- * is a SHORT NAMED SET, not one line. Every field here is a plain `<input>`, writer-typed
- * and never checked: no field permits or refuses anything, and the expiry date is
- * PULL-ONLY reference — read, never enforced (no export, no publish step, no hand-off
- * gate reads it).
+/* ---- the sources this material rests on (ADR 0170) ---------------------------
+ * A material can rest on more than one place, so its sources are a LIST, and the list
+ * sits BELOW the body rather than above it.
+ *
+ * Both halves are transcribed, not composed —
+ * `research/many-sources-on-one-research-item.md`, checked 2026-09-03:
+ *
+ *  - **The form of "one more of these"** is the GOV.UK Design System family's own
+ *    `add_another`: a stacked set of identical field groups, each carrying its own
+ *    Remove control, with ONE "Add another" button after the last of them. Zotero's
+ *    Creators rows — the most precisely documented repeatable-row control the pass
+ *    found — are the same shape, and supply the REORDER half: Zotero moves a row with
+ *    Move Up / Move Down commands, not a drag handle, and GOV.UK offers no reorder at
+ *    all. So this list moves rows with two buttons and no drag, which is the honest
+ *    reading of the precedent rather than the fancier one.
+ *  - **Below the body** is a spec-level confirmation rather than a preference: HTML
+ *    requires a quotation's attribution to sit OUTSIDE the `<blockquote>`, and MDN's own
+ *    worked example puts it after; APA, MLA, Chicago, Harvard and IEEE all put a block
+ *    quotation's citation after the quote. A Material holds someone else's long text —
+ *    it is a reading surface wearing a form's clothes — so the citation follows the
+ *    words it attributes. The Title stays on top: it NAMES the thing, and MDN's example
+ *    keeps the work's name in the trailing line too, so both placements are precedented
+ *    for a title and only the trailing one is precedented for a citation.
+ *
+ * What was here before was ADR 0080's Sourcing and Rights block — six named single
+ * fields (how you got this · access limits · what you don't know · licence ·
+ * restrictions · expires). ADR 0170 retires all six on the owner's own report that the
+ * section is not needed. Nothing a writer typed into them is lost: `migrateLegacyMaterial`
+ * (`@katib/core`) carries each non-empty one into this list as its own row, under the
+ * label it was typed beneath, where the writer can read, edit and delete it.
  */
 
-/** One short, named fact — always a single `<input>`, never a document of its own. */
-function MaterialFactField({
-  id,
-  label,
-  value,
-  placeholder,
-  type = 'text',
-  onChange,
+/**
+ * One source row: the line itself, then move up · move down · remove.
+ *
+ * The three buttons wear `.ed-move` — the studio's OWN shipped quiet 24px icon button,
+ * the one `Binder.tsx`'s section-reorder row already uses, down to the same
+ * `ChevronUpIcon`/`ChevronDownIcon`, the same "Move X up/down" accessible names and the
+ * same disabled-at-either-end rule. It is reused by composing the class, never copied
+ * into a second rule, which is exactly what this file already does with
+ * `ed-dock-collapse` on the pane's own Close button (ADR 0046: one pattern, one
+ * implementation). A class carries the LOOK; each button's own `aria-label` carries what
+ * it does, which is why Remove can wear the same metric without the row going ragged.
+ */
+function MaterialSourceRow({
+  material,
+  source,
+  index,
+  count,
+  idPrefix,
+  onAddSource,
+  onEditSource,
+  onMoveSource,
+  onRemoveSource,
 }: {
-  id: string
-  label: string
-  value: string
-  placeholder?: string
-  type?: 'text' | 'date'
-  onChange: (value: string) => void
+  material: MaterialItem
+  source: MaterialSource
+  index: number
+  count: number
+  idPrefix: string
+  onAddSource: MaterialReaderProps['onAddSource']
+  onEditSource: MaterialReaderProps['onEditSource']
+  onMoveSource: MaterialReaderProps['onMoveSource']
+  onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
+  // The row's ordinal is its accessible name, not visible text: GOV.UK's own pattern
+  // gives each repeated group a visible heading, which for a ONE-field row would double
+  // the height of the very panel the owner reported as too airy. The ordinal is what a
+  // screen reader needs to tell one row from the next and to make "Move up" mean
+  // something, so it lives where that is its whole job.
+  const position = `${index + 1} of ${count}`
   return (
-    <div className="mr-field">
-      <label className="w-label mr-field__label" htmlFor={id}>
-        {label}
-      </label>
+    <li className="mr-source">
       <input
-        id={id}
-        className="w-meta mr-field__input"
-        type={type}
-        value={value}
-        dir={type === 'date' ? undefined : 'auto'}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
+        id={`${idPrefix}-source-${source.id}`}
+        className="w-meta mr-source__input"
+        value={source.text}
+        dir="auto"
+        placeholder="Link or citation"
+        aria-label={`Source ${position}`}
+        onChange={(event) => onEditSource(material.id, source.id, event.target.value)}
+        // Zotero's own documented shortcut on this exact control: Shift-Enter in a
+        // creator field adds the next one. A writer entering six citations should not
+        // have to leave the keyboard five times, and plain Enter is left alone because
+        // it submits nothing here and a writer may well press it by habit.
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.shiftKey) {
+            event.preventDefault()
+            onAddSource(material.id)
+          }
+        }}
       />
-    </div>
+      <div className="mr-source__actions">
+        <button
+          type="button"
+          className="ed-move"
+          aria-label={`Move source ${position} up`}
+          disabled={index === 0}
+          onClick={() => onMoveSource(material.id, source.id, -1)}
+        >
+          <ChevronUpIcon />
+        </button>
+        <button
+          type="button"
+          className="ed-move"
+          aria-label={`Move source ${position} down`}
+          disabled={index === count - 1}
+          onClick={() => onMoveSource(material.id, source.id, 1)}
+        >
+          <ChevronDownIcon />
+        </button>
+        <button
+          type="button"
+          className="ed-move"
+          aria-label={`Remove source ${position}`}
+          onClick={() => onRemoveSource(material.id, source.id)}
+        >
+          <CloseSmallIcon />
+        </button>
+      </div>
+    </li>
   )
 }
 
-function MaterialFacts({
+function MaterialSources({
   material,
   idPrefix,
-  onEdit,
+  onAddSource,
+  onEditSource,
+  onMoveSource,
+  onRemoveSource,
 }: {
   material: MaterialItem
   idPrefix: string
-  onEdit: MaterialReaderProps['onEdit']
+  onAddSource: MaterialReaderProps['onAddSource']
+  onEditSource: MaterialReaderProps['onEditSource']
+  onMoveSource: MaterialReaderProps['onMoveSource']
+  onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
+  const sources = sourcesOf(material)
   return (
-    <>
-      {/* How it was acquired, its access limits, and its named unknowns (INTEL-002's
-          take-now slice) — the evidentiary question: how solid is this as a source. */}
-      <section className="mr-facts">
-        <h3 className="w-card-title mr-facts__title">Sourcing</h3>
-        <MaterialFactField
-          id={`${idPrefix}-acquisition`}
-          label="How you got this"
-          value={material.acquisition ?? ''}
-          placeholder="e.g. Gift of Jane Doe, 2026 · Private collection, name withheld"
-          onChange={(value) => onEdit(material.id, { acquisition: value })}
-        />
-        <MaterialFactField
-          id={`${idPrefix}-access-limits`}
-          label="Access limits"
-          value={material.accessLimits ?? ''}
-          placeholder="e.g. Source has since deleted this"
-          onChange={(value) => onEdit(material.id, { accessLimits: value })}
-        />
-        <MaterialFactField
-          id={`${idPrefix}-unknowns`}
-          label="What you don’t know about this"
-          value={material.unknowns ?? ''}
-          placeholder="e.g. Can’t confirm the original date"
-          onChange={(value) => onEdit(material.id, { unknowns: value })}
-        />
-      </section>
-
-      {/* Under what licence, from whom, and until when (ROOM-019's take-now slice) — the
-          reuse-rights question: can this go in the video, and for how long. */}
-      <section className="mr-facts">
-        <h3 className="w-card-title mr-facts__title">Rights</h3>
-        <MaterialFactField
-          id={`${idPrefix}-licence-source`}
-          label="Licence"
-          value={material.licenceSource ?? ''}
-          placeholder="e.g. Purchased from Shutterstock, 2026"
-          onChange={(value) => onEdit(material.id, { licenceSource: value })}
-        />
-        <MaterialFactField
-          id={`${idPrefix}-licence-note`}
-          label="Restrictions"
-          value={material.licenceNote ?? ''}
-          placeholder="e.g. Web use only, no broadcast"
-          onChange={(value) => onEdit(material.id, { licenceNote: value })}
-        />
-        <MaterialFactField
-          id={`${idPrefix}-expires-on`}
-          label="Expires"
-          value={material.expiresOn ?? ''}
-          type="date"
-          onChange={(value) => onEdit(material.id, { expiresOn: value })}
-        />
-      </section>
-    </>
+    <section className="mr-sources">
+      <h3 className="w-label mr-sources__title">Sources</h3>
+      {sources.length > 0 && (
+        <ul className="mr-sources__list">
+          {sources.map((source, index) => (
+            <MaterialSourceRow
+              key={source.id}
+              material={material}
+              source={source}
+              index={index}
+              count={sources.length}
+              idPrefix={idPrefix}
+              onAddSource={onAddSource}
+              onEditSource={onEditSource}
+              onMoveSource={onMoveSource}
+              onRemoveSource={onRemoveSource}
+            />
+          ))}
+        </ul>
+      )}
+      {/* GOV.UK's own control, in its own place: ONE button after the last row, named
+          for what it adds. It is the only text button in the group — the per-row acts
+          are icon-only for the same Material Design 3 reason this file's Add and Close
+          already are (frequent, compact, repeated). */}
+      <button
+        type="button"
+        className="ed-control mr-sources__add"
+        onClick={() => onAddSource(material.id)}
+      >
+        Add another source
+      </button>
+    </section>
   )
 }
 
@@ -554,6 +646,10 @@ function MaterialFieldStack({
   onSelectionChange,
   onLinked,
   onRepinPassage,
+  onAddSource,
+  onEditSource,
+  onMoveSource,
+  onRemoveSource,
 }: {
   material: MaterialItem
   idPrefix: string
@@ -581,9 +677,12 @@ function MaterialFieldStack({
   onSelectionChange?: (selection: { start: number; end: number } | null) => void
   onLinked?: (linkId: string) => void
   onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
+  onAddSource: MaterialReaderProps['onAddSource']
+  onEditSource: MaterialReaderProps['onEditSource']
+  onMoveSource: MaterialReaderProps['onMoveSource']
+  onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
   const titleId = `${idPrefix}-title`
-  const sourceId = `${idPrefix}-source`
   return (
     <>
       {showTitle && (
@@ -602,22 +701,9 @@ function MaterialFieldStack({
         </div>
       )}
 
-      <div className="mr-field">
-        <label className="w-label mr-field__label" htmlFor={sourceId}>
-          Source
-        </label>
-        <input
-          id={sourceId}
-          className="w-meta mr-field__input"
-          value={material.source}
-          dir="auto"
-          placeholder="Link or citation"
-          onChange={(event) => onEdit(material.id, { source: event.target.value })}
-        />
-      </div>
-
       <MaterialBody
         material={material}
+        idPrefix={idPrefix}
         onEdit={onEdit}
         passageTarget={passageTarget}
         onCancelPassageTarget={onCancelPassageTarget}
@@ -628,7 +714,14 @@ function MaterialFieldStack({
         onLinked={onLinked}
       />
 
-      <MaterialFacts material={material} idPrefix={idPrefix} onEdit={onEdit} />
+      <MaterialSources
+        material={material}
+        idPrefix={idPrefix}
+        onAddSource={onAddSource}
+        onEditSource={onEditSource}
+        onMoveSource={onMoveSource}
+        onRemoveSource={onRemoveSource}
+      />
 
       <PassageLinks
         material={material}
@@ -664,6 +757,10 @@ export function MaterialView({
   sourceJumpLinkId = null,
   onSourceJumpHandled,
   onRepinPassage,
+  onAddSource,
+  onEditSource,
+  onMoveSource,
+  onRemoveSource,
 }: MaterialReaderProps & {
   focusToken: number
   /**
@@ -741,6 +838,10 @@ export function MaterialView({
         onSelectionChange={setBodySelection}
         onLinked={setJustLinkedId}
         onRepinPassage={onRepinPassage}
+        onAddSource={onAddSource}
+        onEditSource={onEditSource}
+        onMoveSource={onMoveSource}
+        onRemoveSource={onRemoveSource}
       />
 
       {/* Which sections this source feeds — the coarse Material↔Section link (ADR 0008),
@@ -792,16 +893,6 @@ export function MaterialView({
  */
 const USAGE_STAMP_TITLE =
   'The Materials panel filters to what you have drawn on and what you have not, with a count.'
-
-/**
- * The Rights field's expiry date (ADR 0080, P5 element 3), surfaced beside a Material's
- * row the same way the used/unused mark already is — but only once the writer has SET
- * one: unlike the derived usage mark, an expiry is a fact the writer typed, and showing
- * "no expiry set" on every row that has never tracked rights would be noise rather than
- * a fact worth a stamp. Pull-only reference — stated, never enforced (ADR 0004).
- */
-const EXPIRY_STAMP_TITLE =
-  'A licence expiry you typed on the Rights fields below. Nothing here is enforced, exported or checked.'
 
 /**
  * ONE material's row in the pane's accordion, mirroring `NavigatorDock`'s `DockSection`
@@ -889,11 +980,6 @@ function PaneSection({
         <span className="w-stamp mr-pane-section__usage" title={USAGE_STAMP_TITLE}>
           {used ? 'Used' : 'Unused'}
         </span>
-        {material.expiresOn && (
-          <span className="w-stamp mr-pane-section__expiry" title={EXPIRY_STAMP_TITLE}>
-            Expires {material.expiresOn}
-          </span>
-        )}
       </h3>
       <div
         id={regionId}
@@ -940,6 +1026,10 @@ export interface ReadBesidePaneProps {
   onLinkPassage: MaterialReaderProps['onLinkPassage']
   onJumpPassage: MaterialReaderProps['onJumpPassage']
   onUnlinkPassage: MaterialReaderProps['onUnlinkPassage']
+  onAddSource: MaterialReaderProps['onAddSource']
+  onEditSource: MaterialReaderProps['onEditSource']
+  onMoveSource: MaterialReaderProps['onMoveSource']
+  onRemoveSource: MaterialReaderProps['onRemoveSource']
   onClose: () => void
   onOpenFull: (materialId: string) => void
   /**
@@ -988,6 +1078,10 @@ export function ReadBesidePane({
   onLinkPassage,
   onJumpPassage,
   onUnlinkPassage,
+  onAddSource,
+  onEditSource,
+  onMoveSource,
+  onRemoveSource,
   onClose,
   onOpenFull,
   usage,
@@ -1145,6 +1239,10 @@ export function ReadBesidePane({
               onUnlinkPassage={onUnlinkPassage}
               focusToken={material.id === soleExpandedId ? focusToken : 0}
               compact
+              onAddSource={onAddSource}
+              onEditSource={onEditSource}
+              onMoveSource={onMoveSource}
+              onRemoveSource={onRemoveSource}
             />
             <button
               type="button"
