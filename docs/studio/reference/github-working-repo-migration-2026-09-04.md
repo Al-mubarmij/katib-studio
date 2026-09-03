@@ -66,6 +66,81 @@ Check `wrangler whoami` in the new clone too, so the site channel is ready
 (`cd apps/web && npx wrangler deploy`). Wrangler's auth is per machine, not per clone, so
 this should already pass.
 
+### 3b. Bring in the material that still lives outside the repository
+
+The owner asked on 2026-09-04 whether "the 360 and the visual" belong in the repository
+too. Checked at `990970d`, the two halves have different answers.
+
+**The visual is already here, in full.** `brand/identity/` carries all 24 SVG masters —
+4 symbol (including `katib-symbol-reverse.svg` and `katib-symbol-accent-paper.svg`),
+4 wordmark, 16 lockup — plus all 9 templates, `source/`, `standards/`, `manifest.json`,
+`PROVENANCE.md` and `tools/build-identity.cjs`. Those counts match
+`standards/ASSET-MANIFEST.md`'s own table exactly, and `tools/build-favicon-ico.mjs`
+already reads `brand/identity/templates/favicon.svg` from the repository, which is why
+the favicon builds. **Nothing needs copying.** Do not copy the masters over themselves.
+
+Two things the manifest lists that are genuinely absent, and they are not equivalent:
+
+- **The PNG exports** (`exports/png/…`) are DERIVED — `brand/identity/tools/build-identity.cjs`
+  renders every one of them from the SVG templates with sharp. Source in the repository
+  and exports regenerated on demand is the right shape, not a gap. `apps/web/public/`
+  already carries the two the site actually serves. Leave them out.
+- **`Katib-Studio-Visual-Identity.pdf` and `guidelines/pages/`** (the 15-page identity
+  book) are listed in the manifest and exist nowhere in the repository. If they exist on
+  the owner's machine they belong here, because a manifest that lists files which do not
+  exist is a false record. If they were never produced, the manifest line is what should
+  change.
+
+**The 360 documents are genuinely not here.** Nothing under `docs/` matches them. The
+path recorded for them is `~/Downloads/KATIB-STUDIO-360/` — that came from a coordinator
+note rather than from the owner directly, so correct it if it is wrong.
+
+```
+cd ~/Downloads/katib-studio
+mkdir -p docs/studio/360
+cp ~/Downloads/KATIB-STUDIO-360/*.md docs/studio/360/
+```
+
+**Then stop, before committing.** `docs/studio/**/*.md` is under the reachability guard
+(ADR 0154 rule 5, `apps/studio/src/app/records-reachability.test.ts`): every markdown file
+there must be reachable within two hops of an entry file. A folder of documents copied in
+with no index **fails the gate**, one line per orphan. Two things make it pass, and both
+are required:
+
+1. Write `docs/studio/360/INDEX.md` — one line per document saying what it is. An
+   `INDEX.md` counts as a root for everything it links, once it is itself reached.
+2. Link that index from an entry file, so the index itself is reached. `NOW.md` §3 or
+   `roadmap.md` are the natural homes; `CLAUDE.md` also counts.
+
+Note the asymmetry: `brand/`'s own markdown is NOT under the guard, because the guard
+walks `docs/studio` only. That is why `brand/identity/README.md` needs no registration.
+
+Then gate and commit:
+
+```
+pnpm --filter @katib/studio test          # the reachability guard lives here
+git add docs/studio/360 && git commit
+```
+
+**What the other guards say about these files.** None of them object. `size-limit` reads
+only `apps/studio/dist/assets/*.js` and `*.css` (`apps/studio/.size-limit.json`), so
+documents and SVGs never enter a budget unless they are imported into the studio bundle.
+`tools/check-studio-feature-register.mjs` reads only `FEATURE-REGISTER.md`, `union.json`,
+`roadmap.md` and `LAUNCHER-PROMPT.md`. `records.test.ts` budgets only NOW, HANDOFF,
+`research/INDEX.md`, OPEN-QUESTIONS and `roadmap.md` — a new folder is unbudgeted. And
+`.gitignore` excludes nothing that would silently drop a `.md` or `.svg`.
+
+**On exposure:** the repository is private, so none of this is published by being
+committed. The one thing to check before committing any document is whether it contains
+credentials or a third party's material — git history is hard to redact after the fact
+(`research/repo-hygiene-and-readme.md` records why).
+
+If any 360 document is AUTHORITY — it decides what the studio does, rather than recording
+context — then `docs/studio/360/` is the wrong home for that one: authority lives in
+`product/CHARTER.md` and the ADRs, and changing the Charter takes an ADR that supersedes a
+line in it (CLAUDE.md). Filing strategy as reference is safe; filing a decision as
+reference hides it.
+
 ### 4. Merge the other four open pull requests
 
 PRs #1–#5 were cut against the mirror and are all pure additions or small edits. Merge
