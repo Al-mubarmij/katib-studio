@@ -342,6 +342,21 @@ phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B20. The Deliverables NODE list is per project type, not per Format (NEW, 2026-09-03)
+
+ADR 0156 made the caption draft format-true in the hand-off packet and on the hand-off
+page. The IN-APP **Captions node** is still offered for a Newsletter, Thread or Article
+inside a video project, deliberately: node availability is declared per PROJECT TYPE (the
+`nodes` list on `LONG_VIDEO_DELIVERABLES_PROFILE`, `packages/packs/src/
+deliverableSpecs.ts:342`) and holds no per-Format condition to read, so hiding it means
+either a hardcoded branch (forbidden) or a new pack field — the same question for the
+Shot list and Shorts export nodes. ADR 0081 drew this boundary and ADR 0156 held it; the
+reasoning is in ADR 0156's "What this does NOT change".
+
+**To close:** one unit adding that condition to `DeliverableNodeSpec` as pack data, read
+by `DeliverablesView` — the owner ruling first on what a writer sees when a node does not
+apply (absent from the tree, or present and saying why).
+
 ### B19. Two bounded churn sites the memory phase measured, named, and left (NEW, 2026-08-31)
 
 The memory phase (ADR 0153) fixed the three MEASURED roots and deliberately left two
