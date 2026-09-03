@@ -57,9 +57,13 @@ family exists in the studio: no format, no project type, and no research in the 
 corpus, only the archived 2026-08-11 pass and the 2026-08-23 gap check. Method, in order:
 one discovery-quality research pass into what copywriters produce, hand off and use, in
 English and in Arabic (`research/copywriting-deliverables-and-tools.md`, landed
-2026-09-03); one spec page the owner approves before any code
-([`reference/copy-deck-project-type-spec-2026-09-03.md`](reference/copy-deck-project-type-spec-2026-09-03.md):
-the copy deck is the first type, with three calls for the owner); then gated units. Making it real forces every place that assumes
+2026-09-03); then the copywriting studio's FEATURE MAP (in research now:
+`research/copywriting-studio-features.md`): what the studio derives from the copy, shows,
+checks, previews and hands off, per deliverable; then the type spec the owner approves;
+then gated units. **Owner ruling 2026-09-03:** each project type gets its own features
+that suit it; nothing from the video type carries over by assumption; a type that is a
+brief plus a text document is a text editor, not a studio. The first spec page did exactly
+that and was rejected (archived at `docs/_archive/2026-09-03/reference/`). Making it real forces every place that assumes
 video to show itself, starting with `deliverableSetIds` in `packages/packs/src/formats.ts`,
 where all five formats point at `publish.long-video`. After the family: Newsletter,
 Article, Thread, then Short as its own type.

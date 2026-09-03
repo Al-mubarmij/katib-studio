@@ -62,9 +62,11 @@ each one is also how the video assumptions surface: today every format's
 - [ ] **0 · The first copywriting project type** — set 2026-09-03 by the owner (OPEN-QUESTIONS
   §A20): the Copywriting family (naming, ad variants, microcopy, sales page, email sequence,
   brand coherence) leads the road. Nothing of it exists as data or in the live corpus. Discovery
-  research first (`research/copywriting-deliverables-and-tools.md`, landed 2026-09-03), then
-  the spec page (`reference/copy-deck-project-type-spec-2026-09-03.md`: the copy deck is the
-  first type; its brief, format, recipe and four units). Its ADR lands with unit 1.
+  research first (`research/copywriting-deliverables-and-tools.md`, landed 2026-09-03); then
+  the feature map (`research/copywriting-studio-features.md`): the instruments, derived readings,
+  previews, checks and hand-offs a copywriter's studio has, each grounded; then the type spec
+  built from those features. Owner ruling 2026-09-03: each type gets its own features; the
+  first spec copied the video type's skeleton and was rejected (archived). Its ADR lands with unit 1.
 - [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
   preview is declared, not built; verified 2026-09-03); the bridge
   is small and standards-backed (subject/preheader lengths, plain-text part, links list,
