@@ -1,5 +1,7 @@
 # Marker panels and selects reels — grounding for the Clips tab and the Shorts lens
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (ClipsTab/ReelsLens). Final Cut Keyword Collections, Premiere's Markers panel, and the documentary "stringout"/"selects reel". Checked 2026-08-22.
 
 **Date checked: 2026-08-22.**

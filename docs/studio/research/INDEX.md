@@ -4,6 +4,8 @@ _The rule (CLAUDE.md, Working rules): before ANY web research, read this index a
 
 _An entry states the convention, the named sources, the date checked, and an honest verdict (confirmed / refuted / mixed). Conventions drift slowly — a dated entry stays useful for a long time; re-verify only the detail a new decision actually turns on, and add the new date rather than erasing the old one._
 
+_An entry also names the MODEL that wrote it, on one line under its title (ADR 0159): `**Provenance:** <model> · <main session|subagent> · <YYYY-MM-DD>`. A reader weighing a finding needs to know whether a careful pass or a cheap one produced it, and no commit, blame line or index row carries that. The 97 entries that predate the rule wear a frozen sentence saying the model was not recorded; a new entry names its own, and `research-provenance.test.ts` fails the build when one does not._
+
 ## Corpus entries
 
 - [What a studio for copywriters does — the whole feature landscape](copywriting-studio-features.md) — by family (derive, show, check, preview, structure, reuse, compare, hand off): readability, passive-voice, repetition, cliché and headline tools are real and mostly scored verdicts (Hemingway, ProWritingAid, Yoast, CoSchedule, Sharethrough); no real tool scores a draft's framework coverage (corrects the archived 2026-08-11 idea); swipe-file tooling (Foreplay), share-card previews (Facebook, X, LinkedIn debuggers), dynamic text replacement (Unbounce), pre-launch panel feedback (Wynter, PickFu); Arabic has its own readability metric (OSMAN), a shipped checker (Qalam) and diacritization tools, and no Arabic scorer of any kind. Checked 2026-09-03

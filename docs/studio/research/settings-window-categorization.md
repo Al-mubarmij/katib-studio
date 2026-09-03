@@ -1,5 +1,7 @@
 # Categorized settings/preferences windows — grounding for PreferencesWindow
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (PreferencesWindow). Settings-window categorization across Scrivener/Ulysses/VS Code/Premiere (Premiere has 16 categories, correcting a prior note). Checked 2026-08-22.
 
 **Date checked: 2026-08-22.**
