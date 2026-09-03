@@ -1,5 +1,13 @@
 # The copywriting studio — the feature map (for the owner, 2026-09-03)
 
+_Part 2 of the copywriting studio's one solution ([`INDEX.md`](INDEX.md)). **Scope note,
+2026-09-04.** The owner ruled on 2026-09-03 that this page on its own was too small: a list of
+what other tools have, without the pains or the studio's own mechanisms turned to copy. It
+stands as the INVENTORY part 1 draws from: the features by family with their precedents, what
+stays out, the seven new seams, the types the features imply. One thing here is superseded:
+the recommendation of the ad set first; part 1 recommends the Campaign, for the reason it
+gives. Read it as the parts list, not the plan._
+
 _The owner opens this to decide which features the copywriting side of the studio has,
 before any project type is specified (roadmap row 0; owner ruling 2026-09-03: each type
 gets its own features, and a brief plus a text document is a text editor, not a studio).

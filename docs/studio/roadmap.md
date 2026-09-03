@@ -63,11 +63,10 @@ each one is also how the video assumptions surface: today every format's
   §A20): the Copywriting family (naming, ad variants, microcopy, sales page, email sequence,
   brand coherence) leads the road. Nothing of it exists as data or in the live corpus. Discovery
   research first (`research/copywriting-deliverables-and-tools.md` and
-  `research/copywriting-studio-features.md`, both landed 2026-09-03); then the page for the
-  owner (`reference/copywriting-pains-and-studio-answers-2026-09-04.md`: fourteen pains, each
-  answered by a studio mechanism doing a second job; seven new seams; the Campaign first). The
-  2026-09-03 feature map was rejected as a copy of other tools' features (archived). Then the
-  type spec built from what the owner keeps. Owner ruling 2026-09-03: each type gets its own features; the
+  `research/copywriting-studio-features.md`, both landed 2026-09-03); then the one solution in
+  parts (`reference/copywriting-studio/INDEX.md`: pains and answers, the feature inventory, the
+  copy deck and hand-off; the Campaign recommended first; the owner's rulings dated there).
+  Then the Campaign's spec as its part 4, from what the owner keeps. Owner ruling 2026-09-03: each type gets its own features; the
   first spec copied the video type's skeleton and was rejected (archived). Its ADR lands with unit 1.
 - [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
   preview is declared, not built; verified 2026-09-03); the bridge

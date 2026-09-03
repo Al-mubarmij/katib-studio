@@ -1,5 +1,9 @@
 # What makes a copywriter's work hard, and how the studio answers it (for the owner, 2026-09-04)
 
+_Part 1 of the copywriting studio's one solution ([`INDEX.md`](INDEX.md)). It sets the
+direction: the pains, and the studio mechanisms that answer them. Part 2 is the feature
+inventory it draws from; part 3 is the hand-off chapter and the pattern a type spec follows._
+
 _The owner opens this to decide the copywriting side of the studio. It replaces the
 2026-09-03 feature map, which listed what other tools have and was rejected for it. This
 page starts from the pains, and answers each one with a studio mechanism doing a second
