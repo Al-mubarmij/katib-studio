@@ -41,6 +41,11 @@ const BUDGETS: readonly RecordBudget[] = [
     why: 'HANDOFF.md holds constraints, the harness-blindness list, and run commands — per-unit state belongs in NOW.md and the ADRs (ADR 0109 §4; it bloated to ~36k words once before, consolidated 2026-08-23).',
   },
   {
+    path: 'docs/studio/OPEN-QUESTIONS.md',
+    budgetBytes: 56_000,
+    why: 'OPEN-QUESTIONS.md holds only what is still waiting (§A) or deliberately left open (§B). An answered row moves verbatim to reference/open-questions-archive-*.md in the commit that answers it (ADR 0154 rule 5; it reached 82 KB with 18 KB of answered rows before the 2026-09-03 move).',
+  },
+  {
     path: 'docs/studio/roadmap.md',
     budgetBytes: 48_000,
     why: 'roadmap.md owns LIVE sequence only — shipped sequence moves verbatim to reference/roadmap-archive-*.md in the commit that lands it (ADR 0109 addendum; it reached 117 KB with stale "pending" rows for shipped work before the 2026-08-24 rebuild).',
