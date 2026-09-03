@@ -68,6 +68,21 @@ each one is also how the video assumptions surface: today every format's
   copy deck and hand-off; the Campaign recommended first; the owner's rulings dated there).
   Then the Campaign's spec as its part 4, from what the owner keeps. Owner ruling 2026-09-03: each type gets its own features; the
   first spec copied the video type's skeleton and was rejected (archived). Its ADR lands with unit 1.
+- [ ] **0b · Hand off by link — the second destination beside the packet.** Recommended
+  2026-09-03 to sit HERE, between the first copywriting type and Newsletter, because by then two
+  project types exist and that is what proves the link is per-type pack data rather than
+  video-shaped. The writer picks a recipient pack that already exists (`turnoverPresets`,
+  ADR 0103) and gets a link instead of a zip; the recipient reads without an account and without
+  JavaScript, comments, and the notes come home through `restoreRangeComments` and `matcher.ts`,
+  with everything the matcher cannot re-anchor shown as a loud orphan. What leaves the machine is
+  the rendering the studio already builds — never the `.ktb` — so no ADR supersedes anything:
+  the Charter has no local-first line, and `NOW.md` §1's is not engaged by a rendered copy the
+  writer pushes. Grounded by three research entries landed 2026-09-03; the recommendation, the
+  architecture, the units and the cost are
+  [`reference/cloud-handoff-recommendation-2026-09-03.md`](reference/cloud-handoff-recommendation-2026-09-03.md).
+  Its ADR lands with unit 1, after the owner rules (OPEN-QUESTIONS §A21). **Explicitly not sync,
+  not backup and not co-editing** — off-device backup is the separate decision that does need a
+  ruling on `NOW.md` §1, and the persistence-store unification is ITS first unit, not this one's.
 - [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
   preview is declared, not built; verified 2026-09-03); the bridge
   is small and standards-backed (subject/preheader lengths, plain-text part, links list,
