@@ -72,3 +72,94 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0061](0061-file-close-drops-the-dead-key-and-a-forbidden-key-guard.md) — File ▸ Close drops the dead key, and a forbidden-key guard (Phase-1 Tier-1; closes OPEN-QUESTIONS §A2d). `File ▸ Close` printed **⌘W**, which never fired — browsers reserve accel+W/T/N for tab and window management and never dispatch them to page content, and `preventDefault` cannot rescue them (Mozilla bug 1052569). A **different failure class** from F5's duplicate-shortcut guard (no command is fighting for ⌘W; the browser just keeps it). The owner's call: **drop the dead key** (Close shows no shortcut, stays reachable from the menu) and **add a forbidden-key guard** beside the duplicate check — `shortcuts.test.ts` now fails the build if any command advertises `Mod`(+`Shift`)+W/T/N, with `Option` lifting the ban. **`Mod+,` (Preferences) is deliberately kept** (contested, not dead) and the guard asserts it passes. Pre-validates A2b's ⌘⇧X. **No `FR-U###` row moved.**
 - [0062](0062-strikethrough-takes-the-common-web-editor-chord.md) — Strikethrough takes ⌘⇧X, the common web-editor chord (Phase-1 Tier-1; closes OPEN-QUESTIONS §A2b). ADR 0035 shipped strikethrough keyless on purpose — no UNIVERSAL chord (Docs/Slack/GitHub/Discord ⌘⇧X, Notion ⌘⇧S, Word none) — and left the choice to the owner. The owner chose **⌘⇧X** (`Mod+Shift+X`), the majority chord in the modern web-editor cohort. It clears both guards before wiring: nothing else claims Mod+Shift+X (the one-key-one-command guard), and X is not a browser-reserved key (the A2d forbidden-key guard). Added as a data row in `FORMAT_MARK_SHORTCUTS`, so the Edit menu, the toolbar tooltip and `aria-keyshortcuts` all read it from one source, like B/I/U. Highlight and colour stay keyless (a bare chord would have to pick a swatch). **No `FR-U###` row moved.**
 - [0063](0063-the-format-badge-is-a-qualifier-not-structure.md) — The format badge is a qualifier, not structure (Phase-1 owner decision A2e; closes OPEN-QUESTIONS §A2e). The owner asked why a one-Script project's Navigator reads `Documents ▸ Script  Video script` — "nothing to differentiate them from." The two halves resolve differently (corpus `startup-and-project-models.md`): a **"Documents" GROUP is a structural container** shown regardless of child count (Scrivener's Draft, Resolve's Master, VS Code never compacts a leaf-holding folder) — kept, already how the model behaved; a **"Video script" text badge is a QUALIFIER** that tells nothing apart with no sibling of another format (real tools show type as an ambient icon or opt-in column, never a mandatory inline text qualifier — Apple omit-unnecessary-words, ADR 0049's earned-row test). Now the badge shows only when the project spans ≥2 distinct formats (one line in `pushDocuments`); the format is still stated in the Inspector's Document card and the status bar (ADR 0013). The persistent-icon alternative was offered by the corpus and not taken (owner chose the conditional badge). Fresh-tab verified. **No `FR-U###` row moved.**
+- [0064](0064-untranslated-sections-readout.md) — Untranslated sections: a coverage readout on the Translations page (LANG-009)
+- [0065](0065-transliteration-field.md) — A transliteration field on the pronunciation entry (LEX-016)
+- [0066](0066-rtl-bidi-hygiene-findings-check.md) — RTL/bidi hygiene: a Findings check over invisible controls and un-isolated runs (COMIC-010)
+- [0067](0067-language-picker-and-register.md) — A translation's language is chosen from a list, and Arabic carries a register (LANG-011)
+- [0068](0068-numeral-display-profile.md) — A numeral display profile per Arabic translation (LEX-015)
+- [0069](0069-source-change-staleness-flag.md) — Source-change staleness flag on a translated section (LEX-035)
+- [0070](0070-marks-survive-translation.md) — Marks survive translation, read-only (LEX-038)
+- [0071](0071-translators-note.md) — A translator's note, one per section, source-side (LEX-036)
+- [0072](0072-do-not-translate.md) — Do-not-translate: an exact-phrase "keep as-is" mark (LEX-037)
+- [0073](0073-pronunciation-reshaping.md) — Pronunciation reshaping: an inline first-mention guide, in the script and the prompter
+- [0074](0074-script-timed-preview-lens.md) — The script-timed Preview: a fifth read lens (scrub + play, timed overlays)
+- [0075](0075-translations-manage-languages.md) — Translations: the added languages are a LIST, and a duplicate guard
+- [0076](0076-preview-lens-ux-v2.md) — Preview lens UX v2: configurable frame, four sizes, a flat gear, a language picker
+- [0077](0077-cut-material-quotation-and-rights.md) — Cut the two Material fields: Direct quotation and Rights
+- [0078](0078-time-model-intervals.md) — The time model gets one interval primitive: graphic hold authored, shot coverage derived, caption gaps
+- [0079](0079-honest-derivation-and-inspection.md) — Honest derivation & one-click inspection (P4)
+- [0080](0080-sourcing-and-disclosure.md) — Sourcing and disclosure: Materials' rights & sourcing facts, and the sponsorship line
+- [0081](0081-format-true-deliverable-sets.md) — Format-true deliverable sets: text documents stop receiving shoot paperwork
+- [0082](0082-packaging-fit.md) — Packaging fit: safe-area guide, Arabic rendering check, story spine
+- [0083](0083-teleprompter-view-options.md) — Teleprompter view options: reading aids, speed, mirror, readability
+- [0084](0084-teleprompter-font-size-stepper.md) — Teleprompter font-size stepper: a continuous pt range, not three steps
+- [0085](0085-shot-type-frame-motifs.md) — Shot-type frame motifs in the Preview lens
+- [0086](0086-handoff-packet-naming.md) — Hand-off packet naming & structure: dated folders, plain names, grouped deliverables
+- [0087](0087-highlight-text-colour-palette.md) — A familiar highlight/text-colour palette, with yellow
+- [0088](0088-pre-handoff-readiness-checklist.md) — Pre-hand-off readiness checklist ("What's ready")
+- [0089](0089-shot-list-estimated-times.md) — Estimated Start/End times on the shot list
+- [0090](0090-frame-motion-and-overlay-composition.md) — Preview frame motion, and overlay composition
+- [0091](0091-delivery-marks.md) — Delivery marks: Emphasis, breath and cue (all three pieces)
+- [0092](0092-handoff-packet-defect-fixes.md) — Hand-off packet defect fixes: quote doubling, lower-third/CSV header, caption header, human date
+- [0093](0093-handoff-chapters-and-shorts-position.md) — Chapters cross-referenced into the description; a shorts position column
+- [0094](0094-bidi-isolate-core-helper.md) — The bidi-isolation core helper, and its use in the plain-text/CSV exports
+- [0095](0095-footage-coverage-lane.md) — The footage-coverage bar (P7 Feature B: Exposure)
+- [0096](0096-p10-chrome-honesty.md) — P10 chrome honesty: version label, search scope, File-menu scroll, surface naming
+- [0097](0097-neutral-section-role.md) — A neutral "Section" role for the video script
+- [0098](0098-deliverable-head-sticky-scroll.md) — Deliverable header stays visible while its list scrolls; the Shelf → Panel rename is BLOCKED, not built
+- [0099](0099-packet-per-file-notes.md) — Per-file notes in the hand-off packet manifest
+- [0100](0100-de-personalization-finish.md) — De-personalization finish: RhythmTab's precedent reversal + the exceptions cleanup
+- [0101](0101-handoff-localization.md) — Hand-off packet localization: the delivery-language foundation
+- [0102](0102-handoff-localization-vocabulary-and-picker.md) — Hand-off packet localization: pack vocabulary + a real picker
+- [0103](0103-per-recipient-packages.md) — Per-recipient hand-off packages
+- [0104](0104-handoff-localization-tail.md) — Hand-off packet localization tail: RTL manifest table + Arabic month names
+- [0105](0105-index-runtime-line-and-shot-list-empties.md) — the packet index states each spoken document's runtime, and an empty shot list is omitted
+- [0106](0106-per-language-captions-in-handoff-packet.md) — per-language caption files ride the Hand-off packet's captions item
+- [0107](0107-bilingual-arabic-handoff-filenames.md) — bilingual Arabic hand-off filenames, and two corrected labels
+- [0108](0108-path-separator-sweep.md) — the `▸` → `>` path-separator sweep
+- [0109](0109-now-is-a-window-not-a-ledger.md) — NOW.md is a window, not a ledger
+- [0110](0110-native-mobile-shell.md) — A native mobile shell for the studio, with desktop untouched
+- [0111](0111-data-safety-readiness-phase.md) — Data-safety readiness: the phase, adopted and grounded
+- [0112](0112-persistent-storage-and-the-full-storage-answer.md) — Persistent storage, and the full-storage answer
+- [0113](0113-pwa-installability.md) — PWA installability
+- [0114](0114-honest-storage-surface.md) — The honest storage-status surface
+- [0115](0115-automatic-safety-copy.md) — The automatic `.ktb` safety copy
+- [0116](0116-launch-hygiene-phase.md) — Launch hygiene & deployability: the phase, adopted and grounded
+- [0117](0117-license-and-font-compliance.md) — The license, stated explicitly, and the fonts' own licenses shipped
+- [0118](0118-untrack-committed-junk.md) — The committed Playwright junk stops being tracked
+- [0119](0119-the-root-readme.md) — The root README describes the product that lives here
+- [0120](0120-static-hosting-deploy-config.md) — The static-host deploy config ships beside the build
+- [0121](0121-dependency-update-hygiene.md) — Dependency-update hygiene: Dependabot, dormant-but-ready, and a clean audit
+- [0122](0122-a11y-hardening-phase.md) — The accessibility & real-browser hardening phase, adopted and grounded
+- [0123](0123-runtime-axe-in-the-gate.md) — Runtime axe joins the per-commit gate
+- [0124](0124-the-shared-focus-trap.md) — The shared focus trap: CommandPalette and MobileMenu stop lying to the screen reader
+- [0125](0125-the-logical-css-law.md) — The logical-CSS law joins the gate
+- [0126](0126-real-browser-acceptance.md) — The real-browser acceptance harness, and what three engines actually said
+- [0127](0127-performance-resilience-phase.md) — The performance & resilience phase, adopted and grounded
+- [0128](0128-error-resilience.md) — Error resilience: the boundary and the loud failures
+- [0129](0129-bundle-budget-in-the-gate.md) — The bundle budget joins the per-commit gate
+- [0130](0130-code-splitting-and-loading.md) — Code-splitting at the app's one real seam, and honest loading
+- [0131](0131-large-project-performance.md) — Large-project performance: per-item memoization at the core seams
+- [0132](0132-teleprompter-transport-regrounded.md) — The teleprompter transport re-grounded: icons, the reading-line padding, and the compact readout
+- [0133](0133-promise-marks-confirm-themselves.md) — Promise marks confirm themselves: the notice half now, the canvas badge waits on a naming call
+- [0134](0134-file-menu-standard-words.md) — The File menu speaks the standard words: Download, and Name this draft
+- [0135](0135-a-project-holds-the-jobs-own-documents.md) — A project holds the job's own documents: standalone Shorts as data; the generic add, Duplicate and Move to cut
+- [0136](0136-the-toolbar-is-the-action-home.md) — The toolbar is the action home, in the evidenced form
+- [0137](0137-the-bottom-bar-is-the-view-rail.md) — The bottom bar is the view rail: go there from anywhere
+- [0138](0138-the-front-door-is-cards.md) — The front door is cards: press-anywhere, the ⋯ menu, and no menu bar on the launcher
+- [0139](0139-annotated-text-edits-like-text.md) — Annotated text edits like text: Cmd/Ctrl-click opens, the end boundary grows
+- [0140](0140-takes-tuck-and-the-inspector-list-pattern.md) — Takes tuck into "1 of N", and an Inspector list stops growing forever
+- [0141](0141-the-trash.md) — The Trash: one home for everything deleted, and a project that can finally be deleted
+- [0142](0142-the-tooltip.md) — The tooltip: one primitive over the `title=` scatter
+- [0143](0143-the-script-leaves-as-pdf-and-word.md) — The script leaves as PDF and Word
+- [0144](0144-the-teaser.md) — The teaser: the episode announced before it airs
+- [0145](0145-the-at-menu.md) — The "@" menu: reaching the project from inside the writing
+- [0146](0146-press-states-and-drag-cursors.md) — Press states and drag cursors, pattern-level
+- [0147](0147-the-path-separator-speaks.md) — the path separator speaks, and the back control has one home
+- [0148](0148-the-studio-wears-real-colour.md) — The studio wears real colour: warm near-black Ink, deeper Paper steps, a living accent
+- [0149](0149-the-linked-project.md) — The linked project: every derived section keeps its birth record
+- [0150](0150-the-phone-wall-and-the-unindexed-app.md) — The public deployment's posture: the phone wall and the unindexed app
+- [0151](0151-the-public-website.md) — The public website: a bilingual Astro site under the equality standard
+- [0152](0152-the-identity-mark.md) — The identity mark: delivered by the owner, verified against the studio, applied as one unit
+- [0153](0153-the-memory-phase.md) — The tab stops swelling: the memory phase (three measured roots)
+- [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader

@@ -1,5 +1,7 @@
 # Help window typography — grounding pass
 
+**Index summary (moved from INDEX.md on 2026-09-03):** the in-app Help window's type roles audited against real software (Apple HIG: hierarchy by weight at shared sizes; JetBrains' published 7-role IDE spec: zero colour differentiation) and against the studio's own shipped roles; the verdict is role MISAPPLICATION, not palette chaos — `w-sub` (a short category label everywhere else) wrapping Help's full summary sentence; a chart-series token (`--w-chart-2`) moonlighting as the quote-bar colour; bare ⌘-shortcuts with no visual identity anywhere (the universal `<kbd>` chip convention — GitHub/MDN/Stack Overflow — plus the studio's own `.pw-keys-key` mono cells next door, never reused). Also confirms two non-defects before recommending: `w-card-title` on Help's rail groups matches the Navigator's own tree-section headers, and the 6–7-role count itself matches what Apple and JetBrains actually ship. Checked 2026-08-29; as shipped the same day (ADR 0034 addendum 3): summary → `w-note`, quote bar → `--w-line-hairline`, and the `w-kbd` chip born in `shared/KbdChip.tsx` with its `patterns.test.ts` row.
+
 Task: ground the visual FORM of the in-app Help window against real software. The
 owner rejected the current one: "different colors of texts, different sizes for no
 reason, not grounded and not checked against how actually decent softwares do it."

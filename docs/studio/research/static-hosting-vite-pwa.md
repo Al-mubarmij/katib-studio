@@ -1,5 +1,7 @@
 # Static hosting a Vite + vite-plugin-pwa app
 
+**Index summary (moved from INDEX.md on 2026-09-03):** vite-plugin-pwa's own Deployment docs (vite-pwa-org.netlify.app) transcribed for headers/redirects per static host (Netlify, Cloudflare Pages, Vercel, GitHub Pages), the correct Cache-Control split between `sw.js`/`manifest.webmanifest` and hashed `assets/*`, the SPA-fallback convention and why a router-less app still wants it, and the `_headers`/`_redirects` file convention and which hosts read which. Checked 2026-08-26.
+
 _IMPLEMENTATION grounding for the launch-hygiene phase (`../reference/launch-hygiene-grounding-2026-08-26.md` §4). The studio builds to `apps/studio/dist/` (index.html, sw.js, workbox-*.js, manifest.webmanifest, assets/, fonts/, icons — confirmed on disk) via `vite-plugin-pwa`'s `generateSW` strategy (per `local-first-data-safety.md` §2, already in the corpus — that entry covers the PWA/manifest/service-worker CHOICE; this entry covers how to correctly SERVE the resulting build from a static host, a gap that entry didn't cover). Primary source: vite-plugin-pwa's own Deployment docs, `vite-pwa-org.netlify.app/deployment/`. Checked 2026-08-26, all fetched directly._
 
 ## 1. The plugin's own docs, and an honest gap

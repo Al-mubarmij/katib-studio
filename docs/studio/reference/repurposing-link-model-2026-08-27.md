@@ -1,5 +1,7 @@
 # Repurposing that really links — the studio's own model (design, 2026-08-27)
 
+**Index summary (moved from INDEX.md on 2026-09-03):** row 50's link-model design: every derived section keeps a birth record (source section id + the exact words it was cut from), so staleness is a real text comparison shown in place, reconciled only by explicit gestures — supersedes row 32's two fit picks as direction; the landscape entry stays the evidence.
+
 **Register row 50 (P1 design directive).** The owner judged row 32's two fit picks too
 weak — a per-section pull button is "as good as a google doc" — and directed a model
 designed for THIS studio, from its own data model plus the full research landscape

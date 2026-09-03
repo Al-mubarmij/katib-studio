@@ -1,5 +1,7 @@
 # Promises, open loops, and setup/payoff — grounding ADR 0015's model against real craft
 
+**Index summary (moved from INDEX.md on 2026-09-03):** DISCOVERY grounding ADR 0015's setup/payoff model, which its own text confirms was decided as an engineering shape with no craft citation. Real YouTube-script craft (search-aggregated creator-education sources) confirms the SECTION-grain unit independently (a "segment" is the craft's own natural loop unit) and one-to-one setup→payoff pairing — but finds a genuine, evidenced gap the flat shipped list does not capture: a two-tier hierarchy (one spine-level loop from the hook, several nested/chained segment-level loops inside it), not a flat list of equal promises. No screenwriting/creator tool found ships a dedicated plant/payoff tracker as a discrete feature — a real negative result, not a gap in the search. Two live tensions flagged for the owner, neither pre-picked. Checked 2026-08-27.
+
 **Date checked: 2026-08-27 (G21, build-wave grounding).**
 
 **The question, from the owner:** ADR 0015's setup/payoff (Promise tracker) model was

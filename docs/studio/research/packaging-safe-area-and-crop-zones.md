@@ -1,5 +1,7 @@
 # Packaging safe-area and crop-zone geometry (thumbnail, Shorts, mobile)
 
+**Index summary (moved from INDEX.md on 2026-09-03):** grounded P6. 9:16 safe-zone overlays and crop zones for packaging previews — Google Ads' published safe-zone PNG + 1080×1920, per-zone clearances kept as an estimate tier (converging creator-tooling sources, not a platform spec). Checked 2026-08-22.
+
 _Checked 2026-08-22 (Phase 6 grounding, PRESS-004 — the thumbnail/title safe-area guide). Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._
 
 ## What does YouTube's own chrome actually cover on a thumbnail, and where does Google publish real numbers versus practitioner estimates?

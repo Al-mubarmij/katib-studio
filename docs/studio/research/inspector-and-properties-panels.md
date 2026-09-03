@@ -1,5 +1,7 @@
 # Docked properties/inspector panels — grounding for the right dock and its Inspector tab
 
+**Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (PropertiesPanel/InspectorTab). After Effects Properties, Premiere Effect Controls, Figma's Design panel. Checked 2026-08-22.
+
 **Date checked: 2026-08-22.**
 
 **The question.** `PropertiesPanel.tsx` (the right dock: a tab strip over Inspector /

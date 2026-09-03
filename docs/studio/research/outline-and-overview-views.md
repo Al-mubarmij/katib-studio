@@ -1,5 +1,7 @@
 # Outline / overview read views — grounding for the Skim lens
 
+**Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (SkimView). Scrivener Outliner/Corkboard, Google Docs Outline view. Checked 2026-08-22.
+
 **Date checked: 2026-08-22.**
 
 **The question.** `SkimView.tsx` collapses every section of the manuscript to just its

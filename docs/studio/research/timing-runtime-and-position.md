@@ -1,5 +1,7 @@
 # Timing: user-set pace, per-part duration, and position along a script
 
+**Index summary (moved from INDEX.md on 2026-09-03):** whether a settable words-a-minute is the norm (CONFIRMED — script timers all compute duration from a chosen WPM with a ~10–20% caveat; the studio's Preferences pace already meets it) and whether a per-element TIME POSITION is a real convention (CONFIRMED strongly — broadcast rundown **front-time/back-time** columns are the literal precedent, plus NLE timeline in-points, YouTube chapter starts and teleprompter remaining-time clocks); the finding that a position is a cumulative sum of durations, that error ACCUMULATES down the list, and that the studio ALREADY derives exactly this for chapters (`derivedChapters`) but confines it to Packaging. Sits beside `../reference/video-script-workflow-research-2026-08-17.md` **R6** (the WPM figures), which it does not repeat. Checked 2026-08-20. **Extended 2026-08-22** for the script-timed preview grounding: reading a front-time BACKWARDS (scrub time → which section) is the same interval-containment shape as `TextTrack.activeCues`, over data the studio's `derivedChapters`/`sectionFrontTimeSeconds` already derive — detail in [Video player controls, scrubbing, and overlay mechanisms](video-player-and-preview-patterns.md).
+
 _Checked 2026-08-20. How teleprompter / scriptwriting / video-production tools estimate
 runtime, whether the words-a-minute rate is user-settable, and — the question this entry
 was opened for — how they show WHERE along a script (or show) an element falls in time._

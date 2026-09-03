@@ -1,5 +1,7 @@
 # Comments: the add flow, and a real "all comments" review surface
 
+**Index summary (moved from INDEX.md on 2026-09-03):** GROUNDING on the Inspector's Comments card (cannot start a comment; no whole-document view). Google Docs' own add flow (selection-first, toolbar or Ctrl+Alt+M) already MATCHES what the studio ships — the real gap is legibility of the Inspector's own already-selection-gated compose form, not a missing entry point. Docs' "Open all comments" sidebar and Word's Review-pane List view are the real precedent for a whole-document list (both RIGHT-docked, contextual-or-list toggle) — flagged, not decided, against OPEN-QUESTIONS §A11 (Shelf/Findings naming, its own "checks dock right not bottom" fork) and §A13 (the Inspector dock itself under live owner review). Checked 2026-08-27.
+
 **Date checked: 2026-08-27 (G19, build-wave grounding).**
 
 **The question, from the owner:** the Inspector's Comments card cannot ADD a comment;

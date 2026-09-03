@@ -41,6 +41,11 @@ const BUDGETS: readonly RecordBudget[] = [
     why: 'HANDOFF.md holds constraints, the harness-blindness list, and run commands — per-unit state belongs in NOW.md and the ADRs (ADR 0109 §4; it bloated to ~36k words once before, consolidated 2026-08-23).',
   },
   {
+    path: 'docs/studio/research/INDEX.md',
+    budgetBytes: 40_000,
+    why: 'research/INDEX.md is an INDEX: one line per entry, the finding itself lives in the entry. Every session reads it before any web search, so a paragraph per line taxes every session (it reached 178 KB with a median 1.3 KB line before the 2026-09-03 move of every summary into its entry; ADR 0154).',
+  },
+  {
     path: 'docs/studio/OPEN-QUESTIONS.md',
     budgetBytes: 56_000,
     why: 'OPEN-QUESTIONS.md holds only what is still waiting (§A) or deliberately left open (§B). An answered row moves verbatim to reference/open-questions-archive-*.md in the commit that answers it (ADR 0154 rule 5; it reached 82 KB with 18 KB of answered rows before the 2026-09-03 move).',

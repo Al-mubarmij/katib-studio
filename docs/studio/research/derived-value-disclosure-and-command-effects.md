@@ -1,4 +1,6 @@
 # Derived-value disclosure, write-back contracts, recovery history, structural search,
+
+**Index summary (moved from INDEX.md on 2026-09-03):** grounded P4. How a derived figure discloses its basis (formula + inputs) and how command menus label effects; Google Docs' "Name current version" vs automatic revisions as the honest-recovery precedent. Checked 2026-08-22.
 # and command effect labels
 
 **Date checked: 2026-08-22**, for the P4 grounding pass

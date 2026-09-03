@@ -1,5 +1,7 @@
 # Inline syntax and ghosted markers — how real tools turn typed characters into structure
 
+**Index summary (moved from INDEX.md on 2026-09-03):** the precedents under register row 67's inline-layer design (companion: `../reference/inline-syntax-design-2026-08-28.md`), all first-party, fetched 2026-08-28: **Fountain's own spec** (inline `[[notes]]` written mid-line and never printed — the studio's genre already types annotations as syntax; `@` as a marker the parser removes; `\*` literal escape; the wide forced-element family); **VS Code auto-surround** ("surrounds the selected content" when a delimiter is typed over a selection — the shipped exception to type-replaces-selection, and the fix for "@ loses the highlighted text"); **VS Code snippet tab-stops** (`$1`…`$0`, Tab-through, "exits snippet mode" — the keyboard grammar of inline entry); **Obsidian Live Preview** ("hiding most Markdown syntax… becomes visible for editing" — syntax as quiet, point-of-work chrome); **Notion's slash scoping** ("content blocks you can choose to insert", four groups — never app commands; the correction for "/"'s contents). Honest gap: no first-party wording found that Highland DIMS Fountain syntax while typing — flagged, not assumed. Checked 2026-08-28.
+
 **Why this exists (register row 67, 2026-08-28).** The owner judged the shipped "@"
 and "/" menus unusable — "@" destroys the selection it would act on, "/" is a
 directory of everything — and directed a designed inline SYNTAX layer, pointing at

@@ -1,5 +1,7 @@
 # Text-highlight backgrounds in dark mode — Word, Notion, Google Docs, and why this studio's Ink theme goes near-invisible
 
+**Index summary (moved from INDEX.md on 2026-09-03):** why the studio's translucent `color-mix(in srgb, …, transparent)` highlight washes go near-invisible on the Ink theme: the `--w-mark-*` token was correctly lightened for its OTHER job (text-colour legibility) and the SAME low-opacity formula, reused unmodified for the background wash, is dominated by the dark page underneath. Notion's own dark-mode swatches (fetched from a compiled colour reference) are independently AUTHORED per theme, not a percentage of the light-mode value — the real mechanism to copy; Word's own support forum documents "highlighted text becomes invisible" as a known dark-mode failure, and Google Docs' dark-mode extensions are documented inverting highlights into "muddy purple" — two more precedents that agree from the failure side. Names the `colorContrast.test.ts` gap (no pair for text-on-highlight; its resolver only understands `color-mix(in oklab, …)`, not `marks.css`'s own `in srgb` formula) and the new pairs plus positive control it needs. Checked 2026-08-27.
+
 **Date checked: 2026-08-27 (second live-review batch, register row 48).**
 
 **The question:** the owner reports the studio's text highlight "is not visible in dark

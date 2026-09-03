@@ -1,5 +1,7 @@
 # React closure-scope retention — the mechanism, and the fix classes
 
+**Index summary (moved from INDEX.md on 2026-09-03):** grounds the memory-fix phase's Unit 2 (Root 1 of the verified memory investigation: ~6.5 KB retained per keystroke, forever). CONFIRMED from two independent, authoritative, directly-quoted sources: V8 engineer Vyacheslav Egorov's own explanation of V8's Context-per-scope allocation (one Context shared by every closure created in a scope; retained whole if any one escaping closure is retained, whether or not it reads every captured variable) and Kevin Schiener's React-specific "Sneaky React Memory Leaks" (the same mechanism through `useMemo`/`useCallback`, with the `useRef` fix quoted directly — the mechanism this codebase's own pre-existing `AppShell.tsx` `ctxRef` pattern was already, correctly, working around without a citation). States the honest limit plainly: the exact heap retainer path is the investigation's own heap-snapshot finding, not re-derived by this pass (no browser/profiler access during grounding) — this entry supplies the mechanism and the fix classes (ref-read pattern, scope splitting, and why the React Compiler does NOT eliminate this class), written to be reusable beyond this one fix. Checked 2026-08-31.
+
 _Grounds Unit 2 of the memory-fix phase (`reference/memory-fix-grounding-2026-08-31.md`
 §2) — Root 1 of the verified memory investigation
 (`/Users/monzirbashir/Downloads/katib-studio-memory-investigation-verified-2026-08-31.md`),

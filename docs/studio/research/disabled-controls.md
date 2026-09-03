@@ -1,5 +1,7 @@
 # Disabled controls
 
+**Index summary (moved from INDEX.md on 2026-09-03):** aria-disabled versus the disabled attribute; who keeps greyed controls focusable and why; the tooltip-on-disabled disagreement (Fluent for, Carbon against). **Extended same date:** Microsoft's command/mode/**property** button taxonomy and its "disable, don't remove" rule, plus its style rule to say "unavailable" rather than "greyed" — and why this project's internal prose diverges on purpose. Checked 2026-08-20.
+
 _Checked 2026-08-20 (refutation-seeking pass, F5). Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._
 
 ## Should a disabled toolbar control use `aria-disabled` (stays focusable) instead of the native `disabled` attribute, and should it carry a tooltip explaining why?

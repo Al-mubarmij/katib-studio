@@ -1,5 +1,7 @@
 # Story spine / message-map traceability across marketing materials
 
+**Index summary (moved from INDEX.md on 2026-09-03):** grounded P6. The "message map" — one core idea traced through every asset — as the real precedent for tracing a story spine across title/description/thumbnail/hook. Checked 2026-08-22.
+
 _Checked 2026-08-22 (Phase 6 grounding, PUB-017 — "story-spine across packaging"). Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._
 
 ## Is "trace one core idea across every downstream piece of content" a real, named trade practice, and does the real form ever SCORE or verdict the match?

@@ -1,5 +1,7 @@
 # Hand-off packet folder/file naming — industry conventions
 
+**Index summary (moved from INDEX.md on 2026-09-03):** grounded the hand-off packet folder/file naming fix (ADR 0086). Frame.io's own file-naming guide as the closest real precedent (small crew, human recipients, no ingestion pipeline); Netflix IMF's `[Version]_[Date]`-in-folder-name convention as the source for dating the archive's root; AS-11/DPP found to be the WRONG precedent (one embedded-metadata media file, not a folder of human-readable files); post-production numbered-folder templates (The Post Flow) and Harvard HMS/SciLifeLab README-states-its-own-naming-rule guidance. Checked 2026-08-23.
+
 Checked for the hand-off packet naming fix (ADR 0086), which built directly from the committed
 assessment [`reference/handoff-packet-naming-assessment-2026-08-23.md`](../reference/handoff-packet-naming-assessment-2026-08-23.md).
 The owner reported the packet's folder/file naming "can easily confuse" and asked for the

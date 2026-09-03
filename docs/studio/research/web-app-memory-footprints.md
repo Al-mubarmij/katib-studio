@@ -1,5 +1,7 @@
 # What a web-app tab actually weighs — measured baselines, same harness, real software
 
+**Index summary (moved from INDEX.md on 2026-09-03):** a MEASUREMENT pass answering "is ~300 MB while typing still a lot?" after ADR 0153: real software measured in the identical WebKit harness (blank tab 23–92 MB engine floor; a Wikipedia article 190 MB on load; prosemirror.net's own demo 122–165 MB while typing; codemirror.net 207–222; the studio 219–362 typing into a 12k document, settling to 57–75 MB at rest — within tens of MB of a blank tab). Two reversed-order rounds because macOS memory pressure makes absolutes noisy; only the bands and relative positions are claimed. Names what would narrow the band further (per-section derivation beyond Unit 3; B19) and the honest limits (no login-gated Docs/Notion; not branded Safari). Checked 2026-08-31.
+
 _A MEASUREMENT pass, run 2026-08-31 to answer the owner's question after the memory
 phase (ADR 0153) shipped: the studio's typing band read ~250–320 MB and the question
 was whether that is still "a lot" — so instead of asserting from memory, real software

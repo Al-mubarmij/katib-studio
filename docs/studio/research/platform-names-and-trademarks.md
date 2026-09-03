@@ -1,5 +1,7 @@
 # Platform names and trademarks
 
+**Index summary (moved from INDEX.md on 2026-09-03):** whether any tool names a project type after a platform (none does bare; platform+medium wins ~4:1 and bare names live only on export/publish surfaces); the writing tools' medium-named verdict; Google's trademark-as-adjective rule, nominative fair use, and the practical capitalization rules. Checked 2026-08-20.
+
 _Checked 2026-08-20 (dedicated survey pass for the project-type naming decision — the survey that [Startup and project models](startup-and-project-models.md) § "Is it conventional to name a project type after a platform" records as pending; this entry is that survey, and it extends that section rather than repeating it). Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._
 
 _Source-quality note, up front and honest: Adobe's `helpx.adobe.com` and `adobe.com/express` pages timed out on eight separate direct-fetch attempts, so where a claim below says "Adobe search snippet" the words are from Adobe's own pages as returned by the search index, not from a page read directly. Riverside's help article and Final Draft's knowledge base both refuse direct fetches (403); their labels come from indexed snippets and a text-extraction proxy respectively. Everything else was read directly on the vendor's page. A "could not verify" list closes the entry._

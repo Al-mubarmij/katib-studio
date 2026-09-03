@@ -1,5 +1,7 @@
 # Sourcing, disclosure, and honest material facts — the real standards behind Phase 5
 
+**Index summary (moved from INDEX.md on 2026-09-03):** grounded P5. FTC sponsorship/endorsement disclosure (16 CFR 255.5 + .com Disclosures), DACS archival description, First Draft News' five pillars, DAM rights/expiry practice, and the archival "unknown provenance" label. Checked 2026-08-22.
+
 **Why this entry exists.** Grounding Phase 5 ("sourcing & disclosure" — sponsor/funding
 disclosure, a claim bound to its caveat, a Materials rights & expiry tracker, richer
 honest material facts, an unknown-provenance label) needed real, citable precedent for

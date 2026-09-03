@@ -1,5 +1,7 @@
 # Focus and distraction-free modes
 
+**Index summary (moved from INDEX.md on 2026-09-03):** the C-048 survey, moved out of a review file into the corpus so a decision can cite it. Dimming prose and hiding panels are **two controls, never one** (iA Writer, Ulysses and Scrivener each arrive there independently) — and two of the origin file's details are corrected in place: Ulysses' controls are **Hide Toolbar** and **Highlight**, not "Editor Focus", and Scrivener ships *both* kinds, as two named controls with the text dimmer nested inside the chrome mode. Carries the naming candidates for OPEN-QUESTIONS **A3** with their sources, plus a fifth surfaced here (*Minimal*, Ulysses' own shipped name). Also the unanimous finding nobody went looking for: **every one of these modes exits with Escape**. Checked 2026-08-20.
+
 _Checked 2026-08-20 (F6). Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._
 
 **Origin.** This entry is a transcription of the C-048 survey done on 2026-08-20, which until now lived only inside one fix-phase file: [`../reference/production-run-2026-08-18-review/FIX-PHASES.md`](../reference/production-run-2026-08-18-review/FIX-PHASES.md), section **"F6 — One obvious way to every surface, and one way back"**, sub-heading *"C-048 is TWO controls, not one"*. It is moved here so a decision can cite the corpus rather than a review artifact — `OPEN-QUESTIONS.md` **A3** (the dock-clearing mode still has no name) points at that file today and can point here instead.

@@ -1,5 +1,7 @@
 # Keyword and tag systems in writing tools — what they are for, where they live, at what grain
 
+**Index summary (moved from INDEX.md on 2026-09-03):** a DISCOVERY pass on the owner's "what are they actually... where did you get this idea." The shipped "Keywords" is two things under one name — a per-section tag (`Section.threads`, assigned in the Inspector) and a document-wide FILTER dropdown (the masthead's "burger menu," which is what the owner is actually naming). Scrivener's Keywords panel (per-document, filter/organize) is the closest real match to the underlying model; Ulysses splits assignment/filtering the same way (inspector vs. library); Notion's select properties work at a coarser per-page grain for a different job (status/view-grouping). Two owner options reported, not picked: re-ground the masthead control's framing as a FILTER (keep the model), or cut it per `FR-U173`'s own already-recorded honest gap (no cross-document reach). Checked 2026-08-27.
+
 **Date checked: 2026-08-27 (G17, build-wave grounding).**
 
 **The question, from the owner:** the shipped "Keywords" feature is questioned at the

@@ -1,5 +1,7 @@
 # Repo hygiene and README shape
 
+**Index summary (moved from INDEX.md on 2026-09-03):** the section skeleton real, well-regarded local-first/editor app READMEs use (surveyed 3-4 real repos), the standard `git rm -r --cached` + `.gitignore` pattern for untracking already-committed build artifacts with the honest caveat that history still holds the blobs, and the named standard tools for a full history rewrite (recorded only — not to be run this phase). Checked 2026-08-26.
+
 _IMPLEMENTATION grounding for the launch-hygiene phase (`../reference/launch-hygiene-grounding-2026-08-26.md` §2–3). Two questions: (a) what section skeleton do real, well-regarded local-first/editor app READMEs actually use, in plain-honest-no-marketing register; (b) the standard, sourced pattern for untracking already-committed build/report junk (this repo's own case: `app/e2e/.report/` + `app/e2e/.results/`, ~90MB of tracked Playwright traces) — with the honest caveat about git history. Checked 2026-08-26._
 
 ## Part (a) — README section skeletons, five real repos surveyed

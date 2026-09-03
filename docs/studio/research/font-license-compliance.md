@@ -1,5 +1,7 @@
 # Font license compliance — SIL OFL 1.1, self-hosted web fonts
 
+**Index summary (moved from INDEX.md on 2026-09-03):** the OFL 1.1's actual redistribution requirements for self-hosted webfonts (per the OFL FAQ, scripts.sil.org, fetched directly), where real OFL-using sites put the license text, and the four verbatim per-family OFL.txt files (each with its own original copyright line) for the studio's shipped fonts — Newsreader, Noto Naskh Arabic, IBM Plex Mono, IBM Plex Sans Arabic — saved to the scratchpad for the implementation phase to copy in. Also answers whether Fraunces (loaded live from Google Fonts, never self-hosted) puts any OFL obligation on the site. Checked 2026-08-26.
+
 _IMPLEMENTATION grounding for the launch-hygiene phase (`../reference/launch-hygiene-grounding-2026-08-26.md` §1). The studio self-hosts four font families as woff2 in `apps/studio/public/fonts/` (Newsreader, Noto Naskh Arabic, IBM Plex Mono, IBM Plex Sans Arabic) and loads a fifth (Fraunces) live from Google Fonts' CDN, never self-hosted (`apps/studio/index.html:26-34`). Question: what does shipping the first four actually obligate the repo to include, and does the fifth carry any obligation at all? Checked 2026-08-26, all primary claims fetched live from scripts.sil.org's successor site and each family's own canonical OFL.txt._
 
 ## 1. All four self-hosted families are confirmed OFL — verbatim texts fetched and saved

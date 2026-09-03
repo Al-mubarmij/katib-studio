@@ -1,5 +1,7 @@
 # Sentence-rhythm bar visualization — grounding attempt for RhythmTab (thin result, recorded honestly)
 
+**Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (RhythmTab). The 2026-08-22 pass found **no real shipped precedent** for the bar-height strip's form (its bottom-panel PLACEMENT still has none, per `bottom-panels-across-studios.md`). A 2026-08-23 discovery pass reversed the FORM verdict: **ProWritingAid's Sentence Length Report** ships the exact idiom — one bar per sentence, document order, click-to-locate, the same "flat = robotic / varied = music" reading RhythmTab's own comment already used — with the studio's neutral, single-colour bars kept as a deliberate ADR 0004 divergence from that report family's colour-as-verdict convention. Checked 2026-08-22, updated 2026-08-23.
+
 **Date checked: 2026-08-22.**
 
 **The question.** `RhythmTab.tsx` draws one bar per sentence, height proportional to
