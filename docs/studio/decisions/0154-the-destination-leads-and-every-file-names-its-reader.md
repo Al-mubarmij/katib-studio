@@ -65,8 +65,14 @@
   loads; a reachability test fails any `decisions/` or `reference/` file no entry file can
   reach within two hops, and any new launcher-pattern filename; the 32 open rows of the
   2026-08-27 register and the 11 §A items go to the owner as one ballot.
-- Rule 5 is written, not executable, until the reachability test lands. It sits in NOW.md
-  §5 so every session reads it first.
+- Rule 5 became executable on 2026-09-03: `apps/studio/src/app/records-reachability.test.ts`
+  fails the gate for any `docs/studio` markdown file no entry file, index or code comment
+  reaches within two hops, for a research entry missing from `research/INDEX.md`, for an ADR
+  missing from `decisions/README.md`, and for any new launcher-pattern filename. The same
+  day: answered questions left OPEN-QUESTIONS for an archive under a byte budget, the research
+  index became one line per entry, the harness-blindness list left HANDOFF, and the keep-list's
+  one home became CLAUDE.md's own block. Six launcher files remain, cited only by the NOW
+  archive; they leave with it.
 
 ## Stated limits
 

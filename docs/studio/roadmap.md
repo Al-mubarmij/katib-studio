@@ -277,6 +277,8 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
 
 ## The later bucket (named so nothing is lost; being here schedules NOTHING)
 
+_The 2026-08-29 census of everything deferred, unbuilt or left open, with each item's reason and record: [`reference/unbuilt-inventory-2026-08-29.md`](reference/unbuilt-inventory-2026-08-29.md)._
+
 The script as linked MATERIAL beside a derived document (option (c) of the repurposing
 research — needs its own ADR lifting ADR 0020's link model cross-document) · series and
 episode management across projects · sponsor-version diffs on the shipped compare engine ·

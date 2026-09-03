@@ -4,6 +4,12 @@ _Strategic option map, 2026-08-21. **This file schedules and authorizes nothing.
 ideation (durable home: [`../STUDIO-IDEA-ATLAS.md`](../STUDIO-IDEA-ATLAS.md)); adopting anything needs
 the owner and an ADR (ADR 0006)._
 
+**Files beside this one.** The raw per-field passes this map was built from are indexed in
+[`research-raw/INDEX.md`](research-raw/INDEX.md). Two raw inputs to the shelf research sit here
+too: [`bottom-panels-across-studios.md`](bottom-panels-across-studios.md) (the corpus entry of
+the same name is the verified version) and
+[`bottom-shelf-candidates-2026-08-21.md`](bottom-shelf-candidates-2026-08-21.md).
+
 ## How to read it
 
 Options were generated **without pre-filtering by the product's constraints** (the earlier bias fix).

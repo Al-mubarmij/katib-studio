@@ -84,9 +84,9 @@ gated, deploy it in the same breath.** Two surfaces, two channels:
   && git push origin main && cd / && rm -rf /tmp/ks
   ```
 
-  The keep-list's canonical home is `docs/studio/reference/next-session-launcher-2026-08-29.md`
-  §5 — if the tree gains a new root path the build needs, grow the list THERE and here in
-  the same commit. Verify after: poll `https://app.katibstudio.com/` until the new build
+  This block is the keep-list's one home (moved here from the retired launcher chain,
+  2026-09-03, ADR 0154) — if the tree gains a new root path the build needs, grow the
+  list here in the same commit. Verify after: poll `https://app.katibstudio.com/` until the new build
   serves (compare a changed asset or `index.html` against the local flag build).
 
 - **The site — katibstudio.com — deploys directly from this machine.** From the repo:

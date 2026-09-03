@@ -1,6 +1,6 @@
 # Katib Studio — deployment, cost, and potential: a 360° assessment (2026-08-23)
 
-_Status: evidence and opinion, not authority. Written at the owner's request ("full 360 answer, no hype, brutal honesty, fill the gaps I didn't ask about"). Facts are measured from the repo at HEAD `65e482f` or cited from the three research files in [`assessment-research-2026-08-23/`](assessment-research-2026-08-23/) (market, deployment costs, AI-written-code reception — every number there carries a URL and an access date). Opinions are labelled as opinions._
+_Status: evidence and opinion, not authority. Written at the owner's request ("full 360 answer, no hype, brutal honesty, fill the gaps I didn't ask about"). Facts are measured from the repo at HEAD `65e482f` or cited from the research files in [`assessment-research-2026-08-23/`](assessment-research-2026-08-23/) ([market comparables](assessment-research-2026-08-23/market-comparables.md), [deployment and subscription costs](assessment-research-2026-08-23/deployment-and-subscription-costs.md), [AI-written code reception](assessment-research-2026-08-23/ai-written-code-reception.md), and Part 3's [UAE setup and the copywriting gap](assessment-research-2026-08-23/uae-setup-and-copywriting-gap.md)) (market, deployment costs, AI-written-code reception — every number there carries a URL and an access date). Opinions are labelled as opinions._
 
 ---
 

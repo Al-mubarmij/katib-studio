@@ -75,7 +75,7 @@ verdicts (0004); one word, one thing (0039); one pattern, one implementation (00
 writer-facing surface cites a real precedent (0046 addendum); visuals are static template
 frames (0025); each type ends where its writing's job ends; craft and AI stay pull-only and
 post-hoc; desktop untouched by any mobile unit (0110); no file is written without a named
-reader and the moment they open it (0154).
+reader and the moment they open it, and `records-reachability.test.ts` fails any orphan (0154).
 
 ## 6. How to find anything else
 
