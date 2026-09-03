@@ -30,7 +30,13 @@ try {
     .map((s) => '## ' + s.trim())
     .join('\n\n')
 
-  const openQuestions = readFileSync(resolve(root, 'docs/studio/OPEN-QUESTIONS.md'), 'utf8')
+  // §A has its own file since 2026-09-04 (ADR 0168): the owner queue and the
+  // left-open-on-purpose registry have different lifetimes, and under one byte budget the
+  // second was starving the first — which is this one, the one every session must read.
+  const openQuestions = readFileSync(
+    resolve(root, 'docs/studio/open-questions/A-waiting-on-the-owner.md'),
+    'utf8',
+  )
   // Only §A is the owner-queue — a row moved to §C keeps its "### A9." heading as
   // history, and listing it here would resurrect a closed question (caught on first run).
   const sectionA = openQuestions.split(/^## A\. /m)[1]?.split(/^## /m)[0] ?? ''

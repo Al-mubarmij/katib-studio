@@ -73,7 +73,8 @@ Article, Thread, then Short as its own type.
 
 ## 4. Waiting on the owner
 
-The list is [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A; the hook prints its titles. Raise
+The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),
+§A of the [Open questions](OPEN-QUESTIONS.md) registry; the hook prints its titles. Raise
 them early in a session, not at the end.
 
 ## 5. Standing prohibitions
