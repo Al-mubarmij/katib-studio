@@ -93,11 +93,16 @@ a video assumption never leaked:
 - **No packaging profile.** Copy is not published to a platform, so a campaign has no
   destination, so it shows no Packaging node and none of YouTube's published limits exist
   for it.
-- **No spoken anything.** No teleprompter, no shot list, no caption draft, no Shorts, no
-  spoken clock — and none of that is written as a rule about campaigns. Every one of those
-  instruments already followed the FORMAT's own surface and declared capabilities (ADR
-  0081, ADR 0149 phase 2b), so they gate themselves off. That is what the unit set out to
-  test, and it held.
+- **No spoken instruments.** No teleprompter, no shot list, no caption draft, no Shorts —
+  and none of that is written as a rule about campaigns. Every one of those already
+  followed the FORMAT's own surface and declared capabilities (ADR 0081, ADR 0149 phase
+  2b), so they gate themselves off. That is what the unit set out to test, and it held.
+
+  **The clocks are the exception, and the walkthrough caught it.** The Inspector and the
+  status bar do show a Message a speaking figure and a Runtime target. That gate is
+  `lengthUnit === 'run-min'`, not the spoken surface, so the Article has shown the same
+  thing all along — it is a real gap in the same family, pre-dating this unit, and it is
+  written up under "The honest limits" rather than claimed away here.
 - **No deliverables profile.** The video's profile exists to carry a title, a description
   and a thumbnail to YouTube. A campaign publishes to nowhere, so the field is absent
   rather than empty — and making Hand off work without one is the first seam fix below.
@@ -203,6 +208,24 @@ one and neither depends on the other.
   destination profiles, the character caps, the version panel and the ad-set surfaces are
   what will make it a copywriter's tool rather than a well-shaped document; part 2 §5 names
   the seams each needs.
-- **No walkthrough in a browser.** The suite covers the data and the packet; a human still
-  has to make a campaign in a fresh tab and read it. That look is the walkthrough's job and
-  it has not happened.
+- **The browser walkthrough happened, and one thing came back.** A campaign was made in a
+  fresh browser at `localhost:5175` on 2026-09-03: `File ▸ New project` offers two rows,
+  the Campaign opens on a seeded Message with the four roles in the Role select, the tree
+  carries Brief, Documents, Materials and Hand off and NO Packaging, and Hand off renders
+  the copy deck in its own words — `01-copy-deck/` with the copy, `02-working-notes/` with
+  the brief, research and comments each marked "yours — off unless you say so" — down to
+  "Make the folder". No delivery-language picker appears, which is the designed
+  consequence of a null deliverables profile. No console or page errors.
+
+  What it found: the Inspector's Document panel and the status bar show a Message a
+  **speaking clock** ("Speaking ≈ 0 min", "Speaking at 150 words a minute — the Format's
+  clock") and a **Runtime target**. Nobody speaks a Message. This is NOT a Campaign
+  regression: the status bar prints Reading alone only for a `run-min` Format
+  (`EditorPage.tsx`'s two-clocks comment, ADR 0015/0042 §4), so the Article
+  (`lengthUnit: 'words'`, the same as the Message) has shown exactly this all along. It is
+  the same class of leak as the caption one — format-true reasoning never applied to the
+  clocks — and it is recorded here rather than fixed, because it belongs to every written
+  Format and not to this unit.
+- **Still no human look.** The walkthrough above was driven by a script reading the real
+  rendered page. A person still has to judge whether a campaign FEELS right, which is a
+  different question from whether it renders.

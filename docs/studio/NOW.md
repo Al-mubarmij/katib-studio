@@ -68,7 +68,9 @@ Two defects were found by building the Campaign. The **caption leak** —
 every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit and
 is fixed there. Still unfixed and unowned: the **"from Script" literal**, which a
 campaign's writer reads while deriving an email from a Message (35 occurrences, 12
-files).
+files), and — found in the Campaign's browser walkthrough — the **speaking clock and
+Runtime target shown for a Format nobody speaks**, which the Article has carried all
+along and which is the caption leak's own shape one layer up (ADR 0158's limits).
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
