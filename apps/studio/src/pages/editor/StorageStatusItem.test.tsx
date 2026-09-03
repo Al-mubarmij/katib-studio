@@ -215,4 +215,60 @@ describe('the honest storage-status status-bar item (ADR 0114)', () => {
     await flush()
     expect(q('.ed-statusbar-storage')?.classList.contains('basis-card--open-up')).toBe(true)
   })
+  /**
+   * ADR 0114 ADDENDUM (owner report, 2026-09-03: "why is there and when will it
+   * disappear"). The status was read once at boot and once after the first successful
+   * Save, and nowhere else — so a writer refused at boot read "Storage at risk" for the
+   * rest of the session even after the browser actually granted it. Chrome grants
+   * silently on its own criteria, one of which is whether the site has been INSTALLED
+   * (`research/local-first-data-safety.md` §1), so the two moments that can carry a new
+   * answer now re-run the SILENT check, which never prompts.
+   */
+  it('follows a grant that arrives while the writer was away, without a reload', async () => {
+    let granted = false
+    stubStorageManager({ persisted: () => Promise.resolve(granted) })
+    await openScript()
+    await flush()
+    expect(q('.ed-statusbar-storage .basis-card__trigger')?.textContent).toBe('Storage at risk')
+
+    // The browser grants it while the tab is in the background.
+    granted = true
+    // Still stale until something asks again — the control for the assertion below.
+    expect(q('.ed-statusbar-storage .basis-card__trigger')?.textContent).toBe('Storage at risk')
+
+    act(() => {
+      window.document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await flush()
+    expect(q('.ed-statusbar-storage .basis-card__trigger')?.textContent).toBe('Storage protected')
+  })
+
+  it('follows the grant that installing the app earns, on the appinstalled event itself', async () => {
+    let granted = false
+    stubStorageManager({ persisted: () => Promise.resolve(granted) })
+    await openScript()
+    await flush()
+    expect(q('.ed-statusbar-storage .basis-card__trigger')?.textContent).toBe('Storage at risk')
+
+    granted = true
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'))
+    })
+    await flush()
+    expect(q('.ed-statusbar-storage .basis-card__trigger')?.textContent).toBe('Storage protected')
+  })
+
+  it('tells the writer what moves it, rather than only that a risk exists', async () => {
+    stubStorageManager({ persisted: () => Promise.resolve(false) })
+    await openScript()
+    await flush()
+    const formula = q('.ed-statusbar-storage .basis-card__formula')?.textContent ?? ''
+    expect(formula).toMatch(/may clear/i)
+    // The owner's own question, answered in place: what changes this.
+    expect(formula).toMatch(/installing this as an app/i)
+    // Still never a promise that installing grants it — the decision stays the
+    // browser's, and overselling persist() is what the corpus warns about by name.
+    expect(formula).toMatch(/browsers decide this themselves/i)
+    expect(formula).not.toMatch(/\bwill be protected\b/i)
+  })
 })
