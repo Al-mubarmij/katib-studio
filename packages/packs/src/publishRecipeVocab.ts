@@ -250,8 +250,88 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   },
 }
 
+/**
+ * The copy-deck recipe's Arabic vocabulary — the same two folders and the same four items
+ * as `COPY_DECK_PUBLISH_RECIPE` (`publishRecipes.ts`), translated (roadmap row 0, ADR 0155).
+ *
+ * SAME QUALITY FLAG as everything above it: a careful first pass at professional Modern
+ * Standard Arabic, NOT checked by a native speaker, owner-verify before a real delivery
+ * (ADR 0101/0102, `docs/studio/HANDOFF.md`).
+ *
+ * AND ONE HONEST GAP THIS RECIPE HAS THAT THE VIDEO'S DOES NOT. The video's terms were
+ * transcribed from a corpus entry written for exactly that purpose
+ * (`research/arabic-video-production-naming-conventions.md`). No equivalent entry exists
+ * for copywriting: the copywriting research pass looked at Arabic practice and found
+ * something more important than terminology — that Arabic marketing copy is written as its
+ * own piece against the same brief rather than translated from approved English
+ * ("transcreation", `research/copywriting-deliverables-and-tools.md` §3) — and found no
+ * settled MENA trade term for "copy deck" at all. So the strings below are plain literal
+ * compositions, marked ⚠ where that is what they are, and `filenameTerms` carries only the
+ * segments a plain term really covers. Nothing here is a transcribed idiom pretending to be
+ * one.
+ */
+export const COPY_DECK_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
+  blurb: 'نصوص هذا المشروع، جاهزة للاعتماد وللتنفيذ.',
+  folders: {
+    // ⚠ no settled MENA trade term found for the copy deck as an artifact — a literal
+    // composition ("the project's texts file"), not a transcribed idiom.
+    '01-copy-deck': 'ملف النصوص',
+    // The same words the video recipe's own working-notes folder uses.
+    '02-working-notes': 'مواد الكاتب الخاصة',
+  },
+  items: {
+    'copy-deck': {
+      label: 'ملف النصوص', // ⚠ same literal composition as the folder above.
+      note: 'كل نصوص هذا المشروع في مستند واحد.',
+    },
+    brief: {
+      label: 'الموجز',
+      // The copy-deck brief's own six lines, in the same shape the video brief's note takes.
+      note: 'ما يجب أن تحققه النصوص، والفكرة الواحدة، والجمهور المقصود، والفعل المطلوب منه، ونبرة الصوت، وما يجب قوله وما لا يجوز قوله. هذا الملف خاص بك. أرسله فقط إن أردت أن يقرأ المستلم النصوص في ضوئه.',
+    },
+    research: {
+      label: 'البحث',
+      // Word for word the video recipe's own — the same fact, the same sentence.
+      note: 'مصادرك والملاحظات التي دوّنتها عنها أثناء العمل.',
+    },
+    comments: {
+      label: 'التعليقات',
+      note: 'ملاحظاتك الهامشية على الملف، المفتوحة منها والمغلقة.',
+    },
+  },
+  // Empty, and correctly so: every item in this recipe holds ONE file, so the item's own
+  // note already describes it and a per-file note would repeat the same sentence twice
+  // (the duplication ADR 0099 exists to remove, read from the other end).
+  fileNotes: {},
+  // Same order and length as the English recipe's own two — applied positionally.
+  neverIncluded: [
+    {
+      label: 'المحذوفات',
+      reason:
+        'الأقسام واللقطات المحذوفة هي السجل التاريخي لعمل المستند. تُحفظ لتتمكن من استعادتها.',
+    },
+    {
+      label: 'الإصدارات',
+      reason:
+        'الإصدارات المحفوظة هي السجل التاريخي الخاص بالمستند. نسخة المشروع كاملًا (ملف > نسخ هذا المشروع إلى ملف) هي ما يحمل هذه الإصدارات.',
+    },
+  ],
+  // Only what a plain term really covers. The `02-working-notes` folder and its three
+  // internal files stay English in an Arabic packet too — exactly as they do in the video
+  // recipe above, where the corpus found no settled trade term for any of them.
+  filenameTerms: {
+    folders: {
+      '01-copy-deck': 'ملف-النصوص',
+    },
+    files: {
+      'publish.script.master': 'ملف-النصوص',
+    },
+  },
+}
+
 const PUBLISH_RECIPE_VOCAB_CATALOG: Record<string, Record<string, PublishRecipeVocabOverlay>> = {
   'publish.long-video': { ar: LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR },
+  'publish.copy-deck': { ar: COPY_DECK_PUBLISH_RECIPE_VOCAB_AR },
 }
 
 /** The overlay for one recipe in one language, or `null` when none is catalogued. */

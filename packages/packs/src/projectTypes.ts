@@ -8,6 +8,8 @@
  *   document Format "Video script"   the writing surface one document uses
  *
  * A *YouTube video project* contains a *Script document* in the *Video script format*.
+ * A *Copy deck project* contains a *Copy deck document* in the *Copy deck format* — the
+ * first type in this file that is not a video at all (ADR 0155).
  *
  * A type is a template, never a gate: it declares which document(s) a new project
  * starts with, which root nodes its tree shows, which deliverable sets it declares,
@@ -259,6 +261,56 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // deliverable SET, because a publish recipe is exactly ADR 0021's set: a named
   // list of artifacts a Format vouches for.
   publishRecipeId: 'publish.long-video',
+}
+
+/**
+ * THE COPY DECK — the first project type that is not a video (roadmap row 0, ADR 0155).
+ *
+ * A copywriter is engaged per project — a website, a campaign, one asset — and hands over
+ * ONE document: a copy deck, holding every piece of copy for that project, laid out so the
+ * client can approve it and the designer can build from it without asking what goes where
+ * (`research/copywriting-deliverables-and-tools.md` §1, checked 2026-09-03, three
+ * practitioner sources agreeing). So a project of this type is one client job, its one
+ * document is the deck, and its hand off is the deck.
+ *
+ * WHAT IT DELIBERATELY DOES NOT DECLARE, each an absence with a reason rather than a gap:
+ *  · NO `packagingProfileId`. A deck has no publishing destination the studio knows —
+ *    nobody uploads a copy deck anywhere — so it shows no Packaging node, exactly as the
+ *    field's own note says an undeclared destination does. The video's YouTube limits are
+ *    a fact about YouTube, and this is the first type that proves they never leaked.
+ *  · NO `deliverablesProfileId` yet. The designer's per-page notes are the deck's most
+ *    load-bearing convention and they are unit 2's whole subject; declaring the profile
+ *    before it exists would put a node in the tree with nothing behind it.
+ *  · NO teleprompter, shot list, caption draft or Shorts anywhere. Every one of those is
+ *    gated on the FORMAT being spoken or reel-capable (ADR 0081, ADR 0149 phase 2b), and
+ *    `format.copy-deck` is neither, so they gate themselves off with no rule written here.
+ *
+ * The `documentNodes` line declares Deliverables and nothing else. It is inert until unit
+ * 2 lands the profile — the tree only draws a node when the type declares BOTH the node
+ * and the profile behind it — so it is a declaration of where the node will sit, never a
+ * row that opens onto nothing.
+ */
+export const COPY_DECK_PROJECT_TYPE: ProjectType = {
+  id: 'project.copy-deck',
+  label: 'Copy deck',
+  blurb: 'Every piece of copy for one client project, ready to approve and hand to a designer.',
+  documents: [{ title: 'Copy deck', formatId: 'format.copy-deck', landing: true }],
+  // One job, one deck — the same rule, for the same reason, that gives a YouTube video
+  // project exactly one Script (ADR 0029). A second client project is a second project.
+  singleDocumentFormatIds: ['format.copy-deck'],
+  rootNodes: ['brief', 'documents', 'materials'],
+  documentNodes: ['deliverables'],
+  // Empty on purpose, exactly as the video type's is — see the field's own note. The set
+  // is declared by the Copy deck Format, and the recipe is named by `publishRecipeId`.
+  deliverableSetIds: [],
+  // The client's brief, in the six lines a copy deck's own front matter recaps (ADR 0026,
+  // ADR 0155): what the copy must do, the one idea, who it is for, what they should do,
+  // the tone of voice, and what must and must not be said.
+  briefProfileId: 'brief.copy-deck',
+  // What a hand-off folder for a copy deck holds: the deck itself, and the writer's own
+  // material named and left behind (ADR 0027). The same id is the deliverable SET the
+  // Copy deck Format declares.
+  publishRecipeId: 'publish.copy-deck',
 }
 
 /** The document a new project of this type opens on — its landing seed, or the first. */

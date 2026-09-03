@@ -327,6 +327,54 @@ const RESERVED: ReservedWord[] = [
     ],
   },
   {
+    word: 'copy deck',
+    means:
+      'the COPY DECK — one document holding every piece of copy for one client project, ' +
+      'and the production kind built around it (ADR 0155). The trade\'s own word for the ' +
+      'artifact, and the studio uses it for both the project type and the document, ' +
+      'because the type is the job the artifact is made for',
+    /**
+     * The two-word phrase only. Bare "copy" is NOT reserved and must not be: the studio
+     * already says "Download a copy", "a copy of the whole project", "copy to clipboard",
+     * and every one of those is the ordinary English word doing ordinary work. Checked
+     * before this row was written — `grep -rniE 'copy deck'` over both source trees found
+     * ZERO occurrences at HEAD, so the phrase arrives free of any second sense.
+     */
+    banned: /\bcopy\s+decks?\b/i,
+    // The stored ids are hyphenated (`project.copy-deck`, `format.copy-deck`,
+    // `publish.copy-deck`) and never match a ban that requires whitespace, so none is
+    // listed: a literal here would claim a collision that cannot happen.
+    literals: new Set<string>(),
+    classes: new Set<string>(),
+    homes: [
+      // The type's, the Format's and the recipe's own records — their labels and blurbs.
+      /^packages\/packs\//,
+      // The page that explains the project types to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
+    word: 'strapline',
+    means:
+      'the COPY DECK\'s straplines slot — tagline options, and the search phrases each ' +
+      'page targets (ADR 0155). The sources call the section "SEO keywords and ' +
+      'straplines"; "Keywords" was already the Inspector\'s per-section lane (ADR 0039), ' +
+      'so the slot takes the half of that phrase the studio had not spent',
+    // Checked before the row was written: the only occurrence at HEAD is one word inside
+    // a test comment (`BriefView.test.tsx`), and a test's own words are not writer-facing
+    // — the guard skips them. So this word arrives free of any second sense too.
+    banned: /\bstraplines?\b/i,
+    // The stored slot role, wherever it is written as a plain string.
+    literals: new Set(['straplines']),
+    classes: new Set<string>(),
+    homes: [
+      // The Format's own record: the slot's label and its hint.
+      /^packages\/packs\//,
+      // The page that explains the formats to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
     word: 'beat',
     means:
       'the HELD BEAT — writer-declared measured silence tied to a Section (ADR 0017) ' +

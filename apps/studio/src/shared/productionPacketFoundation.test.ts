@@ -32,26 +32,37 @@ describe('recipient-neutral pack seams', () => {
     expect(formatFor('format.unknown')).toBe(long)
   })
 
-  it('registers exactly one first-party Deliverable Set — the recipient that arrived', () => {
-    // This assertion used to read "ships no first-party set before recipient proof".
-    // The proof arrived with File ▸ Publish (ADR 0027): the recipient is the person the
-    // writer hands the work to. So the assertion is not relaxed, it is MOVED — from
-    // "there is none" to "there is exactly one, and it is that one".
-    expect(listDeliverableSets().map((set) => set.id)).toEqual(['publish.long-video'])
+  it('registers one first-party Deliverable Set per production kind, and each Format names its own', () => {
+    // This assertion has moved twice, and both moves are on the record. It first read
+    // "ships no first-party set before recipient proof"; the proof arrived with File ▸
+    // Publish (ADR 0027) — the recipient is the person the writer hands the work to — so
+    // it became "there is exactly one, and it is that one". The Copy deck (ADR 0155) is
+    // the second move: a set belongs to a PRODUCTION KIND, so a second production kind is
+    // a second set, and this is where the studio stopped having one hardcoded hand off.
+    expect(listDeliverableSets().map((set) => set.id)).toEqual([
+      'publish.long-video',
+      'publish.copy-deck',
+    ])
     expect(findDeliverableSet('set.unknown')).toBeUndefined()
-    expect(findDeliverableSet('publish.long-video')?.artifactIds.length).toBeGreaterThan(0)
+    for (const id of ['publish.long-video', 'publish.copy-deck']) {
+      expect(findDeliverableSet(id)?.artifactIds.length, id).toBeGreaterThan(0)
+    }
     for (const format of listFormats()) {
       const declared = format.deliverableSetIds ?? []
-      // EVERY first-party Format vouches for it now, and that is the point rather than a
-      // relaxation: a job hands off under ONE recipe named by its project type, and a
-      // A YouTube video job holds the script plus what is cut from it (ADR 0029) — a Short,
-      // a newsletter version. The engine requires the document's own Format to vouch for
-      // the set being assembled (ADR 0021), so a Format the job may hold has to declare
-      // it, or Hand off refuses the whole folder the moment that document is ticked
-      // (found in the N8 walkthrough, ADR 0037 §3). Still exactly ONE set exists.
-      expect(declared).toEqual(['publish.long-video'])
+      // EXACTLY ONE set per Format, and WHICH one is the job it belongs to. The five
+      // Formats of a YouTube video job all name the video's set — a job hands off under
+      // ONE recipe named by its project type, and a YouTube video job holds the script
+      // plus what is cut from it (ADR 0029): a Short, a newsletter version. The engine
+      // requires the document's own Format to vouch for the set being assembled (ADR
+      // 0021), so a Format the job may hold has to declare it, or Hand off refuses the
+      // whole folder the moment that document is ticked (found in the N8 walkthrough,
+      // ADR 0037 §3). The Copy deck belongs to no video's job, so it names its own —
+      // which is the whole point of building a second production kind (roadmap row 0).
+      expect(declared, format.label).toEqual([
+        format.id === 'format.copy-deck' ? 'publish.copy-deck' : 'publish.long-video',
+      ])
       // And every id a Format declares resolves — no Format promises a set nobody registers.
-      expect(deliverableSetsForFormat(format).unknownIds).toEqual([])
+      expect(deliverableSetsForFormat(format).unknownIds, format.label).toEqual([])
     }
   })
 

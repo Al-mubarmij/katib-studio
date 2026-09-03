@@ -107,7 +107,14 @@ export interface PublishViewProps {
   /** Resolve a document's Format, so a Short's own clock counts a Short. */
   formatOf: (formatId: string) => Format | null
   recipe: PublishRecipe
-  deliverablesProfile: DeliverablesProfile
+  /**
+   * Null when this project type declares no deliverables (ADR 0155) — the Copy deck is
+   * the first. Hand off does not need one: what the folder holds is the RECIPE's
+   * business, and a recipe that names no deliverable artifact reads no deliverable
+   * vocabulary. It costs exactly two things here, both stated: the delivery-language
+   * options below (the list lives on the profile) and the export labels.
+   */
+  deliverablesProfile: DeliverablesProfile | null
   briefProfile: BriefProfile | null
   /** The JOB's brief — one idea for every document in it (ADR 0037 §1). */
   brief: Brief
@@ -167,7 +174,11 @@ export function PublishView(props: PublishViewProps) {
    * an open Hand-off view.
    */
   const languageOptions = useMemo(
-    () => deliverablesProfile.languages.filter((option) => isPublishLanguageCatalogued(option.code)),
+    // Empty for a production that declares no deliverables profile (ADR 0155): the
+    // shipped language list lives on the profile, so with none there is no picker — and
+    // the packet is built in the language the default below chooses, which is exactly
+    // what every packet did before ADR 0102 added the picker.
+    () => (deliverablesProfile?.languages ?? []).filter((option) => isPublishLanguageCatalogued(option.code)),
     [deliverablesProfile],
   )
   const [languageCode, setLanguageCode] = useState<string>(() =>

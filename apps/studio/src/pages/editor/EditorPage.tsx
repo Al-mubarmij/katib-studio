@@ -4258,7 +4258,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             sourceJumpLinkId={sourceJumpLinkId}
             onSourceJumpHandled={() => setSourceJumpLinkId(null)}
           />
-        ) : projectView === 'publish' && publishRecipe && deliverablesProfile && activeFormat ? (
+        ) : projectView === 'publish' && publishRecipe && activeFormat ? (
+          // No `deliverablesProfile` in this gate (ADR 0155). What Hand off assembles is
+          // the RECIPE's business, and a project type may declare a recipe and no
+          // deliverables — the Copy deck does. Requiring both meant a copy-deck project
+          // opened Hand off onto the empty project-node placeholder.
           <PublishView
             document={activeDocument}
             format={activeFormat}

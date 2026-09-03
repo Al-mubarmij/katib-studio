@@ -1066,11 +1066,15 @@ function formatsPage(): HelpPage {
     title: 'Formats and project types',
     summary: 'What a project starts with, and what a document is written in.',
     section: 'Keeping your work',
-    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'template', 'new project'],
+    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'copy deck', 'template', 'new project'],
     blocks: [
       {
         kind: 'para',
         text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the production you are making — “YouTube video”. A FORMAT is what one document inside it is written in — “Video script”. A YouTube video project contains a Script document in the Video script format.',
+      },
+      {
+        kind: 'para',
+        text: 'File > New project offers two productions today. A YouTube video is a script, its packaging, and what the edit needs. A Copy deck is every piece of copy for one client project — a website, a campaign, one asset — in one document you can hand to the client to approve and to the designer to build from. A copy deck project holds one deck, asks the six lines the client brief settles, and hands off the deck itself. It has no Packaging, because a deck is not published anywhere.',
       },
       {
         kind: 'facts',

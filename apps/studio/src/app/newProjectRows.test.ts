@@ -20,19 +20,23 @@ import { buildMenus, type CommandContext } from './commands'
  *    stored type, and every project whose stored id belongs to a pack that is not
  *    installed, resolves to it. Deleting it would orphan them.
  *
- * Which leaves exactly one row today: **YouTube video**. That is a real state of the
- * product, not a placeholder, and it is pinned here in both directions — a type quietly
- * un-hidden turns up in the menu and fails, and a type quietly hidden disappears from it
- * and fails. The list will grow when the next production kind ships; growing it means
- * changing this one line ON PURPOSE, which is the whole point of pinning it.
+ * Which leaves two rows: **YouTube video** and **Copy deck** (ADR 0155, roadmap row 0 —
+ * the first production kind that is not a video). That is a real state of the product,
+ * not a placeholder, and it is pinned here in both directions — a type quietly un-hidden
+ * turns up in the menu and fails, and a type quietly hidden disappears from it and fails.
+ * The list grows when the next production kind ships; growing it means changing this one
+ * line ON PURPOSE, which is the whole point of pinning it.
  *
  * The menu is checked through `buildMenus` rather than by reading the pack, because a row
  * a writer reads is built from the command registry — the pack list and the menu could in
  * principle disagree, and this is the test that says they may not.
  */
 
-/** The one type the studio offers today. Its stored id NEVER moves (ADR 0023 §2). */
-const OFFERED = [{ id: 'project.long-video', label: 'YouTube video' }]
+/** The types the studio offers today, in pack order. A stored id NEVER moves (ADR 0023 §2). */
+const OFFERED = [
+  { id: 'project.long-video', label: 'YouTube video' },
+  { id: 'project.copy-deck', label: 'Copy deck' },
+]
 
 function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
   return {
@@ -105,7 +109,7 @@ function newProjectRows(context: CommandContext): string[] {
 }
 
 describe('File ▸ New project offers exactly the non-hidden types', () => {
-  it('offers one production kind today, and names it "YouTube video"', () => {
+  it('offers two production kinds today, and names them', () => {
     expect(listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label }))).toEqual(
       OFFERED,
     )
@@ -135,6 +139,24 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     // And it still resolves to a real, working type — two nodes and nothing behind
     // anything it does not have.
     expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials'])
+  })
+
+  it('offers a SECOND production kind that declares no video anything (ADR 0155)', () => {
+    // Roadmap row 0's whole point: a project type that is not a video, so every place
+    // that quietly assumed one has to show itself. What it declares, and what it
+    // deliberately does not, is the assertion — a Packaging node would mean YouTube's
+    // limits had leaked into a production nobody publishes to YouTube.
+    const deck = projectTypeFor('project.copy-deck')
+    expect(deck.label).toBe('Copy deck')
+    expect(deck.documents.map((seed) => seed.formatId)).toEqual(['format.copy-deck'])
+    expect(deck.briefProfileId).toBe('brief.copy-deck')
+    expect(deck.publishRecipeId).toBe('publish.copy-deck')
+    expect(deck.packagingProfileId).toBeUndefined()
+    // Unit 2 brings the designer's notes and the profile behind this node; until then the
+    // declaration is inert by design, and the tree draws nothing (`projectTreeModel.ts`).
+    expect(deck.deliverablesProfileId).toBeUndefined()
+    // One deck per client job, the same rule that gives a video project one script.
+    expect(deck.singleDocumentFormatIds).toEqual(['format.copy-deck'])
   })
 
   it('keeps the stored id of the renamed type, because every project on disk carries it', () => {

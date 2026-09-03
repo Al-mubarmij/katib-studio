@@ -14,10 +14,13 @@
  *
  * WHAT IS DELIBERATELY NOT HERE. The same canon has three more near-universal fields —
  * OBJECTIVE (the IPA reports it as the element most marketers and agencies rank
- * critical), TONE OF VOICE and MANDATORIES. They are left out on purpose: this phase
- * ships the four the build plan names, and a brief that asks for seven things is a form
- * to be cleared rather than a note to yourself. They are recorded here so the omission
- * is a decision on the record and not a gap — adding one later is a line in this file.
+ * critical), TONE OF VOICE and MANDATORIES. They are left out of the VIDEO brief on
+ * purpose: that phase ships the four the build plan names, and a brief that asks for
+ * seven things is a form to be cleared rather than a note to yourself. They are recorded
+ * here so the omission is a decision on the record and not a gap — adding one later is a
+ * line in this file. Roadmap row 0 is that line: the COPY-DECK brief below asks objective,
+ * tone of voice and mandatories, because a copy deck's own front matter recaps exactly
+ * those three (ADR 0155). The video's four are untouched.
  *
  * Nothing here is ever required, and nothing reads a brief back to judge the script
  * against it (ADR 0004; ADR 0024 refused the same thing for titles).
@@ -127,8 +130,96 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
   storySpineFieldId: 'angle',
 }
 
+/**
+ * The copy-deck brief (roadmap row 0, ADR 0155). Six lines, and the two extra ones are
+ * exactly the omissions this file's own header recorded as decisions rather than gaps.
+ *
+ * A copy deck's front matter recaps "the brief's objectives, tone of voice and brand
+ * personality" before a page of copy is read
+ * (`research/copywriting-deliverables-and-tools.md` §1, checked 2026-09-03). The header
+ * above names OBJECTIVE, TONE OF VOICE and MANDATORIES as the canon's near-universal
+ * fields the video brief left out — so the copywriting brief is where they arrive, from
+ * the same canon, for the production kind that genuinely asks for them. Nothing was
+ * invented to fill the gap and nothing about the video's four fields changes.
+ *
+ * Three of the video's four are asked again in the same words, so a writer who has
+ * briefed a video reads the same questions here: `audience` and `call-to-action` carry
+ * the identical `help` text, and `key-message` differs by one noun ("copy" for "video").
+ * The ids are shared deliberately — a stored brief field is keyed by id, so a shared id
+ * is what lets the two briefs mean the same thing.
+ * `angle` is NOT here — the way you come at a subject is journalism's question, and a
+ * copy deck's equivalent question is the tone the client's brand speaks in.
+ *
+ * Six is more than the four the header warns about ("a brief that asks for seven things
+ * is a form to be cleared"), and that is a judgement about this production kind rather
+ * than a drift: a copywriter's brief IS the client's brief, three of these lines are the
+ * deck's own front matter, and every field here stays optional and is never read back
+ * against the copy (ADR 0004).
+ */
+export const COPY_DECK_BRIEF_PROFILE: BriefProfile = {
+  id: 'brief.copy-deck',
+  label: 'Brief',
+  fields: [
+    {
+      id: 'objective',
+      label: 'What this copy must do',
+      // The IPA reports the objective as the element most marketers and agencies rank
+      // critical — the header above records it as the canon field the video left out.
+      help: 'The result the client wants from it. The trade calls this the objective.',
+      shape: 'line',
+      placeholder: 'Bookings, sign-ups, a change of mind…',
+    },
+    {
+      id: 'key-message',
+      label: 'The one idea',
+      // The video's own field, with "video" read as "copy" — the same id, the same
+      // question and the same cited source (`LONG_VIDEO_BRIEF_PROFILE` above).
+      help:
+        'One sentence: the single thing this copy promises. Advertising calls it the single-minded proposition.',
+      shape: 'block',
+      placeholder: 'The one thing a reader should come away with…',
+    },
+    {
+      id: 'audience',
+      label: 'Who it’s for',
+      help: 'The one person you are talking to. The trade calls this the target audience.',
+      shape: 'block',
+      placeholder: 'Who is reading, and what they already know…',
+    },
+    {
+      id: 'call-to-action',
+      label: 'What they should do',
+      help: 'What you are asking of them by the end: the call to action.',
+      shape: 'line',
+      placeholder: 'Book a call, start a trial, read the guide…',
+    },
+    {
+      id: 'tone-of-voice',
+      label: 'Tone of voice',
+      // A plain-language statement, never a scored dimension (ADR 0004). The example
+      // adjectives are the sources' own (research §1's tone-guidelines section).
+      help: 'A few plain words for how it should sound: chatty, authoritative, formal.',
+      shape: 'line',
+      placeholder: 'Chatty, authoritative, formal…',
+    },
+    {
+      id: 'mandatories',
+      label: 'Must say, must not say',
+      // The canon's own word for it, named so the borrowing is visible — the same
+      // posture every field in this file takes.
+      help: 'Words or claims that have to appear, and the ones that never may. Agencies call these the mandatories.',
+      shape: 'block',
+      placeholder: 'The legal line that must run; the claim you may not make…',
+    },
+  ],
+  promiseFieldId: 'key-message',
+  // No story spine: an angle is a story's way in, and a copy deck tells no story
+  // (`storySpineFieldId`'s own note — a brief with no such field traces nothing).
+}
+
 const PROFILES: Record<string, BriefProfile> = {
   [LONG_VIDEO_BRIEF_PROFILE.id]: LONG_VIDEO_BRIEF_PROFILE,
+  [COPY_DECK_BRIEF_PROFILE.id]: COPY_DECK_BRIEF_PROFILE,
 }
 
 /** Every registered brief profile, in registration order. */

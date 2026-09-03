@@ -6,6 +6,11 @@
  * script is repurposed INTO rather than started as: Thread and Article (ADR 0038).
  * They are peers too — File ▸ New offers every Format, as it always has.
  *
+ * Roadmap row 0 adds the sixth, and the first that belongs to no video's job at all:
+ * the Copy deck, the writing surface of the Copy deck project type (ADR 0155). It is
+ * where this file's video assumption first shows itself — every Format above it points
+ * `deliverableSetIds` at `publish.long-video`, and the Copy deck points at its own.
+ *
  * A Format is a document's WRITING SURFACE. The production kind of a whole project
  * is a project type (`projectTypes.ts`) — "YouTube video" is one of those, and it
  * contains a Script document written in the "Video script" format (ADR 0023).
@@ -336,4 +341,101 @@ export const ARTICLE_FORMAT: Format = {
   // See THREAD_FORMAT above, and ADR 0037 §3.
   deliverableSetIds: ['publish.long-video'],
   methodTags: ['article'],
+}
+
+/**
+ * COPY DECK (roadmap row 0, ADR 0155) — the writing surface of the first non-video
+ * project type, and the studio's first Format that is not part of a video's job.
+ *
+ * WHAT A COPY DECK IS. A copywriter is engaged per project — a website, a campaign, a
+ * single asset — and hands over ONE document: a copy deck, a single file holding every
+ * piece of copy for that project, laid out so the client can approve it and the designer
+ * can build from it without asking what goes where. Three independent practitioner
+ * sources agree on that and on the deck's own parts
+ * (`research/copywriting-deliverables-and-tools.md` §1, checked 2026-09-03); the slots
+ * below are those parts and nothing else.
+ *
+ * THE SLOTS, each transcribed rather than composed:
+ *  · STYLE NOTES — the sources' "copy format / style guidelines": brand terminology,
+ *    capitalisation style, punctuation rules for headlines. A lightweight, project-scoped
+ *    style guide travels INSIDE the deck rather than as a separate document.
+ *  · COMMON ELEMENTS — headers, navigation labels and footers written ONCE, in their own
+ *    section, rather than repeated on every page they appear on. The sources state this
+ *    as an explicit de-duplication convention.
+ *  · STRAPLINES — the sources' "SEO keywords and straplines" section: the search phrases
+ *    a page targets, and, for a new brand, candidate tagline options. `seed: false`, the
+ *    same posture the Video script's `sponsor` slot takes: it is a real part of the genre
+ *    that most projects do not have, so the writer gives a section that role rather than
+ *    starting every deck with an empty one. Not called "Keywords": that word is already
+ *    the Inspector's per-section lane (ADR 0039).
+ *  · PAGE — the deck's core, most load-bearing convention: one entry per page or asset of
+ *    the project. A new deck starts with exactly one, so the deck is never a blank canvas.
+ *
+ * WHAT IS DELIBERATELY NOT A SLOT. The title page's own version panel and the front
+ * matter's brief recap are not sections a writer types twice: the version and its date
+ * are read from the document's own saved versions (unit 3) and the brief's objectives and
+ * tone are the Brief node's fields (`brief.copy-deck`). A variant gallery is not here
+ * either — none of the sources shows one inside a deck, and Takes already keep the options
+ * a writer weighed.
+ *
+ * THE CLOCK is the reading pace, cited like every other (ADR 0042 §1): a deck is read,
+ * never spoken. `lengthUnit: 'words'` is what the trade quotes copy in.
+ *
+ * WHY IT DECLARES WORD AND PDF while the three text Formats do not (ADR 0143,
+ * `scriptExportRoutes.test.ts`): the copy deck IS a Word file in the trade — that is the
+ * single most-confirmed finding in the research — so a deck that cannot leave as `.docx`
+ * has not been handed over. Plain text and Markdown arrive as universals
+ * (`exportMenuEntries`), so listing them here would be a no-op.
+ */
+export const COPY_DECK_FORMAT: Format = {
+  id: 'format.copy-deck',
+  family: 'copy',
+  label: 'Copy deck',
+  lengthUnit: 'words',
+  tempoWpm: 240, // read, not spoken — the same reading pace the Newsletter uses
+  tempoSource: READING_PACE_SOURCE, // ADR 0042 §1 — same citation as the Newsletter
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'style',
+      label: 'Style notes',
+      max: 1,
+      hint: 'Terms, capitalisation and punctuation for this project.',
+    },
+    {
+      role: 'common',
+      label: 'Common elements',
+      max: 1,
+      hint: 'Headers, navigation and footers, written once.',
+    },
+    {
+      role: 'straplines',
+      label: 'Straplines',
+      max: 1,
+      seed: false,
+      hint: 'Tagline options, and the search phrases each page targets.',
+    },
+    {
+      role: 'page',
+      label: 'Page',
+      hint: 'One page or asset of the project, and its copy.',
+    },
+  ],
+  // A deck has no story threads, no promises and no held beats — those are a script's
+  // instruments. What it does have is options weighed per slot, which is Takes, and Takes
+  // is the one reading with no other document-wide home (DA-C, the same reasoning the
+  // other four Formats' lanes carry).
+  timelineLanes: ['takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  repurposeTargets: [],
+  // The first `deliverableSetIds` in this file that is NOT `publish.long-video` — which
+  // is the point of building a non-video type at all (roadmap row 0). The engine refuses
+  // to assemble a set the Format has not declared (ADR 0021), so this line is what makes
+  // the copy-deck recipe legitimate rather than merely present.
+  deliverableSetIds: ['publish.copy-deck'],
+  // No `reelCapable`: a deck is text, so "Mark as a Short" greys here (ADR 0149 phase 2b).
+  // No `standaloneCreation`: a deck is what its own project type seeds, never a document
+  // added into somebody else's job (ADR 0135).
+  methodTags: ['copy-deck'],
 }

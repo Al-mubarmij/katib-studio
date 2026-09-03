@@ -26,9 +26,10 @@ import {
  * silently disappearing.
  */
 export function exportLabelsFor(
-  profile: DeliverablesProfile,
+  profile: DeliverablesProfile | null,
   language?: PublishLanguage,
 ): DeliverableExportLabels {
+  if (profile === null) return NO_DELIVERABLE_VOCABULARY
   const overlay = deliverablesVocabOverlayFor(profile.id, language?.code)
   return {
     shotColumns: overlay?.shotColumns ?? profile.shotColumns,
@@ -53,4 +54,40 @@ export function exportLabelsFor(
     },
     shortColumns: overlay?.shortColumns ?? profile.shortColumns,
   }
+}
+
+/**
+ * WHAT A PRODUCTION THAT DECLARES NO DELIVERABLES CALLS THINGS: nothing (ADR 0155).
+ *
+ * A project type may name no deliverables profile at all — the field's own note in
+ * `projectTypes.ts` says so, and the Copy deck is the first type to take it up. Its hand
+ * off is the deck; there is no shot list, no on-screen text, no caption draft and no
+ * shorts list, because none of those is a thing a copy deck HAS.
+ *
+ * So the null case returns the ABSENCE rather than borrowed video words. Every heading is
+ * empty and every id resolves to itself, which is honest: a recipe that names no
+ * deliverable artifact never reads a single field of this object, and one that named one
+ * while declaring no vocabulary would produce a visibly blank heading rather than a table
+ * quietly labelled with another production kind's words. Making that unreachable is
+ * roadmap row 5's guard (a Format may declare only a set whose deliverables it can
+ * produce), not a default hidden here.
+ *
+ * The caption rules are zero for the same reason and with the same limit stated: a
+ * production with no caption deliverable has no caption geometry, and nothing that runs
+ * for such a recipe asks for one.
+ */
+const NO_DELIVERABLE_VOCABULARY: DeliverableExportLabels = {
+  shotColumns: {
+    ordinal: '', section: '', passage: '', start: '', end: '',
+    visual: '', footageType: '', source: '', notes: '', delivery: '',
+  },
+  footageTypeLabel: (id) => id,
+  deliveryMarkLabel: (id) => id,
+  hasDeliveryMarks: false,
+  screenNoteLabels: (kind) => ({ label: kind, primaryLabel: '', secondaryLabel: '', scriptCue: '' }),
+  captions: { charactersPerLine: 0, linesPerCaption: 0, untimedNote: '', handoffNote: '' },
+  shortColumns: {
+    ordinal: '', section: '', title: '', hook: '', coverLine: '',
+    caption: '', duration: '', position: '', script: '',
+  },
 }
