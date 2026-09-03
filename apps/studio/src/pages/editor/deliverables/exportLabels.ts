@@ -35,6 +35,11 @@ export function exportLabelsFor(
     footageTypeLabel: (id) => overlay?.footageTypes[id] ?? footageTypeLabel(profile, id),
     deliveryMarkLabel: (id) => overlay?.deliveryMarks[id] ?? deliveryMarkLabel(profile, id),
     hasDeliveryMarks: profile.deliveryMarks.length > 0,
+    // The pack's own graphic hold (ADR 0078) — what makes a lower third's and a quote
+    // card's END an authored out in a handed-off file rather than a guess (ADR 0172). Not
+    // a word, like `hasDeliveryMarks` above: this bridge carries every pack fact the core
+    // serializers need, not only the vocabulary.
+    defaultGraphicHoldSeconds: profile.defaultGraphicHoldSeconds,
     screenNoteLabels: (kind) => {
       const spec = screenNoteSpecFor(profile, kind)
       const translated = overlay?.screenNotes[kind]

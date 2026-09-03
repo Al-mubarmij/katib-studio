@@ -23,6 +23,19 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
+### A22. A Short says "Appears at"; every other timed file says "Start" (NEW, 2026-09-03)
+
+ADR 0172 gave the on-screen text, the quote cards and the hand-off page the shot list's own
+two column words, so four of the five timed files now read **Start** and **End**. The Shorts
+file reads **Appears at** and **Ends at**, because "Appears at" is already the studio's own
+shipped phrase for a Short's position — the Inspector's row on a marked Short
+(`InspectorTab.tsx`), the Reels lens, and `deliverableSpecs.ts`'s own recorded reasoning —
+and pairing it with a bare "End" reads as two grammars in one row. One meaning, two labels.
+Renaming "Appears at" to "Start" is label-only (no id, field or class moves) but it is
+writer-facing, so ADR 0039 D8 asks for broader-than-one-user evidence, which this unit does
+not have. **Owner decision needed:** leave the two pairs as they are, or rename the
+Inspector, the Reels lens and the Shorts file together to Start/End in one unit.
+
 ### A21. The cloud hand-off for the editor — discussed and researched 2026-08-23, never recorded as a unit (NEW, 2026-09-04)
 
 The owner asked where it went. It lives only as prose in
@@ -679,53 +692,6 @@ by `editorBanner.test.ts` (CSS mechanism) and `e2e/recoveryBanner.spec.ts` (real
 proof, verified to fail against the pre-fix overlay as a positive control). Dated addendum
 in ADR 0041. Owner register row 40 stamped FIXED.
 
-### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
-
-**CLOSED for the label-only pass, 2026-08-23 (ADR 0108).** Every RENDERED writer-facing
-`▸` path separator across the studio (62 occurrences, 11 files — the command palette's
-computed path, Preferences prose and Shortcuts rows, Help content, greyed "why this is
-disabled" reasons, Deliverables notices, the runtime-target pointer, and two surfaces
-found beyond this row's own named list: the tutorial project's own seeded script text
-and one Hand-off screen reason) now reads `>` spaced and unbolded, the form Microsoft,
-Google and Apple all independently specify. Code comments and test labels using `▸` as
-internal shorthand were left untouched on purpose, and so was `MenuBar.tsx`'s submenu
-disclosure chevron (confirmed a chevron, not a path separator).
-
-**Still open — the one thing this pass deliberately did not build:** Google's
-accessible form, `<span aria-label="and then">></span>`, so a screen reader does not
-read "Menu > Go To > Folders" as "Menu Go To Folders" (Microsoft's own named risk). That
-is a rendering refactor, not a label change, and needs its own unit.
-**► CLOSED 2026-08-27 (ADR 0147).** The accessible form is built:
-`shared/PathSeparator.tsx` renders Google's exact span, six render sites adopt it
-(49 of ADR 0108's 62 occurrences — Help, Preferences prose and Shortcuts headings,
-notices, the runtime-target pointer, the tree's empty rows, the Hand-off reasons),
-and a new `patterns.test.ts` row fails a twelfth hand-rolled copy. Proven in all
-three real engines with the raw-`>` positive control kept in
-`e2e/pathSeparator.spec.ts`. The named exclusions (the palette's `role="listbox"`
-composite — a named span there is an axe-critical invalid child, measured; the
-landmark `aria-label`; the tutorial's own document text) are in the ADR with their
-reasons.
-
-**A related finding, flagged not fixed:** an Arabic string
-(`packages/packs/src/publishRecipeVocab.ts:176`) uses a different, RTL-mirrored glyph
-(`◀`) for the identical job. No source read for ADR 0108 addresses RTL/Arabic breadcrumb
-convention, so it was left alone rather than guessed at, and spawned as its own research
-task. **The research is DONE (2026-08-24,
-[`research/rtl-path-separator-conventions.md`](research/rtl-path-separator-conventions.md)):
-the plain `>` is a registered Unicode Bidi_Mirrored character (UAX #9 L4) and flips
-itself automatically inside RTL-resolved text — confirmed from the primary source, an
-original screenshotted browser test, and Microsoft's own Arabic support prose, which
-writes paths as literal `>`. The hand-mirrored `◀` solves by hand what `>` already does
-alone. The one-line string fix is a separate small unit, still not made here.**
-**► The string fix landed 2026-08-27 (ADR 0147):** the Arabic reason now uses the
-plain spaced `>`, matching its English sibling exactly, pinned by a
-`PublishView.test.tsx` assertion. Its stale WORDING stays with the §A12 Arabic
-sitting (register found-item F8).
-
-_(B7f — the three reveal copies — closed 2026-08-21 by ADR 0054: the fourth caller
-arrived exactly as the row predicted, and `revealInProperties` now carries all four.
-See §C.)_
-
 ### B7g. Should the runtime target get a third pointer? — F6 step 8, deliberately not decided
 
 The status bar still reads `Target 8 min · …` (its slot measured 303px in F5 — "Runtime
@@ -765,3 +731,7 @@ An answered row leaves this file in the commit that answers it and lands verbati
 [`reference/open-questions-archive-2026-09.md`](reference/open-questions-archive-2026-09.md);
 the answer's home is the ADR the row names. A §A row whose decision line says built or closed
 is answered. The byte budget that forces the move is `records.test.ts` (ADR 0109).
+
+Moved out on 2026-09-03, in the commit that added §A22: **B7e** (the `▸` path separator),
+closed 2026-08-27 by ADR 0147 with its RTL follow-up landed the same day. Nothing of it was
+still open; the budget guard forced the move, and archiving is the answer to that guard.

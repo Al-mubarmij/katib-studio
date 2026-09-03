@@ -266,6 +266,10 @@ export interface DeliverablesProfile {
      *  already uses, so the exported column and the screen a writer marked it on can
      *  never disagree. */
     position: string
+    /** When it is estimated to be OVER — `position` plus the section's own playable
+     *  runtime, so a Short states both its ends rather than one (ADR 0172). Derived from
+     *  the same two shipped functions the columns beside it read, never a third clock. */
+    end: string
     script: string
   }
   /**
@@ -517,6 +521,12 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     // marked short, `InspectorTab.tsx`'s `ReelRow`), plain-English per this studio's
     // own voice, the same reasoning `shotColumns.start`/`.end` already state above.
     position: 'Appears at',
+    // Its out, in the grammar of the "Appears at" beside it rather than the shot list's
+    // bare "End" — one row reading "Appears at … End" is two grammars in one line, and
+    // renaming the shipped "Appears at" to "Start" is a writer-facing rename this unit has
+    // no broader evidence for (ADR 0039 D8; queued in OPEN-QUESTIONS). Same one meaning:
+    // the moment it is estimated to be over (ADR 0172).
+    end: 'Ends at',
     script: 'Script',
   },
   shortFrame: {

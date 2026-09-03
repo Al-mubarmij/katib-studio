@@ -133,3 +133,14 @@ and the until-next graphic) are in
 [`../reference/time-model-grounding-2026-08-23.md`](../reference/time-model-grounding-2026-08-23.md).
 It is the P7 (timeline / rundown / delivery marks) foundation and reconciles with
 [`../reference/p7-grounding-2026-08-22.md`](../reference/p7-grounding-2026-08-22.md).
+
+**2026-09-03 — the same rule, applied to the FILES the writer sends.** The 2026-08-23 pass
+applied the interval model to the studio's own screens; the hand-off packet was not read.
+It turned out to carry almost none of it: the shot list had Start/End columns that were
+empty in every packet (the deriver lived in a lens module the packet's assembler cannot
+import), and the on-screen text, the quote cards and `editor-handoff.html` had no time at
+all. Ruled and wired in [`../decisions/0172-both-ends-of-what-a-handoff-file-times.md`](../decisions/0172-both-ends-of-what-a-handoff-file-times.md),
+which uses this entry's own rule per deliverable: derived ends for the shot list and a
+Short, authored ends for the two graphic kinds, chapters left starts-only as the legitimate
+succession case, and the caption draft left untimed because it has no honest source. No new
+sources were needed — this entry is what the ruling rests on.
