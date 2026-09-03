@@ -57,7 +57,7 @@ export function exportLabelsFor(
 }
 
 /**
- * WHAT A PRODUCTION THAT DECLARES NO DELIVERABLES CALLS THINGS: nothing (ADR 0155).
+ * WHAT A PRODUCTION THAT DECLARES NO DELIVERABLES CALLS THINGS: nothing (ADR 0158).
  *
  * A project type may name no deliverables profile at all — the field's own note in
  * `projectTypes.ts` says so, and the Campaign is the first type to take it up. Its hand

@@ -5,7 +5,7 @@
  * first recipe before anything could be registered here. That recipient arrived with
  * File ▸ Publish (ADR 0027) — the person the writer hands the work to — so the registry
  * held exactly one set: the long-video publish recipe. Roadmap row 0 adds the second,
- * the campaign's copy-deck recipe (ADR 0155), which is what makes this a registry rather than one
+ * the campaign's copy-deck recipe (ADR 0158), which is what makes this a registry rather than one
  * hardcoded video hand off.
  *
  * The definition is DERIVED from the recipe rather than written out again, so the list
@@ -103,7 +103,7 @@ export function createDeliverableSetRegistry(
 const FIRST_PARTY_DELIVERABLE_SETS: readonly DeliverableSetDefinition[] = [
   publishSetDefinition(LONG_VIDEO_PUBLISH_RECIPE),
   // The second set, and the first that is not a video's — the campaign's copy deck
-  // (roadmap row 0, ADR 0155). Derived from its recipe for the same reason the first one
+  // (roadmap row 0, ADR 0158). Derived from its recipe for the same reason the first one
   // is: the artifacts a Format vouches for cannot drift from the ones the recipe declares.
   publishSetDefinition(CAMPAIGN_PUBLISH_RECIPE),
 ]

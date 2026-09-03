@@ -29,7 +29,7 @@ const FORMATS: Record<string, Format> = {
   // only because the Video script's own `repurposeTargets` names them.
   [THREAD_FORMAT.id]: THREAD_FORMAT,
   [ARTICLE_FORMAT.id]: ARTICLE_FORMAT,
-  // Roadmap row 0's Format (ADR 0155) — the Campaign's source document, and the first
+  // Roadmap row 0's Format (ADR 0158) — the Campaign's source document, and the first
   // here that belongs to no video's job. Registered like any other, so `formatFor`
   // resolves it and File ▸ New lists it with the rest.
   [MESSAGE_FORMAT.id]: MESSAGE_FORMAT,
@@ -62,7 +62,7 @@ export function formatFor(id: string): Format {
 const PROJECT_TYPES: Record<string, ProjectType> = {
   [LONG_VIDEO_PROJECT_TYPE.id]: LONG_VIDEO_PROJECT_TYPE,
   // The second PRODUCTION a writer can start, and the first that is not a video (roadmap
-  // row 0, ADR 0155). Not hidden — it is a production kind, so it belongs in File ▸ New
+  // row 0, ADR 0158). Not hidden — it is a production kind, so it belongs in File ▸ New
   // project, which is exactly what this line does and the only code change it needs.
   [CAMPAIGN_PROJECT_TYPE.id]: CAMPAIGN_PROJECT_TYPE,
   // Registered and resolvable like any other, but `hidden`: it is the FALLBACK every

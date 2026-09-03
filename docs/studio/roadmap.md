@@ -60,7 +60,7 @@ each one is also how the video assumptions surface: today every format's
 `deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
 
 - [x] **0 · The first copywriting project type — the CAMPAIGN, unit 1 shipped 2026-09-03**
-  ([ADR 0155](decisions/0155-the-campaign.md), spec
+  ([ADR 0158](decisions/0158-the-campaign.md), spec
   `reference/copywriting-studio/04-the-campaign.md`). Set 2026-09-03 by the owner
   (OPEN-QUESTIONS §A20): the Copywriting family leads the road. Method as written —
   discovery research (`research/copywriting-deliverables-and-tools.md`,

@@ -22,7 +22,7 @@ are parts of one thing, not competing drafts._
 4. [**The Campaign**](04-the-campaign.md) — the first copywriting project type, as data:
    what it declares, what it declares by declaring nothing, what a Message is cut into,
    what it hands over, the units after it, and which of part 1's four calls are still
-   open. Unit 1 is built and gated ([ADR 0155](../../decisions/0155-the-campaign.md)).
+   open. Unit 1 is built and gated ([ADR 0158](../../decisions/0158-the-campaign.md)).
 
 The evidence the parts cite is in the corpus, not here:
 [`research/copywriting-deliverables-and-tools.md`](../../research/copywriting-deliverables-and-tools.md)
@@ -62,7 +62,7 @@ way, holding the deck from part 3 as its hand-off.
 The **Campaign** is the first type, and **unit 1 is built, gated and offered** from
 `File ▸ New project`: the type, the Message Format, the campaign brief, the derivation
 seam, and the copy-deck hand off, all as pack data
-([ADR 0155](../../decisions/0155-the-campaign.md), spec in part 4). None of part 1's
+([ADR 0158](../../decisions/0158-the-campaign.md), spec in part 4). None of part 1's
 fourteen answers is implemented yet — unit 1 builds the type they hang off. Three of the
 owner's four calls stay open (part 4 §8): which pains and answers are in, out or later;
 whether the Email type absorbs the Newsletter row; whether cross-project reuse and review

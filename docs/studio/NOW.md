@@ -37,7 +37,7 @@ and says exactly this. Real creators using it is the destination.
 | Newsletter | yes | no; derived from a script OR a Message | the video's, or the campaign's |
 | Social thread | yes | no; derived from a script OR a Message | the video's, or the campaign's |
 | Article | yes | no; derived from a script OR a Message | the video's, or the campaign's |
-| Campaign (Message) | yes | yes, "Campaign" (ADR 0155) | yes, the copy deck |
+| Campaign (Message) | yes | yes, "Campaign" (ADR 0158) | yes, the copy deck |
 
 The Campaign is the studio's second production kind and the first that is not a video:
 unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
@@ -55,7 +55,7 @@ katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from h
 ## 3. The next unit
 
 **Destination profiles for copy — the search-ad set and the landing page as real
-assets.** The Campaign shipped without them on purpose (ADR 0155; part 4 §4): an ad set is
+assets.** The Campaign shipped without them on purpose (ADR 0158; part 4 §4): an ad set is
 only real once its slots carry the platform's published caps, and a landing page once its
 search-result row and its fold are, and both need two seams the studio does not have — the
 destination profile generalised past YouTube, and a `'chars'` length unit with a `hardCap`
@@ -63,12 +63,12 @@ destination profile generalised past YouTube, and a `'chars'` length unit with a
 `repurposeTargets` before those exist would be a menu row that opens onto nothing. The
 caps themselves are already researched (`research/copywriting-deliverables-and-tools.md`).
 
-Two defects found by building the Campaign are on the record and unfixed, each its own
-unit: the **caption leak** — `editorHandoffHtml` appends a Captions block to any
-non-spoken document, which hits every Newsletter, Thread or Article handed off from a
-VIDEO job today, seam `publish.ts`'s serializer where `isSpokenSurface` is in scope — and
-the **"from Script" literal**, which a campaign's writer reads while deriving an email
-from a Message (35 occurrences, 12 files).
+Two defects were found by building the Campaign. The **caption leak** —
+`editorHandoffHtml` appending a Captions block to any non-spoken document, which hits
+every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit and
+is fixed there. Still unfixed and unowned: the **"from Script" literal**, which a
+campaign's writer reads while deriving an email from a Message (35 occurrences, 12
+files).
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.

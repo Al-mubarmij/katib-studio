@@ -252,7 +252,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
 
 /**
  * The campaign recipe's Arabic vocabulary — the same two folders and the same four items
- * as `CAMPAIGN_PUBLISH_RECIPE` (`publishRecipes.ts`), translated (roadmap row 0, ADR 0155).
+ * as `CAMPAIGN_PUBLISH_RECIPE` (`publishRecipes.ts`), translated (roadmap row 0, ADR 0158).
  *
  * SAME QUALITY FLAG as everything above it: a careful first pass at professional Modern
  * Standard Arabic, NOT checked by a native speaker, owner-verify before a real delivery

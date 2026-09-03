@@ -9,7 +9,7 @@
  *
  * A *YouTube video project* contains a *Script document* in the *Video script format*.
  * A *Campaign project* contains a *Message document* in the *Message format*, plus every
- * asset cut from it — the first type in this file that is not a video at all (ADR 0155).
+ * asset cut from it — the first type in this file that is not a video at all (ADR 0158).
  *
  * A type is a template, never a gate: it declares which document(s) a new project
  * starts with, which root nodes its tree shows, which deliverable sets it declares,
@@ -264,7 +264,7 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
 }
 
 /**
- * THE CAMPAIGN — the first project type that is not a video (roadmap row 0, ADR 0155).
+ * THE CAMPAIGN — the first project type that is not a video (roadmap row 0, ADR 0158).
  *
  * A copywriter's unit of work is not a document. It is ONE IDEA that has to become thirty
  * assets, on several platforms, in two languages, approved by a client and built by a
@@ -305,7 +305,7 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // is declared by each Format, and the recipe is named by `publishRecipeId` below.
   deliverableSetIds: [],
   // The client's brief, in the six lines a copy deck's own front matter recaps (ADR 0026,
-  // ADR 0155): what the copy must do, the one idea, who it is for, what they should do,
+  // ADR 0158): what the copy must do, the one idea, who it is for, what they should do,
   // the tone of voice, and what must and must not be said.
   briefProfileId: 'brief.campaign',
   // What a hand-off folder for a campaign holds: the deck — the Message and every asset,

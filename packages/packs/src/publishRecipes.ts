@@ -383,7 +383,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
 }
 
 /**
- * The campaign recipe — THE COPY DECK (roadmap row 0, ADR 0155). The first hand off in
+ * The campaign recipe — THE COPY DECK (roadmap row 0, ADR 0158). The first hand off in
  * this file that is not a video's, and the proof that the folder is really data.
  *
  * A copywriter hands over ONE document, and the whole engagement is that document: a copy
@@ -417,7 +417,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
  *    appends a Captions block built from the copy — a video artifact derived from a
  *    document nobody will ever say out loud. The leak is not this recipe's to fix and is
  *    not ignored: it reaches every Newsletter, Thread and Article handed off from a video
- *    job today, so it is recorded in ADR 0155 with the seam it belongs at.
+ *    job today, so it is recorded in ADR 0158 with the seam it belongs at.
  *  · Turnover presets. The video's three exist because three different people receive
  *    different subsets of one cut. A campaign really does have three recipients — client,
  *    designer, developer (part 1 §12) — but two of those packs are made of artifacts that

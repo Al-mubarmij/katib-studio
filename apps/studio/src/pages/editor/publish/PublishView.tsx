@@ -108,7 +108,7 @@ export interface PublishViewProps {
   formatOf: (formatId: string) => Format | null
   recipe: PublishRecipe
   /**
-   * Null when this project type declares no deliverables (ADR 0155) — the Campaign is
+   * Null when this project type declares no deliverables (ADR 0158) — the Campaign is
    * the first. Hand off does not need one: what the folder holds is the RECIPE's
    * business, and a recipe that names no deliverable artifact reads no deliverable
    * vocabulary. It costs exactly two things here, both stated: the delivery-language
@@ -174,7 +174,7 @@ export function PublishView(props: PublishViewProps) {
    * an open Hand-off view.
    */
   const languageOptions = useMemo(
-    // Empty for a production that declares no deliverables profile (ADR 0155): the
+    // Empty for a production that declares no deliverables profile (ADR 0158): the
     // shipped language list lives on the profile, so with none there is no picker — and
     // the packet is built in the language the default below chooses, which is exactly
     // what every packet did before ADR 0102 added the picker.

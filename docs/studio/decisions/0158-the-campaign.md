@@ -1,4 +1,4 @@
-# ADR 0155 — The Campaign: the studio's second production kind, and its first that is not a video
+# ADR 0158 — The Campaign: the studio's second production kind, and its first that is not a video
 
 - **Status:** Accepted (unit 1). Built, gated, and offered from `File ▸ New project`.
 - **Date:** 2026-09-03
@@ -135,7 +135,10 @@ The caption leak is **not fixed here and not ignored**: it reaches every non-spo
 in a video job today — a Newsletter, Thread or Article handed off from a video project gets
 a Captions block built from prose nobody will read aloud — which is wider than one recipe.
 It belongs to whichever unit next touches `editorHandoffHtml`; the seam is `publish.ts`'s
-serializer, where the Format (and so `isSpokenSurface`) is already in scope.
+serializer, where the Format (and so `isSpokenSurface`) is already in scope. **That unit
+exists**: ADR 0156 takes it up, supersedes ADR 0081's own "captions are format-neutral"
+line, and gates all four derivations on `isSpokenSurface`. It landed independently of this
+one and neither depends on the other.
 
 ## The calls taken, each cheap to overturn
 

@@ -7,7 +7,7 @@
  * They are peers too — File ▸ New offers every Format, as it always has.
  *
  * Roadmap row 0 adds the sixth, and the first that belongs to no video's job at all: the
- * Message, the source document of the Campaign project type (ADR 0155). It is where this
+ * Message, the source document of the Campaign project type (ADR 0158). It is where this
  * file's video assumption first shows itself — every Format above it points
  * `deliverableSetIds` at `publish.long-video`, the Message points at its own campaign
  * set, and the three written Formats now declare BOTH, because a newsletter, an article
@@ -227,7 +227,7 @@ export const NEWSLETTER_FORMAT: Format = {
   // It produces fewer files than the script does, because `buildPublishRegistry` leaves
   // an empty artifact out — which is the shape that keeps one empty list from costing
   // the writer the rest.
-  // TWO SETS since roadmap row 0 (ADR 0155), and that is the point rather than a
+  // TWO SETS since roadmap row 0 (ADR 0158), and that is the point rather than a
   // widening: a job hands off under ONE recipe named by its project TYPE, and this
   // Format now belongs to two job kinds — a video's, where it is a cut of the script,
   // and a campaign's, where it is an asset cut from the Message. The engine requires the
@@ -298,7 +298,7 @@ export const THREAD_FORMAT: Format = {
   // from a video's script belongs to that video's job, and a job hands off under ONE
   // recipe. The packet engine requires the document's Format to vouch for the set being
   // assembled (ADR 0021), so a Format a YouTube video job may hold has to declare that set.
-  // TWO SETS since roadmap row 0 (ADR 0155), and that is the point rather than a
+  // TWO SETS since roadmap row 0 (ADR 0158), and that is the point rather than a
   // widening: a job hands off under ONE recipe named by its project TYPE, and this
   // Format now belongs to two job kinds — a video's, where it is a cut of the script,
   // and a campaign's, where it is an asset cut from the Message. The engine requires the
@@ -355,7 +355,7 @@ export const ARTICLE_FORMAT: Format = {
   shipPresets: ['export.plaintext', 'export.email-html'],
   repurposeTargets: [],
   // See THREAD_FORMAT above, and ADR 0037 §3.
-  // TWO SETS since roadmap row 0 (ADR 0155), and that is the point rather than a
+  // TWO SETS since roadmap row 0 (ADR 0158), and that is the point rather than a
   // widening: a job hands off under ONE recipe named by its project TYPE, and this
   // Format now belongs to two job kinds — a video's, where it is a cut of the script,
   // and a campaign's, where it is an asset cut from the Message. The engine requires the
@@ -367,7 +367,7 @@ export const ARTICLE_FORMAT: Format = {
 }
 
 /**
- * MESSAGE (roadmap row 0, ADR 0155) — the campaign's source document, and the studio's
+ * MESSAGE (roadmap row 0, ADR 0158) — the campaign's source document, and the studio's
  * first Format that exists to be CUT FROM rather than to be finished.
  *
  * THE PAIN IT ANSWERS. A copywriter's unit of work is not a document: it is one idea that

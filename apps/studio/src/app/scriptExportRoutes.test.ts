@@ -43,7 +43,7 @@ describe('PDF and Word are declared per Format, never assumed (ADR 0002)', () =>
     }
   })
 
-  it('the Message DOES, because the trade hands over a Word file (ADR 0155)', () => {
+  it('the Message DOES, because the trade hands over a Word file (ADR 0158)', () => {
     // The proof that the row above is a per-Format DECISION and not a rule about text.
     // A Message is written, never spoken, and it still declares both — because what a
     // copywriter physically hands the client is a Word document

@@ -32,7 +32,7 @@ import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
 
 /**
  * THE CAMPAIGN — the studio's second production kind, and its first that is not a video
- * (roadmap row 0, ADR 0155; the direction is
+ * (roadmap row 0, ADR 0158; the direction is
  * `reference/copywriting-studio/01-pains-and-answers.md`).
  *
  * The studio had one project type, so nothing ever proved that "project type" was a real
@@ -74,7 +74,7 @@ function contextFor(document: StudioDocument): PublishContext {
   return {
     document,
     // The Campaign declares NO deliverables profile, which is the case this bridge now
-    // answers rather than crashing on (ADR 0155).
+    // answers rather than crashing on (ADR 0158).
     labels: exportLabelsFor(null),
     chapterClock: { speakingWpm: 240, heldSecondsForSection: () => 0 },
     briefFields: CAMPAIGN_BRIEF_PROFILE.fields.map((field) => ({ id: field.id, label: field.label })),

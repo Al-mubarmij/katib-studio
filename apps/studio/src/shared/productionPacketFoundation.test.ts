@@ -45,7 +45,7 @@ describe('recipient-neutral pack seams', () => {
     // This assertion has moved twice, and both moves are on the record. It first read
     // "ships no first-party set before recipient proof"; the proof arrived with File ▸
     // Publish (ADR 0027) — the recipient is the person the writer hands the work to — so
-    // it became "there is exactly one, and it is that one". The Campaign (ADR 0155) is
+    // it became "there is exactly one, and it is that one". The Campaign (ADR 0158) is
     // the second move: a set belongs to a PRODUCTION KIND, so a second production kind is
     // a second set, and this is where the studio stopped having one hardcoded hand off.
     expect(listDeliverableSets().map((set) => set.id)).toEqual([

@@ -4259,7 +4259,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onSourceJumpHandled={() => setSourceJumpLinkId(null)}
           />
         ) : projectView === 'publish' && publishRecipe && activeFormat ? (
-          // No `deliverablesProfile` in this gate (ADR 0155). What Hand off assembles is
+          // No `deliverablesProfile` in this gate (ADR 0158). What Hand off assembles is
           // the RECIPE's business, and a project type may declare a recipe and no
           // deliverables — the Campaign does. Requiring both meant a campaign project
           // opened Hand off onto the empty project-node placeholder.

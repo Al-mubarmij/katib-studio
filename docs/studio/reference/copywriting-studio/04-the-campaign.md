@@ -12,7 +12,7 @@ first, approved by nobody, and rejected on the day it was built
 (`docs/_archive/2026-09-03/reference/copy-deck-project-type-spec-2026-09-03-REJECTED.md`).
 What is written here is what unit 1 actually ships, with every claim about the studio
 citing a file and a line, so the page cannot describe a thing the code does not do. The
-decision itself is [ADR 0155](../../decisions/0155-the-campaign.md)._
+decision itself is [ADR 0158](../../decisions/0158-the-campaign.md)._
 
 ## 1. Why a campaign and not a deck
 
@@ -34,7 +34,7 @@ A campaign is the WORK, and it has the shape the studio is already built for:
 That is the same shape in a different medium, which is why the studio's existing
 mechanisms are not BORROWED for a campaign — they are the right ones, each for a
 campaign's own reason. The one row that differs is the last, and it is the row that
-exposed the two video assumptions (ADR 0155, "the two places").
+exposed the two video assumptions (ADR 0158, "the two places").
 
 It is also the unit copywriters are engaged for, and the unit the copy deck is made for
 (`research/copywriting-deliverables-and-tools.md` §1). The deck is where it belongs: as
@@ -138,9 +138,9 @@ The third is the one worth reading. `publish.deliverables.handoff` is the one-pa
 summary ADR 0081 called format-neutral. Handed a Message it titles itself "editor
 handoff", says "The script and everything derived from it", and appends a **Captions**
 block built from the client's copy. That is a live defect wider than this type — every
-Newsletter, Thread or Article handed off from a VIDEO job gets it too — and it is recorded
-in ADR 0155 with its seam (`publish.ts`'s serializer, where `isSpokenSurface` is already in
-scope) rather than fixed here.
+Newsletter, Thread or Article handed off from a VIDEO job gets it too — so it is recorded
+in ADR 0158 with its seam rather than fixed here, and **ADR 0156 is the unit that fixes
+it**, on that seam, independently of this one.
 
 ## 6. What the type says by saying nothing
 
@@ -148,7 +148,7 @@ scope) rather than fixed here.
   exist for a campaign.
 - **No deliverables profile** → the video's profile carries a title, a description and a
   thumbnail to YouTube. A campaign publishes to nowhere. Making Hand off work without one
-  is seam fix 1 in ADR 0155.
+  is seam fix 1 in ADR 0158.
 - **No spoken anything** → no teleprompter, no shot list, no caption draft, no Shorts, no
   spoken clock. None of that is written as a rule about campaigns: every one of those
   instruments already follows the FORMAT's own surface (ADR 0081, ADR 0149 phase 2b), so

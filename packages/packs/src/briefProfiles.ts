@@ -20,7 +20,7 @@
  * here so the omission is a decision on the record and not a gap — adding one later is a
  * line in this file. Roadmap row 0 is that line: the CAMPAIGN brief below asks objective,
  * tone of voice and mandatories, because the deck a campaign hands over recaps exactly
- * those three in its front matter (ADR 0155). The video's four are untouched.
+ * those three in its front matter (ADR 0158). The video's four are untouched.
  *
  * Nothing here is ever required, and nothing reads a brief back to judge the script
  * against it (ADR 0004; ADR 0024 refused the same thing for titles).
@@ -131,7 +131,7 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
 }
 
 /**
- * The campaign brief (roadmap row 0, ADR 0155). Six lines, and the two extra ones are
+ * The campaign brief (roadmap row 0, ADR 0158). Six lines, and the two extra ones are
  * exactly the omissions this file's own header recorded as decisions rather than gaps.
  *
  * The deck a campaign hands over opens on front matter recapping "the brief's objectives,

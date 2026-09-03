@@ -20,7 +20,7 @@ import { buildMenus, type CommandContext } from './commands'
  *    stored type, and every project whose stored id belongs to a pack that is not
  *    installed, resolves to it. Deleting it would orphan them.
  *
- * Which leaves two rows: **YouTube video** and **Campaign** (ADR 0155, roadmap row 0 —
+ * Which leaves two rows: **YouTube video** and **Campaign** (ADR 0158, roadmap row 0 —
  * the first production kind that is not a video). That is a real state of the product,
  * not a placeholder, and it is pinned here in both directions — a type quietly un-hidden
  * turns up in the menu and fails, and a type quietly hidden disappears from it and fails.
@@ -141,7 +141,7 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials'])
   })
 
-  it('offers a SECOND production kind that declares no video anything (ADR 0155)', () => {
+  it('offers a SECOND production kind that declares no video anything (ADR 0158)', () => {
     // Roadmap row 0's whole point: a project type that is not a video, so every place
     // that quietly assumed one has to show itself. What it declares, and what it
     // deliberately does not, is the assertion — a Packaging node would mean YouTube's

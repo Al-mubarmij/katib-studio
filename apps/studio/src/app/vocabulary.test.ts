@@ -330,7 +330,7 @@ const RESERVED: ReservedWord[] = [
     word: 'campaign',
     means:
       'the CAMPAIGN — the project type: one message, and every asset cut from it, handed ' +
-      'over as one copy deck (ADR 0155). The second production kind the studio ships, and ' +
+      'over as one copy deck (ADR 0158). The second production kind the studio ships, and ' +
       'the first that is not a video',
     /**
      * The Thread shape: the word HAS one writer-facing meaning and the studio genuinely
@@ -359,7 +359,7 @@ const RESERVED: ReservedWord[] = [
     word: 'message',
     means:
       'the MESSAGE — the Format a campaign is written in, and the one document every ' +
-      'asset in that campaign is cut from (ADR 0155)',
+      'asset in that campaign is cut from (ADR 0158)',
     /**
      * The same shape, and the reason it needs saying out loud: `message` is one of the
      * most common identifiers in this codebase — `err.message`, a check's `message`, a
@@ -390,7 +390,7 @@ const RESERVED: ReservedWord[] = [
     word: 'copy deck',
     means:
       'the COPY DECK — what a Campaign hands over: every piece of copy for the campaign ' +
-      'in one folder, ready to approve and to build from (ADR 0155). The trade\'s own ' +
+      'in one folder, ready to approve and to build from (ADR 0158). The trade\'s own ' +
       'word for the ARTIFACT. It is not the project type — that is the Campaign — and ' +
       'the distinction is deliberate: a deck is the thing you hand someone, a campaign ' +
       'is the work that produces it',
