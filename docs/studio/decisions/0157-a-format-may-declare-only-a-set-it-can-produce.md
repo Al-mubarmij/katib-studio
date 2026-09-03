@@ -9,10 +9,11 @@
   declares that job's set) · ADR 0081 (format-true deliverable sets — a text document
   gets no shoot paperwork) · ADR 0002 (formats and packs are DATA) · ADR 0046 (a guard
   that is a table, not a written rule).
-- Numbering note: `0155` is claimed twice on unmerged branches at the time of writing
-  (`claude/katib-studio-framing-sweep-ux0s45` and `claude/katib-non-video-project-type-whxzun`),
-  so this record takes `0157` to sit clear of that clash and of whichever renumbering
-  resolves it. Nothing else depends on the number.
+- Numbering note: four unmerged branches held ADRs when this was written, and `0155` was
+  claimed twice among them. Settled the same day and verified across every remote branch:
+  `0155` the video-framing sweep, `0156` the format-true caption draft, `0157` this record,
+  `0158` the Campaign. A number is only free once every open branch is checked, not once
+  `main` is — `main` still ends at `0154`.
 
 ## Context
 
