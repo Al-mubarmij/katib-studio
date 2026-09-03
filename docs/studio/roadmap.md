@@ -59,6 +59,11 @@ any code (the website's lesson, ADR 0151 addendum 2) and lands as gated units. B
 each one is also how the video assumptions surface: today every format's
 `deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
 
+- [ ] **0 · The first copywriting project type** — set 2026-09-03 by the owner (OPEN-QUESTIONS
+  §A20): the Copywriting family (naming, ad variants, microcopy, sales page, email sequence,
+  brand coherence) leads the road. Nothing of it exists as data or in the live corpus. Discovery
+  research first (`research/copywriting-deliverables-and-tools.md`), then the spec page names
+  which deliverable is the first type and what its hand off holds. Its ADR lands with the spec.
 - [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
   preview is declared, not built; verified 2026-09-03); the bridge
   is small and standards-backed (subject/preheader lengths, plain-text part, links list,
@@ -279,10 +284,11 @@ a filming-day checklist derived from the shot list · a "what changed since the 
 zip" delta · the invisible-character inspector (`FR-U272`, the honest tool for the deferred
 no-break-space finding) · the idea inbox (`FR-U011`) · **other project types beyond the five the Charter names**
 (the five are the road above, not the later bucket) · multi-destination packaging · bilingual chrome (`FR-U216`) · replacing the
-fiction-ported runtime multipliers · the copywriting pack family and coherence graph (the
+fiction-ported runtime multipliers · the copywriting coherence graph, after the family's
+first types (the family itself is row 0 of the road; the
 cluster map is `the-studio-tomorrow/writer-clusters-mapped-and-unmapped.md`; the archived
 taxonomy is `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`;
-which cluster "the copywriters project types" means is OPEN-QUESTIONS §A20).
+the owner's 2026-09-03 ruling is OPEN-QUESTIONS §A20).
 
 ## The separate show product
 

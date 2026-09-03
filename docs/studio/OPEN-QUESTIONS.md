@@ -63,6 +63,11 @@ formats, exports and most of their research exist; the Copywriting family needs 
 unbuilt editor surfaces and a client/brand object, and its own archived plan puts it after
 the Creator Cluster. Until ruled, the road stands as written.
 
+**► DECIDED by the owner, 2026-09-03: the Copywriting family, first.** Recorded the same
+day in NOW.md §3 and the roadmap's road (row 0); the written formats follow. The ADR lands
+with the family's spec page, after the discovery pass
+(`research/copywriting-deliverables-and-tools.md`).
+
 ### A18. The File menu's document-scope acts, and the multi-document model — the owner is questioning them (NEW, 2026-08-27)
 
 The owner's live review (register issues 8–10) asked a product question underneath

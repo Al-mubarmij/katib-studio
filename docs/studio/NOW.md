@@ -38,7 +38,9 @@ and says exactly this. Real creators using it is the destination.
 | Social thread | yes | no; derived from a video script | borrows the video's |
 | Article | yes | no; derived from a video script | borrows the video's |
 
-Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
+The Copywriting family (naming, ad variants, microcopy, sales page, email sequence, brand
+coherence) sits in the Charter's "and more": no format, no project type, nothing in the live
+research corpus. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
 built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
 0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
 
@@ -48,17 +50,18 @@ katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from h
 
 ## 3. The next unit
 
-**The Newsletter project type, with its own deliverable set and hand off.** Set 2026-09-02
-on the owner's direction to stop polishing the one type and move toward the destination.
-Newsletter first because its format, its email export and the repurposing target
-already exist (its paginated preview is declared in the format data and not built;
-verified 2026-09-03), and its production bridge is small and standards-backed: subject and
-preheader lengths, a plain-text part, a links list, image slots, a send-ready export. The
-type itself is half the point. Making it a real project forces every place that assumes
+**The first copywriting project type, with its own deliverable set and hand off.** Set
+2026-09-03 by the owner: the road starts with the Copywriting family, and the written
+formats (Newsletter, Article, Thread) follow it (OPEN-QUESTIONS §A20). Nothing of the
+family exists in the studio: no format, no project type, and no research in the live
+corpus, only the archived 2026-08-11 pass and the 2026-08-23 gap check. Method, in order:
+one discovery-quality research pass into what copywriters produce, hand off and use, in
+English and in Arabic (`research/copywriting-deliverables-and-tools.md`); one spec page
+the owner approves before any code, which names which deliverable is the first type and
+what its hand off holds; then gated units. Making it real forces every place that assumes
 video to show itself, starting with `deliverableSetIds` in `packages/packs/src/formats.ts`,
-where all five formats point at `publish.long-video`. After it: Article, Thread, then Short
-as its own type. Method: one spec page the owner approves before any code (the website's
-lesson, ADR 0151 addendum 2), then build to the page.
+where all five formats point at `publish.long-video`. After the family: Newsletter,
+Article, Thread, then Short as its own type.
 
 ## 4. Waiting on the owner
 
