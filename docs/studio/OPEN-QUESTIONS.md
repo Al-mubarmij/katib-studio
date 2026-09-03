@@ -23,12 +23,6 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
-### A22. Two owner calls left open by the section split (NEW, 2026-09-03)
-
-ADR 0166 §6 and its limits 5–6: the join shipped with no keyboard shortcut (neither
-confirmed precedent chord transfers), and the canvas still refuses Enter and Backspace for
-this act. Each is a one-line owner decision; the reasoning is in the ADR.
-
 ### A21. The cloud hand-off for the editor — discussed and researched 2026-08-23, never recorded as a unit (NEW, 2026-09-04)
 
 The owner asked where it went. It lives only as prose in

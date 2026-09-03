@@ -178,12 +178,13 @@ nothing about which text survives is a surprise, and the whole join is one undo 
   distinction with one gesture: `/` mid-script divides and carries the words on, `/` on an
   empty line opens an empty scene. `edit.addSection` cannot reach it — it adds after the
   WHOLE section, not at the place the writer is reading.
-- **`Join with "<next section>"`** — keyless, on purpose. The two chords the corpus
-  confirms are ⇧⌘M for a command Scrivener names *Merge*, a word this studio does not use,
-  and memoQ's Ctrl+J, whose ⌘J is already the Shelf here and whose ⌥⌘J is the browser's own
-  console on macOS. A chord that names the wrong word or that the browser eats is worse
-  than none — the Emphasis mark ships keyless for the same reason (ADR 0091). **Open for
-  the owner to name one.**
+- **`Join with "<next section>"`** — **⌥⇧⌘K**, which is the split's own chord plus Shift.
+  Neither published precedent transfers: ⇧⌘M names a command Scrivener calls *Merge*, a
+  word this studio does not use, and it is Chrome's own profile switcher; memoQ's Ctrl+J is
+  the Shelf here, and ⌥⌘J is the browser's console on macOS. The corpus is clear that no
+  standard chord for this act exists at all (§11), so nothing is being diverged from — and
+  where the world has no convention, the studio's own decides: **Shift inverts**, the way
+  this registry already writes ⌘Z and ⇧⌘Z. A writer who knows the split knows the join.
 
 Split and Join sit together because a row's nearest neighbour should be its own opposite —
 this studio's own rule for that group, and Microsoft's published one ("For pairs of
@@ -205,6 +206,34 @@ on a join the second section's words are carried into the first rather than remo
 land as one `commitEdit`, so ⌘Z takes back the whole division — including the
 `Insert a section here` variant, which is two pure operations in one step.
 
+### 8. The two keys every block editor binds, and why this one does not
+
+Both of the calls this record first left open were decided the same day it was written,
+from evidence already on disk rather than by asking. The chord is above; this is the other.
+
+The obvious move, once a section can divide at the caret and join back, is to hand the act
+to Enter and Backspace — the two keys a block editor binds to exactly this. **It is not
+made, and the corpus is the reason.** Of every tool in
+`research/splitting-and-joining-text-units.md` that carries a UNIT like a section, not one
+binds the division to a bare Enter or the join to a bare Backspace: Ulysses splits a sheet
+on ⇧⌘B, Scrivener on a K chord, memoQ on Ctrl+T, Descript on a typed `/`; the joins are
+⇧⌘M, Ctrl+J and a right-click; and Final Draft's "entirely new scene" is ⌘⇧Enter — Enter
+carrying a modifier, never Enter alone (§11). Enter belongs to the paragraph in all of
+them. The claim that "every editor binds split and join to those two keys" is true of a
+BLOCK — a Notion line, a paragraph — and false of a unit, and a Katib section is a unit.
+
+Backspace carries a second, sharper problem the chords do not. At a section's start it
+would mean *join* on a written section and *delete* on an empty one, and the writer holding
+the key down cannot tell which they are about to get. That ambiguity is precisely the loss
+`canvas/keymap.ts` refused the key to prevent, and the arrival of a named join does not
+answer it — it only supplies one of the two meanings.
+
+So the refusals stand on their own merits, not on inertia, and the header comment in
+`canvas/keymap.ts` now carries this evidence beside them so a later session does not read
+a justification that has gone stale. **The owner overturns either decision in one line**
+— a chord is one field on the registry row, and lifting the refusals is deleting two
+entries from one keymap.
+
 ## Stated limits
 
 1. **A join orphans the second section's takes.** Takes are filed against a `TakeAnchor`
@@ -220,12 +249,11 @@ land as one `commitEdit`, so ⌘Z takes back the whole division — including th
    That is `updateSection`'s shipped behaviour, not a new rule.
 4. **A split does not try to place an already-detached record into a half.** Its offsets
    say nothing about where it was, so it stays with the section that keeps the identity.
-5. **The canvas's key refusals are unchanged.** Enter still never starts a section and
-   Backspace still never merges two. Every editor in the world binds split and join to
-   those two keys, so this is a deliberate divergence, kept because `canvas/keymap.ts`'s
-   own reason still holds: a structural change to the piece is a named act with a place in
-   the binder. Worth re-opening with the owner now that the named act exists, and recorded
-   in OPEN-QUESTIONS rather than decided here.
+5. **The canvas's key refusals are unchanged — re-examined, and kept (§8).** Enter still
+   never starts a section and Backspace still never merges two. This was the one thing that
+   looked like it should change once the named acts existed, so it was checked against the
+   corpus rather than assumed; the answer is in §8 and the reason is now written into
+   `canvas/keymap.ts`'s own header, where the next session reads it.
 6. **`Split with Selection as Title` is not built.** Scrivener's second split row is real
    and genuinely useful; it needs the selection to become the title AND leave the body,
    which is a different operation with its own anchor consequences. Recorded, not shipped.

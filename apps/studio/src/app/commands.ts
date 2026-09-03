@@ -1180,11 +1180,14 @@ const REGISTRY: CommandEntry[] = [
     },
     menu: ['Insert'],
     group: 'sections',
-    // Keyless on purpose. The two chords the corpus confirms for this act are ⇧⌘M for a
-    // command Scrivener names *Merge* — a word this studio does not use — and memoQ's
-    // Ctrl+J, whose ⌘J is already the Shelf here and whose ⌥⌘J is the browser's own
-    // console on macOS. A chord that names the wrong word or that the browser eats is
-    // worse than none (the Emphasis mark ships keyless for the same reason, ADR 0091).
+    // The split's own chord plus Shift, because a join is exactly the split undone and
+    // this registry already says an inverse is written that way: ⌘Z / ⇧⌘Z. Neither
+    // published precedent transfers — ⇧⌘M names a command Scrivener calls *Merge*, a word
+    // this studio does not use, and it is Chrome's profile switcher; memoQ's Ctrl+J is the
+    // Shelf here and ⌥⌘J is the browser's console on macOS — and the corpus records that
+    // no standard chord for this act exists at all (§11). So the studio's own convention
+    // decides it rather than a borrowed letter.
+    shortcut: 'Mod+Alt+Shift+K',
     ...NEEDS_PROJECT,
     enabled: (c) => c.editor?.selectedSection != null && c.editor?.nextSection != null,
     whyDisabled: (c) =>

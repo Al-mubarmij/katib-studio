@@ -20,6 +20,7 @@ import {
   type Command,
   type CommandContext,
 } from './commands'
+import { parseShortcut } from '@/shared/shortcutLabel'
 
 /* ---- the three rows, and when each is offered ------------------------------- */
 
@@ -181,11 +182,16 @@ describe('the three rows say what they will do, and grey out when they cannot', 
     )
   })
 
-  it('carries the split chord the corpus grounds, and leaves the join keyless', () => {
+  it('carries the split chord the corpus grounds, and writes the join as its inverse', () => {
     const row = rowsFor(
       editorBridge({ selectedSection: IN_A_SECTION, nextSection: { id: 'two', title: 'Next' } }),
     )
     expect(row('edit.splitSection').shortcut).toBe('Mod+Alt+K')
-    expect(row('edit.joinSectionWithNext').shortcut).toBeUndefined()
+    // Shift inverts, the way this registry already writes undo and redo — so the join is
+    // the split's own chord plus Shift, and a writer who knows one knows the other.
+    expect(row('edit.joinSectionWithNext').shortcut).toBe('Mod+Alt+Shift+K')
+    const split = parseShortcut(row('edit.splitSection').shortcut!)
+    const join = parseShortcut(row('edit.joinSectionWithNext').shortcut!)
+    expect({ ...join, shift: false }).toEqual(split)
   })
 })

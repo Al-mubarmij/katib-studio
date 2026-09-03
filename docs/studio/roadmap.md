@@ -51,7 +51,8 @@ section and remove a whole one, and nothing in between, so dividing a long secti
 cutting and pasting the words, which detached every comment, source link, shot row,
 screen note, do-not-translate mark, pronunciation anchor and breath mark riding on them.
 Two pure inverse operations carry every one of those across the cut by the text it holds,
-with three rows in Insert (`Split "…" here` ⌥⌘K, `Insert a section here`, `Join with "…"`)
+with three rows in Insert (`Split "…" here` ⌥⌘K, `Insert a section here`, `Join with "…"`
+⌥⇧⌘K — Shift inverts, as ⌘Z and ⇧⌘Z already do here)
 and a new corpus entry grounding the form (`research/splitting-and-joining-text-units.md`).
 **And the destination is not reached** (NOW.md §1–§2, ADR 0154): the Charter names five
 formats and the studio has one project type. **The road is the type sequence, directly
