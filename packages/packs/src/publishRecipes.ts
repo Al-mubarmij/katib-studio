@@ -383,15 +383,22 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
 }
 
 /**
- * The copy-deck recipe (roadmap row 0, ADR 0155) — the first hand off in this file that
- * is not a video's, and the proof that the folder is really data.
+ * The campaign recipe — THE COPY DECK (roadmap row 0, ADR 0155). The first hand off in
+ * this file that is not a video's, and the proof that the folder is really data.
  *
  * A copywriter hands over ONE document, and the whole engagement is that document: a copy
  * deck, holding every piece of copy for one client project, laid out so the client can
  * approve it and the designer can build from it
- * (`research/copywriting-deliverables-and-tools.md` §1, checked 2026-09-03). So this
- * recipe is short where the video's is long, and that is the finding rather than an
- * omission: there is no packaging to hand over, no shoot to plan for and no edit to brief.
+ * (`research/copywriting-deliverables-and-tools.md` §1, three practitioner sources
+ * agreeing; the chapter is `reference/copywriting-studio/03-copy-deck-and-hand-off.md`).
+ *
+ * THE DECK IS NOT A NEW SERIALIZER. A campaign is a JOB of several documents — the
+ * Message and every asset cut from it — and the packet engine already gives a job's hand
+ * off one folder per document (ADR 0037 §3). So the deck IS that folder: the Message
+ * first, then each asset, each as its own document to read. What still has to be built
+ * for the deck to be the trade's deck is named and not pretended at: the title page with
+ * its version panel, the front matter from the brief, and the per-asset notes column for
+ * the designer. Each is its own unit.
  *
  * TWO FOLDERS, numbered on the same convention the video's four use: the work, then the
  * writer's own material, present and named and OFF.
@@ -400,46 +407,44 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
  *  · The `.docx`. The trade's deck IS a Word file, and File ▸ Export ▸ Microsoft Word
  *    produces one — but the packet engine writes TEXT and Word is bytes built in the app
  *    behind a lazy import (ADR 0143), so putting it inside the folder is a change to the
- *    engine, not a line here. Named as unit 3's question for the owner in the spec page
- *    (the spec's §6; the spec was rejected the same day — ADR 0155's own header).
- *  · The designer's per-page notes column — the deck's most load-bearing convention, and
- *    unit 2's whole subject. It goes OUT with the deck when it exists, which is why it is
- *    a deliverable rather than a comment.
- *  · The one-page hand off (`publish.deliverables.handoff`), which the spec page did name
- *    for unit 1 and building it disproved. That page is the EDITOR's: its own title says
- *    "editor handoff", its standing note says "The script and everything derived from
- *    it", and the blocks it appends are a pronunciation guide, a shorts list and a
- *    caption draft. Handed a copy deck it produced a Captions block built from the
- *    client's copy — a video artifact derived from a document that will never be spoken.
- *    So the deck waits for the page until unit 2 gives it something of its own to show,
- *    with chrome that says what it is. The caption leak itself is not this recipe's to
- *    fix and is filed as its own row (OPEN-QUESTIONS §A21): it reaches every non-spoken
- *    document in a video job today, which is a wider defect than one recipe.
+ *    engine, not a line here.
+ *  · The designer's per-asset notes column — the deck's most load-bearing convention, and
+ *    a unit of its own. It goes OUT with the deck, which is why it is a deliverable in the
+ *    seam ADR 0025 built rather than a comment (comments are the writer's own and stay).
+ *  · The one-page hand off (`publish.deliverables.handoff`), which ADR 0081 called
+ *    format-neutral and building this disproved for a non-spoken document. That page
+ *    titles itself "editor handoff", says "The script and everything derived from it", and
+ *    appends a Captions block built from the copy — a video artifact derived from a
+ *    document nobody will ever say out loud. The leak is not this recipe's to fix and is
+ *    not ignored: it reaches every Newsletter, Thread and Article handed off from a video
+ *    job today, so it is recorded in ADR 0155 with the seam it belongs at.
  *  · Turnover presets. The video's three exist because three different people receive
- *    different subsets of one cut; a deck has one recipient, so a preset row would offer
- *    a choice that is not one (the field's own note: absent renders no row).
+ *    different subsets of one cut. A campaign really does have three recipients — client,
+ *    designer, developer (part 1 §12) — but two of those packs are made of artifacts that
+ *    do not exist yet (the notes, the keyed strings), so a preset row now would offer a
+ *    choice that is not one. It lands with them.
  */
-export const COPY_DECK_PUBLISH_RECIPE: PublishRecipe = {
-  id: 'publish.copy-deck',
-  label: 'Copy deck handoff',
-  blurb: 'The copy for this project, ready to approve and to build from.',
+export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
+  id: 'publish.campaign',
+  label: 'Copy deck',
+  blurb: 'Every piece of copy for this campaign, ready to approve and to build from.',
   folders: [
     { name: '01-copy-deck', label: 'The copy deck' },
     { name: '02-working-notes', label: 'The writer’s own material' },
   ],
   items: [
     {
-      id: 'copy-deck',
-      label: 'Copy deck',
-      note: 'Every piece of copy for this project, in one document.',
+      id: 'copy',
+      label: 'The copy',
+      note: 'The message and every asset cut from it, each as a document to read.',
       folder: '01-copy-deck',
       nature: 'out',
-      // ONE file, and that is the finding rather than a thin recipe: what a copywriter
-      // hands over IS the deck (research §1). `publish.script.master` is `toMarkdown` —
-      // format-neutral, already shipped, and not a video artifact, which is why the deck
-      // reuses it unchanged. Nothing spoken is named here at all: no teleprompter text,
-      // no shot list, no caption draft.
-      files: [{ artifactId: 'publish.script.master', filename: 'copy-deck.md' }],
+      // ONE file per document, and the engine gives each document its own folder inside
+      // `01-copy-deck` when a job hands off several (ADR 0037 §3) — which is what makes
+      // this one line a deck rather than a single file. `publish.script.master` is
+      // `toMarkdown`: format-neutral, already shipped, and not a video artifact, which is
+      // why a campaign reuses it unchanged. Nothing spoken is named here at all.
+      files: [{ artifactId: 'publish.script.master', filename: 'copy.md' }],
     },
     // ---- the writer's own material. Declared, named, and OFF. -----------------
     {
@@ -449,7 +454,7 @@ export const COPY_DECK_PUBLISH_RECIPE: PublishRecipe = {
       folder: '02-working-notes',
       nature: 'internal',
       // The JOB'S brief, exactly as the video's is (ADR 0037 §1): one brief for the
-      // client project, not one per document.
+      // campaign, not one per asset — which is the whole point of a campaign.
       scope: 'job',
       files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
     },
@@ -464,13 +469,13 @@ export const COPY_DECK_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'comments',
       label: 'Comments',
-      note: 'Your margin notes on the deck, open and resolved.',
+      note: 'Your margin notes on the copy, open and resolved.',
       folder: '02-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
     },
   ],
-  // The same two the video states, for the same two reasons — a deck's cuts and saved
+  // The same two the video states, for the same two reasons — a campaign's cuts and saved
   // versions are its own working history, and a copy of the project is what carries them.
   neverIncluded: [
     {
@@ -488,7 +493,7 @@ export const COPY_DECK_PUBLISH_RECIPE: PublishRecipe = {
 
 const RECIPES: Record<string, PublishRecipe> = {
   [LONG_VIDEO_PUBLISH_RECIPE.id]: LONG_VIDEO_PUBLISH_RECIPE,
-  [COPY_DECK_PUBLISH_RECIPE.id]: COPY_DECK_PUBLISH_RECIPE,
+  [CAMPAIGN_PUBLISH_RECIPE.id]: CAMPAIGN_PUBLISH_RECIPE,
 }
 
 /** Strict lookup. An unknown or absent id means this project has nothing to publish. */

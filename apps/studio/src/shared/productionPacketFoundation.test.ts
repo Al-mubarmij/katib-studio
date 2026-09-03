@@ -24,6 +24,15 @@ const sha256: Sha256Digest = async (value) => {
   return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+const SETS_BY_FORMAT: Record<string, string[]> = {
+  'format.long-video': ['publish.long-video'],
+  'format.short-video': ['publish.long-video'],
+  'format.newsletter': ['publish.long-video', 'publish.campaign'],
+  'format.thread': ['publish.long-video', 'publish.campaign'],
+  'format.article': ['publish.long-video', 'publish.campaign'],
+  'format.message': ['publish.campaign'],
+}
+
 describe('recipient-neutral pack seams', () => {
   it('keeps strict lookup separate from the established fallback lookup', () => {
     const long = listFormats()[0]!
@@ -36,31 +45,32 @@ describe('recipient-neutral pack seams', () => {
     // This assertion has moved twice, and both moves are on the record. It first read
     // "ships no first-party set before recipient proof"; the proof arrived with File ▸
     // Publish (ADR 0027) — the recipient is the person the writer hands the work to — so
-    // it became "there is exactly one, and it is that one". The Copy deck (ADR 0155) is
+    // it became "there is exactly one, and it is that one". The Campaign (ADR 0155) is
     // the second move: a set belongs to a PRODUCTION KIND, so a second production kind is
     // a second set, and this is where the studio stopped having one hardcoded hand off.
     expect(listDeliverableSets().map((set) => set.id)).toEqual([
       'publish.long-video',
-      'publish.copy-deck',
+      'publish.campaign',
     ])
     expect(findDeliverableSet('set.unknown')).toBeUndefined()
-    for (const id of ['publish.long-video', 'publish.copy-deck']) {
+    for (const id of ['publish.long-video', 'publish.campaign']) {
       expect(findDeliverableSet(id)?.artifactIds.length, id).toBeGreaterThan(0)
     }
     for (const format of listFormats()) {
       const declared = format.deliverableSetIds ?? []
-      // EXACTLY ONE set per Format, and WHICH one is the job it belongs to. The five
-      // Formats of a YouTube video job all name the video's set — a job hands off under
-      // ONE recipe named by its project type, and a YouTube video job holds the script
-      // plus what is cut from it (ADR 0029): a Short, a newsletter version. The engine
-      // requires the document's own Format to vouch for the set being assembled (ADR
-      // 0021), so a Format the job may hold has to declare it, or Hand off refuses the
-      // whole folder the moment that document is ticked (found in the N8 walkthrough,
-      // ADR 0037 §3). The Copy deck belongs to no video's job, so it names its own —
-      // which is the whole point of building a second production kind (roadmap row 0).
-      expect(declared, format.label).toEqual([
-        format.id === 'format.copy-deck' ? 'publish.copy-deck' : 'publish.long-video',
-      ])
+      // WHICH sets a Format declares is WHICH jobs it can belong to. The engine requires
+      // the document's own Format to vouch for the set being assembled (ADR 0021), so a
+      // Format a job may hold has to declare that job's set, or Hand off refuses the whole
+      // folder the moment that document is ticked (found in the N8 walkthrough, ADR 0037
+      // §3). A YouTube video job holds the script plus what is cut from it (ADR 0029): a
+      // Short, a newsletter version. A Campaign holds the Message plus what is cut from
+      // IT — and the three written Formats are cut from both, so they are the first
+      // Formats in the studio to name TWO sets. The two spoken Formats belong to no
+      // campaign; the Message belongs to no video.
+      // No fallback: a Format the table does not name fails here rather than quietly
+      // inheriting the video's set, which is the assumption this whole row exists to end.
+      expect(SETS_BY_FORMAT[format.id], format.label).toBeDefined()
+      expect(declared, format.label).toEqual(SETS_BY_FORMAT[format.id])
       // And every id a Format declares resolves — no Format promises a set nobody registers.
       expect(deliverableSetsForFormat(format).unknownIds, format.label).toEqual([])
     }

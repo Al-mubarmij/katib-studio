@@ -6,15 +6,15 @@
 import { type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
-  COPY_DECK_FORMAT,
   LONG_VIDEO_FORMAT,
+  MESSAGE_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
 } from './formats'
 import {
   BLANK_PROJECT_TYPE,
-  COPY_DECK_PROJECT_TYPE,
+  CAMPAIGN_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
   type ProjectType,
 } from './projectTypes'
@@ -29,10 +29,10 @@ const FORMATS: Record<string, Format> = {
   // only because the Video script's own `repurposeTargets` names them.
   [THREAD_FORMAT.id]: THREAD_FORMAT,
   [ARTICLE_FORMAT.id]: ARTICLE_FORMAT,
-  // Roadmap row 0's Format (ADR 0155) — the writing surface of the Copy deck project
-  // type, and the first here that belongs to no video's job. Registered like any other,
-  // so `formatFor` resolves it and File ▸ New lists it with the rest.
-  [COPY_DECK_FORMAT.id]: COPY_DECK_FORMAT,
+  // Roadmap row 0's Format (ADR 0155) — the Campaign's source document, and the first
+  // here that belongs to no video's job. Registered like any other, so `formatFor`
+  // resolves it and File ▸ New lists it with the rest.
+  [MESSAGE_FORMAT.id]: MESSAGE_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */
@@ -64,7 +64,7 @@ const PROJECT_TYPES: Record<string, ProjectType> = {
   // The second PRODUCTION a writer can start, and the first that is not a video (roadmap
   // row 0, ADR 0155). Not hidden — it is a production kind, so it belongs in File ▸ New
   // project, which is exactly what this line does and the only code change it needs.
-  [COPY_DECK_PROJECT_TYPE.id]: COPY_DECK_PROJECT_TYPE,
+  [CAMPAIGN_PROJECT_TYPE.id]: CAMPAIGN_PROJECT_TYPE,
   // Registered and resolvable like any other, but `hidden`: it is the FALLBACK every
   // untyped project and every unknown pack id resolves to (`projectTypeFor` below), not
   // a production a writer picks. Removing it would orphan those projects; offering it

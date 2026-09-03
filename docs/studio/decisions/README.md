@@ -163,4 +163,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0152](0152-the-identity-mark.md) — The identity mark: delivered by the owner, verified against the studio, applied as one unit
 - [0153](0153-the-memory-phase.md) — The tab stops swelling: the memory phase (three measured roots)
 - [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader
-- [0155](0155-the-copy-deck.md) — PROPOSED, not adopted: the copy deck, built against a spec the owner rejected the same day (kept for the two seam fixes and the caption-leak finding it records)
+- [0155](0155-the-campaign.md) — The Campaign: the studio's second production kind, and its first that is not a video

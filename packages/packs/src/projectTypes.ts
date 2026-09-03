@@ -8,8 +8,8 @@
  *   document Format "Video script"   the writing surface one document uses
  *
  * A *YouTube video project* contains a *Script document* in the *Video script format*.
- * A *Copy deck project* contains a *Copy deck document* in the *Copy deck format* — the
- * first type in this file that is not a video at all (ADR 0155).
+ * A *Campaign project* contains a *Message document* in the *Message format*, plus every
+ * asset cut from it — the first type in this file that is not a video at all (ADR 0155).
  *
  * A type is a template, never a gate: it declares which document(s) a new project
  * starts with, which root nodes its tree shows, which deliverable sets it declares,
@@ -264,53 +264,54 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
 }
 
 /**
- * THE COPY DECK — the first project type that is not a video (roadmap row 0, ADR 0155).
+ * THE CAMPAIGN — the first project type that is not a video (roadmap row 0, ADR 0155).
  *
- * A copywriter is engaged per project — a website, a campaign, one asset — and hands over
- * ONE document: a copy deck, holding every piece of copy for that project, laid out so the
- * client can approve it and the designer can build from it without asking what goes where
- * (`research/copywriting-deliverables-and-tools.md` §1, checked 2026-09-03, three
- * practitioner sources agreeing). So a project of this type is one client job, its one
- * document is the deck, and its hand off is the deck.
+ * A copywriter's unit of work is not a document. It is ONE IDEA that has to become thirty
+ * assets, on several platforms, in two languages, approved by a client and built by a
+ * designer — and the pain no tool solves is that those assets drift apart from the idea
+ * and from each other (`reference/copywriting-studio/01-pains-and-answers.md` §1). So a
+ * Campaign project is not a folder of copy: it is one **Message** and the assets cut from
+ * it, each keeping the birth record of the sentence it came from (ADR 0149 phases 1–2).
  *
- * WHAT IT DELIBERATELY DOES NOT DECLARE, each an absence with a reason rather than a gap:
- *  · NO `packagingProfileId`. A deck has no publishing destination the studio knows —
- *    nobody uploads a copy deck anywhere — so it shows no Packaging node, exactly as the
- *    field's own note says an undeclared destination does. The video's YouTube limits are
- *    a fact about YouTube, and this is the first type that proves they never leaked.
- *  · NO `deliverablesProfileId` yet. The designer's per-page notes are the deck's most
- *    load-bearing convention and they are unit 2's whole subject; declaring the profile
+ * That is why the Message is the landing seed and the only document capped at one. Assets
+ * are deliberately NOT capped: a campaign has as many as the work needs, which is the
+ * difference between this type and the video's one-script rule (ADR 0029).
+ *
+ * WHAT IT DELIBERATELY DOES NOT DECLARE, each an absence with a reason:
+ *  · NO `packagingProfileId`. YouTube's published limits are a fact about YouTube. A
+ *    campaign's destinations — the search-ad card, the result row, the inbox row — are
+ *    real and are the next unit's, each a profile of its own that declares its own
+ *    fields, caps and postures (part 2 §5's first new seam). Borrowing the video's would
+ *    be exactly the assumption this type exists to break.
+ *  · NO spoken anything. No teleprompter, no shot list, no captions, no Shorts, no spoken
+ *    clock — and none of that is written as a rule about campaigns. Every one of those
+ *    instruments already follows the FORMAT's own surface and declared capabilities
+ *    (ADR 0081, ADR 0149 phase 2b), so they gate themselves off.
+ *  · NO `deliverablesProfileId` yet. The designer's per-asset notes are the deck's most
+ *    load-bearing convention and they are a unit of their own; declaring the profile
  *    before it exists would put a node in the tree with nothing behind it.
- *  · NO teleprompter, shot list, caption draft or Shorts anywhere. Every one of those is
- *    gated on the FORMAT being spoken or reel-capable (ADR 0081, ADR 0149 phase 2b), and
- *    `format.copy-deck` is neither, so they gate themselves off with no rule written here.
- *
- * The `documentNodes` line declares Deliverables and nothing else. It is inert until unit
- * 2 lands the profile — the tree only draws a node when the type declares BOTH the node
- * and the profile behind it — so it is a declaration of where the node will sit, never a
- * row that opens onto nothing.
  */
-export const COPY_DECK_PROJECT_TYPE: ProjectType = {
-  id: 'project.copy-deck',
-  label: 'Copy deck',
-  blurb: 'Every piece of copy for one client project, ready to approve and hand to a designer.',
-  documents: [{ title: 'Copy deck', formatId: 'format.copy-deck', landing: true }],
-  // One job, one deck — the same rule, for the same reason, that gives a YouTube video
-  // project exactly one Script (ADR 0029). A second client project is a second project.
-  singleDocumentFormatIds: ['format.copy-deck'],
+export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
+  id: 'project.campaign',
+  label: 'Campaign',
+  blurb: 'One message, and every asset cut from it, handed over as one deck.',
+  documents: [{ title: 'Message', formatId: 'format.message', landing: true }],
+  // One Message per campaign, and no limit on the assets. A second message is a second
+  // campaign; a fourth email is not.
+  singleDocumentFormatIds: ['format.message'],
   rootNodes: ['brief', 'documents', 'materials'],
   documentNodes: ['deliverables'],
   // Empty on purpose, exactly as the video type's is — see the field's own note. The set
-  // is declared by the Copy deck Format, and the recipe is named by `publishRecipeId`.
+  // is declared by each Format, and the recipe is named by `publishRecipeId` below.
   deliverableSetIds: [],
   // The client's brief, in the six lines a copy deck's own front matter recaps (ADR 0026,
   // ADR 0155): what the copy must do, the one idea, who it is for, what they should do,
   // the tone of voice, and what must and must not be said.
-  briefProfileId: 'brief.copy-deck',
-  // What a hand-off folder for a copy deck holds: the deck itself, and the writer's own
-  // material named and left behind (ADR 0027). The same id is the deliverable SET the
-  // Copy deck Format declares.
-  publishRecipeId: 'publish.copy-deck',
+  briefProfileId: 'brief.campaign',
+  // What a hand-off folder for a campaign holds: the deck — the Message and every asset,
+  // each in its own folder — and the writer's own material named and left behind
+  // (ADR 0027).
+  publishRecipeId: 'publish.campaign',
 }
 
 /** The document a new project of this type opens on — its landing seed, or the first. */

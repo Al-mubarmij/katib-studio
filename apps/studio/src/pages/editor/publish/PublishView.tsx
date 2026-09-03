@@ -108,7 +108,7 @@ export interface PublishViewProps {
   formatOf: (formatId: string) => Format | null
   recipe: PublishRecipe
   /**
-   * Null when this project type declares no deliverables (ADR 0155) — the Copy deck is
+   * Null when this project type declares no deliverables (ADR 0155) — the Campaign is
    * the first. Hand off does not need one: what the folder holds is the RECIPE's
    * business, and a recipe that names no deliverable artifact reads no deliverable
    * vocabulary. It costs exactly two things here, both stated: the delivery-language

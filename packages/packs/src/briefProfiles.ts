@@ -18,9 +18,9 @@
  * purpose: that phase ships the four the build plan names, and a brief that asks for
  * seven things is a form to be cleared rather than a note to yourself. They are recorded
  * here so the omission is a decision on the record and not a gap — adding one later is a
- * line in this file. Roadmap row 0 is that line: the COPY-DECK brief below asks objective,
- * tone of voice and mandatories, because a copy deck's own front matter recaps exactly
- * those three (ADR 0155). The video's four are untouched.
+ * line in this file. Roadmap row 0 is that line: the CAMPAIGN brief below asks objective,
+ * tone of voice and mandatories, because the deck a campaign hands over recaps exactly
+ * those three in its front matter (ADR 0155). The video's four are untouched.
  *
  * Nothing here is ever required, and nothing reads a brief back to judge the script
  * against it (ADR 0004; ADR 0024 refused the same thing for titles).
@@ -131,16 +131,26 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
 }
 
 /**
- * The copy-deck brief (roadmap row 0, ADR 0155). Six lines, and the two extra ones are
+ * The campaign brief (roadmap row 0, ADR 0155). Six lines, and the two extra ones are
  * exactly the omissions this file's own header recorded as decisions rather than gaps.
  *
- * A copy deck's front matter recaps "the brief's objectives, tone of voice and brand
- * personality" before a page of copy is read
+ * The deck a campaign hands over opens on front matter recapping "the brief's objectives,
+ * tone of voice and brand personality" before a line of copy is read
  * (`research/copywriting-deliverables-and-tools.md` §1, checked 2026-09-03). The header
  * above names OBJECTIVE, TONE OF VOICE and MANDATORIES as the canon's near-universal
  * fields the video brief left out — so the copywriting brief is where they arrive, from
  * the same canon, for the production kind that genuinely asks for them. Nothing was
  * invented to fill the gap and nothing about the video's four fields changes.
+ *
+ * MANDATORIES LIVE HERE AND NOWHERE ELSE. The campaign's Message could plausibly carry
+ * them too — part 1 lists them among what a Message holds — and it does not, because that
+ * would be two places to keep one fact in step (ADR 0013). The brief is a fact about the
+ * JOB, and every asset in the campaign reads the same one (ADR 0037 §1).
+ *
+ * NOT HERE YET: reader AWARENESS and market SOPHISTICATION, the two closed choices part 1
+ * §8 names as what decides where copy starts. `BriefFieldShape` is `line` or `block`
+ * today; a closed choice is a new shape and a new thing for the craft drawer to read, so
+ * it is its own unit rather than a field invented in passing.
  *
  * Three of the video's four are asked again in the same words, so a writer who has
  * briefed a video reads the same questions here: `audience` and `call-to-action` carry
@@ -148,7 +158,7 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
  * The ids are shared deliberately — a stored brief field is keyed by id, so a shared id
  * is what lets the two briefs mean the same thing.
  * `angle` is NOT here — the way you come at a subject is journalism's question, and a
- * copy deck's equivalent question is the tone the client's brand speaks in.
+ * campaign's equivalent question is the tone the client's brand speaks in.
  *
  * Six is more than the four the header warns about ("a brief that asks for seven things
  * is a form to be cleared"), and that is a judgement about this production kind rather
@@ -156,8 +166,8 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
  * deck's own front matter, and every field here stays optional and is never read back
  * against the copy (ADR 0004).
  */
-export const COPY_DECK_BRIEF_PROFILE: BriefProfile = {
-  id: 'brief.copy-deck',
+export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
+  id: 'brief.campaign',
   label: 'Brief',
   fields: [
     {
@@ -172,10 +182,12 @@ export const COPY_DECK_BRIEF_PROFILE: BriefProfile = {
     {
       id: 'key-message',
       label: 'The one idea',
-      // The video's own field, with "video" read as "copy" — the same id, the same
-      // question and the same cited source (`LONG_VIDEO_BRIEF_PROFILE` above).
+      // The video's own field, with "video" read as "campaign" — the same id, the same
+      // question and the same cited source (`LONG_VIDEO_BRIEF_PROFILE` above). It is also
+      // what the Message's own Proposition slot is written from, and what the promise
+      // strip pins above the work.
       help:
-        'One sentence: the single thing this copy promises. Advertising calls it the single-minded proposition.',
+        'One sentence: the single thing this campaign promises. Advertising calls it the single-minded proposition.',
       shape: 'block',
       placeholder: 'The one thing a reader should come away with…',
     },
@@ -213,13 +225,13 @@ export const COPY_DECK_BRIEF_PROFILE: BriefProfile = {
     },
   ],
   promiseFieldId: 'key-message',
-  // No story spine: an angle is a story's way in, and a copy deck tells no story
+  // No story spine: an angle is a story's way in, and a campaign tells no story
   // (`storySpineFieldId`'s own note — a brief with no such field traces nothing).
 }
 
 const PROFILES: Record<string, BriefProfile> = {
   [LONG_VIDEO_BRIEF_PROFILE.id]: LONG_VIDEO_BRIEF_PROFILE,
-  [COPY_DECK_BRIEF_PROFILE.id]: COPY_DECK_BRIEF_PROFILE,
+  [CAMPAIGN_BRIEF_PROFILE.id]: CAMPAIGN_BRIEF_PROFILE,
 }
 
 /** Every registered brief profile, in registration order. */

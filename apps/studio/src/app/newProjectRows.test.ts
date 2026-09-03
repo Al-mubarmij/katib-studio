@@ -20,7 +20,7 @@ import { buildMenus, type CommandContext } from './commands'
  *    stored type, and every project whose stored id belongs to a pack that is not
  *    installed, resolves to it. Deleting it would orphan them.
  *
- * Which leaves two rows: **YouTube video** and **Copy deck** (ADR 0155, roadmap row 0 —
+ * Which leaves two rows: **YouTube video** and **Campaign** (ADR 0155, roadmap row 0 —
  * the first production kind that is not a video). That is a real state of the product,
  * not a placeholder, and it is pinned here in both directions — a type quietly un-hidden
  * turns up in the menu and fails, and a type quietly hidden disappears from it and fails.
@@ -35,7 +35,7 @@ import { buildMenus, type CommandContext } from './commands'
 /** The types the studio offers today, in pack order. A stored id NEVER moves (ADR 0023 §2). */
 const OFFERED = [
   { id: 'project.long-video', label: 'YouTube video' },
-  { id: 'project.copy-deck', label: 'Copy deck' },
+  { id: 'project.campaign', label: 'Campaign' },
 ]
 
 function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
@@ -146,17 +146,20 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     // that quietly assumed one has to show itself. What it declares, and what it
     // deliberately does not, is the assertion — a Packaging node would mean YouTube's
     // limits had leaked into a production nobody publishes to YouTube.
-    const deck = projectTypeFor('project.copy-deck')
-    expect(deck.label).toBe('Copy deck')
-    expect(deck.documents.map((seed) => seed.formatId)).toEqual(['format.copy-deck'])
-    expect(deck.briefProfileId).toBe('brief.copy-deck')
-    expect(deck.publishRecipeId).toBe('publish.copy-deck')
-    expect(deck.packagingProfileId).toBeUndefined()
-    // Unit 2 brings the designer's notes and the profile behind this node; until then the
-    // declaration is inert by design, and the tree draws nothing (`projectTreeModel.ts`).
-    expect(deck.deliverablesProfileId).toBeUndefined()
-    // One deck per client job, the same rule that gives a video project one script.
-    expect(deck.singleDocumentFormatIds).toEqual(['format.copy-deck'])
+    const campaign = projectTypeFor('project.campaign')
+    expect(campaign.label).toBe('Campaign')
+    expect(campaign.documents.map((seed) => seed.formatId)).toEqual(['format.message'])
+    expect(campaign.briefProfileId).toBe('brief.campaign')
+    expect(campaign.publishRecipeId).toBe('publish.campaign')
+    expect(campaign.packagingProfileId).toBeUndefined()
+    // A campaign declares no Deliverables profile either: the video's profile exists to
+    // carry a title, a description and a thumbnail to YouTube, and a campaign publishes
+    // to nowhere. Hand off no longer requires one (`EditorPage.tsx`), which is the seam
+    // this type's arrival exposed.
+    expect(campaign.deliverablesProfileId).toBeUndefined()
+    // One Message per campaign, the same rule that gives a video project one script.
+    // The ASSETS are uncapped — that is what makes it a campaign rather than a document.
+    expect(campaign.singleDocumentFormatIds).toEqual(['format.message'])
   })
 
   it('keeps the stored id of the renamed type, because every project on disk carries it', () => {

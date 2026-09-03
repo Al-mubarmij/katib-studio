@@ -6,10 +6,12 @@
  * script is repurposed INTO rather than started as: Thread and Article (ADR 0038).
  * They are peers too — File ▸ New offers every Format, as it always has.
  *
- * Roadmap row 0 adds the sixth, and the first that belongs to no video's job at all:
- * the Copy deck, the writing surface of the Copy deck project type (ADR 0155). It is
- * where this file's video assumption first shows itself — every Format above it points
- * `deliverableSetIds` at `publish.long-video`, and the Copy deck points at its own.
+ * Roadmap row 0 adds the sixth, and the first that belongs to no video's job at all: the
+ * Message, the source document of the Campaign project type (ADR 0155). It is where this
+ * file's video assumption first shows itself — every Format above it points
+ * `deliverableSetIds` at `publish.long-video`, the Message points at its own campaign
+ * set, and the three written Formats now declare BOTH, because a newsletter, an article
+ * and a thread are assets of a campaign as truly as they are cuts of a video script.
  *
  * A Format is a document's WRITING SURFACE. The production kind of a whole project
  * is a project type (`projectTypes.ts`) — "YouTube video" is one of those, and it
@@ -225,7 +227,14 @@ export const NEWSLETTER_FORMAT: Format = {
   // It produces fewer files than the script does, because `buildPublishRegistry` leaves
   // an empty artifact out — which is the shape that keeps one empty list from costing
   // the writer the rest.
-  deliverableSetIds: ['publish.long-video'],
+  // TWO SETS since roadmap row 0 (ADR 0155), and that is the point rather than a
+  // widening: a job hands off under ONE recipe named by its project TYPE, and this
+  // Format now belongs to two job kinds — a video's, where it is a cut of the script,
+  // and a campaign's, where it is an asset cut from the Message. The engine requires the
+  // document's Format to vouch for the set being assembled (ADR 0021), so a Format two
+  // kinds of job may hold has to declare both, or Hand off refuses the whole folder the
+  // moment that document is ticked (the N8 walkthrough's finding, ADR 0037 §3).
+  deliverableSetIds: ['publish.long-video', 'publish.campaign'],
   methodTags: ['newsletter'],
 }
 
@@ -289,7 +298,14 @@ export const THREAD_FORMAT: Format = {
   // from a video's script belongs to that video's job, and a job hands off under ONE
   // recipe. The packet engine requires the document's Format to vouch for the set being
   // assembled (ADR 0021), so a Format a YouTube video job may hold has to declare that set.
-  deliverableSetIds: ['publish.long-video'],
+  // TWO SETS since roadmap row 0 (ADR 0155), and that is the point rather than a
+  // widening: a job hands off under ONE recipe named by its project TYPE, and this
+  // Format now belongs to two job kinds — a video's, where it is a cut of the script,
+  // and a campaign's, where it is an asset cut from the Message. The engine requires the
+  // document's Format to vouch for the set being assembled (ADR 0021), so a Format two
+  // kinds of job may hold has to declare both, or Hand off refuses the whole folder the
+  // moment that document is ticked (the N8 walkthrough's finding, ADR 0037 §3).
+  deliverableSetIds: ['publish.long-video', 'publish.campaign'],
   methodTags: ['thread', 'social'],
 }
 
@@ -339,103 +355,106 @@ export const ARTICLE_FORMAT: Format = {
   shipPresets: ['export.plaintext', 'export.email-html'],
   repurposeTargets: [],
   // See THREAD_FORMAT above, and ADR 0037 §3.
-  deliverableSetIds: ['publish.long-video'],
+  // TWO SETS since roadmap row 0 (ADR 0155), and that is the point rather than a
+  // widening: a job hands off under ONE recipe named by its project TYPE, and this
+  // Format now belongs to two job kinds — a video's, where it is a cut of the script,
+  // and a campaign's, where it is an asset cut from the Message. The engine requires the
+  // document's Format to vouch for the set being assembled (ADR 0021), so a Format two
+  // kinds of job may hold has to declare both, or Hand off refuses the whole folder the
+  // moment that document is ticked (the N8 walkthrough's finding, ADR 0037 §3).
+  deliverableSetIds: ['publish.long-video', 'publish.campaign'],
   methodTags: ['article'],
 }
 
 /**
- * COPY DECK (roadmap row 0, ADR 0155) — the writing surface of the first non-video
- * project type, and the studio's first Format that is not part of a video's job.
+ * MESSAGE (roadmap row 0, ADR 0155) — the campaign's source document, and the studio's
+ * first Format that exists to be CUT FROM rather than to be finished.
  *
- * WHAT A COPY DECK IS. A copywriter is engaged per project — a website, a campaign, a
- * single asset — and hands over ONE document: a copy deck, a single file holding every
- * piece of copy for that project, laid out so the client can approve it and the designer
- * can build from it without asking what goes where. Three independent practitioner
- * sources agree on that and on the deck's own parts
- * (`research/copywriting-deliverables-and-tools.md` §1, checked 2026-09-03); the slots
- * below are those parts and nothing else.
+ * THE PAIN IT ANSWERS. A copywriter's unit of work is not a document: it is one idea that
+ * has to become thirty assets, and they drift apart — the proposition changes on Tuesday
+ * and the writer hunts for it in fourteen assets by hand
+ * (`reference/copywriting-studio/01-pains-and-answers.md` §1, the pain the page names as
+ * the one no tool solves). The studio already holds the mechanism: a derived document
+ * keeps a birth record of the section it was cut from and the exact words (ADR 0149
+ * phases 1–2). What was missing was something to cut FROM that is not a video script.
  *
- * THE SLOTS, each transcribed rather than composed:
- *  · STYLE NOTES — the sources' "copy format / style guidelines": brand terminology,
- *    capitalisation style, punctuation rules for headlines. A lightweight, project-scoped
- *    style guide travels INSIDE the deck rather than as a separate document.
- *  · COMMON ELEMENTS — headers, navigation labels and footers written ONCE, in their own
- *    section, rather than repeated on every page they appear on. The sources state this
- *    as an explicit de-duplication convention.
- *  · STRAPLINES — the sources' "SEO keywords and straplines" section: the search phrases
- *    a page targets, and, for a new brand, candidate tagline options. `seed: false`, the
- *    same posture the Video script's `sponsor` slot takes: it is a real part of the genre
- *    that most projects do not have, so the writer gives a section that role rather than
- *    starting every deck with an empty one. Not called "Keywords": that word is already
- *    the Inspector's per-section lane (ADR 0039).
- *  · PAGE — the deck's core, most load-bearing convention: one entry per page or asset of
- *    the project. A new deck starts with exactly one, so the deck is never a blank canvas.
+ * THE SLOTS are the message hierarchy's own parts, from that page:
+ *  · PROPOSITION — the one thing the campaign promises. Every asset is cut from it, and
+ *    it is the field the promise strip pins above the work.
+ *  · PILLAR — one of the three to five ideas the campaign carries. Repeatable and seeded,
+ *    because a campaign with no pillars has not been thought about yet.
+ *  · PROOF — a number, a result, or a customer's own words that a claim can rest on.
+ *    `seed: false`: real proof is gathered, not started with.
+ *  · BOILERPLATE — the standing paragraph about the client that an asset can end with,
+ *    written ONCE here rather than pasted into every asset (the copy deck's own
+ *    de-duplication convention, `research/copywriting-deliverables-and-tools.md` §1).
+ *    `seed: false`, because most campaigns are not a press push.
  *
- * WHAT IS DELIBERATELY NOT A SLOT. The title page's own version panel and the front
- * matter's brief recap are not sections a writer types twice: the version and its date
- * are read from the document's own saved versions (unit 3) and the brief's objectives and
- * tone are the Brief node's fields (`brief.copy-deck`). A variant gallery is not here
- * either — none of the sources shows one inside a deck, and Takes already keep the options
- * a writer weighed.
+ * WHAT IS DELIBERATELY NOT A SLOT: the mandatories. Part 1 lists them among what a
+ * Message holds, and the campaign BRIEF asks for them (`brief.campaign`). One fact, one
+ * home (ADR 0013) — a Message slot for them would be a second place to keep them in step.
  *
- * THE CLOCK is the reading pace, cited like every other (ADR 0042 §1): a deck is read,
- * never spoken. `lengthUnit: 'words'` is what the trade quotes copy in.
- *
- * WHY IT DECLARES WORD AND PDF while the three text Formats do not (ADR 0143,
- * `scriptExportRoutes.test.ts`): the copy deck IS a Word file in the trade — that is the
- * single most-confirmed finding in the research — so a deck that cannot leave as `.docx`
- * has not been handed over. Plain text and Markdown arrive as universals
- * (`exportMenuEntries`), so listing them here would be a no-op.
+ * THE LANES. `threads` is the pillar lane doing its real job: a pillar is declared here
+ * and named on the sections of every asset that carries it, so the campaign can be read
+ * pillar by pillar. `promises` is here because a campaign's promise is made in one
+ * document and paid off in another (§2), and `takes` because every line of it was chosen
+ * over others (§6). No held beats, no curves, no exposure: those are a script's.
  */
-export const COPY_DECK_FORMAT: Format = {
-  id: 'format.copy-deck',
-  family: 'copy',
-  label: 'Copy deck',
+export const MESSAGE_FORMAT: Format = {
+  id: 'format.message',
+  family: 'campaign',
+  label: 'Message',
   lengthUnit: 'words',
   tempoWpm: 240, // read, not spoken — the same reading pace the Newsletter uses
   tempoSource: READING_PACE_SOURCE, // ADR 0042 §1 — same citation as the Newsletter
   editorSurface: 'prose',
   structureTemplate: [
     {
-      role: 'style',
-      label: 'Style notes',
+      role: 'proposition',
+      label: 'Proposition',
       max: 1,
-      hint: 'Terms, capitalisation and punctuation for this project.',
+      hint: 'The one thing this campaign promises. Every asset is cut from it.',
     },
     {
-      role: 'common',
-      label: 'Common elements',
-      max: 1,
-      hint: 'Headers, navigation and footers, written once.',
+      role: 'pillar',
+      label: 'Pillar',
+      hint: 'One of the three to five ideas the campaign carries.',
     },
     {
-      role: 'straplines',
-      label: 'Straplines',
+      role: 'proof',
+      label: 'Proof',
+      seed: false,
+      hint: 'A number, a result, or a customer’s own words a claim can rest on.',
+    },
+    {
+      role: 'boilerplate',
+      label: 'Boilerplate',
       max: 1,
       seed: false,
-      hint: 'Tagline options, and the search phrases each page targets.',
-    },
-    {
-      role: 'page',
-      label: 'Page',
-      hint: 'One page or asset of the project, and its copy.',
+      hint: 'The standing paragraph about the client. Written once here, not in every asset.',
     },
   ],
-  // A deck has no story threads, no promises and no held beats — those are a script's
-  // instruments. What it does have is options weighed per slot, which is Takes, and Takes
-  // is the one reading with no other document-wide home (DA-C, the same reasoning the
-  // other four Formats' lanes carry).
-  timelineLanes: ['takes'],
+  timelineLanes: ['threads', 'promises', 'takes'],
   previewLenses: ['preview.skim'],
+  // The deck the campaign hands over is a Word file in the trade
+  // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.
+  // Plain text and Markdown arrive as universals (`exportMenuEntries`).
   shipPresets: ['export.docx', 'export.pdf'],
-  repurposeTargets: [],
-  // The first `deliverableSetIds` in this file that is NOT `publish.long-video` — which
-  // is the point of building a non-video type at all (roadmap row 0). The engine refuses
-  // to assemble a set the Format has not declared (ADR 0021), so this line is what makes
-  // the copy-deck recipe legitimate rather than merely present.
-  deliverableSetIds: ['publish.copy-deck'],
-  // No `reelCapable`: a deck is text, so "Mark as a Short" greys here (ADR 0149 phase 2b).
-  // No `standaloneCreation`: a deck is what its own project type seeds, never a document
-  // added into somebody else's job (ADR 0135).
-  methodTags: ['copy-deck'],
+  /**
+   * WHAT A MESSAGE IS CUT INTO — the same declaration seam the Video script uses
+   * (ADR 0038), so `File ▸ Add document ▸ Add document from …` is exactly this list and
+   * adding an asset kind is adding an id here.
+   *
+   * The three named are the written Formats the studio already ships and has already
+   * grounded. The SEARCH-AD SET and the LANDING PAGE — which part 1 names as the
+   * campaign's first two assets — are deliberately NOT here yet: an ad set is only real
+   * once its slots carry the platform's published caps and its card is drawn, and a
+   * landing page is only real once its search-result row and its fold are, and both need
+   * the destination-profile seam that part 2 §5 lists first. Naming them here before
+   * those exist would be an id with nothing behind it, and this file's own header rule is
+   * that a dangling id stays inert rather than being rendered as a promise kept.
+   */
+  repurposeTargets: ['format.newsletter', 'format.article', 'format.thread'],
+  deliverableSetIds: ['publish.campaign'],
+  methodTags: ['campaign', 'message'],
 }

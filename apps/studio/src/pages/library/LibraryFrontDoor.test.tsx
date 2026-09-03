@@ -25,7 +25,7 @@ import { formatFor, listOfferedProjectTypes } from '@katib/packs'
 
 /**
  * The corner control has two branches — a direct press with ONE offered kind, a type
- * menu with more (§G16) — and the packs now ship TWO (YouTube video and Copy deck, ADR
+ * menu with more (§G16) — and the packs now ship TWO (YouTube video and Campaign, ADR
  * 0155), so it is the ONE-kind branch that needs standing in for. `override` replaces
  * what the page reads at the very seam it reads it (`listOfferedProjectTypes`), never by
  * hardcoding a type in the page (ADR 0002). Left null (the default), every other test
@@ -213,7 +213,7 @@ describe('the front door offers exactly the three things a chooser offers', () =
    * rule `File ▸ Add document ▸` follows with a single Format (G5) — and with more, the
    * SAME control opens the type menu.
    *
-   * The branches swapped places when the Copy deck landed (ADR 0155): the packs offer
+   * The branches swapped places when the Campaign landed (ADR 0155): the packs offer
    * two production kinds now, so the MENU is what a writer meets and the direct press is
    * the branch that needs standing in for (`offered.override`, see the mock above).
    */
@@ -285,7 +285,7 @@ describe('making a project', () => {
    * kind is registered it is exercised without this file being touched. What it pins per
    * kind is the whole of what "made" means: the stored type id, the title, and the
    * documents that kind declares it starts with (one Script for a YouTube video, one
-   * Copy deck for a copy deck — ADR 0155).
+   * Campaign for a campaign — ADR 0155).
    */
   it.each(listOfferedProjectTypes().map((type) => [type.label, type] as const))(
     'makes a TYPED %s project and seeds what that kind starts with',

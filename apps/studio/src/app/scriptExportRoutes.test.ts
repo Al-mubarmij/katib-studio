@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { exportMenuEntries, type ExportPresetId } from '@katib/core'
 import {
   ARTICLE_FORMAT,
-  COPY_DECK_FORMAT,
   LONG_VIDEO_FORMAT,
+  MESSAGE_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
@@ -43,17 +43,17 @@ describe('PDF and Word are declared per Format, never assumed (ADR 0002)', () =>
     }
   })
 
-  it('the Copy deck DOES, because the trade hands over a Word file (ADR 0155)', () => {
+  it('the Message DOES, because the trade hands over a Word file (ADR 0155)', () => {
     // The proof that the row above is a per-Format DECISION and not a rule about text.
-    // A copy deck is written, never spoken, and it still declares both — because what a
+    // A Message is written, never spoken, and it still declares both — because what a
     // copywriter physically hands the client is a Word document
-    // (`research/copywriting-deliverables-and-tools.md` §1). A deck that cannot leave as
-    // `.docx` has not been handed over.
-    expect(COPY_DECK_FORMAT.shipPresets).toContain('export.docx')
-    expect(COPY_DECK_FORMAT.shipPresets).toContain('export.pdf')
+    // (`research/copywriting-deliverables-and-tools.md` §1). A campaign's copy that
+    // cannot leave as `.docx` has not been handed over.
+    expect(MESSAGE_FORMAT.shipPresets).toContain('export.docx')
+    expect(MESSAGE_FORMAT.shipPresets).toContain('export.pdf')
     // And nothing spoken rides along with them.
-    expect(COPY_DECK_FORMAT.shipPresets).not.toContain('export.autocue')
-    expect(COPY_DECK_FORMAT.editorSurface).toBe('prose')
+    expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.autocue')
+    expect(MESSAGE_FORMAT.editorSurface).toBe('prose')
   })
 
   it('puts the two runnable rows ahead of the greyed captions row in the Export menu', () => {

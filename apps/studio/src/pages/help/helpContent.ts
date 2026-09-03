@@ -1066,7 +1066,7 @@ function formatsPage(): HelpPage {
     title: 'Formats and project types',
     summary: 'What a project starts with, and what a document is written in.',
     section: 'Keeping your work',
-    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'copy deck', 'template', 'new project'],
+    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'campaign', 'message', 'copy deck', 'template', 'new project'],
     blocks: [
       {
         kind: 'para',
@@ -1074,7 +1074,7 @@ function formatsPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'File > New project offers two productions today. A YouTube video is a script, its packaging, and what the edit needs. A Copy deck is every piece of copy for one client project — a website, a campaign, one asset — in one document you can hand to the client to approve and to the designer to build from. A copy deck project holds one deck, asks the six lines the client brief settles, and hands off the deck itself. It has no Packaging, because a deck is not published anywhere.',
+        text: 'File > New project offers two productions today. A YouTube video is a script, its packaging, and what the edit needs. A Campaign is one message and every asset cut from it. It starts with a Message document, where you write the one thing the campaign promises and the few ideas it carries. From there you write the assets the same way you write a Short from a script: an email, a thread, an article, each derived from the Message. Hand off gives you the copy deck — every piece of copy in one folder, ready to approve and to build from. A Campaign has no Packaging, because copy is not published to a platform.',
       },
       {
         kind: 'facts',

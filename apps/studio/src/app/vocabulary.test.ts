@@ -327,12 +327,73 @@ const RESERVED: ReservedWord[] = [
     ],
   },
   {
+    word: 'campaign',
+    means:
+      'the CAMPAIGN — the project type: one message, and every asset cut from it, handed ' +
+      'over as one copy deck (ADR 0155). The second production kind the studio ships, and ' +
+      'the first that is not a video',
+    /**
+     * The Thread shape: the word HAS one writer-facing meaning and the studio genuinely
+     * ships it, so the row says WHERE that meaning may be written rather than banning the
+     * word outright. Checked before the row was written — parsing every writer-facing
+     * string and JSX text node in `apps/studio/src` and `packages` for `/\bcampaigns?\b/i`
+     * found the word ONLY in the packs that declare the type and in the Help page that
+     * explains the project types. It arrives free of any second sense.
+     *
+     * The one to watch: an advertising "campaign" is also a marketing SCHEDULE — a run of
+     * dated sends. The studio means neither a schedule nor a calendar; it means the WORK,
+     * the writing and the assets cut from it. If a scheduling feature ever arrives it
+     * needs its own word, and this row is what will stop it taking this one.
+     */
+    banned: /\bcampaigns?\b/i,
+    literals: new Set<string>(),
+    classes: new Set<string>(),
+    homes: [
+      // The type's, the brief's and the recipe's own records — labels, blurbs and hints.
+      /^packages\/packs\//,
+      // The page that explains the project types to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
+    word: 'message',
+    means:
+      'the MESSAGE — the Format a campaign is written in, and the one document every ' +
+      'asset in that campaign is cut from (ADR 0155)',
+    /**
+     * The same shape, and the reason it needs saying out loud: `message` is one of the
+     * most common identifiers in this codebase — `err.message`, a check's `message`, a
+     * notice's `message`. NONE of those reaches a writer, and the guard PARSES rather
+     * than greps, so none of them is examined (see the header). What the parse DID find
+     * across `apps/studio/src` and `packages` is thirteen writer-facing strings, every
+     * one of them in the packs: the Format's own label, the type's blurb, the recipe's
+     * note, and the `key-message` brief-field id the video type has carried since ADR
+     * 0026. All are licensed by the first home below.
+     *
+     * The collision this row exists to prevent is the near one, not a far one: the brief
+     * already asks for the single-minded proposition, and if its field were ever
+     * RELABELLED from "The one idea" to "Key message" the writer would meet two Messages
+     * on one screen — the brief's and the Format's. That is the Thread/Threads failure
+     * (see the header) waiting to happen again, and this row is what refuses it.
+     */
+    banned: /\bmessages?\b/i,
+    literals: new Set<string>(),
+    classes: new Set<string>(),
+    homes: [
+      // The Format's own record, the type's blurb, the recipe's note, the brief field id.
+      /^packages\/packs\//,
+      // The page that explains the formats and the project types to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
     word: 'copy deck',
     means:
-      'the COPY DECK — one document holding every piece of copy for one client project, ' +
-      'and the production kind built around it (ADR 0155). The trade\'s own word for the ' +
-      'artifact, and the studio uses it for both the project type and the document, ' +
-      'because the type is the job the artifact is made for',
+      'the COPY DECK — what a Campaign hands over: every piece of copy for the campaign ' +
+      'in one folder, ready to approve and to build from (ADR 0155). The trade\'s own ' +
+      'word for the ARTIFACT. It is not the project type — that is the Campaign — and ' +
+      'the distinction is deliberate: a deck is the thing you hand someone, a campaign ' +
+      'is the work that produces it',
     /**
      * The two-word phrase only. Bare "copy" is NOT reserved and must not be: the studio
      * already says "Download a copy", "a copy of the whole project", "copy to clipboard",
@@ -341,36 +402,15 @@ const RESERVED: ReservedWord[] = [
      * ZERO occurrences at HEAD, so the phrase arrives free of any second sense.
      */
     banned: /\bcopy\s+decks?\b/i,
-    // The stored ids are hyphenated (`project.copy-deck`, `format.copy-deck`,
-    // `publish.copy-deck`) and never match a ban that requires whitespace, so none is
-    // listed: a literal here would claim a collision that cannot happen.
+    // The folder name is hyphenated (`01-copy-deck`) and never matches a ban that
+    // requires whitespace, so no literal is listed: one here would claim a collision
+    // that cannot happen.
     literals: new Set<string>(),
     classes: new Set<string>(),
     homes: [
-      // The type's, the Format's and the recipe's own records — their labels and blurbs.
+      // The recipe's own record — its label, its folder label, its blurb.
       /^packages\/packs\//,
       // The page that explains the project types to a writer.
-      /^apps\/studio\/src\/pages\/help\//,
-    ],
-  },
-  {
-    word: 'strapline',
-    means:
-      'the COPY DECK\'s straplines slot — tagline options, and the search phrases each ' +
-      'page targets (ADR 0155). The sources call the section "SEO keywords and ' +
-      'straplines"; "Keywords" was already the Inspector\'s per-section lane (ADR 0039), ' +
-      'so the slot takes the half of that phrase the studio had not spent',
-    // Checked before the row was written: the only occurrence at HEAD is one word inside
-    // a test comment (`BriefView.test.tsx`), and a test's own words are not writer-facing
-    // — the guard skips them. So this word arrives free of any second sense too.
-    banned: /\bstraplines?\b/i,
-    // The stored slot role, wherever it is written as a plain string.
-    literals: new Set(['straplines']),
-    classes: new Set<string>(),
-    homes: [
-      // The Format's own record: the slot's label and its hint.
-      /^packages\/packs\//,
-      // The page that explains the formats to a writer.
       /^apps\/studio\/src\/pages\/help\//,
     ],
   },

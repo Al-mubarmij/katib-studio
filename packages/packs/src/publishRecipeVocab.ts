@@ -251,8 +251,8 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
 }
 
 /**
- * The copy-deck recipe's Arabic vocabulary — the same two folders and the same four items
- * as `COPY_DECK_PUBLISH_RECIPE` (`publishRecipes.ts`), translated (roadmap row 0, ADR 0155).
+ * The campaign recipe's Arabic vocabulary — the same two folders and the same four items
+ * as `CAMPAIGN_PUBLISH_RECIPE` (`publishRecipes.ts`), translated (roadmap row 0, ADR 0155).
  *
  * SAME QUALITY FLAG as everything above it: a careful first pass at professional Modern
  * Standard Arabic, NOT checked by a native speaker, owner-verify before a real delivery
@@ -270,7 +270,7 @@ export const LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
  * segments a plain term really covers. Nothing here is a transcribed idiom pretending to be
  * one.
  */
-export const COPY_DECK_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
+export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
   blurb: 'نصوص هذا المشروع، جاهزة للاعتماد وللتنفيذ.',
   folders: {
     // ⚠ no settled MENA trade term found for the copy deck as an artifact — a literal
@@ -280,13 +280,13 @@ export const COPY_DECK_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     '02-working-notes': 'مواد الكاتب الخاصة',
   },
   items: {
-    'copy-deck': {
-      label: 'ملف النصوص', // ⚠ same literal composition as the folder above.
-      note: 'كل نصوص هذا المشروع في مستند واحد.',
+    copy: {
+      label: 'النصوص',
+      note: 'الرسالة وكل عنصر مشتق منها، كل واحد كمستند للقراءة.',
     },
     brief: {
       label: 'الموجز',
-      // The copy-deck brief's own six lines, in the same shape the video brief's note takes.
+      // The campaign brief's own six lines, in the same shape the video brief's note takes.
       note: 'ما يجب أن تحققه النصوص، والفكرة الواحدة، والجمهور المقصود، والفعل المطلوب منه، ونبرة الصوت، وما يجب قوله وما لا يجوز قوله. هذا الملف خاص بك. أرسله فقط إن أردت أن يقرأ المستلم النصوص في ضوئه.',
     },
     research: {
@@ -324,14 +324,14 @@ export const COPY_DECK_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       '01-copy-deck': 'ملف-النصوص',
     },
     files: {
-      'publish.script.master': 'ملف-النصوص',
+      'publish.script.master': 'النصوص',
     },
   },
 }
 
 const PUBLISH_RECIPE_VOCAB_CATALOG: Record<string, Record<string, PublishRecipeVocabOverlay>> = {
   'publish.long-video': { ar: LONG_VIDEO_PUBLISH_RECIPE_VOCAB_AR },
-  'publish.copy-deck': { ar: COPY_DECK_PUBLISH_RECIPE_VOCAB_AR },
+  'publish.campaign': { ar: CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR },
 }
 
 /** The overlay for one recipe in one language, or `null` when none is catalogued. */

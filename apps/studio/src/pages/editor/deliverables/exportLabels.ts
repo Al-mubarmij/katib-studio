@@ -60,9 +60,9 @@ export function exportLabelsFor(
  * WHAT A PRODUCTION THAT DECLARES NO DELIVERABLES CALLS THINGS: nothing (ADR 0155).
  *
  * A project type may name no deliverables profile at all — the field's own note in
- * `projectTypes.ts` says so, and the Copy deck is the first type to take it up. Its hand
+ * `projectTypes.ts` says so, and the Campaign is the first type to take it up. Its hand
  * off is the deck; there is no shot list, no on-screen text, no caption draft and no
- * shorts list, because none of those is a thing a copy deck HAS.
+ * shorts list, because none of those is a thing a campaign HAS.
  *
  * So the null case returns the ABSENCE rather than borrowed video words. Every heading is
  * empty and every id resolves to itself, which is honest: a recipe that names no
