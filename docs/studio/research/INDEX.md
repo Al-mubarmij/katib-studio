@@ -6,6 +6,7 @@ _An entry states the convention, the named sources, the date checked, and an hon
 
 ## Corpus entries
 
+- [Copywriting deliverables and tools — what working copywriters produce, hand off, and use](copywriting-deliverables-and-tools.md) — the hand-off unit is the copy deck (one Word document per project: a version panel, per-page notes, prose change-notes past the first draft, no in-document sign-off); ad platforms are fixed slot matrices with first-party caps, except Meta, which truncates; UX-copy, brand-voice and review tools ship keyed components, live counters and plainly labelled approval states; Arabic copy is a separate write against the same brief; whether ad platforms double-count Arabic could not be confirmed. Checked 2026-09-03
 - [Coverage and exposure views](coverage-and-exposure-views.md) — a discovery pass (checked 2026-08-23) on how real tools show what footage covers what over a runtime, and where coverage is thin; grounds the exposure lane (ADR 0095)
 - [Website marketing site — page structure & IA](website-marketing-site.md) — how 13 real comparable tools structure their marketing site
 - [Toolbars and formatting controls](toolbars-and-formatting-controls.md) — what Word/Docs/Pages actually put in a formatting toolbar and in what order (it is Docs' order this studio follows, not an industry core)
