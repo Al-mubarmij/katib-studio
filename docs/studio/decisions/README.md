@@ -164,3 +164,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0153](0153-the-memory-phase.md) — The tab stops swelling: the memory phase (three measured roots)
 - [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader
 - [0159](0159-research-provenance.md) — Every research entry records which model wrote it (0155–0158 are claimed by units in flight)
+- [0162](0162-the-storage-fact-has-one-home.md) — The storage fact has one home, and it is not the status bar (supersedes ADR 0114's placement)
