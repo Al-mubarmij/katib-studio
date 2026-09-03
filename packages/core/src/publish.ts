@@ -77,7 +77,7 @@ import {
   type Sha256Digest,
 } from './deliverables'
 import { type StudioDocument } from './document'
-import { type Format } from './types'
+import { isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
@@ -291,19 +291,13 @@ function hasShorts(document: StudioDocument): boolean {
 }
 
 /**
- * True when this document's Format is SPOKEN, teleprompter-read content (C-082,
- * ADR 0002/ADR 0081) — the one fact that decides whether a teleprompter script, a
- * spoken-pace chapter clock, or a shot list mean anything for this document at all.
- *
- * Reuses `Format.editorSurface`, already shipped pack data (`packages/packs/src/
- * formats.ts`) and already read elsewhere (`EditorPage.tsx`) — no new field. An
- * absent/unresolved Format reads as NOT spoken, the same "when in doubt, no" posture
- * `hasScreenNotes`/`hasTerms`/`hasShorts` above already take: it is safer to omit a
- * video artifact than to hand a text document paperwork for a shoot that isn't one.
+ * ADR 0081 wrote `isSpokenSurface` here. It now lives in `types.ts`, beside the
+ * `EditorSurface` enum it reads, because two files this one IMPORTS need the same
+ * predicate and cannot read it back without a cycle (ADR 0156, ADR 0161). Re-exported
+ * from its old home so every existing `import { isSpokenSurface } from './publish'`
+ * still resolves and there is still exactly one implementation.
  */
-export function isSpokenSurface(format: Format | null | undefined): boolean {
-  return format?.editorSurface === 'teleprompter'
-}
+export { isSpokenSurface }
 
 /** The chosen candidate first, then the rest — a list somebody can act on. */
 function candidateLines(

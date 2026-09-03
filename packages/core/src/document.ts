@@ -95,7 +95,7 @@ import {
 import { isTranslationsEmpty, translationsOf, type Translation } from './translations'
 // Same posture, for the translator's note per section (LEX-036).
 import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
-import { type Format } from './types'
+import { isSpokenSurface, type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
 export type DocStatus = 'draft' | 'revised' | 'final'
@@ -2112,9 +2112,15 @@ export interface ClockTempos {
 
 /**
  * Which of a Format's numbers is which clock, read straight off the Format DATA: a
- * format that measures itself in run-minutes or seconds is a SPOKEN format, so its own
- * `tempoWpm` is the speaking clock; any other format measures reading, so its tempo is
- * the reading clock. The clock the format does not name falls back to the core pace.
+ * SPOKEN format's own `tempoWpm` is the speaking clock; a read format's is the reading
+ * clock. The clock the format does not name falls back to the core pace.
+ *
+ * The key is `isSpokenSurface` (ADR 0081), the studio's ONE answer to "are this
+ * format's words said aloud". Until ADR 0161 this asked `lengthUnit === 'run-min' ||
+ * 'sec'` instead — a second, coincidental spelling of the same question that happened
+ * to agree with the predicate for every Format the packs declare, and would have
+ * silently disagreed the day one measured a spoken format in words. `formatScope`'s
+ * guard now fails the build if any Format makes the two disagree.
  *
  * `pace` is the WRITER's own answer, studio-wide (`pace.ts`, N6). It is optional and
  * absent by default, so every existing caller behaves exactly as it did; where a
@@ -2132,7 +2138,7 @@ export function clockTempos(
   const base: ClockTempos =
     !format || own === undefined
       ? { readingWpm: READING_WPM, speakingWpm: SPEAKING_WPM }
-      : format.lengthUnit === 'run-min' || format.lengthUnit === 'sec'
+      : isSpokenSurface(format)
         ? { readingWpm: READING_WPM, speakingWpm: own }
         : { readingWpm: own, speakingWpm: SPEAKING_WPM }
   const mine = normalisePaceDefaults(pace)
@@ -2146,10 +2152,10 @@ export function clockTempos(
  * The pace a Format's OWN length unit is counted at — the number behind the status
  * bar's "5 min run" / "698 words" ticker.
  *
- * It is `clockTempos` read from one more angle rather than a fourth answer: a format
- * measured in running minutes or seconds is spoken, so its ticker is the SPEAKING
- * clock; anything else is read, so its ticker is the reading clock. Both come from the
- * same resolution, which is what stops the ticker disagreeing with the Two Clocks
+ * It is `clockTempos` read from one more angle rather than a fourth answer: a SPOKEN
+ * format's ticker is the SPEAKING clock; anything else is read, so its ticker is the
+ * reading clock. Both come from the same resolution and now the same predicate
+ * (ADR 0161), which is what stops the ticker disagreeing with the Two Clocks
  * readout printed beside it — the exact defect the N6 walkthrough caught, with the bar
  * reading "Speaking ≈ 7 min" and "5 min run" at the same moment.
  *
@@ -2161,8 +2167,7 @@ export function formatClockWpm(
   pace: PaceDefaults | undefined = undefined,
 ): number {
   const { readingWpm, speakingWpm } = clockTempos(format, pace)
-  const spoken = format?.lengthUnit === 'run-min' || format?.lengthUnit === 'sec'
-  return spoken ? speakingWpm : readingWpm
+  return isSpokenSurface(format) ? speakingWpm : readingWpm
 }
 
 /** Both clocks for one document, with the pace each was counted at. */

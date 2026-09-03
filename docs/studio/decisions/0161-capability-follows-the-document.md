@@ -82,6 +82,13 @@ Shorts export needs a Format that can mark Shorts. **Translations and the Editor
 page declare none**, because a newsletter is translated and handed over exactly as a
 script is. A Newsletter's Deliverables node goes from nine children to two.
 
+Both readers take the filtered list: the Navigator's tree, and the Deliverables page
+itself. `DeliverablesView` gained a `nodes` prop — the profile's list filtered by this
+document's Format — while `profile` stays whole, because the shot columns, caption norms,
+languages and frames below are read from it and belong to the project type. The overview
+lists `nodes`; the active-node lookup resolves against `nodes`. One fact, one home, so the
+page and the tree cannot disagree about what this document has.
+
 ### 3. The spoken figures — `isSpokenSurface`, in place of `lengthUnit`
 
 `clockTempos` hands every Format a speaking clock: where a Format names no spoken tempo it
@@ -154,10 +161,21 @@ Coverage reads which parts of the page rest on a source — the Material↔Secti
 instrument that is already correctly long-video-only. A newsletter rests on sources like
 anything else.
 
-**The Preferences ▸ Shortcuts page still lists ⌥⌘R for a Newsletter writer.** The obvious
-fix — filter the listing on `commandEnabled` — is wrong: most rows are also disabled by a
-transient state (no selection, no section), so the page would empty and refill as the caret
-moves. Separating "this Format never has it" from "not right now" is its own unit.
+**The Preferences ▸ Shortcuts page still lists ⌥⌘R for a Newsletter writer, and that is
+correct.** It was read as the fourth leak and it is not one. The page says what it is in
+its own standing line — "Every key the studio claims, read from the same list the menus
+are built from" — a global keyboard reference reached from Preferences, not a
+document-scoped surface. A writer looking up what a key does should find the answer
+whichever document happens to be open, the same way a menu's own greyed row still names
+its command. The obvious "fix", filtering on `commandEnabled`, would also be wrong on its
+own terms: most rows are disabled by transient state (no selection, no section), so the
+page would empty and refill as the caret moves.
+
+The surface where this WOULD have been a leak is the command palette, which is
+document-scoped and offers only what can run right now. It already filters on
+`commandEnabled` (`CommandPalette.tsx:67`), so the gates above close it with no further
+change: a Newsletter's palette no longer offers Add pronunciation, Reels, Teleprompter,
+Preview, screen notes or shot passages.
 
 ## Tests
 
@@ -192,15 +210,27 @@ control proves the live case.
    change still has it in its record and still contributes `thumbnail-text.txt` to a
    hand-off; the node simply no longer offers to add more. A stored runtime target is kept
    and not shown. This is deliberate — the alternative is deleting a writer's words.
-2. **The hand-off packet is closed at the input, not at the serializer.** Gating
-   `publish.packaging.*` on the pack declaration would make a Format declare a set it
-   cannot produce, which is exactly what the guard on the roadmap's row 5 refuses. The
-   right close is a written Format's own recipe, which the roadmap already anticipates and
-   which needs research this unit did not buy.
-3. **`clockTempos` and `formatClockWpm` still key on `lengthUnit`.** They agree with
-   `isSpokenSurface` for all six Formats in the pack today, so nothing is wrong on screen;
-   re-keying them belongs with ADR 0156's move of `isSpokenSurface` into `types.ts`, which
-   is what lets `document.ts` read it without a cycle.
+2. **The hand-off packet is closed at the input, not at the serializer — and that is
+   proven, not assumed.** Gating `publish.packaging.*` on the pack declaration would make a
+   Format declare a set it cannot produce, which is exactly what the guard on the roadmap's
+   row 5 refuses. So the close is upstream: a Format declaring no `packagingProfileIds` has
+   no Packaging node and no fields to fill, and `selectedPublishItems` drops any item that
+   serializes to nothing. `publish.test.ts` asserts a written document's packet carries no
+   `title-options.txt` and no `description.txt`, with the positive control that a document
+   which DOES carry packaging still ships both — so the emptiness is the document's, not a
+   broken recipe. The remaining work is a written Format's own recipe, which the roadmap
+   already anticipates and which needs research this unit did not buy.
+3. **`clockTempos` and `formatClockWpm` now key on `isSpokenSurface`.** They used to ask
+   `lengthUnit === 'run-min' || 'sec'` — a second, coincidental spelling of the same
+   question that agreed with the predicate for every shipped Format and would have parted
+   company the day one did not. Closing it needed the predicate out of `publish.ts`, which
+   `document.ts` cannot import without a cycle, so `isSpokenSurface` moved to `types.ts`
+   beside the `EditorSurface` enum it reads, with `publish.ts` re-exporting it: one
+   implementation, every existing import path still resolving. ADR 0156 makes the same
+   move for the same reason on its own branch — whichever lands second drops its copy.
+   A guard in `formatScope.test.ts` now fails the build if any Format makes the two
+   spellings disagree, and it immediately caught three core test fixtures that called
+   themselves read or spoken formats while declaring the opposite surface.
 4. **Two real defects of the same family are recorded and not fixed**: the filter-word check
    tells a Video script writer a word "distances the reader", and the coverage check nudges
    a Thread for short posts when a Thread's section IS one post. Both are the same cause —
@@ -211,9 +241,10 @@ control proves the live case.
 6. **Not verified in a browser.** No browser was driven for this unit (HANDOFF.md's
    delegated-agent rule). Every claim here is a code claim, proven by the gate.
 
-Limits 2 and 3, the Shortcuts page and the untouched `deliverableSetIds` also have a row in
-[`OPEN-QUESTIONS.md`](../OPEN-QUESTIONS.md) §B20, so they are found by someone reading the
-open list rather than only by someone reading this ADR.
+The one thing genuinely left — `deliverableSetIds`, which PR #3 rewrites — has a row in
+[`OPEN-QUESTIONS.md`](../OPEN-QUESTIONS.md) §B21 with its dependency named, so it is found
+by someone reading the open list rather than only by someone reading this ADR. That row
+also records the three things this unit first parked and then closed on a second pass.
 
 ## How this composes with the branches in flight
 
@@ -225,9 +256,18 @@ open list rather than only by someone reading this ADR.
   the written ones. Its `MESSAGE_FORMAT` declares no `packagingProfileIds` and no
   `aspectRatio`, so it is scoped correctly the moment both land.
 - **ADR 0156, the caption draft** moves `isSpokenSurface` from `publish.ts` to `types.ts`
-  and gates the caption files on it. This ADR gates the caption NODE on the same predicate,
-  imported from `@katib/core`, so the two agree and neither duplicates the other. Its
-  `types.ts` hunk lands after the `Format` interface; this one's lands inside it.
+  and gates the caption FILES on it. This ADR gates the caption NODE on the same predicate,
+  so the two agree and neither duplicates the other. It makes the SAME move, to the same
+  place, for its own reason: `document.ts`'s clock helpers need the predicate and cannot
+  read `publish.ts` without a cycle. Whichever branch lands second resolves one conflict by
+  deleting its own copy of the function — same name, same body, same location. Its
+  OPEN-QUESTIONS row **B20, "the Deliverables NODE list is per project type, not per
+  Format", is what this unit closes**: its own "to close" line asks for exactly the
+  condition on `DeliverableNodeSpec`, read by `DeliverablesView`, that ships here. The
+  ruling it left to the owner — absent from the tree, or present and saying why — is
+  settled as ABSENT, following ADR 0013's own split: an Inspector group that belongs to
+  another Format is hidden, a menu command greys with its reason. A deliverable node is a
+  place, not an act.
 - **ADR 0157, the row-5 guard** requires that a Format produce at least one file of every
   set it declares, testing by flipping `editorSurface` on a twin. Nothing here changes what
   any serializer writes, so the guard is unaffected — and limit 2 above is that guard's rule

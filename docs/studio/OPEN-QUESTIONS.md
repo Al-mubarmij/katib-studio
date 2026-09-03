@@ -19,7 +19,7 @@ answered, move it verbatim to `reference/open-questions-archive-2026-09.md` in t
 
 ---
 
-_Reconciled 2026-09-04 (ADR 0161): **B20** added — the four things the per-format scope pass left open on purpose. Room made by moving three fully-answered rows verbatim to [`reference/open-questions-archive-2026-09.md`](reference/open-questions-archive-2026-09.md): **B3** (Enter in Lock draft, closed by ADR 0126), **B7c** (the recovery banner's slot, closed 2026-08-27 by the G20 build, addendum in ADR 0041) and **B7e** (the path separator, both halves closed by ADR 0147), the B7f note travelling with B7e._
+_Reconciled 2026-09-04 (ADR 0161): **B21** added — the one thing the per-format scope pass left open, with its exact dependency named; three others it had parked were closed in the same unit rather than left. **B20 on the caption branch (ADR 0156) — the Deliverables node list being per project type — is what this unit closed**, so it goes when that branch merges. Room made by moving three fully-answered rows verbatim to [`reference/open-questions-archive-2026-09.md`](reference/open-questions-archive-2026-09.md): **B3** (Enter in Lock draft, closed by ADR 0126), **B7c** (the recovery banner's slot, closed 2026-08-27 by the G20 build, addendum in ADR 0041) and **B7e** (the path separator, both halves closed by ADR 0147), the B7f note travelling with B7e._
 
 _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved rows A9, B7d, B7i, B10, B11 moved to §C, and B2 moved there as MOOT (ADR 0077 cut the field it depends on); C-072's role half is marked shipped (ADR 0097). §A12 (verify the first-pass Arabic strings) was added the same day._
 
@@ -359,38 +359,45 @@ phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B20. Four things the per-format scope pass left open ON PURPOSE — ADR 0161 (NEW, 2026-09-04)
+### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0161 (NEW, 2026-09-04)
 
 ADR 0161 closed the owner's report that "the newsletter and thread are treated like the
-script": a capability now declares what it needs and a Format declares what it is. Four
-things it found and deliberately did not change, each with what closing it takes.
+script": a capability now declares what it needs and a Format declares what it is. One
+thing is left, and it is left because another branch owns the line.
 
-- **The Shortcuts page still lists every format-bound command on every Format.**
-  `buildShortcutRows` (`apps/studio/src/app/commands.ts`) renders the registry whole and
-  does not consult `enabled`. Filtering on `commandEnabled` would empty and refill the page
-  as the caret moves, because most rows are also disabled by transient selection state, so
-  the honest fix is a per-row reason column or a "not on this Format" section — a surface
-  design decision needing its own precedent, not a one-line filter.
-- **The two clock helpers still key on `lengthUnit`, not on the spoken surface.**
-  `clockTempos` and `formatClockWpm` (`packages/core/src/document.ts`) branch on
-  `lengthUnit === 'run-min' || 'sec'`. Re-keying them on `isSpokenSurface` needs that
-  predicate importable from `types.ts` rather than `publish.ts`, which is PR #4's move
-  (ADR 0156); doing it here would have made a `document.ts` → `publish.ts` cycle. Close it
-  in the commit after #4 lands.
-- **The `publish.packaging.*` serializers are not gated on `packagingProfileIds`.** They
-  are closed at the input surface instead — a Format that declares no packaging profile
-  has no packaging node in the tree and no packaging fields to fill, so the files fall out
-  empty. A gate keyed on the new field would put them in `producibleByNothing` and fail
-  PR #5's `formatDeliverableSets.test.ts`, which flips `editorSurface` on a twin Format to
-  test producibility. Revisit when the deliverable sets themselves move.
-- **`deliverableSetIds` still points all five Formats at `publish.long-video`.** Untouched
-  on purpose: PR #3 (the Campaign) rewrites those three lines, and roadmap row 5's guard is
-  what makes a wrong set fail the suite. ADR 0161 filters what a document OFFERS; the set a
-  Format DECLARES is the type sequence's to move.
+- **`deliverableSetIds` still points all five Formats at `publish.long-video`**
+  (`packages/packs/src/formats.ts`). ADR 0161 filters what a document is OFFERED; the SET
+  a Format declares is a different fact, and the three written Formats' lines are rewritten
+  by the Campaign branch (ADR 0158, PR #3), while roadmap row 5's guard is what makes a
+  Format declaring a set it cannot produce fail the suite. **Depends on:** PR #3 landing,
+  then row 5. Touching it here would collide with #3 for no gain — the leak the owner
+  reported is closed either way, because nothing reads `deliverableSetIds` to decide what a
+  document is offered.
 
-Also recorded there and not a defect: neither `runChecks` nor the craft catalogue holds a
-video-only item, so neither got a per-format seam. If one is ever added, the seam is the
-`requires` shape ADR 0161 introduced, not a new mechanism.
+**Three things this row used to carry, now closed rather than parked** (2026-09-04, same
+unit, second pass):
+
+- The **Shortcuts page** listing format-bound commands on every Format is **not a leak**.
+  Its own words are "Every key the studio claims, read from the same list the menus are
+  built from" — it is a global keyboard reference reached from Preferences, not a
+  document-scoped surface, and a writer looking up what a key does should find the answer
+  whichever document is open. The document-scoped surface is the **command palette**, and
+  it already filters on `commandEnabled` (`CommandPalette.tsx:67`), so ADR 0161's gates
+  close it with no further change. Menus grey with a reason, per ADR 0013.
+- **`clockTempos` and `formatClockWpm` now key on `isSpokenSurface`**, not on
+  `lengthUnit === 'run-min' || 'sec'`. The predicate moved to `types.ts` beside the
+  `EditorSurface` enum it reads, and `publish.ts` re-exports it, so there is still one
+  implementation and every existing import path resolves. A guard in `formatScope.test.ts`
+  now fails the build if any Format makes the two spellings disagree — which caught three
+  core test fixtures that called themselves read or spoken formats while declaring the
+  opposite surface.
+- **The `publish.packaging.*` serializers stay ungated, and that is now proven rather than
+  asserted.** They are closed at the input: a Format declaring no `packagingProfileIds`
+  has no Packaging node and no fields to fill, and `selectedPublishItems` drops any item
+  that serializes to nothing, so a written document hands off no packaging file
+  (`publish.test.ts`, with the positive control that a document carrying packaging still
+  ships both files). Gating them instead would make a Format declare a set it cannot
+  produce and fail roadmap row 5's guard.
 
 ### B19. Two bounded churn sites the memory phase measured, named, and left (NEW, 2026-08-31)
 

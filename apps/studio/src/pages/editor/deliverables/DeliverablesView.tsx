@@ -119,7 +119,11 @@ import {
   type TimeSpanSeconds,
   type Translation,
 } from '@katib/core'
-import { type DeliverablesProfile, type PackagingProfile } from '@katib/packs'
+import {
+  type DeliverableNodeSpec,
+  type DeliverablesProfile,
+  type PackagingProfile,
+} from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
@@ -153,6 +157,15 @@ export interface DeliverablesViewProps {
   document: StudioDocument
   format: Format | null
   profile: DeliverablesProfile
+  /**
+   * The nodes THIS document actually has — the profile's list filtered by what each
+   * node `requires` against this document's Format (`deliverableNodesFor`, ADR 0161).
+   * The profile still carries every node the project TYPE declares, because the shot
+   * columns, caption norms, languages and frames below are read from it whole; what a
+   * Format decides is which nodes are OFFERED, and that answer has one home so the
+   * overview here and the Navigator's tree can never disagree about it.
+   */
+  nodes: readonly DeliverableNodeSpec[]
   deliverables: Deliverables
   /**
    * The document's packaging and its destination profile — READ-ONLY here (ADR 0144),
@@ -270,8 +283,8 @@ function Head({
 }
 
 export function DeliverablesView(props: DeliverablesViewProps) {
-  const { profile, activeId } = props
-  const node = profile.nodes.find((candidate) => candidate.id === activeId)
+  const { nodes, activeId } = props
+  const node = nodes.find((candidate) => candidate.id === activeId)
   if (!node) return <Overview {...props} />
   switch (node.id) {
     case 'deliverable.shot-list':
@@ -299,12 +312,12 @@ export function DeliverablesView(props: DeliverablesViewProps) {
 
 /* ---- the overview ---------------------------------------------------------- */
 
-function Overview({ profile, onOpen }: DeliverablesViewProps) {
+function Overview({ nodes, onOpen }: DeliverablesViewProps) {
   return (
     <div className="dl-view">
       <Head title="Deliverables" helpTopic="deliverables" />
       <ul className="dl-overview">
-        {profile.nodes.map((node) => (
+        {nodes.map((node) => (
           <li key={node.id}>
             <button type="button" className="dl-overview__row" onClick={() => onOpen(node.id)}>
               <span className="w-subject dl-overview__label">{node.label}</span>

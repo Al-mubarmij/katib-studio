@@ -15,7 +15,13 @@
  * when a Format's scope changes, which is exactly when a person should look.
  */
 import { describe, expect, it } from 'vitest'
-import { isSpokenSurface, type Format } from '@katib/core'
+import {
+  SPEAKING_WPM,
+  clockTempos,
+  formatClockWpm,
+  isSpokenSurface,
+  type Format,
+} from '@katib/core'
 import {
   LONG_VIDEO_DELIVERABLES_PROFILE,
   LONG_VIDEO_PROJECT_TYPE,
@@ -160,5 +166,36 @@ describe('packaging is where the destination and the Format meet (ADR 0161)', ()
       .filter((format) => (format.packagingProfileIds ?? []).length > 0)
       .map((format) => format.id)
     expect(declaring).toEqual(['format.long-video', 'format.short-video'])
+  })
+})
+
+/* ---- the two clocks read the same predicate ------------------------------------ */
+
+/**
+ * `clockTempos` and `formatClockWpm` decide which of a Format's numbers is the speaking
+ * clock and which is the reading one. Until ADR 0161 they asked `lengthUnit === 'run-min'
+ * || 'sec'` — a second, coincidental spelling of "is this said aloud" that happened to
+ * agree with `isSpokenSurface` for every shipped Format. They now ask the predicate. This
+ * guard is what makes the old spelling impossible to reintroduce by accident: if a pack
+ * ever declares a spoken Format measured in words (or a read one measured in run-minutes),
+ * the two spellings part company and this fails, naming the Format.
+ */
+describe('the clocks and the surface cannot disagree (ADR 0161)', () => {
+  it.each(listFormats())('$id measures itself the way its surface reads', (format: Format) => {
+    const measuredAsSpoken = format.lengthUnit === 'run-min' || format.lengthUnit === 'sec'
+    expect(measuredAsSpoken).toBe(isSpokenSurface(format))
+  })
+
+  it('gives a written Format its tempo as the READING clock, not a speaking rate', () => {
+    const newsletter = formatFor('format.newsletter')
+    expect(newsletter.tempoWpm).toBe(240)
+    expect(clockTempos(newsletter)).toEqual({ readingWpm: 240, speakingWpm: SPEAKING_WPM })
+    expect(formatClockWpm(newsletter)).toBe(240)
+  })
+
+  it('gives the script its tempo as the SPEAKING clock', () => {
+    const script = formatFor('format.long-video')
+    expect(clockTempos(script).speakingWpm).toBe(script.tempoWpm)
+    expect(formatClockWpm(script)).toBe(script.tempoWpm)
   })
 })

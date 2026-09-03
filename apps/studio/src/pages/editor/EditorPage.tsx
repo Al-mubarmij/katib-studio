@@ -4278,6 +4278,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             document={activeDocument}
             format={activeFormat}
             profile={deliverablesProfile}
+            // The profile is the project TYPE's whole list; `nodes` is what THIS
+            // document has, filtered by Format (ADR 0161). The Navigator's tree is
+            // built from the same array, so the page and the tree cannot disagree.
+            nodes={documentDeliverableNodes}
             deliverables={deliverables}
             // Read-only there (ADR 0144): the teaser page says WHEN the video premieres,
             // and Packaging's own view is the only place that moment can be set.
