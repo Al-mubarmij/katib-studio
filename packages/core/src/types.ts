@@ -120,6 +120,28 @@ export interface Format {
   shipPresets: string[]
   /** Optional Production Packet recipes. Missing means this Format declares none (ADR 0021). */
   deliverableSetIds?: string[]
+  /**
+   * The publishing DESTINATIONS this Format's own packaging is written for, by
+   * packaging-profile id (ADR 0161). The exact shape of `deliverableSetIds` one line
+   * above, and for the same reason: a project type names the destination its production
+   * publishes to (`ProjectType.packagingProfileId`), and this says which Formats have
+   * packaging to write FOR that destination. The Packaging node appears where the two
+   * meet, and nowhere else.
+   *
+   * The Video script and the Short declare `'packaging.youtube'`, because a video really
+   * is packaged there — a title, thumbnail words, a description, tags, chapters, a pinned
+   * comment. A Newsletter, Thread or Article declares NONE, which is a decision rather
+   * than an omission: what those Formats are packaged by is already their own writing.
+   * A newsletter's subject line and preheader are the `subject` and `dek` slots in its
+   * `structureTemplate`; a thread's advert is its hook post; an article's is its headline
+   * and dek. Giving them a second, YouTube-shaped Packaging record would be one fact with
+   * two homes (ADR 0013) — and the wrong fact, since none of them has a thumbnail.
+   *
+   * Absent or empty means this Format carries no packaging anywhere. The seam stays open:
+   * a written destination profile, when one exists, is declared here as data and needs no
+   * code change (ADR 0002).
+   */
+  packagingProfileIds?: readonly string[]
   /** Format ids this can derive into — the optional repurpose action reads these (ADR 0007). */
   repurposeTargets: string[]
   /**

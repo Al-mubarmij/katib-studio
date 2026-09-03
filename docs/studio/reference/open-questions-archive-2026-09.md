@@ -376,3 +376,99 @@ beside itself.
 
 **To close it:** a data-model change (a field on the anchor saying which string it means,
 and migration for existing links), which needs its own ADR.
+
+---
+
+## Answered §B rows, moved 2026-09-04
+
+### B3. "Lock draft" commits on Enter — unverified in this environment — ADR 0047 §7
+
+**► CLOSED 2026-08-26 (ADR 0126).** The one real Enter this row asked for was pressed —
+by the real-browser suite, in Chromium AND Firefox AND WebKit: Enter in the Lock-draft
+field performs HTML implicit submission and the named draft appears, now pinned per-run
+by `apps/studio/e2e/keyboard.spec.ts`. Original finding kept below for provenance.
+
+"Lock draft" is a real `<form>` with a real `type="submit"` button, which is HTML's own
+implicit submission. **This project's browser harness cannot perform implicit submission
+at all** — established with a positive control: a bare `<form><input></form>` AND a form
+with a real submit button both record ZERO `submit` events on a synthetic Enter. jsdom
+cannot either. The structural conditions the spec attaches implicit submission to are
+pinned by tests instead.
+
+**To close it:** press Enter in that field on a real keyboard, once. This is the single
+smallest open item in the studio and it wants a human.
+
+### B7c. The session-recovery banner overlays the formatting toolbar — pre-existing banner, new occupant beneath it
+
+`.ed-banner` (z-index 20) draws over the top of the manuscript pane; since F5 the first
+thing under it is the formatting toolbar, fully covered while the banner shows. The banner
+is dismissible, so nothing is unreachable for long, but a notice that hides a control
+surface it is not about needs its own small design decision (push-down versus overlay).
+Not decided in passing during F5.
+
+**Owner-confirmed 2026-08-27:** the owner flagged this bar directly — it covers the
+toolbar and does not look like anything a real app ships. The direction is now set:
+ground the real form (push-down, not overlay — verify against the actual recovery-bar
+precedents before building) and fix. Queued as follow-up issue 40 in
+[`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md).
+
+**► CLOSED, 2026-08-27 (G20,
+[`reference/build-wave-grounding-2026-08-27.md`](reference/build-wave-grounding-2026-08-27.md)
+§G20).** Built per the survey against Word/Excel's AutoRecover yellow bar and Chrome's
+restore infobar — both reserve the notice its own slot BELOW the toolbar in normal flow,
+never an overlay on top of it. `.ed-banner` is now that reserved slot: `ProseCanvas.tsx`
+renders it as a normal-flow row directly below `FormattingToolbar` and above the find bar
+and manuscript body, so the toolbar (and the project bar, Navigator, Properties above it)
+never moves and is never covered — only the find bar and the writing shift when the banner
+mounts or unmounts. This does not reopen C-021 (ADR 0041 rule 7's original push-down bug,
+where the WHOLE body shifted): the toolbar's own position is unaffected either way. Pinned
+by `editorBanner.test.ts` (CSS mechanism) and `e2e/recoveryBanner.spec.ts` (real-Chromium
+proof, verified to fail against the pre-fix overlay as a positive control). Dated addendum
+in ADR 0041. Owner register row 40 stamped FIXED.
+
+### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
+
+**CLOSED for the label-only pass, 2026-08-23 (ADR 0108).** Every RENDERED writer-facing
+`▸` path separator across the studio (62 occurrences, 11 files — the command palette's
+computed path, Preferences prose and Shortcuts rows, Help content, greyed "why this is
+disabled" reasons, Deliverables notices, the runtime-target pointer, and two surfaces
+found beyond this row's own named list: the tutorial project's own seeded script text
+and one Hand-off screen reason) now reads `>` spaced and unbolded, the form Microsoft,
+Google and Apple all independently specify. Code comments and test labels using `▸` as
+internal shorthand were left untouched on purpose, and so was `MenuBar.tsx`'s submenu
+disclosure chevron (confirmed a chevron, not a path separator).
+
+**Still open — the one thing this pass deliberately did not build:** Google's
+accessible form, `<span aria-label="and then">></span>`, so a screen reader does not
+read "Menu > Go To > Folders" as "Menu Go To Folders" (Microsoft's own named risk). That
+is a rendering refactor, not a label change, and needs its own unit.
+**► CLOSED 2026-08-27 (ADR 0147).** The accessible form is built:
+`shared/PathSeparator.tsx` renders Google's exact span, six render sites adopt it
+(49 of ADR 0108's 62 occurrences — Help, Preferences prose and Shortcuts headings,
+notices, the runtime-target pointer, the tree's empty rows, the Hand-off reasons),
+and a new `patterns.test.ts` row fails a twelfth hand-rolled copy. Proven in all
+three real engines with the raw-`>` positive control kept in
+`e2e/pathSeparator.spec.ts`. The named exclusions (the palette's `role="listbox"`
+composite — a named span there is an axe-critical invalid child, measured; the
+landmark `aria-label`; the tutorial's own document text) are in the ADR with their
+reasons.
+
+**A related finding, flagged not fixed:** an Arabic string
+(`packages/packs/src/publishRecipeVocab.ts:176`) uses a different, RTL-mirrored glyph
+(`◀`) for the identical job. No source read for ADR 0108 addresses RTL/Arabic breadcrumb
+convention, so it was left alone rather than guessed at, and spawned as its own research
+task. **The research is DONE (2026-08-24,
+[`research/rtl-path-separator-conventions.md`](research/rtl-path-separator-conventions.md)):
+the plain `>` is a registered Unicode Bidi_Mirrored character (UAX #9 L4) and flips
+itself automatically inside RTL-resolved text — confirmed from the primary source, an
+original screenshotted browser test, and Microsoft's own Arabic support prose, which
+writes paths as literal `>`. The hand-mirrored `◀` solves by hand what `>` already does
+alone. The one-line string fix is a separate small unit, still not made here.**
+**► The string fix landed 2026-08-27 (ADR 0147):** the Arabic reason now uses the
+plain spaced `>`, matching its English sibling exactly, pinned by a
+`PublishView.test.tsx` assertion. Its stale WORDING stays with the §A12 Arabic
+sitting (register found-item F8).
+
+_(B7f — the three reveal copies — closed 2026-08-21 by ADR 0054: the fourth caller
+arrived exactly as the row predicted, and `revealInProperties` now carries all four.
+See §C.)_

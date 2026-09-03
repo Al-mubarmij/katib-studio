@@ -2283,6 +2283,25 @@ export function twoClocksMethod(
   return `Counted from your words: ${reading} Speaking ${speaking.sentence}${held}`
 }
 
+/**
+ * What the READING number counted, for a Format whose words are never said out loud
+ * (ADR 0161). The same sentence `twoClocksMethod` above builds for its reading half,
+ * without the speaking half — because for a Newsletter, Thread or Article there is no
+ * speaking half: the studio would be quoting a pace for a delivery that never happens.
+ *
+ * It carries no held-silence clause either. Held beats are a spoken instrument, and the
+ * two written Formats that could reach this sentence declare no `held-beats` lane.
+ */
+export function readingClockMethod(
+  clocks: TwoClocks,
+  pace: PaceDefaults | undefined = undefined,
+): string {
+  const readingIsOwn = normalisePaceDefaults(pace).readingWpm !== undefined
+  return `Counted from your words: reading at ${clocks.readingWpm} words a minute${
+    readingIsOwn ? ' (your pace)' : ''
+  }.`
+}
+
 /** A fresh empty section with a stable id — for "add a section". */
 export function blankSection(title = ''): Section {
   return { id: newId(), title, body: '' }

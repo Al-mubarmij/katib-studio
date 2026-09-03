@@ -142,6 +142,13 @@ function editorCtx(bridge: Partial<EditorCommandBridge> = {}): CommandContext {
     formatLabel: 'Video script',
     editor: editorBridge({
       projectViews: { brief: true, packaging: true, deliverables: true },
+      // The Video script's own declared capabilities (ADR 0161): it marks Shorts, it is
+      // read off a prompter, and it has a 16:9 frame to preview. Three of the six lens
+      // rows read these, so a fixture calling itself a Video script has to carry them —
+      // and the test below proves the other side, on a Format that declares none.
+      reelCapable: true,
+      prompterDeclared: true,
+      videoFrameDeclared: true,
       ...bridge,
     }),
   })
@@ -167,6 +174,29 @@ describe('the six lens rows go there from anywhere (ADR 0137)', () => {
       expect(row, `${id} should exist`).toBeDefined()
       expect(commandEnabled(row!, overBrief), `${id} must not grey over a project view`).toBe(true)
       expect(commandUnavailableReason(row!, overBrief)).toBeNull()
+    }
+  })
+
+  it('the three format-bound lenses grey with their reason on a Format that declares none', () => {
+    // A Newsletter, Thread or Article: no Shorts to read, no prompter read, no video
+    // frame (ADR 0161). The rows stay in the menu and grey with a reason — a command that
+    // does not apply is greyed, never hidden (ADR 0013).
+    const text = editorCtx({ reelCapable: false, prompterDeclared: false, videoFrameDeclared: false })
+    const expected: Record<string, string> = {
+      'view.lens.reels': 'This format does not use Shorts.',
+      'view.lens.teleprompter': 'This format is not read off a prompter.',
+      'view.lens.preview': 'This format has no video frame to preview.',
+    }
+    for (const [id, why] of Object.entries(expected)) {
+      const row = byId(text, id)!
+      expect(commandEnabled(row, text), `${id} should grey on a text Format`).toBe(false)
+      expect(commandUnavailableReason(row, text)).toBe(why)
+    }
+    // The other three read the writing and the sources behind it, which every Format has.
+    for (const id of ['view.lens.focus', 'view.lens.skim', 'view.lens.coverage']) {
+      const row = byId(text, id)!
+      expect(commandEnabled(row, text), `${id} should stay live on a text Format`).toBe(true)
+      expect(commandUnavailableReason(row, text)).toBeNull()
     }
   })
 

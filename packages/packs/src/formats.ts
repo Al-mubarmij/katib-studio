@@ -127,6 +127,12 @@ export const LONG_VIDEO_FORMAT: Format = {
   // engine refuses to assemble a set the Format has not declared, so this line is
   // what makes the recipe legitimate rather than merely present (ADR 0027).
   deliverableSetIds: ['publish.long-video'],
+  // A video really is PACKAGED where it is published — a title, the words on the
+  // thumbnail, the description, the chapters, the tags, the pinned comment (ADR 0161).
+  // The project type names the destination (`packagingProfileId: 'packaging.youtube'`);
+  // this says the Video script is the Format with packaging to write for it, so the
+  // Packaging node appears under THIS document and not under the newsletter cut from it.
+  packagingProfileIds: ['packaging.youtube'],
   // Only a long-form video has moments to cut into vertical Shorts (ADR 0149 phase 2b):
   // "Mark as a Short" and Promote-to-Short belong here and nowhere else. Every other
   // Format omits it — a Short is already a short, text formats have none — so the act
@@ -176,6 +182,9 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // N8 walkthrough found. It is not a fiction: a Short document has its own sections,
   // its own packaging and its own deliverables, and it really does produce these files.
   deliverableSetIds: ['publish.long-video'],
+  // A Short is published as a video too, with its own title, description and tags, so it
+  // declares the same destination the Video script does (ADR 0161).
+  packagingProfileIds: ['packaging.youtube'],
   // A Short is the ONE Format a writer can add from scratch (ADR 0135): an original
   // Short planned alongside the episode and shot with the video is part of the same
   // job — related by production, not derivation — so the pack declares the capability
@@ -221,6 +230,12 @@ export const NEWSLETTER_FORMAT: Format = {
   // an empty artifact out — which is the shape that keeps one empty list from costing
   // the writer the rest.
   deliverableSetIds: ['publish.long-video'],
+  // NO `packagingProfileIds`, and that is a decision rather than an omission (ADR 0161).
+  // A newsletter is packaged by its own first two slots — the `subject` line and the
+  // `dek` preheader in the structure above — so a second, YouTube-shaped Packaging record
+  // beside them would be one fact with two homes (ADR 0013), and the wrong fact: a
+  // newsletter has no thumbnail, no tags and no pinned comment. Until this line existed,
+  // a newsletter cut from a script showed the whole YouTube Packaging node.
   methodTags: ['newsletter'],
 }
 
@@ -285,6 +300,9 @@ export const THREAD_FORMAT: Format = {
   // recipe. The packet engine requires the document's Format to vouch for the set being
   // assembled (ADR 0021), so a Format a YouTube video job may hold has to declare that set.
   deliverableSetIds: ['publish.long-video'],
+  // No `packagingProfileIds`, for the Newsletter's reason (ADR 0161): a thread's advert
+  // is its own hook post, which the structure above already names, and X has no thumbnail
+  // words, no tag field and no pinned comment to write.
   methodTags: ['thread', 'social'],
 }
 
@@ -335,5 +353,7 @@ export const ARTICLE_FORMAT: Format = {
   repurposeTargets: [],
   // See THREAD_FORMAT above, and ADR 0037 §3.
   deliverableSetIds: ['publish.long-video'],
+  // No `packagingProfileIds`, for the Newsletter's reason (ADR 0161): an article's
+  // packaging is its `headline` and `dek`, both slots in the structure above.
   methodTags: ['article'],
 }
