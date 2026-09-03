@@ -58,11 +58,14 @@ corpus, only the archived 2026-08-11 pass and the 2026-08-23 gap check. Method, 
 one discovery-quality research pass into what copywriters produce, hand off and use, in
 English and in Arabic (`research/copywriting-deliverables-and-tools.md`, landed
 2026-09-03) and the feature landscape (`research/copywriting-studio-features.md`, landed
-2026-09-03); then the FEATURE MAP for the owner to rule on
-([`reference/copywriting-studio-feature-map-2026-09-03.md`](reference/copywriting-studio-feature-map-2026-09-03.md):
-every feature with its precedent and the seam it extends, the seven new seams, the types
-the features imply, Ad campaign recommended first); then the type spec written from the
-rows the owner keeps; then gated units. **Owner ruling 2026-09-03:** each project type gets its own features
+2026-09-03); then the page for the owner to rule on
+([`reference/copywriting-pains-and-studio-answers-2026-09-04.md`](reference/copywriting-pains-and-studio-answers-2026-09-04.md):
+fourteen pains, each answered by a studio mechanism doing a second job, the Campaign
+recommended first); then the type spec written from what the owner keeps; then gated
+units. **Owner ruling 2026-09-03, second:** a map of other tools' features is basic and
+copied; the answers must solve the copywriter's pains, imaginatively, and repurpose the
+studio's own ideas so one mechanism serves many needs. The feature map was rejected for
+it (archived at `docs/_archive/2026-09-04/reference/`). **Owner ruling 2026-09-03:** each project type gets its own features
 that suit it; nothing from the video type carries over by assumption; a type that is a
 brief plus a text document is a text editor, not a studio. The first spec page did exactly
 that and was rejected (archived at `docs/_archive/2026-09-03/reference/`). Making it real forces every place that assumes
