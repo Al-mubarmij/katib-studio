@@ -50,8 +50,9 @@ katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from h
 
 **The Newsletter project type, with its own deliverable set and hand off.** Set 2026-09-02
 on the owner's direction to stop polishing the one type and move toward the destination.
-Newsletter first because its format, its paginated preview and the repurposing target
-already exist, and its production bridge is small and standards-backed: subject and
+Newsletter first because its format, its email export and the repurposing target
+already exist (its paginated preview is declared in the format data and not built;
+verified 2026-09-03), and its production bridge is small and standards-backed: subject and
 preheader lengths, a plain-text part, a links list, image slots, a send-ready export. The
 type itself is half the point. Making it a real project forces every place that assumes
 video to show itself, starting with `deliverableSetIds` in `packages/packs/src/formats.ts`,

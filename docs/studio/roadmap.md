@@ -59,7 +59,8 @@ any code (the website's lesson, ADR 0151 addendum 2) and lands as gated units. B
 each one is also how the video assumptions surface: today every format's
 `deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
 
-- [ ] **1 · Newsletter** — format, paginated preview and repurposing target exist; the bridge
+- [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
+  preview is declared, not built; verified 2026-09-03); the bridge
   is small and standards-backed (subject/preheader lengths, plain-text part, links list,
   image slots, send-ready export). Spec page first.
 - [ ] **2 · Article** — headline, dek, sections, closing ask exist; bridge: description/SEO
@@ -278,7 +279,10 @@ a filming-day checklist derived from the shot list · a "what changed since the 
 zip" delta · the invisible-character inspector (`FR-U272`, the honest tool for the deferred
 no-break-space finding) · the idea inbox (`FR-U011`) · **other project types beyond the five the Charter names**
 (the five are the road above, not the later bucket) · multi-destination packaging · bilingual chrome (`FR-U216`) · replacing the
-fiction-ported runtime multipliers · the copywriting pack family and coherence graph.
+fiction-ported runtime multipliers · the copywriting pack family and coherence graph (the
+cluster map is `the-studio-tomorrow/writer-clusters-mapped-and-unmapped.md`; the archived
+taxonomy is `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`;
+which cluster "the copywriters project types" means is OPEN-QUESTIONS §A20).
 
 ## The separate show product
 

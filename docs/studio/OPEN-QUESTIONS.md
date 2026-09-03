@@ -22,6 +22,47 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
+### A20. "The copywriters project types" — which cluster, and the order of the road (NEW, 2026-09-03)
+
+The owner opened 2026-09-03 with: start with the copywriters project types, and look
+whether they are already researched and grounded. Two clusters in the record answer to
+that name, and the answer decides what the next spec page is about:
+
+- **The written formats of the Creator Cluster** (Newsletter, Article, Thread). These are
+  the road NOW.md §3 names, Newsletter first (ADR 0154, a recommendation the owner may
+  reorder). A copywriter writes all three.
+- **The Copywriting family** (naming, ad variants, microcopy, sales page, email sequence,
+  brand coherence). `the-studio-tomorrow/writer-clusters-mapped-and-unmapped.md` §1 lists
+  it as its own cluster, "Deferred"; the 2026-08-23 assessment
+  (`reference/deployment-and-potential-assessment-2026-08-23.md` Part 3) records the owner's
+  fact that "copywriting project types are the planned second wedge"; the roadmap's later
+  bucket holds it as "the copywriting pack family and coherence graph".
+
+What exists for each, verified in code at HEAD `a43570d`:
+
+| | Newsletter · Article · Thread | Copywriting family |
+|---|---|---|
+| Format as data | all three (`packages/packs/src/formats.ts`, ADR 0038) | none; core reserves the `grid` and `oneliners` editor surfaces and nothing uses them |
+| Project type, deliverable set, packaging / brief / deliverables profile | none; all five formats borrow `publish.long-video` | none |
+| Landscape research in the live corpus | Newsletter and Thread: `research/newsletter-and-thread-tools.md` (2026-08-28). Article: only `reference/repurposing-research-2026-08-17.md` §4 (headline, dek, length); no tool survey | none in `research/`; only the archived 2026-08-11 pass (`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`, `RESEARCH-copywriting-craft.md`, `COPYWRITING-AND-EXTENSIBILITY-SYNTHESIS.md`) and the 2026-08-23 gap check |
+| Implementation grounding (real source to shipped control) | none for any of the three as a project type | none |
+| Spec page the owner approved | none | none |
+| Preview | `preview.paginated` is declared on Newsletter and Article and no lens implements it (registered lenses: focus, skim, reels, coverage, teleprompter, preview); `previewLenses` is read nowhere | none |
+| Export | email HTML and plain text ship (`packages/core/src/export.ts`) | none |
+| Video-only tools gated off these formats | ADR 0081 (the packet) done; ADR 0149 phase 2b pieces 1 and 2 done; pieces 3 and 4 (clocks, four lenses, pronunciation, tree rows) not built | not applicable |
+
+So neither cluster is grounded. The Creator Cluster's written formats are researched
+(Newsletter and Thread well, Article thinly); the Copywriting family is researched only
+in the archive, pre-monorepo, with every claim tagged evidence or inference. Both start
+the same way: one discovery-quality research pass, then one spec page the owner
+approves, then units. The owner's answer decides which cluster that pass is for.
+
+**Recommendation:** read "the copywriters project types" as the Charter's three written
+formats, in the road's order. They are what the destination text (NOW.md §1) names; their
+formats, exports and most of their research exist; the Copywriting family needs two
+unbuilt editor surfaces and a client/brand object, and its own archived plan puts it after
+the Creator Cluster. Until ruled, the road stands as written.
+
 ### A18. The File menu's document-scope acts, and the multi-document model — the owner is questioning them (NEW, 2026-08-27)
 
 The owner's live review (register issues 8–10) asked a product question underneath
