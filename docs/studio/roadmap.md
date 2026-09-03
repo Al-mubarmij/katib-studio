@@ -45,6 +45,14 @@ Safari-tab report root-caused by measurement and closed in three gated units —
 walk per keystroke; measured on the final build: typing retention 80.1 MB climbing → 3.9 MB
 plateau, WebKit typing footprint 450–650 → 249–322 MB, idle Δ+113 → Δ+5 MB; its sequenced
 section is in the archive verbatim; two named leftovers are OPEN-QUESTIONS B19).
+**A section divides at the caret and joins back, shipped 2026-09-03** (ADR 0166) — an
+owner-reported gap outside the road, not a row of it: the studio could add an empty
+section and remove a whole one, and nothing in between, so dividing a long section meant
+cutting and pasting the words, which detached every comment, source link, shot row,
+screen note, do-not-translate mark, pronunciation anchor and breath mark riding on them.
+Two pure inverse operations carry every one of those across the cut by the text it holds,
+with three rows in Insert (`Split "…" here` ⌥⌘K, `Insert a section here`, `Join with "…"`)
+and a new corpus entry grounding the form (`research/splitting-and-joining-text-units.md`).
 **And the destination is not reached** (NOW.md §1–§2, ADR 0154): the Charter names five
 formats and the studio has one project type. **The road is the type sequence, directly
 below.** The native mobile shell stays adopted and in build (ADR 0110). Everything ELSE

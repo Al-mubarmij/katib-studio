@@ -53,6 +53,7 @@ import {
   formatHeldSeconds,
   hasLink,
   insertSectionAt,
+  joinSectionWithNext as joinSectionWithNextPure,
   isDefaultProject,
   isolateAuto,
   keptTakesFor,
@@ -131,6 +132,7 @@ import {
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
   removeSection as removeSectionPure,
+  splitSectionAt as splitSectionAtPure,
   removeHeldBeat as removeHeldBeatPure,
   removeHeldBeatsForSection,
   removeRangeComment as removeRangeCommentPure,
@@ -628,6 +630,16 @@ export interface StudioValue {
    * screen can reveal it — null when there was no document to add to.
    */
   addSection: (afterId?: string) => string | null
+  /**
+   * Divide the section the writer is in at a body offset, and hand back the new
+   * section's id so the screen can reveal it — null when the place is not a real one
+   * (ADR 0166). The first half keeps the section's identity and everything anchored to
+   * it; the second half is a new section immediately after.
+   */
+  splitSection: (sectionId: string, at: number, options?: { blankBetween?: boolean }) => string | null
+  /** Put a section back together with the one after it (ADR 0166) — the inverse of
+   *  `splitSection`, and one undo step like every other edit. */
+  joinSectionWithNext: (sectionId: string) => void
   /** Remove a section by id. */
   removeSection: (id: string) => void
   /** Re-insert a removed section at an index (for undo). */
@@ -3263,6 +3275,62 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  /**
+   * DIVIDE the section at a body offset (ADR 0166) — the `addBreathMark` shape: read the
+   * live document, run the pure operation, refuse a place that is not a real one with a
+   * plain notice, and hand the caller the new section's id so it can be revealed.
+   *
+   * Nothing goes to the Cuts tray, because nothing is removed: every word and every
+   * anchored record is still in the document, on one side of the cut or the other. Like
+   * every other edit it lands as ONE undo step, so a writer who did not mean it presses
+   * the key they already know.
+   *
+   * `blankBetween` is the second gesture on the same cut: divide here AND stand an empty
+   * section between the halves, for a writer who wants to start something new at this
+   * point rather than only divide what is already written. Both are ONE step, and the id
+   * handed back is the section the writer should land in — the second half for a plain
+   * split, the empty one for this.
+   */
+  const splitSection = useCallback(
+    (sectionId: string, at: number, options?: { blankBetween?: boolean }): string | null => {
+      const cur = activeDocRef.current
+      if (!cur) return null
+      let created: string | null = null
+      const divided = splitSectionAtPure(cur, sectionId, at, {
+        mintId: () => {
+          const id = crypto.randomUUID()
+          created ??= id
+          return id
+        },
+      })
+      if (divided === cur) {
+        setNotice(errorNotice('Put the cursor where the new section should start.'))
+        return null
+      }
+      if (!options?.blankBetween) {
+        commitEdit(cur, { ...divided, updatedAt: nowIso() })
+        return created
+      }
+      const blank = blankSection()
+      const at2 = divided.sections.findIndex((section) => section.id === sectionId) + 1
+      commitEdit(cur, { ...insertSectionAt(divided, blank, at2), updatedAt: nowIso() })
+      return blank.id
+    },
+    [commitEdit],
+  )
+
+  /**
+   * JOIN a section with the one after it (ADR 0166) — the inverse of `splitSection`, and
+   * the same posture: one undo step, nothing in the Cuts tray, because the second
+   * section's words are not removed, they are carried into the first.
+   */
+  const joinSectionWithNext = useCallback(
+    (sectionId: string) => {
+      applyEdit((cur) => joinSectionWithNextPure(cur, sectionId))
+    },
+    [applyEdit],
+  )
+
   const removeSection = useCallback(
     (id: string) => {
       // Capture the whole section BEFORE it leaves the document and keep it in the Cuts
@@ -4574,6 +4642,8 @@ export function StudioProvider({
       removeRangeComment,
       reorderSections,
       addSection,
+      splitSection,
+      joinSectionWithNext,
       removeSection,
       restoreSection,
       setStatus,
@@ -4723,6 +4793,8 @@ export function StudioProvider({
       removeRangeComment,
       reorderSections,
       addSection,
+      splitSection,
+      joinSectionWithNext,
       removeSection,
       restoreSection,
       setStatus,
