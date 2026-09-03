@@ -23,6 +23,21 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
+### A21. The cloud hand-off for the editor — discussed and researched 2026-08-23, never recorded as a unit (NEW, 2026-09-04)
+
+The owner asked where it went. It lives only as prose in
+`reference/deployment-and-potential-assessment-2026-08-23.md` §14 ("First server
+feature: hand-off by link, and project backup"): the writer uploads the packet or the
+`.ktb`, the editor opens a read-only page by link instead of a zip, the project is safe
+off-device, and the editor's notes come back onto the sections they are about — a return
+channel, not sync. The research is in `reference/assessment-research-2026-08-23/
+deployment-and-subscription-costs.md` §2d (ElectricSQL/Neon, Liveblocks, Supabase; costs
+$0–150/month at 1k–10k users; 3–6 weeks solo). §14 also says the nine persistence stores
+should go behind one port BEFORE any server exists. No ADR, roadmap row or register row
+carries it, so nothing in the planning surfaces it. **Owner decision needed:** where it
+sits in the road (after the copywriting type? after the written formats?), and whether the
+store unification is its first unit.
+
 ### A17. The word "Promise" means two things, and the promise marks' canvas trace waits on the split (NEW, 2026-08-27)
 
 The owner's live review (register issue 6) found the promise marks gave no visible
