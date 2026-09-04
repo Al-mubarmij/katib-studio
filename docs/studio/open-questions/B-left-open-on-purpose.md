@@ -14,6 +14,30 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B22. What the 360 reconciliation deliberately did not touch — ADR 0181 (NEW, 2026-09-04)
+
+ADR 0181, ADR 0183 and ADR 0184 moved the owner's launch rulings out of the 360 folder and
+into the records. Four things were left where they were, each for a stated reason.
+
+- **The TikTok link is missing from the site.** `14-GAPS-AND-POTENTIAL.md` §5 item 8 names
+  a real repository task: the footer and the `Organization` schema's `sameAs` list on
+  `katibstudio.com` carry X, Instagram, LinkedIn and Facebook but not `katib.studio`. The
+  reconciliation changed no application code, one change per unit, so this was not done in
+  it. **Closing it:** a one-line addition in `apps/web` plus the site deploy, in whatever
+  unit next touches the site.
+- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
+  username's suspected typo, founder amplification, the `/links` page and platform
+  verification spend are tasks rather than decisions about the studio, and that folder is
+  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
+  the line ADR 0181 draws, not an omission.
+- **Two brand deliverables stay deferred.** The Arabic display face is D6, deferred by the
+  owner to the Arabic build; the bilingual wordmark set is delivered as far as ADR 0152
+  took it. **Closing them:** an owner decision in each case, then its own unit.
+- **The legal name beside the brand-first posture is recorded, not resolved.** ADR 0117's
+  copyright line names the owner by legal name while D12 keeps the owner off every public
+  brand surface. ADR 0181 reads them as different channels and says so; if the owner reads
+  them as one posture, §A15 is where that is settled.
+
 ### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
 
 ADR 0169 closed the owner's report that "the newsletter and thread are treated like the

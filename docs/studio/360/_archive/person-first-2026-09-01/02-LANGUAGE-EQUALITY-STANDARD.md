@@ -1,5 +1,10 @@
 # The language equality standard — القانون
 
+_**Where this law lives now:** [ADR 0183](../../../decisions/0183-the-language-equality-law-is-the-studios.md)
+states it as the studio's law and amends the Charter's principle 7 to match; ADR 0151 already
+carries its website half, with `apps/web/scripts/parity-gate.mjs` as its executable guard. This
+file stays as written and is the source the law is quoted from._
+
 _Workstream A of [the 360](01-THE-360-PLAN.md), and the law every other document defers to. Sources for every checked claim: [11-GROUNDING.md](11-GROUNDING.md)._
 
 **العربية والإنجليزية في هذا الاستوديو سواء. لا لغةَ أصلٌ ولا لغةَ ترجمة.**

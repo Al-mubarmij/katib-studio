@@ -1,5 +1,10 @@
 # Gaps, blind spots, and untapped potential
 
+_**Where §5's rulings live now:** the three of 2026-09-01 that post-date the D1–D14 ledger — show
+Arabic work visually in month 1, create the YouTube channel, defer email capture — are stated by
+[ADR 0181](../decisions/0181-the-owner-rulings-live-in-the-records.md). §5's other five items are
+launch-runbook tasks and stay here, which is where they get done._
+
 **Written 2026-09-01.** The end-to-end view: what the month-1 plan deliberately
 does NOT cover, what it must not silently drop, the highest-value moves it leaves
 on the table, and the small set of decisions still owed by the owner. Nothing

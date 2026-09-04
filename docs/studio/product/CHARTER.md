@@ -4,7 +4,7 @@ _The north star. Changes rarely, and only by an ADR that supersedes a line here.
 
 ## What it is
 
-**Katib Studio** (كاتب, "writer"; ADR 0009) — a **general, multi-format creative writing studio** that takes a piece from raw material to finished across formats (long video, short, newsletter, social, article, and more), in English or Arabic. It must feel like software people already know how to use (Scrivener / Word / Final Cut conventions), not an AI demo.
+**Katib Studio** — in Arabic **استديو الكاتب**, "the writer's studio" (كاتب, "writer"; ADR 0009, ADR 0150, ADR 0184) — a **general, multi-format creative writing studio** that takes a piece from raw material to finished across formats (long video, short, newsletter, social, article, and more), in English or Arabic. It must feel like software people already know how to use (Scrivener / Word / Final Cut conventions), not an AI demo.
 
 Its distinctive bet is **the bridge from the writing to whatever the writing has to become**: the writer writes the piece, and the studio derives the package the next person needs from those same words, plus translation and localization for writers who work in more than one language. Deriving that package is a large part of what makes it a *studio*.
 
@@ -24,7 +24,7 @@ Its distinctive bet is **the bridge from the writing to whatever the writing has
 4. **Direct manipulation by default.** Reversible manual moves (reorder, drag-and-drop) happen immediately with easy undo — no Accept/Reject ceremony. Preview/accept is reserved for AI-generated or meaning-changing operations. (ADR 0003, `DEV-D-031`)
 5. **No fake metrics, no trademarked frameworks.** Status is a plainly-labeled value, not a decorative colored dot ("the labels lie"). No "Energy 4/5" sliders, no universal script score, no "Save the Cat"™ beat names — craft frameworks are optional, attributed, generically named. (ADR 0004)
 6. **Craft & AI are optional, pull-only, post-hoc.** They are offered when reached for, never a wizard, never leading. AI augments; the writer decides; every suggestion stays inspectable, editable, rejectable, reversible.
-7. **English-first UI (`DEV-D-028`), EN + AR content with real bidi** — plus Arabic integrity beyond basic bidi (exact-quote protection, per-show lexicon) when the show pack lands.
+7. **Arabic and English are equals: neither is the original, neither is the translation** (the owner's law of 2026-08-28; ADR 0183). Content is EN + AR with real bidi — plus Arabic integrity beyond basic bidi (exact-quote protection, per-show lexicon) when the show pack lands. The chrome is English **today** and the Arabic interface waits on the owner's word (ruling D11, 2026-08-30; `FR-U216`) — a sequence, not a hierarchy, which is what supersedes `DEV-D-028`'s "permanent".
 8. **Nothing is lost.** Cuts, alternatives, and prior versions are recoverable, never destroyed.
 
 ## Anti-goals (verbatim from the owner's own charter; guard actively)
