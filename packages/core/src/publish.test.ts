@@ -21,6 +21,7 @@ import {
   type PublishContext,
   type PublishItem,
   type PublishRecipe,
+  type PublishVersionPanel,
 } from './publish'
 import { type StudioDocument } from './document'
 import { appendToDescription, chapterLines, derivedChapters, packagingOf, premiereTimeText } from './packaging'
@@ -1724,7 +1725,7 @@ describe('per-language caption files in the Hand-off packet', () => {
 })
 
 describe('the version panel on a deck index page (ADR 0198)', () => {
-  const PANEL = {
+  const PANEL: PublishVersionPanel = {
     label: 'Second round',
     number: 2,
     total: 3,
@@ -1741,7 +1742,7 @@ describe('the version panel on a deck index page (ADR 0198)', () => {
     unsaved: true,
   }
 
-  const page = async (recipe: PublishRecipe, version?: typeof PANEL): Promise<string> => {
+  const page = async (recipe: PublishRecipe, version?: PublishVersionPanel): Promise<string> => {
     const { items } = await publish()
     return publishIndexHtml({
       recipe,
@@ -1773,7 +1774,7 @@ describe('the version panel on a deck index page (ADR 0198)', () => {
   it('drops each line the studio does not actually hold', async () => {
     const html = await page(
       { ...RECIPE, versionPanel: true },
-      { ...PANEL, note: '', since: undefined, unsaved: false } as typeof PANEL,
+      { ...PANEL, note: '', since: undefined, unsaved: false },
     )
     expect(html).toContain('Second round — V2 of 3, saved')
     expect(html).not.toContain('Since V')
