@@ -73,6 +73,7 @@ import {
   type CheckFinding,
   type DocumentVersion,
   type MaterialPassageLink,
+  type ParagraphDirection,
   type Section,
   type StudioDocument,
   type TextMarkKind,
@@ -640,6 +641,17 @@ export interface EditorCommandBridge {
    * the conservative default — never as "every format may emphasise".
    */
   spokenSurface?: boolean
+  /**
+   * The two paragraph-direction rows (ADR 0175). `paragraphDirection` is what the
+   * caret's paragraph carries — null for auto, the browser's own first-strong inference,
+   * which is what every paragraph carried before this unit. `canSetParagraphDirection`
+   * is the real condition: a BODY paragraph in reach, since the document title and a
+   * section heading are not paragraphs and carry no direction of their own. Optional
+   * like `canFormat`: an absent value greys the rows.
+   */
+  paragraphDirection?: ParagraphDirection | null
+  canSetParagraphDirection?: boolean
+  setParagraphDirection?: (dir: ParagraphDirection | null) => void
   /** True when a valid selection exists AND this project declares deliverables. */
   canAddScreenNote?: boolean
   addOnScreenText?: () => void
@@ -1062,6 +1074,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     formatting.current = toggle
   }, [])
   const [canFormatSelection, setCanFormatSelection] = useState(false)
+  /*
+   * PARAGRAPH DIRECTION (ADR 0175), on the same two-part seam formatting uses above and
+   * for the same reason: only the canvas can set it, and only the canvas knows what the
+   * caret's paragraph carries, but the Edit menu and the command palette have to reach
+   * both.
+   */
+  const paragraphDirectionSetter = useRef<((dir: ParagraphDirection | null) => void) | null>(null)
+  const registerParagraphDirection = useCallback(
+    (set: ((dir: ParagraphDirection | null) => void) | null) => {
+      paragraphDirectionSetter.current = set
+    },
+    [],
+  )
+  const [paragraphDirectionState, setParagraphDirectionState] = useState<{
+    dir: ParagraphDirection | null
+    available: boolean
+  }>({ dir: null, available: false })
   const [sourceJumpLinkId, setSourceJumpLinkId] = useState<string | null>(null)
   const registerRangeActions = useCallback((actions: typeof rangeActions.current) => { rangeActions.current = actions }, [])
 
@@ -3651,6 +3680,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // including one that crosses a section break.
       toggleFormatMark: (kind: TextMarkKind) => formatting.current?.(kind),
       canFormat: canFormatSelection,
+      paragraphDirection: paragraphDirectionState.dir,
+      canSetParagraphDirection: paragraphDirectionState.available,
+      setParagraphDirection: (dir: ParagraphDirection | null) =>
+        paragraphDirectionSetter.current?.(dir),
       spokenSurface,
       linkSourcePassage: openPassageTarget,
       canLinkSourcePassage: canAddComment,
@@ -3750,6 +3783,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openCommentComposer,
       canAddComment,
       canFormatSelection,
+      paragraphDirectionState,
       manuscriptOnScreen,
       backTarget,
       openPassageTarget,
@@ -4126,6 +4160,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           registerRangeActions={registerRangeActions}
           registerFormatting={registerFormatting}
           onCanFormatChange={setCanFormatSelection}
+          registerParagraphDirection={registerParagraphDirection}
+          onParagraphDirectionChange={setParagraphDirectionState}
           deliveryLabels={deliveryLabelFor}
           onOpenDelivery={openShotRow}
           onOpenPronunciation={openPronunciation}

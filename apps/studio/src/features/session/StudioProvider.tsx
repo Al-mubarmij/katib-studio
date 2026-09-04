@@ -121,6 +121,7 @@ import {
   translatorNotesOf,
   withTranslatorNotes,
   setTranslatorNote as setTranslatorNotePure,
+  type ParagraphDirectionSpan,
   type TextMark,
   heldBeatIntegrity,
   heldBeatsForSection,
@@ -584,7 +585,13 @@ export interface StudioValue {
   // Editing (in memory; dirty until saved)
   editSection: (
     sectionId: string,
-    patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
+    patch: {
+      title?: string
+      body?: string
+      threads?: string[]
+      marks?: readonly TextMark[]
+      paragraphDirections?: readonly ParagraphDirectionSpan[]
+    },
     options?: EditOptions,
   ) => void
   /**
@@ -2953,7 +2960,13 @@ export function StudioProvider({
   const editSection = useCallback(
     (
       sectionId: string,
-      patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
+      patch: {
+        title?: string
+        body?: string
+        threads?: string[]
+        marks?: readonly TextMark[]
+        paragraphDirections?: readonly ParagraphDirectionSpan[]
+      },
       options?: EditOptions,
     ) => {
       // Typing runs merge per field, so ⌘Z takes back a phrase rather than a letter —

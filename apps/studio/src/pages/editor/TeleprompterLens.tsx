@@ -1041,7 +1041,10 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
               ) : null}
               {block.lines.map((line, index) => (
                 <Fragment key={index}>
-                  <p className="tp-line" dir="auto">
+                  {/* The writer's own paragraph direction where they set one (ADR 0175),
+                      `dir="auto"` where they did not. A prompter line is a sentence, so
+                      the paragraph it came from is carried on the line itself. */}
+                  <p className="tp-line" dir={line.dir ?? 'auto'}>
                     <Runs runs={line.runs} breaths={line.breaths} diacritics={diacritics} />
                   </p>
                   {line.guides && line.guides.length > 0 ? <LineGuides guides={line.guides} /> : null}

@@ -62,8 +62,13 @@ was a READING instrument, which the owner named on 2026-09-04: the panel reporte
 tatweels and left the writer to delete eleven characters. The doing half followed the same day
 (ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
 named for the product that already ships it, with tafqit, diacritization and hamza seating
-refused because their result is a judgement. Still missing, and next: per-paragraph text
-direction, the one Arabic control every shipping product puts on a toolbar.
+refused because their result is a judgement. The toolbar half followed the same day (ADR
+0175): per-paragraph direction, the one Arabic control every shipping product puts on a
+toolbar and the one the studio had none of — every paragraph rendered `dir="auto"`, so an
+Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
+Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
+stored span, and every surface that lays the words out honouring it: the canvas, print,
+PDF, .docx, the hand-off page and the prompter.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and

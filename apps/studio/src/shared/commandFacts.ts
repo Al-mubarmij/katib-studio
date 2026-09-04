@@ -273,3 +273,12 @@ export const arabicOperationFoundNothing = (op: string): string => {
  * it, and to no script without.
  */
 export const NO_ARABIC_TEXT_WHY = 'There is no Arabic in this script yet.'
+
+/**
+ * Why the two paragraph-direction buttons are greyed (ADR 0175). Direction is a
+ * PARAGRAPH property in every product that ships it, so the condition is having a body
+ * paragraph in reach: the document title and a section heading are not paragraphs and
+ * carry none. Worded like `FORMAT_MARK_WHY` above, which answers the same shape of
+ * question on the same bar.
+ */
+export const PARAGRAPH_DIRECTION_WHY = 'Put the cursor in a paragraph first.'

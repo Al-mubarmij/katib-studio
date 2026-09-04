@@ -44,6 +44,7 @@ import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
+import { readParagraphDirections } from './paragraphDirection'
 import { isTranslationsEmpty, translationsOf } from './translations'
 import { isTranslatorNotesEmpty, translatorNotesOf } from './translatorNotes'
 
@@ -754,6 +755,18 @@ function parseSection(value: unknown, path: string): Section {
     if (!Array.isArray(value.marks)) invalidArchiveField(`${path}.marks`)
     const marks = readTextMarks(value.marks, section.body)
     if (marks.length > 0) section.marks = marks
+  }
+  // The writer's per-paragraph direction (ADR 0175), read through the same tolerant
+  // reader the live document uses rather than a second, differently strict copy: it
+  // snaps every span to a real paragraph of THIS body and drops what lands nowhere, so a
+  // hand-edited archive cannot produce an override pointing past the end of the text. A
+  // section with no override writes no key, so an older file round-trips unchanged.
+  if (value.paragraphDirections !== undefined) {
+    if (!Array.isArray(value.paragraphDirections)) {
+      invalidArchiveField(`${path}.paragraphDirections`)
+    }
+    const directions = readParagraphDirections(value.paragraphDirections, section.body)
+    if (directions.length > 0) section.paragraphDirections = directions
   }
   return section
 }

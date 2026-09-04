@@ -25,6 +25,12 @@ import {
 } from './document'
 import { type BreathMark } from './breathMarks'
 import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
+import {
+  paragraphDirectionAt,
+  paragraphDirectionsOf,
+  type ParagraphDirection,
+  type ParagraphDirectionSpan,
+} from './paragraphDirection'
 import { arabicLetterCounts } from './searchNormalization'
 import { splitSentences } from './sentences'
 import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
@@ -183,6 +189,16 @@ export interface AutocueLine {
   /** The same line as marked runs. The `.txt` writer never looks at these. */
   runs: readonly TextRun[]
   /**
+   * The direction the writer set on the PARAGRAPH this line was cut from (ADR 0175), or
+   * absent for auto. A prompter line is a sentence, not a paragraph, so the boundary
+   * would otherwise be gone by the time anything renders it — and a presenter reading an
+   * Arabic line that opens with a Latin brand name would get it laid out the wrong way
+   * on the one surface where there is no time to notice. Carried the same way `guides`
+   * and `breaths` are: chrome beside the words, never part of `text`, so the `.txt` file
+   * is byte-identical either way.
+   */
+  dir?: ParagraphDirection
+  /**
    * The pronunciation guides whose first mention falls on this line (ADR 0073), in the
    * order they appear. Present only when the line has one; chrome beside the words, never
    * part of `text`. A renderer that shows them does; the `.txt` file ignores them.
@@ -236,7 +252,13 @@ export function autocueBlocks(doc: StudioDocument): AutocueBlock[] {
     // the delivery-mark exclusion note above is about the shot list's delivery marks
     // (camera/angle), a different family, so it does not apply here.
     const breaths = breathMarksForSection(doc, section.id)
-    const lines = autocueLines(section.body, marksOf(section), guides, breaths)
+    const lines = autocueLines(
+      section.body,
+      marksOf(section),
+      guides,
+      breaths,
+      paragraphDirectionsOf(section),
+    )
     const cues = sectionHeldBeatCues(doc, section)
     if (!header && lines.length === 0 && cues.length === 0) continue
     blocks.push({ sectionId: section.id, header, lines, cues })
@@ -288,6 +310,7 @@ function autocueLines(
   marks: readonly TextMark[],
   guides: readonly PronunciationTerm[] = [],
   breaths: readonly BreathMark[] = [],
+  directions: readonly ParagraphDirectionSpan[] = [],
 ): AutocueLine[] {
   const { text: collapsed, map } = collapseWhitespace(text)
   if (!collapsed) return []
@@ -304,7 +327,13 @@ function autocueLines(
     cursor = at + sentence.length
     const lineMap = map.slice(at, cursor)
     const line = withGuides({ text: sentence, runs: runsThroughMap(sentence, lineMap, marks) }, lineMap, guides)
-    lines.push(withBreaths(line, lineMap, breaths))
+    // The same map trick again, for the third range-bearing type: the line's first
+    // character came from this original offset, so the paragraph containing THAT is the
+    // paragraph this line belongs to.
+    const from = lineMap[0]
+    const dir = from === undefined ? null : paragraphDirectionAt(directions, from)
+    const withDir = dir ? { ...line, dir } : line
+    lines.push(withBreaths(withDir, lineMap, breaths))
   }
   return lines
 }
@@ -574,8 +603,8 @@ export function runsToHtml(runs: readonly TextRun[], markStyle?: (mark: TextMark
 export function bodyParagraphRuns(
   body: string,
   marks: readonly TextMark[],
-): { text: string; runs: TextRun[] }[] {
-  const out: { text: string; runs: TextRun[] }[] = []
+): { text: string; runs: TextRun[]; start: number }[] {
+  const out: { text: string; runs: TextRun[]; start: number }[] = []
   let at = 0
   for (const raw of body.split(/(\n\s*\n)/)) {
     const start = at
@@ -591,7 +620,7 @@ export function bodyParagraphRuns(
         end: mark.end - trimmedStart,
       }))
       .filter((mark) => mark.end > 0 && mark.start < text.length)
-    out.push({ text, runs: textRuns(text, local) })
+    out.push({ text, runs: textRuns(text, local), start: trimmedStart })
   }
   return out
 }
@@ -660,16 +689,31 @@ export function manuscriptBlocks(doc: StudioDocument): ManuscriptBlock[] {
     return letters === 0 ? documentRtl : arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE
   }
   const blocks: ManuscriptBlock[] = []
-  const push = (kind: ManuscriptBlockKind, text: string, runs?: readonly TextRun[]) => {
+  const push = (
+    kind: ManuscriptBlockKind,
+    text: string,
+    runs?: readonly TextRun[],
+    // The writer's own direction for this block, where they set one (ADR 0175). Given,
+    // it WINS over the share reading above: an override exists precisely because the
+    // detector got this paragraph wrong.
+    set?: ParagraphDirection | null,
+  ) => {
     if (!text) return
-    blocks.push({ kind, text, runs: runs ?? [{ text, marks: [] }], rtl: blockRtl(text) })
+    const rtl = set === null || set === undefined ? blockRtl(text) : set === 'rtl'
+    blocks.push({ kind, text, runs: runs ?? [{ text, marks: [] }], rtl })
   }
 
   push('title', doc.title.trim())
   for (const section of doc.sections) {
     push('section-title', section.title.trim())
+    const directions = paragraphDirectionsOf(section)
     for (const paragraph of bodyParagraphRuns(section.body, marksOf(section))) {
-      push('paragraph', paragraph.text, paragraph.runs)
+      push(
+        'paragraph',
+        paragraph.text,
+        paragraph.runs,
+        paragraphDirectionAt(directions, paragraph.start),
+      )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) push('cue', cue)
   }
