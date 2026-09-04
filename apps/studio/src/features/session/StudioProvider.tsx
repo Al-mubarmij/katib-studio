@@ -1630,13 +1630,40 @@ export function StudioProvider({
   // holds persistent storage, so the status is available the moment anything wants to
   // render it. The one call that can actually PROMPT (Firefox) waits for the writer's
   // first successful explicit Save, in save() below — never here.
+  //
+  // ADR 0114 addendum (owner report, 2026-09-03: "there's this annoying label which is
+  // storage at risk! why is there and when will it disappear"). It read ONCE at boot and
+  // once more after the first successful Save, and nowhere else — so a writer refused at
+  // boot kept reading "Storage at risk" for the rest of the session even after the grant
+  // actually arrived, and the honest answer to "when will it disappear" was "not until
+  // you reload". That is the label being WRONG, not merely persistent.
+  //
+  // It can change under us because Chrome grants persistence silently, on its own
+  // criteria — the Site Engagement Score, whether the site was INSTALLED or bookmarked,
+  // and the notifications permission (`research/local-first-data-safety.md` §1, web.dev's
+  // own named list). Two of those move while the tab is open or away, and installing is
+  // a thing this studio itself ships (ADR 0113). So the silent check re-runs on the two
+  // moments that can carry a new answer: the app becoming visible again, and the
+  // `appinstalled` event, which is the exact moment one of Chrome's named criteria flips.
+  // `checkPersisted()` NEVER prompts, so re-reading is free of the one hazard the
+  // boot/first-Save split exists to manage — this addendum does not touch that split.
   useEffect(() => {
     let cancelled = false
-    void checkPersisted().then((result) => {
-      if (!cancelled) setStoragePersisted(result)
-    })
+    const read = () => {
+      void checkPersisted().then((result) => {
+        if (!cancelled) setStoragePersisted(result)
+      })
+    }
+    read()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') read()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('appinstalled', read)
     return () => {
       cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('appinstalled', read)
     }
   }, [])
 

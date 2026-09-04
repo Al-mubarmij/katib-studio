@@ -1,5 +1,7 @@
 # What a studio for copywriters DOES — the whole feature landscape
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, dated as checked).
 This is a DISCOVERY pass: it goes wide on what real copywriting-adjacent tools and real
 trade practice DO — not a proposal, not a mapping onto this studio's own code, not a

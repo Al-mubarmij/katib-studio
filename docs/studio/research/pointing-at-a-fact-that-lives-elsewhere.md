@@ -1,5 +1,7 @@
 # Pointing at a fact that lives somewhere else
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** when the thing a writer wants is not on the surface they are looking at: **three vendors say the pointer must be actionable and none says pointing alone is enough** — Apple's HIG ("provide a button that opens that location automatically"), Microsoft's prescribed link text *and* URI, and VS Code's rule that a setting referencing another setting *must* use the linkable `#id#` form. The label is the DESTINATION'S NAME, never the path or "Learn more"; container first, then the row; and Android's answer to wanting a fact in two places — **one authoritative screen, several entry points, never two controls**, the missing half of ADR 0013's "one fact has one home". `>` spaced and unbolded is the only separator with a published rule (three vendors); **`▸` and `»` have none**. Direction words are a real Google-versus-Microsoft split, settled here by Arabic mirroring. The big negative result: **nobody publishes what the destination should do on arrival**, and no design system ships a "controlled elsewhere" component. Checked 2026-08-20; **as shipped** (F6 step 8, ADR 0050 §6b) — what the rules produced and three recorded divergences, in the entry's dated "As shipped" section.
 
 _Checked 2026-08-20. Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._
