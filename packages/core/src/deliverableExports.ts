@@ -34,11 +34,13 @@ import {
   type PublishLanguage,
 } from './publishChrome'
 import {
+  PREDOMINANTLY_ARABIC_SHARE,
   sectionFrontTimeSeconds,
   sectionPlayableRuntimeMinutes,
   type MaterialItem,
   type StudioDocument,
 } from './document'
+import { arabicLetterCounts } from './searchNormalization'
 import { formatSeconds, spanEndSeconds, type TimeSpanSeconds } from './runtime'
 import { formatFrontTime } from './packaging'
 import { paceBasis, spokenWpm } from './targets'
@@ -232,6 +234,58 @@ export function shotListCsv(
  */
 
 /** The shared page CSS. Inline, because these files travel on their own. */
+/* ---- the language of a run, not only its direction (WCAG 2.2 SC 3.1.2) -------- */
+
+/**
+ * `dir="auto"` and, when the run's own script disagrees with the page's language,
+ * `lang` as well.
+ *
+ * THE DEFECT THIS CLOSES: every packet page sets `lang` ONCE, on `<html>`, from the
+ * delivery language, and never again. `dir="auto"` on the cells and quotes below
+ * fixes DIRECTION, which is what a reader SEES — but a screen reader picks its
+ * pronunciation rules from `lang`, so an Arabic quote inside an English packet is
+ * read out with English phonetics and is unintelligible. That is WCAG 2.2 SC 3.1.2
+ * (Language of Parts), an A-level criterion, failed on every bilingual hand-off the
+ * studio has ever produced.
+ *
+ * WHY THIS AND NOT LANGUAGE DETECTION: nothing in a `.ktb` records a language —
+ * `document.ts` says so in as many words ("No language is stored anywhere") and that
+ * is deliberate. What the studio already computes, honestly and everywhere, is
+ * SCRIPT: `arabicLetterCounts` is the same mechanical codepoint fact the pace basis,
+ * the checks and the search normalisation all read, and `PREDOMINANTLY_ARABIC_SHARE`
+ * is the one threshold that says how much of it counts. So this reuses both rather
+ * than adding a second notion of "what language is this".
+ *
+ * THE ASYMMETRY IS DELIBERATE, and it is where the honesty sits. Arabic script
+ * settles the language inside this studio, whose content languages are Arabic and
+ * English (Charter principle 7; `packages/ui`'s own `ContentDirection` already types
+ * a content run's language as exactly `'ar' | 'en'`). Latin script settles nothing on
+ * its own — it writes English, French, transliterations, product names — so a Latin
+ * run is called English ONLY when the page itself is Arabic, where the studio's other
+ * content language is the only thing it can be. On a page in any other language a
+ * Latin run is left unmarked and inherits the page, which is right.
+ *
+ * STATED LIMITS. The mark is per ELEMENT, from the majority of its letters: a cell
+ * genuinely mixing the two scripts is called by its majority, and marking each run
+ * INSIDE a cell would need tokenisation this file does not have. And a Latin proper
+ * name inside an Arabic page is marked `lang="en"` where WCAG would have exempted it
+ * (SC 3.1.2 excuses proper names and technical terms) — that is over-marking, which
+ * the criterion permits, and it still beats an Arabic reader sounding out Latin
+ * letters.
+ */
+export function autoDirAttrs(text: string, language: PublishLanguage): string {
+  const code = runLanguageCode(text, language.code)
+  return code ? ` dir="auto" lang="${code}"` : ' dir="auto"'
+}
+
+/** The run's own language when it differs from the page's, else null. See above. */
+function runLanguageCode(text: string, pageCode: string): 'ar' | 'en' | null {
+  const { letters, arabicLetters } = arabicLetterCounts(text)
+  if (letters === 0) return null
+  if (arabicLetters / letters > PREDOMINANTLY_ARABIC_SHARE) return pageCode === 'ar' ? null : 'ar'
+  return pageCode === 'ar' ? 'en' : null
+}
+
 const PAGE_STYLE = [
   'body{font:16px/1.5 system-ui,sans-serif;margin:2rem;color:#1a1a1a;background:#fff}',
   'h1{font-size:1.5rem;margin:0 0 .25rem}',
@@ -293,7 +347,7 @@ export function tablePage(options: TablePageOptions): string {
           .map((cell, index) =>
             ltr.has(index)
               ? `<td class="num" dir="ltr">${escapeHtml(cell)}</td>`
-              : `<td dir="auto">${escapeHtml(cell)}</td>`,
+              : `<td${autoDirAttrs(cell, language)}>${escapeHtml(cell)}</td>`,
           )
           .join('')}</tr>`,
     )
@@ -308,7 +362,7 @@ export function tablePage(options: TablePageOptions): string {
     `<style>${PAGE_STYLE}</style>`,
     '</head>',
     '<body>',
-    `<h1 dir="auto">${escapeHtml(options.documentTitle)}</h1>`,
+    `<h1${autoDirAttrs(options.documentTitle, language)}>${escapeHtml(options.documentTitle)}</h1>`,
     `<p class="note">${escapeHtml(options.note)}</p>`,
     `<table><thead><tr>${head}</tr></thead><tbody>`,
     body,
@@ -802,14 +856,14 @@ function handoffSectionHtml(
     // sense hiding in an export class name is exactly the collision that guard exists
     // to catch.
     `<section class="handoff-section">`,
-    `<h2 dir="auto"><span class="num" dir="ltr">${localizeDigits(String(index + 1), language)}.</span> ${escapeHtml(section.title || chrome.editorHandoff.untitledSection)}</h2>`,
+    `<h2${autoDirAttrs(section.title || chrome.editorHandoff.untitledSection, language)}><span class="num" dir="ltr">${localizeDigits(String(index + 1), language)}.</span> ${escapeHtml(section.title || chrome.editorHandoff.untitledSection)}</h2>`,
   ]
   if (section.body.trim()) {
     // The writer's own formatting travels to the page they hand over (ADR 0035 §6). The
     // <pre> keeps every space, every soft line break and every blank line exactly as
     // typed; the runs add <strong>/<em>/<u>/<span> over it and nothing else.
     parts.push(
-      `<pre class="script" dir="auto">${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
+      `<pre class="script"${autoDirAttrs(section.body, language)}>${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
     )
   }
   // The translator's note (LEX-036): guidance about this section's SOURCE — how a name
@@ -820,7 +874,7 @@ function handoffSectionHtml(
   const translatorNote = translatorNoteFor(translatorNotesOf(doc), section.id)
   if (translatorNote.trim()) {
     parts.push(
-      `<p class="note"><strong>${escapeHtml(chrome.editorHandoff.translatorNoteLabel)}</strong> <bdi dir="auto">${escapeHtml(translatorNote)}</bdi></p>`,
+      `<p class="note"><strong>${escapeHtml(chrome.editorHandoff.translatorNoteLabel)}</strong> <bdi${autoDirAttrs(translatorNote, language)}>${escapeHtml(translatorNote)}</bdi></p>`,
     )
   }
   // Do-not-translate passages (LEX-037, ADR 0072): each phrase the writer marked "keep
@@ -835,7 +889,7 @@ function handoffSectionHtml(
     const phrases = keptAsIs
       .map(
         (mark) =>
-          `<bdi dir="auto">“${escapeHtml(mark.anchor.quote.trim())}”</bdi> ${escapeHtml(chrome.editorHandoff.keptAsIsSuffix)}`,
+          `<bdi${autoDirAttrs(mark.anchor.quote, language)}>“${escapeHtml(mark.anchor.quote.trim())}”</bdi> ${escapeHtml(chrome.editorHandoff.keptAsIsSuffix)}`,
       )
       .join('; ')
     parts.push(`<p class="note"><strong>${escapeHtml(chrome.editorHandoff.doNotTranslateLabel)}</strong> ${phrases}</p>`)
@@ -848,7 +902,7 @@ function handoffSectionHtml(
     }
     const rows: string[] = []
     const add = (name: string, value: string): void => {
-      if (value.trim()) rows.push(`<tr><th scope="row">${escapeHtml(name)}</th><td dir="auto">${escapeHtml(value)}</td></tr>`)
+      if (value.trim()) rows.push(`<tr><th scope="row">${escapeHtml(name)}</th><td${autoDirAttrs(value, language)}>${escapeHtml(value)}</td></tr>`)
     }
     add(
       labels.shotColumns.passage,
@@ -871,7 +925,7 @@ function handoffSectionHtml(
     // sub-defect 1). The same gate the shot-facts table above already uses.
     if (!(note.primary.trim() || note.secondary.trim())) continue
     parts.push(
-      `<p class="cue"><strong>${escapeHtml(lowerWords.scriptCue)}</strong> <bdi>${escapeHtml(note.primary)}</bdi> — <bdi>${escapeHtml(note.secondary)}</bdi>${
+      `<p class="cue"><strong>${escapeHtml(lowerWords.scriptCue)}</strong> <bdi${autoDirAttrs(note.primary, language)}>${escapeHtml(note.primary)}</bdi> — <bdi${autoDirAttrs(note.secondary, language)}>${escapeHtml(note.secondary)}</bdi>${
         note.anchor.state === 'attached' ? '' : ` <em>(${escapeHtml(chrome.detachedCheckLine)})</em>`
       }</p>`,
     )
@@ -881,8 +935,8 @@ function handoffSectionHtml(
     // The words the card carries — the outside voice the writer authored — with the
     // speaker and source beneath (de-personalization #5).
     parts.push(
-      `<blockquote dir="auto">${escapeHtml(note.quoteText ?? '')}<footer><bdi>${escapeHtml(note.primary)}</bdi>${
-        source.text ? ` — <bdi>${escapeHtml(source.text)}</bdi>` : ''
+      `<blockquote${autoDirAttrs(note.quoteText ?? '', language)}>${escapeHtml(note.quoteText ?? '')}<footer><bdi${autoDirAttrs(note.primary, language)}>${escapeHtml(note.primary)}</bdi>${
+        source.text ? ` — <bdi${autoDirAttrs(source.text, language)}>${escapeHtml(source.text)}</bdi>` : ''
       }</footer></blockquote>`,
     )
   }
@@ -911,10 +965,10 @@ export function editorHandoffHtml(
       `<h2>${escapeHtml(chrome.editorHandoff.pronunciationHeading)}</h2>`,
       `<table class="facts">${terms
         .map(
-          (term) =>
-            `<tr><th scope="row" dir="auto">${escapeHtml(term.term)}</th><td dir="auto">${escapeHtml(
-              [term.respelling, term.ipa ?? ''].filter((part) => part.trim()).join('  ·  '),
-            )}</td></tr>`,
+          (term) => {
+            const respelling = [term.respelling, term.ipa ?? ''].filter((part) => part.trim()).join('  ·  ')
+            return `<tr><th scope="row"${autoDirAttrs(term.term, language)}>${escapeHtml(term.term)}</th><td${autoDirAttrs(respelling, language)}>${escapeHtml(respelling)}</td></tr>`
+          },
         )
         .join('')}</table>`,
     )
@@ -927,12 +981,12 @@ export function editorHandoffHtml(
       // has no pace to count at and would have to invent one (ADR 0030).
       `<table class="facts">${shorts
         .map(
-          (short) =>
-            `<tr><th scope="row" dir="auto">${escapeHtml(short.sectionTitle)}</th><td dir="auto">${escapeHtml(
-              [short.plan.title, short.plan.hook, short.plan.coverLine, short.plan.caption]
-                .filter((part) => part.trim())
-                .join('  ·  '),
-            )}</td></tr>`,
+          (short) => {
+            const fields = [short.plan.title, short.plan.hook, short.plan.coverLine, short.plan.caption]
+              .filter((part) => part.trim())
+              .join('  ·  ')
+            return `<tr><th scope="row"${autoDirAttrs(short.sectionTitle, language)}>${escapeHtml(short.sectionTitle)}</th><td${autoDirAttrs(fields, language)}>${escapeHtml(fields)}</td></tr>`
+          },
         )
         .join('')}</table>`,
     )
@@ -941,7 +995,7 @@ export function editorHandoffHtml(
     extras.push(
       `<h2>${escapeHtml(chrome.editorHandoff.captionsHeading)}</h2>`,
       `<p class="note">${escapeHtml(labels.captions.untimedNote)}</p>`,
-      `<pre class="script" dir="auto">${escapeHtml(captions)}</pre>`,
+      `<pre class="script"${autoDirAttrs(captions, language)}>${escapeHtml(captions)}</pre>`,
     )
   }
 
@@ -1000,7 +1054,7 @@ export function editorHandoffHtml(
     '</style>',
     '</head>',
     '<body>',
-    `<h1 dir="auto">${escapeHtml(doc.title)}</h1>`,
+    `<h1${autoDirAttrs(doc.title, language)}>${escapeHtml(doc.title)}</h1>`,
     `<p class="note">${escapeHtml(chrome.editorHandoff.readOnlyNotice)}</p>`,
     sectionsHtml,
     ...extras,

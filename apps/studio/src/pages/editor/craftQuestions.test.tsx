@@ -1,5 +1,5 @@
 /**
- * IDEATE'S NAMED QUESTION SETS — the surface (ADR 0163).
+ * IDEATE'S NAMED QUESTION SETS — the surface (ADR 0165).
  *
  * The catalogue itself, its ordering and the same-deck pairing are proven where they
  * live, in `@katib/core`'s `craft.test.ts`. This file covers only what the panel does

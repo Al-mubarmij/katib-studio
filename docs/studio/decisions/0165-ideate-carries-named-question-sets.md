@@ -1,4 +1,4 @@
-# ADR 0163 — Ideate carries named, credited question sets, not a bigger deck of cards
+# ADR 0165 — Ideate carries named, credited question sets, not a bigger deck of cards
 
 - **Status:** Accepted
 - **Date:** 2026-09-04
@@ -9,8 +9,12 @@
   whether Ideate still existed, "i didn't say it's not there, it's not there as intended,
   why are you humbling things, this was meant to have all the creative and thinking tools,
   do you think that's all! stop being dull and cheap."
-- **Number:** 0155–0162 and 0166–0172 are claimed by units in flight across the remote
-  branches, checked branch by branch on 2026-09-04. 0164, 0165 and 0171 are free.
+- **Number:** this ADR was first pushed as **0163** and renumbered to 0165 on 2026-09-04.
+  The Arabic writing tools unit (PR #16) pushed its own 0163 sixteen minutes earlier, and
+  the convention here is that the LATER claimant moves. A scan over every remote ref at
+  the renumber found 0155–0163 and 0166–0172 claimed, leaving 0164 (taken by this
+  thread's hand-off `lang` unit in the next commit) and 0171 free. The gap at 0171 is
+  real and unexplained by this record; a later unit may take it.
 
 ## What Ideate was, and why the obvious answer was the wrong one
 
