@@ -79,6 +79,7 @@ import {
   promoteShortToDocument,
   deriveDocumentFromSource,
   repurposeTargetsFor,
+  sourceRoleLabelFor,
   shortPlanFor,
   deliverablesSliceForSection,
   removeDeliverablesForSection,
@@ -2043,9 +2044,14 @@ export function StudioProvider({
       setDirty(false)
       setBackup(null)
       setView('editor')
+      // The source is named by the document's OWN title, and the thing left untouched by
+      // its Format's source role ("Script" in a video job, "Message" in a campaign) —
+      // never the word "script", which was true of one project type and read by all of
+      // them (ADR 0167).
+      const sourceRole = sourceRoleLabelFor(formatFor(doc.formatId)) ?? doc.title
       setNotice(
         infoNotice(
-          `Started from “${doc.title}”. The words are copied — this document is yours now, and the script is untouched.`,
+          `Started from “${doc.title}”. The words are copied — this document is yours now, and the ${sourceRole} is untouched.`,
         ),
       )
       await refreshLibrary()

@@ -90,6 +90,18 @@ export interface CommandContext {
    * open document's identity, not those rows' property.)
    */
   formatId: string | null
+  /**
+   * What the open document is CALLED when another is cut from it — its Format's own
+   * `sourceRoleLabel` (ADR 0167), which is "Script" for a video job and "Message" for a
+   * campaign. Never null: with nothing open it is the source role of the production
+   * `File ▸ New project` offers first, because the greyed submenu in the library still
+   * has to be called something (`defaultSourceRoleLabel`).
+   *
+   * NOT `formatLabel` above. That is the Format ("Video script"); this is the document's
+   * role in the job ("Script") — ADR 0023's two levels, and the derive menu names the
+   * document.
+   */
+  sourceRoleLabel: string
   dirty: boolean
   saving: boolean
   canUndo: boolean
@@ -325,6 +337,24 @@ const NEEDS_MATERIAL = {
   enabled: (c: CommandContext) => c.editor?.selectedMaterial != null,
   whyDisabled: () => 'Choose a material in the Navigator first.',
 } as const
+
+/**
+ * THE DERIVE SUBMENU'S PATH — `File ▸ Add document ▸ Add document from <source role>`.
+ *
+ * The third segment was a LITERAL saying "Script" until ADR 0167, in this file and again
+ * in `contextMenus.ts`. The rows under it have been pack data since ADR 0038 (one per
+ * Format the OPEN document declares it turns into), so the one part of the submenu that
+ * still named a project type by hand was its own label — and it named the video's. A
+ * Campaign writer deriving an email from the campaign's Message read "Add document from
+ * Script".
+ *
+ * One function, two callers, so the menu bar and the document row's right-click menu
+ * cannot drift: a path that is computed in one place and matched in another has to be
+ * computed by the same code in both.
+ */
+export function deriveSubmenuPath(ctx: CommandContext): string[] {
+  return ['File', 'Add document', `Add document from ${ctx.sourceRoleLabel}`]
+}
 
 /** A row that exists to name a capability the studio does not have yet. */
 const NOT_BUILT_YET = (what: string) =>
@@ -598,10 +628,13 @@ const REGISTRY: CommandEntry[] = [
         {
           id: 'file.newFromScript.none',
           label: from ? `A ${from} is not made into anything else` : 'Open a document first',
-          menu: ['File', 'Add document', 'Add document from Script'],
+          menu: deriveSubmenuPath(ctx),
           group: 'new',
           ...NOT_BUILT_YET(
-            from ? 'Only a script is made into other documents.' : 'Open a document first.',
+            // Was "Only a script is made into other documents." — true of one project
+            // type, read by every one of them (ADR 0167). What is actually true is a
+            // fact about the OPEN Format: its pack declares no targets.
+            from ? `Nothing is made from a ${from}.` : 'Open a document first.',
           ),
           run: () => {},
         },
@@ -610,7 +643,7 @@ const REGISTRY: CommandEntry[] = [
     return ctx.repurposeTargets.map((target) => ({
       id: `file.newFromScript.${target.id}`,
       label: target.label,
-      menu: ['File', 'Add document', 'Add document from Script'],
+      menu: deriveSubmenuPath(ctx),
       group: 'new',
       ...NEEDS_EDITOR_VIEW,
       run: (c: CommandContext) => c.newFromScript(target.id),
