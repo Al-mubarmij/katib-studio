@@ -653,4 +653,3 @@ on purpose and stays live.
    from, so this is recorded as a live choice rather than a settled one. **To close it:**
    the owner says yes or no. If yes, it is a small unit — the same plugin, a second
    trigger character, and the command registry rather than the sources as its contents.
-
