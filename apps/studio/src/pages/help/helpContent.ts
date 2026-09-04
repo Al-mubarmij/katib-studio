@@ -104,11 +104,11 @@ const GETTING_STARTED: HelpPage = {
   blocks: [
     {
       kind: 'para',
-      text: 'Katib Studio is a writing studio for video scripts, in English and Arabic. Everything you write stays on this computer — there is no account, no upload and no network. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
+      text: 'Katib Studio is a writing studio for English and Arabic. Everything you write stays on this computer — there is no account, no upload and no network. You write one continuous page, and the studio derives what the rest of the job needs from that page rather than asking you to type it again somewhere else.',
     },
     {
       kind: 'para',
-      text: 'The shortest way in: File > New project > YouTube video. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it.',
+      text: 'You start a project of a project type, and the YouTube video is the type built so far. The shortest way in: File > New project > YouTube video. The project opens with a Script already in it and the caret already in the first line, so you can start writing before you learn anything at all. Everything else in this Help is here for when you reach for it, and where a page speaks of a script, a video or a shoot, it is describing that one project type.',
     },
     {
       kind: 'para',
@@ -194,13 +194,13 @@ const PROJECT_TREE: HelpPage = {
 const PIPELINE: HelpPage = {
   id: 'pipeline',
   title: 'From an idea to a hand off',
-  summary: 'The five stages a video goes through here, and what each one is for.',
+  summary: 'The five stages a YouTube video project goes through here, and what each one is for.',
   section: 'Start here',
   keywords: ['workflow', 'stages', 'process', 'brief', 'packaging', 'deliverables', 'handoff'],
   blocks: [
     {
       kind: 'para',
-      text: 'One project is one video’s job. It holds exactly one Script, plus everything cut from it — shorts, a newsletter version, drafts. A follow-up video is a new project.',
+      text: 'These five are the YouTube video project type’s stages; another project type has its own. One video project is one video’s job. It holds exactly one Script, plus everything cut from it — shorts, a newsletter version, drafts. A follow-up video is a new project.',
     },
     {
       kind: 'facts',
@@ -1070,7 +1070,7 @@ function formatsPage(): HelpPage {
     blocks: [
       {
         kind: 'para',
-        text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the production you are making — “YouTube video”. A FORMAT is what one document inside it is written in — “Video script”. A YouTube video project contains a Script document in the Video script format.',
+        text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the kind of writing job you are starting — “YouTube video”, the one type built so far. A FORMAT is what one document inside it is written in — “Video script”. A YouTube video project contains a Script document in the Video script format.',
       },
       {
         kind: 'facts',
