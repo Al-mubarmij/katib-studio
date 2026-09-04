@@ -164,6 +164,7 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0153](0153-the-memory-phase.md) — The tab stops swelling: the memory phase (three measured roots)
 - [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader
 - [0159](0159-research-provenance.md) — Every research entry records which model wrote it (0155–0158 are claimed by units in flight)
+- [0160](0160-github-is-the-working-repository.md) — GitHub is the working repository, and the gate runs in CI
 - [0162](0162-the-storage-fact-has-one-home.md) — The storage fact has one home, and it is not the status bar (supersedes ADR 0114's placement)
 - [0164](0164-the-handoff-page-says-what-language-each-passage-is-in.md) — The hand-off page says what language each passage is in (WCAG 2.2 SC 3.1.2)
 - [0165](0165-ideate-carries-named-question-sets.md) — Ideate carries named, credited question sets, not a bigger deck of cards
