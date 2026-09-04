@@ -51,8 +51,10 @@ prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (
 the matcher itself was blind — it mapped every Arabic character to a space — and now reads
 Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Two checks of the
 eight are still honestly silent, Cliché and Filter word, because no Arabic authority
-publishes the enumeration; the panel names those two. What stays unbuilt needs a lexicon
-nobody has published openly enough to bundle (roadmap, "Arabic writing tools").
+publishes the enumeration; the panel names those two. What stays unbuilt is the word level,
+and the reason is on record rather than assumed: a licence audit of seven named Arabic
+lexicons found one a closed bundle can ship, AyaSpell under its MPL 1.1 arm, and six it
+cannot (roadmap, "Arabic writing tools").
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
