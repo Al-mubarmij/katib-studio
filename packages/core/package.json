@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./copyScaffolds": "./src/copyScaffolds.ts"
+    "./copyScaffolds": "./src/copyScaffolds.ts",
+    "./craftCatalogue": "./src/craftCatalogue.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

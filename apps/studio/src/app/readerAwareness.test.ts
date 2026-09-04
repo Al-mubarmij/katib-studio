@@ -6,7 +6,7 @@ import {
   READER_AWARENESS_MOVES,
   copyScaffold,
 } from '@katib/core/copyScaffolds'
-import { craftTemplate } from '@katib/core'
+import { craftTemplate } from '@katib/core/craftCatalogue'
 import {
   BLANK_PROJECT_TYPE,
   CAMPAIGN_BRIEF_PROFILE,

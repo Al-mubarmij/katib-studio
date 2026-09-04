@@ -164,6 +164,13 @@ import {
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
   toggleScaffoldStep as toggleScaffoldStepPure,
+  parkWorry as parkWorryPure,
+  removeWorry as removeWorryPure,
+  setConstraint as setConstraintPure,
+  setObviousTake as setObviousTakePure,
+  setSpark as setSparkPure,
+  setWorrySettled as setWorrySettledPure,
+  type ConstraintId,
   toggleSectionReel,
   unlinkFromDocument,
   reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
@@ -203,8 +210,8 @@ import {
   listFormats,
   projectTypeFor,
   TUTORIAL_PROJECT_TYPE,
+  type ProjectTypeDocumentSeed,
 } from '@katib/packs'
-import { performTutorialActs } from './tutorialSeed'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import {
   checkPersisted,
@@ -948,6 +955,21 @@ export interface StudioValue {
   saveLine: (text: string, sectionId?: string | null) => void
   /** Take a line back out of the memory. Reversible from the notice it leaves. */
   forgetSavedLine: (id: string) => void
+
+  // The four reclaimed craft instruments (ADR 0187). Same door as the two above them:
+  // each is an ordinary document edit — one ⌘Z step, dirty until an explicit save.
+  /** Write "why you started", or blank it. The founding date is kept across a rewrite. */
+  setSpark: (text: string) => void
+  /** Park a worry in one line. Empty text is a no-op, so a mis-hit shortcut costs nothing. */
+  parkWorry: (text: string) => void
+  /** Tick a parked worry as settled, or un-tick it. */
+  setWorrySettled: (id: string, settled: boolean) => void
+  /** Let a parked worry go. */
+  removeWorry: (id: string) => void
+  /** Write one of the five obvious-take slots. */
+  setObviousTake: (index: number, text: string) => void
+  /** Pull a constraint on, change what it is set to, or let it go (`null`). */
+  setConstraint: (id: ConstraintId, value: { number?: number; words?: string[] } | null) => void
 
   // Crash recovery
   crashRestore: CrashRestore
@@ -2783,19 +2805,32 @@ export function StudioProvider({
       const seeds = type.documents
       if (seeds.length === 0) return
       const landing = landingSeed(type)
+      // A seed either carries its content or fetches it (ADR 0196). The tutorial's is the
+      // only one large enough to be worth fetching, and nobody who never opens Help pays
+      // for it.
+      const seedContent = async (seed: ProjectTypeDocumentSeed) =>
+        seed.content ?? (await seed.loadContent?.())
       for (const seed of seeds) {
         // The landing document is created LAST so it is the one left open — the writer
         // ends up in it, writing immediately, with no extra click.
         if (seed === landing) continue
-        await createDocumentAction(seed.formatId, projectId, seed.title, seed.content)
+        await createDocumentAction(seed.formatId, projectId, seed.title, await seedContent(seed))
       }
       if (landing) {
-        await createDocumentAction(landing.formatId, projectId, landing.title, landing.content)
+        await createDocumentAction(
+          landing.formatId,
+          projectId,
+          landing.title,
+          await seedContent(landing),
+        )
       }
       // The worked example, performed at birth on the now-open Script — then its
       // multi-format siblings (a promoted Short, a derived Newsletter), so Deliverables
       // and Packaging show real per-format differences (ADR 0034 addendum 4).
       if (type.id === TUTORIAL_PROJECT_TYPE.id && tutorialActionsRef.current) {
+        // The routine that performs every mark on the seeded Script — the tutorial's
+        // other half, and only ever run here (ADR 0196).
+        const { performTutorialActs } = await import('./tutorialSeed')
         performTutorialActs(tutorialActionsRef.current, () => activeDocRef.current)
         const script = activeDocRef.current
         if (script) {
@@ -3149,6 +3184,55 @@ export function StudioProvider({
       applyEdit((cur) => setSceneCardPure(cur, sectionId, patch), {
         coalesceKey: `scene:${sectionId}:${field}`,
       })
+    },
+    [applyEdit],
+  )
+
+  const setSpark = useCallback(
+    (text: string) => {
+      // Typing merges into one undo step, the same way a scene card's field does:
+      // ⌘Z takes back a phrase, not a letter.
+      applyEdit((cur) => setSparkPure(cur, text, new Date().toISOString()), {
+        coalesceKey: 'craft:spark',
+      })
+    },
+    [applyEdit],
+  )
+
+  const parkWorry = useCallback(
+    (text: string) => {
+      // NOT coalesced: each parked worry is its own act and its own ⌘Z step.
+      applyEdit((cur) => parkWorryPure(cur, text, new Date().toISOString()))
+    },
+    [applyEdit],
+  )
+
+  const setWorrySettled = useCallback(
+    (id: string, settled: boolean) => {
+      applyEdit((cur) => setWorrySettledPure(cur, id, settled))
+    },
+    [applyEdit],
+  )
+
+  const removeWorry = useCallback(
+    (id: string) => {
+      applyEdit((cur) => removeWorryPure(cur, id))
+    },
+    [applyEdit],
+  )
+
+  const setObviousTake = useCallback(
+    (index: number, text: string) => {
+      applyEdit((cur) => setObviousTakePure(cur, index, text), {
+        coalesceKey: `craft:obvious:${index}`,
+      })
+    },
+    [applyEdit],
+  )
+
+  const setConstraint = useCallback(
+    (id: ConstraintId, value: { number?: number; words?: string[] } | null) => {
+      applyEdit((cur) => setConstraintPure(cur, id, value), { coalesceKey: `craft:constraint:${id}` })
     },
     [applyEdit],
   )
@@ -4893,6 +4977,12 @@ export function StudioProvider({
       toggleBeat,
       toggleScaffoldStep,
       setSceneCard,
+      setSpark,
+      parkWorry,
+      setWorrySettled,
+      removeWorry,
+      setObviousTake,
+      setConstraint,
       savedLines,
       saveLine,
       forgetSavedLine,
@@ -5049,6 +5139,12 @@ export function StudioProvider({
       toggleBeat,
       toggleScaffoldStep,
       setSceneCard,
+      setSpark,
+      parkWorry,
+      setWorrySettled,
+      removeWorry,
+      setObviousTake,
+      setConstraint,
       savedLines,
       saveLine,
       forgetSavedLine,

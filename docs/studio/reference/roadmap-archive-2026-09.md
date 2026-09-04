@@ -104,3 +104,14 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
   pain 8's own "identity sheet" were refused, each with its reason on the record. Grounded in
   `research/copy-scaffolds-and-reader-awareness.md`. Nothing detects a step and nothing
   scores.
+## From "Phase 3/4 rows never built (live, unscheduled)"
+
+- [x] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
+  constraint/corset family + the Obvious List. **Shipped 2026-09-04 under ADR 0187**,
+  adopted under the owner's three-question rule. They join the Craft drawer's existing
+  three tabs rather than adding a fourth: constraints under Method, the obvious takes
+  under Ideate, "why you started" and the parked worries under Memory, with Edit ▸ Park a
+  worry (⌥⌘W) as the mid-flow capture. Three refusals are on the record in the ADR —
+  hard "whalebone" enforcement, freezing the founding note, and pinning a take TAKEN —
+  and the constraint catalogue holds only rules that need no dictionary, so it is not
+  English-only.

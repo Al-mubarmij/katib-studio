@@ -362,6 +362,141 @@
   flex: none;
 }
 
+/* ---- the four reclaimed instruments (ADR 0187) -------------------------- */
+/* Every one of them reuses a shape this file already has: the constraint rows are the
+   beat sheet's checkbox rows, the obvious-take slots are a numbered field stack, and
+   the two Memory cards are Inspector cards with one field each. Nothing new is
+   invented here (ADR 0046). */
+
+/* The constraint rack — the beat sheet's row, with the one control it needs under it. */
+.ed-craft-constraints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ed-craft-constraint {
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-craft-constraint:first-child {
+  border-block-start: none;
+}
+.ed-craft-constraint-label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+  padding-block: var(--w-space-2);
+  cursor: pointer;
+}
+.ed-craft-constraint-box {
+  flex: none;
+  margin-block-start: var(--w-space-0-5);
+  accent-color: var(--w-accent-nile);
+  cursor: pointer;
+}
+.ed-craft-constraint-body {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-0-5);
+}
+.ed-craft-constraint-set {
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  padding-inline-start: var(--w-space-4);
+}
+.ed-craft-constraint-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-0-5);
+}
+.ed-craft-constraint-number {
+  inline-size: 6rem;
+}
+.ed-craft-constraint-words {
+  inline-size: 100%;
+  resize: vertical;
+}
+
+/* The obvious takes — five numbered slots. */
+.ed-craft-obvious {
+  list-style: none;
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.ed-craft-obvious-label {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.ed-craft-obvious-n {
+  flex: none;
+  inline-size: 1rem;
+  text-align: end;
+}
+.ed-craft-obvious-input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* Why you started — one field, then its dates. */
+.ed-craft-spark {
+  inline-size: 100%;
+  resize: vertical;
+  margin-block-end: var(--w-space-1);
+}
+
+/* Parked worries — the capture row, then the ledger. */
+.ed-craft-park {
+  display: flex;
+  gap: var(--w-space-2);
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+}
+.ed-craft-park-field {
+  flex: 1;
+  min-inline-size: 0;
+}
+.ed-craft-worries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ed-craft-worry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--w-space-1) var(--w-space-2);
+  align-items: baseline;
+  padding-block: var(--w-space-1);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+.ed-craft-worry:first-child {
+  border-block-start: none;
+}
+.ed-craft-worry-label {
+  grid-column: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+  cursor: pointer;
+  min-inline-size: 0;
+}
+.ed-craft-worry-box {
+  flex: none;
+  margin-block-start: var(--w-space-0-5);
+  accent-color: var(--w-accent-nile);
+  cursor: pointer;
+}
+/* A settled worry is struck through and quieted — a state, not a verdict (ADR 0004). */
+.ed-craft-worry-text.is-settled {
+  text-decoration: line-through;
+  color: var(--w-ink-faint);
+}
+
 /* ---- press states (ADR 0146; census: app/pressStates.test.ts) ----------- */
 .ed-craft-pick:active {
   transform: translateY(var(--w-press-shift));

@@ -378,7 +378,7 @@ const CRAFT: HelpPage = {
   summary: 'The optional tools you reach for between passes — every one of them pull-only.',
   section: 'Writing',
   keywords: [
-    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue',
+    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue','spark','worry','constraints','obvious',
   ],
   blocks: [
     {
@@ -447,6 +447,22 @@ const CRAFT: HelpPage = {
         {
           term: 'Saved lines',
           note: 'Keep a line you like in the craft drawer’s memory; it resurfaces gently later.',
+        },
+        {
+          term: 'Why you started (Craft > Memory)',
+          note: 'The note you write at the beginning and read when the draft has wandered. It keeps the date it was first written, and says so if you rewrite it later.',
+        },
+        {
+          term: 'Parked worries (Craft > Memory, Edit > Park a worry)',
+          note: 'Put a worry down in one line and keep writing — the shortcut opens the field and takes you straight to it. Tick one when you have dealt with it, or let it go. Nothing is burned and nothing is read back to you.',
+        },
+        {
+          term: 'The obvious takes (Craft > Ideate)',
+          note: 'Five slots for the obvious versions of your subject, written by you, before the piece. Naming them is what stops you reaching for them.',
+        },
+        {
+          term: 'Constraints (Craft > Method)',
+          note: 'Rules you set yourself for this piece: a cap on the sentence, words you are avoiding, every sentence a question. Nothing is ever blocked as you type — where the writing crosses a rule you set, Findings says so under Constraints, and you decide.',
         },
       ],
     },

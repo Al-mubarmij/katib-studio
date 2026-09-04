@@ -164,8 +164,10 @@ measurement ADR 0188 made). So it is split the way ADR 0187 §9 split the craft 
   of looking it up: looking it up is what would drag the catalogue back in.
 
 `startupChunks.test.ts` fails the gate if the catalogue ever becomes statically reachable
-from the entry. The Craft tab chunk's own budget row moves to hold it; the numbers are in
-the pull request and in `NOW.md`.
+from the entry. Measured on the merged head with ADR 0187's own instruments beside it:
+entry JS **164.18 kB** of 195 and all-JS **294.75 kB** of 340, both untouched by the
+catalogue; the Craft tab chunk holds it at **10.05 kB**, and that one row moves from 8 kB
+(where ADR 0187 left it) to **11 kB**. No other budget moves.
 
 ## The record it keeps
 

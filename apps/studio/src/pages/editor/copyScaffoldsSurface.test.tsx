@@ -64,7 +64,10 @@ describe('the rows a project type declares', () => {
 
   it('shows every method it was handed, with its plain name and its credit', () => {
     const el = mount(<TemplatePicker rows={methodRows(copyIds, {})} choice={{}} onOpen={() => {}} />)
-    expect(el.querySelectorAll('.ed-craft-pick')).toHaveLength(copyIds.length)
+    // The picker's rows, plus the constraint rack — a fourth row the picker draws for
+    // every project because a constraint is a way of working over ANY piece of writing,
+    // not a method a production kind declares (ADR 0187).
+    expect(el.querySelectorAll('.ed-craft-pick')).toHaveLength(copyIds.length + 1)
     for (const scaffold of COPY_SCAFFOLDS) {
       expect(el.textContent).toContain(scaffold.name)
       expect(el.textContent).toContain(scaffold.attribution)

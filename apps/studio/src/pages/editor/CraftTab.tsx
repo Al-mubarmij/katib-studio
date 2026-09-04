@@ -1,12 +1,11 @@
-import { Suspense, lazy, useMemo, useState, type CSSProperties } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ACT_CHOICES,
-  BEAT_SHEET,
   DEFAULT_ACTS,
   actRuler,
+  activeConstraint,
   beatMarked,
   briefField,
-  craftTemplate,
   hasSceneCard,
   markedBeatCount,
   markedStepCount,
@@ -14,14 +13,27 @@ import {
   resurfacedLine,
   scaffoldStepMarked,
   sceneCard,
+  sparkOf,
   takePreview,
-  type CraftTemplate,
+  worriesOf,
+  type ConstraintId,
   type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
-// Its own path, not the barrel: the catalogue's credits and step notes belong in this
-// drawer's own chunk, not in the first file a writer downloads (ADR 0192, taking the
-// shape ADR 0187 §9 measured).
+// Its own path, not the barrel: the barrel sits in the entry chunk, and this module
+// joins its catalogues at module scope, so re-exported there its credits ride in the
+// first file a writer downloads (ADR 0187 §9).
+import {
+  BEAT_SHEET,
+  CONSTRAINT_KINDS,
+  craftInstrument,
+  craftTemplate,
+  type ConstraintSpec,
+  type CraftTemplate,
+} from '@katib/core/craftCatalogue'
+// Its own path too, and for the same reason ADR 0187 §9 gives above: the copy-scaffold
+// catalogue's credits and step notes belong in this drawer's chunk, not in the first
+// file a writer downloads (ADR 0192).
 import {
   awarenessMove,
   copyScaffold,
@@ -31,7 +43,7 @@ import {
   type LadderChoice,
 } from '@katib/core/copyScaffolds'
 import { craftProfileFor, projectTypeFor } from '@katib/packs'
-import { Bidi } from '@katib/ui'
+import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
 import { ChipRadioGroup } from './ChipRadioGroup'
@@ -63,14 +75,27 @@ import './craft.css'
  * that tab rather than when the app starts.
  *
  * Precedent: research/craft-assistant-panels.md — Method and Ideate transcribe
- * Sudowrite's Brainstorm/Story Bible panels. The copy scaffolds added by ADR 0192 add no
- * new form at all: they are rows in that same picker and, opened, the same ticked
- * checklist the story sheet already is. What is new is their CONTENT, and every line of
- * it is transcribed from research/copy-scaffolds-and-reader-awareness.md (2026-09-04),
- * which names each structure's publisher, its date and how contested the attribution is.
- * Memory's own precedent (a bookmarks/
+ * Sudowrite's Brainstorm/Story Bible panels. Memory's own precedent (a bookmarks/
  * reading-list pattern — Safari Reading List, Pocket) is named in that entry but not
  * yet independently checked; flagged there for a follow-up pass, not claimed as grounded.
+ * THE FOUR RECLAIMED INSTRUMENTS (ADR 0187) join the three tabs rather than adding a
+ * fourth, because each already belongs to one of them: the constraint family is a
+ * named, credited way of working laid over the piece, which is what Method's picker
+ * has always held; the obvious takes are a ritual over the SUBJECT, which is Ideate's
+ * own job; and "why you started" and the parked worries are things set down beside the
+ * piece to be read later, which is Memory's.
+ *
+ * Precedent for those three, all in research/craft-instruments-spark-worry-constraint-obvious.md
+ * (2026-09-04): the notes-kept-outside-the-manuscript form is Scrivener's Inspector
+ * Document Notes and Ulysses' Material Sheets; the one-line capture that does not stop
+ * the work is Cirillo's pomodoro interruption sheet and FigJam's first-party Parking Lot
+ * template; and the constraint surface's posture — flag the crossing, never block the
+ * keystroke — is transcribed from the Up-Goer Five Text Editor, which marks disallowed
+ * words as you type and lets you type them. Two mechanics that pass had NO precedent and
+ * the entry says so with what was searched: freezing a note against the writer's own
+ * edits (only Notion's generic, reversible page lock), and pinning an obvious take as
+ * "TAKEN" (no ideation tool ships a claimed/off-limits state) — neither ships here.
+ *
  * Ideate's fourth card, the named ways into a subject, has NO software precedent to
  * transcribe and that is a checked finding, not an omission:
  * research/ideation-and-thinking-tools.md §R found no mainstream writing editor
@@ -122,10 +147,15 @@ const IdeatePanel = lazy(() =>
 
 const VIEW_KEY = 'katib.craft.v1'
 
+/** What Method has open: one of its templates, the constraint rack, or the picker. */
+/* One of the project type's declared methods, or the constraint rack. A plain string
+   since ADR 0192: which methods exist for a project is DATA on its type, so this file
+   no longer holds a closed union of them. */
+type MethodPanelId = string
+
 interface CraftView {
   sub: CraftSubTab
-  /** The open method's id — one of the type's declared methods, or null for the picker. */
-  template: string | null
+  template: MethodPanelId | null
   acts: number
   /** Which named question set is open in Ideate, if any — the same kind of choice
    *  as `template`, remembered the same way. */
@@ -140,11 +170,10 @@ const DEFAULT_VIEW: CraftView = {
 }
 
 const isSubTab = (v: unknown): v is CraftSubTab => SUB_TABS.some((t) => t.id === v)
-/* Which method was open is remembered as a plain string, deliberately NOT checked
-   against a catalogue: the row a writer left open may belong to a project type this
-   window is not showing, and an id that names no method opens the picker, which is
-   exactly where a writer with a stale id wants to be. */
-const isMethodId = (v: unknown): v is string => typeof v === 'string'
+/* Deliberately NOT checked against a catalogue: the row a writer left open may belong to
+   a project type this window is not showing, and an id that names no method opens the
+   picker — exactly where a writer with a stale id wants to be. */
+const isTemplateId = (v: unknown): v is MethodPanelId => typeof v === 'string'
 /* Which set was open is remembered as a plain string, deliberately NOT checked
    against the catalogue: reading `IDEA_QUESTION_SETS` here would pull the whole of it
    back into the always-loaded bundle and undo the split above. Nothing is risked by
@@ -160,7 +189,7 @@ function readView(): CraftView {
     const parsed = JSON.parse(raw) as Record<string, unknown>
     return {
       sub: isSubTab(parsed.sub) ? parsed.sub : DEFAULT_VIEW.sub,
-      template: isMethodId(parsed.template) ? parsed.template : null,
+      template: isTemplateId(parsed.template) ? parsed.template : null,
       acts:
         typeof parsed.acts === 'number' && ACT_CHOICES.includes(parsed.acts as 2 | 3 | 4 | 5)
           ? parsed.acts
@@ -200,11 +229,11 @@ function whenSaved(iso: string): string {
 /**
  * One row of the Method picker, whichever catalogue it came from.
  *
- * Two catalogues meet here — the story structures in core's `craft.ts` and the
- * published copy structures in its `copyScaffolds.ts` — and the picker draws them the
- * same way because they ARE the same thing to a writer: a named, credited method laid
- * over the piece. `scaffold` is set only for the second, and only so the row can be
- * asked whether the source says it suits the rung on the brief.
+ * Two catalogues meet here — the story structures in core's `craft.ts` and the published
+ * copy structures in its `copyScaffolds.ts` — and the picker draws them the same way
+ * because they ARE the same thing to a writer: a named, credited method laid over the
+ * piece. `scaffold` is set only for the second, and only so the row can be asked whether
+ * a source says it suits the rung chosen on the brief.
  */
 export interface MethodRow {
   id: string
@@ -215,19 +244,17 @@ export interface MethodRow {
 }
 
 /**
- * The rows this project type declares, in the order the picker shows them.
+ * The rows this project type declares, in the order the picker shows them (ADR 0192).
  *
- * The LIST is the project type's, by way of its craft profile (ADR 0192) — so a
- * campaign is offered the published copy structures and a video project the story ones,
- * and neither is offered the other's. An id no catalogue resolves is skipped rather
- * than drawn as a row that opens onto nothing, the same rule the Format pack's leaf ids
- * follow.
+ * The LIST is the project type's, by way of its craft profile — so a campaign is offered
+ * the published copy structures and a video project the story ones, and neither is
+ * offered the other's. An id no catalogue resolves is skipped rather than drawn as a row
+ * that opens onto nothing, the rule the Format pack's leaf ids follow.
  *
  * The ORDER is the profile's, with one stable move: the sheets a published source says
- * suit the rung chosen on the brief come first. Nothing is hidden and nothing is
- * greyed — a writer who wants the fourth sheet finds it in the same place it always
- * was — and with nothing chosen, or with a rung nothing is claimed for, the profile's
- * own order is what shows.
+ * suit the rung chosen on the brief come first. Nothing is hidden and nothing is greyed
+ * — a writer who wants the fourth sheet finds it where it always was — and with nothing
+ * chosen, or a rung nothing is claimed for, the profile's own order is what shows.
  */
 export function methodRows(methodIds: readonly string[], choice: LadderChoice): MethodRow[] {
   const rows: MethodRow[] = []
@@ -247,13 +274,13 @@ export function methodRows(methodIds: readonly string[], choice: LadderChoice): 
 }
 
 /**
- * What the published doctrine says the copy has to do, given the two rungs chosen on
- * the brief. One line each, with its source under it.
+ * What the published doctrine says the copy has to do, given the two rungs chosen on the
+ * brief. One line each, with its source under it.
  *
- * It is a restatement of a source, sitting where the writer is choosing a method —
- * never a reading of the writing and never a verdict on it (ADR 0004). Nothing is shown
- * at all until the writer has chosen a rung, which is the drawer's own pull-only
- * posture: an empty brief leaves this space empty.
+ * A restatement of a source, sitting where the writer is choosing a method — never a
+ * reading of the writing and never a verdict on it (ADR 0004). Nothing shows until the
+ * writer has chosen a rung, which is the drawer's own pull-only posture: an empty brief
+ * leaves this space empty.
  */
 export function LadderNote({ choice }: { choice: LadderChoice }) {
   const rungs = [awarenessMove(choice.awareness), sophisticationMove(choice.sophistication)]
@@ -272,53 +299,10 @@ export function LadderNote({ choice }: { choice: LadderChoice }) {
 }
 
 /**
- * The picker. Plain names, with the credit as a caption underneath — the ADR 0004
- * shape used everywhere else in this app (a role marker shows the Format's human
- * label, never the internal id).
- */
-export function TemplatePicker({
-  rows,
-  choice,
-  onOpen,
-}: {
-  rows: readonly MethodRow[]
-  choice: LadderChoice
-  onOpen: (id: string) => void
-}) {
-  return (
-    <>
-      {/* No lede here: "pick one, nothing here changes a word of your page" restated the
-          Craft drawer's own umbrella promise a level down, and "more methods join this
-          list" was a roadmap note rather than a description of anything on screen — Help
-          content is not a place to promise a future feature (ADR 0034's own "not
-          included, deliberately" list). The umbrella promise is stated once, on the Help
-          "craft" page, and asserted in helpContent.test.ts
-          (research/view-headers-and-standing-explainers.md, 2026-08-21 census). */}
-      <LadderNote choice={choice} />
-      {rows.length === 0 ? (
-        <p className="w-empty ed-insp-empty">This kind of project declares no methods.</p>
-      ) : (
-        <ul className="ed-craft-picker">
-          {rows.map((row) => (
-            <li key={row.id}>
-              <button type="button" className="ed-craft-pick" onClick={() => onOpen(row.id)}>
-                <span className="w-row-title ed-craft-pick-name">{row.name}</span>
-                <span className="w-note ed-craft-pick-summary">{row.summary}</span>
-                <span className="w-meta ed-craft-pick-credit">{row.attribution}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}
-
-/**
- * A copy scaffold — a checklist, the same instrument the story sheet above is. The step
- * names are the formula's own generic words and the credit is a caption under the
- * title, never part of it (ADR 0004). Ticking one is an ordinary undoable edit on the
- * document, and nothing anywhere reads the ticks back against the writing.
+ * A copy scaffold — a checklist, the same instrument the story sheet below is. The step
+ * names are the formula's own generic words and the credit is a caption under the title,
+ * never part of it (ADR 0004). Ticking one is an ordinary undoable edit on the document,
+ * and nothing anywhere reads the ticks back against the writing.
  */
 function CopyScaffoldSheet({ scaffold }: { scaffold: CopyScaffold }) {
   const { activeDocument, toggleScaffoldStep } = useStudio()
@@ -348,6 +332,58 @@ function CopyScaffoldSheet({ scaffold }: { scaffold: CopyScaffold }) {
             </label>
           </li>
         ))}
+      </ul>
+    </>
+  )
+}
+
+/**
+ * The picker. Plain names, with the credit as a caption underneath — the ADR 0004
+ * shape used everywhere else in this app (a role marker shows the Format's human
+ * label, never the internal id).
+ */
+export function TemplatePicker({
+  rows,
+  choice,
+  onOpen,
+}: {
+  rows: readonly MethodRow[]
+  choice: LadderChoice
+  onOpen: (id: MethodPanelId) => void
+}) {
+  return (
+    <>
+      {/* No lede here: "pick one, nothing here changes a word of your page" restated the
+          Craft drawer's own umbrella promise a level down, and "more methods join this
+          list" was a roadmap note rather than a description of anything on screen — Help
+          content is not a place to promise a future feature (ADR 0034's own "not
+          included, deliberately" list). The umbrella promise is stated once, on the Help
+          "craft" page, and asserted in helpContent.test.ts
+          (research/view-headers-and-standing-explainers.md, 2026-08-21 census). */}
+      <LadderNote choice={choice} />
+      <ul className="ed-craft-picker">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <button type="button" className="ed-craft-pick" onClick={() => onOpen(row.id)}>
+              <span className="w-row-title ed-craft-pick-name">{row.name}</span>
+              <span className="w-note ed-craft-pick-summary">{row.summary}</span>
+              <span className="w-meta ed-craft-pick-credit">{row.attribution}</span>
+            </button>
+          </li>
+        ))}
+        {/* The constraint rack is the fourth row and not a fourth TAB: it is a named,
+            credited way of working laid over the piece, which is what every row above it
+            already is (ADR 0187). Its credits are per constraint, so the row itself
+            carries none — the only difference from the three above. */}
+        <li>
+          <button type="button" className="ed-craft-pick" onClick={() => onOpen('constraints')}>
+            <span className="w-row-title ed-craft-pick-name">Constraints</span>
+            <span className="w-note ed-craft-pick-summary">
+              Rules you set yourself for this piece. Nothing is blocked; where the writing
+              crosses one, Findings says so.
+            </span>
+          </button>
+        </li>
       </ul>
     </>
   )
@@ -548,34 +584,145 @@ function MethodPanel({
   onOpen,
   onActs,
 }: {
-  template: string | null
+  template: MethodPanelId | null
   acts: number
   section: Section | null
   rows: readonly MethodRow[]
   choice: LadderChoice
-  onOpen: (id: string | null) => void
+  onOpen: (id: MethodPanelId | null) => void
   onActs: (n: number) => void
 }) {
   const picker = <TemplatePicker rows={rows} choice={choice} onOpen={onOpen} />
   if (template === null) return picker
+  if (template === 'constraints') {
+    return (
+      <>
+        <button type="button" className="ed-link ed-craft-back" onClick={() => onOpen(null)}>
+          ‹ All methods
+        </button>
+        <h4 className="w-view-title ed-craft-title">Constraints</h4>
+        <ConstraintRack />
+      </>
+    )
+  }
   // The row has to be one THIS project type declares: a method remembered from another
   // kind of project is not offered here, so it opens the picker rather than a panel the
   // writer cannot get back to from the list.
-  const row = rows.find((r) => r.id === template)
-  if (!row) return picker
+  const spec = rows.find((row) => row.id === template)
+  if (!spec) return picker
 
   return (
     <>
       <button type="button" className="ed-link ed-craft-back" onClick={() => onOpen(null)}>
         ‹ All methods
       </button>
-      <h4 className="w-view-title ed-craft-title">{row.name}</h4>
+      <h4 className="w-view-title ed-craft-title">{spec.name}</h4>
       {/* The credit lives HERE — a caption under a plain name, never in the name. */}
-      <p className="w-meta ed-craft-credit">{row.attribution}</p>
+      <p className="w-meta ed-craft-credit">{spec.attribution}</p>
       {template === 'act-ruler' && <ActRulerView acts={acts} onActs={onActs} />}
       {template === 'beat-sheet' && <BeatSheetView />}
       {template === 'scene-card' && <SceneCardView section={section} />}
-      {row.scaffold && <CopyScaffoldSheet scaffold={row.scaffold} />}
+      {spec.scaffold && <CopyScaffoldSheet scaffold={spec.scaffold} />}
+    </>
+  )
+}
+
+/**
+ * THE CONSTRAINT RACK — the rules the writer has pulled on for this piece.
+ *
+ * One row per constraint in the catalogue: a checkbox that turns it on, the plain name,
+ * the credit as a caption underneath (ADR 0004), and — when it is on — the one control
+ * it needs. Nothing here blocks a keystroke; the crossings arrive in Findings with every
+ * other observation about the text (ADR 0013). The reasoning is in `craftInstruments.ts`.
+ */
+function ConstraintRack() {
+  const { activeDocument, setConstraint } = useStudio()
+  /*
+   * A constraint with nothing set is not STORED — an avoid-list with no words in it
+   * constrains nothing, and storing it would leave residue on the document for a rule
+   * that can never be crossed. But the writer has to be able to tick the box and THEN
+   * type the words, so the ticked-and-still-empty state lives here, in the panel, for
+   * as long as the panel is open. It is a view fact, not a document fact.
+   */
+  const [opened, setOpened] = useState<readonly ConstraintId[]>([])
+  if (!activeDocument) return null
+  const on = (id: ConstraintId) => activeConstraint(activeDocument, id)
+  const isOn = (id: ConstraintId) => on(id) !== null || opened.includes(id)
+  const count = CONSTRAINT_KINDS.filter((kind) => on(kind.id) !== null).length
+
+  const toggle = (spec: ConstraintSpec, next: boolean) => {
+    setOpened((cur) => (next ? [...cur, spec.id] : cur.filter((id) => id !== spec.id)))
+    if (!next) {
+      setConstraint(spec.id, null)
+      return
+    }
+    if (spec.parameter === 'number') setConstraint(spec.id, { number: spec.defaultNumber ?? 1 })
+    else if (spec.parameter === 'none') setConstraint(spec.id, {})
+  }
+
+  return (
+    <>
+      <ul className="ed-craft-constraints">
+        {CONSTRAINT_KINDS.map((spec) => {
+          const active = on(spec.id)
+          return (
+            <li key={spec.id} className="ed-craft-constraint">
+              <label className="ed-craft-constraint-label">
+                <input
+                  type="checkbox"
+                  className="ed-craft-constraint-box"
+                  checked={isOn(spec.id)}
+                  onChange={(e) => toggle(spec, e.target.checked)}
+                />
+                <span className="ed-craft-constraint-body">
+                  <span className="w-value ed-craft-constraint-name">{spec.name}</span>
+                  <span className="w-note ed-craft-constraint-summary">{spec.summary}</span>
+                  <span className="w-meta ed-craft-constraint-credit">{spec.attribution}</span>
+                </span>
+              </label>
+
+              {isOn(spec.id) && spec.parameter === 'number' && (
+                <p className="ed-craft-constraint-set">
+                  <label className="w-label ed-craft-constraint-field">
+                    <span>{spec.unitLabel}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      className="ed-control ed-craft-constraint-number"
+                      value={active?.number ?? spec.defaultNumber ?? 1}
+                      onChange={(e) => setConstraint(spec.id, { number: Number(e.target.value) })}
+                    />
+                  </label>
+                </p>
+              )}
+
+              {isOn(spec.id) && spec.parameter === 'words' && (
+                <p className="ed-craft-constraint-set">
+                  <label className="w-label ed-craft-constraint-field">
+                    <span>One word or phrase a line</span>
+                    <textarea
+                      className="ed-control ed-craft-constraint-words"
+                      rows={3}
+                      dir="auto"
+                      value={(active?.words ?? []).join('\n')}
+                      onChange={(e) => setConstraint(spec.id, { words: e.target.value.split('\n') })}
+                    />
+                  </label>
+                </p>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {/* Conditional on purpose: it says where the live crossings of the constraints
+          actually on will appear, so it is a status line rather than a standing
+          explanation (ADR 0034 §5). With nothing pulled on there is nothing to say. */}
+      {count > 0 && (
+        <p className="w-note ed-craft-note">
+          {count === 1 ? 'One constraint is on' : `${count} constraints are on`}. Where the
+          writing crosses one, it is listed in Findings under Constraints.
+        </p>
+      )}
     </>
   )
 }
@@ -585,12 +732,162 @@ function MethodPanel({
 /* ========================================================================== */
 
 /**
+ * WHY YOU STARTED — the founding note, and the two dates that keep it honest.
+ *
+ * `writtenAt` is when the note was first set down and never moves; `rewrittenAt`
+ * appears only if the words were changed afterwards. The exploratory record called this
+ * an IMMUTABLE note, and the immutability is deliberately not built: the 2026-09-04
+ * grounding pass found no craft tool anywhere that freezes a note against its own
+ * writer (Notion's page lock is generic and reversible by design), and refusing a
+ * writer's edit to their own note would be the one thing ADR 0003 does not allow
+ * anywhere else in this studio. What the instrument really buys is that the beginning
+ * is DATED and shown as first written — so the card says exactly that and nothing more.
+ */
+function SparkCard() {
+  const { activeDocument, setSpark } = useStudio()
+  const spec = craftInstrument('spark')
+  if (!activeDocument || !spec) return null
+  const spark = sparkOf(activeDocument)
+
+  return (
+    <CraftCardBox title={spec.name}>
+      <p className="w-meta ed-craft-credit">{spec.attribution}</p>
+      <textarea
+        className="ed-control ed-craft-spark"
+        rows={3}
+        dir="auto"
+        aria-label={spec.name}
+        placeholder={spec.summary}
+        value={spark?.text ?? ''}
+        onChange={(e) => setSpark(e.target.value)}
+      />
+      {spark && (
+        <p className="w-meta ed-craft-from">
+          Written {whenSaved(spark.writtenAt)}
+          {spark.rewrittenAt ? ` · rewritten ${whenSaved(spark.rewrittenAt)}` : ''}
+        </p>
+      )}
+    </CraftCardBox>
+  )
+}
+
+/**
+ * PARKED WORRIES — one line, out of your head, without stopping.
+ *
+ * The capture is the instrument, so it is one field and one key: type the line, press
+ * Enter, and the field clears ready for the next one. Edit ▸ Park a worry (⌥⌘W) opens
+ * this tab and puts the caret here from anywhere in the manuscript, which is as close
+ * to "without leaving the draft" as this studio gets — ADR 0013 allows no overlay over
+ * the manuscript, so a floating capture box is not available and is not faked.
+ *
+ * Nothing is burned. The exploratory record's read-or-burn ritual becomes a plain tick
+ * (settled) and an ordinary undoable removal, because a worry you decided was groundless
+ * is worth seeing at the end of a draft, and because nothing in this studio is destroyed
+ * to make a point.
+ */
+function WorriesCard({
+  focusToken,
+  onFocused,
+}: {
+  focusToken: number | null
+  onFocused?: () => void
+}) {
+  const { activeDocument, parkWorry, setWorrySettled, removeWorry } = useStudio()
+  const [draft, setDraft] = useState('')
+  const field = useRef<HTMLInputElement>(null)
+  // The request is cleared HERE and not where it was raised: the field only exists once
+  // the drawer has switched tabs and this card has rendered, so clearing it any earlier
+  // would take the request away before there was anything to focus.
+  const ready = activeDocument !== null
+  useEffect(() => {
+    if (focusToken === null || !ready) return
+    field.current?.focus()
+    onFocused?.()
+    // `onFocused` is a fresh closure each render of the dock; the token is what changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusToken, ready])
+  const spec = craftInstrument('worries')
+  if (!activeDocument || !spec) return null
+  const worries = worriesOf(activeDocument)
+
+  const park = () => {
+    if (draft.trim() === '') return
+    parkWorry(draft)
+    setDraft('')
+  }
+
+  return (
+    <CraftCardBox title={spec.name}>
+      <p className="w-meta ed-craft-credit">{spec.attribution}</p>
+      <p className="ed-craft-park">
+        <input
+          ref={field}
+          type="text"
+          className="ed-control ed-craft-park-field"
+          dir="auto"
+          aria-label={spec.name}
+          placeholder="What is nagging you?"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            park()
+          }}
+        />
+        <button type="button" className="ed-control ed-craft-btn" onClick={park}>
+          Park it
+        </button>
+      </p>
+      {worries.length > 0 && (
+        <ul className="ed-craft-worries">
+          {worries.map((worry) => (
+            <li key={worry.id} className="ed-craft-worry">
+              <label className="ed-craft-worry-label">
+                <input
+                  type="checkbox"
+                  className="ed-craft-worry-box"
+                  checked={worry.settled === true}
+                  onChange={(e) => setWorrySettled(worry.id, e.target.checked)}
+                />
+                <span
+                  className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}
+                  dir="auto"
+                >
+                  <Bidi>{worry.text}</Bidi>
+                </span>
+              </label>
+              <button
+                type="button"
+                className="ed-link ed-craft-forget"
+                aria-label={`Let this worry go: ${takePreview(worry.text)}`}
+                onClick={() => removeWorry(worry.id)}
+              >
+                Let it go
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </CraftCardBox>
+  )
+}
+
+/**
  * "Wake me when you've forgotten me." One line from something else you wrote, shown
  * when you open this tab and again when you ask for another. Deliberately NOT a
  * reminder queue: no badge on the tab, no unread count, no notification — and never a
  * line from the piece already in front of you.
  */
-function MemoryPanel({ section }: { section: Section | null }) {
+function MemoryPanel({
+  section,
+  worryFocusToken,
+  onWorryFocused,
+}: {
+  section: Section | null
+  worryFocusToken: number | null
+  onWorryFocused?: () => void
+}) {
   const { savedLines, saveLine, forgetSavedLine, activeDocument } = useStudio()
   // One seed per opening of the tab: the line stays put while you read it, and only
   // changes when you ask.
@@ -602,6 +899,14 @@ function MemoryPanel({ section }: { section: Section | null }) {
 
   return (
     <>
+      {/* The two note cards come first, in the order a piece is written: why you started,
+          then what has been nagging you since (ADR 0187). The saved lines follow, because
+          they are the tab's oldest inhabitant and the only one that reaches across
+          documents. */}
+      <SparkCard />
+      <WorriesCard focusToken={worryFocusToken} onFocused={onWorryFocused} />
+
+      <p className="w-sub ed-craft-sub">Lines you kept</p>
       <button
         type="button"
         className="ed-control ed-craft-btn ed-craft-btn--wide"
@@ -662,19 +967,31 @@ function MemoryPanel({ section }: { section: Section | null }) {
 
 /* ========================================================================== */
 
-export function CraftTab({ section }: { section: Section | null }) {
+export function CraftTab({
+  section,
+  revealWorries,
+  onWorriesRevealed,
+}: {
+  section: Section | null
+  /**
+   * Edit ▸ Park a worry was run: show Memory and put the caret in the capture field.
+   * The `{ token }` + `onRevealed` shape is the dock's own reveal-request pattern
+   * (`revealComment`, `revealHeldBeats`), reused rather than invented (ADR 0046).
+   */
+  revealWorries?: { token: number } | null
+  onWorriesRevealed?: () => void
+}) {
   const [view, setView] = useState<CraftView>(readView)
   const { activeProject, projectBrief } = useStudio()
-  /* WHICH methods this drawer offers, and in what order, are two facts about the
-     project rather than about this component: the project type names a craft profile
-     (ADR 0192), and the brief's two closed choices decide which of the profile's
-     sheets come first. Both are read here, at the top, so the picker and the open
-     panel can never disagree about what is on offer. */
+  /* WHICH methods this drawer offers, and in what order, are two facts about the project
+     rather than about this component: the project type names a craft profile (ADR 0192),
+     and the brief's two closed choices decide which of the profile's sheets come first.
+     Both are read here, at the top, so the picker and the open panel can never disagree
+     about what is on offer. */
   const awareness = briefField(projectBrief, 'reader-awareness') || undefined
   const sophistication = briefField(projectBrief, 'market-sophistication') || undefined
-  /* The two rungs as ONE value, memoised on the two strings rather than rebuilt each
-     render: an object literal is a new reference every time, which would make the rows
-     below recompute on every keystroke anywhere in the app. */
+  /* The two rungs as ONE value, memoised on the two strings: an object literal is a new
+     reference every render, which would recompute the rows on every keystroke anywhere. */
   const choice: LadderChoice = useMemo(
     () => ({ awareness, sophistication }),
     [awareness, sophistication],
@@ -683,6 +1000,15 @@ export function CraftTab({ section }: { section: Section | null }) {
     projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null).craftProfileId,
   )
   const rows = useMemo(() => methodRows(profile?.methodIds ?? [], choice), [profile, choice])
+  const token = revealWorries?.token ?? null
+  useEffect(() => {
+    if (token === null) return
+    setView((cur) => {
+      const next = { ...cur, sub: 'memory' as const }
+      writeView(next)
+      return next
+    })
+  }, [token])
   const update = (patch: Partial<CraftView>) => {
     setView((cur) => {
       const next = { ...cur, ...patch }
@@ -738,7 +1064,13 @@ export function CraftTab({ section }: { section: Section | null }) {
             />
           </Suspense>
         )}
-        {view.sub === 'memory' && <MemoryPanel section={section} />}
+        {view.sub === 'memory' && (
+          <MemoryPanel
+            section={section}
+            worryFocusToken={token}
+            onWorryFocused={onWorriesRevealed}
+          />
+        )}
       </div>
     </div>
   )

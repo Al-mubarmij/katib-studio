@@ -190,7 +190,9 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0183](0183-the-language-equality-law-is-the-studios.md) — The language-equality law is the studio's, not only the website's
 - [0184](0184-the-brand-is-the-studio-in-both-scripts.md) — The brand is the studio, in both scripts: the identity rule and the Arabic mark
 - [0185](0185-adr-numbers-are-claimed-not-guessed.md) — ADR numbers are claimed before the ADR is written, not guessed at the end
+- [0187](0187-the-four-reclaimed-craft-instruments.md) — The four reclaimed craft instruments: why you started, parked worries, the obvious takes, and constraints
 - [0188](0188-what-the-studio-downloads-before-the-writer-chooses.md) — What the studio downloads before the writer chooses anything
 - [0189](0189-the-window-gives-the-keyboard-back-where-it-came-from.md) — The window gives the keyboard back where it came from, on the first open too
 - [0190](0190-the-project-file-arrives-when-a-file-is-made-or-read.md) — The project file arrives when a file is being made or read, not when the studio opens
 - [0192](0192-reader-awareness-and-copy-scaffolds.md) — The reader in the brief, and the copy structures that read it
+- [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it
