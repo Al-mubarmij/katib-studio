@@ -180,3 +180,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0170](0170-a-material-holds-every-source-it-rests-on.md) — A Material holds every source it rests on, below its text
 - [0172](0172-both-ends-of-what-a-handoff-file-times.md) — Both ends of what a hand-off file times
 - [0179](0179-a-word-file-comes-back-in-as-a-document.md) — A Word file comes back in as a document
+- [0182](0182-a-brief-usually-arrives-as-a-file.md) — A brief usually arrives as a file

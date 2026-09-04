@@ -401,3 +401,28 @@ opens with a Heading 1 that is plainly the title. The rule was chosen because it
 breaks the round trip, and the writer renames in one click. **To close it:** decide
 whether a leading Heading 1 in a title-less file should be promoted — which is a product
 decision about whose guess wins, not a parsing gap.
+
+### B10. Three things the brief import left open ON PURPOSE — ADR 0182
+
+**(1) An inline label the fields do not know stays where the sender wrote it.** A line
+becomes its own passage only when what stands before the colon is a name some field
+answers to, so `Deliverables: three films` written under `Objective:` is carried into the
+objective rather than shown separately. Recognising labels in general needs a heuristic,
+and every one of them reads "The rule is this: say it once" as a label — splitting a
+writer's prose is the worse failure, so the narrow rule ships and the limit is pinned by
+test. **To close it:** find a discriminator that is a fact rather than a guess, or accept
+the rule permanently and say so.
+
+**(2) No Arabic term ships for the mandatories or for the single-minded proposition.**
+The research pass found real Arabic sources for the objective, the target audience, the
+call to action, the tone of voice and the key message, and none for those two; nothing
+was invented to fill the gap. The terms that did ship rest on search results rather than
+full first-party page reads, because the pass's own fetches were blocked. **To close it:**
+one Arabic-speaking practitioner reading the alias lists, and a re-check of the five
+shipped terms against the sources' own pages.
+
+**(3) Tatweel is folded by one line inside `briefImport.ts`.** The general Arabic hygiene
+module (`arabicText.ts`, ADR 0163) is on a sibling branch and not yet on main; the search
+normaliser this reuses folds diacritics but leaves tatweel, which Unicode classifies as a
+letter. **To close it:** when ADR 0163 merges, point that line at the shared module rather
+than leaving two places that strip U+0640.

@@ -1,0 +1,156 @@
+# ADR 0182 — A brief usually arrives as a file
+
+- **Status:** Accepted
+- **Date:** 2026-09-04
+- **Numbering:** 0176, 0178 and 0179 are claimed on sibling branches and 0177 reads as a
+  gap another thread is holding unpushed, so this unit takes **0182** and leaves 0180 and
+  0181 for the two units scanning alongside it. Deliberately not `max + 1`, which is the
+  one number two parallel threads are guaranteed to pick at the same moment. Verified by
+  `git ls-tree` over every remote ref immediately before committing and again before
+  pushing.
+- **Authority:** the owner, 2026-09-04: "why the briefs don't support import as well!
+  for all projects i mean" — read as the whole class it names, so every project type
+  that has a brief gets this, not the video one.
+- **Grounding:** [`research/brief-fields-and-document-to-form-import.md`](../research/brief-fields-and-document-to-form-import.md)
+  (2026-09-04), and ADR 0179's own corpus entry for the file reading it reuses.
+- **Builds on:** ADR 0179 (the Word reader and the shared section splitter this is built
+  on), ADR 0026 (the brief's fields), ADR 0037 §1 (the brief belongs to the project),
+  ADR 0002 (packs are data), ADR 0004 (nothing scored, nothing invented), ADR 0003 (never
+  a gate). Reverses nothing.
+
+## The three questions this was decided against
+
+**Does it augment the writer?** A brief mostly does not start in this studio. It arrives
+— from a client, a producer, an editor — as a Word file with its sections headed in the
+trade's own words, and until today the writer retyped it, field by field, or worked
+without it. The gain is that the thing they were sent stops being something to copy out.
+
+**Does it follow the studio's soul and purpose?** The brief's own three rules decide
+everything below (`brief.ts`): it is never a gate, the writer writes all of it, and the
+fields are data. So this fills only fields that are EMPTY, places nothing it cannot name,
+and knows no field names at all — which is also the whole answer to "for all projects".
+
+**Is it verified and grounded?** Every heading the matcher answers to is a term the packs
+already cite a source for, and the Arabic ones come from real Arabic marketing sources or
+are absent. What real importers do with content that does not map was checked rather than
+assumed, and they turned out to disagree — §3 says which of their answers this takes and
+why.
+
+## 1. Why there was no brief import until now
+
+The answer is in the code rather than in anyone's judgement: the studio's one file route
+(`backCatalogueImport.ts`) was written for a **back catalogue of old scripts**. It knows
+how to turn a file into a whole `StudioDocument` and nothing else, so there was no shape
+in it for "fill these named fields". The brief was never refused; it was never asked.
+
+So the file reading is now a shared piece rather than a second one. `sectionsFromTextFile`
+was lifted out of the document import in ADR 0179's own commit, and `readBriefFile` reads
+a `.docx` through the very same Word reader. A client's brief and an old script are the
+same bytes read for two purposes, and there is one answer to "what are this file's
+sections".
+
+## 2. Every project type that has a brief, in its own words
+
+Nothing about a video or a campaign appears in any code that does this work. The matcher
+in core takes FIELDS; `BriefView` reads them off the profile the project type declares
+(`briefProfileFor`), which is the seam ADR 0026 already built and ADR 0002 requires. A
+project type with no brief profile has no Brief node and therefore no import, and a third
+type gets this the moment it declares a profile — no line changes.
+
+**What a sender might call a field is DATA too.** `BriefField` gains `aliases`: the
+trade's own names for that field, which each field's `help` already cites a source for.
+The video's `key-message` answers to "key message" and "single-minded proposition"; the
+campaign's `objective` answers to "objective"; `call-to-action` also answers to the IPA's
+"behavioural objective". A heading is folded through the studio's OWN normaliser (ADR
+0163's search folding — case, Arabic diacritics, alef variants, digits) plus tatweel, so
+`TONE OF VOICE:` and a vocalised Arabic heading both land.
+
+**Arabic headings, sourced or absent.** The confirmed terms ship: `الهدف` (objective),
+`الجمهور المستهدف` with the real alternates `الشريحة المستهدفة` and `الفئة المستهدفة`,
+`الدعوة لاتخاذ إجراء` (call to action, written that way by three independent first-party
+sources), `نبرة الصوت` (tone of voice), and both attested forms of the key message,
+`الرسالة الرئيسية` and `الرسالة الأساسية`. **No Arabic term could be sourced for the
+single-minded proposition or for the mandatories, so none is shipped** — an invented
+Arabic word would be a word no practitioner uses, in a product for Arabic writers. Stated
+confidence: the research pass reached these through search results rather than full
+first-party page reads (its proxy blocked direct fetches), and it says so. The exposure is
+small by construction — an alias is never displayed, so a wrong one fails to match and
+shows nothing, while a missing one costs one unplaced passage the writer can see.
+
+## 3. What happens to the parts that do not map — the real decision
+
+The research found no convergence here, which is itself the finding: HubSpot's import
+silently DROPS an unmapped column; Dynamics 365 and Zoho Recruit hold it in a review
+screen until a person maps or dismisses it; Rossum and Nanonets route it to a
+confidence-scored human-review queue. Three real products, three different answers.
+
+**This takes the review answer, in the smallest form that is honest, and refuses the
+silent one.** Concretely:
+
+- A passage is placed **only when its heading matches a name the field declares**. Never
+  by position, never by length, never because it was the only field left. A client's
+  Background section is not the writer's angle, and a studio that guessed there would be
+  putting words in a brief nobody wrote.
+- **A field the writer has already written is never overwritten.** The incoming passage is
+  reported instead. An import adds; it does not replace.
+- **Everything unplaced is SHOWN** — its heading and its words, under the import row, with
+  the reason (no field here, or you have already written this one). The writer places it
+  or ignores it.
+- The whole fill is **one `editProjectBrief` call**, so ⌘Z takes the import back in a
+  single step, exactly as it takes back a typed line.
+
+The fourth real mechanism the research found — an ATS keeping the original file
+permanently attached beside the parsed record — is **not** taken, and the reason is this
+studio's own posture rather than an oversight: nothing in this document model stores a
+file (ADR 0179 §1), the writer's original is on their own disk where they put it, and
+the studio's promise is that the work stays on their machine.
+
+## What changed in the code
+
+- `packages/core/src/briefImport.ts` — the matcher. `labelledPassages` (a file's headed
+  sections, plus the `Label: value` lines a plain-text brief is written with) and
+  `briefFromPassages`. It holds no field names.
+- `packages/core/src/backCatalogueImport.ts` — `sectionsFromTextFile` exported as the
+  shared piece; the document import now uses it too, unchanged in behaviour.
+- `packages/packs/src/briefProfiles.ts` — `BriefField.aliases`, populated for all ten
+  fields of the two profiles from the sources those fields already cite.
+- `apps/studio/src/shared/readBriefFile.ts` — any brief file to those same sections,
+  reaching the Word reader lazily.
+- `apps/studio/src/features/session/StudioProvider.tsx` — `importProjectBrief`, one
+  undoable step.
+- `apps/studio/src/pages/editor/brief/BriefView.tsx` + `brief.css` — "A brief you were
+  sent": a file, a button, and a factual result. The form is this studio's own shipped
+  Library import panel, which is where a writer has already met this act.
+- `apps/studio/src/testBrowserGaps.ts` — jsdom has neither `Blob.text()` nor
+  `Blob.arrayBuffer()`, so any code that reads a picked file worked in a browser and
+  threw here. Filled in beside the three gaps already recorded there.
+
+## Guards
+
+- **Core**, `briefImport.test.ts` (13): sections and `Label:` lines, matching through
+  case and punctuation and an Arabic heading carrying diacritics and tatweel, the refusal
+  to overwrite, the refusal to place by elimination, two passages joined rather than one
+  dropped, and the profile's order winning over the file's.
+- **Studio**, `readBriefFile.test.ts` (9): a real `.docx` brief filling a VIDEO brief and
+  the same reader filling a CAMPAIGN brief's own three extra fields — with the same
+  passages placing nothing against the video profile, which is the proof that
+  availability is data; an Arabic Word brief; Markdown and plain text; what a Word file
+  left behind; and two refusals.
+
+## Honest limits
+
+- **A line is split off as a label only when its name is one a field answers to.** So a
+  sender's `Deliverables: three films`, written inline under `Objective:`, is carried into
+  the objective rather than shown separately. The alternative is recognising labels in
+  general, and every such heuristic reads "The rule is this: say it once" as a label —
+  splitting a writer's prose is the worse failure. Pinned by test and recorded in
+  `open-questions/B-left-open-on-purpose.md` §B10.
+- **No Arabic term ships for the mandatories or the single-minded proposition**, and the
+  Arabic terms that do ship rest on search results rather than full first-party reads.
+- **Tatweel is folded by one line in this module.** The general Arabic hygiene module
+  (ADR 0163) lands on a sibling branch; when it merges, that line should read from it
+  rather than repeat it. Recorded in §B10.
+- **`all JS a writer loads` is now 384.04 kB against a 385 kB limit.** This unit added
+  about 2 kB and the budget is nearly spent; the next unit to touch the studio will meet
+  it. Raising it needs its own ADR (ADR 0129), and the honest first move is to look at
+  what is in the entry rather than at the number.
