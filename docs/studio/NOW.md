@@ -63,10 +63,13 @@ prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (
 the matcher itself was blind — it mapped every Arabic character to a space — and now reads
 Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Two checks of the
 eight are still honestly silent, Cliché and Filter word, because no Arabic authority
-publishes the enumeration; the panel names those two. What stays unbuilt is the word level,
-and the reason is on record rather than assumed: a licence audit of seven named Arabic
-lexicons found one a closed bundle can ship, AyaSpell under its MPL 1.1 arm, and six it
-cannot (roadmap, "Arabic writing tools").
+publishes the enumeration; the panel names those two. The word level followed the same day (ADR 0173): the
+claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
+studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
+loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
+on absence: over 184 million tokens that check flags one word in a hundred and is usually
+wrong, where the shipped one speaks about one word in three thousand and was not observed
+wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools").
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and

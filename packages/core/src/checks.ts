@@ -29,6 +29,7 @@ import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
 import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './numerals'
 import { type Packaging } from './packaging'
 import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
+import { findArabicSpellingHits, type ArabicStemLexicon } from './arabicSpelling'
 
 /** The closed set of checks this engine runs. Adding a check adds a member here. */
 export type CheckId =
@@ -1068,7 +1069,41 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
  * block by id — keeping every finding grouped with its section and section 1's
  * findings before section 2's.
  */
-export function runChecks(doc: StudioDocument): CheckFinding[] {
+/**
+ * The ة/ه and ى/ي spelling observation. The judgement is `arabicSpelling.ts`'s — that
+ * file carries the measurements and every refusal — and this is where it becomes a
+ * finding, so the id and the label stay in one place with the other seven checks. It
+ * runs only when the studio has loaded the stem list.
+ */
+export function findArabicSpelling(
+  sectionId: string,
+  sectionTitle: string,
+  text: string,
+  lexicon: ArabicStemLexicon,
+): CheckFinding[] {
+  return findArabicSpellingHits(text, lexicon).map((hit) =>
+    makeFinding(
+      'arabic',
+      'Arabic',
+      sectionId,
+      sectionTitle,
+      `"${hit.written}" is not in the Arabic dictionary and "${hit.suggestion}" is — the difference is the last letter.`,
+      contextSnippet(text, hit.start, hit.end),
+    ),
+  )
+}
+
+/**
+ * What `runChecks` needs that the document does not carry. The Arabic stem list is the
+ * one member because it is 48 kB the studio loads on demand — core never owns the data
+ * (the same contract `CaptionRules` states in `captions.ts`), and with no list the
+ * spelling check simply does not run rather than running badly.
+ */
+export interface CheckInputs {
+  readonly arabicStems?: ArabicStemLexicon
+}
+
+export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckFinding[] {
   const findings: CheckFinding[] = []
   const coverage = findCoverage(doc)
   for (const section of doc.sections) {
@@ -1083,6 +1118,7 @@ export function runChecks(doc: StudioDocument): CheckFinding[] {
       ...coverage.filter((f) => f.sectionId === id),
       ...findBidiHazards(id, title, body),
       ...findArabicHygiene(id, title, body),
+      ...(inputs.arabicStems ? findArabicSpelling(id, title, body, inputs.arabicStems) : []),
     )
   }
   return findings

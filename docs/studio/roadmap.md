@@ -493,8 +493,17 @@ word decides._
    reading face already (`TeleprompterLens.tsx:108`); the Arabic one is separate and tracked
    nowhere. The standards entry's optical-size finding makes it a need rather than a
    preference, and the named-step table shape is already there.
-6. [ ] **Lexical orthography help — hamza seats, final ى against ي, ة against ه** — blocked on
-   a lexicon, recorded so it is never attempted by pattern-matching (ADR 0163 §1).
+6. [x] **Lexical orthography help — final ى against ي and ة against ه** — built 2026-09-04
+   (ADR 0173). The blocker written here was wrong twice over. A lexicon does exist and can be
+   licensed: AyaSpell is GPL 2 / LGPL 2.1 / MPL 1.1 tri-licensed and the studio elects the MPL
+   arm. And the class list was wrong: **hamza seats are refused**, not for want of data but
+   because they were measured — a hamza check over the same lexicon flags one word in a
+   hundred of ordinary prose and its commonest fires are wrong, because the seat is a mid-word,
+   four-way, morphologically conditioned decision that a stem list cannot make. Word-final ة/ه
+   and ى/ي are single-position and binary: the shipped check speaks about one word in three
+   thousand with zero wrong answers across 954,264 gold pairs. It observes and never rewrites.
+   **Still open: ض against ظ**, which Ghalatawi enumerates 490,897 times and which has no
+   positional rule to hang a check on.
 7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
    until a bundled model is acceptable to the owner.
 

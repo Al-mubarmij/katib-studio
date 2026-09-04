@@ -62,6 +62,7 @@ import {
   replaceAll,
   documentIsPredominantlyArabic,
   runChecks,
+  documentHasArabic,
   shotListRows,
   twoClocksMethod,
   readingClockMethod,
@@ -93,6 +94,7 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
+import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import {
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
@@ -2022,7 +2024,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
     // it — every keystroke, for a read that only happens on an explicit run.
     const doc = activeDocumentRef.current
-    if (doc) setChecks(runChecks(doc))
+    if (!doc) return
+    // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
+    // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
+    // the other seven checks still run, because a missing word list is a reason to say
+    // less, never a reason to say nothing.
+    if (!documentHasArabic(doc)) {
+      setChecks(runChecks(doc))
+      return
+    }
+    void loadArabicStemLexicon().then(
+      (arabicStems) => setChecks(runChecks(doc, { arabicStems })),
+      () => setChecks(runChecks(doc)),
+    )
   }, [])
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
