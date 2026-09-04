@@ -1,7 +1,10 @@
+import { useRef, useState } from 'react'
 import { briefField, setBriefField, type Brief } from '@katib/core'
 import { type BriefProfile } from '@katib/packs'
+import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
+import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
 
 /**
  * The BRIEF node's view (ADR 0026) — the few plain lines this video is decided by,
@@ -31,8 +34,17 @@ import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
  * never had is read forward from its documents, so an existing project opens showing
  * the lines the writer already wrote, and nothing on disk is rewritten until they type.
  *
+ * A brief usually ARRIVES rather than starting here (ADR 0182), so the file it arrived
+ * as fills the fields it names. That control wears the form this studio already ships
+ * for taking a file — the Library's own import panel: a file, a button, and a factual
+ * list of what happened, including what had no field to go to. It fills only fields
+ * that are empty and it is one ⌘Z, so nothing the writer typed is ever at risk.
+ *
  * Precedent: ADR 0026 — the pack-declared optional-fields brief form this view
- * transcribes: no wizard, no required field, no completeness meter.
+ * transcribes: no wizard, no required field, no completeness meter. The import row
+ * transcribes this studio's own shipped import panel
+ * (`pages/library/BackCatalogueImport.tsx`), which is where a writer has already met
+ * this act (`../../../../../docs/studio/research/brief-fields-and-document-to-form-import.md`).
  */
 interface BriefViewProps {
   profile: BriefProfile
@@ -46,6 +58,8 @@ interface BriefViewProps {
    * pack growing a fifth field — ADR 0026's fields stay exactly what the pack declares.
    */
   onShowRuntimeTarget: () => void
+  /** Fill the brief from a file it arrived as. The fields come from the profile above. */
+  onImportFile: (file: File, fields: BriefProfile['fields']) => Promise<BriefFileImportOutcome>
 }
 
 export function BriefView({
@@ -53,6 +67,7 @@ export function BriefView({
   brief,
   onEdit,
   onShowRuntimeTarget,
+  onImportFile,
 }: BriefViewProps) {
   return (
     <div className="br-view">
@@ -71,6 +86,8 @@ export function BriefView({
             something (ADR 0034 §5's kept-always-visible class). */}
         <RuntimeTargetPointer className="br-head__blurb" onShow={onShowRuntimeTarget} />
       </header>
+
+      <BriefFileImport profile={profile} onImportFile={onImportFile} />
 
       <div className="br-fields">
         {profile.fields.map((field) => {
@@ -126,5 +143,86 @@ export function BriefView({
         })}
       </div>
     </div>
+  )
+}
+
+/**
+ * "A brief you were sent" — the file a client, a producer or an editor wrote it in.
+ *
+ * It says what it did in facts and nothing else: how many lines it filled, and every
+ * passage it did NOT place with the reason. There is no completeness figure and no
+ * judgement about the brief that arrived (ADR 0004), and a passage with no field to go
+ * to is SHOWN rather than pushed into whichever field was still empty.
+ */
+function BriefFileImport({
+  profile,
+  onImportFile,
+}: {
+  profile: BriefProfile
+  onImportFile: (file: File, fields: BriefProfile['fields']) => Promise<BriefFileImportOutcome>
+}) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [outcome, setOutcome] = useState<BriefFileImportOutcome | null>(null)
+  const [running, setRunning] = useState(false)
+
+  const run = async () => {
+    const file = fileRef.current?.files?.[0]
+    if (!file) return
+    setRunning(true)
+    setOutcome(await onImportFile(file, profile.fields))
+    setRunning(false)
+  }
+
+  return (
+    <section className="br-import" aria-label="Fill this brief from a file">
+      <div className="br-import__row">
+        <label className="br-import__file">
+          A brief you were sent
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            disabled={running}
+          />
+        </label>
+        <button type="button" className="br-import__run" onClick={() => void run()} disabled={running}>
+          {running ? 'Reading…' : 'Fill the fields it names'}
+        </button>
+      </div>
+      {outcome && (
+        <div className="br-import__result" aria-live="polite">
+          {!outcome.ok ? (
+            <p className="w-note">{outcome.reason}</p>
+          ) : (
+            <>
+              <p className="w-note">
+                {outcome.placed.length === 0
+                  ? 'Nothing in that file matched a field here.'
+                  : `Filled ${outcome.placed.length === 1 ? '1 field' : `${outcome.placed.length} fields`}: ${outcome.placed
+                      .map((row) => row.heading)
+                      .join(', ')}.`}
+              </p>
+              {outcome.left.length > 0 && (
+                <p className="w-note">Not brought across: {outcome.left.join('; ')}.</p>
+              )}
+              {outcome.unplaced.length > 0 && (
+                <>
+                  <p className="w-note">These have no field here. They are yours to place:</p>
+                  <ul className="br-import__unplaced">
+                    {outcome.unplaced.map((row, index) => (
+                      <li key={`${row.heading}-${index}`}>
+                        <b><Bidi>{row.heading}</Bidi></b>
+                        {row.reason === 'field-already-written' ? ' — you have already written this field' : ''}
+                        <p dir="auto"><Bidi>{row.text}</Bidi></p>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </section>
   )
 }

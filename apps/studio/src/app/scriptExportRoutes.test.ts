@@ -174,6 +174,22 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(row('every JS chunk (gzip)')?.path).toBe('dist/assets/*.js')
   })
 
+  it('measures the Craft tab in its own right too (ADR 0187, ADR 0188)', () => {
+    // The drawer is the one Properties tab a writer opens on purpose, so its surfaces
+    // and `craft.css` load with it rather than with the editor. Vite names the chunk
+    // after the module the dynamic import reaches; if `CraftTab.tsx` is renamed, or the
+    // dock goes back to importing it eagerly, fail HERE rather than measure nothing.
+    expect(row('Craft tab chunk (gzip, on demand)')?.path).toBe('dist/assets/CraftTab-*.js')
+    const dock = readFileSync(join(STUDIO, 'src/pages/editor/PropertiesPanel.tsx'), 'utf8')
+    expect(dock).toContain("lazy(() => import('./CraftTab')")
+    expect(dock).not.toContain("import { CraftTab } from './CraftTab'")
+    // And the stylesheet really does travel inside it, not in the always-loaded sheet:
+    // the CSS row a writer is charged for names index and EditorPage, and nothing else.
+    const drawer = readFileSync(join(STUDIO, 'src/pages/editor/CraftTab.tsx'), 'utf8')
+    expect(drawer).toContain("import './craft.css'")
+    expect(row('CSS a writer loads (gzip)')?.path).not.toContain('dist/assets/CraftTab-*.css')
+  })
+
   it('measures the Arabic stem list in its own right too (ADR 0173)', () => {
     const chunk = row('Arabic stem list chunk (gzip, on demand)')
     expect(chunk?.path).toBe('dist/assets/arabicStems.data-*.js')
@@ -183,6 +199,32 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(() => readFileSync(join(STUDIO, 'src/shared/arabicStems.data.ts'), 'utf8')).not.toThrow()
     const loader = readFileSync(join(STUDIO, 'src/shared/arabicStems.ts'), 'utf8')
     expect(loader).toContain("await import('./arabicStems.data')")
+  })
+
+  it('measures the file-reading chunk in its own right too (ADR 0179, ADR 0182)', () => {
+    const chunk = row('File import chunk (gzip, on demand)')
+    expect(chunk?.path).toBe('dist/assets/fileImports-*.js')
+    expect(chunk?.limit).toBeDefined()
+    // Both file acts — a Word document into the library, a brief file into the Brief page
+    // — go through the one module, so the reader it imports rides in the same chunk.
+    // Vite names that chunk after the module the dynamic import reaches, so the glob is
+    // right only while these modules keep their names.
+    for (const module of ['src/shared/importDocx.ts', 'src/shared/fileImports.ts']) {
+      expect(() => readFileSync(join(STUDIO, module), 'utf8')).not.toThrow()
+    }
+    const provider = readFileSync(join(STUDIO, 'src/features/session/StudioProvider.tsx'), 'utf8')
+    expect(provider).toContain("await import('@/shared/fileImports')")
+    // And they are reached ONLY that way. A static import from anywhere in the app would
+    // put the OOXML walker — and core's Word-only block conversion behind it — back in
+    // the entry bundle.
+    expect(provider).not.toContain("from '@/shared/importDocx'")
+    // A `import type { … } from '@/shared/fileImports'` is fine — TypeScript erases it and
+    // the bundler never sees an edge. A VALUE import is the one that would undo the split.
+    for (const line of provider.split('\n')) {
+      if (!line.includes("from '@/shared/fileImports'")) continue
+      expect(line.trim().startsWith('import type '), `${line.trim()} is a value import of the file-reading module`).toBe(true)
+    }
+    expect(provider).not.toContain('prepareBackCatalogueWordFile')
   })
 
   it('measures that chunk in its own right, so "excluded" never means "unwatched"', () => {

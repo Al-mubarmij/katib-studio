@@ -83,6 +83,23 @@ named for the product that already ships it, with tafqit, diacritization and ham
 refused because their result is a judgement. Still missing, and next: per-paragraph text
 direction, the one Arabic control every shipping product puts on a toolbar.
 
+The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
+that had said "do not continue into these without adoption": "why you started" and the
+parked worries under Memory, the obvious takes under Ideate, and the constraint family
+under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
+in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
+the exploratory record asked for are refused with their reasons written down: enforcement
+that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
+craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
+state). The constraint catalogue holds only rules that need no dictionary, so none of it is
+silently English-only. The drawer loads when it is opened (ADR 0188 made that the rule for
+every surface a writer opens), and its catalogue travels with it through
+`@katib/core/craftCatalogue` — the studio's first subpath export, made because a bundler
+assigns whole modules and this one joins its catalogues at module scope, so re-exported
+from the barrel its credits rode in the first file every writer downloads. Measured both
+ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
+reaching the manuscript downloads less than before this unit, not more.
+
 The owner's launch rulings now live in the records rather than only in the 360 folder
 (2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
 D4, D7, D10, D12 and D14, ADR 0150 the Arabic mark and the quiet-test-channel posture,
@@ -96,7 +113,12 @@ and no application code changed.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
-katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from here.
+katibstudio.com. Since 2026-09-04 a writer's existing Word draft comes IN as well as out
+(ADR 0179) — `File > Import older writing` takes `.docx`, which closes the round trip
+ADR 0143 opened and leaves cross-panel drag-to-link as that roadmap row's remainder. And
+the BRIEF takes a file too (ADR 0182): a brief mostly arrives written by somebody else,
+so the file it arrived as fills the fields it names, for every project type that declares
+a brief profile rather than for the video alone. Full gate green at HEAD; read HEAD from `git log`, never from here.
 
 ## 3. The next unit
 

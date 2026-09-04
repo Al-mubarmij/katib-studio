@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   ACT_CHOICES,
-  BEAT_SHEET,
+  BEAT_IDS,
   COMBINATOR_FORMS,
   COMBINATOR_TONES,
-  CRAFT_TEMPLATES,
   IDEA_LENSES,
   IDEA_PROMPTS,
   IDEA_QUESTION_SETS,
@@ -13,7 +12,6 @@ import {
   actRuler,
   addSavedLine,
   beatMarked,
-  craftTemplate,
   drawCombination,
   drawLenses,
   drawPair,
@@ -35,6 +33,7 @@ import {
   slotMemory,
   type SectionOptions,
 } from './index'
+import { BEAT_SHEET, CRAFT_TEMPLATES, craftTemplate } from './craftCatalogue'
 
 const doc = (bodies: string[]): StudioDocument => ({
   id: 'doc-1',
@@ -173,6 +172,18 @@ describe('the 15-beat sheet', () => {
       expect(beat.at).toBeGreaterThanOrEqual(0)
       expect(beat.at).toBeLessThanOrEqual(100)
       if (beat.to !== undefined) expect(beat.to).toBeGreaterThan(beat.at)
+    }
+  })
+
+  it('reads its words from the same ids the document stores (ADR 0187 §9)', () => {
+    // The ids and the ops are in `craft.ts`, which the entry bundle reaches; the names,
+    // the notes and the positions are in `craftCatalogue.ts`, which travels with the
+    // drawer. The sheet is the join of the two, so a beat that loses either half — or a
+    // sheet that drifts out of stored order — fails here rather than rendering blank.
+    expect(BEAT_SHEET.map((b) => b.id)).toEqual([...BEAT_IDS])
+    for (const beat of BEAT_SHEET) {
+      expect(beat.name.trim().length).toBeGreaterThan(0)
+      expect(beat.note.trim().length).toBeGreaterThan(0)
     }
   })
 

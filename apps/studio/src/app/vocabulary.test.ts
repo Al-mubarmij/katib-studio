@@ -450,9 +450,11 @@ const RESERVED: ReservedWord[] = [
       'ed-craft-beat-body', 'ed-craft-beat-name', 'ed-craft-beat-at', 'ed-craft-beat-note',
     ]),
     homes: [
-      // The craft beat sheet's own record: its name ("15-beat sheet"), its summary and
-      // its per-beat notes.
+      // The craft beat sheet's own record: the ids and the ops in `craft.ts`, and the
+      // names, notes and positions a writer reads in `craftCatalogue.ts` — one sheet in
+      // two modules so the words travel with the drawer (ADR 0187 §9).
       /^packages\/core\/src\/craft\.ts$/,
+      /^packages\/core\/src\/craftCatalogue\.ts$/,
       // The Format's own role labels/hints that use the older sense ("Payoff beat") and the
       // shot-list deliverable's own blurb ("a section can have as many rows as it has
       // beats").
