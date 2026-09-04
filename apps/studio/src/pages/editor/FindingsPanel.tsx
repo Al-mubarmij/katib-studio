@@ -9,7 +9,7 @@ import {
   type ShotListRow,
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
-import { findingFixLabel } from '@/shared/commandFacts'
+import { ADD_TO_TERMS_LABEL, findingFixLabel } from '@/shared/commandFacts'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -61,6 +61,28 @@ import { roleLabel } from './InspectorTab'
  * nothing every time Run is pressed. Storing them is a unit of its own, recorded in
  * OPEN-QUESTIONS §B rather than half-built here.
  */
+/**
+ * "This word is mine" — the second answer a spelling row can be given (ADR 0185).
+ *
+ * It sits BEFORE the fix, not after: the two are alternatives, and the one that says the
+ * check was wrong about the word has to be reachable without reading past the one that
+ * says it was right. Word puts both on the same right-click menu with "Add to Dictionary"
+ * above "Change to…" for the same reason
+ * (research/writers-own-words-dictionaries-and-glossaries.md §1).
+ */
+function AddOwnWordButton({ word, onAdd }: { word: string; onAdd: (word: string) => void }) {
+  return (
+    <button
+      type="button"
+      className="ed-control ed-findings-own-word"
+      aria-label={`${ADD_TO_TERMS_LABEL}: ${word}`}
+      onClick={() => onAdd(word)}
+    >
+      {ADD_TO_TERMS_LABEL}
+    </button>
+  )
+}
+
 function FixButton({
   finding,
   onFix,
@@ -179,6 +201,14 @@ interface FindingsPanelProps {
    * no shell — no row shows the control, the same rule every other action here follows.
    */
   onFix?: (finding: CheckFinding) => void
+  /**
+   * Add the word a finding could not find in any list to the project's own names and
+   * terms (ADR 0185). Given only for findings that carry `unknownWord`, which is the
+   * spelling check and nothing else: every product that ships this route puts it on a
+   * spelling flag and on no other kind, because a style flag is not answered by teaching
+   * a checker a word (research/writers-own-words-dictionaries-and-glossaries.md §1).
+   */
+  onAddOwnWord?: (word: string) => void
   onJumpComment?: (comment: RangeComment) => void
   sourceLinks?: MaterialPassageLink[]
   onJumpSourceLink?: (link: MaterialPassageLink) => void
@@ -322,7 +352,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onFix, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
+export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onFix, onAddOwnWord, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -519,11 +549,16 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                   control only where an action really exists; VS Code's Problems panel is
                   the negative precedent, on record as showing nothing at all about which
                   rows have a Quick Fix (research/fix-from-a-findings-list.md). */}
-              {onFix && f.fix ? (
-                <FixButton finding={f} onFix={onFix} />
-              ) : (
-                <span className="ed-findings-fix-slot" />
-              )}
+              <div className="ed-findings-actions">
+                {onAddOwnWord && f.unknownWord ? (
+                  <AddOwnWordButton word={f.unknownWord} onAdd={onAddOwnWord} />
+                ) : null}
+                {onFix && f.fix ? (
+                  <FixButton finding={f} onFix={onFix} />
+                ) : (
+                  <span className="ed-findings-fix-slot" />
+                )}
+              </div>
             </li>
           ))}
         </ul>

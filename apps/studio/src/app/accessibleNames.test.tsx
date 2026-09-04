@@ -333,6 +333,7 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
         format={null}
         profile={LONG_VIDEO_DELIVERABLES_PROFILE}
         deliverables={deliverablesOf(document)}
+        ownWords={[]}
         packaging={null}
         packagingProfile={null}
         activeId="deliverable.shorts"

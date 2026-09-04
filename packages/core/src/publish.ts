@@ -35,6 +35,7 @@ import {
   sourceLines,
 } from './packaging'
 import { briefOf, type Brief } from './brief'
+import { type LexiconEntry } from './lexicon'
 import { type PaceDefaults } from './pace'
 // The honest clock (ADR 0042 §3): the SAME basis sentence every in-app surface
 // renders, so the handed-off chapters and shorts files can never disagree with the
@@ -241,6 +242,13 @@ export interface PublishContext {
    */
   brief?: Brief
   /**
+   * The project's own names and terms (ADR 0185) — passed in exactly like `brief` above,
+   * and for the same reason: the record belongs to the PROJECT and a serializer is handed
+   * one document. Absent means this project has none, which is every project written
+   * before the list existed.
+   */
+  ownWords?: readonly LexiconEntry[]
+  /**
    * The document's Format, for the one thing a serializer cannot derive from the
    * document alone: the pace a marked Short's estimated duration is counted at
    * (ADR 0030). Null when the Format is unknown, which falls back to the labelled
@@ -443,8 +451,8 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // only its column names is the shape that reads, to a recipient, as "the writer had
   // nothing to say here" — and it is indistinguishable from a bug. An absent file
   // says the same thing without the ambiguity, and the index page names it as absent.
-  'publish.deliverables.handoff': ({ document, labels, format, language, chrome }) =>
-    editorHandoffHtml(document, labels, format, language, chrome).content,
+  'publish.deliverables.handoff': ({ document, labels, format, language, chrome, ownWords }) =>
+    editorHandoffHtml(document, labels, format, language, chrome, ownWords ?? []).content,
   // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
   // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
   // which has no camera. Beyond that it ships only when the script actually HAS shot

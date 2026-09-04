@@ -55,6 +55,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           format={null}
           profile={PROFILE}
           deliverables={deliverablesOf(document)}
+          ownWords={[]}
           packaging={null}
           packagingProfile={null}
           activeId={activeId}

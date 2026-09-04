@@ -566,6 +566,49 @@ const BRIEF: HelpPage = {
   ],
 }
 
+const NAMES_AND_TERMS: HelpPage = {
+  id: 'names-and-terms',
+  title: 'Names and terms',
+  summary: 'The words this project spells its own way — what they silence, and what they do not.',
+  section: 'The pipeline',
+  keywords: ['names', 'terms', 'dictionary', 'glossary', 'spelling', 'style sheet'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'Your own work carries words no dictionary knows: the people in it, the places, a term you coined, a product, the spelling this piece has settled on for a foreign name. Names and terms is where you tell the studio they are yours.',
+    },
+    {
+      kind: 'para',
+      text: 'It belongs to the whole job. Every document in this project shares it — the script, and anything cut from it. There is no list across projects, on purpose: one job’s names are not another’s.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Three ways to add a word',
+          note: 'From the Names and terms page in the tree; from Edit ▸ Add to Names and terms with the word selected in the writing; or from a spelling finding, where the row that flagged the word offers to keep it instead.',
+        },
+        {
+          term: 'What it silences',
+          note: 'The Arabic spelling check. A word on this list is a word it knows, so it stops speaking about it. That is the only check a word list can answer.',
+        },
+        {
+          term: 'What it does not silence',
+          note: 'Everything else the checks say. A name that repeats close together is still reported as an echo, because whether you meant the repetition is your decision and not a matter of spelling. Every checker in the trade draws the line in the same place.',
+        },
+        {
+          term: 'Where it goes',
+          note: 'Into the hand-off, at the top of the page, so whoever reads the script next spells the work’s names the way the work does. That is what a copyeditor’s style sheet and a show’s own glossary are for, and they are handed on for the same reason.',
+        },
+      ],
+    },
+    {
+      kind: 'para',
+      text: 'An Arabic word is matched as you wrote it, with the marks and the tatweel taken off and nothing else changed. Adding a word spelled with one hamza seat does not quiet a different seat: which seat is right is a question the spelling check already refuses to answer, and a list cannot answer it either.',
+    },
+  ],
+}
+
 /* ---- packaging: the prose that used to sit permanently in the view ---------- */
 
 function packagingPage(): HelpPage {
@@ -1362,6 +1405,7 @@ export function buildHelpPages(): HelpPage[] {
     RESEARCH,
     CRAFT,
     BRIEF,
+    NAMES_AND_TERMS,
     packagingPage(),
     deliverablesOverviewPage(),
     handoffPage(),

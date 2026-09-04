@@ -66,7 +66,7 @@ function useHandoff(doc: StudioDocument, props: HandoffViewProps) {
 }
 
 export function HandoffView(props: HandoffViewProps) {
-  const { document: doc, format, profile, deliverables, node } = props
+  const { document: doc, format, profile, deliverables, node, ownWords } = props
   const rows = useHandoff(doc, props)
   const norms = profile.captions
   // This page previews `editor-handoff.html`, and that file drops its Captions block for
@@ -202,6 +202,26 @@ export function HandoffView(props: HandoffViewProps) {
           ))
         )}
       </section>
+
+      {/* The project's own names and terms (ADR 0185), and FIRST of the lists under the
+          script rather than last. The trade's own version of this page — a copyeditor's
+          style sheet, a show's glossary handed to a translator — exists so the next
+          person spells the work's names the way the work does, and a list met after the
+          pronunciation guide has already been needed and missed
+          (research/writers-own-words-dictionaries-and-glossaries.md §2, §4). */}
+      {ownWords.length > 0 && (
+        <section className="dl-handoff__part">
+          <h2 className="w-view-title dl-handoff__title">Names and terms</h2>
+          <ul className="w-value dl-handoff__list">
+            {ownWords.map((entry) => (
+              <li key={entry.id} dir="auto">
+                <strong>{entry.word}</strong>
+                {entry.note ? ` — ${entry.note}` : ''}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {terms.length > 0 && (
         <section className="dl-handoff__part">

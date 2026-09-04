@@ -72,7 +72,14 @@ PDF, .docx, the hand-off page and the prompter. The last of the three followed (
 a finding now carries where it is and, where there is exactly one correct answer, the
 correction itself, so the row that reports a stray tatweel also removes it. Six of the
 seven Arabic classes qualify; which digit family should win is the writer's decision, and
-so is whether a filler word should go, so those rows carry no button at all.
+so is whether a filler word should go, so those rows carry no button at all. And the check was still
+speaking about words that were never wrong, because a name is exactly the shape it notices —
+a word no stem list holds — which ADR 0185 closed the same day: a project now keeps its own
+Names and terms, in either script, added from the tree, from the finding itself, or from
+`Edit` over a selection, the last being the route the English-only writer has since nothing
+is ever flagged for them. It silences the spelling check and nothing else, which is Word's
+own line about a custom dictionary, and the list heads the lists under the script at Hand
+off, the way a copyeditor's style sheet travels with the manuscript.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and

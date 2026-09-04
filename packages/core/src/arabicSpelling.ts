@@ -205,3 +205,40 @@ export function decodeFrontCodedStems(blob: string): string[] {
   }
   return out
 }
+
+/**
+ * The stem list PLUS the words this project spells its own way (ADR 0185).
+ *
+ * The check's whole posture is refusal — it speaks only about a word no list knows — so
+ * the one thing a writer's own name needs is for the list to know it. Composition rather
+ * than a second parameter threaded through every function: `arabicSpellingSuggestion`
+ * asks its lexicon two questions and neither of them needs to care where an answer came
+ * from, which is also why a caller with no own-words simply does not call this.
+ *
+ * `foldedTo` MERGES rather than shadowing, and that is worth the extra line in both
+ * directions. A writer who has told the studio that خديجة is how this project spells the
+ * name gets it offered back when they type خديجه — the suggestion is their own word, not
+ * a dictionary's. And where an own word folds onto a stem the list already holds, the two
+ * candidates make the fold ambiguous, so the check goes silent: exactly the refusal rule
+ * it already applies to two dictionary words (ADR 0173), reached without a special case.
+ *
+ * The words are expected to arrive as the text does — `arabicTokenKey`'d by the caller,
+ * because the tokens this is asked about have had their diacritics and tatweel taken off
+ * and a word stored with a fatha would never match one of them.
+ */
+export function lexiconWithOwnWords(
+  base: ArabicStemLexicon,
+  words: Iterable<string>,
+): ArabicStemLexicon {
+  const own = stemLexicon(words)
+  return {
+    has: (stem) => base.has(stem) || own.has(stem),
+    foldedTo: (key) => {
+      const fromBase = base.foldedTo(key)
+      const fromOwn = own.foldedTo(key)
+      if (fromOwn === undefined) return fromBase
+      if (fromBase === undefined) return fromOwn
+      return [...new Set([...fromBase, ...fromOwn])]
+    },
+  }
+}

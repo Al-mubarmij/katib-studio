@@ -134,7 +134,7 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     expect(projectTypeFor('project.from-a-pack-nobody-installed').id).toBe(BLANK_PROJECT_TYPE.id)
     // And it still resolves to a real, working type — two nodes and nothing behind
     // anything it does not have.
-    expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials'])
+    expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials', 'terms'])
   })
 
   it('keeps the stored id of the renamed type, because every project on disk carries it', () => {

@@ -203,6 +203,7 @@ const manuscriptShowing = (): boolean =>
 /** Every way to reach a swapped surface, so the walk covers the model's whole list. */
 const OPEN_VIEW: Record<ProjectViewId, () => void> = {
   brief: () => click(treeRow('Brief')),
+  terms: () => click(treeRow('Names and terms')),
   packaging: () => click(treeRow('Packaging')),
   deliverables: () => click(treeRow('Deliverables')),
   material: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!),

@@ -16,6 +16,7 @@ import {
   isJobScoped,
   selectedPublishItems,
   type Brief,
+  type LexiconEntry,
   type ChapterClock,
   type Format,
   type PaceDefaults,
@@ -111,6 +112,8 @@ export interface PublishViewProps {
   briefProfile: BriefProfile | null
   /** The JOB's brief — one idea for every document in it (ADR 0037 §1). */
   brief: Brief
+  /** The JOB's own names and terms — the same scope, for the same reason (ADR 0185). */
+  ownWords: readonly LexiconEntry[]
   chapterClock: ChapterClock
   /**
    * The writer's studio-wide pace (ADR 0042 §3), so the handed-off chapters and shorts
@@ -139,6 +142,7 @@ export function PublishView(props: PublishViewProps) {
     deliverablesProfile,
     briefProfile,
     brief,
+    ownWords,
     chapterClock,
     pace,
     formatOf,
@@ -248,6 +252,9 @@ export function PublishView(props: PublishViewProps) {
       // does however the project came to have it — and says it once per job rather than
       // differently for each document in it (ADR 0037 §1).
       brief,
+      // The project's own names and terms, threaded exactly like the brief above so the
+      // handed-off page carries them to whoever receives the script (ADR 0185).
+      ownWords,
       format: formatOf(target.formatId),
       // The honest clock (ADR 0042 §3) — was never threaded through, so a shorts file
       // always counted at the Format's default clock even when the writer had set their
@@ -258,7 +265,7 @@ export function PublishView(props: PublishViewProps) {
       language,
       chrome,
     }),
-    [deliverablesProfile, briefProfile, brief, chapterClock, formatOf, pace, language, chrome],
+    [deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome],
   )
 
   const context = useMemo<PublishContext>(() => contextFor(doc), [contextFor, doc])

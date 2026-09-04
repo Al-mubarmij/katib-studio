@@ -213,6 +213,7 @@ function menuRow(menu: string, startsWith: string): HTMLElement {
  */
 const OPEN_VIEW: Record<ProjectViewId, () => void> = {
   brief: () => click(treeRow('Brief')),
+  terms: () => click(treeRow('Names and terms')),
   packaging: () => click(treeRow('Packaging')),
   deliverables: () => click(treeRow('Deliverables')),
   // A source has to exist before its page can be a place. The tree's own "+" makes one

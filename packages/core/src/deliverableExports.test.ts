@@ -824,3 +824,56 @@ describe('the language of a run, not only its direction (ADR 0164)', () => {
     expect(html).toContain('<td dir="auto" lang="ar">مشهد المفاعل من الخارج</td>')
   })
 })
+
+/**
+ * The project's own names and terms on the handed-off page (ADR 0185).
+ *
+ * The block exists because the trade's own version of this page does: a copyeditor's
+ * style sheet is a deliverable submitted with the edited manuscript, and a show's own
+ * glossary travels to whoever translates or subtitles it
+ * (research/writers-own-words-dictionaries-and-glossaries.md §2, §4).
+ */
+describe('names and terms on the handed-off page', () => {
+  const KHARTOUM = { id: 'w1', word: 'Khartoum', note: 'the capital, spelled this way throughout' }
+  const KHADIJA = { id: 'w2', word: 'خديجة' }
+
+  it('carries the writer’s words, each with its own line', () => {
+    const html = editorHandoffHtml(doc(), LABELS, null, undefined, undefined, [KHARTOUM, KHADIJA]).content
+    expect(html).toContain('<h2>Names and terms</h2>')
+    expect(html).toContain('Khartoum')
+    expect(html).toContain('the capital, spelled this way throughout')
+    expect(html).toContain('خديجة')
+  })
+
+  it('puts the block FIRST of the lists under the script', () => {
+    // A list met after the pronunciation guide has already been needed and missed.
+    const withTerm = addPronunciationTerm(deliverablesOf(doc()), 't1')
+    const document = withDeliverables(doc(), setPronunciationField(withTerm, 't1', 'term', 'Dyatlov'))
+    const html = editorHandoffHtml(document, LABELS, null, undefined, undefined, [KHARTOUM]).content
+    expect(html.indexOf('<h2>Names and terms</h2>')).toBeLessThan(html.indexOf('<h2>Pronunciation</h2>'))
+  })
+
+  it('leaves the page byte-identical when the project has no words of its own', () => {
+    expect(editorHandoffHtml(doc(), LABELS, null, undefined, undefined, []).content).toBe(
+      editorHandoffHtml(doc(), LABELS).content,
+    )
+  })
+
+  it('drops a row the writer opened and never filled in', () => {
+    const html = editorHandoffHtml(doc(), LABELS, null, undefined, undefined, [
+      { id: 'w3', word: '  ', note: 'a note with no word' },
+    ]).content
+    expect(html).not.toContain('<h2>Names and terms</h2>')
+  })
+
+  it('says the heading in the packet’s own language, and lets each word run its own way', () => {
+    const html = editorHandoffHtml(doc(), LABELS, null, RTL_LANGUAGE, RTL_CHROME, [
+      KHADIJA,
+      KHARTOUM,
+    ]).content
+    expect(html).toContain(`<h2>${RTL_CHROME.editorHandoff.namesAndTermsHeading}</h2>`)
+    // The English word inside an Arabic packet is marked, exactly as an English passage
+    // inside an Arabic script is (ADR 0164).
+    expect(html).toContain('lang="en"')
+  })
+})

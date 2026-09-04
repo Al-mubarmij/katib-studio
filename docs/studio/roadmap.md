@@ -489,6 +489,22 @@ word decides._
    rewrites through `updateSection`, re-runs the checks so the row leaves, and scrolls to the
    place — each the convention the grounding pass found. A Packaging finding is fixable too. The
    applier refuses, with a sentence, when the writing moved under the offsets since Run.
+11. [x] **The words this project spells its own way** — built 2026-09-04 (ADR 0185). The
+   check the row above learned to fix was still speaking about words that were never wrong: a
+   name is exactly the shape ADR 0173 is built to notice, a word no stem list holds. A project
+   now keeps its own list of names and terms, in one place, in either script. Three ways in —
+   the Names and terms node in the project tree, an "Add to Names and terms" control on the
+   finding itself (Word puts it above the correction on the same menu, so the answer that says
+   the check was wrong comes first), and `Edit ▸ Add to Names and terms` over a selection, which
+   is the route an English-only writer has, because the studio ships no English spell check and
+   nothing is ever flagged for them. The Arabic spelling check is the only thing it silences:
+   Word's own documentation states a custom dictionary "plays no role in grammar/style
+   checking", so a listed name that repeats close together is still an echo. And it leaves the
+   studio at Hand off — a Names and terms block heads the lists under the script, on the page
+   and in the exported packet, the way a copyeditor's style sheet travels with the manuscript.
+   **Still open: the mention index** (where each name appears) and a
+   **term-consistency check** (the writing spells a listed name a second way), both recorded in
+   OPEN-QUESTIONS §B rather than half-built.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
@@ -508,14 +524,21 @@ word decides._
   thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide
   check** (against your own banned-terms/tone list) · a **motif/callback tracker** with
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
-- [ ] **Names/terms for your own work** (`FR-U184`, `FR-U185`) — one page per
-  person/place/thing, agreed spelling, and mentions.
+- [ ] **Names/terms for your own work — the agreed-spelling half SHIPPED 2026-09-04
+  (ADR 0185); the INDEX half stays live and unscheduled** (`FR-U184`, `FR-U185`). A project
+  keeps its own list of names and terms, the Arabic spelling check respects it, and it goes
+  out with the hand off. What is left is the row's other two thirds: one page per
+  person/place/thing with its **mentions** — which needs every document in the project
+  loaded, the machinery `resolveProjectBrief` already has — and the **curation** half,
+  merging and splitting and redirecting two entries that turn out to be one person.
 - [ ] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
   constraint/corset family + the Obvious List (Held Beats and Tension/Spine Drift
   shipped; the rest stays deliberately unstarted — CLAUDE.md says do not continue into
   these without adoption).
-- [ ] **Arabic depth** — exact-quote protection · per-show word list (lexicon,
-  `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
+- [ ] **Arabic depth** — exact-quote protection · ~~per-show word list~~ (the word-list
+  half of the lexicon, `FR-U192`, SHIPPED 2026-09-04 under ADR 0185; the consistency ledger
+  and the dialect half are still here) · dialect/register profiles with a validation gate ·
+  the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).
   (The archived "accessibility" bullet closed at the rule: audit ADR 0044, enforcement
   ADR 0046; the named residue is §B6.) **The deterministic half of this row shipped

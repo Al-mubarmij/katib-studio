@@ -831,9 +831,30 @@
    action exists — research/fix-from-a-findings-list.md). */
 .ed-findings-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem;
+  /* 9rem, not 7: the second control this cell can hold — "Add to Names and terms"
+     (ADR 0185) — names where the word is going, and a control that cannot say what it
+     does is worse than a wide column. The fix button only gains by it. */
+  grid-template-columns: minmax(0, 1fr) 9rem;
   align-items: center;
   gap: var(--w-space-2);
+}
+/* Both answers a spelling row can be given, stacked in the one cell: "this word is mine"
+   above "yes, change it", the order Word's own right-click menu puts them in
+   (research/writers-own-words-dictionaries-and-glossaries.md §1). Every other row holds
+   one control or none, and the stack collapses to exactly that. */
+.ed-findings-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+}
+/* Wraps rather than ellipsing, because the whole point of this label is that it names
+   its destination. */
+.ed-findings-own-word {
+  inline-size: 100%;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.2;
 }
 /* The empty half of that pair. It draws nothing and only holds the column open. */
 .ed-findings-fix-slot {
