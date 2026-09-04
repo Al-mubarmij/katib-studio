@@ -642,7 +642,7 @@ function parseImportRecord(value: unknown, path: string): NonNullable<StudioDocu
   if (
     kind !== 'back-catalogue' ||
     sourceTrail !== 'unknown' ||
-    (sourceFormat !== 'txt' && sourceFormat !== 'markdown')
+    (sourceFormat !== 'txt' && sourceFormat !== 'markdown' && sourceFormat !== 'docx')
   ) {
     invalidArchiveField(path)
   }

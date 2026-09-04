@@ -268,7 +268,7 @@ describe('the front door offers exactly the three things a chooser offers', () =
     const importOlder = [
       ...document.querySelectorAll<HTMLButtonElement>('.library__import'),
     ].find((b) => b.textContent?.includes('Import older writing'))
-    expect(importOlder?.textContent).toBe('Import older writing (.txt, .md)…')
+    expect(importOlder?.textContent).toBe('Import older writing (.txt, .md, .docx)…')
     await click(importOlder!)
     expect(document.querySelector('.library-import')).not.toBeNull()
   })
