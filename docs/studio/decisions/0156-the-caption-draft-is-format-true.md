@@ -96,7 +96,8 @@ is untouched.
   pre-existing assertion in `publish.test.ts` continuing to hold unmodified (its fixtures
   use a teleprompter Format throughout) plus explicit new assertions for that Format.
 - **The Deliverables node list.** The in-app Captions node is still offered for a
-  Newsletter document inside a video project — see §B20 of `OPEN-QUESTIONS.md`, left on
+  Newsletter document inside a video project — see §B20, answered 2026-09-04 by ADR 0169 and archived to
+  `reference/open-questions-archive-2026-09.md`; it was left on
   purpose. Node availability is declared per PROJECT TYPE (`deliverableSpecs.ts`), not per
   Format; making it per-Format is a pack data-model addition the owner should rule on, and
   it is the same question for the Shot list and Shorts nodes. ADR 0081 set this boundary —
@@ -164,4 +165,5 @@ handed. It now passes the spoken Format the block belongs to. Its assertion is u
   Formats.
 - The pattern to extend when a future Format needs a different paperwork profile is
   unchanged and now has four more users: `isSpokenSurface`, one read of one pack field.
-- The remaining gap is named rather than left: §B20 of `OPEN-QUESTIONS.md`.
+- The remaining gap is named rather than left: §B20, since answered by ADR 0169 and archived
+  to `reference/open-questions-archive-2026-09.md`.

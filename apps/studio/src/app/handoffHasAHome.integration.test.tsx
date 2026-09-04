@@ -193,6 +193,12 @@ function handoffButton(): HTMLButtonElement {
   return button
 }
 
+/** Click the way in, then wait: Hand off is fetched on demand now (ADR 0188). */
+async function openHandoff(via: () => void): Promise<void> {
+  via()
+  await lazyViewReady(() => host, '.pb-view')
+}
+
 /** Is the Hand off surface itself what the middle is showing? */
 const handoffShowing = (): boolean => host?.querySelector('.pb-view') !== null
 
@@ -200,13 +206,21 @@ const handoffShowing = (): boolean => host?.querySelector('.pb-view') !== null
 const manuscriptShowing = (): boolean =>
   host!.querySelector('.ed-centre')!.hasAttribute('hidden') === false
 
-/** Every way to reach a swapped surface, so the walk covers the model's whole list. */
-const OPEN_VIEW: Record<ProjectViewId, () => void> = {
+/** Every way to reach a swapped surface, so the walk covers the model's whole list.
+ *  Packaging, Deliverables and Hand off are fetched on demand now (ADR 0188), so each
+ *  waits for its own surface to really mount before the loop below asserts on it. */
+const OPEN_VIEW: Record<ProjectViewId, () => void | Promise<void>> = {
   brief: () => click(treeRow('Brief')),
-  packaging: () => click(treeRow('Packaging')),
-  deliverables: () => click(treeRow('Deliverables')),
+  packaging: async () => {
+    click(treeRow('Packaging'))
+    await lazyViewReady(() => host, '.pk-view')
+  },
+  deliverables: async () => {
+    click(treeRow('Deliverables'))
+    await lazyViewReady(() => host, '.dl-view')
+  },
   material: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!),
-  publish: () => click(menuRow('File', 'Hand off')),
+  publish: () => openHandoff(() => click(menuRow('File', 'Hand off'))),
 }
 
 describe('the export step has a standing, named home (C-044)', () => {
@@ -225,7 +239,7 @@ describe('the export step has a standing, named home (C-044)', () => {
 
   it('opens the Hand off surface, says you are there, and lets you leave', async () => {
     await openProject()
-    click(handoffButton())
+    await openHandoff(() => click(handoffButton()))
     expect(handoffShowing()).toBe(true)
     expect(manuscriptShowing()).toBe(false)
     // The rail's own answer to "where am I" — the same currency the project tree marks
@@ -239,7 +253,7 @@ describe('the export step has a standing, named home (C-044)', () => {
 
   it('is the SAME action as File ▸ Hand off, not a second implementation (ADR 0013)', async () => {
     await openProject()
-    click(menuRow('File', 'Hand off'))
+    await openHandoff(() => click(menuRow('File', 'Hand off')))
     expect(handoffShowing()).toBe(true)
     // The menu row put the writer exactly where the bar control would have, and the bar
     // control knows it: one object feeds both (`handoff` in EditorPage), so the two can
@@ -251,9 +265,9 @@ describe('the export step has a standing, named home (C-044)', () => {
     await openProject()
     expect(PROJECT_VIEW_IDS.length).toBeGreaterThan(0)
     for (const view of PROJECT_VIEW_IDS) {
-      // Unwrapped: a nested `act` defers its flush to the outer one, so a two-step
-      // opener would read the pre-click DOM (HANDOFF constraint 7).
-      OPEN_VIEW[view]()
+      // Packaging, Deliverables and Hand off are fetched on demand now (ADR 0188), so
+      // this waits for whichever surface `view` opens before the assertion below reads it.
+      await OPEN_VIEW[view]()
       expect(handoffButton().textContent, `"${view}" still names the export step`).toBe('Hand off')
       click(host!.querySelector<HTMLElement>('.ed-back')!)
     }
@@ -267,7 +281,7 @@ describe('the export step has a standing, named home (C-044)', () => {
     // surface and no way in to this one except a menu.
     expect(host!.querySelector('[role="tree"]')).toBeNull()
 
-    click(handoffButton())
+    await openHandoff(() => click(handoffButton()))
     expect(handoffShowing()).toBe(true)
     expect(handoffButton().getAttribute('aria-current')).toBe('page')
   })
@@ -316,7 +330,7 @@ describe('the export step has a standing, named home (C-044)', () => {
     click(treeRow('Packaging'))
     expect(treeRow('Packaging').getAttribute('aria-selected')).toBe('true')
 
-    click(handoffButton())
+    await openHandoff(() => click(handoffButton()))
     expect(handoffShowing()).toBe(true)
     // Before this fix, "Packaging" kept reading `aria-selected="true"` here — a stale
     // answer to "where is the tree's cursor" for a page the tree no longer names.
@@ -347,7 +361,7 @@ function block(css: string, selector: string): string {
 describe('the page’s one action is pinned to the foot of it (C-052)', () => {
   it('is the LAST direct child of the scrolling surface, which is what makes it stick', async () => {
     await openProject()
-    click(menuRow('File', 'Hand off'))
+    await openHandoff(() => click(menuRow('File', 'Hand off')))
     const view = host!.querySelector('.pb-view')!
     const bar = host!.querySelector('.pb-run')!
 
@@ -360,7 +374,7 @@ describe('the page’s one action is pinned to the foot of it (C-052)', () => {
 
   it('keeps the action and its outcome together, where the writer is looking', async () => {
     await openProject()
-    click(menuRow('File', 'Hand off'))
+    await openHandoff(() => click(menuRow('File', 'Hand off')))
     const bar = host!.querySelector('.pb-run')!
     // An action pinned to the foot of the page whose result renders four screens up is
     // F4's "silent outcome" defect wearing a different hat.
