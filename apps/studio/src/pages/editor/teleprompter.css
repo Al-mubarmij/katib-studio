@@ -200,34 +200,33 @@
   color: var(--w-ink-secondary);
 }
 
-/* The inline pronunciation guides for a line (ADR 0073). Chrome the presenter reads to
-   calibrate a name, never spoken copy — so it is small and quiet, and it sits OUTSIDE
-   .tp-line, which is why measure() and the word count (both of which read only .tp-line)
-   never see it. */
-.tp-guides {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--w-space-2);
-  margin: -0.15em 0 0.35em;
-}
-
+/* The pronouncer, standing right after the word it belongs to (ADR 0073, placement fixed
+   by ADR 0161) — the trade's own inline parenthetical, the same plain form the canvas
+   draws (.ed-pronunciation-marker) and sized like its own inline neighbour on this
+   surface, the breath mark below. Chrome the presenter reads to calibrate a name, never
+   spoken copy, so it stays quiet against the words it sits among; it is INSIDE .tp-line,
+   where the eye needs it, and the word count no longer reads the DOM at all — measure()
+   adds up each line's own data-tp-words. `unicode-bidi: isolate` is stated here as well
+   as carried by <Bidi>'s .isolate-auto (ADR 0094): a Latin respelling inside an Arabic
+   line must not reorder the words around it, whatever else styles this span. */
 .tp-guide {
-  font-family: var(--w-font-ui);
-  font-size: 0.4em;
-  font-weight: var(--w-weight-medium);
+  font-size: 0.6em;
   color: var(--w-ink-secondary);
-  background-color: var(--w-surface-sunken);
-  border: 1px solid var(--w-line-hairline);
-  border-radius: var(--w-radius-full);
-  padding-block: 0.15em;
-  padding-inline: 0.5em;
+  margin-inline-start: 0.2em;
+  unicode-bidi: isolate;
+  /* One unbreakable unit. A respelling hyphenates its syllables (chur-NOH-bil), and every
+     one of those hyphens is a line-break opportunity — at prompter type sizes a pronouncer
+     near the edge of the column really does break in half, mid-syllable, across two
+     reading lines (seen in Chromium at 48pt, 2026-09-04). It moves whole to the next line
+     instead. `.ed-pronunciation-marker` carries the same rule for the same reason. */
+  white-space: nowrap;
 }
 
 /* The inline breath mark (ADR 0091 piece 2's teleprompter display) — the SAME plain
    diagonal stroke the canvas draws (`.ed-breath-marker`), standing exactly where the
-   writer placed it, INSIDE .tp-line so it reads as part of the actual reading surface
-   rather than a separate chip. Quiet and secondary, like the guide above, so it never
-   competes with the spoken words for attention. */
+   writer placed it, INSIDE .tp-line so it reads as part of the actual reading surface.
+   Quiet and secondary, like the pronouncer above, so it never competes with the spoken
+   words for attention. */
 .tp-breath {
   margin-inline: 0.15em;
   font-size: 0.6em;
@@ -296,9 +295,8 @@
   background-color: var(--w-tp-light-selection-bg);
 }
 
-/* The bracketed cue header, the held-beat cue line and the guide chips read in the
-   theme's own quiet ink rather than the app token, which would fight the panel colour.
-   The guide chip drops its fill and keeps a quiet outline. */
+/* The bracketed cue header, the held-beat cue line and the pronouncer read in the
+   theme's own quiet ink rather than the app token, which would fight the panel colour. */
 .tp-stage[data-tp-theme='dark'] .tp-cue,
 .tp-stage[data-tp-theme='dark'] .tp-cue-line,
 .tp-stage[data-tp-theme='dark'] .tp-guide,
@@ -310,14 +308,6 @@
 .tp-stage[data-tp-theme='light'] .tp-guide,
 .tp-stage[data-tp-theme='light'] .tp-breath {
   color: var(--w-tp-light-ink-quiet);
-}
-.tp-stage[data-tp-theme='dark'] .tp-guide {
-  background-color: transparent;
-  border-color: var(--w-tp-dark-ink-quiet);
-}
-.tp-stage[data-tp-theme='light'] .tp-guide {
-  background-color: transparent;
-  border-color: var(--w-tp-light-ink-quiet);
 }
 .tp-stage[data-tp-theme='dark'] .tp-cue-open:hover,
 .tp-stage[data-tp-theme='dark'] .tp-cue-open:focus-visible {

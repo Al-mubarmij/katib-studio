@@ -3,6 +3,8 @@
 **Provenance:** claude-opus-5 · subagent · 2026-09-03
 
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, dated as checked).
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Checked 2026-09-03
+
 This is a DISCOVERY pass reported whole: what Arabic editors, style authorities,
 lexicographers and language technologists actually offer a writer. It is not a proposal
 and not a mapping onto this studio's own code; that mapping is written separately by the

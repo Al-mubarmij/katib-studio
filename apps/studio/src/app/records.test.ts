@@ -47,8 +47,18 @@ const BUDGETS: readonly RecordBudget[] = [
   },
   {
     path: 'docs/studio/OPEN-QUESTIONS.md',
-    budgetBytes: 56_000,
-    why: 'OPEN-QUESTIONS.md holds only what is still waiting (§A) or deliberately left open (§B). An answered row moves verbatim to reference/open-questions-archive-*.md in the commit that answers it (ADR 0154 rule 5; it reached 82 KB with 18 KB of answered rows before the 2026-09-03 move).',
+    budgetBytes: 4_000,
+    why: 'OPEN-QUESTIONS.md is the INDEX over the two halves — what the registry is for, how to use it, and a link to each part. A row belongs in a part file, never here (ADR 0168).',
+  },
+  {
+    path: 'docs/studio/open-questions/A-waiting-on-the-owner.md',
+    budgetBytes: 28_000,
+    why: '§A is the owner queue the SessionStart hook prints, so it is deliberately the TIGHTEST budget here: a queue nobody can raise early is already too long. An answered row moves verbatim to reference/open-questions-archive-*.md in the commit that answers it (ADR 0154 rule 5, ADR 0168).',
+  },
+  {
+    path: 'docs/studio/open-questions/B-left-open-on-purpose.md',
+    budgetBytes: 32_000,
+    why: '§B holds what a phase deliberately did not fix. Its rows are long-lived by design, which is exactly why it needs its own ceiling — under one shared budget its growth starved §A (ADR 0168). A row leaves verbatim to reference/open-questions-archive-*.md in the commit that closes it.',
   },
   {
     path: 'docs/studio/roadmap.md',

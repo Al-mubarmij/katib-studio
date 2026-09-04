@@ -120,8 +120,48 @@ export interface Format {
   shipPresets: string[]
   /** Optional Production Packet recipes. Missing means this Format declares none (ADR 0021). */
   deliverableSetIds?: string[]
+  /**
+   * The publishing DESTINATIONS this Format's own packaging is written for, by
+   * packaging-profile id (ADR 0169). The exact shape of `deliverableSetIds` one line
+   * above, and for the same reason: a project type names the destination its production
+   * publishes to (`ProjectType.packagingProfileId`), and this says which Formats have
+   * packaging to write FOR that destination. The Packaging node appears where the two
+   * meet, and nowhere else.
+   *
+   * The Video script and the Short declare `'packaging.youtube'`, because a video really
+   * is packaged there — a title, thumbnail words, a description, tags, chapters, a pinned
+   * comment. A Newsletter, Thread or Article declares NONE, which is a decision rather
+   * than an omission: what those Formats are packaged by is already their own writing.
+   * A newsletter's subject line and preheader are the `subject` and `dek` slots in its
+   * `structureTemplate`; a thread's advert is its hook post; an article's is its headline
+   * and dek. Giving them a second, YouTube-shaped Packaging record would be one fact with
+   * two homes (ADR 0013) — and the wrong fact, since none of them has a thumbnail.
+   *
+   * Absent or empty means this Format carries no packaging anywhere. The seam stays open:
+   * a written destination profile, when one exists, is declared here as data and needs no
+   * code change (ADR 0002).
+   */
+  packagingProfileIds?: readonly string[]
   /** Format ids this can derive into — the optional repurpose action reads these (ADR 0007). */
   repurposeTargets: string[]
+  /**
+   * What a document written in this Format is CALLED when another document is cut from
+   * it — the word the derive menu names as its source ("Add document from Script").
+   *
+   * It exists because that word was a literal in the studio's command registry, and the
+   * literal said "Script": the source role of ONE project type, read by a writer working
+   * in any of them. A Campaign writer deriving an email from the campaign's Message was
+   * told they were adding a document from a Script (ADR 0167).
+   *
+   * It is the writer-facing ROLE, not the Format's own `label`: a project's source
+   * document is "Script", while the Format it is written in is "Video script" (ADR 0023's
+   * two levels), so the two words are genuinely different and the menu wants this one.
+   * Declared beside `repurposeTargets` above, because it is that field's other half —
+   * one says what a document turns into, this one says what it is called while it does.
+   * Omitted means the Format's own `label` stands in (`sourceRoleLabelFor`); a Format
+   * that declares targets must declare it, which `deriveMenuSourceRole.test.ts` pins.
+   */
+  sourceRoleLabel?: string
   /**
    * Whether a document of this Format can be created from scratch inside a project —
    * a blank document, not derived from anything (ADR 0135). A project holds one video's
@@ -150,23 +190,24 @@ export interface Format {
 }
 
 /**
- * True when this Format's writing is SPOKEN, teleprompter-read content (C-082,
+ * True when this document's Format is SPOKEN, teleprompter-read content (C-082,
  * ADR 0002/ADR 0081) — the one fact that decides whether a teleprompter script, a
- * spoken-pace chapter clock, a shot list or a CAPTION DRAFT mean anything for a
+ * spoken-pace chapter clock, a shot list or a caption draft mean anything for a
  * document of this Format at all.
  *
  * Reads `Format.editorSurface`, already shipped pack data (`packages/packs/src/
- * formats.ts`) and already read elsewhere (`EditorPage.tsx`) — no new field, and no
- * per-format list of ids anywhere in core. An absent/unresolved Format reads as NOT
- * spoken, the "when in doubt, no" posture `publish.ts`'s own data predicates take: it
- * is safer to omit a video artifact than to hand a text document paperwork for a
- * shoot that isn't one.
+ * formats.ts`) — no new field, and no per-format list of ids anywhere in core. An
+ * absent/unresolved Format reads as NOT spoken, the "when in doubt, no" posture
+ * `publish.ts`'s own data predicates take: it is safer to omit a video artifact than to
+ * hand a text document paperwork for a shoot that isn't one.
  *
  * It lives HERE, beside the `EditorSurface` enum it reads, rather than in `publish.ts`
- * where ADR 0081 first wrote it, because the hand-off page's serializer
- * (`deliverableExports.ts`) needs the same one predicate and `publish.ts` imports THAT
- * file — a read back the other way would be a cycle (ADR 0156). Same name, same
- * behaviour, same public export from `@katib/core`; only the file moved.
+ * where ADR 0081 first wrote it, because two files that `publish.ts` itself imports need
+ * the same one predicate and cannot read it back the other way without a cycle:
+ * `deliverableExports.ts`, the hand-off page's serializer (ADR 0156), and `document.ts`,
+ * whose `clockTempos`/`formatClockWpm` decide which of a Format's numbers is which clock
+ * (ADR 0169). Same name, same behaviour, same public export from `@katib/core`; only the
+ * file moved, and `publish.ts` re-exports it so every existing import path still resolves.
  */
 export function isSpokenSurface(format: Format | null | undefined): boolean {
   return format?.editorSurface === 'teleprompter'

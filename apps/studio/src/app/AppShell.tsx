@@ -5,9 +5,11 @@ import {
   projectIdOf,
   projectTypeIdOf,
   promotedShortSectionIds,
+  sourceRoleLabelFor,
 } from '@katib/core'
 import {
   TUTORIAL_PROJECT_TYPE,
+  defaultSourceRoleLabel,
   deliverablesProfileFor,
   formatsAtDocumentLimit,
   listFormats,
@@ -259,6 +261,12 @@ export function AppShell() {
       documentTitle: studio.activeDocument?.title ?? null,
       formatLabel: studio.activeFormat?.label ?? null,
       formatId: studio.activeDocument?.formatId ?? null,
+      // What the open document is CALLED while another is cut from it, so the derive
+      // submenu reads "Add document from Script" in a video job and "Add document from
+      // Message" in a campaign (ADR 0167). Pack data both times; with nothing open it is
+      // the source role of the production File ▸ New project offers first, because the
+      // library still draws that submenu greyed.
+      sourceRoleLabel: sourceRoleLabelFor(studio.activeFormat) ?? defaultSourceRoleLabel(),
       dirty: studio.dirty,
       saving: studio.saving,
       canUndo: studio.canUndo,

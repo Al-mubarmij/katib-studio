@@ -2,6 +2,8 @@
 
 **Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
 
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** interval/region (a span with a real IN and OUT)**, from the KNOWN implementations
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounds the owner's observation that **"anything that has to do with time marks the BEGINNING but not the END"** (chapters excepted), on the directive "find the standard/known implementation, fix the ROOT, don't patch." **CONFIRMED, strongly and unanimously**, the universal editorial distinction **instant/marker (a point) vs. interval/region (a span with a real IN and OUT)**, from the KNOWN implementations. The decisive one: **OTIO — the industry interchange standard — never stores an end; it stores `TimeRange` = `start_time + duration` and DERIVES the end** (`end_time_exclusive()`, half-open `[start, start+duration)`), and models point-vs-span as ONE object — a `Marker`'s `marked_range.duration.value` is **0 for an instant, > 0 for a span** (`RationalTime` = a point, `Gap` = explicit empty time, `Clip.source_range` = a `TimeRange`). Corroborated: **WebVTT/SRT** cues carry explicit start AND end and **gaps are allowed** (silence = no cue; "no end time causes problems"; cues may even overlap) — the direct contrast with a "runs until the next cue" model; **EDL CMX3600** events carry four timecodes (source in/out, record in/out); **DAW/NLE** ship a marker (point) and a region/loop (interval) as distinct kinds; **broadcast CG/lower-thirds** carry an authored 3–7s display window; **YouTube/podcast chapters** are the correct start-only succession exception; **SponsorBlock** segments are `{start, end, category}` ranges. The rule: points stay bare seconds; intervals are `{start, duration}` with a derived end, sourced either DERIVED from the thing's own extent or AUTHORED where the standard expects a human out — never "implied by whatever comes next," which is legitimate only where the domain partitions the whole clock with no gaps. Applied to the studio's own code (full inventory, ROOT, and standard-based fix) in [`../reference/time-model-grounding-2026-08-23.md`](../reference/time-model-grounding-2026-08-23.md): the ROOT is that `frontTimes` (`runtime.ts`) is a **starts-only spine** and each overlay re-derives its own end ad hoc (fixed `GRAPHIC_WINDOW_SECONDS`, until-next camera, reading-time captions) with no shared interval concept, even though every anchor's DATA already carries an `end`; the fix is one OTIO-shaped `{start, duration}` primitive, derived ends for shot coverage and authored ends (retiring the fixed 5s constant to pack DATA) for graphic holds, markers left as points. The P7 foundation; reconciles with [`../reference/p7-grounding-2026-08-22.md`](../reference/p7-grounding-2026-08-22.md). Checked 2026-08-23.
 
 _The one distinction this entry certifies: **a point in time (instant / marker)** versus
@@ -135,3 +137,14 @@ and the until-next graphic) are in
 [`../reference/time-model-grounding-2026-08-23.md`](../reference/time-model-grounding-2026-08-23.md).
 It is the P7 (timeline / rundown / delivery marks) foundation and reconciles with
 [`../reference/p7-grounding-2026-08-22.md`](../reference/p7-grounding-2026-08-22.md).
+
+**2026-09-03 — the same rule, applied to the FILES the writer sends.** The 2026-08-23 pass
+applied the interval model to the studio's own screens; the hand-off packet was not read.
+It turned out to carry almost none of it: the shot list had Start/End columns that were
+empty in every packet (the deriver lived in a lens module the packet's assembler cannot
+import), and the on-screen text, the quote cards and `editor-handoff.html` had no time at
+all. Ruled and wired in [`../decisions/0172-both-ends-of-what-a-handoff-file-times.md`](../decisions/0172-both-ends-of-what-a-handoff-file-times.md),
+which uses this entry's own rule per deliverable: derived ends for the shot list and a
+Short, authored ends for the two graphic kinds, chapters left starts-only as the legitimate
+succession case, and the caption draft left untimed because it has no honest source. No new
+sources were needed — this entry is what the ruling rests on.

@@ -322,9 +322,9 @@ describe('the description blocks', () => {
 
   it('lists sources as plain text, not Markdown a description would publish literally', () => {
     const lines = sourceLines([
-      { id: 'm1', title: 'The report', source: 'https://example.org/report', body: 'a quote' },
-      { id: 'm2', title: '', source: 'https://example.org/two', body: '' },
-      { id: 'm3', title: '', source: '', body: 'just a note to myself' },
+      { id: 'm1', title: 'The report', sources: [{ id: 's1', text: 'https://example.org/report' }], body: 'a quote' },
+      { id: 'm2', title: '', sources: [{ id: 's1', text: 'https://example.org/two' }], body: '' },
+      { id: 'm3', title: '', sources: [], body: 'just a note to myself' },
     ])
     expect(lines).toBe('The report — https://example.org/report\nhttps://example.org/two')
   })
