@@ -165,3 +165,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader
 - [0163](0163-the-arabic-writing-tools.md) — The Arabic writing tools: what the script decides, the studio builds; what a word decides, it does not
 - [0171](0171-the-checks-read-arabic.md) — The list-driven checks read Arabic: the matcher first, then the lists
+- [0173](0173-the-two-arabic-spelling-questions-a-word-list-can-answer.md) — The two Arabic spelling questions a word list can answer, and the two it cannot
