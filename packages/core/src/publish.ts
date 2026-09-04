@@ -290,12 +290,14 @@ function hasShorts(document: StudioDocument): boolean {
   return document.sections.some((section) => section.reel === true)
 }
 
-/*
- * `isSpokenSurface` — the spoken/not-spoken predicate this file's gates read — moved to
- * `types.ts`, beside the `EditorSurface` enum it reads, so the hand-off page's own
- * serializer can read the SAME one predicate without importing this file back (ADR 0156).
- * Still exported from `@katib/core` under the same name, from `export * from './types'`.
+/**
+ * ADR 0081 wrote `isSpokenSurface` here. It now lives in `types.ts`, beside the
+ * `EditorSurface` enum it reads, because two files this one IMPORTS need the same
+ * predicate and cannot read it back without a cycle (ADR 0156, ADR 0169). Re-exported
+ * from its old home so every existing `import { isSpokenSurface } from './publish'`
+ * still resolves and there is still exactly one implementation.
  */
+export { isSpokenSurface }
 
 /** The chosen candidate first, then the rest — a list somebody can act on. */
 function candidateLines(

@@ -34,6 +34,7 @@ import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/
 import {
   ADD_COMMENT_SHORTCUT,
   BREATH_MARK_SURFACE_WHY,
+  PRONUNCIATION_SURFACE_WHY,
   EMPHASIS_SURFACE_WHY,
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
@@ -1338,18 +1339,24 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     // Place a pronunciation guide at a word's first mention (ADR 0073) — the same selection
-    // gesture, beside the two above. UNIVERSAL to any spoken script: unlike do-not-translate,
-    // it is NOT gated on a deliverable node, only on a live selection to place it on. The
-    // respelling shows in small print after the word and in the teleprompter.
+    // gesture, beside the two above. UNIVERSAL to any SPOKEN script, and ADR 0169 made the
+    // second word the gate: it is still NOT gated on a deliverable node the way
+    // do-not-translate is, but it now needs the Format whose words are said out loud, the
+    // same `spokenSurface` the breath mark below already reads. The respelling shows in
+    // small print after the word and in the teleprompter — neither of which a Newsletter,
+    // Thread or Article has.
     id: 'edit.addPronunciation',
     label: 'Add pronunciation guide',
     menu: ['Insert'],
     group: 'notes',
-    enabled: (c) => inEditor(c) && c.editor?.canAddPronunciation === true,
+    enabled: (c) =>
+      inEditor(c) && c.editor?.canAddPronunciation === true && c.editor?.spokenSurface === true,
     whyDisabled: (c) =>
-      inEditor(c)
-        ? 'Select the word at its first mention in the script first.'
-        : 'Open a project first.',
+      !inEditor(c)
+        ? 'Open a project first.'
+        : c.editor?.spokenSurface === true
+          ? 'Select the word at its first mention in the script first.'
+          : PRONUNCIATION_SURFACE_WHY,
     run: (c) => c.editor?.addPronunciation?.(),
   },
   {
@@ -1693,7 +1700,15 @@ const REGISTRY: CommandEntry[] = [
     label: 'Shorts',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_PROJECT,
+    // The lens reads the sections MARKED as Shorts, so it belongs to the one Format that
+    // can mark them (ADR 0169, the same `Format.reelCapable` ADR 0149 phase 2b gave the
+    // mark itself). On a Newsletter, Thread or Article it opened onto a page that could
+    // never have anything in it. Greyed with its reason, not hidden — a menu command
+    // that does not apply is greyed (ADR 0013).
+    ...NEEDS_DECLARED_VIEW(
+      (c) => c.editor?.reelCapable === true,
+      'This format does not use Shorts.',
+    ),
     checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.reelsLens ?? false),
     run: (c) => c.editor?.toggleReelsLens(),
   },
@@ -1723,7 +1738,13 @@ const REGISTRY: CommandEntry[] = [
     label: 'Teleprompter',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_PROJECT,
+    // Prompter type for words somebody will say out loud. The Video script and the Short
+    // declare `'preview.teleprompter'` in their `previewLenses`; no text Format does, and
+    // that list is the pack's own declaration of which reads a Format offers (ADR 0169).
+    ...NEEDS_DECLARED_VIEW(
+      (c) => c.editor?.prompterDeclared === true,
+      'This format is not read off a prompter.',
+    ),
     checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.prompterLens ?? false),
     run: (c) => c.editor?.togglePrompterLens(),
   },
@@ -1737,7 +1758,14 @@ const REGISTRY: CommandEntry[] = [
     label: 'Preview',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_PROJECT,
+    // The lens draws the piece inside its video frame, which is `Format.aspectRatio` —
+    // and that field's own doc comment already says a Format with no video frame (a
+    // newsletter, a thread) omits it (ADR 0169). Without the gate the lens fell back to
+    // 16:9 and mocked up a video of an article.
+    ...NEEDS_DECLARED_VIEW(
+      (c) => c.editor?.videoFrameDeclared === true,
+      'This format has no video frame to preview.',
+    ),
     checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.previewLens ?? false),
     run: (c) => c.editor?.togglePreviewLens(),
   },
@@ -1863,7 +1891,15 @@ const REGISTRY: CommandEntry[] = [
     // anchored family with two kinds (ADR 0025), and they mark the writing identically.
     label: 'Screen-note anchors',
     menu: ['View', 'Marks'],
-    ...NEEDS_PROJECT,
+    // Only where the open document carries a screen note to anchor (ADR 0169). A
+    // Newsletter, Thread or Article has neither node, so the row would toggle the drawing
+    // of a mark that can never be there.
+    ...NEEDS_DECLARED_VIEW(
+      (c) =>
+        (c.editor?.deliverableNodeIds ?? []).includes('deliverable.on-screen-text') ||
+        (c.editor?.deliverableNodeIds ?? []).includes('deliverable.quote-cards'),
+      'This format has no screen notes.',
+    ),
     checked: (c) => c.editor?.marks.screenNotes ?? true,
     run: (c) => c.editor?.toggleMark('screenNotes'),
   },
@@ -1875,7 +1911,11 @@ const REGISTRY: CommandEntry[] = [
     // this row can never call the feature something the pack does not (ADR 0002).
     label: (c) => c.editor?.shotListLabel ?? 'Shot list',
     menu: ['View', 'Marks'],
-    ...NEEDS_PROJECT,
+    // Same rule as the screen-note row above (ADR 0169), one node over.
+    ...NEEDS_DECLARED_VIEW(
+      (c) => (c.editor?.deliverableNodeIds ?? []).includes('deliverable.shot-list'),
+      'This format has no shot list.',
+    ),
     checked: (c) => c.editor?.marks.shotPassages ?? true,
     run: (c) => c.editor?.toggleMark('shotPassages'),
   },

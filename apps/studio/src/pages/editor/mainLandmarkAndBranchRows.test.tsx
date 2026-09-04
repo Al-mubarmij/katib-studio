@@ -255,6 +255,7 @@ describe('no branch row swallows a click (C-031c)', () => {
       deliverableNodes: [{ id: 'deliverable.shot-list', label: 'Shot list' }],
       activeDeliverableId: null,
       showsPackaging: true,
+      showsReels: true,
       activeDocumentNodeId: null,
       ...overrides,
     }

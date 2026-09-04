@@ -49,7 +49,6 @@ import {
   validHeldBeats,
   runtimeTargetOf,
   targetReadout,
-  formatTwoClocks,
   openPromises,
   translationCoverage,
   translationsOf,
@@ -64,6 +63,8 @@ import {
   runChecks,
   shotListRows,
   twoClocksMethod,
+  readingClockMethod,
+  isSpokenSurface,
   videoPromise,
   type CheckFinding,
   type DocumentVersion,
@@ -74,11 +75,12 @@ import {
 } from '@katib/core'
 import {
   deliverableNodeFor,
+  deliverableNodesFor,
   deliverablesProfileFor,
   deliveryMarkLabel,
   formatFor,
   briefProfileFor,
-  packagingProfileFor,
+  packagingProfileForDocument,
   findPublishRecipe,
   projectTypeFor,
   screenNoteSpecFor,
@@ -626,6 +628,22 @@ export interface EditorCommandBridge {
   threadsDeclared?: boolean
   /** Whether this Format can have its sections MARKED as Shorts and promoted (ADR 0149 phase 2b — `Format.reelCapable`, only the Video script). Gates "Mark as a Short", Promote-to-Short and the Inspector's Short row. Optional, same conservative default. */
   reelCapable?: boolean
+  /**
+   * Whether this Format declares the teleprompter READ (ADR 0169) — `previewLenses`
+   * containing `'preview.teleprompter'`, which the Video script and the Short declare and
+   * no text Format does. That list is pack data written for exactly this and read by
+   * nothing until now; gating on it is what stops the Teleprompter lens opening prompter
+   * type over a newsletter. Optional, with the same conservative absent-is-false default
+   * `spokenSurface` takes.
+   */
+  prompterDeclared?: boolean
+  /**
+   * Whether this Format declares a VIDEO FRAME (ADR 0169) — `Format.aspectRatio`, whose
+   * own doc comment already says a Format with no video frame (a newsletter, a thread)
+   * omits it. The Preview lens exists to show the piece inside that frame, so a Format
+   * that declares none has nothing for it to draw. Optional, same conservative default.
+   */
+  videoFrameDeclared?: boolean
   /** Open the one Inspector composer used by button, menu and palette. */
   addHeldBeat: () => void
   /** Add a comment to a valid selected manuscript body range. */
@@ -650,6 +668,15 @@ export interface EditorCommandBridge {
   spokenSurface?: boolean
   /** True when a valid selection exists AND this project declares deliverables. */
   canAddScreenNote?: boolean
+  /**
+   * The Deliverables child nodes THIS document's Format actually carries, by id
+   * (ADR 0169) — the project type's declared list filtered by what each node says it
+   * needs. The registry reads it so a View ▸ Marks row for an anchored kind can grey on a
+   * Format that has no such deliverable, rather than offering to show marks that can
+   * never exist. Optional, with the same conservative default the flags above take: an
+   * absent bridge reads as an empty list.
+   */
+  deliverableNodeIds?: readonly string[]
   addOnScreenText?: () => void
   addQuoteCard?: () => void
   /** True when a valid selection exists AND this project declares a shot list. */
@@ -866,12 +893,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * where this page is not mounted at all.
    */
   const activeProjectTitle = activeProject?.title ?? DEFAULT_PROJECT_TITLE
-  // Where this project publishes, as DATA declared by its type (ADR 0024). Null for a
-  // project type with no declared destination, which is also why such a project shows
-  // no Packaging node: there would be no limits, rules or surfaces behind it.
+  // Where this project publishes, as DATA declared by its type (ADR 0024) AND by the open
+  // document's own Format (ADR 0169). Null for a project type with no declared
+  // destination — such a project shows no Packaging node, because there would be no
+  // limits, rules or surfaces behind it — and null again for a document whose Format
+  // does not declare packaging FOR that destination. That second half is what keeps a
+  // Newsletter, Thread or Article cut from a script out of the YouTube Packaging record:
+  // it is the video that has a thumbnail, tags and a pinned comment, not the newsletter.
   const packagingProfile = useMemo(
-    () => packagingProfileFor(activeProjectType.packagingProfileId),
-    [activeProjectType],
+    () => packagingProfileForDocument(activeProjectType.packagingProfileId, activeFormat),
+    [activeProjectType, activeFormat],
   )
   // The Format's own name for each section role, so the outline can say what a beat IS
   // beside what it is called. Built here, from the pack, through the one function that
@@ -921,6 +952,26 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const deliverablesProfile = useMemo(
     () => deliverablesProfileFor(activeProjectType.deliverablesProfileId),
     [activeProjectType],
+  )
+  /**
+   * The outputs THIS document's Format actually carries — the profile's declared list
+   * filtered by what each node says it needs (ADR 0169). A shot list, on-screen text,
+   * quote cards, a caption draft, a pronunciation guide and a teaser post all require a
+   * spoken surface; the Shorts export requires a Format that can mark Shorts. Translations
+   * and the Editor handoff page require nothing, because a newsletter is translated and
+   * handed over exactly as a script is.
+   *
+   * The unfiltered `deliverablesProfile.nodes` stays what the packet engine and the
+   * exports read; every surface that LISTS the nodes for a writer reads this.
+   */
+  const documentDeliverableNodes = useMemo(
+    () => (deliverablesProfile ? deliverableNodesFor(deliverablesProfile, activeFormat) : []),
+    [deliverablesProfile, activeFormat],
+  )
+  /** Does the open document carry that deliverable? The one question every gate asks. */
+  const hasDeliverableNode = useCallback(
+    (id: string) => documentDeliverableNodes.some((node) => node.id === id),
+    [documentDeliverableNodes],
   )
   /**
    * THE DELIVERY MARK's words, resolved for the canvas (`FR-U264`; on the ROW per
@@ -2069,9 +2120,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // that commit made was right, the re-wire into the unified tree was the
             // part that went missing).
             visibleSectionId,
-            deliverableNodes: deliverablesProfile?.nodes ?? [],
+            deliverableNodes: documentDeliverableNodes,
             activeDeliverableId,
             showsPackaging: packagingProfile !== null,
+            showsReels: activeFormat?.reelCapable === true,
             // Packaging and Deliverables act on the OPEN document, which is the only
             // one whose rows the tree draws — so the node they light is that document's
             // (ADR 0037 §2), and exactly one row can read as current.
@@ -2091,8 +2143,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       expandedNodes,
       projectView,
       visibleSectionId,
-      deliverablesProfile,
+      documentDeliverableNodes,
       packagingProfile,
+      activeFormat,
       activeDeliverableId,
       activeMaterialId,
       materialUsage,
@@ -2538,8 +2591,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const reelCapable = activeFormat?.reelCapable === true
   // ADR 0091 — the Emphasis mark's own gate. `editorSurface` is declared per-Format the
   // same way `timelineLanes` is above; today only Video script and Short set it to
-  // 'teleprompter'.
-  const spokenSurface = activeFormat?.editorSurface === 'teleprompter'
+  // 'teleprompter'. Read through core's own `isSpokenSurface` rather than re-testing the
+  // field here (ADR 0169): the packet engine, the deliverable nodes and this page must
+  // all be answering the one question with the one predicate.
+  const spokenSurface = isSpokenSurface(activeFormat)
+  // The two lens capabilities, both read off pack data the Formats already declare
+  // (ADR 0169): the prompter read is an entry in `previewLenses`, and the video frame is
+  // `aspectRatio`. Same shape as the four flags above.
+  const prompterDeclared = activeFormat?.previewLenses.includes('preview.teleprompter') === true
+  const videoFrameDeclared = activeFormat?.aspectRatio !== undefined
   // A boolean dep, not the section OBJECT (fresh every keystroke) — the guard only
   // ever asks whether a section is selected at all (ADR 0153).
   const hasSelectedSection = selectedSection !== null && selectedSection !== undefined
@@ -3226,11 +3286,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       packaging:
         (activeProjectType.documentNodes ?? []).includes('packaging') &&
         packagingProfile !== null,
+      // Filtered by the open document's Format (ADR 0169): a project type may declare
+      // Deliverables while a document in it carries none of them, and then the view is
+      // not declared for that document either.
       deliverables:
         (activeProjectType.documentNodes ?? []).includes('deliverables') &&
-        (deliverablesProfile?.nodes.length ?? 0) > 0,
+        documentDeliverableNodes.length > 0,
     }),
-    [activeProjectType, packagingProfile, deliverablesProfile],
+    [activeProjectType, packagingProfile, documentDeliverableNodes],
   )
 
   /** The three commands' checked/pressed fact — `projectView`, projected onto the
@@ -3615,6 +3678,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       promisesDeclared,
       threadsDeclared,
       reelCapable,
+      prompterDeclared,
+      videoFrameDeclared,
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
       canAddComment,
@@ -3638,27 +3703,32 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openMaterial,
       addOnScreenText: openOnScreenText,
       addQuoteCard: openQuoteCard,
-      // The two deliverable notes are only offered when this project type declares
-      // deliverables at all — a project with none must not grow a menu row that leads
-      // to a view it does not have.
-      canAddScreenNote: canAddComment && deliverablesProfile !== null,
-      // Add to shot list is offered only when this project declares a shot list — the
-      // same rule the screen-note actions follow (ADR 0025 addendum).
+      // The ids of the deliverables THIS document carries, for the registry's own gates.
+      deliverableNodeIds: documentDeliverableNodes.map((node) => node.id),
+      // The two deliverable notes are only offered where the OPEN DOCUMENT carries the
+      // node they write into (ADR 0169, sharpening ADR 0025's addendum). It used to be
+      // enough that the PROJECT declared deliverables, which is why a Newsletter in a
+      // video project was offered a lower third and a quote card — both of them words the
+      // edit puts over a picture there is none of.
+      canAddScreenNote:
+        canAddComment &&
+        (hasDeliverableNode('deliverable.on-screen-text') ||
+          hasDeliverableNode('deliverable.quote-cards')),
+      // Add to shot list follows the same rule, one node over.
       addShotRow: startShotRow,
-      canAddShotRow:
-        canAddComment && deliverablesProfile !== null &&
-        deliverableNodeFor(deliverablesProfile, 'deliverable.shot-list') !== undefined,
+      canAddShotRow: canAddComment && hasDeliverableNode('deliverable.shot-list'),
       // Keep as-is (do not translate) is offered only where this project type declares
       // TRANSLATIONS — the real condition, since the mark is a translation aid (LEX-037,
       // ADR 0072; the feature-availability-is-data rule, gated on the pack's own node).
       addDoNotTranslate: startDoNotTranslate,
-      canAddDoNotTranslate:
-        canAddComment && deliverablesProfile !== null &&
-        deliverableNodeFor(deliverablesProfile, 'deliverable.translations') !== undefined,
-      // A pronunciation guide is UNIVERSAL to any spoken script (ADR 0073): the gate is a
-      // Script exists — always true for every current project type — plus a live selection
-      // to place it on. Deliberately NOT gated on a deliverable node the way the
-      // translation-specific do-not-translate mark above is.
+      canAddDoNotTranslate: canAddComment && hasDeliverableNode('deliverable.translations'),
+      // A pronunciation guide is UNIVERSAL to any SPOKEN script (ADR 0073), and that second
+      // word became the gate in ADR 0169 — but it lives in the REGISTRY beside the breath
+      // mark's, not here, so this flag stays what it always said: is there a selection to
+      // place one on. The old note's premise, "always true for every current project
+      // type", stopped holding the day a Newsletter, Thread or Article became a sibling
+      // document in the same project (ADR 0038). Still deliberately NOT gated on a
+      // deliverable node the way the do-not-translate mark above is.
       addPronunciation: startPronunciation,
       canAddPronunciation: canAddComment,
       addBreathMark: startBreathMark,
@@ -3720,6 +3790,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       promisesDeclared,
       threadsDeclared,
       reelCapable,
+      prompterDeclared,
+      videoFrameDeclared,
       spokenSurface,
       openHeldBeatComposer,
       openCommentComposer,
@@ -3740,7 +3812,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       startDoNotTranslate,
       startPronunciation,
       startBreathMark,
-      deliverablesProfile,
+      documentDeliverableNodes,
+      hasDeliverableNode,
       handoff,
     ],
   )
@@ -3803,10 +3876,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const statusClusterEntries: StatusClusterEntry[] = [
     { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, press: pressFocusLens },
     { kind: 'toggle', label: 'Skim', Icon: EyeIcon, pressed: manuscriptOnScreen && skimLens, press: () => pressReadLens('skim', skimLens) },
-    { kind: 'toggle', label: 'Shorts', Icon: ClipIcon, pressed: manuscriptOnScreen && reelsLens, press: () => pressReadLens('reels', reelsLens) },
+    // THREE OF THE SIX LENSES BELONG TO A FORMAT, and the rail says so the same way the
+    // three view switchers below already do — greyed with the reason, never missing
+    // (ADR 0169, and ADR 0013's greyed-not-hidden rule). Each condition is the pack's own
+    // declaration, and each is the SAME one its View-menu row reads, so the two handles on
+    // one switch can never disagree. Focus, Skim and Coverage carry no condition: they read
+    // the writing and the sources behind it, which every Format has.
+    { kind: 'toggle', label: 'Shorts', Icon: ClipIcon, pressed: manuscriptOnScreen && reelsLens, disabled: !reelCapable, disabledReason: 'This format does not use Shorts.', press: () => pressReadLens('reels', reelsLens) },
     { kind: 'toggle', label: 'Coverage', Icon: LinkIcon, pressed: manuscriptOnScreen && coverageLens, press: () => pressReadLens('coverage', coverageLens) },
-    { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && prompterLens, press: () => pressReadLens('prompter', prompterLens) },
-    { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewLens, press: () => pressReadLens('preview', previewLens) },
+    { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && prompterLens, disabled: !prompterDeclared, disabledReason: 'This format is not read off a prompter.', press: () => pressReadLens('prompter', prompterLens) },
+    { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewLens, disabled: !videoFrameDeclared, disabledReason: 'This format has no video frame to preview.', press: () => pressReadLens('preview', previewLens) },
     { kind: 'separator', id: 'sep-views' },
     ...(
       [
@@ -4265,6 +4344,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             document={activeDocument}
             format={activeFormat}
             profile={deliverablesProfile}
+            // The profile is the project TYPE's whole list; `nodes` is what THIS
+            // document has, filtered by Format (ADR 0169). The Navigator's tree is
+            // built from the same array, so the page and the tree cannot disagree.
+            nodes={documentDeliverableNodes}
             deliverables={deliverables}
             // Read-only there (ADR 0144): the teaser page says WHEN the video premieres,
             // and Packaging's own view is the only place that moment can be set.
@@ -4626,12 +4709,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           two numbers the app already had. The tooltip carries the method, the way
           every proxy here must (ADR 0004).
 
-          ONE NUMBER ONCE (ADR 0042 §4): on a run-minutes Format the length ticker just
-          to the right already reads "N min run" at the speaking clock — the SAME figure
-          `formatTwoClocks` would print as "Speaking ≈ N min". Printing both was two
-          labels for one fact, not two facts (N6 fixed the two disagreeing; the
-          duplication itself survived). So a spoken Format shows Reading alone here and
-          leaves the speaking figure to the ticker; every other Format is unchanged. */}
+          ONE NUMBER ONCE (ADR 0042 §4, widened by ADR 0169): the length ticker just to
+          the right already reads the SPEAKING figure for a spoken Format — "N min run",
+          "45 sec" — which is the same number `formatTwoClocks` would print again as
+          "Speaking ≈ …". So a spoken Format shows Reading alone here and leaves the
+          speaking figure to the ticker.
+
+          The test used to be `lengthUnit === 'run-min'`, which was wrong at both ends: a
+          Short is spoken and measured in seconds, so it printed the duplicate the rule
+          exists to stop; and a Newsletter, Thread or Article is never said out loud at
+          all, so its "Speaking ≈ …" was a pace for a delivery that never happens
+          (`clockTempos` falls back to the core speaking rate for any Format that names
+          no spoken clock of its own). The test is now the SURFACE — is this written to
+          be read aloud — so every Format states one honest clock here. */}
       <footer className="ed-statusbar" ref={statusBarRef}>
         {/* The Navigator toggle sits at the bar's LEADING corner — the owner's decision
             (2026-08-21), over the majority one-cluster convention and recorded as such
@@ -4665,11 +4755,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             Excalidraw shipped, was challenged on, and revised. */}
         <span
           className="ed-statusbar-item ed-statusbar-clocks"
-          title={twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)}
+          title={
+            spokenSurface
+              ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
+              : readingClockMethod(twoClocks, pace)
+          }
         >
-          {unit === 'run-min'
-            ? `Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`
-            : formatTwoClocks(twoClocks)}
+          {`Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
         </span>
         {/* THE SPEAKING FIGURE'S OWN BASIS (ADR 0042 §1). On a run-minutes Format this
             ticker's "N min run" IS the speaking figure — the one §4 above stopped
@@ -4680,14 +4772,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         <span
           className="ed-statusbar-item ed-statusbar-length"
           title={
-            unit === 'run-min'
+            spokenSurface
               ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
               : undefined
           }
         >
           {readout}
         </span>
-        {targetLive ? (
+        {/* A runtime target is "I am aiming at an eight-minute video" — it is defined in
+            minutes of SPEECH and counted on the speaking clock (`targets.ts`). A
+            Newsletter, Thread or Article is read silently, so the figure is not a smaller
+            version of the same fact; there is no such fact (ADR 0169). The Inspector
+            hides the field for the same reason, so no new target can be set on one; a
+            target stored before this stays on disk and is simply not shown. */}
+        {targetLive && spokenSurface ? (
           // Promoted from a hover-only tooltip to a basis card (ADR 0079, IDE-039): the
           // status bar sits at the bottom of the window, so the card opens upward.
           <BasisCard

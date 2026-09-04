@@ -174,3 +174,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0165](0165-ideate-carries-named-question-sets.md) — Ideate carries named, credited question sets, not a bigger deck of cards
 - [0166](0166-a-section-divides-at-the-caret.md) — A section divides where the writer is reading, and joins back
 - [0167](0167-the-derive-menu-names-the-source-document.md) — The derive menu names the source document, not the video's Script
+- [0169](0169-capability-follows-the-document.md) — Capability follows the document, not the project it sits in

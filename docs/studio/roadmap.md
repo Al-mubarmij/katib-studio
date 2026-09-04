@@ -69,6 +69,19 @@ any code (the website's lesson, ADR 0151 addendum 2) and lands as gated units. B
 each one is also how the video assumptions surface: today every format's
 `deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
 
+- [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).**
+  The owner's report: "in the YouTube video project, the newsletter and thread are treated
+  like the script as they have the full feature scope." They did. A Newsletter document
+  showed YouTube packaging, the shot list, on-screen text, quote cards, captions, the
+  pronunciation guide, the teaser, a speaking figure and a runtime target, because those
+  hung off the PROJECT type rather than the document's Format. Two declarations were added
+  as pack data — `Format.packagingProfileIds` and `DeliverableNodeSpec.requires` — and the
+  spoken figures, the three format-bound lenses and the two Marks rows now read the Format.
+  Audited first (`reference/format-scope-audit-2026-09-04.md`); the audit also reports what
+  is NOT a leak, and that neither the checks list nor the craft catalogue holds a video-only
+  item, so neither got a seam it does not need. `deliverableSetIds` is untouched here — that
+  is row 5's and the type rows' line to move.
+
 - [ ] **0 · The first copywriting project type** — set 2026-09-03 by the owner (OPEN-QUESTIONS
   §A20): the Copywriting family (naming, ad variants, microcopy, sales page, email sequence,
   brand coherence) leads the road. Nothing of it exists as data or in the live corpus. Discovery
@@ -423,14 +436,14 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
 
 - **RhythmTab placement follow-up** — ProWritingAid is the cited precedent; grounded, no
   decision needed, not yet adopted as a unit.
-- **The two floating-menu positioners** (§B5), the **session-recovery banner overlap**
-  (§B7c), the **two where-am-I disagreements** (§B7h), and the **accessibility-guarding
-  gaps** (§B6) — the surviving chrome/guard debt; everything else Batch C named has since
-  closed (B7d → ADR 0096, B7e's label pass → ADR 0108, B7i resolved, A2d → ADR 0061).
-- **B7e's two tails** — the accessible `aria-label="and then"` separator form, and the
-  RTL `◀` glyph research task.
-- **Human-only checks** — §B3 (Enter on Lock draft) and §B1 (open-document lag) need a
-  real keyboard and a real clock.
+- **The two floating-menu positioners** (§B5), the **two where-am-I disagreements**
+  (§B7h), and the **accessibility-guarding gaps** (§B6) — the surviving chrome/guard debt;
+  everything else Batch C named has since closed (B7d → ADR 0096, B7i resolved, A2d → ADR
+  0061; the session-recovery banner's slot → the G20 build, ADR 0041 addendum; B7e's label
+  pass → ADR 0108 and both its tails → ADR 0147 — all three archived out of the live file
+  2026-09-04).
+- **Human-only checks** — §B1 (open-document lag) needs a real clock. §B3, Enter on Lock
+  draft, was pressed by the real-browser suite and closed (ADR 0126).
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
