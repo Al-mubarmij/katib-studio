@@ -219,15 +219,6 @@ the Campaign's spec is written from the rows the owner keeps.
   **Builds on:** named versions (`packages/core/src/version.ts:11`) and
   `packages/core/src/compareVersions.ts`; the hand-off index already states a version.
   **To build:** the derived change note travelling into the deck, and the deck's title page.
-- [ ] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
-  writing at the wrong altitude). Two closed choices on the brief reorder the craft sheets;
-  nothing detects a beat and nothing scores.
-  **Builds on:** the brief profile as data (`packages/packs/src/briefProfiles.ts:73`); the
-  checklist shape the beat sheet already has (`packages/core/src/craft.ts:189`,
-  `CRAFT_TEMPLATES` at `:58`).
-  **To build:** seams 3 and 5 below — a closed-choice brief field (`BriefFieldShape` is `line`
-  or `block` today, `briefProfiles.ts:27`) and a craft catalogue declared per project type,
-  with the reorder rule as data.
 - [ ] **M9 · The skim and the first five seconds** (pain 9). Skim is the skimmer's read as it
   stands; the preview clock draws, at the reading pace, where a reader is at five seconds and
   where the phone's first screen ends, as an estimate with its source stated.

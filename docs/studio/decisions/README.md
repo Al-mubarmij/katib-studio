@@ -193,3 +193,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0188](0188-what-the-studio-downloads-before-the-writer-chooses.md) — What the studio downloads before the writer chooses anything
 - [0189](0189-the-window-gives-the-keyboard-back-where-it-came-from.md) — The window gives the keyboard back where it came from, on the first open too
 - [0190](0190-the-project-file-arrives-when-a-file-is-made-or-read.md) — The project file arrives when a file is being made or read, not when the studio opens
+- [0192](0192-reader-awareness-and-copy-scaffolds.md) — The reader in the brief, and the copy structures that read it

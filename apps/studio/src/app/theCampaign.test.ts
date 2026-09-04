@@ -145,7 +145,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the six lines the deck’s own front matter recaps', () => {
+  it('asks the six lines the deck’s own front matter recaps, and the two rungs (ADR 0192)', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -155,6 +155,8 @@ describe('the type declares a whole production out of pack data', () => {
       'call-to-action',
       'tone-of-voice',
       'mandatories',
+      'reader-awareness',
+      'market-sophistication',
     ])
     // The three the video's brief left out on purpose are exactly the three that arrive
     // here (`briefProfiles.ts`'s own header) — and the video's four are untouched.

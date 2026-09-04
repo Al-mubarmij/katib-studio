@@ -74,19 +74,33 @@ interface StandingNoteRow {
 const TABLE: StandingNoteRow[] = [
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 85,
+    line: 99,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
-    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 194,
-    classes: 'w-note ed-craft-pick-summary',
-    reason: 'A template’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
+    file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
+    line: 205,
+    classes: 'w-note br-choice__help',
+    reason:
+      'choice.help — what ONE answer of a closed-choice field means, on the row it names (ADR 0192). The same class-(a) qualifier the field help above is, one level down: it says what picking this rung claims about the reader, which is the whole content of the choice.',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 327,
+    line: 306,
+    classes: 'w-note ed-craft-pick-summary',
+    reason: 'A method’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 346,
+    classes: 'w-note ed-craft-beat-note',
+    reason:
+      'A copy scaffold step’s own plain description, the same field-caption shape as the story sheet’s beats below, one per checklist row (ADR 0192).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 479,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },

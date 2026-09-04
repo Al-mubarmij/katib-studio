@@ -205,5 +205,8 @@ export const TUTORIAL_PROJECT_TYPE: ProjectType = {
   packagingProfileId: 'packaging.youtube',
   briefProfileId: 'brief.long-video',
   deliverablesProfileId: 'deliverables.long-video',
+  // The same methods as a real YouTube video project — the tutorial is an ordinary
+  // project in every respect (ADR 0192).
+  craftProfileId: 'craft.story-structure',
   publishRecipeId: 'publish.long-video',
 }

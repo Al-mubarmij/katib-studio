@@ -163,6 +163,7 @@ import {
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
+  toggleScaffoldStep as toggleScaffoldStepPure,
   toggleSectionReel,
   unlinkFromDocument,
   reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
@@ -921,6 +922,17 @@ export interface StudioValue {
    * one ⌘Z step, dirty until saved.
    */
   toggleBeat: (beatId: string) => void
+  /**
+   * Tick a step off one of the craft drawer's copy scaffolds, or untick it (ADR 0192).
+   * The same document edit `toggleBeat` is — one ⌘Z step, dirty until saved.
+   *
+   * It is handed the sheet's OWN step order because the catalogue those steps come from
+   * is deliberately not reachable from here: this provider is in the first file a
+   * writer downloads, and importing a lookup would bring every credit and step note
+   * with it (`scaffoldSheets.ts`'s own header states the measurement). The drawer that
+   * ticks a step already has the sheet in its hand.
+   */
+  toggleScaffoldStep: (scaffoldId: string, stepId: string, stepIds: readonly string[]) => void
   /** Write a section's scene card ("who wants what" / "what blocks it"). */
   setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
   /**
@@ -3122,6 +3134,13 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const toggleScaffoldStep = useCallback(
+    (scaffoldId: string, stepId: string, stepIds: readonly string[]) => {
+      applyEdit((cur) => toggleScaffoldStepPure(cur, scaffoldId, stepId, stepIds))
+    },
+    [applyEdit],
+  )
+
   const setSceneCard = useCallback(
     (sectionId: string, patch: Partial<SceneCard>) => {
       // Typing in a card field merges into one undo step per field, the same way the
@@ -4872,6 +4891,7 @@ export function StudioProvider({
       removeTake,
       restoreTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       savedLines,
       saveLine,
@@ -5027,6 +5047,7 @@ export function StudioProvider({
       removeTake,
       restoreTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       savedLines,
       saveLine,

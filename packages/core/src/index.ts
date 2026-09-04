@@ -17,6 +17,11 @@ export * from './lineage'
 export * from './persistence'
 export * from './checks'
 export * from './craft'
+// `scaffoldSheets` only — the copy-scaffold CATALOGUE is reached at
+// `@katib/core/copyScaffolds`, deliberately NOT from this barrel, so its credits and
+// step notes travel with the drawer that shows them rather than with the entry chunk
+// (the measurement is ADR 0188's; the shape is ADR 0187 §9's).
+export * from './scaffoldSheets'
 export * from './ideaSets'
 export * from './export'
 export * from './search'

@@ -78,7 +78,7 @@
   {
     "name": "Craft tab chunk (gzip, on demand)",
     "path": "dist/assets/CraftTab-*.js",
-    "limit": "5 kB",
+    "limit": "9 kB",
     "gzip": true
   },
   {

@@ -472,6 +472,21 @@ export interface StudioDocument {
    */
   beatSheet?: string[]
   /**
+   * The steps ticked off on the craft drawer's copy scaffolds (`copyScaffolds.ts`,
+   * ADR 0192), keyed by the scaffold's id and stored in that sheet's own order. A
+   * writer can keep more than one sheet on one piece, so this is a bag rather than a
+   * list — the same reason `Packaging.chapterLabels` is one.
+   *
+   * The same checklist `beatSheet` above is, for a catalogue with more than one sheet
+   * in it, and under the same rule: no score is derived from it and nothing is ever
+   * rewritten because of it (ADR 0004).
+   *
+   * Optional and residue-free in both directions: unticking a sheet's last step drops
+   * the sheet, and dropping the last sheet DELETES the key. Read a missing value as
+   * `{}` (`doc.scaffoldSheets ?? {}`).
+   */
+  scaffoldSheets?: Record<string, string[]>
+  /**
    * The words this piece is met by before anyone reads or watches it: title and
    * thumbnail-text candidates, the description, chapter labels, tags and the pinned
    * comment (`packaging.ts`, ADR 0024).
@@ -812,6 +827,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
+  if (doc.scaffoldSheets !== undefined) copy.scaffoldSheets = structuredClone(doc.scaffoldSheets)
   // The goal travels with the copy: a duplicate of an eight-minute script is still
   // aiming at eight minutes. It owns no ids, so there is nothing to remint.
   if (doc.target !== undefined) copy.target = { ...doc.target }
