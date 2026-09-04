@@ -730,6 +730,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     openPromises: [],
     markPromiseSetup: () => {},
     markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
     materials: [],
     linkMaterial: () => {},
     removeMaterial: () => {},

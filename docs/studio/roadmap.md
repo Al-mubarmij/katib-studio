@@ -156,7 +156,7 @@ row; whether cross-project reuse and review states are decided now. A row here i
 estimate for the owner to rule on, not an adopted unit. Row 0 stays the live sequence, and
 the Campaign's spec is written from the rows the owner keeps.
 
-- [ ] **M1 · The campaign that knows itself** (pain 1: one idea, thirty assets, they drift).
+- [x] **M1 · The campaign that knows itself** (pain 1: one idea, thirty assets, they drift).
   Every asset is cut from one **Message** document — the idea, the proposition, the pillars,
   the proof, the mandatories, the boilerplate — and keeps its birth record; the pillars are
   the studio's threads, and the coverage bar reads which pillar each asset carries.
@@ -169,14 +169,14 @@ the Campaign's spec is written from the rows the owner keeps.
   derivation into several documents of several formats (one target per call today); ADR 0149
   **phases 3 and 4** — the marker at the changed sentence, and "used in 14 assets" — designed
   and not built; the coverage bar reading across a job's documents instead of one.
-- [ ] **M2 · Promise pairs across documents** (pain 2: the ad's promise the page does not keep).
+- [x] **M2 · Promise pairs across documents** (pain 2: the ad's promise the page does not keep).
   The ad's promise is a setup, the page's opening its payoff; the promises lane lists every
   open pair in the campaign.
   **Builds on:** the promise marks, `StoryPromise` (`packages/core/src/document.ts:238`, ADR
   0133); the cross-document passage links ADR 0149 phase 5 names.
   **To build:** a promise pair whose setup and payoff sit in two documents. Today both ends
   are section ids inside one document, and phase 5's links are named, not built.
-- [ ] **M3 · Claims carried by their proof** (pain 3). Proof is material, a claim links to the
+- [x] **M3 · Claims carried by their proof** (pain 3). Proof is material, a claim links to the
   exact passage it rests on, and the deck prints each claim with its source line. The studio
   never says a claim is true (ADR 0004; the sourcing posture is ADR 0080).
   **Builds on:** Materials and exact passage links (`packages/core/src/document.ts:388`, ADR
@@ -184,6 +184,16 @@ the Campaign's spec is written from the rows the owner keeps.
   script-with-sources serializer (`publish.script.sources`).
   **To build:** the deck's own claim-with-source layout. The link model and the unused-material
   read are shipped as they stand.
+
+  **M1, M2 and M3 shipped together on 2026-09-04 as [ADR 0193](decisions/0193-findings-that-read-the-whole-job.md)**,
+  because they are three readers of one change: no check in the studio could see past the
+  document it ran on. What landed: the lanes travel with a derived section, and a pillar no
+  asset carries, a setup no document in the job keeps, and an asset cut from no proof are
+  named in Findings. Which readings a job runs is `ProjectType.jobObservations`; which slots
+  hold the lanes and the proof is the source Format's `laneRole` and `proofRole`. What each
+  row still names and this unit did NOT build: ADR 0149 phases 3 and 4 (the marker at the
+  changed sentence, and "used in 14 assets"), the coverage bar reading across a job, and the
+  deck's own claim-with-source layout.
 - [ ] **M4 · The reader's own words** (pain 4). Reviews and interview notes are materials; a
   swiped line is linked; Skim shows the grounded lines, Coverage the voice-of-customer material
   never used.

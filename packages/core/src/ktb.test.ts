@@ -322,6 +322,7 @@ describe('one-Project aggregate validation', () => {
     document.materials = [{ id: 'material', title: 'Source', sources: [], body: 'context' }]
     document.links = [{ id: 'link', materialId: 'material', sectionId: 'section', createdAt: NOW }]
     document.promises = [{ id: 'promise', setupSectionId: 'section', setupText: 'setup', createdAt: NOW }]
+    document.keptPromises = [{ id: 'kept', sourceDocumentId: 'elsewhere', sourceTitle: 'Search ad', promiseId: 'p1', setupText: 'setup', payoffSectionId: 'section', createdAt: NOW }]
     return {
       ktbFormatVersion: 1,
       app: 'katib-studio',
@@ -356,6 +357,10 @@ describe('one-Project aggregate validation', () => {
     ['duplicate Section id', (bundle: KtbBundle) => { bundle.documents[0]!.sections.push({ ...bundle.documents[0]!.sections[0]! }) }],
     ['dangling lineage', (bundle: KtbBundle) => { bundle.documents[0]!.links![0]!.materialId = 'missing' }],
     ['dangling Promise', (bundle: KtbBundle) => { bundle.documents[0]!.promises![0]!.setupSectionId = 'missing' }],
+    // ADR 0193: the section a kept promise names HERE must exist. Its `sourceDocumentId`
+    // deliberately is NOT checked — a single-document export legitimately points at a
+    // document the file does not hold.
+    ['dangling kept Promise', (bundle: KtbBundle) => { bundle.documents[0]!.keptPromises![0]!.payoffSectionId = 'missing' }],
     ['dangling version parent', (bundle: KtbBundle) => { bundle.versions.document![0]!.parentId = 'missing' }],
     ['cross-document version parent', (bundle: KtbBundle) => {
       const document = addSecondDocument(bundle)
@@ -951,6 +956,57 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
  * has to validate both — and read a hand-edited one back into range rather than trusting
  * it.
  */
+/**
+ * ADR 0193 — a promise kept for another document of the job is document data like every
+ * other mark, so it has to survive the file the writer hands over.
+ */
+describe('a promise kept for another document survives a .ktb round-trip', () => {
+  it('carries every field, including the document it points at outside this file', () => {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document' })
+    document.projectId = 'project'
+    document.sections = [{ id: 'section', title: 'Fold', body: 'Here is how.' }]
+    document.keptPromises = [
+      {
+        id: 'kept',
+        sourceDocumentId: 'the-search-ad',
+        sourceTitle: 'Search ad',
+        promiseId: 'p1',
+        setupText: 'Cut your bill in half',
+        payoffSectionId: 'section',
+        createdAt: NOW,
+      },
+    ]
+    const bundle: KtbBundle = {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'project', now: NOW }), documentIds: ['document'] },
+      documents: [document],
+      materials: [],
+      versions: {},
+    }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    expect(parsed.documents[0]!.keptPromises).toEqual(document.keptPromises)
+  })
+
+  it('leaves a document that keeps none with no key', () => {
+    const document = createDocument(FORMAT, { now: NOW, id: 'document' })
+    document.projectId = 'project'
+    document.sections = [{ id: 'section', title: 'Fold', body: 'Here is how.' }]
+    const bundle: KtbBundle = {
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project: { ...createProject({ id: 'project', now: NOW }), documentIds: ['document'] },
+      documents: [document],
+      materials: [],
+      versions: {},
+    }
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    expect(parsed.documents[0]!.keptPromises).toBeUndefined()
+  })
+})
+
 describe('formatting marks and translations survive a .ktb round trip', () => {
   // Deliberately loosely typed: these cases hand the parser values a TypeScript caller
   // could not produce, which is exactly what a hand-edited archive is.

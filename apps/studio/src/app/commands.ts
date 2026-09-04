@@ -29,6 +29,7 @@ import {
   TEXT_MARK_KINDS,
   type ExportMenuEntry,
   type ExportPresetId,
+  type ForeignPromise,
 } from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
@@ -199,11 +200,17 @@ export interface CommandContext {
    * The promises still waiting for a payoff, oldest first (ADR 0015) — DATA, so the
    * Edit ▸ payoff row can name the one it will close instead of guessing.
    */
-  openPromises: readonly { id: string; text: string }[]
+  openPromises: readonly { id: string; text: string; from?: ForeignPromise }[]
   /** Mark a section as a setup — "this section promises something". */
   markPromiseSetup: (sectionId: string) => void
   /** Mark a section as the payoff that keeps a given promise. */
   markPromisePayoff: (promiseId: string, sectionId: string) => void
+  /**
+   * Mark a section as the payoff for a promise made in ANOTHER document of the job
+   * (ADR 0193). The same action from the writer's side, and a different record, because
+   * the promise lives next door; the row above routes to whichever one it is naming.
+   */
+  keepPromiseFromElsewhere: (promise: ForeignPromise, sectionId: string) => void
   /**
    * The open document's research materials — DATA, so Edit ▸ Link to source is one row
    * per source the writer actually has, with no code change when they add another.
@@ -1577,7 +1584,12 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => {
       const sectionId = c.editor?.selectedSection?.id
       const promise = c.openPromises.at(-1)
-      if (sectionId && promise) c.markPromisePayoff(promise.id, sectionId)
+      if (!sectionId || !promise) return
+      // One row, two records: a promise made here closes with `payoffSectionId`, one
+      // made in another document of the job is kept HERE (ADR 0193). The writer's
+      // action is the same either way, which is why it is one menu row.
+      if (promise.from) c.keepPromiseFromElsewhere(promise.from, sectionId)
+      else c.markPromisePayoff(promise.id, sectionId)
     },
   },
   // ---- View --------------------------------------------------------------

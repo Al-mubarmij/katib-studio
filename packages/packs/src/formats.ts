@@ -466,6 +466,12 @@ export const MESSAGE_FORMAT: Format = {
     },
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
+  // The Pillar slot IS the thread lane's declaration, and the Proof slot is what a claim
+  // rests on (ADR 0193). Naming them here is what lets an asset arrive already carrying
+  // the pillar it was cut from, and what lets the job say which pillar no asset carries
+  // and which proof nothing draws on. No other first-party Format declares either.
+  laneRole: 'pillar',
+  proofRole: 'proof',
   previewLenses: ['preview.skim'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.

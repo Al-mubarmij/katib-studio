@@ -44,6 +44,8 @@ interface ShelfProps {
   /** Whether the manuscript is predominantly Arabic — turns on Findings' standing line
    *  about what the English-only checks can read (ADR 0163). */
   arabicManuscript?: boolean
+  /** Whether this project type's Findings read the whole job (ADR 0193). */
+  readsWholeJob?: boolean
   onJump: (sectionId: string) => void
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their
@@ -100,6 +102,7 @@ export function Shelf({
   findings,
   onRunChecks,
   arabicManuscript,
+  readsWholeJob,
   onJump,
   promises,
   comments,
@@ -160,6 +163,7 @@ export function Shelf({
             onRun={onRunChecks}
             onJump={onJump}
             arabicManuscript={arabicManuscript}
+            readsWholeJob={readsWholeJob}
             structuralSearch={
               noMaterialSectionIds && noTranslationSectionIds
                 ? {

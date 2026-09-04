@@ -25,7 +25,7 @@ import {
   findSpaceBeforePunctuation,
   findTatweelRuns,
 } from './arabicText'
-import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
+import { PREDOMINANTLY_ARABIC_SHARE, type Section, type StudioDocument } from './document'
 import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './numerals'
 import { type Packaging } from './packaging'
 import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
@@ -42,6 +42,12 @@ export type CheckId =
   | 'coverage'
   | 'bidi'
   | 'arabic'
+  // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
+  // every other, so the Findings panel groups, filters and counts them with no special
+  // case; what differs is only the reading, which is `jobFindings.ts`'s.
+  | 'pillar'
+  | 'payoff'
+  | 'proof'
 
 export interface CheckFinding {
   /** Which check produced this — one of the CheckId values. */
@@ -448,6 +454,23 @@ function makeFinding(
   snippet: string,
 ): CheckFinding {
   return { check, label, message, sectionId, sectionTitle, snippet }
+}
+
+/**
+ * A finding the JOB makes rather than a passage (ADR 0193) - the one door
+ * `jobFindings.ts` builds its rows through, so every finding in the studio is minted in
+ * this file and carries the same shape.
+ *
+ * The snippet is the anchor section's own opening, exactly as Coverage's is: a job-wide
+ * observation is about a document or a slot, so there is no offending span to quote.
+ */
+export function makeJobFinding(
+  check: CheckId,
+  label: string,
+  section: Pick<Section, 'id' | 'title' | 'body'>,
+  message: string,
+): CheckFinding {
+  return makeFinding(check, label, section.id, section.title, message, contextSnippet(section.body, 0, 0))
 }
 
 /** Is the position the start of a sentence (start of text, or just after . ! ? ; :)? */
