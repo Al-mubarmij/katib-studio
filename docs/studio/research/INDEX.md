@@ -126,6 +126,7 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 - [Splitting one text unit into two, and joining two back into one](splitting-and-joining-text-units.md) — a DISCOVERY pass on how real writing/document tools divide a unit of text at a position and put two back together.
 
 - [When one research item rests on more than one source](many-sources-on-one-research-item.md) — how real tools model several sources on one reference item (Zotero's repeatable Creator rows and unbounded attachments, Notion's relation property, Scrivener's Bookmarks, GOV.UK's "Add another"), where a citation sits relative to a long body (HTML's own spec and every major citation style: BELOW), and what WCAG 1.4.8's "mechanism" adds to the corpus's existing MIXED verdict on reading width.
+- [Spark, Worry Ledger, constraint family, and the Obvious List](craft-instruments-spark-worry-constraint-obvious.md) — grounds the roadmap's four remaining craft instruments. Spark ≈ Henry James's "germ"; Worry Ledger converges Pomodoro's internal-interruption sheet, Borkovec's worry postponement and *Burn After Writing*; the corset family is real-world **Oulipo/constrained writing** (lipogram, N+7, the live-enforced Up-Goer Five editor), no precedent for a tightness dial; the Obvious List traces to Osborn's 1953 quantity rule via Sullivan's "get clichés out of your system" and Crazy 8s, no precedent for a "TAKEN" pin
 
 ## Research that predates this corpus (lives elsewhere; listed so it is not re-bought)
 

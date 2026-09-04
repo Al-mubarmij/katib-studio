@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent } from 'react'
+import { Suspense, lazy, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   type DocStatus,
   type DocumentVersion,
@@ -7,7 +7,6 @@ import {
   type Section,
 } from '@katib/core'
 import { ChevronRightIcon } from '@/shared/icons'
-import { CraftTab } from './CraftTab'
 import { InspectorTab } from './InspectorTab'
 import { Resizer } from './Resizer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
@@ -46,6 +45,18 @@ export function isPropertiesTab(value: unknown): value is PropertiesTab {
   return typeof value === 'string' && TABS.some((t) => t.id === value)
 }
 
+/**
+ * Craft is the one tab in this dock a writer opens on purpose rather than lands on, so
+ * it is the one that pays for itself on demand (ADR 0129, the bundle budget; the same
+ * `React.lazy` shape `AppShell` uses for the editor and for Help). Its drawer carries
+ * the four instruments' surfaces and `craft.css`, and neither is on the path to writing
+ * a word — Inspector is the tab this dock opens on. Splitting it keeps both the "all JS
+ * a writer loads" and the CSS budgets honest instead of raising them, and gives the
+ * chunk its own row in `.size-limit.json`. `Section` and the reveal props stay plain
+ * `import type`/props — types erase at build.
+ */
+const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.CraftTab })))
+
 interface PropertiesPanelProps {
   activeTab: PropertiesTab
   onTabChange: (tab: PropertiesTab) => void
@@ -78,6 +89,12 @@ interface PropertiesPanelProps {
    */
   revealHeldBeats?: { sectionId: string; token: number } | null
   onHeldBeatsRevealed?: () => void
+  /**
+   * Edit ▸ Park a worry was run (ADR 0185): show Craft's Memory tab and put the caret in
+   * the capture field. The same threaded-reveal shape as `revealHeldBeats` above.
+   */
+  revealWorries?: { token: number } | null
+  onWorriesRevealed?: () => void
   commentSelection: CanvasBodySelection | null
   onCommentSelectionChange: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
@@ -129,6 +146,8 @@ export function PropertiesPanel({
   onRequestAddHeldBeat,
   revealHeldBeats,
   onHeldBeatsRevealed,
+  revealWorries,
+  onWorriesRevealed,
   commentSelection,
   onCommentSelectionChange,
   onJumpPassage,
@@ -208,7 +227,15 @@ export function PropertiesPanel({
         {/* Craft reads everything else it needs straight off `useStudio()` (the same
             shortcut the Inspector's Takes group takes), so the drawer can grow without
             threading new props through this dock. */}
-        {activeTab === 'craft' && <CraftTab section={section} />}
+        {activeTab === 'craft' && (
+          <Suspense fallback={<p className="ed-props-loading">Opening…</p>}>
+            <CraftTab
+              section={section}
+              revealWorries={revealWorries}
+              onWorriesRevealed={onWorriesRevealed}
+            />
+          </Suspense>
+        )}
       </TabPanel>
 
       <Resizer

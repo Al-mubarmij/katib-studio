@@ -1097,6 +1097,23 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     run: (c) => c.saveLine(),
   },
+  {
+    id: 'edit.parkWorry',
+    // The Worry Ledger's capture (ADR 0185). It sits in the same group as "Save this
+    // line" because it is the same act one layer over: something goes beside the piece
+    // without a word of the prose moving. It is the only one of the four reclaimed
+    // instruments with a shortcut, and it has one for the reason the instrument exists —
+    // a worry parked three keystrokes later has already broken the writing.
+    //
+    // The row opens Craft ▸ Memory and puts the caret in the capture field; it does not
+    // open a box over the manuscript, because ADR 0013 allows none.
+    label: 'Park a worry',
+    menu: ['Edit'],
+    group: 'memory',
+    shortcut: 'Mod+Alt+W',
+    ...NEEDS_PROJECT,
+    run: (c) => c.editor?.parkWorry?.(),
+  },
 
   // ---- Insert ------------------------------------------------------------
   /**

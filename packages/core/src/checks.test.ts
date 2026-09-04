@@ -8,6 +8,7 @@ import {
   findFilterWords,
   findCoverage,
   findArabicHygiene,
+  findConstraintBreaks,
   findBidiHazards,
   findPackagingArabicHygiene,
   findPackagingBidiHazards,
@@ -599,5 +600,106 @@ describe('the list-driven checks on Arabic', () => {
     it('finds no Arabic filter word, because those words are أفعال القلوب', () => {
       expect(findFilterWords(SID, TITLE, 'رأيت أن الطريق طويل، وظننت أنه أقصر.')).toEqual([])
     })
+  })
+})
+
+
+describe('constraints — the check the WRITER declares (ADR 0185)', () => {
+  it('says nothing at all until a constraint is pulled on', () => {
+    expect(findConstraintBreaks(SID, TITLE, 'A long sentence that would cross any cap.', [])).toEqual([])
+  })
+
+  describe('a cap on the sentence, counted the same way in both scripts', () => {
+    const cap = [{ id: 'sentence-cap' as const, number: 5 }]
+
+    it('names an English sentence that runs past it, and leaves one that does not', () => {
+      const found = findConstraintBreaks(
+        SID,
+        TITLE,
+        'Short enough here. This one runs on and on well past the cap you set.',
+        cap,
+      )
+      expect(found).toHaveLength(1)
+      expect(found[0]!.check).toBe('constraint')
+      expect(found[0]!.label).toBe('Constraints')
+      expect(found[0]!.message).toContain('past the 5 you set')
+    })
+
+    it('reads Arabic sentences, including the Arabic full stop and question mark', () => {
+      const found = findConstraintBreaks(
+        SID,
+        TITLE,
+        'جملة قصيرة۔ هذه الجملة الطويلة تتجاوز الحد الذي وضعته لنفسك بكثير؟',
+        cap,
+      )
+      expect(found).toHaveLength(1)
+      expect(found[0]!.message).toContain('past the 5 you set')
+    })
+
+    it('ignores a cap of zero rather than flagging every sentence', () => {
+      expect(findConstraintBreaks(SID, TITLE, 'Anything at all.', [{ id: 'sentence-cap', number: 0 }])).toEqual([])
+    })
+  })
+
+  describe('the words the writer is avoiding', () => {
+    it('names an English word wherever it appears', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'A journey, and then another journey.', [
+        { id: 'avoid', words: ['journey'] },
+      ])
+      expect(found).toHaveLength(2)
+      expect(found[0]!.message).toContain('journey')
+    })
+
+    it('finds an Arabic word bare, with the article, and through an attached prefix', () => {
+      const found = findConstraintBreaks(
+        SID,
+        TITLE,
+        'رحلة طويلة. بدأت الرحلة ثم انتهت، وبالرحلة تعلمنا، وللرحلة ثمن.',
+        [{ id: 'avoid', words: ['رحلة'] }],
+      )
+      expect(found).toHaveLength(4)
+      expect(found[0]!.message).toContain('avoiding')
+    })
+
+    it('does not inflect further — a plural the writer did not name is not banned', () => {
+      expect(
+        findConstraintBreaks(SID, TITLE, 'الرحلات كثيرة.', [{ id: 'avoid', words: ['رحلة'] }]),
+      ).toEqual([])
+    })
+
+    it('says nothing for an empty list', () => {
+      expect(findConstraintBreaks(SID, TITLE, 'Anything.', [{ id: 'avoid', words: [] }])).toEqual([])
+    })
+  })
+
+  describe('every sentence a question', () => {
+    const rule = [{ id: 'every-sentence-a-question' as const }]
+
+    it('leaves a question and names a statement, in English', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'Is this a question? This is not.', rule)
+      expect(found).toHaveLength(1)
+      expect(found[0]!.snippet).toBe('This is not.')
+    })
+
+    it('accepts the Arabic question mark, and names the Arabic statement', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'هل هذا سؤال؟ هذا ليس سؤالًا.', rule)
+      expect(found).toHaveLength(1)
+      expect(found[0]!.snippet).toBe('هذا ليس سؤالًا.')
+    })
+  })
+
+  it('reaches the writer through runChecks, and only when the document declares one', () => {
+    const base: StudioDocument = {
+      id: 'd1',
+      title: 'A piece',
+      formatId: 'essay',
+      status: 'draft',
+      sections: [{ id: SID, title: TITLE, body: 'A sentence that is far too long for the cap.' }],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    }
+    expect(runChecks(base).some((f) => f.check === 'constraint')).toBe(false)
+    const declared = { ...base, constraints: [{ id: 'sentence-cap' as const, number: 4 }] }
+    expect(runChecks(declared).some((f) => f.check === 'constraint')).toBe(true)
   })
 })

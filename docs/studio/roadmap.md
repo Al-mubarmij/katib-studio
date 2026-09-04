@@ -527,10 +527,15 @@ word decides._
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
 - [ ] **Names/terms for your own work** (`FR-U184`, `FR-U185`) — one page per
   person/place/thing, agreed spelling, and mentions.
-- [ ] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
-  constraint/corset family + the Obvious List (Held Beats and Tension/Spine Drift
-  shipped; the rest stays deliberately unstarted — CLAUDE.md says do not continue into
-  these without adoption).
+- [x] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
+  constraint/corset family + the Obvious List. **Shipped 2026-09-04 under ADR 0185**,
+  adopted under the owner's three-question rule. They join the Craft drawer's existing
+  three tabs rather than adding a fourth: constraints under Method, the obvious takes
+  under Ideate, "why you started" and the parked worries under Memory, with Edit ▸ Park a
+  worry (⌥⌘W) as the mid-flow capture. Three refusals are on the record in the ADR —
+  hard "whalebone" enforcement, freezing the founding note, and pinning a take TAKEN —
+  and the constraint catalogue holds only rules that need no dictionary, so it is not
+  English-only.
 - [ ] **Arabic depth** — exact-quote protection · per-show word list (lexicon,
   `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).

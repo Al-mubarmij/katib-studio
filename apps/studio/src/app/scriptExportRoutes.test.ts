@@ -154,18 +154,45 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
 
   it('excludes every on-demand chunk from the total a writer loads by using the studio', () => {
     // Written against the rows rather than against one hardcoded pair, because there is
-    // more than one on-demand chunk now (ADR 0173 added the Arabic stem list) and the
-    // next one should fail here if it forgets its exclusion, not pass by not being named.
-    const paths = row('all JS a writer loads (gzip)')?.path
-    const list = Array.isArray(paths) ? paths : [paths]
-    expect(list[0]).toBe('dist/assets/*.js')
+    // more than one on-demand chunk now (ADR 0173 added the Arabic stem list, ADR 0185
+    // the Craft drawer) and the next one should fail here if it forgets its exclusion,
+    // not pass by not being named. A split chunk can carry CSS as well as JS — Vite
+    // emits a stylesheet per async chunk — so each total is checked against the
+    // on-demand rows of its OWN kind, and an unwatched exclusion fails either way.
+    const listOf = (name: string, first: string) => {
+      const paths = row(name)?.path
+      const list = Array.isArray(paths) ? paths : [paths]
+      expect(list[0]).toBe(first)
+      return list
+    }
+    const js = listOf('all JS a writer loads (gzip)', 'dist/assets/*.js')
+    const css = listOf('CSS (gzip)', 'dist/assets/*.css')
     const onDemand = budget.filter((entry) => entry.name.includes('on demand'))
     expect(onDemand.length).toBeGreaterThan(0)
     for (const chunk of onDemand) {
-      expect(list).toContain(`!${String(chunk.path)}`)
+      const path = String(chunk.path)
+      expect(path.endsWith('.css') ? css : js).toContain(`!${path}`)
     }
     // And nothing is excluded that is not measured somewhere else.
-    expect(list.slice(1).length).toBe(onDemand.length)
+    const kinds = (suffix: string) =>
+      onDemand.filter((chunk) => String(chunk.path).endsWith(suffix)).length
+    expect(js.slice(1).length).toBe(kinds('.js'))
+    expect(css.slice(1).length).toBe(kinds('.css'))
+  })
+
+  it('measures the Craft drawer in its own right too (ADR 0185)', () => {
+    // The drawer is the one Properties tab a writer opens on purpose, so its surfaces
+    // and `craft.css` load with it rather than with the editor. Vite names the chunk
+    // after the module the dynamic import reaches; if `CraftTab.tsx` is renamed, or the
+    // dock goes back to importing it eagerly, fail HERE rather than measure nothing.
+    expect(row('Craft drawer chunk (gzip, on demand)')?.path).toBe('dist/assets/CraftTab-*.js')
+    expect(row('Craft drawer CSS (gzip, on demand)')?.path).toBe('dist/assets/CraftTab-*.css')
+    const dock = readFileSync(join(STUDIO, 'src/pages/editor/PropertiesPanel.tsx'), 'utf8')
+    expect(dock).toContain("lazy(() => import('./CraftTab')")
+    expect(dock).not.toContain("import { CraftTab } from './CraftTab'")
+    // And the stylesheet really does travel inside it, not in the always-loaded sheet.
+    const drawer = readFileSync(join(STUDIO, 'src/pages/editor/CraftTab.tsx'), 'utf8')
+    expect(drawer).toContain("import './craft.css'")
   })
 
   it('measures the Arabic stem list in its own right too (ADR 0173)', () => {

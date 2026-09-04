@@ -162,6 +162,13 @@ import {
   prepareBackCatalogueFile,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
+  parkWorry as parkWorryPure,
+  removeWorry as removeWorryPure,
+  setConstraint as setConstraintPure,
+  setObviousTake as setObviousTakePure,
+  setSpark as setSparkPure,
+  setWorrySettled as setWorrySettledPure,
+  type ConstraintId,
   toggleSectionReel,
   unlinkFromDocument,
   reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
@@ -918,6 +925,21 @@ export interface StudioValue {
   saveLine: (text: string, sectionId?: string | null) => void
   /** Take a line back out of the memory. Reversible from the notice it leaves. */
   forgetSavedLine: (id: string) => void
+
+  // The four reclaimed craft instruments (ADR 0185). Same door as the two above them:
+  // each is an ordinary document edit — one ⌘Z step, dirty until an explicit save.
+  /** Write "why you started", or blank it. The founding date is kept across a rewrite. */
+  setSpark: (text: string) => void
+  /** Park a worry in one line. Empty text is a no-op, so a mis-hit shortcut costs nothing. */
+  parkWorry: (text: string) => void
+  /** Tick a parked worry as settled, or un-tick it. */
+  setWorrySettled: (id: string, settled: boolean) => void
+  /** Let a parked worry go. */
+  removeWorry: (id: string) => void
+  /** Write one of the five obvious-take slots. */
+  setObviousTake: (index: number, text: string) => void
+  /** Pull a constraint on, change what it is set to, or let it go (`null`). */
+  setConstraint: (id: ConstraintId, value: { number?: number; words?: string[] } | null) => void
 
   // Crash recovery
   crashRestore: CrashRestore
@@ -3066,6 +3088,55 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const setSpark = useCallback(
+    (text: string) => {
+      // Typing merges into one undo step, the same way a scene card's field does:
+      // ⌘Z takes back a phrase, not a letter.
+      applyEdit((cur) => setSparkPure(cur, text, new Date().toISOString()), {
+        coalesceKey: 'craft:spark',
+      })
+    },
+    [applyEdit],
+  )
+
+  const parkWorry = useCallback(
+    (text: string) => {
+      // NOT coalesced: each parked worry is its own act and its own ⌘Z step.
+      applyEdit((cur) => parkWorryPure(cur, text, new Date().toISOString()))
+    },
+    [applyEdit],
+  )
+
+  const setWorrySettled = useCallback(
+    (id: string, settled: boolean) => {
+      applyEdit((cur) => setWorrySettledPure(cur, id, settled))
+    },
+    [applyEdit],
+  )
+
+  const removeWorry = useCallback(
+    (id: string) => {
+      applyEdit((cur) => removeWorryPure(cur, id))
+    },
+    [applyEdit],
+  )
+
+  const setObviousTake = useCallback(
+    (index: number, text: string) => {
+      applyEdit((cur) => setObviousTakePure(cur, index, text), {
+        coalesceKey: `craft:obvious:${index}`,
+      })
+    },
+    [applyEdit],
+  )
+
+  const setConstraint = useCallback(
+    (id: ConstraintId, value: { number?: number; words?: string[] } | null) => {
+      applyEdit((cur) => setConstraintPure(cur, id, value), { coalesceKey: `craft:constraint:${id}` })
+    },
+    [applyEdit],
+  )
+
   /**
    * Keep a line. The memory is a side store like the Cuts tray — NOT part of the
    * document — so this writes through immediately and never marks the manuscript
@@ -4804,6 +4875,12 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setSpark,
+      parkWorry,
+      setWorrySettled,
+      removeWorry,
+      setObviousTake,
+      setConstraint,
       savedLines,
       saveLine,
       forgetSavedLine,
@@ -4958,6 +5035,12 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setSpark,
+      parkWorry,
+      setWorrySettled,
+      removeWorry,
+      setObviousTake,
+      setConstraint,
       savedLines,
       saveLine,
       forgetSavedLine,

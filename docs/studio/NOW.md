@@ -71,6 +71,17 @@ on absence: over 184 million tokens that check flags one word in a hundred and i
 wrong, where the shipped one speaks about one word in three thousand and was not observed
 wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools").
 
+The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0185), the roadmap row
+that had said "do not continue into these without adoption": "why you started" and the
+parked worries under Memory, the obvious takes under Ideate, and the constraint family
+under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
+in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
+the exploratory record asked for are refused with their reasons written down: enforcement
+that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
+craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
+state). The constraint catalogue holds only rules that need no dictionary, so none of it is
+silently English-only.
+
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
 katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from here.

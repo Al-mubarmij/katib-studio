@@ -1,0 +1,239 @@
+# ADR 0185 — The four reclaimed craft instruments: why you started, parked worries, the obvious takes, and constraints
+
+- **Status:** Accepted
+- **Date:** 2026-09-04
+- **Authority:** the roadmap's own row, *"The remaining craft instruments — Spark · Worry
+  Ledger · the widened constraint/corset family + the Obvious List"*, adopted now under the
+  owner's decision rule of 2026-09-04 06:00 (does it augment the writer · does it follow the
+  studio's soul and purpose · is it verified and grounded) and his 05:44 directive that the
+  studio keeps being enhanced in parallel. The row had carried "the rest stays deliberately
+  unstarted — do not continue into these without adoption"; this ADR is the adoption, and
+  the roadmap row moves in the same commit.
+- **Numbering:** 0174–0184 are all taken. 0174 (the Arabic commands, #39) and 0178 (the
+  grouped dependency updates, #44) are on `main`; the rest are claimed by branches not yet
+  merged — 0175/0176/0177 by #43 and #45, 0176 by the character-slots branch, 0179 and 0182
+  by #41's two units, 0180 by #42, and 0181/0183/0184 by the 360-authority branch. 0185 is
+  the first number no remote ref holds. Scanned with `git ls-tree` over every remote branch
+  immediately before committing and again before pushing; this ADR was drafted as 0181 and
+  renumbered when that scan found the 360-authority branch had claimed it.
+- **Grounding:**
+  [`research/craft-instruments-spark-worry-constraint-obvious.md`](../research/craft-instruments-spark-worry-constraint-obvious.md)
+  (2026-09-04) — the practices, their named originators, and the software precedent or the
+  honest absence of one, per instrument.
+
+## The three questions, answered first
+
+**Does it augment the writer?** Yes, and each one answers a different failure. A draft
+wanders from the thing that started it, and nothing in the studio holds that thing. A worry
+arrives mid-sentence and the writer either obeys it (and stops) or suppresses it (and keeps
+paying for it) — Borkovec's 1983 stimulus-control work is the measured evidence that the
+third option, writing it down and deferring it, works better than either. The obvious take
+is the one a writer reaches for without noticing; advertising's own teaching is to name it
+on purpose so it stops being available (Sullivan, *Hey Whipple, Squeeze This*). And a
+chosen constraint is the most attested generative device writing has — the Oulipo is a
+sixty-year-old movement built on nothing else.
+
+**Does it follow the studio's soul and purpose?** Yes, and one part of the ask did not, so
+it is not built. Every instrument here holds the WRITER's own words: nothing generates, nothing
+scores, nothing is read back as a verdict (ADR 0004), and nothing appears until the writer
+opens the drawer (Charter principle 6). Three of the four are language-blind by construction;
+the fourth ships only constraints that can be checked by counting and by matching the
+writer's own words, so it is not silently English-only. What was refused is the exploratory
+record's *whalebone* enforcement — an editor that declines the seventh word — because ADR
+0003 makes the page one continuous editable document that nothing gates, and because the
+seventh word chosen against a felt pressure is the whole product of working under a
+constraint.
+
+**Is it verified and grounded?** Yes, and the grounding pass is what set the forms. It also
+came back with two clean negatives, and both are honoured rather than papered over: no craft
+tool anywhere freezes a note against its own writer, and no ideation tool ships a
+"claimed / off-limits" label. Neither mechanic ships here.
+
+## Context
+
+Four capabilities from the 2026-08-12 reconciliation have sat unbuilt since: `U012`
+(constraints — a session target and a banned-word list, soft or hard enforcement), `U013`
+(the Spark — an immutable founding note), `U072` (the Obvious Draft / Obvious List) and
+`U127` (the Worry Ledger — one-key parking of mid-flow anxieties). None is a `FR-U###` row:
+the Feature Register's table is the reconciliation's guarded top-100 subset and these four
+are outside it, so this ADR and the roadmap are their record, and the register gains a dated
+paragraph naming them so they cannot drift into being assumed done.
+
+They had one thing in common that had kept them unstarted: each was described in the
+studio's own exploratory language rather than the world's, so none could be built without
+first finding out what it actually was.
+
+## Decision
+
+### 1. Three tabs, not four. Each instrument joins the tab it already belongs to.
+
+The Craft drawer is Method · Ideate · Memory, and it stays that way. A fourth tab would have
+been the junk-drawer move ADR 0013 exists to prevent, and it was not needed, because each
+instrument has an obvious home:
+
+- **Method ← the constraint family.** Method's picker has always held named, credited ways
+  of working laid over the piece — a plain name, one line of what it does, the credit as a
+  caption. A constraint set is exactly that shape.
+- **Ideate ← the obvious takes.** Ideate is ways into a subject; the obvious takes are the
+  ritual of clearing the worn ones out of the way first. It is the tab's first card, because
+  it is the one thing there that happens before the words.
+- **Memory ← why you started, and the parked worries.** Memory is what is set beside the
+  piece to be read later. Both are that, and neither is a saved LINE, so each is its own
+  headed card above the saved lines.
+
+### 2. All four are document records, written through the ordinary edit door.
+
+`spark`, `worries`, `obviousTakes` and `constraints` on `StudioDocument`
+(`packages/core/src/craftInstruments.ts`), each optional and residue-free: removing the last
+thing DELETES the key, so a document nobody used an instrument on is byte-identical to one
+written before they existed. This is `beatSheet`'s and `sceneCard`'s posture taken again
+rather than re-argued — the writer types into these, so ⌘Z has to undo THAT, and being on
+the document buys the one undo route, the dirty mark, crash backup, History, Duplicate,
+Trash and `.ktb` with no second persistence model. All four travel with a duplicate; the
+worries are reminted through the same injected minter materials use, so no worry's identity
+lives in two documents.
+
+### 3. Why you started — two dates, and no freeze.
+
+`{ text, writtenAt, rewrittenAt? }`. The first write sets `writtenAt` and it never moves; a
+later write that actually changes the words keeps it and stamps `rewrittenAt`, and the card
+says both. The exploratory record called this an IMMUTABLE note and the immutability is
+deliberately not built: the grounding pass found the container half well precedented
+(Henry James's "germ"; Scrivener's Inspector Document Notes; Ulysses' Material Sheets) and
+found **no craft tool anywhere that locks a note against its own writer** — the only
+software analogue is Notion's page lock, which is generic and reversible by design. Refusing
+a writer's edit to their own note would also be the one gate ADR 0003 allows nowhere else.
+What the instrument really buys is that the beginning is DATED and shown as first written,
+so the card claims that and nothing more.
+
+The writer-facing name is **"Why you started"**, not "Spark". "Spark" is the internal id and
+the roadmap's word; in the world it already means a different thing (Johnson's spark file is
+one running list of many ideas across projects, not one note per piece), and a plain name
+costs nothing (ADR 0004's rule, and ADR 0039's).
+
+### 4. Parked worries — one line, one key, and nothing is burned.
+
+One field and one key: type the line, press Enter, the field clears for the next. **Edit ▸
+Park a worry (⌥⌘W)** opens Craft ▸ Memory and puts the caret in that field from anywhere in
+the manuscript. That is as close to "without leaving the draft" as this studio gets, and the
+limit is stated rather than dressed up: ADR 0013 allows no overlay over the manuscript, so
+a floating capture box is not available and is not faked. It is the only one of the four
+with a shortcut, for the reason the instrument exists — a worry parked three keystrokes
+later has already broken the writing. The capture form is Cirillo's pomodoro interruption
+sheet and the facilitator's parking lot (FigJam ships a first-party template of it);
+the global-hotkey capture is macOS Quick Note's and Obsidian QuickAdd's, neither of which
+is bound to one document or framed around anxiety.
+
+The exploratory record's read-or-burn ritual becomes a plain tick (settled) and an ordinary
+undoable removal. A worry you decided was groundless is worth seeing at the end of a draft,
+and nothing in this studio is destroyed to make a point.
+
+### 5. The obvious takes — five slots, and no "TAKEN" label.
+
+Five, because a fixed small number is a ritual that finishes and an open-ended list is a
+brainstorm abandoned at two. The theory is Sullivan's — get the obvious ones out early, on
+purpose, and never use them — and the go-for-quantity rule under it is Osborn's, 1953; the
+same root produces Crazy 8s and IDEO's Worst Possible Idea. **The "pin it TAKEN" mechanic is
+not built**: the grounding pass searched ideation and whiteboard tools for a claimed /
+off-limits state and found none (FigJam's Parking Lot and Readwise's discard both mean "set
+aside", not "used up"). The takes sit under a heading that says what they are.
+
+### 6. Constraints — declared by the writer, never enforced against the keystroke.
+
+A catalogue of three, each with its own credit, each parameterised by the writer:
+
+| Constraint | What the writer sets | Credit |
+|---|---|---|
+| A cap on the sentence | a number of words | constrained writing at its plainest; no single originator |
+| Words you are avoiding | their own list, either language | after the Oulipo's lipogram (Perec, *La Disparition*, 1969) |
+| Every sentence a question | nothing | Powell's *The Interrogative Mood* (2009), an existence proof |
+
+Crossings arrive in **Findings**, under a `constraint` check that produces nothing at all
+until the writer declares one — the pull-only posture made structural rather than promised.
+The surface's posture is transcribed from the **Up-Goer Five Text Editor**, which marks
+disallowed words as you type and lets you type them; the hard-blocking precedents that exist
+(the Common App essay editor, Cold Turkey Writer) are submission and lock-out tools, not
+writing tools. The graduated "tightness dial" the exploratory record wanted has **no
+precedent at all** — the pass searched Grammarly's Goals and ProWritingAid's style presets
+and found discrete categories, never a strictness slider — so it is not invented; the studio
+has one honest level, and it is soft.
+
+**What is deliberately not in the catalogue,** and the reason is the language-equality law
+rather than effort: every corset-family member that needs a dictionary or a part-of-speech
+tagger — "no adjectives", "only words a ten-year-old knows", "only words that existed before
+1900". Half the writing here is Arabic and no published source gives those lists for it, so
+they would ship English-only. Also absent: a word target for the whole piece, which already
+exists as `RuntimeTarget` and would be one fact with two homes.
+
+The avoid-list matches through `checks.ts`'s own normaliser, which reads Arabic through its
+marks and the و/ف and ب/ك/ل/س proclitics. That matcher does not read the definite article,
+and should not learn to — the lists it was built for are function words that never take one
+— so the article is added to the WRITER's words only (`withArabicArticle`): ban رحلة and
+الرحلة, وبالرحلة and للرحلة are named too. Nothing else is inflected; this is not a
+morphological analyser and the code says so.
+
+### 7. None of it leaves the studio.
+
+No export, packet, hand-off or `.ktb` recipient carries a spark, a worry, an obvious take or
+a constraint. They are the writer's working record, not anything the next person needs, and
+every project type ends where its writing's job ends. They travel inside `.ktb` because that
+is the writer's own archive of their own project, not a hand-off.
+
+### 8. Availability: universal, on the real condition.
+
+Craft is not gated per project type, and this ADR does not gate it either. Under CLAUDE.md's
+feature-availability rule that is the case to state explicitly rather than pass over: a
+founding note, a parked worry, an obvious take and a chosen constraint are things a writer
+of ANY project type does, in either language — there is no pack fact that would make one of
+them wrong for a Campaign and right for a video. The real condition is "a document is open",
+which is what they gate on. If a later project type genuinely wants a craft instrument
+withheld, the seam to add is a declared craft list on the type, and this paragraph is the
+record that it was considered and found unnecessary rather than forgotten.
+
+### 9. The drawer loads when it is opened.
+
+Adding four surfaces to Craft pushed two of the bundle budgets over (`all JS a writer loads`
+by 1.58 kB, `CSS` by 65 B). The answer is not a bigger number: ADR 0129's budgets are the
+gate precisely so a growing surface has to say where its weight goes. Craft is the one tab
+in the Properties dock a writer opens on purpose — the dock opens on Inspector, and nothing
+in Craft is on the path to writing a word — so `PropertiesPanel` reaches it through
+`React.lazy`, the same shape `AppShell` already uses for the editor page and for Help
+(ADR 0130). `craft.css` travels inside that chunk, which is why the Suspense line the first
+open shows is styled in `properties.css` instead. Both totals came back under budget
+(382.63 kB of 385, 29.2 kB of 30) and the chunk is now watched in its own right at 4.84 kB
+of an 8 kB budget, with its stylesheet at 1.34 kB of 2 kB. `scriptExportRoutes.test.ts`'s
+exclusion guard was widened to check the CSS total the same way it checks the JS one, so a
+future split that forgets one of the two fails there rather than quietly measuring nothing.
+
+## Consequences
+
+- The right dock still holds three tabs and Craft still holds three sub-tabs; no container
+  budget moves (ADR 0013).
+- Opening Craft for the first time in a session fetches a 4.84 kB chunk and shows one
+  "Opening…" line while it lands. Every later open is instant.
+- `CheckId` gains `constraint`, and Findings gains a chip that is empty until the writer
+  declares a rule.
+- The Edit menu gains one row and one shortcut (⌥⌘W).
+- Two shipped words widen their meaning, and both are recorded here rather than left to be
+  rediscovered: **Method** now means "a named, credited way of working laid over the piece"
+  rather than "a structure template" (the scene card already was the wider thing), and
+  **Memory** now means "what you set beside the piece to read later" rather than "saved
+  lines". Neither word is in `vocabulary.test.ts`'s reserved table and neither now carries a
+  second meaning, which is the test that matters (ADR 0039).
+- `research/craft-instruments-spark-worry-constraint-obvious.md` joins the corpus with its
+  own provenance line (ADR 0159), including everything the pass surfaced along the way and
+  an honest list of what it could not reach.
+
+## Limits, stated
+
+- **The capture is a panel field, not an overlay.** Edit ▸ Park a worry puts the caret in it
+  in one key, but the writer's eyes leave the manuscript. ADR 0013 forbids the alternative.
+- **"Why you started" can be rewritten.** The record dates the rewrite; it does not keep the
+  old words. A writer who tidies the note has changed it, and the studio says only that it
+  was changed and when.
+- **Three constraints is a family, not the family.** The dictionary-needing members are not
+  postponed for effort; they are refused until Arabic can have them too.
+- **The avoid-list is not a lexicon.** It matches the words the writer names, plus the
+  definite-article forms. A plural they did not name is not banned, and
+  `FR-U184`/`FR-U185`'s per-project lexicon, in build elsewhere, is a different record: this
+  is one piece's rules, not the project's agreed spellings.
