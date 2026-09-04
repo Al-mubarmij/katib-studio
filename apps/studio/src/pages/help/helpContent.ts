@@ -334,12 +334,11 @@ const RESEARCH: HelpPage = {
   section: 'Writing',
   keywords: [
     'materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused',
-    'rights', 'licence', 'expiry', 'acquisition', 'unknowns',
   ],
   blocks: [
     {
       kind: 'para',
-      text: 'A source lives under Materials: a title, where it came from, and its body — paste in as much as you like, including a whole paper. Click its row in the tree to read it at full size in the middle of the screen.',
+      text: 'A source lives under Materials: a title, its body — paste in as much as you like, including a whole paper — and, below the text, every place it came from. Click its row in the tree to read it at full size in the middle of the screen.',
     },
     {
       kind: 'para',
@@ -365,8 +364,8 @@ const RESEARCH: HelpPage = {
           note: 'View > Coverage reads the whole page and says which parts rest on a source. It reports presence, never a score.',
         },
         {
-          term: 'Sourcing and Rights',
-          note: 'A source also holds how you got it, any access limits, and what you don’t know about it — plus a licence, a restriction note and an optional expiry date. All writer-typed, never checked, and never used to permit or block anything.',
+          term: 'Where a source came from',
+          note: 'Under the text is a list of the places the source came from — as many as it rests on. Add another with the button, move one up or down, or take it off. Nothing here is fetched or checked. A quote card credits the first of them, and the whole list goes into the exported sources block.',
         },
       ],
     },
@@ -1065,11 +1064,15 @@ function formatsPage(): HelpPage {
     title: 'Formats and project types',
     summary: 'What a project starts with, and what a document is written in.',
     section: 'Keeping your work',
-    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'template', 'new project'],
+    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'campaign', 'message', 'copy deck', 'template', 'new project'],
     blocks: [
       {
         kind: 'para',
         text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the kind of writing job you are starting — “YouTube video”, the one type built so far. A FORMAT is what one document inside it is written in — “Video script”. A YouTube video project contains a Script document in the Video script format.',
+      },
+      {
+        kind: 'para',
+        text: 'File > New project offers two productions today. A YouTube video is a script, its packaging, and what the edit needs. A Campaign is one message and every asset cut from it. It starts with a Message document, where you write the one thing the campaign promises and the few ideas it carries. From there you write the assets the same way you write a Short from a script: an email, a thread, an article, each derived from the Message. Hand off gives you the copy deck — every piece of copy in one folder, ready to approve and to build from. A Campaign has no Packaging, because copy is not published to a platform.',
       },
       {
         kind: 'facts',

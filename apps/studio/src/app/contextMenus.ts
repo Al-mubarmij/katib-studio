@@ -197,6 +197,13 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
     rows: [
       'edit.addSection',
       'edit.removeSection',
+      // JOIN, but not Split (ADR 0166). A join acts on the row under the pointer and
+      // needs no caret, which is why Scrivener's `Merge` and Ulysses' `Merge Sheets` both
+      // live on the unit list while their split lives in the text
+      // (`research/splitting-and-joining-text-units.md` §1–2). Split is a caret gesture,
+      // and a row a writer right-clicked is not where their caret is, so it is offered
+      // where the caret is instead — the "/" menu and the Insert menu.
+      'edit.joinSectionWithNext',
       SEPARATOR,
       'edit.addTake',
       'edit.addHeldBeat',
@@ -428,6 +435,14 @@ const SLASH_MENU_ROWS: readonly SpecRow[] = [
   // This section.
   'edit.addSection',
   'edit.removeSection',
+  // The caret's own two structural acts (ADR 0166). This menu is the studio's nearest
+  // thing to the gesture the trade actually ships for a split: Descript divides a script
+  // by typing "/" at the caret, and Ulysses by right-clicking "right where you want to
+  // split it" (`research/splitting-and-joining-text-units.md` §1, §8). Join rides with
+  // them so the pair is never half-present.
+  'edit.splitSection',
+  'edit.insertSectionHere',
+  'edit.joinSectionWithNext',
   'edit.addTake',
   'edit.toggleReel',
   'edit.promoteShort',

@@ -256,6 +256,39 @@ describe('the promise markers follow the format’s declared lanes (ADR 0149 pha
   })
 })
 
+describe('the spoken and shot instruments follow the format (ADR 0169)', () => {
+  it('greys "Add pronunciation guide" on a format nobody reads aloud', () => {
+    // Its own gate used to be "a selection exists", on a premise the code stated: "always
+    // true for every current project type". A Newsletter, Thread or Article is a sibling
+    // document in a video project (ADR 0038), and nobody reads one aloud.
+    const written = editorCtx({ canAddPronunciation: true, spokenSurface: false })
+    const spoken = editorCtx({ canAddPronunciation: true, spokenSurface: true })
+    const row = byId(written, 'edit.addPronunciation')
+    expect(row, 'the row must still exist — greyed, never hidden').toBeDefined()
+    // A live selection is in place on BOTH, so only the surface can be the difference.
+    expect(commandEnabled(row!, written)).toBe(false)
+    expect(row!.whyDisabled?.(written)).toMatch(/does not use pronunciation guides/i)
+    expect(commandEnabled(byId(spoken, 'edit.addPronunciation')!, spoken)).toBe(true)
+  })
+
+  it('greys the two anchored-mark rows on a format carrying no such deliverable', () => {
+    const written = editorCtx({ deliverableNodeIds: ['deliverable.translations', 'deliverable.handoff'] })
+    const video = editorCtx({
+      deliverableNodeIds: ['deliverable.shot-list', 'deliverable.on-screen-text', 'deliverable.quote-cards'],
+    })
+    for (const [id, why] of [
+      ['view.marks.screenNotes', /no screen notes/i],
+      ['view.marks.shotPassages', /no shot list/i],
+    ] as const) {
+      const row = byId(written, id)
+      expect(row, `${id} must still exist`).toBeDefined()
+      expect(commandEnabled(row!, written), `${id} should grey`).toBe(false)
+      expect(row!.whyDisabled?.(written)).toMatch(why)
+      expect(commandEnabled(byId(video, id)!, video), `${id} should be live on a script`).toBe(true)
+    }
+  })
+})
+
 describe('the Short mark follows the format’s reel capability (ADR 0149 phase 2b)', () => {
   const section = { id: 's1', title: 'Hook', hasContent: false, reel: false }
   const marked = { id: 's1', title: 'Hook', hasContent: false, reel: true }

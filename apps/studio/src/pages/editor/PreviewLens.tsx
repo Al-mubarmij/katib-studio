@@ -12,6 +12,7 @@ import {
   chaptersTotalSeconds,
   formatFrontTime,
   markClassName,
+  materialAttribution,
   translationSectionBodies,
   translationsOf,
   type Format,
@@ -128,16 +129,17 @@ function Runs({ runs }: { runs: readonly TextRun[] }) {
   )
 }
 
-/** Attribution for a quote card's source line — the same shape ScreenNotesView builds. */
+/**
+ * Attribution for a quote card's source line — `materialAttribution` (`@katib/core`),
+ * the one rule three surfaces and one exporter used to each spell out for themselves
+ * (ADR 0170). It names the material's FIRST source, because an attribution under a
+ * quotation is one line; the writer can type their own over it in Screen notes.
+ */
 function materialSourceFor(doc: StudioDocument): (materialId: string) => string {
   const byId = new Map((doc.materials ?? []).map((material) => [material.id, material]))
   return (materialId: string): string => {
     const material = byId.get(materialId)
-    if (!material) return ''
-    const title = material.title.trim()
-    const source = material.source.trim()
-    if (title && source) return `${title} — ${source}`
-    return title || source
+    return material ? materialAttribution(material) : ''
   }
 }
 
