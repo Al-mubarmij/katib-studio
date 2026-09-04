@@ -482,10 +482,8 @@ word decides._
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
 - [ ] **Names/terms for your own work** (`FR-U184`, `FR-U185`) — one page per
   person/place/thing, agreed spelling, and mentions.
-- [ ] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
-  constraint/corset family + the Obvious List (Held Beats and Tension/Spine Drift
-  shipped; the rest stays deliberately unstarted — CLAUDE.md says do not continue into
-  these without adoption).
+- [x] **The remaining craft instruments** — **shipped 2026-09-04 under ADR 0187**; the row
+  moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 - [ ] **Arabic depth** — exact-quote protection · per-show word list (lexicon,
   `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).

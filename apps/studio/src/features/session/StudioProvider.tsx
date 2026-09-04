@@ -164,6 +164,13 @@ import {
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
+  parkWorry as parkWorryPure,
+  removeWorry as removeWorryPure,
+  setConstraint as setConstraintPure,
+  setObviousTake as setObviousTakePure,
+  setSpark as setSparkPure,
+  setWorrySettled as setWorrySettledPure,
+  type ConstraintId,
   toggleSectionReel,
   unlinkFromDocument,
   reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
@@ -235,15 +242,12 @@ import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
 import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
-import {
-  exportProjectToKtb,
-  importKtbIntoLibrary,
-  KATIB_APP_VERSION,
-  pickAndReadKtb,
-  saveKtb,
-  suggestedKtbFileName,
-  recoverPendingKtbImport,
-} from '@/shared/persistence/ktbArchive'
+// The `.ktb` archive arrives through `import()` at the moment a writer exports,
+// imports or backs up — never on open (ADR 0190). It is the studio's largest single
+// body of code, and nothing on the page needs it until a file is being written or
+// read. The one thing startup does need is the one-key question about an interrupted
+// Add-a-Copy, which is why that journal has its own module.
+import { hasPendingKtbImport } from '@/shared/persistence/ktbImportJournal'
 import {
   appendVersion,
   clearVersions,
@@ -963,6 +967,21 @@ export interface StudioValue {
   /** Take a line back out of the memory. Reversible from the notice it leaves. */
   forgetSavedLine: (id: string) => void
 
+  // The four reclaimed craft instruments (ADR 0187). Same door as the two above them:
+  // each is an ordinary document edit — one ⌘Z step, dirty until an explicit save.
+  /** Write "why you started", or blank it. The founding date is kept across a rewrite. */
+  setSpark: (text: string) => void
+  /** Park a worry in one line. Empty text is a no-op, so a mis-hit shortcut costs nothing. */
+  parkWorry: (text: string) => void
+  /** Tick a parked worry as settled, or un-tick it. */
+  setWorrySettled: (id: string, settled: boolean) => void
+  /** Let a parked worry go. */
+  removeWorry: (id: string) => void
+  /** Write one of the five obvious-take slots. */
+  setObviousTake: (index: number, text: string) => void
+  /** Pull a constraint on, change what it is set to, or let it go (`null`). */
+  setConstraint: (id: ConstraintId, value: { number?: number; words?: string[] } | null) => void
+
   // Crash recovery
   crashRestore: CrashRestore
 
@@ -1418,7 +1437,13 @@ export function StudioProvider({
   const lifecycleRecoveryRef = useRef<Promise<void> | null>(null)
   const recoverLifecycle = useCallback((): Promise<void> => {
     lifecycleRecoveryRef.current ??= (async () => {
-      await recoverPendingKtbImport(repository, projectsRepo)
+      // An interrupted Add-a-Copy is rare, and the code that rolls one back is the
+      // whole `.ktb` archive. So the journal answers first (one localStorage key) and
+      // the archive is fetched only when there is genuinely something to undo.
+      if (hasPendingKtbImport()) {
+        const { recoverPendingKtbImport } = await import('@/shared/persistence/ktbArchive')
+        await recoverPendingKtbImport(repository, projectsRepo)
+      }
       await recoverTrash(repository)
       // The project half of the same job (ADR 0141) — it finishes an interrupted
       // project delete forward, and does nothing at all when there is none.
@@ -2435,6 +2460,8 @@ export function StudioProvider({
         return
       }
       const stamp = nowIso()
+      const { exportProjectToKtb, KATIB_APP_VERSION, saveKtb, suggestedKtbFileName } =
+        await import('@/shared/persistence/ktbArchive')
       const bundle = await exportProjectToKtb(repository, {
         now: stamp,
         appVersion: KATIB_APP_VERSION,
@@ -2569,6 +2596,8 @@ export function StudioProvider({
       const project = projectsRef.current.find((candidate) => candidate.id === projectIdOf(doc))
       if (!project) return
       try {
+        const { exportProjectToKtb, KATIB_APP_VERSION } =
+          await import('@/shared/persistence/ktbArchive')
         const bundle = await exportProjectToKtb(repository, {
           now: stamp,
           appVersion: KATIB_APP_VERSION,
@@ -2621,6 +2650,8 @@ export function StudioProvider({
     if (!handle || !project) return
     const stamp = nowIso()
     try {
+      const { exportProjectToKtb, KATIB_APP_VERSION } =
+        await import('@/shared/persistence/ktbArchive')
       const bundle = await exportProjectToKtb(repository, {
         now: stamp,
         appVersion: KATIB_APP_VERSION,
@@ -2643,6 +2674,8 @@ export function StudioProvider({
   const importProject = useCallback(async () => {
     if (!protectVisibleWork('add a Project copy')) return
     try {
+      const { importKtbIntoLibrary, pickAndReadKtb } =
+        await import('@/shared/persistence/ktbArchive')
       const text = await pickAndReadKtb()
       if (text === null) return // the user cancelled the picker
       const { imported, projectsCreated } = await importKtbIntoLibrary(text, repository, {
@@ -3161,6 +3194,55 @@ export function StudioProvider({
       applyEdit((cur) => setSceneCardPure(cur, sectionId, patch), {
         coalesceKey: `scene:${sectionId}:${field}`,
       })
+    },
+    [applyEdit],
+  )
+
+  const setSpark = useCallback(
+    (text: string) => {
+      // Typing merges into one undo step, the same way a scene card's field does:
+      // ⌘Z takes back a phrase, not a letter.
+      applyEdit((cur) => setSparkPure(cur, text, new Date().toISOString()), {
+        coalesceKey: 'craft:spark',
+      })
+    },
+    [applyEdit],
+  )
+
+  const parkWorry = useCallback(
+    (text: string) => {
+      // NOT coalesced: each parked worry is its own act and its own ⌘Z step.
+      applyEdit((cur) => parkWorryPure(cur, text, new Date().toISOString()))
+    },
+    [applyEdit],
+  )
+
+  const setWorrySettled = useCallback(
+    (id: string, settled: boolean) => {
+      applyEdit((cur) => setWorrySettledPure(cur, id, settled))
+    },
+    [applyEdit],
+  )
+
+  const removeWorry = useCallback(
+    (id: string) => {
+      applyEdit((cur) => removeWorryPure(cur, id))
+    },
+    [applyEdit],
+  )
+
+  const setObviousTake = useCallback(
+    (index: number, text: string) => {
+      applyEdit((cur) => setObviousTakePure(cur, index, text), {
+        coalesceKey: `craft:obvious:${index}`,
+      })
+    },
+    [applyEdit],
+  )
+
+  const setConstraint = useCallback(
+    (id: ConstraintId, value: { number?: number; words?: string[] } | null) => {
+      applyEdit((cur) => setConstraintPure(cur, id, value), { coalesceKey: `craft:constraint:${id}` })
     },
     [applyEdit],
   )
@@ -4905,6 +4987,12 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setSpark,
+      parkWorry,
+      setWorrySettled,
+      removeWorry,
+      setObviousTake,
+      setConstraint,
       savedLines,
       saveLine,
       forgetSavedLine,
@@ -5061,6 +5149,12 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setSpark,
+      parkWorry,
+      setWorrySettled,
+      removeWorry,
+      setObviousTake,
+      setConstraint,
       savedLines,
       saveLine,
       forgetSavedLine,

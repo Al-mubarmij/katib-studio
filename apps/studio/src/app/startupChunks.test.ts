@@ -87,6 +87,11 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     module: 'apps/studio/src/shared/arabicStems.data.ts',
     row: 'Arabic stem list chunk (gzip, on demand)',
   },
+  {
+    surface: 'the .ktb project file (ADR 0190)',
+    module: 'apps/studio/src/shared/persistence/ktbArchive.ts',
+    row: 'Project file (.ktb) chunk (gzip, on demand)',
+  },
 ]
 
 /** What `all JS a writer loads` is allowed to name — the chunks loaded before any choice. */
