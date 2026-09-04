@@ -16,6 +16,9 @@
   [`research/arabic-script-standards-and-typography.md`](../research/arabic-script-standards-and-typography.md),
   [`research/arabic-editorial-style-and-language-technology.md`](../research/arabic-editorial-style-and-language-technology.md),
   [`research/arabic-read-aloud-and-handoff.md`](../research/arabic-read-aloud-and-handoff.md).
+  A fifth landed 2026-09-04, after this ADR's claim that no publishable Arabic lexicon exists was
+  checked and refuted:
+  [`research/arabic-lexical-resources-and-licences.md`](../research/arabic-lexical-resources-and-licences.md).
 
 ## Context
 
