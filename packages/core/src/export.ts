@@ -142,11 +142,13 @@ function markdownSectionBlock(doc: StudioDocument, section: Section): string | n
 /* ---- Autocue / teleprompter (export.autocue) ----------------------------- */
 
 /**
- * ONE inline pronunciation guide for a prompter line (ADR 0073) — the pronouncer shown
- * where the presenter reads it, the broadcast/VO at-first-mention convention
- * (`research/pronunciation-guides.md` §A2). It is CHROME beside the line, never spoken
- * words: it is not in `AutocueLine.text`, so the `.txt` export and the word count never
- * pick it up (the same posture the prompter takes toward every delivery mark).
+ * ONE inline pronunciation guide for a prompter line (ADR 0073, placement fixed by ADR
+ * 0161) — the pronouncer shown where the presenter reads it, the broadcast/VO
+ * at-first-mention convention (`research/pronunciation-guides.md` §A2: the respelling
+ * stands in parentheses directly after the word it belongs to, "IZATOOTE
+ * (ee-za-TOO-tee)"). It is CHROME beside the words, never spoken words: it is not in
+ * `AutocueLine.text`, so the `.txt` export and the word count never pick it up (the same
+ * posture the prompter takes toward every delivery mark).
  */
 export interface AutocueGuide {
   /** The pronunciation term's id, so the reading surface can open it. */
@@ -157,6 +159,14 @@ export interface AutocueGuide {
   respelling: string
   /** Optional variety/dialect label for this reading. */
   variant?: string
+  /**
+   * The GAP inside this line's own `text` where the pronouncer stands — right after the
+   * anchored word's last character — in the same offset convention `AutocueBreath.at`
+   * and every other position in this file use. `0` is before the first character;
+   * `text.length` is after the last. It is a position in the line, not in the line's
+   * word count: the guide's own characters are never part of `text`.
+   */
+  at: number
 }
 
 /**
@@ -185,8 +195,9 @@ export interface AutocueLine {
   runs: readonly TextRun[]
   /**
    * The pronunciation guides whose first mention falls on this line (ADR 0073), in the
-   * order they appear. Present only when the line has one; chrome beside the words, never
-   * part of `text`. A renderer that shows them does; the `.txt` file ignores them.
+   * order they stand on it, each carrying the gap it stands in (ADR 0161). Present only
+   * when the line has one; chrome beside the words, never part of `text`. A renderer that
+   * shows them does; the `.txt` file ignores them.
    */
   guides?: readonly AutocueGuide[]
   /**
@@ -317,6 +328,12 @@ function autocueLines(
  * covers the ORIGINAL offsets `[first, last]` its characters came from, and a guide belongs
  * to the line whose original span holds its anchor's start. No second range engine — the
  * one trick, run for a second range-bearing type.
+ *
+ * Each guide also carries the LOCAL position it stands at (ADR 0161): the gap right after
+ * its anchored word's last character, resolved by `localOffset` — the same resolver the
+ * breath marks below use, so the two point-shaped records cannot drift apart. An anchor
+ * whose end runs past this line (a word split across a sentence boundary the writer
+ * created after anchoring) resolves to the line's own end rather than vanishing.
  */
 function withGuides(
   line: AutocueLine,
@@ -330,11 +347,32 @@ function withGuides(
   for (const term of guides) {
     const start = term.anchor?.start
     if (start === undefined || start < first || start > last) continue
-    const guide: AutocueGuide = { id: term.id, term: term.term, respelling: term.respelling }
+    const guide: AutocueGuide = {
+      id: term.id,
+      term: term.term,
+      respelling: term.respelling,
+      at: localOffset(lineMap, term.anchor?.end ?? start),
+    }
     if (term.variant) guide.variant = term.variant
     here.push(guide)
   }
-  return here.length > 0 ? { ...line, guides: here } : line
+  return here.length > 0 ? { ...line, guides: here.sort((a, b) => a.at - b.at) } : line
+}
+
+/**
+ * The ONE resolver from an ORIGINAL body offset to a position inside a collapsed prompter
+ * line: the first collapsed index whose original offset is at or past `position` — i.e.
+ * the gap right before the character that offset belongs to — or the end of the line when
+ * none is. A position that lands inside a run of collapsed whitespace at anything other
+ * than the run's own first character has no exact collapsed position to snap to; it
+ * resolves to the nearest gap on this line rather than guessing further, the same
+ * grapheme-level approximation `remapBreathMarks` already accepts elsewhere.
+ */
+function localOffset(lineMap: readonly number[], position: number): number {
+  for (let i = 0; i < lineMap.length; i += 1) {
+    if ((lineMap[i] ?? 0) >= position) return i
+  }
+  return lineMap.length
 }
 
 /**
@@ -349,13 +387,9 @@ function withGuides(
  * character between one line's `last` and the next line's `first`, keeping their
  * `[first, last + 1]` windows apart.
  *
- * The mark's LOCAL position inside `line.text` is the first collapsed index whose
- * original offset is at or past the mark — i.e. right before the character the mark
- * precedes — or the end of the line's text when none is (the mark sits at the line's
- * own trailing gap). A mark that lands inside a run of collapsed whitespace at
- * anything other than the run's own first character has no exact collapsed position to
- * snap to; it resolves to the nearest gap on this line rather than guessing further,
- * the same grapheme-level approximation `remapBreathMarks` already accepts elsewhere.
+ * The mark's LOCAL position inside `line.text` comes from `localOffset` above — the one
+ * resolver the pronunciation guides read too, so a breath and a pronouncer on the same
+ * line are placed by the same arithmetic.
  */
 function withBreaths(
   line: AutocueLine,
@@ -368,14 +402,7 @@ function withBreaths(
   const here: AutocueBreath[] = []
   for (const mark of breaths) {
     if (mark.position < first || mark.position > last + 1) continue
-    let at = lineMap.length
-    for (let i = 0; i < lineMap.length; i += 1) {
-      if ((lineMap[i] ?? 0) >= mark.position) {
-        at = i
-        break
-      }
-    }
-    here.push({ id: mark.id, at })
+    here.push({ id: mark.id, at: localOffset(lineMap, mark.position) })
   }
   return here.length > 0 ? { ...line, breaths: here.sort((a, b) => a.at - b.at) } : line
 }

@@ -80,67 +80,75 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 149,
+    line: 172,
     classes: 'w-note ed-craft-pick-summary',
     reason: 'A template’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 282,
+    line: 305,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 456,
+    line: 419,
+    classes: 'w-note ed-craft-pick-summary',
+    reason:
+      'A question set’s own one-line summary, the same template-picker-caption shape as the row above it.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 581,
     classes: 'w-note ed-craft-note',
     reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 311,
+    line: 321,
     classes: 'w-note dl-overview__blurb',
     reason: 'A node’s own one-line summary in the overview list — the template-picker-caption shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 620,
+    line: 632,
     classes: 'w-note dl-head__blurb',
     reason:
       'Captions’ own node summary — the one blurb the 2026-08-21 census’s verdict did NOT move (its "pick a language" line is a unique, functional instruction the untimed-draft citation does not carry).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 686,
+    line: 698,
     classes: 'w-note dl-facts__src',
     reason:
       'The Speaking clock’s own pace-basis method line — ADR 0034 §5’s own named example ("the method line under a derived figure"), not an external citation, so the owner’s 2026-08-21 citation-prose note does not reach it.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1386,
+    line: 1398,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts export’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 405,
+    line: 419,
     classes: 'w-note dl-note',
     reason:
       'SourceOrigin’s "linked" branch — a field-consequence qualifier (census). The guard cannot see the enclosing function’s early-return by source.origin, which is the real conditional.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 413,
+    line: 427,
     classes: 'w-note dl-note',
     reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1676,
+    line: 1688,
     classes: 'w-note ed-insp-note',
-    reason: 'The Two Clocks method line — ADR 0034 §5’s own named example of a value qualifier that stays.',
+    reason:
+      'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',

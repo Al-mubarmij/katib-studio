@@ -35,7 +35,7 @@ writing-first studio is that missing layer.
 
 | Cluster | Members | Status |
 |---|---|---|
-| **Tier A — Creator Cluster** | Long/short video · newsletter · thread/caption · article/blog | Formats largely shipped; only YouTube built as a full project type |
+| **Tier A — Creator Cluster** | Long/short video · newsletter · thread/caption · article/blog | Formats largely shipped; the YouTube long video is the one built as a full project type, and the rest are the roadmap's road |
 | **Copywriting family** | Naming · ad-variant · microcopy · sales-page · email · brand-coherence | Deferred |
 | **Tier B** | Prose fiction · screenplay · podcast/audio | Not built |
 | **Tier C** | Poetry · comics/webtoon · interactive fiction · songwriting · TTRPG | Not built |
@@ -119,7 +119,7 @@ Quick scan first (full detail below):
 ### 2.10 Personal / lifestyle / career
 - **They use:** Day One/Reflectly (journaling), Teal/Rezi (resumes), Obsidian/Notion (PKM), StoryWorth (memoir), Polarsteps (travel).
 - **The gap:** **capture/store is strong, writing *well* from it is weak**; AI output feels generic; an analog counter-wave prizes human craft.
-- **Why the studio:** a craft-first writing surface could fit memoir/personal-narrative (structure + voice). **⚠ But most of this is mass-consumer, single-format, and not the studio's video-creator audience** — runtime/teleprompter/format-awareness mostly don't apply.
+- **Why the studio:** a craft-first writing surface could fit memoir/personal-narrative (structure + voice). **⚠ But most of this is mass-consumer and single-format, and it sits outside the Charter's own list of formats** — runtime/teleprompter/format-awareness are the long-video type's instruments and mostly don't apply here.
 - _Scale:_ journaling apps ~$5.7B→$15B; PKM ~$11–17B; greeting cards ~$20B.
 
 ### 2.11 Faith / religious writing (all traditions)

@@ -12,8 +12,10 @@ import {
   onScreenTextCsv,
   onScreenTextHtml,
   pronunciationCsv,
+  quoteCardsHtml,
   quoteCardsText,
   shortDuration,
+  shortEnd,
   shortPosition,
   shortsCsv,
   shortsHtml,
@@ -21,6 +23,7 @@ import {
   shotListHtml,
   type DeliverableExportLabels,
 } from './deliverableExports'
+import { type HandoffSpans } from './derivedSpans'
 import { DEFAULT_PUBLISH_CHROME, DEFAULT_PUBLISH_LANGUAGE, type PublishChrome, type PublishLanguage } from './publishChrome'
 import {
   createScreenNote,
@@ -84,6 +87,7 @@ const LABELS: DeliverableExportLabels = {
     caption: 'Caption',
     duration: 'Estimated duration',
     position: 'Appears at',
+    end: 'Ends at',
     script: 'Script',
   },
 }
@@ -129,22 +133,35 @@ function shot(
   return next
 }
 
+/**
+ * A `HandoffSpans` with only the entries a test cares about. The real one comes from
+ * `handoffSpans` (`derivedSpans.ts`), proved in its own tests; what these prove is what
+ * each FILE does with a clock it was given — including being given none.
+ */
+function spansOf(over: Partial<HandoffSpans> = {}): HandoffSpans {
+  return { shots: new Map(), lowerThirds: new Map(), quoteCards: new Map(), sections: new Map(), ...over }
+}
+
 describe('the shot list CSV', () => {
   it('has a quoted header row, then one quoted row per marked passage', () => {
-    // The header carries the Passage column, then Start/End (ADR 0089); an unmarked
-    // script contributes no rows.
+    // No clock passed, so no Start/End columns at all (ADR 0172); an unmarked script
+    // contributes no rows.
     expect(shotListCsv(doc(), LABELS).content).toBe(
-      `${CSV_BOM}"#","Section","Passage","Start","End","Delivery","Visual","Footage type","Source","Notes"\r\n`,
+      `${CSV_BOM}"#","Section","Passage","Delivery","Visual","Footage type","Source","Notes"\r\n`,
     )
     const document = shot(doc(), 's1', 0, 3) // "The"
     const file = shotListCsv(document, LABELS)
     const lines = file.content.split('\r\n')
     expect(lines[0]).toBe(
+      `${CSV_BOM}"#","Section","Passage","Delivery","Visual","Footage type","Source","Notes"`,
+    )
+    expect(lines[1]).toBe('"1","Hook","The","","","","",""')
+    expect(file.mime).toBe('text/csv;charset=utf-8')
+    // Given a clock, the two columns appear — with the Passage still ahead of them.
+    const timed = shotListCsv(document, LABELS, spansOf()).content.split('\r\n')
+    expect(timed[0]).toBe(
       `${CSV_BOM}"#","Section","Passage","Start","End","Delivery","Visual","Footage type","Source","Notes"`,
     )
-    // No coverage map passed — Start/End print blank rather than a fabricated time.
-    expect(lines[1]).toBe('"1","Hook","The","","","","","","",""')
-    expect(file.mime).toBe('text/csv;charset=utf-8')
   })
 
   it('writes the footage type’s LABEL, not its internal id', () => {
@@ -168,34 +185,37 @@ describe('the shot list CSV', () => {
   it('a row with no delivery leaves its cell empty — nothing is inherited from anywhere', () => {
     const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
     const lines = shotListCsv(document, LABELS).content.split('\r\n')
-    expect(lines[1]).toBe('"1","Hook","The","","","","Control room","","",""')
+    expect(lines[1]).toBe('"1","Hook","The","","Control room","","",""')
   })
 
-  it('a row with no coverage map passed prints blank Start/End, never a fabricated time', () => {
+  it('no clock supplied means no Start/End columns — never two permanently empty cells', () => {
+    // The shape the packet shipped for two weeks (ADR 0172): ADR 0089 added the columns,
+    // the pipeline could not reach the deriver, and every row printed blank. A reader
+    // cannot tell that from a bug, so the columns now come and go with the clock.
     const document = shot(doc(), 's1', 0, 3)
-    const lines = shotListCsv(document, LABELS).content.split('\r\n')
-    expect(lines[1]).toBe('"1","Hook","The","","","","","","",""')
+    const content = shotListCsv(document, LABELS).content
+    expect(content).not.toContain('"Start"')
+    expect(content).not.toContain('"End"')
   })
 
-  it('reads each row’s DERIVED coverage span from the map passed in — never re-derives it', () => {
-    // The map is keyed by the shot row's own id, exactly as `shotCoverage` (ADR 0078,
-    // `apps/studio/src/pages/editor/preview.ts`) produces it — passed in here as a plain
-    // constructed map, standing in for that app-layer deriver.
+  it('reads each row’s DERIVED coverage span from the spans passed in — never re-derives it', () => {
+    // The map is keyed by the shot row's own id, exactly as `handoffSpans` produces it.
     const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
     const rowId = (deliverablesOf(document).shots ?? [])[0]!.id
-    const coverage = new Map([[rowId, { start: 9, duration: 5 }]])
-    const lines = shotListCsv(document, LABELS, coverage).content.split('\r\n')
+    const spans = spansOf({ shots: new Map([[rowId, { start: 9, duration: 5 }]]) })
+    const lines = shotListCsv(document, LABELS, spans).content.split('\r\n')
     // formatFrontTime's own `~` estimate label — an estimate over an estimated pace,
     // never a measured runtime (ADR 0004/0051); end is the derived start + duration.
     expect(lines[1]).toBe('"1","Hook","The","~00:09","~00:14","","Control room","","",""')
   })
 
-  it('a row with no matching coverage entry (an orphaned anchor) prints blank, not a stale time', () => {
+  it('a row with no matching span (an orphaned anchor) SAYS so, rather than going blank', () => {
+    // ADR 0172: an empty cell in a timed table reads as "zero" or as a bug. The word is
+    // the one the anchor column beside it already prints.
     const document = shot(doc(), 's1', 0, 3)
-    const lines = shotListCsv(document, LABELS, new Map([['some-other-row-id', { start: 9, duration: 5 }]])).content.split(
-      '\r\n',
-    )
-    expect(lines[1]).toBe('"1","Hook","The","","","","","","",""')
+    const spans = spansOf({ shots: new Map([['some-other-row-id', { start: 9, duration: 5 }]]) })
+    const lines = shotListCsv(document, LABELS, spans).content.split('\r\n')
+    expect(lines[1]).toBe('"1","Hook","The","detached","detached","","","","",""')
   })
 
   it('survives a comma, a quote and a formula in the writer’s own words', () => {
@@ -236,7 +256,8 @@ describe('the shot list HTML view', () => {
   it('carries Start/End columns, typed LTR like the ordinal even in an Arabic table', () => {
     const document = shot(doc(), 's1', 0, 3)
     const rowId = (deliverablesOf(document).shots ?? [])[0]!.id
-    const html = shotListHtml(document, LABELS, new Map([[rowId, { start: 9, duration: 5 }]])).content
+    const html = shotListHtml(document, LABELS, spansOf({ shots: new Map([[rowId, { start: 9, duration: 5 }]]) }))
+      .content
     expect(html).toContain('<th scope="col">Start</th>')
     expect(html).toContain('<th scope="col">End</th>')
     expect(html).toContain('<td class="num" dir="ltr">~00:09</td>')
@@ -286,7 +307,7 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
 
   it('reverses the table’s own column order for RTL, per §3f — never relies on dir="rtl" alone', () => {
     const document = shot(doc(), 's1', 0, 3, { visual: 'Control room' })
-    const html = shotListHtml(document, LABELS, undefined, RTL_LANGUAGE, RTL_CHROME).content
+    const html = shotListHtml(document, LABELS, spansOf(), RTL_LANGUAGE, RTL_CHROME).content
     const headerRow = html.match(/<thead><tr>(.*?)<\/tr><\/thead>/)?.[1] ?? ''
     const headers = [...headerRow.matchAll(/<th scope="col">(.*?)<\/th>/g)].map((match) => match[1])
     // The English-language path (the chrome/labels-1a scope this pass does NOT touch)
@@ -312,7 +333,7 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
     const html = shotListHtml(
       document,
       LABELS,
-      new Map([[rowId, { start: 9, duration: 5 }]]),
+      spansOf({ shots: new Map([[rowId, { start: 9, duration: 5 }]]) }),
       RTL_LANGUAGE,
       RTL_CHROME,
     ).content
@@ -332,7 +353,12 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
     const html = onScreenTextHtml(document, LABELS, RTL_LANGUAGE, RTL_CHROME).content
     expect(html).toContain('<html lang="ar" dir="rtl">')
     expect(html).toContain('سطر مرتبط')
-    expect(html).toContain(`<td dir="auto">${RTL_CHROME.attached}</td>`)
+    // `RTL_CHROME` spreads the ENGLISH default and overrides two fields, so its
+    // `attached` is still the English word — and on an Arabic page a Latin-script cell
+    // is now marked `lang="en"` (WCAG 2.2 SC 3.1.2, ADR 0164). The real
+    // `PUBLISH_CHROME_AR.attached` is 'مرتبط' and carries no mark, because its script
+    // already agrees with the page.
+    expect(html).toContain(`<td dir="auto" lang="en">${RTL_CHROME.attached}</td>`)
   })
 })
 
@@ -503,6 +529,40 @@ describe('on-screen text and quote cards', () => {
     expect(quoteCardsText(doc(), LABELS).content).toBe('')
   })
 
+  it('the handed-off page carries a Captions block only for a Format whose words are spoken (ADR 0156)', () => {
+    const script = doc()
+    const format = (editorSurface: Format['editorSurface']): Format => ({
+      id: 'format.long-video',
+      family: 'long-video',
+      label: 'Video script',
+      lengthUnit: 'run-min',
+      tempoWpm: 150,
+      editorSurface,
+      structureTemplate: [],
+      timelineLanes: [],
+      previewLenses: [],
+      shipPresets: [],
+      repurposeTargets: [],
+      methodTags: [],
+    })
+    // A Newsletter or an Article writes prose; a Thread writes posts. None of it is said
+    // out loud, so a caption draft of it is a draft of words nobody will ever speak.
+    for (const surface of ['prose', 'post-composer'] as const) {
+      const page = editorHandoffHtml(script, LABELS, format(surface)).content
+      expect(page).not.toContain('<h2>Captions</h2>')
+      expect(page).not.toContain(LABELS.captions.untimedNote)
+      // The script itself is still on the page — only the derived block goes.
+      expect(page).toContain('The reactor was already unstable.')
+    }
+    // An unresolved Format reads as not spoken, the packet's own "when in doubt, no".
+    expect(editorHandoffHtml(script, LABELS, null).content).not.toContain('<h2>Captions</h2>')
+    // The Format the block exists for is untouched.
+    const spoken = editorHandoffHtml(script, LABELS, format('teleprompter')).content
+    expect(spoken).toContain('<h2>Captions</h2>')
+    expect(spoken).toContain(LABELS.captions.untimedNote)
+    expect(spoken).toContain('The reactor was already unstable.')
+  })
+
   it('the handed-off page skips a lower third with no Name and no Role (C-081 sub-defect 1)', () => {
     const blank = createScreenNote(doc(), 's1', 4, 11, 'lower-third', {
       noteId: 'n1',
@@ -515,6 +575,103 @@ describe('on-screen text and quote cards', () => {
     expect(page).not.toContain('LOWER THIRD')
     const named = editScreenNote(blank, 'n1', 'primary', 'Anatoly Dyatlov')
     expect(editorHandoffHtml(named, LABELS).content).toContain('class="cue"')
+  })
+})
+
+/* ---- both ends of what each file times (ADR 0172) --------------------------------- */
+
+describe('start and end across the timed hand-off files (ADR 0172)', () => {
+  const withNote = (kind: 'lower-third' | 'quote-card'): StudioDocument => {
+    let document = createScreenNote(doc(), 's1', 4, 11, kind, { noteId: 'n1', anchorId: 'a1', now: NOW })
+    document = editScreenNote(document, 'n1', 'primary', 'Dr. Legasov')
+    return editScreenNote(document, 'n1', 'quoteText', 'It was not the reactor.')
+  }
+  const window = new Map([['n1', { start: 12, duration: 5 }]])
+
+  it('on-screen text: gains Start/End beside the anchored line, in the shot list’s own words', () => {
+    const csv = onScreenTextCsv(withNote('lower-third'), LABELS, undefined, undefined, spansOf({ lowerThirds: window }))
+      .content
+    const lines = csv.split('\r\n')
+    expect(lines[0]).toBe(`${CSV_BOM}"#","Anchored line","Start","End","Name","Role","Anchor"`)
+    expect(lines[1]).toContain('"~00:12","~00:17"')
+  })
+
+  it('on-screen text: no clock, no columns — a silently-read Format’s file is unchanged', () => {
+    const content = onScreenTextCsv(withNote('lower-third'), LABELS).content
+    expect(content.split('\r\n')[0]).toBe(`${CSV_BOM}"#","Anchored line","Name","Role","Anchor"`)
+  })
+
+  it('on-screen text HTML: the two stamps are typed LTR, like the ordinal', () => {
+    const html = onScreenTextHtml(withNote('lower-third'), LABELS, undefined, undefined, spansOf({ lowerThirds: window }))
+      .content
+    expect(html).toContain('<th scope="col">Start</th>')
+    expect(html).toContain('<td class="num" dir="ltr">~00:12</td>')
+    expect(html).toContain('<td class="num" dir="ltr">~00:17</td>')
+  })
+
+  it('quote cards: the text list states the window as two labelled lines', () => {
+    const text = quoteCardsText(withNote('quote-card'), LABELS, undefined, undefined, spansOf({ quoteCards: window }))
+      .content
+    expect(text).toContain('   Start: ~00:12')
+    expect(text).toContain('   End: ~00:17')
+    // And without a clock the two lines are absent entirely, not empty.
+    expect(quoteCardsText(withNote('quote-card'), LABELS).content).not.toContain('Start:')
+  })
+
+  it('quote cards HTML: Start/End sit between the card text and the speaker', () => {
+    const html = quoteCardsHtml(withNote('quote-card'), LABELS, undefined, undefined, spansOf({ quoteCards: window }))
+      .content
+    const headers = [...html.matchAll(/<th scope="col">(.*?)<\/th>/g)].map((match) => match[1])
+    expect(headers).toEqual(['#', 'Card text', 'Start', 'End', 'Speaker', 'Source', 'Anchor'])
+  })
+
+  it('a graphic with no window says so, in the same word the anchor column uses', () => {
+    const text = quoteCardsText(withNote('quote-card'), LABELS, undefined, undefined, spansOf()).content
+    expect(text).toContain('   Start: detached')
+    expect(text).toContain('   End: detached')
+  })
+
+  it('the hand-off page carries the same stamps beside the shot, the cue and the card', () => {
+    let document = createShotRow(doc(), 's1', 0, 3, { rowId: 'r1', anchorId: 'a0', now: NOW })
+    document = editShotRow(document, 'r1', 'visual', 'Control room')
+    document = createScreenNote(document, 's1', 4, 11, 'lower-third', { noteId: 'n1', anchorId: 'a1', now: NOW })
+    document = editScreenNote(document, 'n1', 'primary', 'Dr. Legasov')
+    document = createScreenNote(document, 's1', 4, 11, 'quote-card', { noteId: 'n2', anchorId: 'a2', now: NOW })
+    document = editScreenNote(document, 'n2', 'quoteText', 'It was not the reactor.')
+    const spans = spansOf({
+      shots: new Map([['r1', { start: 0, duration: 4 }]]),
+      lowerThirds: new Map([['n1', { start: 12, duration: 5 }]]),
+      quoteCards: new Map([['n2', { start: 20, duration: 5 }]]),
+    })
+    const page = editorHandoffHtml(document, LABELS, undefined, undefined, undefined, spans).content
+    expect(page).toContain('<th scope="row">Start</th><td dir="ltr">~00:00</td>')
+    expect(page).toContain('<th scope="row">End</th><td dir="ltr">~00:04</td>')
+    expect(page).toContain('<span class="at" dir="ltr">~00:12 → ~00:17</span>')
+    expect(page).toContain('<span class="at" dir="ltr">~00:20 → ~00:25</span>')
+    // Built with no clock, the page states no stamp at all rather than a zero.
+    expect(editorHandoffHtml(document, LABELS).content).not.toContain('class="at"')
+  })
+
+  it('the hand-off page states a marked Short’s own in and out when it has a clock', () => {
+    const marked = doc({
+      sections: [
+        { id: 's1', title: 'Hook', body: 'One.' },
+        { id: 's2', title: 'The test', body: 'Two.', reel: true },
+      ],
+    })
+    const document = edit(marked, (d) => setShortPlanField(d, 's2', 'title', 'The test'))
+    const spans = spansOf({ sections: new Map([['s2', { start: 30, duration: 45 }]]) })
+    const page = editorHandoffHtml(document, LABELS, undefined, undefined, undefined, spans).content
+    expect(page).toContain('<span class="at" dir="ltr">~00:30 → ~01:15</span>')
+  })
+
+  it('the caption draft still carries no timecode, and still says why', () => {
+    // ADR 0004 and ADR 0172's own ruling: there is no recorded audio to time it against,
+    // so a stamp here would be a fabrication. The file says so in its own body instead.
+    const content = captionsText(doc(), LABELS).content
+    expect(content).toContain(LABELS.captions.untimedNote)
+    expect(content).not.toMatch(/\d{2}:\d{2}/)
+    expect(content).not.toContain('~')
   })
 })
 
@@ -546,6 +703,42 @@ describe('pronunciation and shorts', () => {
     expect(content).toContain('"Nevada","nuh-VAD-uh","","","US"')
   })
 
+  it('a Short’s Ends at is its Appears at plus its own runtime — one clock, read twice', () => {
+    // ADR 0172: the derived out. `shortEnd` reads the same two shipped functions the
+    // columns beside it read, so the three cells of one row cannot disagree.
+    const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ')
+    const marked = doc({
+      sections: [
+        { id: 's1', title: 'Hook', body: words(150) },
+        { id: 's2', title: 'Middle', body: words(300), reel: true },
+      ],
+    })
+    const format: Format = {
+      id: 'format.long-video',
+      family: 'long-video',
+      label: 'Video script',
+      lengthUnit: 'run-min',
+      tempoWpm: 150,
+      editorSurface: 'teleprompter',
+      structureTemplate: [],
+      timelineLanes: ['sections'],
+      previewLenses: [],
+      shipPresets: [],
+      deliverableSetIds: ['publish.long-video'],
+      repurposeTargets: [],
+      methodTags: [],
+    }
+    const position = sectionFrontTimeSeconds(marked, marked.sections[1]!, 150, format)
+    const played = sectionPlayableRuntimeMinutes(marked, marked.sections[1]!, 150, format) * 60
+    expect(shortPosition(marked, 's2', format)).toBe(formatFrontTime(position))
+    expect(shortEnd(marked, 's2', format)).toBe(formatFrontTime(position + played))
+    // And the row prints exactly those three cells, in that order.
+    const lines = shortsCsv(marked, LABELS, format).content.split('\r\n')
+    expect(lines[1]).toContain(
+      `"${shortDuration(marked, 's2', format)}","${shortPosition(marked, 's2', format)}","${shortEnd(marked, 's2', format)}"`,
+    )
+  })
+
   it('the shorts CSV serializes only the marked candidates, with all four of their words', () => {
     const marked = doc({
       sections: [
@@ -559,10 +752,10 @@ describe('pronunciation and shorts', () => {
     document = edit(document, (d) => setShortPlanField(d, 's2', 'caption', 'The 30 seconds that mattered.'))
     const lines = shortsCsv(document, LABELS, null).content.split('\r\n')
     expect(lines[0]).toBe(
-      `${CSV_BOM}"#","Section","Title","Hook","Cover line","Caption","Estimated duration","Appears at","Script"`,
+      `${CSV_BOM}"#","Section","Title","Hook","Cover line","Caption","Estimated duration","Appears at","Ends at","Script"`,
     )
     expect(lines[1]).toBe(
-      '"2","The 2 a.m. test","The 2 a.m. test","It was already too late.","The clock on the wall.","The 30 seconds that mattered.","0:00","~00:00","Two."',
+      '"2","The 2 a.m. test","The 2 a.m. test","It was already too late.","The clock on the wall.","The 30 seconds that mattered.","0:00","~00:00","~00:00","Two."',
     )
     expect(lines).toHaveLength(3) // header, one row, trailing terminator
   })
@@ -707,5 +900,81 @@ describe('the manuscript exports are untouched', () => {
   it('no deliverable serializer joins the Export menu', () => {
     const ids = exportMenuEntries(null).map((entry) => entry.id)
     expect(ids.some((id) => id.includes('shot-list') || id.includes('captions-untimed'))).toBe(false)
+  })
+})
+
+/* ========================================================================== */
+
+/**
+ * WCAG 2.2 SC 3.1.2, Language of Parts (ADR 0164). Every packet page set `lang` once,
+ * on `<html>`, and never again — so an Arabic quote inside an English packet was read
+ * aloud with English phonetics. `dir="auto"` had always fixed what a reader SEES; this
+ * is what a screen reader HEARS.
+ */
+describe('the language of a run, not only its direction (ADR 0164)', () => {
+  const ARABIC_BODY = 'كان المفاعل غير مستقر بالفعل، والاختبار قد تأجل مرارًا.'
+  const ENGLISH_BODY = 'The reactor was already unstable.'
+
+  it('marks an Arabic passage inside an English packet', () => {
+    const document = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'المقدمة', body: ARABIC_BODY }],
+    })
+    const html = editorHandoffHtml(document, LABELS).content
+    expect(html).toContain('<html lang="en">')
+    expect(html).toContain('lang="ar"')
+    // The section's script body and its title both carry it.
+    expect(html).toContain(`<pre class="script" dir="auto" lang="ar">`)
+    expect(html).toContain(`<h2 dir="auto" lang="ar">`)
+  })
+
+  it('marks an English passage inside an Arabic packet', () => {
+    const document = doc({
+      title: 'لماذا انفجر تشيرنوبل',
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: ENGLISH_BODY }],
+    })
+    const html = editorHandoffHtml(document, LABELS, null, RTL_LANGUAGE, RTL_CHROME).content
+    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(html).toContain(`<pre class="script" dir="auto" lang="en">`)
+  })
+
+  it('says nothing when the run agrees with the page — no redundant mark', () => {
+    const english = editorHandoffHtml(doc(), LABELS).content
+    expect(english).toContain('<pre class="script" dir="auto">')
+    expect(english).not.toContain('lang="ar"')
+
+    const document = doc({
+      title: 'لماذا انفجر تشيرنوبل',
+      sections: [{ id: 's1', role: 'hook', title: 'المقدمة', body: ARABIC_BODY }],
+    })
+    const arabic = editorHandoffHtml(document, LABELS, null, RTL_LANGUAGE, RTL_CHROME).content
+    expect(arabic).toContain('<pre class="script" dir="auto">')
+    expect(arabic).not.toContain('lang="en"')
+  })
+
+  it('leaves a run with no letters alone — digits and timecodes have no language', () => {
+    const document = doc({ sections: [{ id: 's1', role: 'hook', title: '00:12', body: '1 2 3' }] })
+    const html = editorHandoffHtml(document, LABELS).content
+    expect(html).toContain('<h2 dir="auto">')
+    expect(html).toContain('<pre class="script" dir="auto">')
+  })
+
+  it('calls a mixed run by the majority of its letters, which is the stated limit', () => {
+    const mostlyArabic = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `${ARABIC_BODY} RBMK` }],
+    })
+    expect(editorHandoffHtml(mostlyArabic, LABELS).content).toContain(
+      '<pre class="script" dir="auto" lang="ar">',
+    )
+    const mostlyEnglish = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `${ENGLISH_BODY} مفاعل` }],
+    })
+    expect(editorHandoffHtml(mostlyEnglish, LABELS).content).toContain('<pre class="script" dir="auto">')
+  })
+
+  it('marks an Arabic cell in a table page, where the page language is English', () => {
+    const document = shot(doc(), 's1', 0, 11, { visual: 'مشهد المفاعل من الخارج' })
+    const html = shotListHtml(document, LABELS).content
+    expect(html).toContain('<html lang="en">')
+    expect(html).toContain('<td dir="auto" lang="ar">مشهد المفاعل من الخارج</td>')
   })
 })

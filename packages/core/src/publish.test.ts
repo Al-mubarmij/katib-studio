@@ -107,6 +107,7 @@ const LABELS: DeliverableExportLabels = {
     caption: 'Caption',
     duration: 'Estimated duration',
     position: 'Appears at',
+    end: 'Ends at',
     script: 'Script',
   },
 }
@@ -1325,6 +1326,100 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
     expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-html']?.(context)).not.toBe('')
   })
 
+  it('the timed files carry a real clock for a spoken Format — the packet’s own defect (ADR 0172)', () => {
+    // THE REGRESSION. ADR 0089 gave the shot list Start/End; the deriver lived above core,
+    // so this pipeline passed `undefined` and every packet shipped two empty columns while
+    // the Deliverables node's own download button filled them in. `spansFor` closes it.
+    const csv = PUBLISH_SERIALIZERS['publish.deliverables.shot-list-csv']?.(CONTEXT()) ?? ''
+    expect(csv).toContain('"Start","End"')
+    expect(csv).toMatch(/"~\d{2}:\d{2}","~\d{2}:\d{2}"/)
+    // Never the shape it used to have: a header with the columns and rows with nothing in
+    // them.
+    expect(csv).not.toContain('"the reactor","",""')
+    const html = PUBLISH_SERIALIZERS['publish.deliverables.shot-list-html']?.(CONTEXT()) ?? ''
+    expect(html).toContain('<th scope="col">Start</th>')
+    expect(html).toMatch(/<td class="num" dir="ltr">~\d{2}:\d{2}<\/td>/)
+  })
+
+  it('on-screen text and quote cards state their own display window in the packet', () => {
+    const document = makeDocument({
+      deliverables: {
+        // The base fixture's own shot row kept, so this one page carries all three kinds.
+        ...makeDocument().deliverables,
+        screenNotes: [
+          {
+            id: 'n1',
+            kind: 'lower-third',
+            anchor: {
+              id: 'n-a1', sectionId: 's1', start: 11, end: 22,
+              quote: 'the reactor', prefix: 'It was not ', suffix: ' that failed first.', state: 'attached',
+            },
+            primary: 'Dr. Legasov', secondary: 'Chief investigator', createdAt: NOW,
+          },
+          {
+            id: 'n2',
+            kind: 'quote-card',
+            anchor: {
+              id: 'n-a2', sectionId: 's2', start: 0, end: 8,
+              quote: 'The test', prefix: '', suffix: ' began at midnight.', state: 'attached',
+            },
+            primary: 'Anatoly Dyatlov', secondary: '', quoteText: 'The test began at midnight.',
+            createdAt: NOW,
+          },
+        ],
+      },
+    })
+    const context = CONTEXT(document)
+    const onScreen = PUBLISH_SERIALIZERS['publish.deliverables.on-screen-text-csv']?.(context) ?? ''
+    expect(onScreen).toContain('"Start","End"')
+    expect(onScreen).toMatch(/"~\d{2}:\d{2}","~\d{2}:\d{2}"/)
+    const quotes = PUBLISH_SERIALIZERS['publish.deliverables.quote-cards-txt']?.(context) ?? ''
+    expect(quotes).toMatch(/ {3}Start: ~\d{2}:\d{2}/)
+    expect(quotes).toMatch(/ {3}End: ~\d{2}:\d{2}/)
+    // The hand-off page an editor actually opens carries the same stamps.
+    const page = PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(context) ?? ''
+    expect(page).toMatch(/<span class="at" dir="ltr">~\d{2}:\d{2} → ~\d{2}:\d{2}<\/span>/)
+    expect(page).toContain('<th scope="row">Start</th>')
+  })
+
+  it('a silently-read Format gets NO timecodes anywhere — there is no running clock to place them on', () => {
+    // The format-true half of ADR 0172, the same gate ADR 0081 put on the chapter list: a
+    // Newsletter is read, not played, so a start and an end would be invented.
+    const document = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      deliverables: {
+        screenNotes: [
+          {
+            id: 'n1',
+            kind: 'lower-third',
+            anchor: {
+              id: 'n-a1', sectionId: 's1', start: 11, end: 22,
+              quote: 'the reactor', prefix: 'It was not ', suffix: ' that failed first.', state: 'attached',
+            },
+            primary: 'Dr. Legasov', secondary: 'Chief investigator', createdAt: NOW,
+          },
+        ],
+      },
+    })
+    const context = { ...CONTEXT(document), format: PROSE_FORMAT }
+    const onScreen = PUBLISH_SERIALIZERS['publish.deliverables.on-screen-text-csv']?.(context) ?? ''
+    expect(onScreen).not.toContain('"Start"')
+    expect(onScreen).not.toContain('~')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(context) ?? '').not.toContain('class="at"')
+  })
+
+  it('the chapter list is still starts-only, and the caption draft still untimed', () => {
+    // Both on purpose, and both stated as rulings rather than gaps (ADR 0172). Chapters
+    // partition the whole runtime with no gaps, which is the one place a succession model
+    // is correct; a caption has no recorded audio to time against (ADR 0004).
+    const chapters = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(CONTEXT()) ?? ''
+    expect(chapters).toMatch(/^\d{1,2}:\d{2} /m)
+    expect(chapters).not.toContain('→')
+    const captions = PUBLISH_SERIALIZERS['publish.deliverables.captions']?.(CONTEXT()) ?? ''
+    expect(captions).toContain(LABELS.captions.untimedNote)
+    expect(captions).not.toMatch(/\d{2}:\d{2}/)
+  })
+
   it('end to end: a Newsletter document’s archive contains no shoot paperwork at all', async () => {
     // Every Format in a job — including a Newsletter cut from a video's script — still
     // declares the SAME `publish.long-video` Deliverable Set (ADR 0037 §3, one recipe
@@ -1347,6 +1442,112 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
     expect(filenames).not.toContain('shot-list.html')
     // The format-neutral manuscript, and everything else the recipe offers that is not
     // itself shoot paperwork, still ships.
+    expect(filenames).toContain('master.md')
+  })
+
+  /**
+   * ADR 0169 closes YouTube packaging at the INPUT — a Format that declares no
+   * `packagingProfileIds` has no Packaging node and no fields to fill — rather than
+   * gating these serializers, which would make the Format declare a set it cannot
+   * produce and fail the row-5 guard. That leaves one claim to PROVE rather than
+   * assert: with nothing typed, the packet drops the files by itself, because an item
+   * that serializes to nothing is never selected.
+   */
+  it('a written document with no packaging typed hands off no packaging file (ADR 0169)', async () => {
+    const document = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      packaging: { titles: [], thumbnailTexts: [], description: '', tags: '', pinnedComment: '' },
+    })
+    const options = { recipe: RECIPE, context: proseContext(document), selection: OUT_IDS }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: PROSE_FORMAT,
+      definitionId: RECIPE.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(true)
+    const filenames = (assembly.packet?.artifacts ?? []).map((artifact) => artifact.filename)
+    expect(filenames).not.toContain('title-options.txt')
+    expect(filenames).not.toContain('description.txt')
+    // The positive control: the same recipe on a document that DOES carry packaging
+    // still ships both, so the emptiness above is the document's, not a broken recipe.
+    const withPackaging = { recipe: RECIPE, context: CONTEXT(), selection: OUT_IDS }
+    const shipped = selectedPublishItems(withPackaging).flatMap((item) =>
+      item.files.map((file) => file.filename),
+    )
+    expect(shipped).toContain('title-options.txt')
+    expect(shipped).toContain('description.txt')
+  })
+
+  /* ---- the caption draft joins them (ADR 0156, correcting ADR 0081) ----------- */
+
+  it('leaves the caption draft out for a prose-surface Format — nobody says these words', () => {
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.captions']?.(proseContext())).toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.captions']?.({ ...CONTEXT(), format: null })).toBe('')
+    // Unchanged for the Format the file exists to serve.
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.captions']?.(CONTEXT())).not.toBe('')
+  })
+
+  it('the handed-off page carries no Captions block for a prose-surface Format', () => {
+    const prose = PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(proseContext()) ?? ''
+    expect(prose).not.toContain('<h2>Captions</h2>')
+    expect(prose).not.toContain(LABELS.captions.untimedNote)
+    // The rest of the page is untouched: the script itself is still there.
+    expect(prose).toContain('It was not the reactor that failed first.')
+    // ...and a Video script's page still carries it.
+    const spoken = PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(CONTEXT()) ?? ''
+    expect(spoken).toContain('<h2>Captions</h2>')
+    expect(spoken).toContain(LABELS.captions.untimedNote)
+  })
+
+  it('a prose-surface Format offers no captions item at all, translated or not', () => {
+    const captionsItem: PublishItem = {
+      id: 'captions',
+      label: 'Captions (untimed draft)',
+      note: 'The caption text with no timecodes.',
+      folder: '03-deliverables',
+      nature: 'out',
+      files: [{ artifactId: 'publish.deliverables.captions', filename: 'captions-untimed.txt', subfolder: 'captions' }],
+    }
+    const translated = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      translations: [{ id: 't-fr', language: 'French', sections: { s1: 'Ce n’était pas le réacteur.' } }],
+    })
+    // The per-translation fallback is the one that used to say yes here: the base file
+    // was empty but a translation carried text, so the checklist offered the item.
+    expect(publishItemHasContent(captionsItem, proseContext(translated))).toBe(false)
+    expect(publishItemHasContent(captionsItem, { ...CONTEXT(translated), format: FORMAT })).toBe(true)
+  })
+
+  it('end to end: a Newsletter document’s archive carries no caption file, base or per-language', async () => {
+    const captionsItem: PublishItem = {
+      id: 'captions',
+      label: 'Captions (untimed draft)',
+      note: 'The caption text with no timecodes.',
+      folder: '03-deliverables',
+      nature: 'out',
+      files: [{ artifactId: 'publish.deliverables.captions', filename: 'captions-untimed.txt', subfolder: 'captions' }],
+    }
+    const recipe: PublishRecipe = { ...RECIPE, items: [...RECIPE.items, captionsItem] }
+    const document = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      translations: [{ id: 't-fr', language: 'French', sections: { s1: 'Ce n’était pas le réacteur.' } }],
+    })
+    const selection = new Set(recipe.items.filter((item) => item.nature === 'out').map((item) => item.id))
+    const options = { recipe, context: proseContext(document), selection }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: PROSE_FORMAT,
+      definitionId: recipe.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(true)
+    const filenames = (assembly.packet?.artifacts ?? []).map((artifact) => artifact.filename)
+    expect(filenames.filter((name) => name.includes('captions'))).toEqual([])
     expect(filenames).toContain('master.md')
   })
 

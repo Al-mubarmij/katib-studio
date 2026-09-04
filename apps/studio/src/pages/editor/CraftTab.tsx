@@ -4,17 +4,22 @@ import {
   BEAT_SHEET,
   CRAFT_TEMPLATES,
   DEFAULT_ACTS,
+  IDEA_QUESTION_SETS,
   actRuler,
   beatMarked,
   drawCombination,
   drawLenses,
+  drawPair,
   drawPrompt,
   hasSceneCard,
+  ideaQuestionSet,
   markedBeatCount,
   resurfacedLine,
   sceneCard,
   takePreview,
   type CraftTemplateId,
+  type IdeaQuestionSet,
+  type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
@@ -45,6 +50,13 @@ import './craft.css'
  * Sudowrite's Brainstorm/Story Bible panels. Memory's own precedent (a bookmarks/
  * reading-list pattern — Safari Reading List, Pocket) is named in that entry but not
  * yet independently checked; flagged there for a follow-up pass, not claimed as grounded.
+ * Ideate's fourth card, the named question sets, has NO software precedent to
+ * transcribe and that is a checked finding, not an omission:
+ * research/ideation-and-thinking-tools.md §R found no mainstream writing editor
+ * shipping a non-AI prompt deck at all, and §E found no tool anywhere shipping the
+ * topics or stasis theory as a control. Its form is transcribed from the traditions
+ * themselves, cited per set in `craft.ts`; it reuses this file's own already-checked
+ * picker shape (ADR 0046) rather than inventing a second one.
  */
 
 type CraftSubTab = 'method' | 'ideate' | 'memory'
@@ -67,12 +79,22 @@ interface CraftView {
   sub: CraftSubTab
   template: CraftTemplateId | null
   acts: number
+  /** Which named question set is open in Ideate, if any — the same kind of choice
+   *  as `template`, remembered the same way. */
+  questions: IdeaQuestionSetId | null
 }
 
-const DEFAULT_VIEW: CraftView = { sub: 'method', template: null, acts: DEFAULT_ACTS }
+const DEFAULT_VIEW: CraftView = {
+  sub: 'method',
+  template: null,
+  acts: DEFAULT_ACTS,
+  questions: null,
+}
 
 const isSubTab = (v: unknown): v is CraftSubTab => SUB_TABS.some((t) => t.id === v)
 const isTemplateId = (v: unknown): v is CraftTemplateId => CRAFT_TEMPLATES.some((t) => t.id === v)
+const isQuestionSetId = (v: unknown): v is IdeaQuestionSetId =>
+  IDEA_QUESTION_SETS.some((s) => s.id === v)
 
 function readView(): CraftView {
   try {
@@ -86,6 +108,7 @@ function readView(): CraftView {
         typeof parsed.acts === 'number' && ACT_CHOICES.includes(parsed.acts as 2 | 3 | 4 | 5)
           ? parsed.acts
           : DEFAULT_ACTS,
+      questions: isQuestionSetId(parsed.questions) ? parsed.questions : null,
     }
   } catch {
     return DEFAULT_VIEW
@@ -375,15 +398,116 @@ function MethodPanel({
 }
 
 /* ========================================================================== */
-/* IDEATE — one engine, three primitives                                      */
+/* IDEATE — three drawn primitives, and the named question sets               */
 /* ========================================================================== */
 
 /**
- * Draw · lens · combine. Curated cards written for this tool, drawn deterministically
- * — no model is called, nothing is generated, and nothing reads the writing to judge
- * it. They are prompts. The honest label at the bottom says exactly that.
+ * The picker for the named sets — the SAME shape as `TemplatePicker` one section up,
+ * deliberately: a plain name, one line of what running it does, and the credit as a
+ * caption underneath (ADR 0004). One pattern, one implementation (ADR 0046).
+ *
+ * Never called a "method" anywhere a writer reads it: the drawer's first tab is
+ * already Method, and there the word means a structure template (ADR 0039).
  */
-function IdeatePanel({ section }: { section: Section | null }) {
+export function QuestionSetPicker({ onOpen }: { onOpen: (id: IdeaQuestionSetId) => void }) {
+  return (
+    <ul className="ed-craft-picker">
+      {IDEA_QUESTION_SETS.map((set) => (
+        <li key={set.id}>
+          <button type="button" className="ed-craft-pick" onClick={() => onOpen(set.id)}>
+            <span className="w-row-title ed-craft-pick-name">{set.name}</span>
+            <span className="w-note ed-craft-pick-summary">{set.summary}</span>
+            <span className="w-meta ed-craft-pick-credit">{set.attribution}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * One set, open. The list is an `<ol>` when the order carries meaning and a `<ul>`
+ * when it does not — which is not decoration: stasis theory works by stopping at the
+ * first question your readers would answer differently, and the pre-mortem's first
+ * step has to be first, while the topics and the reporter's six are a menu.
+ *
+ * The pairing block only appears for the set whose generative move IS the pairing.
+ */
+export function QuestionSetView({ set, onClose }: { set: IdeaQuestionSet; onClose: () => void }) {
+  const [pairSeed, setPairSeed] = useState(() => Date.now())
+  const pair = set.run === 'in-pairs' ? drawPair(set.steps, pairSeed) : null
+  const steps = set.steps.map((step) => (
+    <li key={step.id} className="ed-craft-step">
+      <span className="w-row-title ed-craft-step-term">{step.term}</span>
+      <span className="w-value ed-craft-step-question" dir="auto">
+        {step.question}
+      </span>
+    </li>
+  ))
+
+  return (
+    <>
+      <button type="button" className="ed-link ed-craft-back" onClick={onClose}>
+        ‹ All question sets
+      </button>
+      <h4 className="w-view-title ed-craft-title">{set.name}</h4>
+      {/* The credit lives HERE — a caption under a plain name, never in the name. */}
+      <p className="w-meta ed-craft-credit">{set.attribution}</p>
+      {/* The summary is NOT repeated here: the writer read it in the picker one click
+          ago, and the questions below say the same thing by being the questions. A
+          second copy is exactly the standing prose the 2026-08-21 census emptied. */}
+      {set.run === 'in-order' ? (
+        <ol className="ed-craft-steps ed-craft-steps--ordered">{steps}</ol>
+      ) : (
+        <ul className="ed-craft-steps">{steps}</ul>
+      )}
+      {pair && (
+        <>
+          <h5 className="w-card-title ed-craft-sub">Two of them together</h5>
+          <p className="ed-craft-combo">
+            <span className="w-subject ed-craft-combo-word">{pair[0].term}</span>
+            <span className="w-meta ed-craft-combo-plus" aria-hidden="true">
+              ×
+            </span>
+            <span className="w-subject ed-craft-combo-word">{pair[1].term}</span>
+          </p>
+          <p className="w-note ed-craft-note">How does each of these bear on the other?</p>
+          <button
+            type="button"
+            className="ed-control ed-craft-btn"
+            onClick={() => setPairSeed((s) => s + 1)}
+          >
+            Another pair
+          </button>
+        </>
+      )}
+    </>
+  )
+}
+
+/**
+ * Draw · lens · combine, and the named question sets. Curated cards written for this
+ * tool, drawn deterministically — no model is called, nothing is generated, and
+ * nothing reads the writing to judge it. They are prompts. The honest label at the
+ * bottom says exactly that.
+ *
+ * The fourth card is not a draw. The three above hand the writer a one-off card; the
+ * question sets hand them a named, credited procedure with its own order, run over
+ * the SUBJECT rather than over the words already on the page — which is what the
+ * lens card does. `research/ideation-and-thinking-tools.md` §E is why they are here
+ * and §R is why they are not transcribed from another editor: no mainstream writing
+ * editor ships a non-AI prompt deck at all, and the pass found no tool anywhere that
+ * ships the topics or stasis as a control. The form comes from the tradition itself.
+ */
+function IdeatePanel({
+  section,
+  questions,
+  onQuestions,
+}: {
+  section: Section | null
+  questions: IdeaQuestionSetId | null
+  onQuestions: (id: IdeaQuestionSetId | null) => void
+}) {
   const [promptSeed, setPromptSeed] = useState(() => Date.now())
   const [lensSeed, setLensSeed] = useState(() => Date.now() + 1)
   const [comboSeed, setComboSeed] = useState(() => Date.now() + 2)
@@ -394,6 +518,7 @@ function IdeatePanel({ section }: { section: Section | null }) {
   const prompt = drawPrompt(promptSeed)
   const lenses = drawLenses(lensSeed)
   const combo = drawCombination(comboSeed)
+  const openSet = questions ? ideaQuestionSet(questions) : null
   const fallback = section ? takePreview(section.body) : ''
   const words = held.trim() || fallback
 
@@ -457,6 +582,14 @@ function IdeatePanel({ section }: { section: Section | null }) {
         <button type="button" className="ed-control ed-craft-btn" onClick={() => setComboSeed((s) => s + 1)}>
           Shuffle
         </button>
+      </CraftCardBox>
+
+      <CraftCardBox title="Questions over a subject">
+        {openSet ? (
+          <QuestionSetView set={openSet} onClose={() => onQuestions(null)} />
+        ) : (
+          <QuestionSetPicker onOpen={onQuestions} />
+        )}
       </CraftCardBox>
       {/* "These are prompts, not judgments..." removed: a near-verbatim restatement of
           the Craft drawer's own umbrella promise (Help "craft" page's opening sentence),
@@ -583,7 +716,13 @@ export function CraftTab({ section }: { section: Section | null }) {
             onActs={(acts) => update({ acts })}
           />
         )}
-        {view.sub === 'ideate' && <IdeatePanel section={section} />}
+        {view.sub === 'ideate' && (
+          <IdeatePanel
+            section={section}
+            questions={view.questions}
+            onQuestions={(questions) => setView((v) => ({ ...v, questions }))}
+          />
+        )}
         {view.sub === 'memory' && <MemoryPanel section={section} />}
       </div>
     </div>

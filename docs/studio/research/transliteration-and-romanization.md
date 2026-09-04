@@ -1,5 +1,7 @@
 # Transliteration and romanization — a written-form record, not a pronunciation guide
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** checked for LEX-016 whether a "transliteration" field on a pronunciation entry is a real, standard, distinct thing. **CONFIRMED across three independent authorities**: the Library of Congress's ALA-LC romanization tables, MARC 21 field 880 ("Alternate Graphic Representation" — a name held in two scripts, linked by `$6`), and BGN/PCGN all treat transliteration/romanization as a mapping between two WRITTEN forms of a name, explicitly distinct from a pronunciation guide — none of the three concerns itself with how the name sounds. It sits beside, not instead of, the respelling (`pronunciation-guides.md`'s BBC/AP form) and IPA — three parallel, independent facts about one term. The field is optional and free text, like `ipa`; the studio does not auto-romanize. Checked 2026-08-21.
 
 Checked for **LEX-016** (Phase 3, Arabic & translation wave 1): whether a

@@ -33,10 +33,18 @@ and says exactly this. Real creators using it is the destination.
 | Named in the Charter | Format as data | Own project type | Own hand-off deliverables |
 |---|---|---|---|
 | Long video | yes | yes, "YouTube video" | yes |
-| Short | yes | no; a document inside a video project (ADR 0135) | borrows the video's |
-| Newsletter | yes | no; derived from a video script (ADR 0149) | borrows the video's |
-| Social thread | yes | no; derived from a video script | borrows the video's |
-| Article | yes | no; derived from a video script | borrows the video's |
+| Short | yes | no; a document inside a video project (ADR 0135) | the video's, less Shorts to cut |
+| Newsletter | yes | no; derived from a video script (ADR 0149) | Translations and Hand off only (ADR 0169) |
+| Social thread | yes | no; derived from a video script | Translations and Hand off only (ADR 0169) |
+| Article | yes | no; derived from a video script | Translations and Hand off only (ADR 0169) |
+
+Until 2026-09-04 the last column read "borrows the video's" for the bottom three, and it was
+literal: a Newsletter document showed the shot list, on-screen text, quote cards, captions,
+the pronunciation guide, the teaser, YouTube packaging, a speaking figure and a runtime
+target, because those hung off the project type. ADR 0169 moved the declaration to the
+Format, so a capability is offered when what it needs and what the Format is meet. The
+Formats still point `deliverableSetIds` at `publish.long-video`; that line is the next
+unit's to move.
 
 The Copywriting family (naming, ad variants, microcopy, sales page, email sequence, brand
 coherence) sits in the Charter's "and more": no format, no project type, nothing in the live
@@ -68,7 +76,9 @@ gets its own features, nothing from the video carries over by assumption; the an
 solve pains and repurpose the studio's own mechanisms rather than copy other tools; and
 the earlier pages are parts of one solution, not discards. Making it real forces every place that assumes
 video to show itself, starting with `deliverableSetIds` in `packages/packs/src/formats.ts`,
-where all five formats point at `publish.long-video`. After the family: Newsletter,
+where all five formats point at `publish.long-video`. One of those places is closed: the
+derive submenu named the video's Script for every project type, and now reads the open
+document's own source role from the pack (ADR 0167). After the family: Newsletter,
 Article, Thread, then Short as its own type.
 
 ## 4. Waiting on the owner

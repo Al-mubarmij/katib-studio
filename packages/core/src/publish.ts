@@ -42,6 +42,7 @@ import { type PaceDefaults } from './pace'
 import { paceBasis } from './targets'
 import { CSV_MIME, toCsv } from './csv'
 import { deliverablesOf, screenNotesOfKind, shotListRows, teaserPlanOf } from './documentDeliverables'
+import { handoffSpans, type HandoffSpans } from './derivedSpans'
 import { formatSeconds } from './runtime'
 import {
   type DeliverableExportLabels,
@@ -77,7 +78,7 @@ import {
   type Sha256Digest,
 } from './deliverables'
 import { materialCredit, type StudioDocument } from './document'
-import { type Format } from './types'
+import { isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
@@ -274,6 +275,32 @@ export interface PublishContext {
 
 type PublishSerializer = (context: PublishContext) => string
 
+/**
+ * The clock every timed file in this packet reads, derived ONCE per serializer call from
+ * what the context already carries (ADR 0172).
+ *
+ * Absent when this document's Format is not spoken: a Newsletter, a Thread or an Article
+ * is read silently, so it has no running time for a shot, a lower third or a quote card to
+ * sit on, and a timecode there would be invented (ADR 0081's own gate, ADR 0004). The
+ * serializers read an absent clock as "print no Start/End columns at all", which is why a
+ * text Format's on-screen-text file is byte-identical to what it always shipped.
+ *
+ * This function is the fix for the defect that named this ADR. `handoffSpans` used to live
+ * in `apps/studio/src/pages/editor/preview.ts`, which core cannot import, so every call
+ * below passed `undefined` and the packet's shot list shipped two empty columns while the
+ * Deliverables node's own download button — the ONE caller that could reach the deriver —
+ * filled them in. The deriver moved to `derivedSpans.ts`; this reads it.
+ */
+function spansFor(context: PublishContext): HandoffSpans | undefined {
+  if (!isSpokenSurface(context.format)) return undefined
+  return handoffSpans(
+    context.document,
+    context.format,
+    context.pace,
+    context.labels.defaultGraphicHoldSeconds,
+  )
+}
+
 /* Emptiness, judged on the DATA rather than on the serialized bytes. */
 
 function hasScreenNotes(document: StudioDocument, kind: 'lower-third' | 'quote-card'): boolean {
@@ -291,19 +318,13 @@ function hasShorts(document: StudioDocument): boolean {
 }
 
 /**
- * True when this document's Format is SPOKEN, teleprompter-read content (C-082,
- * ADR 0002/ADR 0081) — the one fact that decides whether a teleprompter script, a
- * spoken-pace chapter clock, or a shot list mean anything for this document at all.
- *
- * Reuses `Format.editorSurface`, already shipped pack data (`packages/packs/src/
- * formats.ts`) and already read elsewhere (`EditorPage.tsx`) — no new field. An
- * absent/unresolved Format reads as NOT spoken, the same "when in doubt, no" posture
- * `hasScreenNotes`/`hasTerms`/`hasShorts` above already take: it is safer to omit a
- * video artifact than to hand a text document paperwork for a shoot that isn't one.
+ * ADR 0081 wrote `isSpokenSurface` here. It now lives in `types.ts`, beside the
+ * `EditorSurface` enum it reads, because two files this one IMPORTS need the same
+ * predicate and cannot read it back without a cycle (ADR 0156, ADR 0169). Re-exported
+ * from its old home so every existing `import { isSpokenSurface } from './publish'`
+ * still resolves and there is still exactly one implementation.
  */
-export function isSpokenSurface(format: Format | null | undefined): boolean {
-  return format?.editorSurface === 'teleprompter'
-}
+export { isSpokenSurface }
 
 /** The chosen candidate first, then the rest — a list somebody can act on. */
 function candidateLines(
@@ -451,8 +472,15 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // only its column names is the shape that reads, to a recipient, as "the writer had
   // nothing to say here" — and it is indistinguishable from a bug. An absent file
   // says the same thing without the ambiguity, and the index page names it as absent.
-  'publish.deliverables.handoff': ({ document, labels, language, chrome }) =>
-    editorHandoffHtml(document, labels, language, chrome).content,
+  'publish.deliverables.handoff': (context) =>
+    editorHandoffHtml(
+      context.document,
+      context.labels,
+      context.format,
+      context.language,
+      context.chrome,
+      spansFor(context),
+    ).content,
   // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
   // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
   // which has no camera. Beyond that it ships only when the script actually HAS shot
@@ -461,23 +489,49 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // for a video script with sections but no marked passages — the empty-file ambiguity
   // every sibling list already avoids (B11, closed by ADR 0105). Gated on real rows
   // now, the same way `hasScreenNotes`/`hasShorts`/`hasTerms` gate their own siblings.
-  'publish.deliverables.shot-list-csv': ({ document, labels, format, language }) =>
-    isSpokenSurface(format) && shotListRows(document, deliverablesOf(document)).length > 0
-      ? shotListCsv(document, labels, undefined, language).content
+  // Every one of the six below is handed `spansFor(context)` — the ONE clock (ADR 0172).
+  // Before it they were handed nothing: the shot list printed two empty columns and the
+  // other four printed no time at all, in the packet the writer actually sends.
+  'publish.deliverables.shot-list-csv': (context) =>
+    isSpokenSurface(context.format) &&
+    shotListRows(context.document, deliverablesOf(context.document)).length > 0
+      ? shotListCsv(context.document, context.labels, spansFor(context), context.language, context.chrome)
+          .content
       : '',
-  'publish.deliverables.shot-list-html': ({ document, labels, format, language, chrome }) =>
-    isSpokenSurface(format) && shotListRows(document, deliverablesOf(document)).length > 0
-      ? shotListHtml(document, labels, undefined, language, chrome).content
+  'publish.deliverables.shot-list-html': (context) =>
+    isSpokenSurface(context.format) &&
+    shotListRows(context.document, deliverablesOf(context.document)).length > 0
+      ? shotListHtml(context.document, context.labels, spansFor(context), context.language, context.chrome)
+          .content
       : '',
-  'publish.deliverables.on-screen-text-csv': ({ document, labels, language, chrome }) =>
-    hasScreenNotes(document, 'lower-third') ? onScreenTextCsv(document, labels, language, chrome).content : '',
-  'publish.deliverables.on-screen-text-html': ({ document, labels, language, chrome }) =>
-    hasScreenNotes(document, 'lower-third') ? onScreenTextHtml(document, labels, language, chrome).content : '',
-  'publish.deliverables.quote-cards-txt': ({ document, labels, language, chrome }) =>
-    hasScreenNotes(document, 'quote-card') ? quoteCardsText(document, labels, language, chrome).content : '',
-  'publish.deliverables.quote-cards-html': ({ document, labels, language, chrome }) =>
-    hasScreenNotes(document, 'quote-card') ? quoteCardsHtml(document, labels, language, chrome).content : '',
-  'publish.deliverables.captions': ({ document, labels, chrome }) => captionsText(document, labels, chrome).content,
+  'publish.deliverables.on-screen-text-csv': (context) =>
+    hasScreenNotes(context.document, 'lower-third')
+      ? onScreenTextCsv(context.document, context.labels, context.language, context.chrome, spansFor(context))
+          .content
+      : '',
+  'publish.deliverables.on-screen-text-html': (context) =>
+    hasScreenNotes(context.document, 'lower-third')
+      ? onScreenTextHtml(context.document, context.labels, context.language, context.chrome, spansFor(context))
+          .content
+      : '',
+  'publish.deliverables.quote-cards-txt': (context) =>
+    hasScreenNotes(context.document, 'quote-card')
+      ? quoteCardsText(context.document, context.labels, context.language, context.chrome, spansFor(context))
+          .content
+      : '',
+  'publish.deliverables.quote-cards-html': (context) =>
+    hasScreenNotes(context.document, 'quote-card')
+      ? quoteCardsHtml(context.document, context.labels, context.language, context.chrome, spansFor(context))
+          .content
+      : '',
+  // FORMAT-TRUE (ADR 0156, correcting ADR 0081's own "captions are format-neutral" line):
+  // a caption draft is the SCRIPT split the way captions are split, for words somebody
+  // will say out loud. A Newsletter/Thread/Article is read silently and has none, which
+  // the pack already says in the only other place captions are offered — `shipPresets`
+  // lists `export.captions-srt` for the two teleprompter Formats and for neither text one
+  // (`packages/packs/src/formats.ts`). The packet said the opposite until this gate.
+  'publish.deliverables.captions': ({ document, labels, format, chrome }) =>
+    isSpokenSurface(format) ? captionsText(document, labels, chrome).content : '',
   'publish.deliverables.pronunciation-csv': ({ document, chrome }) =>
     hasTerms(document) ? pronunciationCsv(document, chrome).content : '',
   'publish.deliverables.pronunciation-html': ({ document, language, chrome }) =>
@@ -598,6 +652,10 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
   // only one particular item id.
   const isCaptionsItem = item.files.some((file) => file.artifactId === 'publish.deliverables.captions')
   if (!isCaptionsItem) return false
+  // ...and only where those per-translation files would actually be written (ADR 0156):
+  // without this, a text Format's captions item still read as available in the checklist
+  // and the preflight report, then assembled to nothing.
+  if (!isSpokenSurface(context.format)) return false
   return translationsOf(context.document).some(
     (translation) =>
       translationCaptionsText(context.document, translation, context.labels, context.chrome).content.trim()
@@ -854,7 +912,19 @@ export function publishableItems(
 // two) revoked that pass's label-dash and explainer exemptions — the naming rationale,
 // the folder-label parallelisms and the leftover explainers went, and the two script
 // files gained their own notes — riding this same day's revision.
-const PUBLISH_BUILDER_REVISION = '2026-08-31'
+// 2026-09-03: captions are format-true (ADR 0156, correcting ADR 0081's own line that
+// exempted them). A Newsletter/Thread/Article packet no longer carries
+// `captions-untimed.txt`, no per-language caption file beside it, and no Captions block
+// on `editor-handoff.html` — a caption draft is the script split for words somebody says
+// out loud, and those Formats are read silently. A Video script or Short packet is
+// byte-for-byte unchanged.
+// 2026-09-03: the packet's timed files carry both ends of what they time (ADR 0172). The
+// shot list's Start/End columns, added by ADR 0089 and empty in every packet since,
+// are filled; on-screen text and quote cards state their own display window; the shorts
+// list states where each Short ends as well as where it appears; and `editor-handoff.html`
+// carries the same stamps beside each shot, cue, card and Short. Chapters stay starts-only
+// and captions stay untimed, both on purpose.
+const PUBLISH_BUILDER_REVISION = '2026-09-03'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -952,7 +1022,11 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
 function perTranslationCaptionSerializer(artifactId: string): PublishSerializer | undefined {
   const translationId = translationIdFromCaptionArtifactId(artifactId)
   if (translationId === undefined) return undefined
-  return ({ document, labels, chrome }) => {
+  return ({ document, labels, format, chrome }) => {
+    // The same gate the base file carries (ADR 0156): a translation of prose nobody
+    // speaks is still prose nobody speaks, so a text Format ships no per-language
+    // caption draft either.
+    if (!isSpokenSurface(format)) return ''
     const translation = translationsOf(document).find((item) => item.id === translationId)
     return translation ? translationCaptionsText(document, translation, labels, chrome).content : ''
   }
