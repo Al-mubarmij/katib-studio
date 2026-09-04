@@ -98,3 +98,15 @@
 .br-choice__help {
   display: block;
 }
+
+/* ---- A brief you were sent (ADR 0182) ----
+   The same shape the Library's own import panel already wears: a file, a button, and a
+   factual result beneath. */
+.br-import { margin-block-start: var(--w-space-4); }
+.br-import__row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--w-space-3); }
+.br-import__file { display: flex; flex-direction: column; gap: var(--w-space-1); }
+.br-import__run { align-self: start; }
+.br-import__result { margin-block-start: var(--w-space-3); }
+.br-import__result p { margin: 0; }
+.br-import__unplaced { margin: var(--w-space-2) 0 0; padding-inline-start: var(--w-space-4); }
+.br-import__unplaced p { margin-block-start: var(--w-space-1); }

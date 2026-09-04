@@ -159,8 +159,10 @@ through ADR 0130's dynamic-import seam, exactly as the Word encoder is: **entry 
 `.size-limit.json` row: unlike the 100 kB encoder, this chunk is small enough that the
 general row is the honest place to watch it.~~ **Wrong, corrected the same day** — a chunk
 a writer loads only on demand does not belong in the total a writer loads, whatever its
-size, and leaving it there is what put this branch over after the merge from `main`. It
-has a row of its own; the addendum at the end of this file has the numbers.
+size, and leaving it there is what put this unit over once `main`'s Arabic work met it.
+It has a row of its own; the addendum at the end of this file has the numbers, and
+[ADR 0182](0182-a-brief-usually-arrives-as-a-file.md) §5 measures what the brief's own
+file import added on top of it.
 
 ## What changed in the code
 

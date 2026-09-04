@@ -8,7 +8,8 @@
 - **Extends:** ADR 0002 (packs are data) and the feature-availability rule in `CLAUDE.md`
   that sharpens it; ADR 0026 (the brief's contract); ADR 0158 (the Campaign); ADR 0004
   (nothing is scored and no branded method title is ever read); ADR 0046 (one pattern, one
-  implementation); ADR 0129 and ADR 0188 (what may sit in the entry chunk). Nothing about
+  implementation); ADR 0129 and ADR 0188 (what may sit in the entry chunk); and ADR 0182
+  (a brief usually arrives as a file), whose importer this adds one rule to. Nothing about
   the video project changes.
 - **Authority:** the owner's decision rule, 2026-09-04 — "does this augment the user? does
   it follow the studio's soul and purpose? is it verified and grounded?" All three are
@@ -178,6 +179,25 @@ sheet, dropping the last sheet deletes the key, and a document ticked and cleare
 byte-identical to one that never was. `.ktb` validates the shape and leaves ids it does not
 recognise exactly where they are — an archive written by a later build carries sheets this
 one has never heard of, and rewriting it would silently delete the writer's ticks.
+
+## A choice field is never filled from a file (the seam with ADR 0182)
+
+ADR 0182's brief importer landed on `main` while this unit was building, and the two meet
+in one place. That importer places a headed passage on the field whose name the heading
+matches — and a heading reading "Reader awareness" would have matched this unit's first
+choice field exactly. What it stored would have been a paragraph of the client's prose in a
+field that can only show one of five ids, so the form would select nothing and the writer
+would never see those words again: a silent loss wearing the shape of a successful match.
+
+So `BriefImportField` gained one optional member, `shape`, used for one thing: a field
+whose shape is `choice` declares no matchable names at all. Its heading falls through to
+`unplaced` with `no-matching-field`, which is the importer's own third rule — nothing is
+lost silently — and the writer reads the passage on the page and clicks the rung
+themselves. Three tests in `packages/core/src/briefImport.test.ts` hold it, including the
+one that proves every written field on the same profile still matches as before.
+
+This is the whole of the interaction. Nothing else about either unit changes, and a
+project type whose brief has no choice field behaves exactly as ADR 0182 shipped it.
 
 ## The look-pass
 
