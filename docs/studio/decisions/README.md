@@ -165,4 +165,5 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader
 - [0155](0155-the-studio-is-not-a-video-tool-in-its-own-records.md) — The studio is not a video tool in its own records: the framing sweep
 - [0156](0156-the-caption-draft-is-format-true.md) — The caption draft is format-true too: ADR 0081's one exemption was wrong
+- [0157](0157-a-format-may-declare-only-a-set-it-can-produce.md) — A Format may declare only a Deliverable Set it can produce
 - [0160](0160-github-is-the-working-repository.md) — GitHub is the working repository, and the gate runs in CI
