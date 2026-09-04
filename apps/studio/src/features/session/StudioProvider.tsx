@@ -160,7 +160,6 @@ import {
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
-  prepareBackCatalogueWordFile,
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
@@ -2655,10 +2654,12 @@ export function StudioProvider({
           // 0143 §2): a writer who never opens a Word file never loads the reader. It
           // is small — nothing like the encoder — but the entry budget is the studio's
           // tightest, and a reader used once a project has no business sitting in it.
-          const { readWordFile } = await import('@/shared/importDocx')
-          const reading = await readWordFile(new Uint8Array(await file.arrayBuffer()))
+          // The PREPARATION goes with it: `importWordFile` does both halves inside the
+          // chunk, so core's Word-only block conversion is not entry code either.
+          const { importWordFile } = await import('@/shared/importDocx')
+          const reading = await importWordFile(file, options)
           left = reading.left
-          prepared = prepareBackCatalogueWordFile({ filename: file.name, blocks: reading.blocks }, options)
+          prepared = reading.prepared
         } catch {
           results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
           continue

@@ -155,9 +155,12 @@ Measured, both ways, because the entry budget is this studio's tightest. Importe
 statically the reader put **2.68 kB gzip into the entry** (191.30 → 193.98 kB against a
 195 kB limit), leaving one kilobyte of headroom for everything after it. So it is reached
 through ADR 0130's dynamic-import seam, exactly as the Word encoder is: **entry 192.00 kB
-(+0.70), all-JS-a-writer-loads 381.92 kB (+3.15), its own chunk 5,861 bytes raw.** No new
+(+0.70), all-JS-a-writer-loads 381.92 kB (+3.15), its own chunk 5,861 bytes raw.** ~~No new
 `.size-limit.json` row: unlike the 100 kB encoder, this chunk is small enough that the
-general row is the honest place to watch it.
+general row is the honest place to watch it.~~ **Wrong, corrected the same day** — a chunk
+a writer loads only on demand does not belong in the total a writer loads, whatever its
+size, and leaving it there is what put this branch over after the merge from `main`. It
+has a row of its own; the addendum at the end of this file has the numbers.
 
 ## What changed in the code
 
@@ -209,3 +212,35 @@ general row is the honest place to watch it.
   survives this round trip but Word itself renders it as a space. It is an export defect,
   not an import one; recorded in `open-questions/B-left-open-on-purpose.md` rather than
   fixed inside an import unit.
+
+## Addendum, 2026-09-04 — what the merge from `main` cost, and where it was paid
+
+Merging `main` (the four Arabic units and the dependency-config unit) into this branch put
+the bundle over on both rows the studio watches. Measured, not guessed: `main` at
+`8b60984` builds an entry of **194.3 kB** and **384.24 kB** of all-JS; this branch merged
+on top built **195.05** and **387.5**, against budgets of 195 and 385 (ADR 0129). The
+budgets were not raised — the rule is that a number is only moved by an ADR that argues
+for it, and nothing here argues for one. Two cause-level cuts brought it back:
+
+- **The reader wears its own on-demand row.** `importDocx.ts` was already reached only
+  through `import()`, but it was still counted inside "all JS a writer loads", so a
+  chunk nobody loads until they open a Word file was charged to every writer. It now has
+  a `Word import chunk (gzip, on demand)` row of its own (2.59 kB against 10 kB) and an
+  exclusion, exactly as the encoder and the Arabic stem list do. `scriptExportRoutes.test.ts`
+  holds the row, its glob, and the requirement that the provider reaches it dynamically
+  and statically imports nothing from it.
+- **The Word conversion moved into a module of its own**, `packages/core/src/backCatalogueWordImport.ts`
+  (`sectionsFromBlocks`, its two helpers, `prepareBackCatalogueWordFile`, and the
+  `ImportedBlock` types). This is the cut that actually mattered, and the first attempt —
+  just moving the `prepareBackCatalogueWordFile` CALL behind the dynamic import — recovered
+  only 23 bytes, which is what proved the cause: Rollup assigns a whole MODULE to the entry
+  chunk once anything in the entry reaches it, and the text half of the same file is entry
+  code. Splitting the module is what moves the code. Entry: **194.6 kB**, all-JS **384.54 kB**,
+  both green, and this unit's true entry cost over `main` is ~300 bytes rather than ~750.
+
+The same merge put `docs/studio/roadmap.md` 196 bytes over its 48,000-byte record budget.
+Answered the way ADR 0109's addendum says: the DOCX row's sequenced text moved VERBATIM to
+[`../reference/roadmap-archive-2026-09.md`](../reference/roadmap-archive-2026-09.md), a new
+archive file for this month's shipped sequence, leaving live only the half that has not
+shipped — cross-panel drag-to-link. Nothing was thinned, and that budget was not raised
+either.

@@ -532,17 +532,11 @@ word decides._
   timing/pronunciation/captions **+ ↩ recovered — typeset lenses** (paperback/phone
   previews) — hearing it *and* seeing it as a stranger are the two halves of the same
   instrument.
-- [ ] **DOCX round-trip — BOTH HALVES SHIPPED** (export 2026-08-27, ADR 0143; import
-  2026-09-04, ADR 0179). `File > Export` offers **PDF (.pdf)** and **Microsoft Word
-  (.docx)** on the two video Formats, as pack data; `File > Import older writing` now
-  takes `.docx` beside `.txt` and `.md` and lands it as a DOCUMENT in the project and
-  Format the writer picks — headings become sections, all six marks come across, and
-  whatever had no home is named on the file's own line rather than lost. The import
-  needed no library: `DecompressionStream` and `DOMParser` are already in the browser.
-  A test packs a real file with the shipped encoder and reads it back, so "round trip"
-  is a fact about the manuscript rather than a hope. **What remains on this row: +
-  cross-panel drag-to-link** (drag a source onto a line to link it,
-  no mode switch — the still-open half of the where-each-fact-came-from row).
+- [ ] **Cross-panel drag-to-link** — drag a source onto a line to link it, no mode
+  switch. It is the still-open half of the where-each-fact-came-from row; the other
+  half, the DOCX round trip, shipped both ways (export ADR 0143, import ADR 0179) and
+  its sequenced text moved verbatim to
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 - [ ] **↩ reclaimed craft/reference (ADR 0009):** a **piece-prep brief** · a **title/hook +
   thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide
   check** (against your own banned-terms/tone list) · a **motif/callback tracker** with

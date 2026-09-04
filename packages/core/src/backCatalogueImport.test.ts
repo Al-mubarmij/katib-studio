@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { prepareBackCatalogueBatch, prepareBackCatalogueFile } from './backCatalogueImport'
 import {
-  prepareBackCatalogueBatch,
-  prepareBackCatalogueFile,
   prepareBackCatalogueWordFile,
   sectionsFromBlocks,
   type ImportedBlock,
-} from './backCatalogueImport'
+} from './backCatalogueWordImport'
 import { marksOf } from './textMarks'
 
 function ids() {
