@@ -1,0 +1,252 @@
+/**
+ * The startup path, guarded (ADR 0188).
+ *
+ * A surface leaves the startup chunk by being imported with `import()` instead of
+ * `import`. Nothing stops the next person from adding one plain static import back —
+ * a helper pulled from `Shelf.tsx`, a type imported without the `type` keyword — and
+ * when that happens the bundler quietly folds the whole surface back into the entry.
+ * Nothing else in the gate would notice: the surface's own budget row would then be
+ * measuring a chunk that no longer exists, and the entry would grow by exactly the
+ * amount this unit removed.
+ *
+ * So the rule is checked rather than remembered. This test walks the STATIC import
+ * graph from the app's real entry (`main.tsx`), following what a bundler follows and
+ * stopping where it stops — at every `import()` — and then asserts, for each surface in
+ * the table:
+ *
+ *  1. it is NOT reachable from the entry by static imports (it is not in the entry), and
+ *  2. it IS reached by an `import()` from somewhere in the startup graph or from another
+ *     on-demand module (its chunk is still really built and its budget row still measures
+ *     something), and
+ *  3. its budget row exists in `.size-limit.json`.
+ *
+ * The third check also pins the other direction: `all JS a writer loads` may name only
+ * the chunks a writer really loads before doing anything — the entry, the editor and the
+ * service-worker helper — so an on-demand chunk cannot be quietly written into that row
+ * instead of earning one of its own (the practice ADR 0143 set for the Word encoder).
+ *
+ * It reads the SOURCE, not the build: vitest runs with no `dist/` (ADR 0129), and the
+ * source is where the mistake would be made anyway.
+ */
+import { readFileSync, existsSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const STUDIO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const REPO_ROOT = resolve(STUDIO_ROOT, '../..')
+const ENTRY = join(STUDIO_ROOT, 'src/main.tsx')
+/**
+ * The two chunks a writer loads before choosing anything: the entry, and the editor —
+ * which is lazy, but which every writer opens, so a surface statically imported FROM the
+ * editor is downloaded by everyone just the same. Both are roots, or a surface could
+ * leave the entry only to be pinned inside the editor's chunk and nothing would say so.
+ */
+const ALWAYS_LOADED_ROOTS = [ENTRY, join(STUDIO_ROOT, 'src/pages/editor/EditorPage.tsx')]
+
+/** Each surface a writer OPENS, the module that is its chunk, and the row that measures it. */
+const ON_DEMAND: readonly { surface: string; module: string; row: string | null }[] = [
+  {
+    surface: 'the editor',
+    module: 'apps/studio/src/pages/editor/EditorPage.tsx',
+    // No row of its own: every writer who opens a document loads it, so it is counted
+    // inside `all JS a writer loads` (ADR 0130).
+    row: null,
+  },
+  {
+    surface: 'the hand-off surfaces (Packaging, Deliverables, Hand off)',
+    module: 'apps/studio/src/pages/editor/handoffSurfaces.ts',
+    row: 'Hand-off surfaces chunk (gzip, on demand)',
+  },
+  {
+    surface: 'the read lenses',
+    module: 'apps/studio/src/pages/editor/readLenses.ts',
+    row: 'Read lenses chunk (gzip, on demand)',
+  },
+  {
+    surface: 'the Shelf',
+    module: 'apps/studio/src/pages/editor/Shelf.tsx',
+    row: 'Shelf chunk (gzip, on demand)',
+  },
+  {
+    surface: 'the Craft tab',
+    module: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    row: 'Craft tab chunk (gzip, on demand)',
+  },
+  {
+    surface: 'the Help window',
+    module: 'apps/studio/src/pages/help/HelpWindow.tsx',
+    row: 'Help window chunk (gzip, on demand)',
+  },
+  {
+    surface: 'the Word encoder',
+    module: 'apps/studio/src/shared/exportDocx.ts',
+    row: 'Word export chunk (gzip, on demand)',
+  },
+  {
+    surface: 'the Arabic stem list',
+    module: 'apps/studio/src/shared/arabicStems.data.ts',
+    row: 'Arabic stem list chunk (gzip, on demand)',
+  },
+  {
+    surface: 'the .ktb project file (ADR 0190)',
+    module: 'apps/studio/src/shared/persistence/ktbArchive.ts',
+    row: 'Project file (.ktb) chunk (gzip, on demand)',
+  },
+]
+
+/** What `all JS a writer loads` is allowed to name — the chunks loaded before any choice. */
+const ALWAYS_LOADED_GLOBS = [
+  'dist/assets/index-*.js',
+  'dist/assets/EditorPage-*.js',
+  'dist/assets/workbox-window*.js',
+]
+
+/** Comments can hold example imports; the bundler does not read them and neither do we. */
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+}
+
+function resolveSpecifier(specifier: string, fromFile: string): string | null {
+  if (specifier.endsWith('.css')) return null
+  let base: string
+  if (specifier.startsWith('@katib/')) {
+    base = join(REPO_ROOT, 'packages', specifier.slice('@katib/'.length), 'src/index')
+  } else if (specifier.startsWith('@/')) {
+    base = join(STUDIO_ROOT, 'src', specifier.slice(2))
+  } else if (specifier.startsWith('.')) {
+    base = resolve(dirname(fromFile), specifier)
+  } else {
+    return null // a package from node_modules — never one of our surfaces
+  }
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')]) {
+    if (existsSync(candidate) && !candidate.endsWith('/')) {
+      try {
+        if (readFileSync(candidate).length >= 0 && /\.(ts|tsx)$/.test(candidate)) return candidate
+      } catch {
+        // a directory, not a file — keep looking
+      }
+    }
+  }
+  return null
+}
+
+const STATIC_FROM = /(?:^|[\s;}])(?:import|export)\s+([\s\S]*?)\s*from\s*['"]([^'"]+)['"]/g
+
+/**
+ * Does this import clause bind anything that survives to runtime?
+ *
+ * `import { type EditorCommandBridge } from '@/pages/editor/EditorPage'` binds a type and
+ * nothing else, so TypeScript erases the whole statement and the bundler never sees it —
+ * counting it as a static edge would report the editor as living in the startup chunk when
+ * it does not. A default or namespace binding, or one plain named specifier, is real.
+ */
+function clauseHasValueBinding(clause: string): boolean {
+  const trimmed = clause.trim()
+  if (trimmed.startsWith('type ') || trimmed === 'type') return false
+  const braced = trimmed.match(/^\{([\s\S]*)\}$/)
+  if (!braced) return true
+  return braced[1]!
+    .split(',')
+    .map((specifier) => specifier.trim())
+    .filter((specifier) => specifier.length > 0)
+    .some((specifier) => !specifier.startsWith('type '))
+}
+const SIDE_EFFECT = /(?:^|[\s;}])import\s*['"]([^'"]+)['"]/g
+const DYNAMIC = /import\(\s*['"]([^'"]+)['"]\s*\)/g
+
+interface Walk {
+  staticFiles: Set<string>
+  dynamicTargets: Set<string>
+}
+
+/** Follow static imports from these roots, stopping at every `import()`, as a bundler does. */
+function walkStaticGraph(roots: readonly string[]): Walk {
+  const staticFiles = new Set<string>()
+  const dynamicTargets = new Set<string>()
+  const queue = [...roots]
+  while (queue.length > 0) {
+    const file = queue.pop()
+    if (!file || staticFiles.has(file)) continue
+    staticFiles.add(file)
+    const source = stripComments(readFileSync(file, 'utf8'))
+    for (const match of source.matchAll(DYNAMIC)) {
+      const target = resolveSpecifier(match[1]!, file)
+      if (target) dynamicTargets.add(target)
+    }
+    for (const match of source.matchAll(STATIC_FROM)) {
+      if (!clauseHasValueBinding(match[1]!)) continue
+      const target = resolveSpecifier(match[2]!, file)
+      if (target) queue.push(target)
+    }
+    for (const match of source.matchAll(SIDE_EFFECT)) {
+      const target = resolveSpecifier(match[1]!, file)
+      if (target) queue.push(target)
+    }
+  }
+  return { staticFiles, dynamicTargets }
+}
+
+describe('the startup path holds only what a writer needs before choosing anything', () => {
+  const entryWalk = walkStaticGraph([ENTRY])
+  const loadedWalk = walkStaticGraph(ALWAYS_LOADED_ROOTS)
+  const budget = JSON.parse(readFileSync(join(STUDIO_ROOT, '.size-limit.json'), 'utf8')) as {
+    name: string
+    path: string | string[]
+    limit: string
+  }[]
+
+  it('the walk finds the app it is meant to be walking', () => {
+    // A resolver that silently resolved nothing would pass every other check here.
+    expect(entryWalk.staticFiles.has(join(STUDIO_ROOT, 'src/app/AppShell.tsx'))).toBe(true)
+    expect(entryWalk.staticFiles.has(join(REPO_ROOT, 'packages/core/src/index.ts'))).toBe(true)
+    expect(entryWalk.staticFiles.size).toBeGreaterThan(50)
+    // And the editor really is a root of its own, reaching what only it reaches.
+    expect(loadedWalk.staticFiles.has(join(STUDIO_ROOT, 'src/pages/editor/InspectorTab.tsx'))).toBe(true)
+    expect(entryWalk.staticFiles.has(join(STUDIO_ROOT, 'src/pages/editor/InspectorTab.tsx'))).toBe(false)
+  })
+
+  for (const { surface, module } of ON_DEMAND) {
+    it(`${surface} is fetched when a writer opens it, not before`, () => {
+      const file = join(REPO_ROOT, module)
+      expect(existsSync(file), `${module} is in the on-demand table but not on disk`).toBe(true)
+      // The editor is itself one of the always-loaded roots, so it answers to the entry.
+      const walk = file === ALWAYS_LOADED_ROOTS[1] ? entryWalk : loadedWalk
+      expect(
+        walk.staticFiles.has(file),
+        `${module} is reachable by plain static imports from the startup path, so the bundler folds ${surface} back into a chunk every writer downloads and its budget row measures nothing. Import it with import() — or, if it truly belongs at startup now, remove its row from this table and from .size-limit.json and say why in an ADR.`,
+      ).toBe(false)
+      expect(
+        loadedWalk.dynamicTargets.has(file),
+        `${module} is in the on-demand table but no import() names it, so no chunk is built for it`,
+      ).toBe(true)
+    })
+  }
+
+  it('every on-demand surface has a budget row of its own', () => {
+    for (const { surface, row } of ON_DEMAND) {
+      if (!row) continue
+      expect(
+        budget.some((entry) => entry.name === row),
+        `${surface} has no row named “${row}” in .size-limit.json — an excluded chunk is still a watched chunk (ADR 0143)`,
+      ).toBe(true)
+    }
+  })
+
+  it('“all JS a writer loads” names only the chunks loaded before any choice', () => {
+    const row = budget.find((entry) => entry.name === 'all JS a writer loads (gzip)')
+    expect(row, 'the always-loaded row is gone from .size-limit.json').toBeDefined()
+    expect(
+      [...(Array.isArray(row?.path) ? row.path : [row?.path])].sort(),
+      'a chunk was added to the always-loaded row — a surface a writer opens belongs in a row of its own, and one that really does load at startup belongs in this list AND in this test',
+    ).toEqual([...ALWAYS_LOADED_GLOBS].sort())
+  })
+
+  it('nothing escapes measurement: one row sums every chunk', () => {
+    const total = budget.find((entry) => entry.name === 'every JS chunk (gzip)')
+    expect(total?.path, 'the total row must sum every built chunk').toBe('dist/assets/*.js')
+  })
+
+  it('the on-demand table and the app agree on where the studio root is', () => {
+    expect(relative(REPO_ROOT, ENTRY)).toBe('apps/studio/src/main.tsx')
+  })
+})

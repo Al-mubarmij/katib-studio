@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-09-04
 - **Extends:** ADR 0129 (the bundle budget), ADR 0130 (the first split, the Word encoder),
-  ADR 0143 ("excluded is not unwatched"), ADR 0173 (the Arabic stem list). Nothing about
+  ADR 0143 ("excluded is not unwatched"), ADR 0173 (the Arabic stem list), and ADR 0188,
+  whose open question §B25 item (1) this closes. Nothing about
   the `.ktb` format itself changes: ADR 0012 still says what the file is, and ADR 0141
   still says an interrupted Add-a-Copy is finished forward on the next open.
 - **Authority:** the owner's decision rule, 2026-09-04: "does this augment the user? does
@@ -76,8 +77,8 @@ runs exactly as before. The e2e test seeds a journal, reloads and watches the ke
 
 ## The numbers
 
-Measured with `pnpm --filter @katib/studio run size` on this branch's base (`4719995`) and
-on its head.
+Measured with `pnpm --filter @katib/studio run size` on the branch's base (`4719995`, before
+ADR 0188 landed) and on its head, which is the honest before-and-after for this change:
 
 | Budget row | Before | After | Limit |
 |---|---|---|---|
@@ -85,10 +86,12 @@ on its head.
 | all JS a writer loads (gzip) | 381.66 kB | **369.57 kB** | 385 kB |
 | Project file (.ktb) chunk (gzip, on demand) | — | 12.89 kB | 20 kB (new row) |
 
-12.10 kB back on the entry, and the same on the always-loaded total. The new row follows
-ADR 0143's rule exactly: the chunk is excluded from the total AND measured in its own
-right, so "excluded" never means "unwatched". `scriptExportRoutes.test.ts` already checks
-that pairing for every on-demand row and covers this one without a change.
+12.10 kB back on the entry, and the same on the always-loaded total. ADR 0188 merged while
+this unit was being built, so the head numbers on the merged branch are lower again and its
+budget rows are ADR 0188's positive-list shape; the 12.10 kB is what THIS change moves, on
+either base. The new row follows ADR 0143's rule exactly: the chunk is out of the total AND
+measured in its own right, so "excluded" never means "unwatched". `startupChunks.test.ts`
+carries its line in ADR 0188's table.
 
 ## The guard
 
