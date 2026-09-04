@@ -173,9 +173,10 @@ stays as it is in every language. The Inspector's own card is English, like all 
 - **Standing prose.** The card's one-sentence blurb is a declared row in
   `standingProse.test.ts` — it is the pack's own field caption beside the field it names,
   the shape the Brief's `field.help` row already licenses.
-- **Size (ADR 0129).** Entry JS 181.27 kB of 195, all JS a writer loads 311.32 of 340,
-  hand-off surfaces chunk 25.22 of 28. The new serializers live in `publish.ts`, which
-  ADR 0188 already keeps out of the entry, and `startupChunks.test.ts` stayed green.
+- **Size (ADR 0129).** On this branch's merged head: entry JS **169.4 kB** of 195, all JS
+  a writer loads **299.48** of 340, hand-off surfaces chunk **25.22** of 28. The new
+  serializers live in `publish.ts`, which ADR 0188 already keeps out of the entry, and
+  `startupChunks.test.ts` stayed green.
 - **New tests.** `packages/core/src/handoffNotes.test.ts` (the record, and its
   residue-free clearing) and `apps/studio/src/app/theCopyDeck.test.ts` (the note out in
   the deck in both languages, each of the four checks, the keys, and the three packs being
@@ -197,6 +198,12 @@ Inspector cards and no Notes card at all.
 One console line appeared, `Failed to load resource: net::ERR_CONNECTION_RESET`, at the
 moment of the download, from `vite preview`'s own server rather than from the app; the
 download completed and unzipped. Recorded rather than claimed away.
+
+**One local failure that is not this unit's.** `StudioProvider.backupEngine.test.tsx` fails
+in this container on `origin/main` exactly as it does here — same file, same assertions,
+and the count varies between runs — while CI's own gate is green on `main` (run 139,
+`2ec3efe`). It is an environment difference in the sandbox, not a regression from this
+change, and it is written down rather than left for the next reader to rediscover.
 
 **Still no human look.** The walkthrough was driven by a script reading the real rendered
 page. Whether a writer finds the Notes card where they would look for it, and whether five
