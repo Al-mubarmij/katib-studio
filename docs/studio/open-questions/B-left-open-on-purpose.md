@@ -14,6 +14,52 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B22. The two heaviest things left in the startup chunk, measured and not moved — ADR 0185 (NEW, 2026-09-04)
+
+ADR 0185 moved five surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Two things remain that a writer does
+not need at startup, and both were left alone deliberately rather than overlooked.
+
+- **The `.ktb` archive, 96,388 rendered bytes** (`packages/core/src/ktb.ts` 65,259 and
+  `apps/studio/src/shared/persistence/ktbArchive.ts` 31,129) — the single largest occupant
+  of the entry chunk after this unit, and one a writer only reaches through File ▸ Import
+  or Export project. It is not a one-line move: `recoverPendingKtbImport` runs in a startup
+  effect, so the pending-import flag has to be readable without loading the archive module
+  first, and `backupFolderStore.ts` imports the writer statically for the backup folder.
+  **To close it:** its own unit — check the pending flag before the `import()`, give the
+  backup-folder writer the same treatment, then a row and an entry in the guard's table.
+- **The tutorial project's seed, 19,598 rendered bytes**
+  (`features/session/tutorialSeed.ts` 12,137 and `packs/tutorialProject.ts` 7,461) — the
+  content of the tutorial project, built only when a writer opens the tutorial. Small
+  enough that it was not worth widening this unit's diff, large enough to name.
+  **To close it:** `import()` it inside `openTutorial`, one row, one line in the guard.
+
+Both are honest on-demand surfaces by ADR 0185's own rule, so neither is a defect; they
+are the next two rows the same rule would move.
+
+### B23. A window that loads on first open gives the keyboard back to the body — ADR 0185 (NEW, 2026-09-04)
+
+ADR 0130 made the Help window lazy and recorded that its first-open latch leaves focus
+return (ADR 0124) untouched. That was reasoned, not measured. ADR 0185 moved the
+Preferences window the same way and measured it in Chromium:
+
+| open | where Escape leaves the keyboard |
+|---|---|
+| first (window fetched on the press) | `BODY` |
+| second (window already mounted) | the File menu, correctly |
+
+The cause is order: the shell goes `inert` for the modal in the render that opens it, which
+blurs the menu trigger to the body, and the window mounts after that and captures the body
+as the element to return to. Preferences was moved back to eager in that unit, so the
+studio ships nothing broken by it — but **Help has the same shape and was not measured**,
+and Help is the window a writer most often opens once.
+
+**To close it:** measure Help's first open the same way, and if it does what Preferences
+did, capture the element to return to when the window is REQUESTED rather than when it
+mounts — `StudioWindow` taking the target as a prop the shell hands it, rather than reading
+`document.activeElement` in its own mount effect. That fixes both, and lets Preferences
+become a chunk again (3.62 kB).
+
 ### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
 
 ADR 0169 closed the owner's report that "the newsletter and thread are treated like the

@@ -14,6 +14,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider, usePreferences } from '@/features/preferences/PreferencesProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 
 /**
@@ -302,6 +303,9 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the teleprompter states its basis, and cautions an Arabic read where it is read', async () => {
     await openProject(ARABIC)
     act(() => button('Teleprompter').click())
+    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // to really mount.
+    await lazyViewReady(() => host, '.tp-lens')
 
     // The method used to be a hover-only `title` tooltip; it is now a basis card (ADR
     // 0079) — its content is in the DOM regardless of whether it has been opened.
@@ -314,6 +318,9 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the teleprompter says nothing extra for an English read', async () => {
     await openProject(ENGLISH)
     act(() => button('Teleprompter').click())
+    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // to really mount.
+    await lazyViewReady(() => host, '.tp-lens')
 
     expect(q('.tp-readout').closest('.basis-card')?.textContent).toContain("the Format's clock")
     expect(buttons('Measured Arabic reads slower — set your own pace')).toHaveLength(0)
@@ -322,6 +329,8 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('Packaging’s chapter times state the basis they were counted at', async () => {
     await openProject(ENGLISH)
     act(() => treeRow('Packaging').click())
+    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.pk-view')
 
     const note = all<HTMLElement>('.pk-field__note').find((el) =>
       el.textContent?.startsWith('Counted from your words'),
@@ -334,6 +343,8 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('Packaging cautions an Arabic script, with the way out in the sentence', async () => {
     await openProject(ARABIC)
     act(() => treeRow('Packaging').click())
+    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.pk-view')
 
     const note = all<HTMLElement>('.pk-field__note').find((el) =>
       el.textContent?.includes('an English pace'),
@@ -346,6 +357,8 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the Shorts export states the pace its downloadable durations were counted at', async () => {
     await openProject(ENGLISH)
     act(() => treeRow('Shorts export').click())
+    // Deliverables is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.dl-view')
 
     const note = all<HTMLElement>('.dl-facts__src').find((el) =>
       el.textContent?.startsWith('Each duration is counted'),

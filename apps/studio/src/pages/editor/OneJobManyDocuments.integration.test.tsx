@@ -12,6 +12,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { expectAxeClean } from '@/testA11y'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 
 /**
@@ -136,12 +137,14 @@ function button(text: string): HTMLButtonElement {
  * toggle (F5 relocated the six lens chips out of the masthead, C-055 — the button
  * is icon-only now, named by `aria-label` rather than by its visible text).
  */
-function openShortsLens(): void {
+async function openShortsLens(): Promise<void> {
   const chip = [...(host?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
     (el) => el.getAttribute('aria-label') === 'Shorts',
   )
   if (!chip) throw new Error('the Shorts toggle is not in the status bar')
   act(() => chip.click())
+  // Reels is a read lens, fetched on demand now (ADR 0185) — wait for it to really mount.
+  await lazyViewReady(() => host, '.ed-reels')
 }
 
 async function openProject() {
@@ -212,6 +215,8 @@ describe('the per-document nodes (ADR 0037 §2)', () => {
   it('open the same views they always did, for the document they hang under', async () => {
     await openProject()
     act(() => treeRow('Packaging').click())
+    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.pk-view')
     expect(host?.querySelector('.pk-view')).not.toBeNull()
     // Exactly one row is current, and it is the one under the document (ADR 0023).
     const current = rows().filter((el) => el.getAttribute('aria-current') === 'page')
@@ -223,6 +228,8 @@ describe('the per-document nodes (ADR 0037 §2)', () => {
     await openProject()
     expect(labelsAtLevel('4')).toContain('Shot list')
     act(() => treeRow('Shot list').click())
+    // Deliverables is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.dl-view')
     expect(host?.querySelector('.dl-view')).not.toBeNull()
   })
 })
@@ -253,7 +260,7 @@ describe('making a marked short its own document (ADR 0037 §4)', () => {
     await act(async () => {
       await studio().save()
     })
-    openShortsLens()
+    await openShortsLens()
     return { ...repos, sourceId: doc.id, sectionId }
   }
 

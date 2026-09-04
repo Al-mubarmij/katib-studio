@@ -11,6 +11,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
 
 /**
@@ -155,6 +156,9 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
   async function openPrompter(body?: string) {
     await withScript(body)
     act(() => button('Teleprompter').click())
+    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // to really mount.
+    await lazyViewReady(() => host, '.tp-lens')
   }
 
   it('is a fifth chip beside the four that were there', async () => {
@@ -287,6 +291,9 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       }),
     )
     act(() => button('Teleprompter').click())
+    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // to really mount.
+    await lazyViewReady(() => host, '.tp-lens')
     // The lens draws a span with the studio's shared class; the canvas draws <strong>.
     // The CLASS is the contract, which is why `marks.css` keys off it and not the tag.
     expect(q('.tp-line .w-mark-bold').textContent).toBe('reactor')
@@ -301,6 +308,9 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       act(() => studio().editSection(section.id, { title: '', body: '' }))
     }
     act(() => button('Teleprompter').click())
+    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // to really mount.
+    await lazyViewReady(() => host, '.tp-lens')
     expect(q('.tp-none').textContent).toContain('Nothing to read yet')
     // The transport still renders — disabled, never hidden (ADR 0047; ADR 0132
     // addendum 4, register F3). Play is aria-disabled (NOT the disabled attribute, so
@@ -345,6 +355,9 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       studio().editDeliverables((d) => setPronunciationField(d, termId!, 'respelling', 'ree-AK-tor')),
     )
     act(() => button('Teleprompter').click())
+    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // to really mount.
+    await lazyViewReady(() => host, '.tp-lens')
     // The pronouncer reads in parentheses, and it reads INSIDE the reading line — the
     // trade's at-first-mention form, where the presenter's eye is (research/
     // pronunciation-guides.md §A2), not a chip after the paragraph.
@@ -367,6 +380,9 @@ describe('the script-timed Preview lens (ADR 0074)', () => {
     await withScript()
     expect(host?.querySelector('.pv-lens')).toBeNull()
     act(() => button('Preview').click())
+    // Preview is a read lens, fetched on demand now (ADR 0185) — wait for it to really
+    // mount.
+    await lazyViewReady(() => host, '.pv-lens')
     // The lens replaced the writing with its player: the universal control bar is up.
     expect(host?.querySelector('.pv-lens')).not.toBeNull()
     expect(host?.querySelector('.pv-bar')).not.toBeNull()
@@ -392,6 +408,8 @@ describe('a delivery mark, beside the prose (FR-U264; on the row per ADR 0058)',
     if (!rowId) throw new Error('the provider refused the shot row')
     act(() => treeRow('Deliverables').click())
     act(() => treeRow('Shot list').click())
+    // Deliverables is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.dl-view')
     return { sectionId, rowId }
   }
 
@@ -426,14 +444,16 @@ describe('a delivery mark, beside the prose (FR-U264; on the row per ADR 0058)',
 
 describe('the report you read before you hand off (FR-U059, ADR 0036 §5)', () => {
   /** File ▸ Hand off, run exactly the way the menu row runs it. */
-  function handOff() {
+  async function handOff() {
     if (!bridge?.publish) throw new Error('the editor offered no Hand off')
     act(() => bridge!.publish!())
+    // Hand off is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.pb-view')
   }
 
   it('appears at the head of the Hand off view and says nothing would stop it', async () => {
     await withScript()
-    handOff()
+    await handOff()
     expect(q('.pb-preflight__title').textContent).toBe('Before you hand off')
     // A written script with nothing else in it has one finding and it is not a refusal:
     // the packaging text is offered and empty. The report says the folder CAN be written.
@@ -442,14 +462,14 @@ describe('the report you read before you hand off (FR-U059, ADR 0036 §5)', () =
 
   it('names what would stop it, and what is being held back, in plain sentences', async () => {
     await openScript() // no script written at all
-    handOff()
+    await handOff()
     expect(q('.pb-preflight__lead').textContent).toContain('would stop the folder')
     expect(all('.pb-finding').length).toBeGreaterThan(0)
   })
 
   it('carries no score, bar, percentage or verdict word', async () => {
     await withScript()
-    handOff()
+    await handOff()
     const text = q('.pb-preflight').textContent ?? ''
     for (const banned of ['%', 'score', 'out of', 'ready to', 'grade']) {
       expect(text.toLowerCase()).not.toContain(banned)
@@ -460,7 +480,7 @@ describe('the report you read before you hand off (FR-U059, ADR 0036 §5)', () =
 
   it('never gates the button — Hand off is still pressable with findings showing', async () => {
     await openScript()
-    handOff()
+    await handOff()
     expect(all('.pb-finding').length).toBeGreaterThan(0)
     const run = all<HTMLButtonElement>('button').find((el) =>
       el.textContent?.trim().startsWith('Make the folder'),

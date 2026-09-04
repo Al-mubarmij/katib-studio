@@ -33,6 +33,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { computeAccessibleName } from '@/shared/accessibleName'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { buildProjectTree, type ProjectTreeInput, type TreeRow } from './projectTreeModel'
@@ -177,6 +178,8 @@ describe('the visible surface owns the `main` landmark, and names itself (C-050)
   it('becomes the project view, named for that view, the moment one fills the middle', async () => {
     await openProject()
     act(() => treeRow('Packaging').click())
+    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.pk-view')
 
     const exposed = exposedMainLandmarks()
     expect(exposed).toHaveLength(1)

@@ -10,6 +10,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 import {
   RUNTIME_TARGET_HOME,
@@ -272,12 +273,15 @@ describe('a section’s role, and the sponsor read (ADR 0026)', () => {
   it('says in Packaging whether the script marks a sponsor read — a fact, not a warning', async () => {
     await openScript()
     act(() => treeRow('Packaging').click())
+    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    await lazyViewReady(() => host, '.pk-view')
     expect(host?.textContent).toContain('This script marks no sponsor read')
     act(() => treeRow('Script').click())
     const section = studio().activeDocument!.sections[1]!
     selectSection(section.id)
     chooseRole('sponsor')
     act(() => treeRow('Packaging').click())
+    await lazyViewReady(() => host, '.pk-view')
     expect(host?.textContent).toContain('This script marks a sponsor read')
     expect(host?.textContent).toContain('in those spoken words as well as here')
   })
