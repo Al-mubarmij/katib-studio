@@ -1,5 +1,10 @@
 # Owner decisions — everything waiting on you, in one place
 
+_**Where these rulings live now:** every row of this ledger is reconciled into the studio's
+records by [ADR 0181](../../../decisions/0181-the-owner-rulings-live-in-the-records.md), which
+says for each one whether an ADR already held it and states the five that had no home. This
+file stays as written and is the source those rulings are quoted from._
+
 _Consolidates the ChatGPT draft's nine questions (deduplicated, two of them already answered by your own rulings), the repo's open §A items where they gate the launch, and the new decisions this folder surfaced. Each has a recommendation so a single "agreed" can close it — and your call outranks every recommendation, as always._
 
 ---
