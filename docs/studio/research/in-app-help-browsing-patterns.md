@@ -1,5 +1,7 @@
 # In-app searchable help browsing — grounding for HelpWindow
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (HelpWindow). The search-list-content help-center pattern (correcting an over-attribution to "VS Code"). Checked 2026-08-22.
 
 **Date checked: 2026-08-22.**

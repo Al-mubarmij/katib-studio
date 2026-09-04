@@ -76,7 +76,9 @@ gets its own features, nothing from the video carries over by assumption; the an
 solve pains and repurpose the studio's own mechanisms rather than copy other tools; and
 the earlier pages are parts of one solution, not discards. Making it real forces every place that assumes
 video to show itself, starting with `deliverableSetIds` in `packages/packs/src/formats.ts`,
-where all five formats point at `publish.long-video`. After the family: Newsletter,
+where all five formats point at `publish.long-video`. One of those places is closed: the
+derive submenu named the video's Script for every project type, and now reads the open
+document's own source role from the pack (ADR 0167). After the family: Newsletter,
 Article, Thread, then Short as its own type.
 
 ## 4. Waiting on the owner

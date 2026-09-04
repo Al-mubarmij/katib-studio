@@ -25,20 +25,27 @@ _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved row
 
 ## A. Waiting on the owner — raise these early
 
-### A21. The cloud hand-off for the editor — discussed and researched 2026-08-23, never recorded as a unit (NEW, 2026-09-04)
+### A21. The cloud hand-off for the editor — researched and recommended; the owner's call is narrower now (2026-09-04)
 
-The owner asked where it went. It lives only as prose in
-`reference/deployment-and-potential-assessment-2026-08-23.md` §14 ("First server
-feature: hand-off by link, and project backup"): the writer uploads the packet or the
-`.ktb`, the editor opens a read-only page by link instead of a zip, the project is safe
-off-device, and the editor's notes come back onto the sections they are about — a return
-channel, not sync. The research is in `reference/assessment-research-2026-08-23/
-deployment-and-subscription-costs.md` §2d (ElectricSQL/Neon, Liveblocks, Supabase; costs
-$0–150/month at 1k–10k users; 3–6 weeks solo). §14 also says the nine persistence stores
-should go behind one port BEFORE any server exists. No ADR, roadmap row or register row
-carries it, so nothing in the planning surfaces it. **Owner decision needed:** where it
-sits in the road (after the copywriting type? after the written formats?), and whether the
-store unification is its first unit.
+Researched 2026-09-03 in three corpus entries
+([`research/handing-work-to-a-second-person.md`](research/handing-work-to-a-second-person.md),
+[`local-first-and-the-second-person.md`](research/local-first-and-the-second-person.md),
+[`holding-someone-elses-unpublished-work.md`](research/holding-someone-elses-unpublished-work.md))
+and one recommendation,
+[`reference/cloud-handoff-recommendation-2026-09-03.md`](reference/cloud-handoff-recommendation-2026-09-03.md),
+which answers both questions this row used to ask. **Where in the road:** roadmap row 0b,
+between the first copywriting type and Newsletter, because by then two project types exist and
+that is what proves the link is per-type data. **Is the store unification its first unit:** no —
+the link hand-off touches none of the fifteen persistence modules; that refactor is the first
+unit of *off-device backup*, which the 2026-08-23 assessment §14 wrongly bundled with this.
+
+Three findings that narrow the decision. The Charter has **no local-first line** (34 lines,
+checked); the sentence at stake is `NOW.md` §1's, which is owner text a session may not edit —
+so this is a ruling, not an ADR. On the recommended design it is **not engaged**: what leaves is
+the rendering the studio already builds, never the `.ktb`. And the cost is the **$5/month Workers
+Paid floor**, because a hand-off page measures ~44 KB, not the megabytes the assessment assumed.
+
+**Owner decision needed:** accept row 0b's placement, or move it. Everything else is written.
 
 ### A17. The word "Promise" means two things, and the promise marks' canvas trace waits on the split (NEW, 2026-08-27)
 
@@ -150,49 +157,17 @@ one workflow — including the owner's own, by their own rule.
 
 Every writer-facing Arabic string shipped by the hand-off localization work (ADRs 0101/0102/0104/0106/0107) is a first-pass professional-MSA translation that needs a native speaker's read before a real Arabic delivery goes out. The flag was durable but SCATTERED — header comments in three code files and per-ADR notes — with no single owner-facing row, which is exactly the drop-failure this file exists to stop (found by the 2026-08-24 records audit, ADR 0109 session). The one pass covers: `packages/packs/src/publishChrome.ts` (chrome catalog), `packages/packs/src/deliverablesVocab.ts` (deliverables vocabulary), `packages/packs/src/publishRecipeVocab.ts` (recipe labels + `filenameTerms`), plus the Arabic Gregorian month forms (ADR 0104). Each file's header says which ADR shipped it. Corrections are label-only data edits — ids never move (ADR 0039). **The review sheet exists (2026-08-24): [`reference/arabic-strings-review-2026-08-24.md`](reference/arabic-strings-review-2026-08-24.md) — all 183 strings in one table (Arabic · English · surface · file:line), transcribed verbatim, ready for the one sitting.**
 
-### A8. Teleprompter view options — BUILT 2026-08-23 (ADR 0083). Three follow-ups tracked below.
+### A8. Teleprompter view options — BUILT (ADR 0083/0084). Three follow-ups still live.
 
-The previously-dropped options are now restated. The owner's words: **the teleprompter should
-have options "like Elgato" — change the SIZE, the VIEW, the SPEED, and the like — "not
-necessarily all the option, just enough, or all the high-ROI that fits the studio."** So: a
-curated, high-ROI subset of teleprompter view controls modelled on Elgato Prompter, not a
-kitchen sink.
-
-Recorded here so it cannot drop again (the prior loss was the exact drop-failure this file
-exists to stop). **Baseline the lens already has (N7, ADR 0035/0036):** text SIZE steps at
-48 / 60 / 72pt, playback at the labelled speaking clock, a `ch`-based measure — and explicitly
-**no mirror mode**, no manual scroll-speed control. So the likely additions are a **mirror/flip
-VIEW** (absent today) and an adjustable **SPEED**, with size already partly covered.
-
-**Grounded (2026-08-23, `reference/teleprompter-options-grounding-2026-08-23.md`, corpus
-`research/teleprompter-apps-and-view-controls.md`).** Four real apps checked (Elgato Prompter,
-PromptSmart, Parrot, Teleprompter Pro). Findings:
-- **Size** — already covered (48/60/72pt); no 4th step warranted. **Superseded 2026-08-23
-  (research, ADR 0084):** a follow-up DISCOVERY pass focused only on font-size controls
-  (`research/shot-type-depiction-and-prompter-font-size.md`, Q2) found every real
-  prompter app ships a CONTINUOUS size control (a slider or a ± stepper), never a closed
-  named set — this call was too narrow. Built as a `− 48 pt +` stepper, 24–120pt, in
-  ADR 0084.
-- **Speed** — BUILD it, as a bounded practice **multiplier** (e.g. 0.75×/1×/1.25×/1.5×) over the
-  honest speaking clock, NOT a raw number (a second absolute "speed" would fight the measured
-  pace — the "two clocks disagree" failure ADR 0015 exists to prevent). Same shape as YouTube's
-  named playback-speed steps, already shipped one lens over.
-- **Mirror/"view"** — the grounding recommends **NOT building it**: all four apps tie mirror
-  solely to physical beam-splitter/glass-rig hardware, and the studio *already* deliberately
-  excluded mirror mode (code `TeleprompterLens.tsx:34-36`, ADR 0036, a published Help entry). This
-  is a real tension with the owner's Elgato analogy — flagged, not silently resolved.
-
-**► BUILT 2026-08-23 (ADR 0083).** The owner chose "recommend and do," and an OPEN discovery pass
-(14 real apps, not the narrow first pass's 5) found a whole class of standard reading aids the
-first pass missed — so **12 of 13** features shipped: speed multiplier, cue line, focus/dim,
-countdown, live clocks, keyboard control, auto-hide, **mirror/flip** (the owner decided it IN with
-the evidence in hand — ADR 0036 amended, not reverted), line spacing, column width, reading theme,
-alignment, section jump. Browser-verified (gear, mirror flip, live clocks, section jump, cue line).
-**Three follow-ups, tracked not dropped:** (a) the **accessibility font** (OpenDyslexic/Lexend) is
-DEFERRED — needs a font-vendoring pass (`tools/fetch-fonts.sh` needs network + a path fix to
-`apps/studio/public/fonts`); (b) the **gear menu clips** against the navigator at narrow width — a
-small positioning fix; (c) confirm the **reading-theme default = Dark** (prompter standard, ADR
-0083 §12a) rather than the app's light paper look.
+The question itself is answered and its row is archived verbatim in
+[`reference/open-questions-archive-2026-09.md`](reference/open-questions-archive-2026-09.md)
+(moved 2026-09-03 under §C's own rule: a §A row whose decision line says built is answered).
+Twelve of thirteen features shipped, browser-verified. **What is still open, tracked not
+dropped:** (a) the **accessibility font** (OpenDyslexic/Lexend) is DEFERRED — it needs a
+font-vendoring pass (`tools/fetch-fonts.sh` needs network and a path fix to
+`apps/studio/public/fonts`); (b) the **gear menu clips** against the navigator at narrow width,
+a small positioning fix; (c) confirm the **reading-theme default = Dark** (prompter standard,
+ADR 0083 §12a) rather than the app's light paper look.
 
 ### A11. "Panel" is not free — the Shelf → Panel rename needs an owner naming decision (NEW, 2026-08-23)
 
@@ -398,6 +373,20 @@ unit, second pass):
   (`publish.test.ts`, with the positive control that a document carrying packaging still
   ships both files). Gating them instead would make a Format declare a set it cannot
   produce and fail roadmap row 5's guard.
+### B20. The Deliverables NODE list is per project type, not per Format (NEW, 2026-09-03)
+
+ADR 0156 made the caption draft format-true in the hand-off packet and on the hand-off
+page. The IN-APP **Captions node** is still offered for a Newsletter, Thread or Article
+inside a video project, deliberately: node availability is declared per PROJECT TYPE (the
+`nodes` list on `LONG_VIDEO_DELIVERABLES_PROFILE`, `packages/packs/src/
+deliverableSpecs.ts:342`) and holds no per-Format condition to read, so hiding it means
+either a hardcoded branch (forbidden) or a new pack field — the same question for the
+Shot list and Shorts export nodes. ADR 0081 drew this boundary and ADR 0156 held it; the
+reasoning is in ADR 0156's "What this does NOT change".
+
+**To close:** one unit adding that condition to `DeliverableNodeSpec` as pack data, read
+by `DeliverablesView` — the owner ruling first on what a writer sees when a node does not
+apply (absent from the tree, or present and saying why).
 
 ### B19. Two bounded churn sites the memory phase measured, named, and left (NEW, 2026-08-31)
 

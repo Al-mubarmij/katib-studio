@@ -489,6 +489,10 @@
  */
 .ed-pronunciation-marker {
   display: inline;
+  /* Never broken in half: the respelling's own syllable hyphens are line-break
+     opportunities, so a pronouncer near the end of a line can split mid-syllable across
+     two lines. It moves whole instead — the same rule `.tp-guide` states. */
+  white-space: nowrap;
   margin-inline-start: 0.2em;
   padding: 0;
   border: 0;

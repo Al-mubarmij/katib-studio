@@ -122,6 +122,17 @@ export const LONG_VIDEO_FORMAT: Format = {
    * Shorts still work, from the other direction.
    */
   repurposeTargets: ['format.newsletter', 'format.thread', 'format.article'],
+  /**
+   * WHAT A WRITER CALLS THIS DOCUMENT WHILE CUTTING ANOTHER FROM IT (ADR 0167). The
+   * derive menu reads it, so `File ▸ Add document ▸ Add document from Script` is this
+   * word — the same row it has always shown, now said by the pack instead of by a
+   * literal in the command registry.
+   *
+   * "Script" rather than the Format's own label "Video script", because the two are the
+   * two levels ADR 0023 keeps apart: a YouTube video project holds a SCRIPT document
+   * written in the VIDEO SCRIPT format, and the menu names the document.
+   */
+  sourceRoleLabel: 'Script',
   // The FIRST real deliverable set (ADR 0021 shipped the engine with none). It names
   // the long-video publish recipe, which is what File ▸ Publish assembles — the
   // engine refuses to assemble a set the Format has not declared, so this line is

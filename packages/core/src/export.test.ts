@@ -348,6 +348,71 @@ describe('autocueBlocks surfaces inline pronunciation guides in the prompter (AD
     const [block] = autocueBlocks(anchored())
     expect(block?.lines[1]?.text).toBe('Chernobyl was the site.')
   })
+
+  // ---- where the pronouncer STANDS on the line (ADR 0161) --------------------------
+
+  it('stands in the gap right after its anchored word, not at the end of the line', () => {
+    const [block] = autocueBlocks(anchored())
+    const line = block?.lines[1]
+    const guide = line?.guides?.[0]
+    expect(guide?.at).toBe('Chernobyl'.length)
+    // Read the position back through the line's own text: everything before the guide is
+    // the anchored word itself, and the words after it are still to be read.
+    expect(line?.text.slice(0, guide?.at)).toBe('Chernobyl')
+    expect(line?.text.slice(guide?.at)).toBe(' was the site.')
+  })
+
+  it('stands after the word and BEFORE the sentence-ending punctuation', () => {
+    // "Chernobyl" is the last WORD of the line, at offsets 13–22, with the period after it.
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body: 'The site was Chernobyl.' }] })
+    doc = createPronunciationAnchor(doc, 's1', 13, 22, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', 'chur-NOH-bil'))
+    const line = autocueBlocks(doc)[0]?.lines[0]
+    expect(line?.guides?.[0]?.at).toBe('The site was Chernobyl'.length)
+    expect(line?.text.slice(line.guides![0]!.at)).toBe('.')
+  })
+
+  it('stands at the very end when its word ends the line', () => {
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body: 'The site was Chernobyl' }] })
+    doc = createPronunciationAnchor(doc, 's1', 13, 22, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', 'chur-NOH-bil'))
+    const line = autocueBlocks(doc)[0]?.lines[0]
+    expect(line?.guides?.[0]?.at).toBe(line?.text.length)
+  })
+
+  it('survives the whitespace collapse: a soft break after the word still places it after the word', () => {
+    // The writer's own ⇧⏎ inside the sentence collapses to one space (the line is one
+    // thought), and the guide has to land on the collapsed line, not the original offsets.
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body: 'The site was Chernobyl\n   in 1986.' }] })
+    doc = createPronunciationAnchor(doc, 's1', 13, 22, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', 'chur-NOH-bil'))
+    const line = autocueBlocks(doc)[0]?.lines[0]
+    expect(line?.text).toBe('The site was Chernobyl in 1986.')
+    expect(line?.text.slice(0, line?.guides?.[0]?.at)).toBe('The site was Chernobyl')
+  })
+
+  it('places an ARABIC term after its own word, in the line\'s own UTF-16 offsets', () => {
+    // "تشيرنوبل" (8 characters) sits at offsets 9–17 of an Arabic sentence.
+    const arabic = 'كان موقع تشيرنوبل هو المكان.'
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body: arabic }] })
+    doc = createPronunciationAnchor(doc, 's1', 9, 17, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', 'chur-NOH-bil'))
+    const line = autocueBlocks(doc)[0]?.lines[0]
+    expect(line?.guides?.[0]?.at).toBe(17)
+    expect(line?.text.slice(0, line?.guides?.[0]?.at)).toBe('كان موقع تشيرنوبل')
+  })
+
+  it('puts two guides on one line in the order they stand, left to right through the text', () => {
+    const body = 'Chernobyl and Fukushima both.'
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body }] })
+    doc = createPronunciationAnchor(doc, 's1', 14, 23, { termId: 'p2', anchorId: 'pa2', now: NOW })
+    doc = createPronunciationAnchor(doc, 's1', 0, 9, { termId: 'p1', anchorId: 'pa1', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p1', 'respelling', 'chur-NOH-bil'))
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p2', 'respelling', 'foo-koo-SHEE-mah'))
+    const guides = autocueBlocks(doc)[0]?.lines[0]?.guides ?? []
+    expect(guides.map((guide) => guide.at)).toEqual(['Chernobyl'.length, 'Chernobyl and Fukushima'.length])
+    expect(guides.map((guide) => guide.term)).toEqual(['Chernobyl', 'Fukushima'])
+  })
 })
 
 describe('autocueBlocks surfaces breath marks in the prompter (ADR 0091 piece 2)', () => {

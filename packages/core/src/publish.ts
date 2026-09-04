@@ -445,8 +445,8 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // only its column names is the shape that reads, to a recipient, as "the writer had
   // nothing to say here" — and it is indistinguishable from a bug. An absent file
   // says the same thing without the ambiguity, and the index page names it as absent.
-  'publish.deliverables.handoff': ({ document, labels, language, chrome }) =>
-    editorHandoffHtml(document, labels, language, chrome).content,
+  'publish.deliverables.handoff': ({ document, labels, format, language, chrome }) =>
+    editorHandoffHtml(document, labels, format, language, chrome).content,
   // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
   // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
   // which has no camera. Beyond that it ships only when the script actually HAS shot
@@ -471,7 +471,14 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     hasScreenNotes(document, 'quote-card') ? quoteCardsText(document, labels, language, chrome).content : '',
   'publish.deliverables.quote-cards-html': ({ document, labels, language, chrome }) =>
     hasScreenNotes(document, 'quote-card') ? quoteCardsHtml(document, labels, language, chrome).content : '',
-  'publish.deliverables.captions': ({ document, labels, chrome }) => captionsText(document, labels, chrome).content,
+  // FORMAT-TRUE (ADR 0156, correcting ADR 0081's own "captions are format-neutral" line):
+  // a caption draft is the SCRIPT split the way captions are split, for words somebody
+  // will say out loud. A Newsletter/Thread/Article is read silently and has none, which
+  // the pack already says in the only other place captions are offered — `shipPresets`
+  // lists `export.captions-srt` for the two teleprompter Formats and for neither text one
+  // (`packages/packs/src/formats.ts`). The packet said the opposite until this gate.
+  'publish.deliverables.captions': ({ document, labels, format, chrome }) =>
+    isSpokenSurface(format) ? captionsText(document, labels, chrome).content : '',
   'publish.deliverables.pronunciation-csv': ({ document, chrome }) =>
     hasTerms(document) ? pronunciationCsv(document, chrome).content : '',
   'publish.deliverables.pronunciation-html': ({ document, language, chrome }) =>
@@ -591,6 +598,10 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
   // only one particular item id.
   const isCaptionsItem = item.files.some((file) => file.artifactId === 'publish.deliverables.captions')
   if (!isCaptionsItem) return false
+  // ...and only where those per-translation files would actually be written (ADR 0156):
+  // without this, a text Format's captions item still read as available in the checklist
+  // and the preflight report, then assembled to nothing.
+  if (!isSpokenSurface(context.format)) return false
   return translationsOf(context.document).some(
     (translation) =>
       translationCaptionsText(context.document, translation, context.labels, context.chrome).content.trim()
@@ -847,7 +858,13 @@ export function publishableItems(
 // two) revoked that pass's label-dash and explainer exemptions — the naming rationale,
 // the folder-label parallelisms and the leftover explainers went, and the two script
 // files gained their own notes — riding this same day's revision.
-const PUBLISH_BUILDER_REVISION = '2026-08-31'
+// 2026-09-03: captions are format-true (ADR 0156, correcting ADR 0081's own line that
+// exempted them). A Newsletter/Thread/Article packet no longer carries
+// `captions-untimed.txt`, no per-language caption file beside it, and no Captions block
+// on `editor-handoff.html` — a caption draft is the script split for words somebody says
+// out loud, and those Formats are read silently. A Video script or Short packet is
+// byte-for-byte unchanged.
+const PUBLISH_BUILDER_REVISION = '2026-09-03'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.
@@ -945,7 +962,11 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
 function perTranslationCaptionSerializer(artifactId: string): PublishSerializer | undefined {
   const translationId = translationIdFromCaptionArtifactId(artifactId)
   if (translationId === undefined) return undefined
-  return ({ document, labels, chrome }) => {
+  return ({ document, labels, format, chrome }) => {
+    // The same gate the base file carries (ADR 0156): a translation of prose nobody
+    // speaks is still prose nobody speaks, so a text Format ships no per-language
+    // caption draft either.
+    if (!isSpokenSurface(format)) return ''
     const translation = translationsOf(document).find((item) => item.id === translationId)
     return translation ? translationCaptionsText(document, translation, labels, chrome).content : ''
   }
