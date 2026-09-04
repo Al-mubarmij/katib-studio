@@ -64,3 +64,44 @@ performance, scene groups for reading order only, no empty scaffolding. Roadmap 
 loses its folded-in empty-groups half and re-scopes to seeding alone. Core 885 and
 studio 1,385 tests green; the stale shot-list Help prose was corrected in the same
 commit. `FR-U264` text corrected; no row moved buckets.
+
+## Addendum, 2026-09-03 — the delivery marker needs a `dir` of its own
+
+The owner, reading an Arabic poem in the tutorial project, reported that adding a
+passage to the shot list turned the line around: "the shotlist when it's added in the
+editor it shows a mark like 'camera 1' next to the line, but the issue is arabic break
+what that happens ... it breaks and goes ltr instead."
+
+**The cause.** The canvas draws every paragraph `dir="auto"` (`canvas/schema.ts`), so a
+paragraph takes its direction from the first strong character in its own text. This
+marker is a widget inserted at the marked passage's START (`canvas/chrome.ts`,
+`side: -1`), and `buildDeliveryMarker` set no `dir`, so an English delivery mark became
+that first strong character and decided the whole line. Its neighbours in the same file
+already carry the guard for exactly this reason — `buildPromiseBadge` and
+`buildHeldBeatBadge` take `dir="ltr"`, `buildPronunciationMarker` takes `dir="auto"`,
+each citing the confirmed @-mention bidi hazard (`research/inline-slash-commands.md` §7).
+The delivery marker was the one member of the family that missed it.
+
+**Measured, not reasoned.** In real Chromium on 2026-09-03, against an unmarked Arabic
+paragraph and an unmarked English one as controls: with no `dir`, a marked Arabic
+paragraph computes `ltr` where its control computes `rtl`; with a `dir` of its own it
+computes `rtl`, matching the control. The defect is symmetric and the owner saw only one
+half — an ARABIC mark with no `dir` flips an English paragraph to `rtl` the same way.
+`unicode-bidi: isolate` changes none of this and was not added. The breath mark
+(`buildBreathMarkMarker`, textContent `/`) was checked in the same pass and needs
+nothing: a solidus is not a strong character, and its marked paragraph matched its
+control.
+
+**The fix.** `buildDeliveryMarker` takes `dir="auto"`, not the `ltr` the two badges take.
+A delivery mark is pack DATA with a full Arabic catalogue (`deliverablesVocab.ts`, "إلى
+الكاميرا 2"), so `auto` lets the mark read in its own direction while the paragraph keeps
+the writer's; `ltr` would have forced an Arabic mark the wrong way round.
+
+**What is not covered.** `canvas.dom.test.ts` pins the attribute, which is all jsdom can
+see — it has no bidi resolution (HANDOFF constraint 7). A real-browser case was written
+for `e2e/rtl.spec.ts` and is NOT in this commit: the whole path up to setting the mark
+drives cleanly, but returning from an open Deliverables node to the manuscript could not
+be reached by any accessible name the harness offers, and a reload restores the last
+surface rather than the script. That is a gap in the suite's own way back, not in this
+fix, and it is worth its own look — a sub-surface whose exit no name reaches is a
+finding about the app, not only about the test.

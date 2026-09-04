@@ -1,5 +1,7 @@
 # Coverage / exposure views — how real tools show "what covers what, and where is it thin" over a runtime
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 _Discovery pass, checked 2026-08-23. The open question: `shotCoverage` already derives, per
 marked shot/footage row, a `{start, duration}` interval on the script's estimated runtime
 (`apps/studio/src/pages/editor/preview.ts:212-227`, confirmed against

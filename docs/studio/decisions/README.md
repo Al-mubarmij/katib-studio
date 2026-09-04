@@ -163,5 +163,14 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0152](0152-the-identity-mark.md) — The identity mark: delivered by the owner, verified against the studio, applied as one unit
 - [0153](0153-the-memory-phase.md) — The tab stops swelling: the memory phase (three measured roots)
 - [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader
+- [0155](0155-the-studio-is-not-a-video-tool-in-its-own-records.md) — The studio is not a video tool in its own records: the framing sweep
+- [0156](0156-the-caption-draft-is-format-true.md) — The caption draft is format-true too: ADR 0081's one exemption was wrong
+- [0157](0157-a-format-may-declare-only-a-set-it-can-produce.md) — A Format may declare only a Deliverable Set it can produce
+- [0159](0159-research-provenance.md) — Every research entry records which model wrote it (0155–0158 are claimed by units in flight)
 - [0160](0160-github-is-the-working-repository.md) — GitHub is the working repository, and the gate runs in CI
+- [0161](0161-the-pronouncer-stands-where-the-word-is.md) — The pronouncer stands where the word is: inline after its word on the prompter, with the word count off the record
+- [0162](0162-the-storage-fact-has-one-home.md) — The storage fact has one home, and it is not the status bar (supersedes ADR 0114's placement)
+- [0164](0164-the-handoff-page-says-what-language-each-passage-is-in.md) — The hand-off page says what language each passage is in (WCAG 2.2 SC 3.1.2)
+- [0165](0165-ideate-carries-named-question-sets.md) — Ideate carries named, credited question sets, not a bigger deck of cards
 - [0166](0166-a-section-divides-at-the-caret.md) — A section divides where the writer is reading, and joins back
+- [0167](0167-the-derive-menu-names-the-source-document.md) — The derive menu names the source document, not the video's Script

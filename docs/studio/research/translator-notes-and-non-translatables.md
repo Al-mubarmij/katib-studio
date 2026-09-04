@@ -1,5 +1,7 @@
 # Translator's notes and do-not-translate marks — both attach to the SOURCE
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded LEX-036, and recorded standards for LEX-037 (queued next) so the shared entry is not re-bought. **CONFIRMED** across four independent sources — XLIFF 2.0's `<note>` element (OASIS, a per-unit note, optional `appliesTo`), gettext PO's `#.` "extracted comment," Crowdin's "context" field, and memoQ/Trados segment comments — that a note FOR the translator attaches to the SOURCE segment once and is read beside every target language, never authored per language; none of the four offers a "note per language" mode at all. Direct consequence for the data model: the note lives on the DOCUMENT (`translatorNotes`, keyed by section id), not inside any one `Translation`. Also records, for LEX-037's own pass: HTML's `translate="no"`, XLIFF's `translate="no"` (unit/group/inline-span), and Weblate's `read-only` segment — all mark an exact span verbatim, the standards' own precedent for the owner's already-chosen exact-phrase grain. Checked 2026-08-22.
 
 Checked for **LEX-036** (translator's note, this pass) and, in the same entry so it is

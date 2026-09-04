@@ -50,6 +50,7 @@ import {
   commandEnabled,
   commandLabel,
   commandUnavailableReason,
+  deriveSubmenuPath,
   formatShortcut,
   resolveCommands,
   type CommandContext,
@@ -77,14 +78,25 @@ const SEPARATOR = 'separator'
  * A row: one registry command id, `SEPARATOR`, or a whole MENU PATH.
  *
  * The path form exists for one honest reason: a menu group whose rows come from pack
- * DATA cannot be listed here. `File ▸ Add document from Script` is one row per Format the open
+ * DATA cannot be listed here. `File ▸ Add document from …` is one row per Format the open
  * document declares it turns into (ADR 0038), which is known at render time and nowhere
  * else. Naming the PATH keeps every rule this file is built on: the rows are still
  * commands resolved out of the one registry, they still carry the same labels and greyed
  * states as the menu bar, and they are by construction reachable from the menu bar,
  * because the path IS their menu-bar home.
  */
-type SpecRow = string | { readonly menuPath: readonly string[] }
+type SpecRow = string | { readonly menuPath: MenuPathSpec }
+
+/**
+ * A menu path, or a function of the live context that returns one.
+ *
+ * The function form exists because one submenu's own LABEL is pack data: `File ▸ Add
+ * document ▸ Add document from <source role>` names the open document's role, so its path
+ * is only knowable at render time (ADR 0167). A fixed array would match the video's
+ * "Add document from Script" and silently draw an EMPTY right-click menu inside a
+ * campaign, which is the worst of the available failures.
+ */
+type MenuPathSpec = readonly string[] | ((ctx: CommandContext) => readonly string[])
 
 interface ContextMenuSpec {
   /** Names the menu for screen readers — what it acts on, not what it is called. */
@@ -147,7 +159,7 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
    * Script it comes from, which is also the only place the act is unambiguous with two
    * documents in the job.
    *
-   * The rows are the File menu's own `Add document from Script` submenu, resolved live, so a Format
+   * The rows are the File menu's own derive submenu, resolved live, so a Format
    * that turns into nothing shows the same single greyed row here that it shows there.
    *
    * **Duplicate and `File ▸ Move to` are gone from here because the ACTS are gone
@@ -163,10 +175,14 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
   'tree-document': {
     label: 'Document',
     // Nested one level deeper since ADR 0135's 2026-08-27 addendum (owner register row
-    // 31): "Add document from Script ▸" now sits inside the File menu's own
-    // "Add document ▸" parent rather than at the top level, so the path this row
-    // matches against has to name that parent too — the act and its rows are unchanged.
-    rows: [{ menuPath: ['File', 'Add document', 'Add document from Script'] }],
+    // 31): the derive submenu now sits inside the File menu's own "Add document ▸"
+    // parent rather than at the top level, so the path this row matches against has to
+    // name that parent too — the act and its rows are unchanged.
+    //
+    // The path is RESOLVED rather than written out, because its last segment is the open
+    // document's own source role and not a literal (ADR 0167): `deriveSubmenuPath` is
+    // the one function both the menu bar and this menu compute it with.
+    rows: [{ menuPath: deriveSubmenuPath }],
   },
 
   /**
@@ -513,10 +529,11 @@ function buildRows(rows: readonly SpecRow[], ctx: CommandContext): MenuBarItem[]
     if (typeof row !== 'string') {
       // Every command whose menu path is exactly this one, in registry order — the same
       // rows, in the same order, as the menu bar's own submenu.
+      const path = typeof row.menuPath === 'function' ? row.menuPath(ctx) : row.menuPath
       for (const command of commands) {
         const menu = command.menu ?? []
-        if (menu.length !== row.menuPath.length) continue
-        if (!menu.every((part, i) => part === row.menuPath[i])) continue
+        if (menu.length !== path.length) continue
+        if (!menu.every((part, i) => part === path[i])) continue
         items.push(toAction(command, ctx))
       }
       continue

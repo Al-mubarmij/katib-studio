@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { repurposeTargetsFor } from '@katib/core'
+import { repurposeTargetsFor, sourceRoleLabelFor } from '@katib/core'
 import { formatFor, listFormats } from '@katib/packs'
 import { CONTEXT_MENUS, buildContextMenu } from './contextMenus'
-import { commandEnabled, commandLabel, resolveCommands, type CommandContext } from './commands'
+import {
+  commandEnabled,
+  commandLabel,
+  deriveSubmenuPath,
+  resolveCommands,
+  type CommandContext,
+} from './commands'
 
 /**
  * N9 — ONE SCRIPT, MANY OUTPUTS (ADR 0038), at the registry.
@@ -19,6 +25,10 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     hasDocument: true,
     documentTitle: 'Why Chernobyl exploded',
     formatLabel: 'Video script',
+    // The Script's own source role, from the pack — the word the derive submenu is named
+    // after (ADR 0167). The fixture reads it rather than spelling it, so a pack that
+    // renamed the role would move this test with it.
+    sourceRoleLabel: sourceRoleLabelFor(formatFor('format.long-video')) ?? '',
     dirty: false,
     saving: false,
     canUndo: false,
@@ -77,9 +87,11 @@ function rowsUnder(context: CommandContext, path: readonly string[]) {
 }
 
 // Nested one level deeper since ADR 0135's 2026-08-27 addendum (owner register row
-// 31): "Add document from Script ▸" now sits inside the File menu's own
-// "Add document ▸" parent rather than at the top level.
-const NEW_FROM_SCRIPT = ['File', 'Add document', 'Add document from Script'] as const
+// 31): the derive submenu now sits inside the File menu's own "Add document ▸" parent
+// rather than at the top level. Its last segment is the OPEN document's source role
+// since ADR 0167, so the path is resolved from the same context these rows are built
+// from — and for a Script that resolves to exactly the row it always read.
+const NEW_FROM_SCRIPT = deriveSubmenuPath(ctx())
 
 describe('File ▸ Add document from Script — the rows are pack data', () => {
   it('is one row per Format the open document’s Format declares it turns into', () => {
@@ -168,6 +180,12 @@ describe('the document row’s right-click menu (ADR 0038)', () => {
     const spec = CONTEXT_MENUS['tree-document']
     const paths = spec.rows.filter((row) => typeof row !== 'string')
     expect(paths).toHaveLength(1)
-    expect(paths[0]).toEqual({ menuPath: ['File', 'Add document', 'Add document from Script'] })
+    // The path is RESOLVED from the live context since ADR 0167 — its last segment is the
+    // open document's own source role — so what is pinned here is that it resolves to the
+    // File menu's derive submenu, not that it is a fixed array.
+    const only = paths[0]!
+    const resolved =
+      typeof only.menuPath === 'function' ? only.menuPath(scriptCtx()) : only.menuPath
+    expect(resolved).toEqual(['File', 'Add document', 'Add document from Script'])
   })
 })
