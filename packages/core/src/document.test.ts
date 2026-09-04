@@ -1131,7 +1131,15 @@ describe('promises (setup → payoff)', () => {
  * Nothing new is computed; the test's job is to prove exactly that.
  * ------------------------------------------------------------------------- */
 describe('two clocks', () => {
-  const spoken: Format = { ...FORMAT, lengthUnit: 'run-min', tempoWpm: 150 }
+  // Both halves stated: a SPOKEN format is a teleprompter surface measured in running
+  // minutes, and the clocks key on the surface (ADR 0169). `FORMAT` is prose, so `read`
+  // inherits the right surface already.
+  const spoken: Format = {
+    ...FORMAT,
+    lengthUnit: 'run-min',
+    tempoWpm: 150,
+    editorSurface: 'teleprompter',
+  }
   const read: Format = { ...FORMAT, lengthUnit: 'read-min', tempoWpm: 240 }
   const noTempo: Format = { ...FORMAT, lengthUnit: 'words', tempoWpm: undefined }
 
@@ -1205,7 +1213,13 @@ describe('two clocks', () => {
  * one sentence and changes NO arithmetic — asserted directly below.
  * ------------------------------------------------------------------------- */
 describe('speakingClockBasis', () => {
-  const spoken: Format = { ...FORMAT, lengthUnit: 'run-min', tempoWpm: 150, tempoSource: 'English source.' }
+  const spoken: Format = {
+    ...FORMAT,
+    lengthUnit: 'run-min',
+    tempoWpm: 150,
+    tempoSource: 'English source.',
+    editorSurface: 'teleprompter',
+  }
   const arabicDoc = (): StudioDocument => {
     const base = createDocument(FORMAT, { now: NOW })
     const id = base.sections[0]?.id ?? ''

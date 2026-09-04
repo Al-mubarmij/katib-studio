@@ -269,11 +269,22 @@ export interface ProjectTreeInput {
   /** Which deliverable's view is showing, when `activeView` is `deliverables`. */
   activeDeliverableId: string | null
   /**
-   * True when this project type declares a packaging destination (ADR 0024). False
-   * means no Packaging row under any document — the same rule the Deliverables node
-   * follows, and the reason neither can ever open onto nothing.
+   * True when this project's declared packaging destination (ADR 0024) is one the OPEN
+   * document's own Format writes packaging for (ADR 0169). False means no Packaging row
+   * — the same rule the Deliverables node follows, and the reason neither can ever open
+   * onto nothing. Both halves matter: a project type with no destination has nothing to
+   * package, and a Newsletter cut from a script has nothing to package FOR a video's
+   * destination.
    */
   showsPackaging: boolean
+  /**
+   * True when the open document's Format can have its sections marked as Shorts
+   * (`Format.reelCapable`, ADR 0149 phase 2b). False means the "Shorts to cut" branch
+   * does not appear (ADR 0169): the branch listed a mark this Format cannot make, and its
+   * own empty note told the writer to "mark a moment from the Inspector" — a control
+   * phase 2b had already hidden there.
+   */
+  showsReels: boolean
   /**
    * Which document the showing per-document view belongs to, or null when the view is
    * the project's own (ADR 0037 §2). Exactly one row may read as current, so a
@@ -650,25 +661,28 @@ function pushDocumentGroups(
   }
 
   // Shorts to cut — the sections marked for a reel. The code id stays `reel`; only the
-  // writer-facing word changes (ledger §1.5).
-  const reelsId = groupId(docId, 'reels')
-  push({
-    id: reelsId,
-    label: GROUP_LABELS.reels,
-    depth: 2,
-    action: { kind: 'branch' },
-    expandable: true,
-    count: countOf(reelSections.length),
-  })
-  if (isOpen(reelsId)) {
-    if (reelSections.length === 0) push(emptyRow(reelsId, 3, EMPTY_NOTES.reels))
-    for (const section of reelSections) {
-      push({
-        id: `${reelsId}/${section.id}`,
-        label: section.title || 'Untitled section',
-        depth: 3,
-        action: { kind: 'locate-section', sectionId: section.id },
-      })
+  // writer-facing word changes (ledger §1.5). It appears only where the Format can make
+  // the mark (ADR 0169).
+  if (input.showsReels) {
+    const reelsId = groupId(docId, 'reels')
+    push({
+      id: reelsId,
+      label: GROUP_LABELS.reels,
+      depth: 2,
+      action: { kind: 'branch' },
+      expandable: true,
+      count: countOf(reelSections.length),
+    })
+    if (isOpen(reelsId)) {
+      if (reelSections.length === 0) push(emptyRow(reelsId, 3, EMPTY_NOTES.reels))
+      for (const section of reelSections) {
+        push({
+          id: `${reelsId}/${section.id}`,
+          label: section.title || 'Untitled section',
+          depth: 3,
+          action: { kind: 'locate-section', sectionId: section.id },
+        })
+      }
     }
   }
 

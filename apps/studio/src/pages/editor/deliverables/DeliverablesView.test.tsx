@@ -17,7 +17,12 @@ import {
   type StudioDocument,
   type Translation,
 } from '@katib/core'
-import { LONG_VIDEO_DELIVERABLES_PROFILE, YOUTUBE_PACKAGING_PROFILE } from '@katib/packs'
+import {
+  deliverableNodesFor,
+  findFormat,
+  LONG_VIDEO_DELIVERABLES_PROFILE,
+  YOUTUBE_PACKAGING_PROFILE,
+} from '@katib/packs'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { expectAxeClean } from '@/testA11y'
 import { DeliverablesView } from './DeliverablesView'
@@ -54,6 +59,9 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           document={document}
           format={null}
           profile={PROFILE}
+          // The full list on purpose: these cases test a node's own fields, and scope
+          // per Format is proven in `formatScope.test.ts` and by the overview case below.
+          nodes={PROFILE.nodes}
           deliverables={deliverablesOf(document)}
           packaging={null}
           packagingProfile={null}
@@ -124,6 +132,25 @@ describe('the Deliverables overview', () => {
   it('is axe-clean (ADR 0123)', async () => {
     render(doc(), null)
     await expectAxeClean(host)
+  })
+
+  // The other half of ADR 0169: the tree stops OFFERING a video-only node on a written
+  // Format, and this page — the same list read a second way — has to agree with it, or
+  // a Newsletter still sees the whole shoot from the Deliverables overview.
+  it('lists only what THIS document has, on a written Format (ADR 0169)', () => {
+    const newsletter = findFormat('format.newsletter') ?? null
+    const nodes = deliverableNodesFor(PROFILE, newsletter)
+    render(doc(), null, { format: newsletter, nodes })
+    const labels = [...host.querySelectorAll('.dl-overview__label')].map(
+      (label) => label.textContent,
+    )
+    expect(labels).toEqual(nodes.map((node) => node.label))
+    for (const gone of ['Shot list', 'On-screen text', 'Quote cards', 'Captions']) {
+      expect(labels).not.toContain(gone)
+    }
+    // And what a written Format DOES have is still there, so the filter is not "hide
+    // everything on anything that isn't the script".
+    expect(labels).toContain('Translations')
   })
 })
 

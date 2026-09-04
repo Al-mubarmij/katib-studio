@@ -377,6 +377,9 @@ beside itself.
 **To close it:** a data-model change (a field on the anchor saying which string it means,
 and migration for existing links), which needs its own ADR.
 
+---
+
+## Answered §B rows, moved 2026-09-04
 ## Answered §A rows, moved 2026-09-03 (second move)
 
 ### A8. Teleprompter view options — BUILT 2026-08-23 (ADR 0083). Three follow-ups tracked below.
@@ -444,6 +447,34 @@ pinned by tests instead.
 
 **To close it:** press Enter in that field on a real keyboard, once. This is the single
 smallest open item in the studio and it wants a human.
+
+### B7c. The session-recovery banner overlays the formatting toolbar — pre-existing banner, new occupant beneath it
+
+`.ed-banner` (z-index 20) draws over the top of the manuscript pane; since F5 the first
+thing under it is the formatting toolbar, fully covered while the banner shows. The banner
+is dismissible, so nothing is unreachable for long, but a notice that hides a control
+surface it is not about needs its own small design decision (push-down versus overlay).
+Not decided in passing during F5.
+
+**Owner-confirmed 2026-08-27:** the owner flagged this bar directly — it covers the
+toolbar and does not look like anything a real app ships. The direction is now set:
+ground the real form (push-down, not overlay — verify against the actual recovery-bar
+precedents before building) and fix. Queued as follow-up issue 40 in
+[`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md).
+
+**► CLOSED, 2026-08-27 (G20,
+[`reference/build-wave-grounding-2026-08-27.md`](reference/build-wave-grounding-2026-08-27.md)
+§G20).** Built per the survey against Word/Excel's AutoRecover yellow bar and Chrome's
+restore infobar — both reserve the notice its own slot BELOW the toolbar in normal flow,
+never an overlay on top of it. `.ed-banner` is now that reserved slot: `ProseCanvas.tsx`
+renders it as a normal-flow row directly below `FormattingToolbar` and above the find bar
+and manuscript body, so the toolbar (and the project bar, Navigator, Properties above it)
+never moves and is never covered — only the find bar and the writing shift when the banner
+mounts or unmounts. This does not reopen C-021 (ADR 0041 rule 7's original push-down bug,
+where the WHOLE body shifted): the toolbar's own position is unaffected either way. Pinned
+by `editorBanner.test.ts` (CSS mechanism) and `e2e/recoveryBanner.spec.ts` (real-Chromium
+proof, verified to fail against the pre-fix overlay as a positive control). Dated addendum
+in ADR 0041. Owner register row 40 stamped FIXED.
 
 ### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
 

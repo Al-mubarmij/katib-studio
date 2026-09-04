@@ -1350,6 +1350,42 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
     expect(filenames).toContain('master.md')
   })
 
+  /**
+   * ADR 0169 closes YouTube packaging at the INPUT — a Format that declares no
+   * `packagingProfileIds` has no Packaging node and no fields to fill — rather than
+   * gating these serializers, which would make the Format declare a set it cannot
+   * produce and fail the row-5 guard. That leaves one claim to PROVE rather than
+   * assert: with nothing typed, the packet drops the files by itself, because an item
+   * that serializes to nothing is never selected.
+   */
+  it('a written document with no packaging typed hands off no packaging file (ADR 0169)', async () => {
+    const document = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      packaging: { titles: [], thumbnailTexts: [], description: '', tags: '', pinnedComment: '' },
+    })
+    const options = { recipe: RECIPE, context: proseContext(document), selection: OUT_IDS }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: PROSE_FORMAT,
+      definitionId: RECIPE.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(true)
+    const filenames = (assembly.packet?.artifacts ?? []).map((artifact) => artifact.filename)
+    expect(filenames).not.toContain('title-options.txt')
+    expect(filenames).not.toContain('description.txt')
+    // The positive control: the same recipe on a document that DOES carry packaging
+    // still ships both, so the emptiness above is the document's, not a broken recipe.
+    const withPackaging = { recipe: RECIPE, context: CONTEXT(), selection: OUT_IDS }
+    const shipped = selectedPublishItems(withPackaging).flatMap((item) =>
+      item.files.map((file) => file.filename),
+    )
+    expect(shipped).toContain('title-options.txt')
+    expect(shipped).toContain('description.txt')
+  })
+
   /* ---- the caption draft joins them (ADR 0156, correcting ADR 0081) ----------- */
 
   it('leaves the caption draft out for a prose-surface Format — nobody says these words', () => {
