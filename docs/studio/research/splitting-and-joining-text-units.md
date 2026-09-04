@@ -1,5 +1,7 @@
 # Splitting one text unit into two, and joining two back into one
 
+**Provenance:** Claude Opus 5 · main session · 2026-09-03
+
 **Date checked: 2026-09-03. DISCOVERY pass.**
 
 **The question.** In real, shipped writing and document tools, how does a writer divide
