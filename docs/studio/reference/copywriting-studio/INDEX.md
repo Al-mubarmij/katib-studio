@@ -19,6 +19,10 @@ are parts of one thing, not competing drafts._
 3. [**The copy deck and the hand-off**](03-copy-deck-and-hand-off.md) — the hand-off
    chapter and the pattern a type spec follows: a type as data, part by part, each part
    naming its precedent and the shipped seam it reuses.
+4. [**The Campaign**](04-the-campaign.md) — the first copywriting project type, as data:
+   what it declares, what it declares by declaring nothing, what a Message is cut into,
+   what it hands over, the units after it, and which of part 1's four calls are still
+   open. Unit 1 is built and gated ([ADR 0158](../../decisions/0158-the-campaign.md)).
 
 The evidence the parts cite is in the corpus, not here:
 [`research/copywriting-deliverables-and-tools.md`](../../research/copywriting-deliverables-and-tools.md)
@@ -33,8 +37,8 @@ the pains first.
 
 Part 1 says what the studio does about each pain and which mechanism carries it. Part 2
 is where each feature's precedent and seam are looked up. Part 3 is how a type is
-written down as data once its features are decided; the Campaign's spec will be part 4,
-in that pattern, holding the deck from part 3 as its hand-off.
+written down as data once its features are decided. Part 4 is the Campaign written that
+way, holding the deck from part 3 as its hand-off.
 
 ## The owner's rulings, dated
 
@@ -47,12 +51,20 @@ in that pattern, holding the deck from part 3 as its hand-off.
   mechanism serves many needs.
 - **2026-09-04.** The earlier pages were too small on their own, not wrong; they are parts
   of one solution. This index is that ruling.
+- **2026-09-03, in the build thread.** Asked which non-video type to build first, the
+  owner answered "you recommend and continue" — a recommendation to make and authority to
+  build it without waiting. The recommendation is part 1's: the **Campaign**. That answers
+  call 2 below; calls 1, 3 and 4 stay open, and part 4 §8 says why none of them blocked
+  unit 1.
 
 ## Where it stands
 
-Part 1's recommendation is the **Campaign** first: one Message document and the assets
-cut from it, on the platforms the profiles declare, in English and Arabic as two writes,
-handed off as one deck with its missing-list and its packs. The owner has not yet ruled
-on part 1's four calls: which pains and answers are in, out or later; the first type; whether
-the Email type absorbs the Newsletter row; whether cross-project reuse and review states
-are decided now. Nothing is built until they are answered here, dated.
+The **Campaign** is the first type, and **unit 1 is built, gated and offered** from
+`File ▸ New project`: the type, the Message Format, the campaign brief, the derivation
+seam, and the copy-deck hand off, all as pack data
+([ADR 0158](../../decisions/0158-the-campaign.md), spec in part 4). None of part 1's
+fourteen answers is implemented yet — unit 1 builds the type they hang off. Three of the
+owner's four calls stay open (part 4 §8): which pains and answers are in, out or later;
+whether the Email type absorbs the Newsletter row; whether cross-project reuse and review
+states are decided now. Part 4 §7 names the units after this one, each needing its own
+spec line before it is built.

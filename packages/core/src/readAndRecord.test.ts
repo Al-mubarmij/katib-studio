@@ -111,6 +111,7 @@ const LABELS: DeliverableExportLabels = {
     caption: 'Caption',
     duration: 'Estimated duration',
     position: 'Appears at',
+    end: 'Ends at',
     script: 'Script',
   },
 }

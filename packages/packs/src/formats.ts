@@ -6,6 +6,13 @@
  * script is repurposed INTO rather than started as: Thread and Article (ADR 0038).
  * They are peers too — File ▸ New offers every Format, as it always has.
  *
+ * Roadmap row 0 adds the sixth, and the first that belongs to no video's job at all: the
+ * Message, the source document of the Campaign project type (ADR 0158). It is where this
+ * file's video assumption first shows itself — every Format above it points
+ * `deliverableSetIds` at `publish.long-video`, the Message points at its own campaign
+ * set, and the three written Formats now declare BOTH, because a newsletter, an article
+ * and a thread are assets of a campaign as truly as they are cuts of a video script.
+ *
  * A Format is a document's WRITING SURFACE. The production kind of a whole project
  * is a project type (`projectTypes.ts`) — "YouTube video" is one of those, and it
  * contains a Script document written in the "Video script" format (ADR 0023).
@@ -138,6 +145,12 @@ export const LONG_VIDEO_FORMAT: Format = {
   // engine refuses to assemble a set the Format has not declared, so this line is
   // what makes the recipe legitimate rather than merely present (ADR 0027).
   deliverableSetIds: ['publish.long-video'],
+  // A video really is PACKAGED where it is published — a title, the words on the
+  // thumbnail, the description, the chapters, the tags, the pinned comment (ADR 0169).
+  // The project type names the destination (`packagingProfileId: 'packaging.youtube'`);
+  // this says the Video script is the Format with packaging to write for it, so the
+  // Packaging node appears under THIS document and not under the newsletter cut from it.
+  packagingProfileIds: ['packaging.youtube'],
   // Only a long-form video has moments to cut into vertical Shorts (ADR 0149 phase 2b):
   // "Mark as a Short" and Promote-to-Short belong here and nowhere else. Every other
   // Format omits it — a Short is already a short, text formats have none — so the act
@@ -187,6 +200,9 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // N8 walkthrough found. It is not a fiction: a Short document has its own sections,
   // its own packaging and its own deliverables, and it really does produce these files.
   deliverableSetIds: ['publish.long-video'],
+  // A Short is published as a video too, with its own title, description and tags, so it
+  // declares the same destination the Video script does (ADR 0169).
+  packagingProfileIds: ['packaging.youtube'],
   // A Short is the ONE Format a writer can add from scratch (ADR 0135): an original
   // Short planned alongside the episode and shot with the video is part of the same
   // job — related by production, not derivation — so the pack declares the capability
@@ -231,7 +247,20 @@ export const NEWSLETTER_FORMAT: Format = {
   // It produces fewer files than the script does, because `buildPublishRegistry` leaves
   // an empty artifact out — which is the shape that keeps one empty list from costing
   // the writer the rest.
-  deliverableSetIds: ['publish.long-video'],
+  // TWO SETS since roadmap row 0 (ADR 0158), and that is the point rather than a
+  // widening: a job hands off under ONE recipe named by its project TYPE, and this
+  // Format now belongs to two job kinds — a video's, where it is a cut of the script,
+  // and a campaign's, where it is an asset cut from the Message. The engine requires the
+  // document's Format to vouch for the set being assembled (ADR 0021), so a Format two
+  // kinds of job may hold has to declare both, or Hand off refuses the whole folder the
+  // moment that document is ticked (the N8 walkthrough's finding, ADR 0037 §3).
+  deliverableSetIds: ['publish.long-video', 'publish.campaign'],
+  // NO `packagingProfileIds`, and that is a decision rather than an omission (ADR 0169).
+  // A newsletter is packaged by its own first two slots — the `subject` line and the
+  // `dek` preheader in the structure above — so a second, YouTube-shaped Packaging record
+  // beside them would be one fact with two homes (ADR 0013), and the wrong fact: a
+  // newsletter has no thumbnail, no tags and no pinned comment. Until this line existed,
+  // a newsletter cut from a script showed the whole YouTube Packaging node.
   methodTags: ['newsletter'],
 }
 
@@ -295,7 +324,17 @@ export const THREAD_FORMAT: Format = {
   // from a video's script belongs to that video's job, and a job hands off under ONE
   // recipe. The packet engine requires the document's Format to vouch for the set being
   // assembled (ADR 0021), so a Format a YouTube video job may hold has to declare that set.
-  deliverableSetIds: ['publish.long-video'],
+  // TWO SETS since roadmap row 0 (ADR 0158), and that is the point rather than a
+  // widening: a job hands off under ONE recipe named by its project TYPE, and this
+  // Format now belongs to two job kinds — a video's, where it is a cut of the script,
+  // and a campaign's, where it is an asset cut from the Message. The engine requires the
+  // document's Format to vouch for the set being assembled (ADR 0021), so a Format two
+  // kinds of job may hold has to declare both, or Hand off refuses the whole folder the
+  // moment that document is ticked (the N8 walkthrough's finding, ADR 0037 §3).
+  deliverableSetIds: ['publish.long-video', 'publish.campaign'],
+  // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): a thread's advert
+  // is its own hook post, which the structure above already names, and X has no thumbnail
+  // words, no tag field and no pinned comment to write.
   methodTags: ['thread', 'social'],
 }
 
@@ -345,6 +384,114 @@ export const ARTICLE_FORMAT: Format = {
   shipPresets: ['export.plaintext', 'export.email-html'],
   repurposeTargets: [],
   // See THREAD_FORMAT above, and ADR 0037 §3.
-  deliverableSetIds: ['publish.long-video'],
+  // TWO SETS since roadmap row 0 (ADR 0158), and that is the point rather than a
+  // widening: a job hands off under ONE recipe named by its project TYPE, and this
+  // Format now belongs to two job kinds — a video's, where it is a cut of the script,
+  // and a campaign's, where it is an asset cut from the Message. The engine requires the
+  // document's Format to vouch for the set being assembled (ADR 0021), so a Format two
+  // kinds of job may hold has to declare both, or Hand off refuses the whole folder the
+  // moment that document is ticked (the N8 walkthrough's finding, ADR 0037 §3).
+  deliverableSetIds: ['publish.long-video', 'publish.campaign'],
+  // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): an article's
+  // packaging is its `headline` and `dek`, both slots in the structure above.
   methodTags: ['article'],
+}
+
+/**
+ * MESSAGE (roadmap row 0, ADR 0158) — the campaign's source document, and the studio's
+ * first Format that exists to be CUT FROM rather than to be finished.
+ *
+ * THE PAIN IT ANSWERS. A copywriter's unit of work is not a document: it is one idea that
+ * has to become thirty assets, and they drift apart — the proposition changes on Tuesday
+ * and the writer hunts for it in fourteen assets by hand
+ * (`reference/copywriting-studio/01-pains-and-answers.md` §1, the pain the page names as
+ * the one no tool solves). The studio already holds the mechanism: a derived document
+ * keeps a birth record of the section it was cut from and the exact words (ADR 0149
+ * phases 1–2). What was missing was something to cut FROM that is not a video script.
+ *
+ * THE SLOTS are the message hierarchy's own parts, from that page:
+ *  · PROPOSITION — the one thing the campaign promises. Every asset is cut from it, and
+ *    it is the field the promise strip pins above the work.
+ *  · PILLAR — one of the three to five ideas the campaign carries. Repeatable and seeded,
+ *    because a campaign with no pillars has not been thought about yet.
+ *  · PROOF — a number, a result, or a customer's own words that a claim can rest on.
+ *    `seed: false`: real proof is gathered, not started with.
+ *  · BOILERPLATE — the standing paragraph about the client that an asset can end with,
+ *    written ONCE here rather than pasted into every asset (the copy deck's own
+ *    de-duplication convention, `research/copywriting-deliverables-and-tools.md` §1).
+ *    `seed: false`, because most campaigns are not a press push.
+ *
+ * WHAT IS DELIBERATELY NOT A SLOT: the mandatories. Part 1 lists them among what a
+ * Message holds, and the campaign BRIEF asks for them (`brief.campaign`). One fact, one
+ * home (ADR 0013) — a Message slot for them would be a second place to keep them in step.
+ *
+ * THE LANES. `threads` is the pillar lane doing its real job: a pillar is declared here
+ * and named on the sections of every asset that carries it, so the campaign can be read
+ * pillar by pillar. `promises` is here because a campaign's promise is made in one
+ * document and paid off in another (§2), and `takes` because every line of it was chosen
+ * over others (§6). No held beats, no curves, no exposure: those are a script's.
+ */
+export const MESSAGE_FORMAT: Format = {
+  id: 'format.message',
+  family: 'campaign',
+  label: 'Message',
+  lengthUnit: 'words',
+  tempoWpm: 240, // read, not spoken — the same reading pace the Newsletter uses
+  tempoSource: READING_PACE_SOURCE, // ADR 0042 §1 — same citation as the Newsletter
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'proposition',
+      label: 'Proposition',
+      max: 1,
+      hint: 'The one thing this campaign promises. Every asset is cut from it.',
+    },
+    {
+      role: 'pillar',
+      label: 'Pillar',
+      hint: 'One of the three to five ideas the campaign carries.',
+    },
+    {
+      role: 'proof',
+      label: 'Proof',
+      seed: false,
+      hint: 'A number, a result, or a customer’s own words a claim can rest on.',
+    },
+    {
+      role: 'boilerplate',
+      label: 'Boilerplate',
+      max: 1,
+      seed: false,
+      hint: 'The standing paragraph about the client. Written once here, not in every asset.',
+    },
+  ],
+  timelineLanes: ['threads', 'promises', 'takes'],
+  previewLenses: ['preview.skim'],
+  // The deck the campaign hands over is a Word file in the trade
+  // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.
+  // Plain text and Markdown arrive as universals (`exportMenuEntries`).
+  shipPresets: ['export.docx', 'export.pdf'],
+  /**
+   * WHAT A MESSAGE IS CUT INTO — the same declaration seam the Video script uses
+   * (ADR 0038), so `File ▸ Add document ▸ Add document from …` is exactly this list and
+   * adding an asset kind is adding an id here.
+   *
+   * The three named are the written Formats the studio already ships and has already
+   * grounded. The SEARCH-AD SET and the LANDING PAGE — which part 1 names as the
+   * campaign's first two assets — are deliberately NOT here yet: an ad set is only real
+   * once its slots carry the platform's published caps and its card is drawn, and a
+   * landing page is only real once its search-result row and its fold are, and both need
+   * the destination-profile seam that part 2 §5 lists first. Naming them here before
+   * those exist would be an id with nothing behind it, and this file's own header rule is
+   * that a dangling id stays inert rather than being rendered as a promise kept.
+   */
+  repurposeTargets: ['format.newsletter', 'format.article', 'format.thread'],
+  /**
+   * A campaign's source document is the Message, so the derive menu says so (ADR 0167).
+   * Without this line a writer cutting an email out of a Message would read "from Script",
+   * the video type's word — the literal that ADR is about.
+   */
+  sourceRoleLabel: 'Message',
+  deliverableSetIds: ['publish.campaign'],
+  methodTags: ['campaign', 'message'],
 }

@@ -33,6 +33,8 @@
  * Packaging action, the same "closer USAGE fit" the grounding pass weighed
  * (`reference/p5-grounding-2026-08-22.md` §1, Fork B).
  */
+import { type Format } from '@katib/core'
+
 import { type BriefField } from './briefProfiles'
 
 /** A field the destination enforces a hard character limit on. */
@@ -366,4 +368,28 @@ export function listPackagingProfiles(): PackagingProfile[] {
 export function packagingProfileFor(id: string | null | undefined): PackagingProfile | null {
   if (!id) return null
   return PROFILES[id] ?? null
+}
+
+/**
+ * The destination profile a DOCUMENT of this Format packages for, inside a project of
+ * this type (ADR 0169) — the two declarations meeting.
+ *
+ * The project type names where its production is published; the Format names the
+ * destinations it has packaging to write for (`Format.packagingProfileIds`). A Packaging
+ * node exists where both say yes, and nowhere else. Before this, a Newsletter, Thread or
+ * Article cut from a script inside a YouTube video project was handed the whole YouTube
+ * Packaging record — thumbnail words, tags, a pinned comment, chapter findings — because
+ * the profile was resolved from the project type alone and the document's own Format was
+ * never consulted.
+ *
+ * Null is a real answer, exactly as it is for `packagingProfileFor` above: this document
+ * has no packaging, so no node, no view and no packaging files in its hand-off.
+ */
+export function packagingProfileForDocument(
+  typeProfileId: string | null | undefined,
+  format: Format | null | undefined,
+): PackagingProfile | null {
+  const profile = packagingProfileFor(typeProfileId)
+  if (profile === null) return null
+  return (format?.packagingProfileIds ?? []).includes(profile.id) ? profile : null
 }

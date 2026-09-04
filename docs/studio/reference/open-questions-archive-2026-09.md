@@ -377,6 +377,17 @@ beside itself.
 **To close it:** a data-model change (a field on the anchor saying which string it means,
 and migration for existing links), which needs its own ADR.
 
+## The live file's own reconciliation notes, moved 2026-09-04
+
+Two dated paragraphs stood at the head of the live file. Every row they name is answered
+and already below, so they were history sitting in the space §A needed (ADR 0168). Verbatim:
+
+_Last reconciled: **2026-08-21**, after **all Phase-1 owner-decisions were settled** (the owner ruled on every pending row): the DECIDED label-only Tier-1 rows are **built** — **A5** (per-short label renames, ADR 0059 addendum), **A2d** (dead-⌘W drop + forbidden-key guard, ADR 0061), **A2b** (strikethrough ⌘⇧X, ADR 0062) and **A3** (the "Minimal" mode name, records-only) — all in §C. **A2e** is also now **built** (ADR 0063 — keep the "Documents" group, show the "Video script" badge only when the project spans ≥2 formats; in §C). **A4** is also now **built** (2026-08-23, ADR 0077 — CUT BOTH Material fields, Phase 5's first step; in §C). The remaining rows are **DECIDED, pending build in their phase**: **§A6** (all seven ruled: C-072 add a Chapter role → Phase 9; C-083 runtime line only → Phase 8; C-059/C-080/C-084/C-086/C-069/C-088 keep as-is — no build). Every ► line says whether a row is DECIDED-built, DECIDED-pending-build, or still open. No Phase-1 row is waiting on the owner. Earlier the same day: the F7–F11 reconciliation (phased-plan Phase 2) added **§A6** — seven owner-decisions it surfaced, not defects. Earlier the same day: the shorts regrouping shipped (ADR 0059 — the Shorts export view now presents its four per-short fields as their true 3+1 shape; adds A5 above — the two per-short label collisions, raised as owner rename decisions). Earlier: the de-personalization pass's #6 captions-per-language / transcript-cut shipped (ADR 0053, superseding ADR 0036 §3; adds B10 below — the deferred per-language packet files). Earlier the same day: #5 quote card → an outside voice pinned by position (ADR 0052, superseding ADR 0032; opened or closed nothing here). Earlier: #4 shot-list → anchored passages (ADR 0025 addendum; adds B9 below), #3 estimated position (ADR 0051; opened or closed nothing here), strikethrough as the sixth mark (ADR 0035 addendum, which closed A2b — see §C), the colour-picker grid (ADR 0048 addendum) and the timing-pace fix (ADR 0042 addendum)._
+
+_Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved rows A9, B7d, B7i, B10, B11 moved to §C, and B2 moved there as MOOT (ADR 0077 cut the field it depends on); C-072's role half is marked shipped (ADR 0097). §A12 (verify the first-pass Arabic strings) was added the same day._
+---
+
+## Answered §B rows, moved 2026-09-04
 ## Answered §A rows, moved 2026-09-03 (second move)
 
 ### A8. Teleprompter view options — BUILT 2026-08-23 (ADR 0083). Three follow-ups tracked below.
@@ -444,6 +455,34 @@ pinned by tests instead.
 
 **To close it:** press Enter in that field on a real keyboard, once. This is the single
 smallest open item in the studio and it wants a human.
+
+### B7c. The session-recovery banner overlays the formatting toolbar — pre-existing banner, new occupant beneath it
+
+`.ed-banner` (z-index 20) draws over the top of the manuscript pane; since F5 the first
+thing under it is the formatting toolbar, fully covered while the banner shows. The banner
+is dismissible, so nothing is unreachable for long, but a notice that hides a control
+surface it is not about needs its own small design decision (push-down versus overlay).
+Not decided in passing during F5.
+
+**Owner-confirmed 2026-08-27:** the owner flagged this bar directly — it covers the
+toolbar and does not look like anything a real app ships. The direction is now set:
+ground the real form (push-down, not overlay — verify against the actual recovery-bar
+precedents before building) and fix. Queued as follow-up issue 40 in
+[`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md).
+
+**► CLOSED, 2026-08-27 (G20,
+[`reference/build-wave-grounding-2026-08-27.md`](reference/build-wave-grounding-2026-08-27.md)
+§G20).** Built per the survey against Word/Excel's AutoRecover yellow bar and Chrome's
+restore infobar — both reserve the notice its own slot BELOW the toolbar in normal flow,
+never an overlay on top of it. `.ed-banner` is now that reserved slot: `ProseCanvas.tsx`
+renders it as a normal-flow row directly below `FormattingToolbar` and above the find bar
+and manuscript body, so the toolbar (and the project bar, Navigator, Properties above it)
+never moves and is never covered — only the find bar and the writing shift when the banner
+mounts or unmounts. This does not reopen C-021 (ADR 0041 rule 7's original push-down bug,
+where the WHOLE body shifted): the toolbar's own position is unaffected either way. Pinned
+by `editorBanner.test.ts` (CSS mechanism) and `e2e/recoveryBanner.spec.ts` (real-Chromium
+proof, verified to fail against the pre-fix overlay as a positive control). Dated addendum
+in ADR 0041. Owner register row 40 stamped FIXED.
 
 ### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
 

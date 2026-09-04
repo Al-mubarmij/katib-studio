@@ -31,7 +31,7 @@
  * it returns the SAME reference on a no-op so a caller can skip a write — the same
  * convention as `document.ts` and `project.ts`.
  */
-import { type MaterialItem, type Section, type StudioDocument } from './document'
+import { materialCredit, type MaterialItem, type Section, type StudioDocument } from './document'
 import { screenNotesOfKind, shortPlanFor, type Deliverables } from './documentDeliverables'
 import { frontTimes, runtimeMinutesForText } from './runtime'
 import { countGraphemes } from './textRange'
@@ -752,13 +752,9 @@ export function chapterLines(chapters: readonly DerivedChapter[]): string {
  */
 export function sourceLines(materials: readonly MaterialItem[]): string {
   return materials
-    .map((material) => {
-      const title = material.title.trim().replace(/\s+/g, ' ')
-      const source = material.source.trim().replace(/\s+/g, ' ')
-      if (!title && !source) return null
-      if (title && source) return `${title} — ${source}`
-      return title || source
-    })
+    // EVERY source, not the first (ADR 0170) — a description's sources block is a
+    // credit list, the same place the markdown export's `## Sources` puts them all.
+    .map((material) => materialCredit(material) || null)
     .filter((line): line is string => line !== null)
     .join('\n')
 }
