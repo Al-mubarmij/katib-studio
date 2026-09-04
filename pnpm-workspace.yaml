@@ -8,6 +8,15 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+# pnpm 11 renamed `onlyBuiltDependencies` to `allowBuilds` and, unlike pnpm 10, treats a
+# blocked build script as an ERROR (`ERR_PNPM_IGNORED_BUILDS`) rather than a warning — so on
+# pnpm 11 every command in the gate fails before it starts. Both keys are declared: pnpm 11
+# reads this one, pnpm 10 reads the list below and ignores an unknown key. Drop the older
+# list once the toolchain is pinned to pnpm 11.
+allowBuilds:
+  esbuild: true
+  sharp: true
+
 # Allow esbuild (Vite/Vitest's bundler) to run its install script — it links the
 # prebuilt platform binary. Without this, pnpm blocks it by default and warns.
 onlyBuiltDependencies:
