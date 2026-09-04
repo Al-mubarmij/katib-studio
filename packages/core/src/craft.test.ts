@@ -430,14 +430,16 @@ describe('questions over a subject', () => {
    * questions to the subject, and sets that do something to it. The split is data
    * because the panel reads it; these check it is real and total.
    */
-  it('puts every set in a family, and keeps both families populated', () => {
+  it('puts every set in a family, and keeps all three families populated', () => {
     for (const set of IDEA_QUESTION_SETS) {
-      expect(['ask', 'do']).toContain(set.family)
+      expect(['ask', 'do', 'work']).toContain(set.family)
     }
-    expect(ideaSetsIn('ask').length).toBeGreaterThan(0)
-    expect(ideaSetsIn('do').length).toBeGreaterThan(0)
-    // The two families are the whole catalogue and never overlap.
-    expect(ideaSetsIn('ask').length + ideaSetsIn('do').length).toBe(IDEA_QUESTION_SETS.length)
+    for (const family of ['ask', 'do', 'work'] as const) {
+      expect(ideaSetsIn(family).length).toBeGreaterThan(0)
+    }
+    // The three families are the whole catalogue and never overlap.
+    const counted = ideaSetsIn('ask').length + ideaSetsIn('do').length + ideaSetsIn('work').length
+    expect(counted).toBe(IDEA_QUESTION_SETS.length)
   })
 
   it('keeps a family in catalogue order, so the panel never sorts it itself', () => {
@@ -450,9 +452,29 @@ describe('questions over a subject', () => {
    * checklist is nine changes, the figures are four, the analogies are four, and the
    * three whose order IS the method are ordered.
    */
-  it('holds the six added sets to the counts and orders their sources give them', () => {
+  it('holds the added sets to the counts and orders their sources give them', () => {
+    // The widened catalogue (ADR 0180): each set carries the shape its own source has.
+    expect(ideaQuestionSet('the-fourteen-exercises')?.steps).toHaveLength(14)
+    expect(ideaQuestionSet('the-nine-cells')?.steps).toHaveLength(9)
+    expect(ideaQuestionSet('six-stages')?.steps).toHaveLength(6)
+    expect(ideaQuestionSet('trade-devices')?.steps).toHaveLength(4)
+    expect(ideaQuestionSet('three-passes')?.steps).toHaveLength(3)
+    expect(ideaQuestionSet('eight-in-eight-minutes')?.steps).toHaveLength(3)
+    expect(ideaQuestionSet('one-unrelated-thing')?.steps).toHaveLength(3)
+    expect(ideaQuestionSet('say-something-impossible')?.steps).toHaveLength(3)
+    // The figures grew by the two the Rhetorica ad Herennium adds to the four.
+    expect(ideaQuestionSet('old-figures')?.steps).toHaveLength(6)
+    // Ordered where the order is the method, a menu where it is not.
+    for (const id of ['one-unrelated-thing', 'say-something-impossible', 'six-stages', 'three-passes', 'eight-in-eight-minutes']) {
+      expect(ideaQuestionSet(id)?.run).toBe('in-order')
+    }
+    for (const id of ['the-fourteen-exercises', 'the-nine-cells', 'trade-devices']) {
+      expect(ideaQuestionSet(id)?.run).toBe('any-order')
+    }
+  })
+
+  it('holds the six first-pass sets to the counts and orders their sources give them', () => {
     expect(ideaQuestionSet('nine-alterations')?.steps).toHaveLength(9)
-    expect(ideaQuestionSet('old-figures')?.steps).toHaveLength(4)
     expect(ideaQuestionSet('four-analogies')?.steps).toHaveLength(4)
     expect(ideaQuestionSet('five-steps')?.steps).toHaveLength(5)
     expect(ideaQuestionSet('the-one-claim')?.steps).toHaveLength(3)
@@ -477,7 +499,20 @@ describe('questions over a subject', () => {
       expect(set.attribution.length).toBeGreaterThan(20)
       expect(set.attribution).not.toBe(set.name)
     }
-    const dated = ['nine-alterations', 'four-analogies', 'what-it-is-made-of', 'five-steps', 'the-one-claim']
+    const dated = [
+      'nine-alterations',
+      'four-analogies',
+      'what-it-is-made-of',
+      'five-steps',
+      'the-one-claim',
+      'the-nine-cells',
+      'one-unrelated-thing',
+      'say-something-impossible',
+      'six-stages',
+      'three-passes',
+      'eight-in-eight-minutes',
+      'trade-devices',
+    ]
     for (const id of dated) {
       expect(ideaQuestionSet(id)?.attribution).toMatch(/\b(19|20)\d{2}\b/)
     }

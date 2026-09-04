@@ -14,7 +14,7 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B22. Three areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed by ADR 0180 (NEW, 2026-09-04)
+### B22. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
 ADR 0165 recorded three areas its own research named and it deliberately did not build,
 and owed this row to this file "in the first commit after that split lands". PR #15 landed
@@ -28,6 +28,15 @@ of the method rather than an optimisation. **Narrowed by ADR 0180:** attribute l
 is still missing is the built grid — writer-authored parameters held in the document — and
 that is a document schema change and an archive migration. **To close it:** a unit that
 adds the persisted state, not a card.
+
+**Two methods that need a surface, not a list — added by ADR 0180.** Kawakita's KJ method
+(write each observation on its own card, spread them all out, cluster by feel, let the group
+labels come from the cards) and Matsumura's Lotus Blossom (a 3x3 grid whose eight satellites
+each become the centre of a new 3x3) are real, sourced and solo-performable, and both were
+deliberately NOT shipped as Ideate sets. The mechanism in each is spatial: written out as a
+numbered list, what survives is the name and not the method.
+**To close it:** a canvas control the writer arranges things on, which is the same missing
+capability as the writer's own axes above, and one unit could answer all three.
 
 **Timed generation with a count target, then a separate screening pass.** §D's transferable
 half of 6-3-5 brainwriting, minus the group: a timed phase with a target count, then a
