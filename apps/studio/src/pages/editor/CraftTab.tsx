@@ -58,7 +58,7 @@ import './craft.css'
  * topics or stasis theory as a control. Its form is transcribed from the traditions
  * themselves, cited per set in `craft.ts`; it reuses this file's own already-checked
  * picker shape (ADR 0046) rather than inventing a second one. The same holds for the
- * six sets added by ADR 0176: research/idea-generation-methods.md checked the one
+ * six sets added by ADR 0180: research/idea-generation-methods.md checked the one
  * product the owner pointed at (a web catalogue of numbered tools run one at a time
  * against a brief) and found its craft to be classical rhetoric and 20th-century
  * method literature under new names, so what is transcribed here is those older

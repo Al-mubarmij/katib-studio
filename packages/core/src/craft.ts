@@ -560,7 +560,7 @@ export type IdeaQuestionSetId =
 /**
  * What a set DOES, which is how a writer chooses one: put questions to the subject, or
  * do something to it and read what falls out. The two families are the two headings the
- * panel groups the catalogue under (ADR 0176). It is not a rename of anything: every id
+ * panel groups the catalogue under (ADR 0180). It is not a rename of anything: every id
  * above is untouched, as ADR 0039 requires of a label change.
  */
 export type IdeaSetFamily = 'ask' | 'do'

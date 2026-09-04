@@ -58,7 +58,7 @@ describe('the picker', () => {
 
   /**
    * The panel lists the catalogue as two headed groups, so the picker shows the list it
-   * is HANDED rather than the whole catalogue (ADR 0176). That is invisible unless
+   * is HANDED rather than the whole catalogue (ADR 0180). That is invisible unless
    * something renders, which is why it is checked here and not in `craft.test.ts`.
    */
   it('shows the sets it was handed and no others', () => {

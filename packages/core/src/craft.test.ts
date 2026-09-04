@@ -426,7 +426,7 @@ describe('questions over a subject', () => {
   })
 
   /**
-   * The catalogue is TWO families under two headings (ADR 0176): sets that put
+   * The catalogue is TWO families under two headings (ADR 0180): sets that put
    * questions to the subject, and sets that do something to it. The split is data
    * because the panel reads it; these check it is real and total.
    */
@@ -446,7 +446,7 @@ describe('questions over a subject', () => {
   })
 
   /**
-   * The six sets ADR 0176 added, each held to the shape its own source has: the
+   * The six sets ADR 0180 added, each held to the shape its own source has: the
    * checklist is nine changes, the figures are four, the analogies are four, and the
    * three whose order IS the method are ordered.
    */
@@ -468,7 +468,7 @@ describe('questions over a subject', () => {
   /**
    * Every set carries a real source in its caption; a set whose credit does not say
    * where it came from is exactly the anonymous card ADR 0165 rejected. The six sets
-   * ADR 0176 added all come from a dated book, so their captions are held to naming
+   * ADR 0180 added all come from a dated book, so their captions are held to naming
    * the year — the five older sets name a tradition or a person the corpus could not
    * pin to one year, and are held only to carrying a real credit.
    */

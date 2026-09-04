@@ -1,4 +1,4 @@
-# ADR 0176 — Ideate holds the named methods, taken from their own sources rather than from the deck
+# ADR 0180 — Ideate holds the named methods, taken from their own sources rather than from the deck
 
 - **Status:** Accepted
 - **Date:** 2026-09-04
@@ -10,13 +10,15 @@
   ideate"; and the decision rule he set the same hour, which every choice below answers:
   "does this augment the user? does it follow the studio's soul and purpose? is it
   verified and grounded?"
-- **Number:** a scan over all remote refs immediately before committing found 0001–0175
-  claimed with no gap below them — 0163 (PR #16), 0171 (PR #17), 0173 (PR #38), 0174 and
-  0175 sit on branches that have not merged yet — and 0179 already claimed above, by a
-  branch pushed while this unit was being built. That leaves 0176, 0177 and 0178 free, and
-  this ADR takes the lowest of them. The gap ADR 0165 recorded at 0171 has since been
-  filled by PR #17. Five threads are numbering at once today, so the scan was run again
-  before pushing.
+- **Number:** this ADR was first pushed as **0176** and renumbered to 0180 on 2026-09-04.
+  A scan over every remote ref found 0176 claimed by THREE branches at once — this one,
+  the findings-fix unit (PR #43) and the character-slots unit (PR #45) — because five
+  threads were numbering in parallel and each read a ref set that predated the others'
+  pushes. The convention here is that the later claimant moves, and PR #43 is ahead of
+  this one in the merge queue, so it keeps 0176. 0178 and 0179 are taken (PR #44 and
+  PR #41), and 0177 is deliberately left free for the OTHER branch that has to move off
+  0176, which is why this takes 0180 rather than the lowest gap. The scan was run again
+  immediately before pushing.
 
 ## What was asked, and what the thing actually is
 
