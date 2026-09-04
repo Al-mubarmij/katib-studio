@@ -6,7 +6,9 @@ _The north star. Changes rarely, and only by an ADR that supersedes a line here.
 
 **Katib Studio** (كاتب, "writer"; ADR 0009) — a **general, multi-format creative writing studio** that takes a piece from raw material to finished across formats (long video, short, newsletter, social, article, and more), in English or Arabic. It must feel like software people already know how to use (Scrivener / Word / Final Cut conventions), not an AI demo.
 
-Its distinctive bet is **the bridge from writing to production**: a writer produces not just the words but the production-ready package a team uses — quote/attribution cards, shot/asset lists, pronunciation guides, captions, chapters, reel specs, on-screen text — plus translation/localization for multilingual creators. Producing that package is a large part of what makes it a *studio*.
+Its distinctive bet is **the bridge from the writing to whatever the writing has to become**: the writer writes the piece, and the studio derives the package the next person needs from those same words, plus translation and localization for writers who work in more than one language. Deriving that package is a large part of what makes it a *studio*.
+
+**Each project type has its own package, in its own terms.** The long-video type is the one built today, and its package is a video production's: quote and attribution cards, shot and asset lists, pronunciation guides, captions, chapters, reel specs, on-screen text. A newsletter's package is a newsletter's, an article's is an article's, and a copy deck's is a copy deck's. Naming and building each type's own package is the road (`../roadmap.md`); until a type has one, it borrows the long video's, which is the gap ADR 0154 measured, not the design. This paragraph and the one above it are set by ADR 0155.
 
 ## What it is not (scope boundary)
 

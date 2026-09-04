@@ -150,6 +150,29 @@ export interface Format {
 }
 
 /**
+ * True when this Format's writing is SPOKEN, teleprompter-read content (C-082,
+ * ADR 0002/ADR 0081) — the one fact that decides whether a teleprompter script, a
+ * spoken-pace chapter clock, a shot list or a CAPTION DRAFT mean anything for a
+ * document of this Format at all.
+ *
+ * Reads `Format.editorSurface`, already shipped pack data (`packages/packs/src/
+ * formats.ts`) and already read elsewhere (`EditorPage.tsx`) — no new field, and no
+ * per-format list of ids anywhere in core. An absent/unresolved Format reads as NOT
+ * spoken, the "when in doubt, no" posture `publish.ts`'s own data predicates take: it
+ * is safer to omit a video artifact than to hand a text document paperwork for a
+ * shoot that isn't one.
+ *
+ * It lives HERE, beside the `EditorSurface` enum it reads, rather than in `publish.ts`
+ * where ADR 0081 first wrote it, because the hand-off page's serializer
+ * (`deliverableExports.ts`) needs the same one predicate and `publish.ts` imports THAT
+ * file — a read back the other way would be a cycle (ADR 0156). Same name, same
+ * behaviour, same public export from `@katib/core`; only the file moved.
+ */
+export function isSpokenSurface(format: Format | null | undefined): boolean {
+  return format?.editorSurface === 'teleprompter'
+}
+
+/**
  * A paragraph's kind, inferred deterministically. This drives the length proxy
  * only (dialogue reads faster, description slower). It is an honestly-labeled
  * proxy, never a quality score (ADR 0004).

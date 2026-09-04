@@ -508,6 +508,40 @@ describe('on-screen text and quote cards', () => {
     expect(quoteCardsText(doc(), LABELS).content).toBe('')
   })
 
+  it('the handed-off page carries a Captions block only for a Format whose words are spoken (ADR 0156)', () => {
+    const script = doc()
+    const format = (editorSurface: Format['editorSurface']): Format => ({
+      id: 'format.long-video',
+      family: 'long-video',
+      label: 'Video script',
+      lengthUnit: 'run-min',
+      tempoWpm: 150,
+      editorSurface,
+      structureTemplate: [],
+      timelineLanes: [],
+      previewLenses: [],
+      shipPresets: [],
+      repurposeTargets: [],
+      methodTags: [],
+    })
+    // A Newsletter or an Article writes prose; a Thread writes posts. None of it is said
+    // out loud, so a caption draft of it is a draft of words nobody will ever speak.
+    for (const surface of ['prose', 'post-composer'] as const) {
+      const page = editorHandoffHtml(script, LABELS, format(surface)).content
+      expect(page).not.toContain('<h2>Captions</h2>')
+      expect(page).not.toContain(LABELS.captions.untimedNote)
+      // The script itself is still on the page — only the derived block goes.
+      expect(page).toContain('The reactor was already unstable.')
+    }
+    // An unresolved Format reads as not spoken, the packet's own "when in doubt, no".
+    expect(editorHandoffHtml(script, LABELS, null).content).not.toContain('<h2>Captions</h2>')
+    // The Format the block exists for is untouched.
+    const spoken = editorHandoffHtml(script, LABELS, format('teleprompter')).content
+    expect(spoken).toContain('<h2>Captions</h2>')
+    expect(spoken).toContain(LABELS.captions.untimedNote)
+    expect(spoken).toContain('The reactor was already unstable.')
+  })
+
   it('the handed-off page skips a lower third with no Name and no Role (C-081 sub-defect 1)', () => {
     const blank = createScreenNote(doc(), 's1', 4, 11, 'lower-third', {
       noteId: 'n1',

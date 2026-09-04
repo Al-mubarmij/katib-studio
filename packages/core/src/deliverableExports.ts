@@ -45,7 +45,7 @@ import { formatSeconds, spanEndSeconds, type TimeSpanSeconds } from './runtime'
 import { formatFrontTime } from './packaging'
 import { paceBasis, spokenWpm } from './targets'
 import { type PaceDefaults } from './pace'
-import { type Format } from './types'
+import { isSpokenSurface, type Format } from './types'
 import {
   deliverablesOf,
   doNotTranslateForSection,
@@ -944,10 +944,22 @@ function handoffSectionHtml(
   return parts.join('\n')
 }
 
-/** The whole handoff page: the script, section by section, with what hangs off each. */
+/**
+ * The whole handoff page: the script, section by section, with what hangs off each.
+ *
+ * `format` decides ONE thing here: whether the Captions block belongs on the page at all
+ * (ADR 0156). Every other block on this page appears only because the writer entered its
+ * data — a shot row, a lower third, a quote card, a term, a marked Short — so a Format
+ * with no shoot simply has none of them. The caption draft is the exception: it is
+ * DERIVED from the prose, so it appeared for every document, and a Newsletter, Thread or
+ * Article handed off from a video job shipped a caption draft of words nobody will ever
+ * speak. Absent Format reads as not spoken (`isSpokenSurface`), the same "when in doubt,
+ * no" posture the packet's own gates take.
+ */
 export function editorHandoffHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
+  format: Format | null | undefined = null,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
@@ -957,7 +969,9 @@ export function editorHandoffHtml(
     .join('\n')
   const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
   const shorts = shortRows(doc, deliverables)
-  const captions = captionTranscript(derivedCaptions(doc, labels.captions))
+  // Derived from the prose, so — unlike every other block on this page — it would
+  // otherwise appear for a Format that produces no spoken words at all (ADR 0156).
+  const captions = isSpokenSurface(format) ? captionTranscript(derivedCaptions(doc, labels.captions)) : ''
 
   const extras: string[] = []
   if (terms.length > 0) {
