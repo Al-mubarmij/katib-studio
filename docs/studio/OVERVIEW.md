@@ -7,24 +7,30 @@ file only describes what's actually built and working right now._
 
 ## The one-paragraph version
 
-**Katib Studio** ("katib" — كاتب — is Arabic for "writer") is a writing tool for people
-who make video content (currently built around YouTube), and it also supports newsletters,
-social threads, and articles. You write your script as one continuous page, the normal way
-you'd write in Word or Google Docs — and the tool automatically builds the things a
-production team needs from it: a shot list, captions, chapter markers, quote cards,
-pronunciation guides. Nothing is invented — everything it produces is derived from your own
-words. It has real support for both English and Arabic, including proper right-to-left
-text. It runs entirely on your own computer (nothing is uploaded anywhere), and it
-deliberately has no AI writing or scoring in it — no auto-generated scripts, no "quality
-score," nothing grading your work. It just organizes and derives.
+**Katib Studio** ("katib" — كاتب — is Arabic for "writer") is a writing studio for people
+who write in Arabic, English, or both. You write your piece as one continuous page, the
+normal way you'd write in Word or Google Docs, and the studio builds the rest of what that
+piece's job needs out of the same words. Nothing is invented; everything it produces is
+derived from what you wrote. It has real support for both English and Arabic, including
+proper right-to-left text. It runs entirely on your own computer (nothing is uploaded
+anywhere), and it deliberately has no AI writing or scoring in it: no auto-generated
+drafts, no "quality score," nothing grading your work. It organizes and derives.
+
+**A project type is a kind of writing job you can start.** One is built today — the YouTube
+long video — so most of the concrete detail below is that type's. Its derived package is a
+video production's: a shot list, captions, chapter markers, quote cards, pronunciation
+guides. Other types (a copy deck, a newsletter, an article, a social thread, a Short of its
+own) are the sequenced road, each with its own package in its own terms. Where this file
+says "script", "video" or "shoot", read it as the one type that exists, not as the studio.
 
 ## The slightly longer version
 
-Most writing tools either don't think about production at all (Google Docs, Word), or they
-make you throw away your script's structure and start over in a separate tool once you're
-ready to shoot (most production/shot-list tools). Katib Studio's whole bet is that the
-script *is* the source of truth — so instead of re-entering everything a second time, the
-production package gets built straight out of the words you already wrote.
+Most writing tools either don't think about what happens after the writing at all (Google
+Docs, Word), or they make you throw away your draft's structure and start over in a
+separate tool once you're ready to produce it (most production/shot-list tools, most
+publishing tools). Katib Studio's whole bet is that the writing *is* the source of truth,
+so instead of re-entering everything a second time, the package the next person needs gets
+built straight out of the words you already wrote.
 
 It's built to feel like software people already know — closer to Scrivener, Word, or Final
 Cut Pro than to a chatbot or an "AI assistant." There's no wizard, no forced steps, no chat
@@ -32,9 +38,9 @@ window you talk to. You write on one page, and a set of panels around it (a proj
 an inspector for whatever's selected, research materials, and export views) stay reachable
 at all times.
 
-It ends at the point where you'd hand the finished package to an editor or a production
-team — it does not touch filming, editing, or the finished video itself. It's a
-pre-production tool.
+Each project type ends where its writing's job ends, at the point where you'd hand the
+package to whoever takes the work on next. For the video type that is an editor or a
+production team, so the studio does not touch filming, editing, or the finished video.
 
 ## What you can actually do in it today
 
@@ -135,11 +141,13 @@ Worth saying plainly, so nobody assumes more than what's there:
   it. Every "craft tool" only ever shows you a fact about your own words.
 - **No fake or finished visuals.** Every preview (thumbnail mock-up, video preview, Short
   frame) is a static, labelled placeholder — never a real image, video, or design file.
-- **It's pre-production only.** It ends at hand-off. It doesn't touch filming, editing, or
-  the finished video.
-- **One project type today.** Right now it's built around a single kind of job — a YouTube
-  video and its script. Other kinds of writing (podcasts, other platforms, other writing
-  fields entirely) are researched but not built.
+- **It stops before the work is produced.** Every project type ends at hand-off. For the
+  video type that means it doesn't touch filming, editing, or the finished video.
+- **One project type today, and that is the gap, not the design.** The Charter names long
+  video, short, newsletter, social thread, article and more; only the YouTube long video is
+  a type you can start, and the other formats currently borrow its deliverable set. Closing
+  that is the roadmap's road (`roadmap.md`, ADR 0154). Writing fields beyond the Charter's
+  list are researched but not built.
 - **Local-first, no accounts.** Everything lives on your own machine. There's no login, no
   cloud sync, and nothing is sent to a server.
 
