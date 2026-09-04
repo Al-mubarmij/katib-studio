@@ -18,6 +18,14 @@ export * from './persistence'
 export * from './checks'
 export * from './craft'
 export * from './ideaSets'
+export * from './craftInstruments'
+// NOT re-exported here on purpose: `./craftCatalogue` is a subpath export
+// (`@katib/core/craftCatalogue`). It builds its two catalogues by joining ids to prose
+// with `.map()` at module scope, and a bundler will not remove work like that from a
+// module it can reach — so re-exported here, where the barrel itself sits in the app's
+// ENTRY chunk, the Craft drawer's credits ride in the bundle every writer downloads to
+// open the library. Measured: 1.69 kB of first-load JS. Reached by its own path, the
+// catalogue chunks with the drawer that renders it (ADR 0187 §9, ADR 0129).
 export * from './export'
 export * from './search'
 export * from './backCatalogueImport'
@@ -41,6 +49,7 @@ export * from './publishChrome'
 export * from './derivedSpans'
 export * from './deliverableExports'
 export * from './project'
+export * from './ktbFormat'
 export * from './ktb'
 export * from './deliverables'
 export * from './zip'

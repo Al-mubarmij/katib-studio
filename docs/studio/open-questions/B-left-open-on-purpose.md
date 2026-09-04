@@ -17,23 +17,22 @@ stated reason, and each names what closing it would take.
 ### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
 
 ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
-anything, and measured everything it did not move. Three things are left, and each was
-left deliberately.
+anything, and measured everything it did not move. Three things were left, each
+deliberately. All three are now closed — ADR 0190, ADR 0196 and ADR 0189 with ADR 0197 —
+and each is recorded below with what closing it actually took.
 
-**(1) The `.ktb` archive, 96,388 rendered bytes** (`packages/core/src/ktb.ts` 65,259 and
-`apps/studio/src/shared/persistence/ktbArchive.ts` 31,129) — the largest occupant of the
-entry chunk after that unit, and one a writer only reaches through File ▸ Import or Export
-project. It is not a one-line move: `recoverPendingKtbImport` runs in a startup effect, so
-the pending-import flag has to be readable without loading the archive module first, and
-`backupFolderStore.ts` imports the writer statically for the backup folder. **To close
-it:** its own unit — check the pending flag before the `import()`, give the backup-folder
-writer the same treatment, then a budget row and a line in the guard's table.
+**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
+chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
+localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
+`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
+table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
+meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
+was.
 
-**(2) The tutorial project's seed, 19,598 rendered bytes**
-(`features/session/tutorialSeed.ts` 12,137 and `packs/tutorialProject.ts` 7,461) — built
-only when a writer opens the tutorial. Small enough that it was not worth widening that
-unit's diff, large enough to name. **To close it:** `import()` it inside `openTutorial`,
-one row, one line in the guard.
+**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
+in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
+new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
+branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
 
 **(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
 2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
