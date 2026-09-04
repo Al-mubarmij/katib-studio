@@ -334,12 +334,11 @@ const RESEARCH: HelpPage = {
   section: 'Writing',
   keywords: [
     'materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused',
-    'rights', 'licence', 'expiry', 'acquisition', 'unknowns',
   ],
   blocks: [
     {
       kind: 'para',
-      text: 'A source lives under Materials: a title, where it came from, and its body — paste in as much as you like, including a whole paper. Click its row in the tree to read it at full size in the middle of the screen.',
+      text: 'A source lives under Materials: a title, its body — paste in as much as you like, including a whole paper — and, below the text, every place it came from. Click its row in the tree to read it at full size in the middle of the screen.',
     },
     {
       kind: 'para',
@@ -365,8 +364,8 @@ const RESEARCH: HelpPage = {
           note: 'View > Coverage reads the whole page and says which parts rest on a source. It reports presence, never a score.',
         },
         {
-          term: 'Sourcing and Rights',
-          note: 'A source also holds how you got it, any access limits, and what you don’t know about it — plus a licence, a restriction note and an optional expiry date. All writer-typed, never checked, and never used to permit or block anything.',
+          term: 'Where a source came from',
+          note: 'Under the text is a list of the places the source came from — as many as it rests on. Add another with the button, move one up or down, or take it off. Nothing here is fetched or checked. A quote card credits the first of them, and the whole list goes into the exported sources block.',
         },
       ],
     },

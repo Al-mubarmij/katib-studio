@@ -111,7 +111,7 @@ describe('toPlainText', () => {
     const withMaterials = toPlainText(
       makeDoc({
         materials: [
-          { id: 'm1', title: 'Secret', source: '', body: 'private research: do not export this' },
+          { id: 'm1', title: 'Secret', sources: [], body: 'private research: do not export this' },
         ],
       }),
     )
@@ -199,7 +199,7 @@ describe('exportDocument', () => {
 
   it('returns .md / text/markdown content matching toScriptWithSources for "export.script-sources"', () => {
     const doc = makeDoc({
-      materials: [{ id: 'm1', title: 'Study', source: 'example.com', body: 'A finding.' }],
+      materials: [{ id: 'm1', title: 'Study', sources: [{ id: 's1', text: 'example.com' }], body: 'A finding.' }],
     })
     const file = exportDocument(doc, 'export.script-sources')
     expect(file.mime).toBe('text/markdown')
@@ -304,7 +304,7 @@ describe('toAutocue', () => {
   it('excludes materials (the spoken script is the manuscript only)', () => {
     const bare = toAutocue(makeDoc())
     const withMaterials = toAutocue(
-      makeDoc({ materials: [{ id: 'm1', title: 'Secret', source: '', body: 'private research' }] }),
+      makeDoc({ materials: [{ id: 'm1', title: 'Secret', sources: [], body: 'private research' }] }),
     )
     expect(withMaterials).toBe(bare)
     expect(withMaterials).not.toContain('private research')
@@ -501,7 +501,7 @@ describe('toEmailHtml', () => {
 
   it('excludes materials', () => {
     const html = toEmailHtml(
-      makeDoc({ materials: [{ id: 'm1', title: 'Secret', source: '', body: 'private research' }] }),
+      makeDoc({ materials: [{ id: 'm1', title: 'Secret', sources: [], body: 'private research' }] }),
     )
     expect(html).not.toContain('private research')
   })
@@ -509,8 +509,8 @@ describe('toEmailHtml', () => {
 
 describe('toScriptWithSources', () => {
   const materials: MaterialItem[] = [
-    { id: 'm1', title: 'The 2020 Report', source: 'https://example.com/report', body: 'Growth was 12%.' },
-    { id: 'm2', title: 'Interview', source: '', body: '' },
+    { id: 'm1', title: 'The 2020 Report', sources: [{ id: 's1', text: 'https://example.com/report' }], body: 'Growth was 12%.' },
+    { id: 'm2', title: 'Interview', sources: [], body: '' },
   ]
 
   it('is the manuscript markdown PLUS a trailing ## Sources list built from materials', () => {
@@ -525,8 +525,8 @@ describe('toScriptWithSources', () => {
   it('omits empty parts of a source line and drops a wholly-empty material', () => {
     const doc = makeDoc({
       materials: [
-        { id: 'm1', title: '', source: 'just-a-source.com', body: '' },
-        { id: 'm2', title: '', source: '', body: '' },
+        { id: 'm1', title: '', sources: [{ id: 's1', text: 'just-a-source.com' }], body: '' },
+        { id: 'm2', title: '', sources: [], body: '' },
       ],
     })
     const out = toScriptWithSources(doc)
@@ -537,7 +537,7 @@ describe('toScriptWithSources', () => {
 
   it('collapses newlines/whitespace inside a source body onto one bullet line', () => {
     const doc = makeDoc({
-      materials: [{ id: 'm1', title: 'Note', source: '', body: 'line one\n\nline   two' }],
+      materials: [{ id: 'm1', title: 'Note', sources: [], body: 'line one\n\nline   two' }],
     })
     expect(toScriptWithSources(doc)).toContain('- **Note** — line one line two')
   })

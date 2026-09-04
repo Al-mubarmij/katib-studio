@@ -24,6 +24,8 @@ import {
   addRangeComment as addRangeCommentPure,
   addMaterialPassageLink as addMaterialPassageLinkPure,
   addMaterial as addMaterialPure,
+  addMaterialSource as addMaterialSourcePure,
+  blankMaterialSource,
   addPromiseSetup,
   addSavedLine as addSavedLinePure,
   addTakeForSection,
@@ -104,6 +106,7 @@ import {
   makeSavedLine,
   makeVersion,
   markPromisePayoff as markPromisePayoffPure,
+  migrateLegacyMaterials,
   migrateLegacyNotes,
   groupDocumentsByProject,
   migrateDocTakes,
@@ -129,7 +132,9 @@ import {
   rangeCommentsForSection,
   reanchorDurableTextRange,
   passageLinksForSection,
+  moveMaterialSource as moveMaterialSourcePure,
   removeMaterial as removeMaterialPure,
+  removeMaterialSource as removeMaterialSourcePure,
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
   removeSection as removeSectionPure,
@@ -161,6 +166,7 @@ import {
   unlinkFromDocument,
   reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
   updateMaterial as updateMaterialPure,
+  updateMaterialSource as updateMaterialSourcePure,
   updateSection,
   updateHeldBeat as updateHeldBeatPure,
   updateRangeComment as updateRangeCommentPure,
@@ -768,10 +774,21 @@ export interface StudioValue {
   removeBreathMark: (id: string) => void
   /** Add a blank research material (a linked sibling of the draft, not the manuscript). */
   addMaterial: () => void
-  /** Patch a material's title/source/body. */
-  editMaterial: (id: string, patch: { title?: string; source?: string; body?: string }) => void
+  /** Patch a material's title or body. Its sources have their own four actions below. */
+  editMaterial: (id: string, patch: { title?: string; body?: string }) => void
   /** Remove a material by id. */
   removeMaterial: (id: string) => void
+  /**
+   * A material's sources — as many as the work rests on (ADR 0170). Four acts rather
+   * than one "write the whole array" call, so each lands its own undo step and each
+   * carries its own coalesce key: typing in one row coalesces with itself, and adding,
+   * removing or moving a row never coalesces with anything.
+   */
+  addMaterialSource: (materialId: string) => void
+  editMaterialSource: (materialId: string, sourceId: string, text: string) => void
+  removeMaterialSource: (materialId: string, sourceId: string) => void
+  /** Move one source row by `delta` places — −1 up, +1 down. Clamped at both ends. */
+  moveMaterialSource: (materialId: string, sourceId: string, delta: number) => void
 
   // Sources — which material a section rests on (lineage.ts). Writer language: a
   // section is "linked" to a "source"; the lens over the whole piece is "Coverage".
@@ -2108,10 +2125,13 @@ export function StudioProvider({
         await refreshLibrary()
         return
       }
-      // Fold any legacy freeform notes into the Materials model on open (lossless,
-      // idempotent). This is a normalization, not an edit: it does NOT mark dirty and
-      // leaves updatedAt untouched, so it only persists once the writer really edits.
-      const doc = migrateLegacyNotes(loaded)
+      // Fold any legacy freeform notes into the Materials model, and any legacy single
+      // `source` line plus the retired Sourcing/Rights facts into each material's
+      // sources list (ADR 0170), on open — both lossless and idempotent. These are
+      // normalizations, not edits: neither marks dirty and neither touches updatedAt,
+      // so an old document re-saves in the new shape only once the writer really edits
+      // it, and nothing on disk is rewritten behind their back.
+      const doc = migrateLegacyMaterials(migrateLegacyNotes(loaded))
       reportHeldBeatIntegrity(doc)
       // Never lose work: if a crash-backup is newer than the saved doc, offer restore.
       const found = readBackup(id)
@@ -3878,9 +3898,9 @@ export function StudioProvider({
   }, [applyEdit])
 
   const editMaterial = useCallback(
-    (id: string, patch: { title?: string; source?: string; body?: string }) => {
+    (id: string, patch: { title?: string; body?: string }) => {
       // Materials are typed into field by field, so each field coalesces on its own.
-      const fields = (['title', 'source', 'body'] as const).filter(
+      const fields = (['title', 'body'] as const).filter(
         (f) => patch[f] !== undefined,
       )
       const coalesceKey = fields.length === 1 ? `material:${id}:${fields[0]}` : undefined
@@ -3933,6 +3953,43 @@ export function StudioProvider({
         return
       }
       applyEdit((doc) => removeMaterialPure(doc, id))
+    },
+    [applyEdit],
+  )
+
+  // ---- One material's own sources (ADR 0170) ------------------------------
+  // Four pure core ops behind four actions, all through `applyEdit`'s one door — so a
+  // source row added, retyped, removed or moved is undone by the same ⌘Z the writing
+  // is, and travels with export and history like every other document fact.
+
+  const addMaterialSource = useCallback(
+    (materialId: string) => {
+      applyEdit((cur) => addMaterialSourcePure(cur, materialId, blankMaterialSource()))
+    },
+    [applyEdit],
+  )
+
+  const editMaterialSource = useCallback(
+    (materialId: string, sourceId: string, text: string) => {
+      // One row's typing coalesces with ITSELF and nothing else — keyed by the row's
+      // own id, the same per-field rule `editMaterial` above follows.
+      applyEdit((cur) => updateMaterialSourcePure(cur, materialId, sourceId, text), {
+        coalesceKey: `material:${materialId}:source:${sourceId}`,
+      })
+    },
+    [applyEdit],
+  )
+
+  const removeMaterialSource = useCallback(
+    (materialId: string, sourceId: string) => {
+      applyEdit((cur) => removeMaterialSourcePure(cur, materialId, sourceId))
+    },
+    [applyEdit],
+  )
+
+  const moveMaterialSource = useCallback(
+    (materialId: string, sourceId: string, delta: number) => {
+      applyEdit((cur) => moveMaterialSourcePure(cur, materialId, sourceId, delta))
     },
     [applyEdit],
   )
@@ -4713,6 +4770,10 @@ export function StudioProvider({
       addMaterial,
       editMaterial,
       removeMaterial,
+      addMaterialSource,
+      editMaterialSource,
+      removeMaterialSource,
+      moveMaterialSource,
       linkMaterial,
       unlinkMaterial,
       capturePaste,
@@ -4864,6 +4925,10 @@ export function StudioProvider({
       addMaterial,
       editMaterial,
       removeMaterial,
+      addMaterialSource,
+      editMaterialSource,
+      removeMaterialSource,
+      moveMaterialSource,
       linkMaterial,
       unlinkMaterial,
       capturePaste,

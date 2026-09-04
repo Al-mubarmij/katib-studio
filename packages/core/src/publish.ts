@@ -77,7 +77,7 @@ import {
   type ProductionPacketRegistry,
   type Sha256Digest,
 } from './deliverables'
-import { type StudioDocument } from './document'
+import { materialCredit, type StudioDocument } from './document'
 import { isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
@@ -556,9 +556,10 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const blocks = (document.materials ?? [])
       .map((material) => {
         const lines: string[] = []
-        const heading = [material.title.trim(), material.source.trim()]
-          .filter((part) => part.length > 0)
-          .join(' — ')
+        // Every source the material records, not the first (ADR 0170) — this file IS
+        // the research hand-off, so it credits the whole list the same way a
+        // description's sources block does.
+        const heading = materialCredit(material)
         if (heading) lines.push(heading)
         if (material.body.trim()) lines.push(material.body.trim())
         return lines.join('\n\n')

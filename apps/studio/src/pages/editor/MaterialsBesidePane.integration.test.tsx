@@ -411,7 +411,7 @@ describe('the empty pane (ADR 0040 §5, its Add action from the second addendum)
   // itself (`showTitle={false}` on the field stack mounted in the pane), so there is no
   // Title input left at `mr-pane-{id}-title` to focus — Source, the field stack's own
   // first field, is what "Add material" focuses in the pane now.
-  it('creates a material, expands it IN the pane and focuses its Source field', async () => {
+  it('creates a material, expands it IN the pane and focuses its body', async () => {
     await openAScript()
     click(materialsChip())
     const addButton = [...pane()!.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -420,13 +420,15 @@ describe('the empty pane (ADR 0040 §5, its Add action from the second addendum)
 
     click(addButton)
 
+    // ADR 0170: a new material has no sources yet, and the studio does not mint a blank
+    // row just to have somewhere to put the caret — the body is what the pane is for.
     const active = document.activeElement
-    if (!(active instanceof HTMLInputElement) || !/^mr-pane-.+-source$/.test(active.id)) {
-      throw new Error("Add material from the pane did not focus the pane's OWN Source field")
+    if (!(active instanceof HTMLTextAreaElement) || !/^mr-pane-.+-body$/.test(active.id)) {
+      throw new Error("Add material from the pane did not focus the pane's OWN body")
     }
     // The pane never left — the full page never opened.
     expect(document.querySelector('.mr-view')).toBeNull()
-    const materialId = active.id.replace(/^mr-pane-/, '').replace(/-source$/, '')
+    const materialId = active.id.replace(/^mr-pane-/, '').replace(/-body$/, '')
     expect(paneToggleFor('Untitled material')?.getAttribute('aria-controls')).toBe(
       `mr-pane-${materialId}-region`,
     )

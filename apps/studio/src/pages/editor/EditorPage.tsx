@@ -802,6 +802,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setStatus,
     addMaterial,
     editMaterial,
+    addMaterialSource,
+    editMaterialSource,
+    moveMaterialSource,
+    removeMaterialSource,
     unlinkMaterial,
     linkMaterialPassage,
     unlinkMaterialPassage,
@@ -3226,17 +3230,21 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // effect runs. A timer here would be a guess about how long React takes (the same
     // reasoning `pendingRoleFocus`, above, already states).
     //
-    // The PANE targets Source, not Title: the 2026-08-21 audit's (c) moved the pane's
+    // The PANE targets the BODY, not Title: the 2026-08-21 audit's (c) moved the pane's
     // own title into the accordion header itself (read AND renamed there, double-click,
     // `PaneSection`'s own `useInlineRename`), so the field stack mounted in the pane no
-    // longer carries a Title input at all (`showTitle={false}`) — there is nothing left
-    // at `mr-pane-{id}-title` to focus. Source is the field stack's own first field now.
+    // longer carries a Title input at all (`showTitle={false}`) — there is nothing at
+    // `mr-pane-{id}-title` to focus. It used to land on Source; ADR 0170 made a
+    // material's sources a LIST below the body, and a material born with none has no
+    // row to focus and should not be given a blank one just to have somewhere to put
+    // the caret. The body is what the pane is FOR — "Paste the research document here"
+    // — so that is where a material added from the pane opens.
     const domId =
       pendingMaterialFocus.target === 'page'
         ? `mv-${pendingMaterialFocus.id}-title`
-        : `mr-pane-${pendingMaterialFocus.id}-source`
+        : `mr-pane-${pendingMaterialFocus.id}-body`
     const input = document.getElementById(domId)
-    if (!(input instanceof HTMLInputElement)) return
+    if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLTextAreaElement)) return
     setPendingMaterialFocus(null)
     input.focus()
     input.scrollIntoView({ block: 'nearest' })
@@ -4250,6 +4258,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             expandedIds={besideExpanded}
             onToggleExpanded={toggleReadBeside}
             onEdit={editMaterial}
+            onAddSource={addMaterialSource}
+            onEditSource={editMaterialSource}
+            onMoveSource={moveMaterialSource}
+            onRemoveSource={removeMaterialSource}
             passageLinksFor={materialPassageLinks}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}
@@ -4391,6 +4403,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           <MaterialView
             material={activeMaterial}
             onEdit={editMaterial}
+            onAddSource={addMaterialSource}
+            onEditSource={editMaterialSource}
+            onMoveSource={moveMaterialSource}
+            onRemoveSource={removeMaterialSource}
             passageLinks={materialPassageLinks(activeMaterial.id)}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}

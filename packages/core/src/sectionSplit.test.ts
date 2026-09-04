@@ -182,7 +182,7 @@ describe('splitSectionAt — every anchored record goes where its own words went
   })
 
   it('carries a Material passage link by its manuscript end, leaving the source end alone', () => {
-    let doc = addMaterial(base(), { id: 'mat', title: 'Source', source: 'A book', body: 'echo lives here too.' })
+    let doc = addMaterial(base(), { id: 'mat', title: 'Source', sources: [{ id: 'src', text: 'A book' }], body: 'echo lives here too.' })
     doc = addMaterialPassageLink(doc, 'mat', 0, 4, 'one', BODY.indexOf('echo'), BODY.indexOf('echo') + 4, {
       linkId: 'pl', materialAnchorId: 'pl-m', manuscriptAnchorId: 'pl-s', now: NOW,
     })
@@ -242,7 +242,7 @@ describe('splitSectionAt — the words their own properties follow, and the sect
   })
 
   it('copies the Material links onto the new section with fresh ids and the original timestamps', () => {
-    let doc = addMaterial(base(), { id: 'mat', title: 'Source', source: 'A book', body: 'notes' })
+    let doc = addMaterial(base(), { id: 'mat', title: 'Source', sources: [{ id: 'src', text: 'A book' }], body: 'notes' })
     doc = linkMaterialToSection(doc, 'mat', 'one', { id: 'link', now: NOW })
     const next = splitSectionAt(doc, 'one', AT, minter())
     const links = documentLinks(next)
@@ -314,7 +314,7 @@ describe('joinSectionWithNext — the inverse, and what it carries back', () => 
     })
     doc = addHeldBeat(doc, 'one', 2, 'let it land', { id: 'beat', now: NOW })
     doc = addPromiseSetup(doc, 'one', { id: 'promise', now: NOW })
-    doc = addMaterial(doc, { id: 'mat', title: 'Source', source: 'A book', body: 'notes' })
+    doc = addMaterial(doc, { id: 'mat', title: 'Source', sources: [{ id: 'src', text: 'A book' }], body: 'notes' })
     doc = linkMaterialToSection(doc, 'mat', 'one', { id: 'link', now: NOW })
     return doc
   }
@@ -408,7 +408,7 @@ describe('joinSectionWithNext — the inverse, and what it carries back', () => 
   })
 
   it('keeps both translator notes when both were written, and links a material only once', () => {
-    let doc = addMaterial(base('First.'), { id: 'mat', title: 'S', source: 'x', body: 'y' })
+    let doc = addMaterial(base('First.'), { id: 'mat', title: 'S', sources: [{ id: 'src', text: 'x' }], body: 'y' })
     doc = withTranslatorNotes(doc, { one: 'First note.', two: 'Second note.' })
     doc = linkMaterialToSection(doc, 'mat', 'one', { id: 'link-one', now: NOW })
     doc = linkMaterialToSection(doc, 'mat', 'two', { id: 'link-two', now: NOW })

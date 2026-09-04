@@ -211,7 +211,7 @@ describe('a document born holding real content (the tutorial project’s substra
     })
     expect(doc.materials ?? []).toHaveLength(1)
     expect((doc.materials ?? [])[0]?.title).toBe('A source')
-    expect((doc.materials ?? [])[0]?.source).toBe('')
+    expect((doc.materials ?? [])[0]?.sources).toEqual([])
     expect(doc.brief?.fields['key-message']).toBe('The one idea.')
   })
 

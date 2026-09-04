@@ -87,7 +87,7 @@ function fullyWrittenDocument(format: Format): StudioDocument {
       { id: 's2', title: 'Context', body: 'The test began at midnight.' },
     ],
     materials: [
-      { id: 'm1', title: 'INSAG-7', source: 'IAEA', body: 'Working notes about the report.' },
+      { id: 'm1', title: 'INSAG-7', sources: [{ id: 's1', text: 'IAEA' }], body: 'Working notes about the report.' },
     ],
     brief: { fields: { 'key-message': 'A safety test destroyed the reactor.' } },
     comments: [

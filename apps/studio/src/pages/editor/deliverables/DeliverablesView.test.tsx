@@ -650,7 +650,7 @@ describe('a quote card carries an outside voice, with a source pull', () => {
   function linked(quote = SAID): StudioDocument {
     const base = doc({
       materials: [
-        { id: 'm1', title: 'INSAG-7 report', source: 'IAEA, 1992', body: 'x' },
+        { id: 'm1', title: 'INSAG-7 report', sources: [{ id: 's1', text: 'IAEA, 1992' }], body: 'x' },
       ],
       passageLinks: [
         {

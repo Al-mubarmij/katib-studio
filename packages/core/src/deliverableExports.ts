@@ -35,6 +35,7 @@ import {
 } from './publishChrome'
 import {
   PREDOMINANTLY_ARABIC_SHARE,
+  materialAttribution,
   sectionFrontTimeSeconds,
   sectionPlayableRuntimeMinutes,
   type MaterialItem,
@@ -148,16 +149,18 @@ function isolateIfPresent(text: string): string {
   return text ? isolateAuto(text) : text
 }
 
-/** The materials lookup a quote card's derived source needs. */
+/**
+ * The materials lookup a quote card's derived source needs — `materialAttribution`
+ * (`document.ts`) with this file's own bidi isolation passed in. Before ADR 0170 the
+ * same six lines were written out here and in three app-layer files; the rule for what
+ * a material's one-line attribution READS now lives once, and this call site only says
+ * how it is wrapped for a right-to-left neighbour.
+ */
 function sourceLookup(materials: readonly MaterialItem[]): (materialId: string) => string {
   const byId = new Map(materials.map((material) => [material.id, material]))
   return (materialId) => {
     const material = byId.get(materialId)
-    if (!material) return ''
-    const title = material.title.trim()
-    const source = material.source.trim()
-    if (title && source) return `${isolateIfPresent(title)} — ${isolateIfPresent(source)}`
-    return isolateIfPresent(title || source)
+    return material ? materialAttribution(material, isolateIfPresent) : ''
   }
 }
 
