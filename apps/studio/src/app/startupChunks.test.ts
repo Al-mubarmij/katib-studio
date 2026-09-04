@@ -78,6 +78,11 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Help window chunk (gzip, on demand)',
   },
   {
+    surface: 'the Preferences window (ADR 0197)',
+    module: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
+    row: 'Preferences window chunk (gzip, on demand)',
+  },
+  {
     surface: 'the Word encoder',
     module: 'apps/studio/src/shared/exportDocx.ts',
     row: 'Word export chunk (gzip, on demand)',

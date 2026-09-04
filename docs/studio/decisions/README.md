@@ -192,3 +192,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0185](0185-adr-numbers-are-claimed-not-guessed.md) — ADR numbers are claimed before the ADR is written, not guessed at the end
 - [0188](0188-what-the-studio-downloads-before-the-writer-chooses.md) — What the studio downloads before the writer chooses anything
 - [0189](0189-the-window-gives-the-keyboard-back-where-it-came-from.md) — The window gives the keyboard back where it came from, on the first open too
+- [0197](0197-preferences-arrives-when-a-writer-opens-it.md) — Preferences arrives when a writer opens it, now that the keyboard comes back
