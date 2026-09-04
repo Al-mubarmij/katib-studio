@@ -110,6 +110,23 @@ export function deliveryMarkerKey(id: string, delivery: string): string {
  * writer reaches for to change it, and a marker that does nothing is a marker that lies
  * about being a control. `tabindex="-1"` keeps it off the Tab path THROUGH the
  * manuscript, like every other piece of furniture beside the writing.
+ *
+ * ITS OWN `dir` IS LOAD-BEARING, and its absence was a real defect (owner report,
+ * 2026-09-03: "the shotlist ... shows a mark like 'camera 1' next to the line, but the
+ * issue is arabic break what that happens ... it breaks and goes ltr instead"). The
+ * canvas draws every paragraph `dir="auto"` (`schema.ts`), which resolves direction from
+ * the FIRST strong character in the paragraph's own text — and this widget is inserted at
+ * the passage's START (`chrome.ts`, `side: -1`), so an English delivery mark became that
+ * first strong character and turned the whole Arabic line left-to-right. Measured in real
+ * Chromium 2026-09-03, with an unmarked Arabic paragraph and an English one as controls:
+ * no `dir` → the marked Arabic paragraph computes `ltr` (controls `rtl` / `ltr`); with a
+ * `dir` of its own → `rtl`, the control's own answer. It takes `auto` rather than the
+ * `ltr` the promise and Held Beat badges take, because unlike their hardcoded English
+ * words a delivery mark is pack DATA and has a full Arabic catalogue
+ * (`deliverablesVocab.ts` — "إلى الكاميرا 2"), so the mark reads in its own direction
+ * while the line keeps the writer's. Same guard, same reason as those two badges and the
+ * pronunciation marker below (the confirmed @-mention bidi hazard,
+ * `research/inline-slash-commands.md` §7).
  */
 export function buildDeliveryMarker(
   rowId: string,
@@ -120,6 +137,7 @@ export function buildDeliveryMarker(
   button.type = 'button'
   button.className = 'ed-delivery-marker'
   button.tabIndex = -1
+  button.dir = 'auto'
   button.textContent = delivery
   const label = `${delivery} — open the shot list row for this passage`
   button.title = label

@@ -129,12 +129,43 @@ export function sizePxOf(pt: number): number {
   return Math.round(pt * SIZE_PT_TO_PX)
 }
 
+/**
+ * DIACRITICS (tashkīl) on the prompter — Show or Hide, and nothing in between.
+ *
+ * WHY THE CONTROL EXISTS. Vocalised Arabic is dense: the marks sit above and below the
+ * letters and compete with them at reading distance, which is the whole reason a reader
+ * at a prompter might want them gone. This is not a new idea — Word ships the same switch
+ * as `ShowDiacritics`, Mishkal ships it as "Strip Tashkeel", and Tanzil publishes a
+ * "Simple Clean" text "without any diacritics or symbols" precisely so the same words can
+ * do a different job (`research/arabic-writing-software.md`). Hiding is DISPLAY ONLY: the
+ * writer's stored text never changes (ADR 0008), the same contract `toNumerals` states.
+ *
+ * WHY THERE IS NO THIRD STEP. Two vendors ship a third answer — colour the diacritics
+ * differently from the letters (Word's Colored diacritics with its own colour picker,
+ * InDesign's Change Arabic Diacritic Color) — and it is the better answer on paper,
+ * because it keeps the information and removes the competition. It cannot be done safely
+ * in a browser: colouring a mark means wrapping it in its own element, and W3C's Arabic
+ * layout gap analysis records that a `<span>` around part of an Arabic word breaks the
+ * cursive join, still failing in WebKit (gap #222), with translucent fills showing dark
+ * patches at every join in Gecko and Blink (gap #221). So the studio ships the two steps
+ * it can render correctly and says why the third is missing (ADR 0163).
+ *
+ * The default is Show, because the marks are the writer's own characters and a read
+ * surface does not decide to withhold them.
+ */
+export const DIACRITICS = [
+  { id: 'show', label: 'Show' },
+  { id: 'hide', label: 'Hide' },
+] as const
+export type DiacriticsId = (typeof DIACRITICS)[number]['id']
+
 /** ChipRadioGroup option lists — id + label only, so the extra fields never leak into the control. */
 export const SPEED_OPTIONS = SPEEDS.map((step) => ({ id: step.id, label: step.label }))
 export const LINE_SPACING_OPTIONS = LINE_SPACINGS.map((step) => ({ id: step.id, label: step.label }))
 export const MEASURE_OPTIONS = MEASURES.map((step) => ({ id: step.id, label: step.label }))
 export const READING_THEME_OPTIONS = READING_THEMES.map((step) => ({ id: step.id, label: step.label }))
 export const ALIGNMENT_OPTIONS = ALIGNMENTS.map((step) => ({ id: step.id, label: step.label }))
+export const DIACRITICS_OPTIONS = DIACRITICS.map((step) => ({ id: step.id, label: step.label }))
 
 /** The multiplier factor for a speed id (1 if the id is unknown). */
 export function speedFactor(id: SpeedId): number {

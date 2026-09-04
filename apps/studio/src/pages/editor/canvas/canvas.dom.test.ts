@@ -383,6 +383,36 @@ describe('the marks the canvas draws', () => {
     expect(editor.dom.querySelector('[data-section-id="b"] .ed-delivery-marker')).toBeNull()
   })
 
+  /**
+   * The marker carries a `dir` of its own, so an English mark standing at the start of
+   * an Arabic passage cannot decide that paragraph's direction (owner report,
+   * 2026-09-03). The canvas draws every paragraph `dir="auto"` (`schema.ts`), which
+   * reads the first strong character in the paragraph's own text, and this widget is
+   * inserted at the passage's START — so without a `dir` the mark WAS that character.
+   *
+   * jsdom has no bidi resolution and no layout, so this file can only prove the
+   * ATTRIBUTE is there (HANDOFF constraint 7). That the attribute actually holds the
+   * line is proven in a real browser by `e2e/rtl.spec.ts`, and was measured in Chromium
+   * on 2026-09-03 against unmarked Arabic and English controls, both directions.
+   */
+  it('every delivery marker carries its own dir, whatever language its mark is in', () => {
+    const { view: editor } = mount(
+      chromeWith({
+        shots: [
+          { id: 's1', sectionId: 'a', start: 7, end: 11, attached: true, delivery: 'To camera 2' },
+          { id: 's2', sectionId: 'a', start: 16, end: 20, attached: true, delivery: 'إلى الكاميرا 2' },
+        ],
+      }),
+    )
+    const markers = [...editor.dom.querySelectorAll<HTMLElement>('.ed-delivery-marker')]
+    expect(markers).toHaveLength(2)
+    // `auto`, not `ltr`: a delivery mark is pack DATA with a full Arabic catalogue
+    // (`deliverablesVocab.ts`), so the mark reads in its own direction while the
+    // paragraph keeps the writer's. The promise and Held Beat badges take `ltr` because
+    // their words are hardcoded English.
+    for (const marker of markers) expect(marker.getAttribute('dir')).toBe('auto')
+  })
+
   it('a DETACHED row draws no marker — no range, no line to stand at', () => {
     const { view: editor } = mount(
       chromeWith({

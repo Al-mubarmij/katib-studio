@@ -133,3 +133,22 @@ Checked, per ADR 0039's rule that a new writer-facing word clears `vocabulary.te
 - The guards move with the code, in the same commit: the plain-kinds set in `swatches.test.ts`, the declared order in `FormatMarkControls.test.ts`, the toolbar's ordered names and control count in `FormattingToolbar.test.tsx` and `accessibleNames.test.tsx`, and `markSemanticTag`'s row in `textMarks.test.ts` all gain strikethrough; a new stylesheet-reading assertion in `marks.priority.test.ts` pins the line-through voice. The `SelectionCommentBar` count test reads `TEXT_MARK_KINDS.length`, so it moved itself.
 - The Help page "Bold, italic and the rest" names six marks now and lists strikethrough among its keywords, so search finds it.
 - **No `FR-U###` row moves** — a formatting mark the studio can already store the shape of is not a recovered named capability. It does close `OPEN-QUESTIONS.md` §A2b.
+
+---
+
+## Addendum, 2026-09-04 — §3 is superseded by ADR 0163 §8
+
+§3 above says the studio applies the browser's synthetic oblique to Arabic "because nobody solves
+this", and that refusing or altering the control "would guess at the writer's language, and a
+mixed line would have to guess twice". Both premises turned out to be wrong when they were
+checked instead of assumed.
+
+Nobody solves it *with a slant*; the BBC solves it by removing the slant and keeping the element,
+in shipping code (`bbc/simorgh`, five Arabic-script services, with a committed snapshot for
+italic Farsi rendering upright). And the guess is avoidable: a `unicode-range`-scoped
+`@font-face` decides per codepoint, so an Arabic word inside an italic run stands upright while a
+Latin word on the same line keeps its real italic — verified in Chromium.
+
+What §3 got right and what still holds: the button stays available, the mark model is unchanged,
+and the studio does not claim the result is typography. What changes is only what an Arabic run
+renders. The full reasoning, the sources and the one line that overturns it are in **ADR 0163 §8**.

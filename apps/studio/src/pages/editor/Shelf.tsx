@@ -52,6 +52,9 @@ interface ShelfProps {
   // Findings data — the deterministic writing checks.
   findings: CheckFinding[] | null
   onRunChecks: () => void
+  /** Whether the manuscript is predominantly Arabic — turns on Findings' standing line
+   *  about what the English-only checks can read (ADR 0163). */
+  arabicManuscript?: boolean
   onJump: (sectionId: string) => void
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their
@@ -107,6 +110,7 @@ export function Shelf({
   onResizerChange,
   findings,
   onRunChecks,
+  arabicManuscript,
   onJump,
   promises,
   comments,
@@ -166,6 +170,7 @@ export function Shelf({
             onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}
+            arabicManuscript={arabicManuscript}
             structuralSearch={
               noMaterialSectionIds && noTranslationSectionIds
                 ? {

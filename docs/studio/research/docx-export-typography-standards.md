@@ -1,5 +1,7 @@
 # Professional .docx typography — English and Arabic, and what this studio ships today
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounds the docx-typography owner ruling (register row 63). Word's real style hierarchy and 2023 Calibri→Aptos default change; Arabic `w:bidi`/`w:rtl` mechanics and Word's own inverted "Arabic"=Western-digits/"Hindi"=Eastern-digits numeral naming; Sakkal Majalla as Microsoft's own named Arabic body-text face; `dolanmiu/docx#3419` re-confirmed still open. **Load-bearing**: a real sample .docx generated with the exact pinned `docx@9.7.1` and unzipped shows the studio's export sets no font, no Normal style, no paragraph/line spacing, and silently defaults to A4 — because `exportDocx.ts` never passes a `styles` option, not because the library can't do it (its own `DocumentDefaults` API covers exactly this gap). Checked 2026-08-28.
 
 **Date checked: 2026-08-28. IMPLEMENTATION-GROUNDING pass.** The owner opened the
@@ -267,3 +269,21 @@ describes as the real convention.
   way.
 
 Checked 2026-08-28.
+
+---
+
+## Addendum, checked 2026-09-04 — `w:i` versus `w:iCs`, and what the library does by default
+
+Beside the `w:bidi` / `w:rtl` finding above: WordprocessingML carries **two** italic toggles on a
+run — `w:i` for the run's Latin text and `w:iCs` for its complex-script text, the same split as
+`w:b` / `w:bCs` and `w:sz` / `w:szCs`.
+
+**`docx@9.7.1`, the version this repo builds against, defaults `w:iCs` from `italics`.** So a run
+the studio marks italic already asserts italic on its Arabic text in the exported `.docx`,
+whether or not anyone chose that — which is the opposite of what the export code's own header
+notes would lead a reader to expect, and worth knowing before anyone reasons about the Arabic
+half of a Word deliverable.
+
+This is recorded as a fact about the pipeline, not as a defect to fix here: ADR 0163 §8 changes
+what an Arabic italic run *renders in the studio* and deliberately leaves the exported mark
+alone, so the writer's mark survives into Word intact.

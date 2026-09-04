@@ -16,10 +16,18 @@
  * WHERE THE NUMBERS COME FROM, AND WHY NEITHER IS A NEW DEFAULT. Nothing here proposes
  * a figure. The English speaking default stays 150, which R6 confirmed already sits
  * inside the published 140–160 band, and no Arabic default is introduced at all: the
- * peer-reviewed reading-aloud figures span 103.8 wpm (Syrian) to ≈141.8 (Jordanian),
+ * two peer-reviewed reading-aloud figures are 103.8 wpm (Syrian) and 141.4 (Jordanian),
  * which is too wide for any single number to be defensible as a silent default. So the
  * studio states the band, labels it an estimate, cites it, and lets the writer type
  * their own — which is exactly the shape ADR 0004 requires of an honest proxy.
+ *
+ * TWO CORRECTIONS, 2026-09-03 (ADR 0163), from reading the Jordanian paper itself rather
+ * than the Syrian paper's citation of it. Its own table says 141.36 ± 16.76, not 141.8 —
+ * and 141.8 turns out to be the Nepali male reading figure from a comparison table on the
+ * same page, which is how it crept in. Separately, the band this file offered was "about
+ * 110–130", a range that contains NEITHER measurement: an invented middle is exactly the
+ * unearned precision ADR 0004 forbids, so the band now spans the two figures that were
+ * actually measured.
  *
  * PURE: no storage, no clock, no ids. The app layer owns where a preference is kept;
  * core only knows how to be handed one.
@@ -93,9 +101,22 @@ export const ENGLISH_SPEAKING_SOURCE =
  * The Arabic band, and the reason it is a band rather than a number. Stated as an
  * ESTIMATE every time it is shown; the studio ships no Arabic speaking default.
  */
-export const ARABIC_SPEAKING_BAND = 'about 110–130 words a minute'
+export const ARABIC_SPEAKING_BAND = 'between about 104 and 141 words a minute'
 export const ARABIC_SPEAKING_SOURCE =
-  'An estimate, not a measurement, and the studio stores no Arabic default. Marie, AlSwaiti, Ghanem, Suliman & Natour, “Speech Rate in Adult Syrian Arabic Speakers: Preliminary Data”, Journal of Language Teaching and Research 17(1) 12–21 (2026), measured 65 Syrian Arabic speakers reading aloud at a mean 103.8 wpm including pauses; the same paper cites Jordanian Arabic reading aloud at about 141.8. That spread is too wide for one number to stand as a silent default, so the band is offered and you type your own.'
+  'Two measurements, not one estimate, and the studio stores no Arabic default. Marie, AlSwaiti, Ghanem, Suliman & Natour, “Speech Rate in Adult Syrian Arabic Speakers: Preliminary Data”, Journal of Language Teaching and Research 17(1) 12–21 (2026), measured 65 Syrian Arabic speakers reading aloud at a mean 103.8 wpm including pauses. Damhoureyeh, Darawsheh, Qa’dan & Natour, “Preliminary Speech Rate Normative Data in Adult Jordanian Speakers”, Journal of Language Teaching and Research 11(2) 204–211 (2020), measured 51 Jordanian speakers reading aloud at 141.36 wpm including pauses — and at 161.83 excluding them, which is the figure that matches a prompter scrolling without stopping. Two studies in one journal disagree by a third on the same measure, so the band is offered and you type your own.'
+
+/**
+ * The distinction the two Arabic papers make and the studio had not carried: SPEAKING
+ * RATE counts the silences and disfluencies, ARTICULATION RATE excludes them. Both papers
+ * report both, and for Jordanian reading aloud they differ by about 20 wpm — 141.4 against
+ * 161.8, a 14% gap. Which one is right depends on what is being measured: a total runtime,
+ * and every front-time the studio derives from it, is a SPEAKING rate; a teleprompter that
+ * scrolls without pausing is an ARTICULATION rate. Recorded as a string beside the band
+ * rather than as a second number, because the studio ships no Arabic default of either
+ * kind and this is a caution, not an arithmetic input (ADR 0163).
+ */
+export const ARABIC_SPEAKING_RATE_KINDS =
+  'Two rates, and they are not the same: a speaking rate counts your pauses, an articulation rate does not. For Jordanian Arabic read aloud they measured 141.4 and 161.8 words a minute respectively — so a runtime and a prompter scroll are not asking the same question.'
 
 /** The reading clock's own figure, for the sentence beside the field. */
 export const READING_PACE_SOURCE =

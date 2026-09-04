@@ -6,6 +6,7 @@ import { exportMenuEntries, type ExportPresetId } from '@katib/core'
 import {
   ARTICLE_FORMAT,
   LONG_VIDEO_FORMAT,
+  MESSAGE_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
@@ -35,11 +36,24 @@ describe('PDF and Word are declared per Format, never assumed (ADR 0002)', () =>
     }
   })
 
-  it('the written Formats do NOT — adding them later is a data edit, not a code one', () => {
+  it('the three video-job written Formats do NOT — adding them is a data edit, not a code one', () => {
     for (const format of [NEWSLETTER_FORMAT, THREAD_FORMAT, ARTICLE_FORMAT]) {
       expect(format.shipPresets, format.label).not.toContain('export.docx')
       expect(format.shipPresets, format.label).not.toContain('export.pdf')
     }
+  })
+
+  it('the Message DOES, because the trade hands over a Word file (ADR 0158)', () => {
+    // The proof that the row above is a per-Format DECISION and not a rule about text.
+    // A Message is written, never spoken, and it still declares both — because what a
+    // copywriter physically hands the client is a Word document
+    // (`research/copywriting-deliverables-and-tools.md` §1). A campaign's copy that
+    // cannot leave as `.docx` has not been handed over.
+    expect(MESSAGE_FORMAT.shipPresets).toContain('export.docx')
+    expect(MESSAGE_FORMAT.shipPresets).toContain('export.pdf')
+    // And nothing spoken rides along with them.
+    expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.autocue')
+    expect(MESSAGE_FORMAT.editorSurface).toBe('prose')
   })
 
   it('puts the two runnable rows ahead of the greyed captions row in the Export menu', () => {
@@ -57,6 +71,7 @@ describe('the File menu really runs them', () => {
       documentTitle: 'Script',
       formatLabel: LONG_VIDEO_FORMAT.label,
       formatId: LONG_VIDEO_FORMAT.id,
+      sourceRoleLabel: 'Script',
       dirty: false,
       saving: false,
       canUndo: false,
@@ -137,12 +152,31 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
 
   const row = (name: string) => budget.find((entry) => entry.name === name)
 
-  it('excludes the on-demand chunk from the total a writer loads by using the studio', () => {
+  it('excludes every on-demand chunk from the total a writer loads by using the studio', () => {
+    // Written against the rows rather than against one hardcoded pair, because there is
+    // more than one on-demand chunk now (ADR 0173 added the Arabic stem list) and the
+    // next one should fail here if it forgets its exclusion, not pass by not being named.
     const paths = row('all JS a writer loads (gzip)')?.path
-    expect(Array.isArray(paths) ? paths : [paths]).toEqual([
-      'dist/assets/*.js',
-      '!dist/assets/exportDocx-*.js',
-    ])
+    const list = Array.isArray(paths) ? paths : [paths]
+    expect(list[0]).toBe('dist/assets/*.js')
+    const onDemand = budget.filter((entry) => entry.name.includes('on demand'))
+    expect(onDemand.length).toBeGreaterThan(0)
+    for (const chunk of onDemand) {
+      expect(list).toContain(`!${String(chunk.path)}`)
+    }
+    // And nothing is excluded that is not measured somewhere else.
+    expect(list.slice(1).length).toBe(onDemand.length)
+  })
+
+  it('measures the Arabic stem list in its own right too (ADR 0173)', () => {
+    const chunk = row('Arabic stem list chunk (gzip, on demand)')
+    expect(chunk?.path).toBe('dist/assets/arabicStems.data-*.js')
+    expect(chunk?.limit).toBeDefined()
+    // Vite names the chunk after the module the dynamic import reaches, so the glob is
+    // only right while that module keeps its name — fail here rather than measure nothing.
+    expect(() => readFileSync(join(STUDIO, 'src/shared/arabicStems.data.ts'), 'utf8')).not.toThrow()
+    const loader = readFileSync(join(STUDIO, 'src/shared/arabicStems.ts'), 'utf8')
+    expect(loader).toContain("await import('./arabicStems.data')")
   })
 
   it('measures that chunk in its own right, so "excluded" never means "unwatched"', () => {

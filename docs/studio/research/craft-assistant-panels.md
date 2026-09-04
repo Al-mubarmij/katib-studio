@@ -1,5 +1,7 @@
 # Craft-assistant panels — grounding for the Craft drawer's Method / Ideate / Memory split
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (CraftTab). Sudowrite's Brainstorm/Story Bible as a partial match; the Memory sub-tab flagged as under-grounded. Checked 2026-08-22.
 
 **Date checked: 2026-08-22.**
