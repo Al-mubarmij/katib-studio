@@ -14,7 +14,7 @@ import { VersionsTab } from './VersionsTab'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
 import './properties.css'
 
-// Craft, fetched when the writer opens the Craft tab (ADR 0185). The dock opens on the
+// Craft, fetched when the writer opens the Craft tab (ADR 0188). The dock opens on the
 // Inspector; the craft instruments are a tab a writer chooses, and the ones who never
 // choose it never download it. Named export re-mapped to a default for `React.lazy`, the
 // shape the app shell already ships (research/code-splitting-and-bundle-budgets.md §2).

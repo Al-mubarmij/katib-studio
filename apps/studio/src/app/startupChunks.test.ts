@@ -1,5 +1,5 @@
 /**
- * The startup path, guarded (ADR 0185).
+ * The startup path, guarded (ADR 0188).
  *
  * A surface leaves the startup chunk by being imported with `import()` instead of
  * `import`. Nothing stops the next person from adding one plain static import back —

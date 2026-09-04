@@ -273,7 +273,7 @@ describe('a section’s role, and the sponsor read (ADR 0026)', () => {
   it('says in Packaging whether the script marks a sponsor read — a fact, not a warning', async () => {
     await openScript()
     act(() => treeRow('Packaging').click())
-    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.pk-view')
     expect(host?.textContent).toContain('This script marks no sponsor read')
     act(() => treeRow('Script').click())

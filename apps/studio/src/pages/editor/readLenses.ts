@@ -1,6 +1,6 @@
 /**
  * The read lenses — Skim, Coverage, Reels, the teleprompter and Preview — behind one
- * module boundary, so they arrive on the first press of a lens and not before (ADR 0185).
+ * module boundary, so they arrive on the first press of a lens and not before (ADR 0188).
  *
  * They are one family in the code already: `pressReadLens` treats them as one, only one
  * can be up at a time, and each is a way of READING the page rather than writing it. A

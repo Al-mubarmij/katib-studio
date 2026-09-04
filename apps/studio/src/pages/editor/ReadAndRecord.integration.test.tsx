@@ -156,7 +156,7 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
   async function openPrompter(body?: string) {
     await withScript(body)
     act(() => button('Teleprompter').click())
-    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // The teleprompter is a read lens, fetched on demand now (ADR 0188) — wait for it
     // to really mount.
     await lazyViewReady(() => host, '.tp-lens')
   }
@@ -291,7 +291,7 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       }),
     )
     act(() => button('Teleprompter').click())
-    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // The teleprompter is a read lens, fetched on demand now (ADR 0188) — wait for it
     // to really mount.
     await lazyViewReady(() => host, '.tp-lens')
     // The lens draws a span with the studio's shared class; the canvas draws <strong>.
@@ -308,7 +308,7 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       act(() => studio().editSection(section.id, { title: '', body: '' }))
     }
     act(() => button('Teleprompter').click())
-    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // The teleprompter is a read lens, fetched on demand now (ADR 0188) — wait for it
     // to really mount.
     await lazyViewReady(() => host, '.tp-lens')
     expect(q('.tp-none').textContent).toContain('Nothing to read yet')
@@ -355,7 +355,7 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       studio().editDeliverables((d) => setPronunciationField(d, termId!, 'respelling', 'ree-AK-tor')),
     )
     act(() => button('Teleprompter').click())
-    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // The teleprompter is a read lens, fetched on demand now (ADR 0188) — wait for it
     // to really mount.
     await lazyViewReady(() => host, '.tp-lens')
     // The pronouncer reads in parentheses, and it reads INSIDE the reading line — the
@@ -380,7 +380,7 @@ describe('the script-timed Preview lens (ADR 0074)', () => {
     await withScript()
     expect(host?.querySelector('.pv-lens')).toBeNull()
     act(() => button('Preview').click())
-    // Preview is a read lens, fetched on demand now (ADR 0185) — wait for it to really
+    // Preview is a read lens, fetched on demand now (ADR 0188) — wait for it to really
     // mount.
     await lazyViewReady(() => host, '.pv-lens')
     // The lens replaced the writing with its player: the universal control bar is up.
@@ -408,7 +408,7 @@ describe('a delivery mark, beside the prose (FR-U264; on the row per ADR 0058)',
     if (!rowId) throw new Error('the provider refused the shot row')
     act(() => treeRow('Deliverables').click())
     act(() => treeRow('Shot list').click())
-    // Deliverables is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.dl-view')
     return { sectionId, rowId }
   }
@@ -447,7 +447,7 @@ describe('the report you read before you hand off (FR-U059, ADR 0036 §5)', () =
   async function handOff() {
     if (!bridge?.publish) throw new Error('the editor offered no Hand off')
     act(() => bridge!.publish!())
-    // Hand off is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Hand off is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.pb-view')
   }
 

@@ -193,7 +193,7 @@ function handoffButton(): HTMLButtonElement {
   return button
 }
 
-/** Click the way in, then wait: Hand off is fetched on demand now (ADR 0185). */
+/** Click the way in, then wait: Hand off is fetched on demand now (ADR 0188). */
 async function openHandoff(via: () => void): Promise<void> {
   via()
   await lazyViewReady(() => host, '.pb-view')
@@ -207,7 +207,7 @@ const manuscriptShowing = (): boolean =>
   host!.querySelector('.ed-centre')!.hasAttribute('hidden') === false
 
 /** Every way to reach a swapped surface, so the walk covers the model's whole list.
- *  Packaging, Deliverables and Hand off are fetched on demand now (ADR 0185), so each
+ *  Packaging, Deliverables and Hand off are fetched on demand now (ADR 0188), so each
  *  waits for its own surface to really mount before the loop below asserts on it. */
 const OPEN_VIEW: Record<ProjectViewId, () => void | Promise<void>> = {
   brief: () => click(treeRow('Brief')),
@@ -265,7 +265,7 @@ describe('the export step has a standing, named home (C-044)', () => {
     await openProject()
     expect(PROJECT_VIEW_IDS.length).toBeGreaterThan(0)
     for (const view of PROJECT_VIEW_IDS) {
-      // Packaging, Deliverables and Hand off are fetched on demand now (ADR 0185), so
+      // Packaging, Deliverables and Hand off are fetched on demand now (ADR 0188), so
       // this waits for whichever surface `view` opens before the assertion below reads it.
       await OPEN_VIEW[view]()
       expect(handoffButton().textContent, `"${view}" still names the export step`).toBe('Hand off')

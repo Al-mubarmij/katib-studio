@@ -55,7 +55,7 @@ import { roleLabel } from '../InspectorTab'
 import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
 
 /**
- * The read lenses, fetched on the first press of one (ADR 0185).
+ * The read lenses, fetched on the first press of one (ADR 0188).
  *
  * They are a way of READING what is written — Skim, Coverage, Reels, the teleprompter
  * and Preview — and only one can be up at a time, so a writer who stays on the canvas

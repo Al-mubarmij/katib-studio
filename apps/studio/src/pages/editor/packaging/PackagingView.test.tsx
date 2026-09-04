@@ -154,7 +154,7 @@ async function openPackaging(sections?: { title: string; body: string }[]) {
     }
   }
   act(() => treeRow('Packaging').click())
-  // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+  // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
   await lazyViewReady(() => host, '.pk-view')
 }
 

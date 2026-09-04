@@ -14,9 +14,9 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B23. What ADR 0185 left when it moved the startup chunk — ADR 0185 (NEW, 2026-09-04)
+### B23. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
 
-ADR 0185 moved four surfaces out of what the studio downloads before a writer chooses
+ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
 anything, and measured everything it did not move. Three things are left, and each was
 left deliberately.
 
@@ -37,7 +37,7 @@ one row, one line in the guard.
 
 **(3) A window that loads on first open gives the keyboard back to the body.** ADR 0130
 made the Help window lazy and recorded that its first-open latch leaves focus return
-(ADR 0124) untouched. That was reasoned, not measured. ADR 0185 moved the Preferences
+(ADR 0124) untouched. That was reasoned, not measured. ADR 0188 moved the Preferences
 window the same way and measured it in Chromium: on the FIRST open, where the window is
 fetched on the press, Escape leaves the keyboard on `BODY`; on the second, with the window
 already mounted, it returns to the File menu correctly. The cause is order — the shell goes

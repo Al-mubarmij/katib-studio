@@ -143,7 +143,7 @@ async function openShortsLens(): Promise<void> {
   )
   if (!chip) throw new Error('the Shorts toggle is not in the status bar')
   act(() => chip.click())
-  // Reels is a read lens, fetched on demand now (ADR 0185) — wait for it to really mount.
+  // Reels is a read lens, fetched on demand now (ADR 0188) — wait for it to really mount.
   await lazyViewReady(() => host, '.ed-reels')
 }
 
@@ -215,7 +215,7 @@ describe('the per-document nodes (ADR 0037 §2)', () => {
   it('open the same views they always did, for the document they hang under', async () => {
     await openProject()
     act(() => treeRow('Packaging').click())
-    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.pk-view')
     expect(host?.querySelector('.pk-view')).not.toBeNull()
     // Exactly one row is current, and it is the one under the document (ADR 0023).
@@ -228,7 +228,7 @@ describe('the per-document nodes (ADR 0037 §2)', () => {
     await openProject()
     expect(labelsAtLevel('4')).toContain('Shot list')
     act(() => treeRow('Shot list').click())
-    // Deliverables is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.dl-view')
     expect(host?.querySelector('.dl-view')).not.toBeNull()
   })

@@ -156,7 +156,7 @@ import { BriefView } from './brief/BriefView'
 import { roleLabel } from './InspectorTab'
 
 /**
- * The surfaces a writer OPENS, fetched when they open them (ADR 0185).
+ * The surfaces a writer OPENS, fetched when they open them (ADR 0188).
  *
  * Packaging, the deliverable pages and Hand off share one module boundary
  * (`handoffSurfaces.ts`) so the three neighbours and the hand-off engine under them

@@ -1,11 +1,12 @@
-# ADR 0185 — What the studio downloads before the writer chooses anything
+# ADR 0188 — What the studio downloads before the writer chooses anything
 
 - **Status:** Accepted
 - **Date:** 2026-09-04
-- **Numbering:** 0001–0184 are all taken across every remote branch (checked with
-  `git ls-tree` over every `origin/*` ref immediately before committing and again before
-  pushing, as the project instructions require), so no gap existed below and 0185 is the
-  first free number.
+- **Numbering:** 0188, claimed on the `adr-numbers` ledger before this ADR was written
+  (ADR 0185), so no other branch can hold it. This unit was written under the old scanning
+  rule and had taken 0185 by hand; the ledger landed on `main` while it was in flight and
+  0185 went to the ADR that created the ledger, so the number was reclaimed properly and
+  the file renamed — which is the renumbering cost ADR 0185 exists to end.
 - **Authority:** the owner's standing directive of 2026-09-04 (keep the studio being
   enhanced and fixed, in parallel) and the decision rule of the same morning. Amends
   **ADR 0129** (the bundle budget) and its addendum **ADR 0143** (the row that excludes an

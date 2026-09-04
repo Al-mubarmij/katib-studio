@@ -1,7 +1,7 @@
 /**
  * The three project-node surfaces a writer OPENS — Packaging, Deliverables and Hand off
  * — behind one module boundary, so they arrive as one chunk on the first open and not
- * before (ADR 0185).
+ * before (ADR 0188).
  *
  * Why one module and not three: they are neighbours. A writer moving between Packaging,
  * the deliverable pages and Hand off crosses them in the same sitting, and they share

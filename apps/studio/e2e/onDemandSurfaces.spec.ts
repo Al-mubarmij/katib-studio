@@ -1,5 +1,5 @@
 /**
- * Every surface that is fetched on demand really opens, in a real browser (ADR 0185).
+ * Every surface that is fetched on demand really opens, in a real browser (ADR 0188).
  *
  * Five surfaces moved behind `import()` in that unit — the project-node pages, the read
  * lenses, the Shelf, the Craft tab and the Preferences window — and a chunk boundary is

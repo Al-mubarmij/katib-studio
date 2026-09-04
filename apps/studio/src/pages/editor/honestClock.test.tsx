@@ -303,7 +303,7 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the teleprompter states its basis, and cautions an Arabic read where it is read', async () => {
     await openProject(ARABIC)
     act(() => button('Teleprompter').click())
-    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // The teleprompter is a read lens, fetched on demand now (ADR 0188) — wait for it
     // to really mount.
     await lazyViewReady(() => host, '.tp-lens')
 
@@ -318,7 +318,7 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the teleprompter says nothing extra for an English read', async () => {
     await openProject(ENGLISH)
     act(() => button('Teleprompter').click())
-    // The teleprompter is a read lens, fetched on demand now (ADR 0185) — wait for it
+    // The teleprompter is a read lens, fetched on demand now (ADR 0188) — wait for it
     // to really mount.
     await lazyViewReady(() => host, '.tp-lens')
 
@@ -329,7 +329,7 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('Packaging’s chapter times state the basis they were counted at', async () => {
     await openProject(ENGLISH)
     act(() => treeRow('Packaging').click())
-    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.pk-view')
 
     const note = all<HTMLElement>('.pk-field__note').find((el) =>
@@ -343,7 +343,7 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('Packaging cautions an Arabic script, with the way out in the sentence', async () => {
     await openProject(ARABIC)
     act(() => treeRow('Packaging').click())
-    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.pk-view')
 
     const note = all<HTMLElement>('.pk-field__note').find((el) =>
@@ -357,7 +357,7 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the Shorts export states the pace its downloadable durations were counted at', async () => {
     await openProject(ENGLISH)
     act(() => treeRow('Shorts export').click())
-    // Deliverables is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.dl-view')
 
     const note = all<HTMLElement>('.dl-facts__src').find((el) =>

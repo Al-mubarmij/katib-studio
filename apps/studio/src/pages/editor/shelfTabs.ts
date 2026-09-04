@@ -1,6 +1,6 @@
 /**
  * What tabs the Shelf has — the fact by itself, so a saved layout can be checked without
- * loading the Shelf (ADR 0185).
+ * loading the Shelf (ADR 0188).
  *
  * The tab id and its guard used to live in `Shelf.tsx`. `EditorPage` needs the guard the
  * moment it reads a stored layout, which is long before a writer presses ⌘J, and that one

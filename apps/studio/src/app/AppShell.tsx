@@ -28,7 +28,7 @@ import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
 /**
- * Preferences stays EAGER, and that is a finding rather than an oversight (ADR 0185).
+ * Preferences stays EAGER, and that is a finding rather than an oversight (ADR 0188).
  * It was moved behind `import()` with the rest and moved back: a real-browser probe
  * showed that on the FIRST open the window mounts after the shell has already gone
  * inert, so `StudioWindow` captures `document.body` as the element to give the keyboard

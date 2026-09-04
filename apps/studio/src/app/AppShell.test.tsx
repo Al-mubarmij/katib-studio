@@ -187,7 +187,7 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     expect(centre?.hasAttribute('hidden')).toBe(false)
 
     act(() => treeRow('Packaging').click())
-    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.pk-view')
 
     // The view is shown and honestly labelled…
@@ -210,7 +210,7 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
 
     // The children are visible without hunting for a chevron.
     act(() => treeRow('Shot list').click())
-    // Deliverables is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.dl-view')
     expect(host?.querySelector('.dl-head__title')?.textContent).toContain('Shot list')
     expect(host?.querySelector<HTMLElement>('.ed-centre')?.hasAttribute('hidden')).toBe(true)

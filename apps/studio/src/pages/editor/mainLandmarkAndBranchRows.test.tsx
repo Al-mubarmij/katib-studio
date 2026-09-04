@@ -178,7 +178,7 @@ describe('the visible surface owns the `main` landmark, and names itself (C-050)
   it('becomes the project view, named for that view, the moment one fills the middle', async () => {
     await openProject()
     act(() => treeRow('Packaging').click())
-    // Packaging is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.pk-view')
 
     const exposed = exposedMainLandmarks()

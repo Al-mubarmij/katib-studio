@@ -153,7 +153,7 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
   const row = (name: string) => budget.find((entry) => entry.name === name)
 
   it('keeps every on-demand chunk out of the total a writer loads by using the studio', () => {
-    // ADR 0143 wrote this row as “every chunk, minus the ones we name”. ADR 0185 turned it
+    // ADR 0143 wrote this row as “every chunk, minus the ones we name”. ADR 0188 turned it
     // the other way up: the row now NAMES the chunks a writer downloads before choosing
     // anything. The list of on-demand chunks had grown to seven, and a subtraction of
     // seven is a list somebody eventually forgets to add to — a forgotten `!` silently

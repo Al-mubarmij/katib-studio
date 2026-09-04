@@ -127,7 +127,7 @@ describe('History comparison acceptance', () => {
     // Open it again, then an attached comment jump must reveal and select the live manuscript.
     act(() => bridge?.compareVersions?.())
     act(() => bridge?.review())
-    // The Shelf is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // The Shelf is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.ed-shelf')
     const commentJump = [...(host?.querySelectorAll<HTMLButtonElement>('.ed-findings-row') ?? [])]
       .find((button) => button.textContent?.includes('Review this exact line'))
@@ -181,11 +181,11 @@ describe('History comparison acceptance', () => {
     expect(studio().activeDocument?.comments?.[0]?.anchor.state).toBe('detached')
 
     act(() => bridge?.toggleSkimLens())
-    // Skim is a read lens, fetched on demand now (ADR 0185) — wait for it to really mount.
+    // Skim is a read lens, fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.ed-skim')
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(true)
     act(() => bridge?.review())
-    // The Shelf is fetched on demand now (ADR 0185) — wait for it to really mount.
+    // The Shelf is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.ed-shelf')
     const commentJump = [...(host?.querySelectorAll<HTMLButtonElement>('.ed-findings-row') ?? [])]
       .find((button) => button.textContent?.includes('Detached note'))
