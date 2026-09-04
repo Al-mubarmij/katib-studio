@@ -469,12 +469,19 @@ word decides._
    Needs a published Arabic timed-text specification for characters per line, characters per
    second and the breaking rule; lands as `deliverableSpecs.ts` `CaptionNorms` data plus the
    breaking logic. Depends on nothing else.
-2. [ ] **Arabic word lists for the five English-only checks** — Filler, Echo, Cliché, Filter
-   word and Weak opening read English lists, so they find nothing in Arabic; the panel now
-   says so honestly (ADR 0163). The fix is a per-language list behind each check, declared as
-   data the way the register and numeral options already are. Blocked on a machine-readable
-   Arabic filler and cliché list, which the editorial corpus entry says the style authorities
-   describe but nobody has published as a corpus. Largest win, largest sourcing cost.
+2. [x] **Arabic word lists for the five English-only checks** — three of the five, built
+   2026-09-04 (ADR 0171). The blocker written here was the wrong one: the lists were the
+   second half. `normalize()` mapped every Arabic character to a space, so `findEchoes`
+   produced zero tokens and no phrase could ever match — perfect lists would have changed
+   nothing. The matcher now reads Arabic (marks skipped inside a word, one proclitic on word
+   one, Arabic-script lookarounds instead of `\b`), and **Filler**, **Weak opening** and
+   **Echo** carry sourced Arabic lists: thirteen pleonasms from Baianat and Hijawi under the
+   classical الحشو, three openers each carrying its own authority's reason, and Jacques
+   Savoy's 119-form BSD stopword list (Zerrouki's far better 24,850-form list is GPL and
+   would relicense a closed-source bundle). **Cliché and Filter word stay empty on purpose**
+   and the panel now names those two: three Arabic authorities name the cliché category and
+   none publishes an enumeration, and the filter-word list would be أفعال القلوب, a named
+   grammatical class. Both reasons live in the code.
 3. [ ] **The Arabic sentence abbreviation list** — `sentences.ts:26-32` names the gap. Same
    shape as row 2 and much smaller.
 4. [ ] **ʿarūḍ as a craft method** — `craft.ts:54` already invites it by name, and the meters
@@ -486,8 +493,17 @@ word decides._
    reading face already (`TeleprompterLens.tsx:108`); the Arabic one is separate and tracked
    nowhere. The standards entry's optical-size finding makes it a need rather than a
    preference, and the named-step table shape is already there.
-6. [ ] **Lexical orthography help — hamza seats, final ى against ي, ة against ه** — blocked on
-   a lexicon, recorded so it is never attempted by pattern-matching (ADR 0163 §1).
+6. [x] **Lexical orthography help — final ى against ي and ة against ه** — built 2026-09-04
+   (ADR 0173). The blocker written here was wrong twice over. A lexicon does exist and can be
+   licensed: AyaSpell is GPL 2 / LGPL 2.1 / MPL 1.1 tri-licensed and the studio elects the MPL
+   arm. And the class list was wrong: **hamza seats are refused**, not for want of data but
+   because they were measured — a hamza check over the same lexicon flags one word in a
+   hundred of ordinary prose and its commonest fires are wrong, because the seat is a mid-word,
+   four-way, morphologically conditioned decision that a stem list cannot make. Word-final ة/ه
+   and ى/ي are single-position and binary: the shipped check speaks about one word in three
+   thousand with zero wrong answers across 954,264 gold pairs. It observes and never rewrites.
+   **Still open: ض against ظ**, which Ghalatawi enumerates 490,897 times and which has no
+   positional rule to hang a check on.
 7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
    until a bundled model is acceptable to the owner.
 

@@ -2683,6 +2683,17 @@ export const PREDOMINANTLY_ARABIC_SHARE = 0.5
  * is the identical fraction a single scan of the join would produce (a ratio of sums, not
  * an average of per-section ratios — see `arabicLetterCounts`' own doc comment).
  */
+/**
+ * Does the manuscript carry ANY Arabic at all? The real condition for the Arabic
+ * spelling check, which is about individual words and so helps a mostly-English script
+ * with one Arabic passage exactly as much as an Arabic one — where
+ * `documentIsPredominantlyArabic` above is the right gate for a manuscript-level
+ * judgement like the speaking clock's caution (ADR 0042 §2) and the wrong one here.
+ */
+export function documentHasArabic(doc: StudioDocument): boolean {
+  return doc.sections.some((section) => arabicLetterCounts(section.body).arabicLetters > 0)
+}
+
 export function documentIsPredominantlyArabic(doc: StudioDocument): boolean {
   let letters = 0
   let arabicLetters = 0

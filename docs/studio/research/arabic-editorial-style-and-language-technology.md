@@ -1258,3 +1258,134 @@ Citable things outside this pass's own question, kept so the research is not thr
   products' silence on accuracy as itself a finding.
 
 _Every URL above was either fetched on 2026-09-03 or is explicitly marked unfetched._
+
+---
+
+## Addendum, checked 2026-09-04 — the word lists themselves, and what licence lets the app ship them
+
+The 2026-09-03 pass above concluded that the Arabic style authorities *describe* tired writing
+without publishing an enumeration. That holds, but it was not the whole answer, and this
+addendum records what a second pass found when it went looking for the lists as data. It informed
+ADR 0171.
+
+### The finding that reframed the question
+
+The five checks' blocker was never the lists. `normalize()` in `packages/core/src/checks.ts`
+lowercased ASCII and turned **every other character into a space**, so on Arabic prose
+`findEchoes` tokenised a string of spaces and produced zero tokens, and `phraseSpans` matched
+with `(?<![a-z0-9])` lookarounds that no Arabic text can satisfy. Perfect Arabic lists would have
+changed nothing. Verified by reading the function, not inferred.
+
+### Filler — an authority-backed list exists, and it is a different kind of object
+
+Arabic's counterpart to a crutch word is not a crutch word; it is **حشو**, the redundant phrase
+pair, under the classical definition «الحشو ما يتعين أنه الزائد». Two sources publish rows:
+
+- **Baianat, «كلمات الحشو المطلوب تجنبها»**, in *دليل كتابة المحتوى باللغة العربية*, chapter
+  «ممارسات خاطئة»: <https://www.baianat.com/ar/books/arabic-content-writing-guide/wrong-practices>.
+  No author and no date are stated on either page — an honest weakness. It is a content-agency
+  house guide, the same genre as Aramco's and one tier below it.
+- **Aref Hijawi**, Al Jazeera Media Institute, <https://institute.aljazeera.net/ar/ajr/article/2093>,
+  31 January 2023. Hijawi is the practitioner this corpus already cites twice.
+
+The two converge independently on three items, which is the strongest signal in the set. Thirteen
+fixed phrases were taken as standing entries. **Four of Hijawi's items were deliberately left
+out** — جميع، الوحيد and their neighbours — because they are single words with legitimate uses,
+not fixed pairs; a standing entry on them would flag correct Arabic.
+
+Blocking gap, unchanged: **no published list of *spoken* Arabic fillers**, which is what a video
+script actually contains.
+
+### Weak opening — four defensible entries, three of which are openings
+
+| Entry | Authority |
+|---|---|
+| Sentence-initial **إنّ** where nothing is being intensified | Saudi Aramco, دليل التحرير العربي, 2nd ed. May 2019, ISBN 978-1-64316-653-7 — «عدم افتتاح الجملة بـ"إنّ" حيث لا يُراد التوكيد» |
+| Existential **هناك** displacing the real subject | Baianat, «ممارسات خاطئة» — «هناك خطأ في الجملة» is corrected to «في الجملة خطأ» |
+| Copular **هي / إحدى** as padding | Hijawi, AJMI 2093 — both struck in «مكافحة الفساد هي إحدى الخطوات» |
+| **والذي** — no «و» before a descriptive relative pronoun | Aramco, same guide |
+
+The first three shipped. **والذي is not an opening** — it is a mid-sentence usage ruling, so it has
+no home in a check that reads the head of a sentence. It is a real lead for a future Arabic usage
+check and is recorded here rather than forced into the wrong one.
+
+Active hazard, worth repeating: a sentence-initial **و** is ordinary Arabic and must never be
+flagged.
+
+### Echo — the resource is excellent and the licence decides which one ships
+
+The echo check needs no phrase list, only an Arabic stopword set. Two exist:
+
+Five candidates were audited on 2026-09-04 — licence quoted from each project's own file, size
+measured, contents read.
+
+| Resource | Size | Licence | Verdict |
+|---|---|---|---|
+| **`linuxscout/arabicstopwords`** (Taha Zerrouki), `stopwordsallforms.csv` | **24,850 inflected forms**, each row carrying its own proclitic/stem/enclitic split | **GPL** | **Rejected on licence.** This app is closed-source and statically bundled (root `LICENSE`, "All Rights Reserved"); bundling GPL data relicenses the bundle |
+| **Jacques Savoy's Arabic stopword list**, as it ships in Apache Lucene at `lucene/analysis/common/src/resources/org/apache/lucene/analysis/ar/stopwords.txt` | 119 forms, 338 B gzipped | **BSD**, stated in the file's own header (Lucene itself Apache-2.0) | **Shipped.** Notice retained in the source. Deliberately unnormalised, carries both spellings where Arabic has two (أن/ان, إلى/الى, في/فى) and the common clitic-attached forms (ومن، وفي، فيها), and every row is a genuine function word |
+| **spaCy** `spacy/lang/ar/stop_words.py` | 386 forms, 289 of them not in Savoy | **MIT** — usable | **Rejected on fitness, not licence.** It is an information-retrieval stoplist, so it drops high-frequency *content* words: قال، قالت، يوم، اليوم، مساء، أمس، أبو، ابن، آل، الحالي، أقل، أكثر. Dropping those is right for retrieval and wrong here — a script that says قال six times is exactly the repetition an echo check exists to show |
+| **stopwords-iso** `ar` | 480 forms | MIT (Gene Diaz) | Rejected. Its own CREDITS merges ~35 upstream lists including a WordPress plugin; provenance is not traceable to an author, and it inherits the same content-word problem |
+| **NLTK** Arabic stopwords | 754 forms | **None stated** — one of 38 of 122 `nltk_data` packages with no `license=` | Rejected. Unlicensed data cannot ship |
+
+Zerrouki's is plainly the better *data*. **Licence, not quality, ruled it out**, and that sentence
+is written into the code so the question is not re-bought. spaCy's is the reverse case — the
+licence is fine and the list is the wrong tool — which is why the rejection is recorded here with
+the words that caused it rather than as a preference.
+
+Two rules for the check itself, both from the resource work:
+
+1. **The four-letter floor is an English rule and must not be ported.** Arabic content words are
+   routinely three letters (بيت، علم، كتب) while function words carrying clitics run to five or six
+   (بأنكما). Length is not a proxy for distinctiveness; the stopword set has to do the whole job.
+2. **A repeated Arabic word is not a defect.** التكرار is a named device of الإطناب. The finding
+   must say the word repeats, never that it is wrong — which is what the English wording already
+   does, so it was reused unchanged.
+
+### Cliché and Filter word — confirmed not buildable, for two different reasons
+
+**Cliché.** Three independent Arabic authorities name the category and **not one publishes an
+enumeration**: Hijawi's «الرواسم والكليشيهات» — he attributes «95% من المآخذ ضد الصحفيين» to
+clichés and weak language (غدير بسام أبو سنينة، «اللغة العربية في أيدي الصحافة»، معهد الجزيرة
+للإعلام, <https://institute.aljazeera.net/ar/ajr/article/606>, 23 April 2016) — Aramco's النزعة
+الخطابية, and the classical الحشو/الإطناب/الركاكة. A named disease with no published list of
+symptoms is not a check. The best unreached lead is Arabic Wikipedia's تجنب التباهي / تجنب
+التعابير المبهمة, on a domain this environment cannot reach by either route.
+
+**Filter word.** No Arabic authority names the concept at all. The words that would fill the list
+are **أفعال القلوب** — a named grammatical class (علم، وجد، رأى، ظنَّ، حسب، خال، زعم، عدَّ) that
+governs two objects — so a list of them flags Arabic syntax rather than weak writing. They are
+also the hardest thing here to match: verbs inflect for person, number, gender, tense and mood
+and have no fixed phrase form to hide the morphology behind. This one should probably stay empty
+forever.
+
+### Matching Arabic at all — the mechanics, transcribed not invented
+
+- Arabic writes vowel marks and tatweel **inside** the word, so a phrase entry must match across
+  them.
+- A fixed multi-word phrase can take a proclitic only on **word one**, and a definite ال is
+  already written into the entry.
+- The shape used is transcribed from **Ghalatawi's own shipped pattern**, `(و|ف|)(ك|ب|ل|)(ال|)stem`
+  — `ghalatawi/ghalat_const.py`, GPL-3.0, <https://github.com/linuxscout/ghalatawi>, cloned and
+  read 2026-09-04. **The shape is transcribed; no code and no data are taken**, which is what keeps
+  the licence question off this one.
+- **JavaScript's `\b` is a trap.** It is defined against `[A-Za-z0-9_]`, so it creates a boundary
+  beside every Arabic letter and none between two of them. Arabic word boundaries have to be
+  explicit `(?<!\p{Script_Extensions=Arabic})` / `(?!…)` lookarounds with the `u` flag.
+- Stated limit: the contracted لـ + الـ → لل is not matched.
+
+### Method caveat, kept rather than tidied away
+
+The GitHub-hosted data (`arabicstopwords`, `ghalatawi`, Lucene's stopword file) was read
+byte-for-byte and is the strongest evidence here. The non-GitHub style authorities — Baianat,
+Al Jazeera Media Institute — sit on hosts this environment's proxy refuses (`curl` reaches GitHub
+and nothing else), so those transcriptions are a **model's reading of the page, not raw text
+diffed by eye**. Page-level completeness is not claimed for any of them — the same caveat this
+corpus already attaches to its own Aramco PDF reading. `ar.wikipedia.org` is unreachable by either
+route, which cost this pass its most promising cliché lead.
+
+### Still open after this pass
+
+The Aramco أخطاء شائعة chapter (pp. 54–77) at page level; the remainder of Hijawi's article 2093
+(~8,000 words, only a subset returned); Baianat's «علم البلاغة» chapter; the Saudi MOMAH media
+editorial guide; whether «الرواسم» has a settled enumeration anywhere in Arabic media training;
+and a spoken-Arabic filler list, which is the one that would matter most to a video script.

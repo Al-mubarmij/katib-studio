@@ -514,3 +514,90 @@ describe('runChecks — every check over every section, in document order', () =
     expect(lastS1Index).toBeLessThan(firstS2Index)
   })
 })
+
+/**
+ * ADR 0171 — the five list-driven checks read Arabic. Before it, `normalize` turned every
+ * Arabic character into a space, so these checks did not fail on Arabic, they were blind
+ * to it. Every string below is real Arabic prose, not transliteration.
+ */
+describe('the list-driven checks on Arabic', () => {
+  describe('findEchoes', () => {
+    it('names a content word repeated close together', () => {
+      const out = findEchoes(SID, TITLE, 'المدينة كبيرة. تحتاج المدينة إلى خطة، وتبقى المدينة بلا حل.')
+      expect(out.length).toBe(2)
+      expect(out[0]?.message).toContain('المدينة')
+      expect(out[0]?.message).toContain('repeats close together')
+    })
+
+    it('folds diacritics and tatweel, so one word spelled three ways is one word', () => {
+      const out = findEchoes(SID, TITLE, 'الكِتَاب مفيد، والكتاب على الطاولة، الكـ__TATWEEL__تاب هنا.'.replace('__TATWEEL__', ''))
+      expect(out.length).toBe(1)
+    })
+
+    it('does not apply the four-letter floor, which is an English rule', () => {
+      // بيت is three letters and is a content word; the English floor would hide it.
+      const out = findEchoes(SID, TITLE, 'زرع بيت ثم بيت آخر خلف السور.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('بيت')
+    })
+
+    it('says nothing about repeated function words', () => {
+      expect(findEchoes(SID, TITLE, 'في البيت وفي الحديقة، في المدرسة وفي السوق.')).toEqual([])
+    })
+  })
+
+  describe('findFiller', () => {
+    it('names a pleonasm as حشو, not as a crutch word', () => {
+      const out = findFiller(SID, TITLE, 'حضرنا ورشة العمل أمس.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('ورشة العمل')
+      expect(out[0]?.message).toContain('حشو')
+    })
+
+    it('reads through a proclitic on the first word', () => {
+      const out = findFiller(SID, TITLE, 'اهتم الفريق بالضروريات الأساسية للمشروع.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('بالضروريات الأساسية')
+    })
+
+    it('reads through diacritics written inside the word', () => {
+      expect(findFiller(SID, TITLE, 'حضرنا وَرْشَة العمل أمس.').length).toBe(1)
+    })
+
+    it('says nothing about ordinary Arabic prose', () => {
+      expect(findFiller(SID, TITLE, 'لم يتوقف المطر منذ أيام، وظل الشارع فارغًا.')).toEqual([])
+    })
+  })
+
+  describe('findWeakOpening', () => {
+    it('carries the authority that names the fault, not the English word for it', () => {
+      const out = findWeakOpening(SID, TITLE, 'هناك خطأ في الجملة.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('هناك')
+      expect(out[0]?.message).toContain('displaces the real subject')
+      expect(out[0]?.message).not.toContain('throat-clearing')
+    })
+
+    it('reads the intensifying إن at the head of a sentence', () => {
+      expect(findWeakOpening(SID, TITLE, 'إن الأمر جلل.').length).toBe(1)
+    })
+
+    it('stops at a word boundary, so إنسان is not إن', () => {
+      expect(findWeakOpening(SID, TITLE, 'إنسان يكتب كل يوم.')).toEqual([])
+    })
+
+    it('says nothing about a sentence that opens on its subject', () => {
+      expect(findWeakOpening(SID, TITLE, 'المطر لم يتوقف منذ أيام.')).toEqual([])
+    })
+  })
+
+  describe('the two lists that are empty on purpose', () => {
+    it('finds no Arabic cliché, because no Arabic authority publishes the list', () => {
+      expect(findCliches(SID, TITLE, 'في نهاية المطاف، الأمر يستحق العناء.')).toEqual([])
+    })
+
+    it('finds no Arabic filter word, because those words are أفعال القلوب', () => {
+      expect(findFilterWords(SID, TITLE, 'رأيت أن الطريق طويل، وظننت أنه أقصر.')).toEqual([])
+    })
+  })
+})
