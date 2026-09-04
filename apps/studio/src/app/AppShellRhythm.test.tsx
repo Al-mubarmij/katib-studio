@@ -102,6 +102,8 @@ describe('Rhythm shelf render stability', () => {
           bubbles: true,
         }))
       })
+      // The Shelf is fetched on demand now (ADR 0188) — wait for it to really mount.
+      await lazyViewReady(() => host, '.ed-shelf')
       const rhythm = host?.querySelector<HTMLButtonElement>('#ed-tab-shelf-rhythm')
       expect(rhythm).not.toBeNull()
       act(() => rhythm?.click())

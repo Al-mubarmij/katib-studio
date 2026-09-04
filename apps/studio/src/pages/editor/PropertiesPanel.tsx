@@ -1,4 +1,4 @@
-import { Suspense, lazy, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   type DocStatus,
   type DocumentVersion,
@@ -13,6 +13,12 @@ import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { VersionsTab } from './VersionsTab'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
 import './properties.css'
+
+// Craft, fetched when the writer opens the Craft tab (ADR 0188). The dock opens on the
+// Inspector; the craft instruments are a tab a writer chooses, and the ones who never
+// choose it never download it. Named export re-mapped to a default for `React.lazy`, the
+// shape the app shell already ships (research/code-splitting-and-bundle-budgets.md §2).
+const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.CraftTab })))
 
 /**
  * The right dock — PROPERTIES (ADR 0013, container 4): properties of what is selected,
@@ -44,18 +50,6 @@ const TABS: TabSpec<PropertiesTab>[] = [
 export function isPropertiesTab(value: unknown): value is PropertiesTab {
   return typeof value === 'string' && TABS.some((t) => t.id === value)
 }
-
-/**
- * Craft is the one tab in this dock a writer opens on purpose rather than lands on, so
- * it is the one that pays for itself on demand (ADR 0129, the bundle budget; the same
- * `React.lazy` shape `AppShell` uses for the editor and for Help). Its drawer carries
- * the four instruments' surfaces and `craft.css`, and neither is on the path to writing
- * a word — Inspector is the tab this dock opens on. Splitting it keeps the "all JS a
- * writer loads" and the CSS budgets honest instead of raising them, and gives the chunk
- * its own row in `.size-limit.json`. `Section` and the reveal props stay plain
- * `import type`/props — types erase at build.
- */
-const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.CraftTab })))
 
 interface PropertiesPanelProps {
   activeTab: PropertiesTab
@@ -228,7 +222,10 @@ export function PropertiesPanel({
             shortcut the Inspector's Takes group takes), so the drawer can grow without
             threading new props through this dock. */}
         {activeTab === 'craft' && (
-          <Suspense fallback={<p className="ed-props-loading">Opening…</p>}>
+          // Fallback null: the tab strip has already moved, which is the visible
+          // response, and the panel is small — the app shell's own bare `<Suspense>`
+          // for a near-instant resolve (research/code-splitting-and-bundle-budgets.md §2).
+          <Suspense fallback={null}>
             <CraftTab
               section={section}
               revealWorries={revealWorries}

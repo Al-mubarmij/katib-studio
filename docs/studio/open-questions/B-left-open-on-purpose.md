@@ -14,6 +14,42 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
+
+ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Three things are left, and each was
+left deliberately.
+
+**(1) The `.ktb` archive, 96,388 rendered bytes** (`packages/core/src/ktb.ts` 65,259 and
+`apps/studio/src/shared/persistence/ktbArchive.ts` 31,129) — the largest occupant of the
+entry chunk after that unit, and one a writer only reaches through File ▸ Import or Export
+project. It is not a one-line move: `recoverPendingKtbImport` runs in a startup effect, so
+the pending-import flag has to be readable without loading the archive module first, and
+`backupFolderStore.ts` imports the writer statically for the backup folder. **To close
+it:** its own unit — check the pending flag before the `import()`, give the backup-folder
+writer the same treatment, then a budget row and a line in the guard's table.
+
+**(2) The tutorial project's seed, 19,598 rendered bytes**
+(`features/session/tutorialSeed.ts` 12,137 and `packs/tutorialProject.ts` 7,461) — built
+only when a writer opens the tutorial. Small enough that it was not worth widening that
+unit's diff, large enough to name. **To close it:** `import()` it inside `openTutorial`,
+one row, one line in the guard.
+
+**(3) A window that loads on first open gives the keyboard back to the body.** ADR 0130
+made the Help window lazy and recorded that its first-open latch leaves focus return
+(ADR 0124) untouched. That was reasoned, not measured. ADR 0188 moved the Preferences
+window the same way and measured it in Chromium: on the FIRST open, where the window is
+fetched on the press, Escape leaves the keyboard on `BODY`; on the second, with the window
+already mounted, it returns to the File menu correctly. The cause is order — the shell goes
+`inert` for the modal in the render that opens it, which blurs the menu trigger to the
+body, and the window mounts after that and captures the body as the element to return to.
+Preferences was moved back to eager, so the studio ships nothing broken by it, **but Help
+has the same shape and was never measured**. **To close it:** measure Help's first open the
+same way, and if it does what Preferences did, capture the element to return to when the
+window is REQUESTED rather than when it mounts — `StudioWindow` taking the target as a prop
+the shell hands it, rather than reading `document.activeElement` in its own mount effect.
+That fixes both, and lets Preferences become a chunk again (3.62 kB).
+
 ### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
 ADR 0165 recorded three areas its own research named and it deliberately did not build,
@@ -75,60 +111,6 @@ into the records. Four things were left where they were, each for a stated reaso
   copyright line names the owner by legal name while D12 keeps the owner off every public
   brand surface. ADR 0181 reads them as different channels and says so; if the owner reads
   them as one posture, §A15 is where that is settled.
-
-### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
-
-ADR 0169 closed the owner's report that "the newsletter and thread are treated like the
-script": a capability now declares what it needs and a Format declares what it is. One
-thing is left, and it is left because another branch owns the line.
-
-- **`deliverableSetIds` still points all five Formats at `publish.long-video`**
-  (`packages/packs/src/formats.ts`). ADR 0169 filters what a document is OFFERED; the SET
-  a Format declares is a different fact, and the three written Formats' lines are rewritten
-  by the Campaign branch (ADR 0158, PR #3), while roadmap row 5's guard is what makes a
-  Format declaring a set it cannot produce fail the suite. **Depends on:** PR #3 landing,
-  then row 5. Touching it here would collide with #3 for no gain — the leak the owner
-  reported is closed either way, because nothing reads `deliverableSetIds` to decide what a
-  document is offered.
-
-**Three things this row used to carry, now closed rather than parked** (2026-09-04, same
-unit, second pass):
-
-- The **Shortcuts page** listing format-bound commands on every Format is **not a leak**.
-  Its own words are "Every key the studio claims, read from the same list the menus are
-  built from" — it is a global keyboard reference reached from Preferences, not a
-  document-scoped surface, and a writer looking up what a key does should find the answer
-  whichever document is open. The document-scoped surface is the **command palette**, and
-  it already filters on `commandEnabled` (`CommandPalette.tsx:67`), so ADR 0169's gates
-  close it with no further change. Menus grey with a reason, per ADR 0013.
-- **`clockTempos` and `formatClockWpm` now key on `isSpokenSurface`**, not on
-  `lengthUnit === 'run-min' || 'sec'`. The predicate moved to `types.ts` beside the
-  `EditorSurface` enum it reads, and `publish.ts` re-exports it, so there is still one
-  implementation and every existing import path resolves. A guard in `formatScope.test.ts`
-  now fails the build if any Format makes the two spellings disagree — which caught three
-  core test fixtures that called themselves read or spoken formats while declaring the
-  opposite surface.
-- **The `publish.packaging.*` serializers stay ungated, and that is now proven rather than
-  asserted.** They are closed at the input: a Format declaring no `packagingProfileIds`
-  has no Packaging node and no fields to fill, and `selectedPublishItems` drops any item
-  that serializes to nothing, so a written document hands off no packaging file
-  (`publish.test.ts`, with the positive control that a document carrying packaging still
-  ships both files). Gating them instead would make a Format declare a set it cannot
-  produce and fail roadmap row 5's guard.
-### B20. The Deliverables NODE list is per project type, not per Format (NEW, 2026-09-03)
-
-ADR 0156 made the caption draft format-true in the hand-off packet and on the hand-off
-page. The IN-APP **Captions node** is still offered for a Newsletter, Thread or Article
-inside a video project, deliberately: node availability is declared per PROJECT TYPE (the
-`nodes` list on `LONG_VIDEO_DELIVERABLES_PROFILE`, `packages/packs/src/
-deliverableSpecs.ts:342`) and holds no per-Format condition to read, so hiding it means
-either a hardcoded branch (forbidden) or a new pack field — the same question for the
-Shot list and Shorts export nodes. ADR 0081 drew this boundary and ADR 0156 held it; the
-reasoning is in ADR 0156's "What this does NOT change".
-
-**To close:** one unit adding that condition to `DeliverableNodeSpec` as pack data, read
-by `DeliverablesView` — the owner ruling first on what a writer sees when a node does not
-apply (absent from the tree, or present and saying why).
 
 ### B19. Two bounded churn sites the memory phase measured, named, and left (NEW, 2026-08-31)
 

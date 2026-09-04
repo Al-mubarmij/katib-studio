@@ -189,22 +189,25 @@ which is what they gate on. If a later project type genuinely wants a craft inst
 withheld, the seam to add is a declared craft list on the type, and this paragraph is the
 record that it was considered and found unnecessary rather than forgotten.
 
-### 9. The drawer loads when it is opened, and its words travel with it.
+### 9. The drawer's words travel with the drawer, not in the first file a writer downloads.
 
 Adding four surfaces to Craft pushed two of the bundle budgets over (`all JS a writer
 loads` by 1.58 kB, `CSS` by 65 B), and merging `main` pushed a third over (`entry JS`, by
 1.33 kB). The answer is not a bigger number: ADR 0129's budgets are the gate precisely so a
-growing surface has to say where its weight goes. Two moves, both measured:
+growing surface has to say where its weight goes.
 
-**The drawer loads on demand.** Craft is the one tab in the Properties dock a writer opens
-on purpose — the dock opens on Inspector, and nothing in Craft is on the path to writing a
-word — so `PropertiesPanel` reaches it through `React.lazy`, the same shape `AppShell`
-already uses for the editor page and for Help (ADR 0130). `craft.css` travels inside that
-chunk, which is why the Suspense line the first open shows is styled in `properties.css`
-instead.
+**The drawer loads on demand — and by the time this landed, it already did.** Craft is the
+one tab in the Properties dock a writer opens on purpose, so `PropertiesPanel` reaches it
+through `React.lazy`. This unit made that change and so did ADR 0188, which landed on
+`main` first and generalised it: every surface a writer opens is now its own chunk, the
+always-loaded budget rows name what a writer downloads instead of subtracting what they
+do not, and `startupChunks.test.ts` walks the static import graph so a plain `import`
+cannot quietly fold a surface back in. This unit's version of that split is dropped in
+favour of 0188's, and its budget row — `Craft tab chunk` — rises from 5 kB to 8 kB to
+carry the four instruments' surfaces. Measured on the merged tree: 6.08 kB.
 
 **Its catalogue travels with it, through a subpath, not the barrel.** Lazy-loading a
-studio module does not by itself keep core code out of the entry chunk: a bundler assigns
+studio module does not by itself keep CORE code out of the entry chunk: a bundler assigns
 whole MODULES, so a module the entry needs is an entry module in full. The four
 instruments' credits shared a file with the readers `ktb.ts` calls before any document is
 open, and `craft.ts`'s beat names and template credits shared one with the ops
@@ -225,15 +228,18 @@ The barrel module itself sits in the entry chunk, and this file JOINS its catalo
 a guess, and not a general rule about barrels either: `ideaSets.ts` (ADR 0180) is
 re-exported from that same barrel and does not land in the entry chunk, because it is
 plain literals nothing eager reads. Measured both ways on 2026-09-04 with everything else
-identical — re-exported, entry JS **194.18 kB**; on its own subpath, **192.49 kB**. The
-subpath is worth 1.69 kB of first-load JS to every writer, and it is the studio's first.
+identical, on the tree that carries ADR 0188 — re-exported, entry JS **182.72 kB**; on its
+own subpath, **180.98 kB**. The subpath is worth 1.74 kB of first-load JS to every writer,
+and it is the studio's first. It is what this unit contributes to the startup path that
+0188 did not already do, and the reason it survives that merge rather than being dropped
+with the rest.
 
-The numbers on the merged tree, against `main` at 4719995: entry JS **192.49 kB** of 195,
-all JS a writer loads **380.62 kB** of 385, CSS 29.2 kB of 30. The drawer's own chunk is
-watched in its own right at 6.08 kB of an 8 kB budget, with its stylesheet at 1.34 kB of
-2 kB. `scriptExportRoutes.test.ts`'s exclusion guard was widened to check the CSS total
-the same way it checks the JS one, so a future split that forgets one of the two fails
-there rather than quietly measuring nothing.
+The numbers on the merged tree, against `main` at 69e9f56: entry JS **180.98 kB** of 195,
+all JS a writer loads **311.27 kB** of 340, CSS a writer loads 26.84 kB of 30, every JS
+chunk 547.15 kB of 580. `scriptExportRoutes.test.ts` keeps a check of its own for this
+drawer: the chunk row names `CraftTab-*.js`, the dock reaches it with `import()` and never
+statically, and `craft.css` is imported inside the chunk rather than sitting in the sheet
+a writer loads.
 
 **What this unit did NOT have to do, and why it is worth saying:** the largest block of
 drawer-only text in the entry chunk was `craft.ts`'s idea cards and question sets, and
