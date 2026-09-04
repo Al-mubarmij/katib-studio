@@ -163,4 +163,6 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0152](0152-the-identity-mark.md) — The identity mark: delivered by the owner, verified against the studio, applied as one unit
 - [0153](0153-the-memory-phase.md) — The tab stops swelling: the memory phase (three measured roots)
 - [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader
+- [0155](0155-the-studio-is-not-a-video-tool-in-its-own-records.md) — The studio is not a video tool in its own records: the framing sweep
 - [0156](0156-the-caption-draft-is-format-true.md) — The caption draft is format-true too: ADR 0081's one exemption was wrong
+- [0160](0160-github-is-the-working-repository.md) — GitHub is the working repository, and the gate runs in CI

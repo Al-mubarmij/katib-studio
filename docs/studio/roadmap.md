@@ -24,10 +24,11 @@ N7 (ADR 0036).
 **The data-safety readiness phase SHIPPED complete 2026-08-26** (ADRs 0111–0115: persistent storage, PWA installability, the honest storage surface, the automatic `.ktb` safety copy — live-verified; its sequenced section is in the archive verbatim; the one residual is owner-only, OPEN-QUESTIONS §A14). **The launch-hygiene &
 deployability phase SHIPPED complete 2026-08-26** (ADRs 0116–0121: LICENSE + font-license
 compliance, the Playwright junk untracked, the root README, the `_headers`/`_redirects`
-deploy config live-verified from the built bundle, Dependabot dormant-but-ready; its
+deploy config live-verified from the built bundle, Dependabot recorded as dormant-but-ready and in fact never delivered — the mirror filtered `.github` out, closed by ADR 0160; its
 sequenced section is in the archive verbatim; residuals are owner-only — the license
-override §A15 and the NAME question, assessment §11 item 3; the repo split stays open,
-out of scope by ADR 0116). **The accessibility & real-browser hardening phase SHIPPED complete 2026-08-26**
+override §A15 and the NAME question, assessment §11 item 3; the repo split is DONE — ADR 0160
+made GitHub the working repository and moved the gate into CI, superseding ADR 0116's
+"out of scope" line). **The accessibility & real-browser hardening phase SHIPPED complete 2026-08-26**
 (ADRs 0122–0126: runtime axe in the per-commit gate with every verified violation fixed,
 the shared focus trap + the `inert` shell, the logical-CSS stylelint law, and the
 three-engine Playwright acceptance — 60 passing, OPEN-QUESTIONS §B6 and B3 closed, one
@@ -81,6 +82,167 @@ each one is also how the video assumptions surface: today every format's
 - [ ] **5 · A guard that makes the gap impossible to hide** — a format may declare only a
   deliverable set whose deliverables it can produce; Newsletter pointing at a shot list
   fails the suite.
+
+## Row 0's mechanisms, scoped (from [`reference/copywriting-studio/`](reference/copywriting-studio/INDEX.md))
+
+_Added 2026-09-04. The one solution in parts names fourteen pains and answers each with a
+mechanism ([`01-pains-and-answers.md`](reference/copywriting-studio/01-pains-and-answers.md)),
+and inventories the features and the new seams behind them
+([`02-feature-map.md`](reference/copywriting-studio/02-feature-map.md)). Neither page carried a
+line here, so the road's row 0 pointed at the pages without saying what building them costs.
+Each row below is one mechanism AS THE PAGES WRITE IT — nothing is added, renamed or merged —
+with the shipped code it stands on and what is missing, every citation checked at `16300bd`._
+
+**This section SCHEDULES NOTHING** (ADR 0006). Part 1's four calls are unanswered: which
+pains and answers are in, out or later; the first type; whether Email absorbs the Newsletter
+row; whether cross-project reuse and review states are decided now. A row here is a scope
+estimate for the owner to rule on, not an adopted unit. Row 0 stays the live sequence, and
+the Campaign's spec is written from the rows the owner keeps.
+
+- [ ] **M1 · The campaign that knows itself** (pain 1: one idea, thirty assets, they drift).
+  Every asset is cut from one **Message** document — the idea, the proposition, the pillars,
+  the proof, the mandatories, the boilerplate — and keeps its birth record; the pillars are
+  the studio's threads, and the coverage bar reads which pillar each asset carries.
+  **Builds on:** `deriveDocumentFromSource` (`packages/core/src/derivedDocument.ts:138`, ADR
+  0038) and the birth record with its three states (ADR 0149 phases 1–2b, shipped);
+  `Section.threads` (`packages/core/src/document.ts:132`); the masthead's keyword filter
+  (`apps/studio/src/pages/editor/ManuscriptMasthead.tsx`); the exposure lane
+  (`apps/studio/src/pages/editor/TimelineLanes.tsx:169`, ADR 0095).
+  **To build:** the Message as a Format whose roles are the message hierarchy's parts;
+  derivation into several documents of several formats (one target per call today); ADR 0149
+  **phases 3 and 4** — the marker at the changed sentence, and "used in 14 assets" — designed
+  and not built; the coverage bar reading across a job's documents instead of one.
+- [ ] **M2 · Promise pairs across documents** (pain 2: the ad's promise the page does not keep).
+  The ad's promise is a setup, the page's opening its payoff; the promises lane lists every
+  open pair in the campaign.
+  **Builds on:** the promise marks, `StoryPromise` (`packages/core/src/document.ts:238`, ADR
+  0133); the cross-document passage links ADR 0149 phase 5 names.
+  **To build:** a promise pair whose setup and payoff sit in two documents. Today both ends
+  are section ids inside one document, and phase 5's links are named, not built.
+- [ ] **M3 · Claims carried by their proof** (pain 3). Proof is material, a claim links to the
+  exact passage it rests on, and the deck prints each claim with its source line. The studio
+  never says a claim is true (ADR 0004; the sourcing posture is ADR 0080).
+  **Builds on:** Materials and exact passage links (`packages/core/src/document.ts:388`, ADR
+  0020), the Coverage view (`apps/studio/src/pages/editor/CoverageView.tsx`), and the
+  script-with-sources serializer (`publish.script.sources`).
+  **To build:** the deck's own claim-with-source layout. The link model and the unused-material
+  read are shipped as they stand.
+- [ ] **M4 · The reader's own words** (pain 4). Reviews and interview notes are materials; a
+  swiped line is linked; Skim shows the grounded lines, Coverage the voice-of-customer material
+  never used.
+  **Builds on:** the same seam as M3, plus Skim (`apps/studio/src/pages/editor/SkimView.tsx`).
+  **To build:** nothing new in the mechanism — the pages call this the same mechanism doing a
+  third job. What it needs is the material tags §2b names, and a Format that declares it.
+- [ ] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+  A format whose sections are the platform's own slots as data, with the runtime readout saying
+  "six characters left of thirty" and the platform's posture in its own words (Google refuses
+  the thirty-first; Meta folds past 125).
+  **Builds on:** `LengthUnit 'chars'` and `Format.hardCap`, both reserved
+  (`packages/core/src/types.ts:20`, `:96`); the grapheme counter `packagingCount`
+  (`packages/core/src/packaging.ts:521`, ADR 0024 §3); the counter's shipped surface
+  (`apps/studio/src/pages/editor/packaging/CharacterCount.tsx`); `PackagingFieldRule` with its
+  `limitSource` (`packages/packs/src/packagingProfiles.ts:39`, `:48`); the preview's four rules
+  (`apps/studio/src/pages/editor/packaging/PackagingPreview.tsx`); opening likeness for
+  headlines that repeat each other (`packages/core/src/tension.ts:91`); the labelled estimate
+  shape `visibleEstimate` (`packagingProfiles.ts:46`).
+  **To build:** seam 1 below — a destination profile that declares its own fields, caps,
+  postures and slots. Today the packaging record is the fixed YouTube six
+  (`packages/core/src/packaging.ts:52`).
+- [ ] **M6 · Options with their reasons, and the writer's own swipe file** (pain 6). Takes per
+  slot carry the headline's kind and a note; Cuts keep the killed lines; saved lines resurface
+  on the slot they belong to; the deck prints "options considered".
+  **Builds on:** Takes and their kept/cut states (`packages/core/src/takes.ts:49`); packaging
+  options with a primary (`packages/core/src/packaging.ts:294`); `SavedLine` and its gentle
+  resurfacing (`packages/core/src/craft.ts:500`).
+  **To build:** a label and a note on a take; resurfacing scoped to the slot in hand; the deck
+  section that prints them. Across jobs is M15, out.
+- [ ] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
+  The deck's title page prints "V2 of 3, 4 September"; "Since V1" is derived from the compare
+  as plain facts, and the red page stays in the compare lens.
+  **Builds on:** named versions (`packages/core/src/version.ts:11`) and
+  `packages/core/src/compareVersions.ts`; the hand-off index already states a version.
+  **To build:** the derived change note travelling into the deck, and the deck's title page.
+- [ ] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
+  writing at the wrong altitude). Two closed choices on the brief reorder the craft sheets;
+  nothing detects a beat and nothing scores.
+  **Builds on:** the brief profile as data (`packages/packs/src/briefProfiles.ts:73`); the
+  checklist shape the beat sheet already has (`packages/core/src/craft.ts:189`,
+  `CRAFT_TEMPLATES` at `:58`).
+  **To build:** seams 3 and 5 below — a closed-choice brief field (`BriefFieldShape` is `line`
+  or `block` today, `briefProfiles.ts:27`) and a craft catalogue declared per project type,
+  with the reorder rule as data.
+- [ ] **M9 · The skim and the first five seconds** (pain 9). Skim is the skimmer's read as it
+  stands; the preview clock draws, at the reading pace, where a reader is at five seconds and
+  where the phone's first screen ends, as an estimate with its source stated.
+  **Builds on:** Skim (`SkimView.tsx`); the reading pace and its citation
+  (`packages/core/src/pace.ts:101`, `READING_PACE_SOURCE`) — note the feature map cites this as
+  `runtime.ts:255`, and it is `pace.ts`; the fold estimate's shape (`visibleEstimate`).
+  **To build:** the reading-pace clock over a page, and the five-second line. The
+  five-second-test practice is not in the corpus yet and part 1 says to check it before drawing.
+- [ ] **M10 · Mandatories and disclosure as a plain check** (pain 10). Present, absent, where —
+  per asset, and a column on the campaign's coverage bar.
+  **Builds on:** the checks engine's finding shape and its closed `CheckId` set
+  (`packages/core/src/checks.ts:19`); the sponsor fields that compose a disclosure line
+  (`packages/core/src/packaging.ts:781`, ADR 0080).
+  **To build:** seam 2 below — checks declared per format, with a finder that reads a brief
+  field. Today `runChecks` runs one list for every document (`checks.ts:641`).
+- [ ] **M11 · The Arabic as its own write, both out** (pain 11). The Arabic sits beside the
+  English section by section, both go out and both are in the deck, each counted against the
+  same cap in its own script; the translator's note carries the transcreation decision; a
+  mechanical pair check joins the engine (numbers, mandatories, links present in both).
+  **Builds on:** the Translations node with language, Arabic register and numerals
+  (`packages/core/src/translations.ts:44`–`:61`, ADRs 0064–0070); the translator's note
+  (`packages/core/src/translatorNotes.ts`, ADR 0071); the grapheme counting above.
+  **To build:** seam 7 below — the "both out" posture through the packet, the three pair
+  checks, and the bilingual deck page, whose Arabic-right convention part 1 holds back until it
+  is confirmed first-party.
+- [ ] **M12 · The deck, its missing-list and its packs** (pain 12). The hand-off packet prints
+  the deck from the job — title page, front matter from the brief, style notes, common elements
+  once, one table per asset with the writer's notes for the designer — and the pre-hand-off list
+  grows the copywriter's items.
+  **Builds on:** the recipe as data (`packages/packs/src/publishRecipes.ts:60`, registered at
+  `:386`, ADR 0027); the manuscript and hand-off-page serializers
+  (`packages/core/src/publish.ts:346`, `:454`); the pre-hand-off checklist (ADR 0088); turnover
+  presets (ADR 0103); Word as an export route (`packages/core/src/export.ts:48`, `:68`, ADR
+  0143); the deliverable-set gate a format must declare (`packages/core/src/deliverables.ts:740`).
+  **To build:** seam 4 below — a per-section note that goes OUT, shaped like `ScreenNote`
+  (`packages/core/src/documentDeliverables.ts:141`) without the video's hold and position — plus
+  the copy deck's own recipe, its serializer, and the copywriter's pre-hand-off items. Part 3
+  holds the deck's unit-by-unit table.
+- [ ] **M13 · The sequence's send calendar** (pain 13). A job already holds several documents;
+  the calendar is derived from their order and each one's declared day offset, in
+  pre-production, never a send.
+  **Builds on:** several documents per project (ADRs 0029, 0037); the timeline lane that derives
+  chapters from sections at a clock (`apps/studio/src/pages/editor/TimelineLanes.tsx`).
+  **To build:** order and spacing across a job's documents, and the lane reading them.
+- [ ] **M14 · The naming and tagline surface** (pain 14). Many one-liners side by side, length
+  beside each, sound devices marked BY HAND with the shipped highlight marks, a shortlist, and
+  clearance notes as linked materials. Never a scorer.
+  **Builds on:** the `oneliners` surface core reserves (`packages/core/src/types.ts:29`); Takes;
+  the packaging shortlist with one primary; the highlight marks (ADR 0035).
+  **To build:** the surface itself. The data seams are reserved and empty.
+- [ ] **M15 · Past the edge, named so they are not lost** (part 1 §15, and part 2 §5's two).
+  Cross-project reuse — the client's terms, boilerplate and swipe file following the writer into
+  the next job — sits outside the one-project model. Review states need a second person in the
+  studio. Pre-launch panel feedback needs a paid outside panel and is at most a hand-off target.
+  **Builds on / to build:** each needs its own decision before any type relies on it. Named
+  here, out of scope, scheduled nowhere.
+
+**The seven seams the rows share** (part 2 §5), each data-declared so a type carries only what
+it declares (the feature-availability rule): **1.** a destination profile declaring its own
+fields, caps, postures and preview slots (today the fixed YouTube six, `packaging.ts:52`);
+**2.** checks declared per format with copy's own finders (today one list for every document,
+`checks.ts:641`); **3.** a craft catalogue declared per project type (today one list in core,
+`craft.ts:58`); **4.** a per-section note that goes out, in the deliverables seam ADR 0025
+built; **5.** a closed-choice brief field (`briefProfiles.ts:27`); **6.** character-unit slots —
+`'chars'`, `hardCap` per slot, grapheme counts, a labelled expansion estimate (all reserved,
+none wired); **7.** the two-language pair as two writes, both out, with the mechanical pair
+checks. Three of these cross documents for the first time: derivation into many assets (M1),
+promise pairs (M2), and the coverage bar over a job (M1, M10).
+
+**Out, and said once** (part 2 §3): scores and grades of any kind, text generation, live search
+research and competitor scraping, rendering a sent email across real clients, the publish-time
+swap of dynamic text, sending, scheduling, bidding and A/B measurement.
 
 ## Adopted and in build — the native mobile shell (ADR 0110)
 

@@ -1,0 +1,31 @@
+# Dependency updates (ADR 0121, restored by ADR 0160).
+#
+# ADR 0121 shipped this file on 2026-08-26 and recorded it as "dormant-but-ready while
+# the repo is local-only". It was neither: the mirror's filter-repo keep-list had no
+# `.github`, so the file never reached GitHub and could never run. This copy is written
+# to ADR 0121's Decision §1 — its recorded shape, not a new design — and lands where
+# Dependabot can read it. If deewan-local's copy differs in any detail, that copy is the
+# original and wins.
+#
+# The two facts the config depends on, both from ADR 0121's corpus entry
+# (research/dependency-update-hygiene.md): Dependabot's `npm` ecosystem reads
+# `pnpm-lock.yaml`, and monorepo coverage uses `directories` (plural) with globs, which
+# hand-mirrors pnpm-workspace.yaml because Dependabot does not read that file itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/apps/*"
+      - "/packages/*"
+    schedule:
+      interval: weekly
+    groups:
+      katib-workspace:
+        patterns:
+          - "@katib/*"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

@@ -19,7 +19,7 @@ Read it from [`NOW.md`](docs/studio/NOW.md) — the window holding the verified 
 - Follow the written plan. Confirm work is the next planned item; do not silently add features. For recovered capabilities, update the Feature Register and the owning roadmap/NOW/ADR record together and run `pnpm run studio:feature-register`.
 - **The owner's live decisions outrank the written record (owner directive, 2026-08-20).** The records exist to stop *Claude* drifting; they have no authority over the owner. The failure this rule closes: the owner changes something by hand or by direction, the record is not updated in the same breath, and a later session reads the old ADR, sees the app "diverging", and dutifully reverts the owner's decision. So: when the running app or the code at HEAD disagrees with an ADR, the roadmap, NOW, or any recorded convention, the FIRST hypothesis is that the owner changed it on purpose — check `git log`/`git blame` for where the divergence came from BEFORE touching anything. If it traces to a recorded phase's plain accident (a regression whose commit clearly did not intend it), fix it and say so. Otherwise treat it as an owner decision: **update the record to match the app** (a dated owner-decision note in the owning ADR), and never "fix" the app back to match a document. If the evidence is genuinely ambiguous, ask the owner once, with the evidence — never act on either hypothesis silently. Every agent brief that touches existing behavior must carry this rule. (Stated limit: written, not executable — no guard can detect "reverted an owner edit"; it lives here because this file is read first every session.)
 - **NOW.md is a window, not a ledger (ADR 0109, owner directive 2026-08-24).** Landing a NOW entry INCLUDES moving entries beyond the window verbatim to `docs/studio/reference/now-archive-*.md` in the same commit; `records.test.ts` fails the gate when NOW.md or HANDOFF.md outgrow their byte budgets. Answer the guard by archiving — never by thinning the writing, and never by raising a budget without an ADR. Per-unit state has ONE home: the unit's ADR.
-- **Design for the audience and the standard, not for one user (owner directive, 2026-08-20).** Katib Studio is for a BROAD audience of video creators; the owner is ONE user, not the spec. Several features had drifted toward the owner's own workflow, and re-grounding them is the **de-personalization pass** (see `roadmap.md`). Judge every feature by the STANDARD and what creators broadly need — and the owner's OWN product suggestions are inputs to WEIGH against the standard and the studio's goal, not commands: recommend what is genuinely best even when it contradicts what they asked for (they said so directly). Three things this keeps recurring on: **(a) visuals are static template FRAMES** — the studio only SHOWS how content will appear in the real world, following the standard look so it feels real, with slots ("picture of X here"), never a finished, dynamic or invented visual and never a file (refines ADR 0025); **(b) the studio's place is PRE-PRODUCTION** — it ends at Hand off, before the shoot, so a feature that needs the finished/shot video is out of place, and caption/subtitle deliverables derive from the SCRIPT (this is why the recorded transcript is being cut); **(c) verify where the studio stands and what serves the goal BEFORE designing** — don't guess, improvise, or polish a request into something fancier, so nothing has to be redone. (Stated limit: written, not executable; the same points live in Claude's memory and each re-grounding lands in its own ADR. And **don't scatter these into new files** — principles belong here, sequence in `roadmap.md`, status in `NOW.md`, decisions in the ADRs; a new parallel doc is fragmentation, not permanence.)
+- **Design for the audience and the standard, not for one user (owner directive, 2026-08-20).** Katib Studio is for a BROAD audience of writers; the owner is ONE user, not the spec. The audience is not "video creators": the Charter names long video, short, newsletter, social thread, article and more, and the YouTube long video is the FIRST project type inside the studio, never the product (NOW.md §1, ADR 0154, ADR 0155). A feature judged against what a video creator needs, rather than against what a writer of THAT project type needs, is judged against the wrong standard. Several features had drifted toward the owner's own workflow, and re-grounding them is the **de-personalization pass** (see `roadmap.md`). Judge every feature by the STANDARD and what writers broadly need — and the owner's OWN product suggestions are inputs to WEIGH against the standard and the studio's goal, not commands: recommend what is genuinely best even when it contradicts what they asked for (they said so directly). Three things this keeps recurring on: **(a) visuals are static template FRAMES** — the studio only SHOWS how content will appear in the real world, following the standard look so it feels real, with slots ("picture of X here"), never a finished, dynamic or invented visual and never a file (refines ADR 0025); **(b) the studio's place is BEFORE the work is made** — every project type ends at Hand off, where that type's writing job ends. For the video type that boundary is the shoot, so a feature that needs the finished/shot video is out of place, and caption/subtitle deliverables derive from the SCRIPT (this is why the recorded transcript is being cut). Another type draws the same boundary in its own terms; **(c) verify where the studio stands and what serves the goal BEFORE designing** — don't guess, improvise, or polish a request into something fancier, so nothing has to be redone. (Stated limit: written, not executable; the same points live in Claude's memory and each re-grounding lands in its own ADR. And **don't scatter these into new files** — principles belong here, sequence in `roadmap.md`, status in `NOW.md`, decisions in the ADRs; a new parallel doc is fragmentation, not permanence.)
 - Research familiar, established patterns before designing a UI. Do not hardcode product configuration: formats and packs remain data (ADR 0002).
 - **Research once, keep it (owner directive, 2026-08-20).** The verified-conventions corpus is [`docs/studio/research/`](docs/studio/research/INDEX.md), indexed in its `INDEX.md`. Before ANY web research, read that index and reuse what is already verified; search the web only for what the corpus lacks or for the one detail a decision genuinely hinges on; and write new findings back as a corpus entry — sources named, date checked, honest verdict — in the same commit as the work they informed. **Keep everything citable a research pass surfaces, not only the answer it came for** — incidental findings go into whichever entry fits (or a "Found along the way" section), because a pass that reads ten sources and keeps one answer throws away nine. Every research subagent's brief must say this. **And write findings to disk AS THEY LAND, never batched for the end of the pass** — on 2026-08-20 the process died mid-research (out of memory) and everything not yet written existed only in a dead agent's context; the commit is where corpus entries get bundled with the work, not the first time they touch a file. This exists because sessions kept re-buying the same research: a convention that lives only in one session's chat is lost by default. (Stated limit: this is a written rule, not an executable guard — nothing can mechanically detect "searched the web without checking the corpus first". It is placed here, in the file every session reads first, because that is the strongest hold available.)
 
@@ -46,7 +46,7 @@ This is written down because it kept not happening. `NOW.md` and the Feature Reg
 
 **The rule, concretely:**
 
-1. **One commit per phase**, on `main` (this repository is local-only and every phase commit in its history is on `main` — do not open a branch for a phase unless the owner asks).
+1. **One commit per phase**, landed on `main` by a reviewed pull request (ADR 0160). Every phase commit before 2026-09-04 is directly on `main`, from when the repository was local-only; that is history, not the rule. Never push to `main` directly.
 2. **Commit only when the whole gate is green**, in this order, and paste nothing into the record until it is: `pnpm -r typecheck` · `pnpm --filter @katib/core test` · `pnpm --filter @katib/studio test` · `pnpm --filter @katib/studio lint` · `pnpm --filter @katib/studio build` · `pnpm --filter @katib/studio run size` (the bundle budget, ADR 0129 — needs the `build` step's fresh `dist/`) · `pnpm run studio:feature-register` · `git diff --check`.
 3. **The code and its records go in the SAME commit** — the ADR(s), `roadmap.md`, `NOW.md`, `HANDOFF.md`, the walkthrough in `reference/`, and any `FR-U###` row that moved. That is what the "same commit" wording in `NOW.md` has always meant.
 4. **The message names the phase and its ADRs**: `feat(studio): N7 — the read and the record (ADR 0035, ADR 0036)`. A fix-up pass after a review uses `fix(studio):` and names what it closed.
@@ -67,41 +67,39 @@ Work is not delivered until the cloud serves it; the owner should never have to 
 **When a unit that touches `apps/studio`, `packages/*`, or `apps/web` is committed and
 gated, deploy it in the same breath.** Two surfaces, two channels:
 
-- **The app — app.katibstudio.com — deploys by refreshing the private GitHub mirror.**
-  Cloudflare's Git integration watches `github.com/al-mubarmij/katib-studio` and on every
-  push builds (`VITE_SMALL_SCREEN_GATE=1 pnpm --filter @katib/studio build`) and deploys
-  in ~2 minutes. Refresh = the deterministic filter-repo split, from a scratch clone,
-  pushed as a fast-forward (NEVER force; if the push is not a fast-forward, STOP and
-  diagnose):
+- **The app — app.katibstudio.com — deploys on merge to `main`.** Cloudflare's Git
+  integration watches `github.com/al-mubarmij/katib-studio` and on every push to `main`
+  builds (`VITE_SMALL_SCREEN_GATE=1 pnpm --filter @katib/studio build`) and deploys in
+  about two minutes. So the deploy step is the merge: land the pull request and the app
+  ships. A pull request's own Cloudflare build is a **preview**, never production — its
+  commit and branch preview URLs are not app.katibstudio.com. Verify after by polling
+  `https://app.katibstudio.com/` until the new build serves (compare a changed asset or
+  `index.html` against the local build).
 
-  ```
-  rm -rf /tmp/ks && git clone --no-local --quiet /Users/monzirbashir/Downloads/deewan-local /tmp/ks \
-  && cd /tmp/ks && git filter-repo --quiet --path apps --path packages --path docs \
-    --path tools --path .claude --path CLAUDE.md --path LICENSE --path README.md \
-    --path .gitignore --path pnpm-workspace.yaml --path package.json \
-    --path pnpm-lock.yaml --path tsconfig.base.json --path wrangler.jsonc --path brand \
-  && git remote add origin git@github.com:al-mubarmij/katib-studio.git \
-  && git push origin main && cd / && rm -rf /tmp/ks
-  ```
-
-  This block is the keep-list's one home (moved here from the retired launcher chain,
-  2026-09-03, ADR 0154) — if the tree gains a new root path the build needs, grow the
-  list here in the same commit. Verify after: poll `https://app.katibstudio.com/` until the new build
-  serves (compare a changed asset or `index.html` against the local flag build).
-
-- **The site — katibstudio.com — deploys directly from this machine.** From the repo:
+- **The site — katibstudio.com — deploys from a working clone.** From the repo:
   `pnpm --filter @katib/web run gate` (green first, always), then
   **`cd apps/web && npx wrangler deploy`**. The `cd` is load-bearing: a bare
   `npx wrangler deploy` anywhere else reads the ROOT `wrangler.jsonc` and deploys the
   APP — and if `apps/studio/dist` was last built without the phone-wall flag, it ships
   wall-less (this happened once; ADR 0151's operational note). Verify after with a curl
-  of the changed page. Wrangler is already authenticated on this Mac (`wrangler whoami`).
+  of the changed page. Wrangler is authenticated per machine (`wrangler whoami`).
 
-- Only gated, committed work deploys — never a dirty tree. If another session's commits
-  are sitting undeployed (HEAD ahead of the mirror; `git ls-remote
-  git@github.com:al-mubarmij/katib-studio.git main` shows the mirror's tip), run the
-  refresh; check `git diff --stat <since> -- apps/web` to see whether the site channel
-  is needed too.
+- **This repository is the source of truth, and the gate runs in CI** (ADR 0160). A unit
+  lands as a branch and a pull request; `.github/workflows/gate.yml` runs the same eight
+  gate commands on it; `main` is protected on that check. A green check is the evidence
+  a unit was gated — a local run is a convenience, not the record. Never push straight to
+  `main`.
+
+- Only gated, merged work deploys — never a dirty tree, never a red check. If `main` has
+  merged commits Cloudflare has not built, check the Workers build on the merge commit
+  before assuming a deploy problem; `git diff --stat <since> -- apps/web` says whether
+  the site channel is needed too.
+
+_Until 2026-09-04 this section held a `git filter-repo` block that regenerated the GitHub
+mirror from a local repository. ADR 0160 retired it, and the keep-list with it. The
+history of why, and the one-time migration, are in
+[`decisions/0160-github-is-the-working-repository.md`](docs/studio/decisions/0160-github-is-the-working-repository.md)
+and [`reference/github-working-repo-migration-2026-09-04.md`](docs/studio/reference/github-working-repo-migration-2026-09-04.md)._
 
 ## Run it
 
@@ -110,4 +108,4 @@ gated, deploy it in the same breath.** Two surfaces, two channels:
 - Do not run a root `npm install`; the Studio workspace uses pnpm. The legacy Deewan `app/` has its own npm setup and is out of scope.
 - Verify browser work in a fresh tab; a hot-reloaded tab can retain stale errors.
 
-The repository is local-only. Studio decisions live in `docs/studio/decisions/NNNN`; separate Deewan/show decisions use `DEV-D-0xx` in `docs/DEVIATIONS.md`.
+The repository is `github.com/al-mubarmij/katib-studio`, and it is the source of truth (ADR 0160; it was local-only until 2026-09-04). Studio decisions live in `docs/studio/decisions/NNNN`; separate Deewan/show decisions use `DEV-D-0xx` in `docs/DEVIATIONS.md`.
