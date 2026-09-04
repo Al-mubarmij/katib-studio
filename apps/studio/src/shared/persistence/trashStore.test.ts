@@ -24,7 +24,7 @@ function repository(seed: StudioDocument[] = []): DocumentRepository {
 const document: StudioDocument = {
   id: 'doc', title: 'مسودة Mixed', formatId: 'format.long-video', status: 'draft',
   sections: [{ id: 'section', title: 'بداية', body: 'English وعربي' }],
-  materials: [{ id: 'material', title: 'Source', source: '', body: 'English source' }],
+  materials: [{ id: 'material', title: 'Source', sources: [], body: 'English source' }],
   passageLinks: [{
     id: 'passage', createdAt: '2026-08-13T00:00:00.000Z',
     material: { id: 'pm', materialId: 'material', start: 0, end: 7, quote: 'English', prefix: '', suffix: ' source', state: 'attached' },

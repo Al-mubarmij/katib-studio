@@ -246,10 +246,16 @@ describe('Add document from Script (ADR 0038)', () => {
     })
     // Level 2 — Documents is the root now, so a document row sits one level shallower.
     expect(labelsAtLevel('2')).toContain('Newsletter')
-    // The N8 re-homing applies to it exactly as it does to the Script: its own Packaging
-    // and Deliverables hang under it, because it is a document like any other.
-    expect(labelsAtLevel('3')).toContain('Packaging')
+    // The N8 re-homing applies to it exactly as it does to the Script — for the nodes it
+    // actually carries. Deliverables does hang under it: a newsletter is translated and
+    // handed over like anything else.
     expect(labelsAtLevel('3')).toContain('Deliverables')
+    // Packaging does NOT, and until ADR 0169 it did. The node was resolved from the
+    // PROJECT type alone, so a newsletter cut from a script was handed the whole YouTube
+    // record — thumbnail words, a 500-character tag field, a pinned comment. The
+    // Newsletter Format declares no `packagingProfileIds`, because what packages a
+    // newsletter is its own Subject line and Dek.
+    expect(labelsAtLevel('3')).not.toContain('Packaging')
   })
 })
 

@@ -16,7 +16,7 @@ import { toMarkdown, toPlainText } from './export'
 const NOW = '2026-08-13T00:00:00.000Z'
 const doc = (): StudioDocument => ({
   id: 'd', title: 'T', formatId: 'long', status: 'draft', createdAt: NOW, updatedAt: NOW,
-  materials: [{ id: 'm', title: 'Report', source: 'url', body: 'قبل rainfall fell by a third بعد' }],
+  materials: [{ id: 'm', title: 'Report', sources: [{ id: 's1', text: 'url' }], body: 'قبل rainfall fell by a third بعد' }],
   sections: [{ id: 's', title: 'Opening', body: 'We know rainfall fell by a third today.' }],
 })
 

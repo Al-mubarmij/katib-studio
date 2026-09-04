@@ -196,12 +196,32 @@ describe('one number once, in the status bar (ADR 0042 §4)', () => {
     expect(clocks).toContain('≈')
   })
 
-  it('a reading Format is untouched — it never had the duplicate', async () => {
+  it('a reading Format states no speaking figure at all (ADR 0169)', async () => {
+    // It used to state one, and this test used to assert it. A Newsletter is read
+    // silently: `clockTempos` hands every Format the core's 150-wpm speaking rate when
+    // the Format names no spoken clock of its own, and the bar printed that number as
+    // "Speaking ≈ …" — a pace for a delivery that never happens.
     await openScript('format.newsletter', ENGLISH)
     const clocks = q('.ed-statusbar-clocks').textContent ?? ''
     expect(clocks).toContain('Reading')
-    expect(clocks).toContain('Speaking')
+    expect(clocks).not.toContain('Speaking')
     expect(q('.ed-statusbar-length').textContent).toContain('read')
+    // And its method line says only what it counted, with no speaking half.
+    const title = q('.ed-statusbar-clocks').getAttribute('title') ?? ''
+    expect(title).toContain('reading at 240 words a minute')
+    expect(title).not.toContain('Speaking')
+  })
+
+  it('a Short states the speaking figure ONCE too — the seconds ticker keeps it (ADR 0169)', async () => {
+    // The rule the long-video case above proves, applied where the old `run-min` test
+    // could not reach: a Short is spoken and measured in seconds, so it double-printed
+    // the very figure ADR 0042 §4 exists to print once.
+    await openScript('format.short-video', ENGLISH)
+    const clocks = q('.ed-statusbar-clocks').textContent ?? ''
+    expect(clocks).toMatch(/^Reading ≈/)
+    expect(clocks).not.toContain('Speaking')
+    // The ticker carries the speaking figure, and now carries its basis with it (§1).
+    expect(q('.ed-statusbar-length').getAttribute('title')).toContain('at 150 words a minute')
   })
 
   it('the ticker that now carries the speaking figure carries its basis too (§1)', async () => {

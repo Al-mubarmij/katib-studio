@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -21,7 +20,7 @@ import {
   type AutocueLine,
   type TextRun,
 } from '@katib/core'
-import { cn } from '@katib/ui'
+import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { type ControlAvailability } from '@/shared/commandFacts'
@@ -82,8 +81,10 @@ import './teleprompter.css'
  * (cue indicator, focus/dim, countdown, live clocks, mirror, and the multiplier-over-a-
  * measured-pace speed) and reference/teleprompter-options-grounding-2026-08-23.md maps
  * each to a shipped seam; the reading surface is Descript's/SlideModel's in-place prompter
- * and the guide chips the at-first-mention form in research/pronunciation-guides.md (§A2).
- * The breath glyph (ADR 0091 pc2) is the canvas's own stroke
+ * and the pronouncer the at-first-mention form in research/pronunciation-guides.md (§A2):
+ * parentheses standing directly after the word, where the reader's eye needs it, which is
+ * also the form the canvas already draws (ADR 0161 moved it there from a chip after the
+ * paragraph). The breath glyph (ADR 0091 pc2) is the canvas's own stroke
  * (research/broadcast-rundowns-status-and-delivery-marks.md §3).
  * The type-size STEPPER (ADR 0084) transcribes the ± control real prompter apps ship
  * (Teleprompter Pro, VideoMyJob) — research/shot-type-depiction-and-prompter-font-size.md
@@ -108,26 +109,43 @@ interface TeleprompterLensProps {
   onPick: (id: string) => void
 }
 
-/** One piece of a prompter line, in render order: the writer's own text, or a breath mark's gap. */
+/**
+ * One piece of a prompter line, in render order: the writer's own text, a breath mark's
+ * gap, or a pronunciation guide standing after its word (ADR 0161).
+ */
 type LineSegment =
   | { kind: 'text'; text: string; marks: TextRun['marks'] }
   | { kind: 'breath'; id: string }
+  | { kind: 'guide'; guide: AutocueGuide }
+
+/** A point-shaped record standing in one gap of a line, sorted into the writer's text. */
+type LinePoint = { at: number; rank: number; segment: LineSegment }
 
 /**
- * Cut a line's runs at every breath mark's LOCAL offset (`AutocueLine.breaths[].at`, ADR
- * 0091 piece 2), so a widget can stand exactly where the mark falls — the same "cut, then
- * render each piece" shape `textRuns`/`runsThroughMap` already use for marks, run for a
- * point instead of a span. Pure and DOM-free, so the split itself is unit-tested without
- * rendering anything (`TeleprompterLens.breathMarks.test.ts`).
+ * Cut a line's runs at every POINT the record puts on it — a breath mark's local offset
+ * (`AutocueLine.breaths[].at`, ADR 0091 piece 2) and a pronunciation guide's own gap
+ * right after its anchored word (`AutocueLine.guides[].at`, ADR 0161) — so each widget
+ * can stand exactly where it falls. It is the same "cut, then render each piece" shape
+ * `textRuns`/`runsThroughMap` already use for marks, run for points instead of spans, and
+ * ONE cut for both families rather than a second walk for the second one. Pure and
+ * DOM-free, so the split itself is unit-tested without rendering anything
+ * (`TeleprompterLens.lineSegments.test.ts`).
+ *
+ * Where a guide and a breath share a gap, the guide comes first: it belongs to the word
+ * that just ended, and the breath is the pause taken after reading it.
  */
-export function breathLineSegments(
+export function lineSegments(
   runs: readonly TextRun[],
   breaths: readonly AutocueBreath[] | undefined,
+  guides: readonly AutocueGuide[] | undefined,
 ): LineSegment[] {
-  if (!breaths || breaths.length === 0) {
+  const points: LinePoint[] = [
+    ...(guides ?? []).map((guide) => ({ at: guide.at, rank: 0, segment: { kind: 'guide' as const, guide } })),
+    ...(breaths ?? []).map((mark) => ({ at: mark.at, rank: 1, segment: { kind: 'breath' as const, id: mark.id } })),
+  ].sort((a, b) => a.at - b.at || a.rank - b.rank)
+  if (points.length === 0) {
     return runs.filter((run) => run.text.length > 0).map((run) => ({ kind: 'text', text: run.text, marks: run.marks }))
   }
-  const points = [...breaths].sort((a, b) => a.at - b.at)
   const segments: LineSegment[] = []
   let absolute = 0
   let next = 0
@@ -137,7 +155,7 @@ export function breathLineSegments(
     while (next < points.length && points[next]!.at <= runEnd) {
       const cut = points[next]!.at - absolute
       if (cut > sliceStart) segments.push({ kind: 'text', text: run.text.slice(sliceStart, cut), marks: run.marks })
-      segments.push({ kind: 'breath', id: points[next]!.id })
+      segments.push(points[next]!.segment)
       sliceStart = cut
       next += 1
     }
@@ -146,11 +164,11 @@ export function breathLineSegments(
     }
     absolute = runEnd
   }
-  // Defensive: a mark whose offset landed past every run's end (should not happen —
-  // `withBreaths` clamps `at` to at most the line's own text length) still shows,
-  // rather than silently vanishing.
+  // Defensive: a point whose offset landed past every run's end (should not happen —
+  // `localOffset` in `export.ts` clamps `at` to at most the line's own text length) still
+  // shows, rather than silently vanishing.
   while (next < points.length) {
-    segments.push({ kind: 'breath', id: points[next]!.id })
+    segments.push(points[next]!.segment)
     next += 1
   }
   return segments
@@ -172,11 +190,20 @@ function BreathGlyph() {
   )
 }
 
-function Runs({ runs, breaths }: { runs: readonly TextRun[]; breaths?: readonly AutocueBreath[] }) {
+function Runs({
+  runs,
+  breaths,
+  guides,
+}: {
+  runs: readonly TextRun[]
+  breaths?: readonly AutocueBreath[]
+  guides?: readonly AutocueGuide[]
+}) {
   return (
     <>
-      {breathLineSegments(runs, breaths).map((segment, index) => {
+      {lineSegments(runs, breaths, guides).map((segment, index) => {
         if (segment.kind === 'breath') return <BreathGlyph key={`breath-${segment.id}`} />
+        if (segment.kind === 'guide') return <GuideMark key={`guide-${segment.guide.id}`} guide={segment.guide} />
         if (segment.marks.length === 0) return <span key={index}>{segment.text}</span>
         // The writer's own emphasis, in the classes the whole studio shares — prompter
         // emphasis is real practice, and this is the same `markClassName` the canvas and
@@ -192,26 +219,33 @@ function Runs({ runs, breaths }: { runs: readonly TextRun[]; breaths?: readonly 
 }
 
 /**
- * The pronunciation guides whose first mention falls on a prompter line (ADR 0073) — the
- * pronouncer the presenter reads to calibrate, in the broadcast/VO at-first-mention habit
- * (`research/pronunciation-guides.md` §A2). Each is a small standing chip showing
- * `(respelling)`, the variety (and the word it belongs to) riding the tooltip. It is CHROME
- * beside the line: it renders OUTSIDE `.tp-line`, so `measure()` and the word count — both
- * of which read only `.tp-line` — never pick it up, the same posture the `.txt` export takes.
+ * THE PRONOUNCER, STANDING AFTER ITS WORD (ADR 0073, placement fixed by ADR 0161).
+ *
+ * The broadcast/VO trade prints the pronouncer INLINE, in parentheses, directly after the
+ * word at first mention — `PRIME MINISTER IZATOOTE (ee-za-TOO-tee) IS AT THE WHITE HOUSE`
+ * (`research/pronunciation-guides.md` §A2) — because the reader's eye has to hit it at the
+ * moment they say the word, which a note at the end of the paragraph cannot do. This is
+ * the SAME form the canvas already draws beside the writing (`buildPronunciationMarker`,
+ * `.ed-pronunciation-marker`): the respelling in parentheses, quiet, the variety riding
+ * the tooltip. Unlike the canvas widget it is not a button — the prompter is a READ
+ * surface, and opening the term is an editing action that belongs to the canvas, the same
+ * reasoning `BreathGlyph` above states.
+ *
+ * It is still CHROME, never spoken words: it is not in `AutocueLine.text`, so the `.txt`
+ * export never carries it, and `measure()` counts each line's words from the line's own
+ * text (`data-tp-words`) rather than from the DOM, so standing INSIDE `.tp-line` cannot
+ * add a word to the presenter's count. `<Bidi>` isolates it, so a Latin respelling inside
+ * an Arabic line (or the reverse) cannot reorder the words around it — the studio's one
+ * isolation primitive (ADR 0094), not a second copy.
  */
-function LineGuides({ guides }: { guides: readonly AutocueGuide[] }) {
+function GuideMark({ guide }: { guide: AutocueGuide }) {
   return (
-    <p className="tp-guides" dir="auto">
-      {guides.map((guide) => (
-        <span
-          key={guide.id}
-          className="tp-guide"
-          title={guide.variant?.trim() ? `${guide.term} — ${guide.variant.trim()}` : guide.term}
-        >
-          ({guide.respelling})
-        </span>
-      ))}
-    </p>
+    <span
+      className="tp-guide"
+      title={guide.variant?.trim() ? `${guide.term} — ${guide.variant.trim()}` : guide.term}
+    >
+      <Bidi>({guide.respelling})</Bidi>
+    </span>
   )
 }
 
@@ -334,7 +368,14 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     lineEls.forEach((el) => {
       const rows = Math.max(1, Math.round(el.getBoundingClientRect().height / lineHeight))
       visualLines += rows
-      counted += countWords(el.textContent ?? '')
+      // The line's own spoken word count, written on the element from the record
+      // (`data-tp-words`) rather than read back out of the DOM: the line now holds
+      // furniture as well as words — a pronouncer standing after its word, a breath
+      // mark — and none of it is a word the presenter says (ADR 0161). A line without
+      // the attribute could only be one this file did not render, so it falls back to
+      // reading the text rather than silently counting zero.
+      const stated = Number(el.dataset.tpWords)
+      counted += Number.isFinite(stated) ? stated : countWords(el.textContent ?? '')
     })
     if (visualLines === 0) {
       setEstimate(null)
@@ -981,15 +1022,21 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                 </h2>
               ) : null}
               {block.lines.map((line, index) => (
-                <Fragment key={index}>
-                  <p className="tp-line" dir="auto">
-                    <Runs runs={line.runs} breaths={line.breaths} />
-                  </p>
-                  {line.guides && line.guides.length > 0 ? <LineGuides guides={line.guides} /> : null}
-                </Fragment>
+                // `data-tp-words` is the line's OWN spoken word count, off the record's
+                // text — the one figure measure() adds up, so no piece of furniture
+                // rendered inside the line (a pronouncer, a breath mark) can ever reach
+                // the presenter's count (ADR 0161).
+                <p className="tp-line" dir="auto" key={index} data-tp-words={countWords(line.text)}>
+                  <Runs runs={line.runs} breaths={line.breaths} guides={line.guides} />
+                </p>
               ))}
               {block.cues.map((cue, index) => (
-                <p className="tp-line tp-cue-line" key={`cue-${index}`} dir="auto">
+                <p
+                  className="tp-line tp-cue-line"
+                  key={`cue-${index}`}
+                  dir="auto"
+                  data-tp-words={countWords(cue)}
+                >
                   {cue}
                 </p>
               ))}

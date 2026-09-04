@@ -12,20 +12,40 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
-### A21. The cloud hand-off for the editor — discussed and researched 2026-08-23, never recorded as a unit (NEW, 2026-09-04)
+### A22. A Short says "Appears at"; every other timed file says "Start" (NEW, 2026-09-03)
 
-The owner asked where it went. It lives only as prose in
-`reference/deployment-and-potential-assessment-2026-08-23.md` §14 ("First server
-feature: hand-off by link, and project backup"): the writer uploads the packet or the
-`.ktb`, the editor opens a read-only page by link instead of a zip, the project is safe
-off-device, and the editor's notes come back onto the sections they are about — a return
-channel, not sync. The research is in `reference/assessment-research-2026-08-23/
-deployment-and-subscription-costs.md` §2d (ElectricSQL/Neon, Liveblocks, Supabase; costs
-$0–150/month at 1k–10k users; 3–6 weeks solo). §14 also says the nine persistence stores
-should go behind one port BEFORE any server exists. No ADR, roadmap row or register row
-carries it, so nothing in the planning surfaces it. **Owner decision needed:** where it
-sits in the road (after the copywriting type? after the written formats?), and whether the
-store unification is its first unit.
+ADR 0172 gave the on-screen text, the quote cards and the hand-off page the shot list's own
+two column words, so four of the five timed files now read **Start** and **End**. The Shorts
+file reads **Appears at** and **Ends at**, because "Appears at" is already the studio's own
+shipped phrase for a Short's position — the Inspector's row on a marked Short
+(`InspectorTab.tsx`), the Reels lens, and `deliverableSpecs.ts`'s own recorded reasoning —
+and pairing it with a bare "End" reads as two grammars in one row. One meaning, two labels.
+Renaming "Appears at" to "Start" is label-only (no id, field or class moves) but it is
+writer-facing, so ADR 0039 D8 asks for broader-than-one-user evidence, which this unit does
+not have. **Owner decision needed:** leave the two pairs as they are, or rename the
+Inspector, the Reels lens and the Shorts file together to Start/End in one unit.
+
+### A21. The cloud hand-off for the editor — researched and recommended; the owner's call is narrower now (2026-09-04)
+
+Researched 2026-09-03 in three corpus entries
+([`research/handing-work-to-a-second-person.md`](research/handing-work-to-a-second-person.md),
+[`local-first-and-the-second-person.md`](research/local-first-and-the-second-person.md),
+[`holding-someone-elses-unpublished-work.md`](research/holding-someone-elses-unpublished-work.md))
+and one recommendation,
+[`reference/cloud-handoff-recommendation-2026-09-03.md`](reference/cloud-handoff-recommendation-2026-09-03.md),
+which answers both questions this row used to ask. **Where in the road:** roadmap row 0b,
+between the first copywriting type and Newsletter, because by then two project types exist and
+that is what proves the link is per-type data. **Is the store unification its first unit:** no —
+the link hand-off touches none of the fifteen persistence modules; that refactor is the first
+unit of *off-device backup*, which the 2026-08-23 assessment §14 wrongly bundled with this.
+
+Three findings that narrow the decision. The Charter has **no local-first line** (34 lines,
+checked); the sentence at stake is `NOW.md` §1's, which is owner text a session may not edit —
+so this is a ruling, not an ADR. On the recommended design it is **not engaged**: what leaves is
+the rendering the studio already builds, never the `.ktb`. And the cost is the **$5/month Workers
+Paid floor**, because a hand-off page measures ~44 KB, not the megabytes the assessment assumed.
+
+**Owner decision needed:** accept row 0b's placement, or move it. Everything else is written.
 
 ### A17. The word "Promise" means two things, and the promise marks' canvas trace waits on the split (NEW, 2026-08-27)
 

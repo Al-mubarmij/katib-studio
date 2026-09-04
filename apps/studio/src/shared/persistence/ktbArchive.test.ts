@@ -80,7 +80,7 @@ function makeDoc(overrides: Partial<StudioDocument> = {}): StudioDocument {
       { id: 's1', title: 'Opening', body: 'one two three' },
       { id: 's2', title: 'Turn', body: 'four five' },
     ],
-    materials: [{ id: 'm1', title: 'Source', source: 'url', body: 'note' }],
+    materials: [{ id: 'm1', title: 'Source', sources: [{ id: 's1', text: 'url' }], body: 'note' }],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -185,8 +185,8 @@ describe('exact source links in portable archives', () => {
         { id: 's2', title: 'Other owner', body: 'one two three' },
       ],
       materials: [
-        { id: 'm1', title: 'Source', source: 'url', body: 'note' },
-        { id: 'm2', title: 'Other source', source: 'url-2', body: 'note' },
+        { id: 'm1', title: 'Source', sources: [{ id: 's1', text: 'url' }], body: 'note' },
+        { id: 'm2', title: 'Other source', sources: [{ id: 's1', text: 'url-2' }], body: 'note' },
       ],
     })
     const conflicting = structuredClone(exactLink())
@@ -1272,7 +1272,7 @@ describe('state-integrity archive gate', () => {
           reel: true,
         },
       ],
-      materials: [{ id: 'material-1', title: 'Source', source: 'archive://source', body: 'Evidence' }],
+      materials: [{ id: 'material-1', title: 'Source', sources: [{ id: 's1', text: 'archive://source' }], body: 'Evidence' }],
       links: [
         {
           id: 'link-1',
@@ -1513,7 +1513,7 @@ describe('one-Project .ktb copy', () => {
     const project = {
       ...createProject({ id: 'series', now: '2026-08-13T00:00:00.000Z', title: 'مشروع Project' }),
       documentIds: [stored.id],
-      sharedMaterials: [{ id: 'shared-material', title: 'Shared', source: 'source', body: 'context' }],
+      sharedMaterials: [{ id: 'shared-material', title: 'Shared', sources: [{ id: 's1', text: 'source' }], body: 'context' }],
     }
     const version = makeVersion(stored.id, 'dirty-version')
     const cut: KtbCut = {
@@ -1592,8 +1592,8 @@ describe('one-Project .ktb copy', () => {
     }
     const source = memoryRepo([
       makeDoc({ id: 'a', sections: [{ id: 'a-s1', title: 'Other', body: 'unrelated' }] }),
-      makeDoc({ id: 'b', projectId: 'series', sections: [{ id: 'b-s1', title: 'B', body: 'b' }], materials: [{ id: 'b-m1', title: 'B source', source: '', body: '' }] }),
-      makeDoc({ id: 'c', projectId: 'series', sections: [{ id: 'c-s1', title: 'C', body: 'c' }], materials: [{ id: 'c-m1', title: 'C source', source: '', body: '' }] }),
+      makeDoc({ id: 'b', projectId: 'series', sections: [{ id: 'b-s1', title: 'B', body: 'b' }], materials: [{ id: 'b-m1', title: 'B source', sources: [], body: '' }] }),
+      makeDoc({ id: 'c', projectId: 'series', sections: [{ id: 'c-s1', title: 'C', body: 'c' }], materials: [{ id: 'c-m1', title: 'C source', sources: [], body: '' }] }),
     ])
     const bundle = await exportProjectToKtb(source, {
       now: '2026-06-01T00:00:00.000Z',
@@ -1656,7 +1656,7 @@ describe('.ktb round-trip WITHOUT projects (an older file still imports)', () =>
       makeDoc({ id: 'b', sections: [
         { id: 'b-s1', title: 'Opening', body: 'one two three' },
         { id: 'b-s2', title: 'Turn', body: 'four five' },
-      ], materials: [{ id: 'b-m1', title: 'Source', source: 'url', body: 'note' }] }),
+      ], materials: [{ id: 'b-m1', title: 'Source', sources: [{ id: 's1', text: 'url' }], body: 'note' }] }),
     ],
     materials: [],
     versions: {},

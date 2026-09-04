@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  handoffSpans,
+  materialAttribution,
   onScreenTextCsv,
   quoteCardsText,
   quoteSourceLookup,
+  screenNotesOfKind,
   screenNoteSource,
   screenNoteSourcePull,
-  screenNotesOfKind,
   type ScreenNote,
   type ScreenNoteKind,
   type ScreenNoteSourcePull,
@@ -14,6 +16,7 @@ import { screenNoteSpecFor } from '@katib/packs'
 import { Bidi, cn } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { HelpLink } from '@/shared/helpLink'
+import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { type DeliverablesViewProps } from './DeliverablesView'
 import { exportLabelsFor } from './exportLabels'
 
@@ -53,6 +56,7 @@ interface ScreenNotesViewProps extends DeliverablesViewProps {
 
 export function ScreenNotesView({
   document: doc,
+  format,
   profile,
   deliverables,
   node,
@@ -70,6 +74,15 @@ export function ScreenNotesView({
   const spec = screenNoteSpecFor(profile, kind)
   const notes = useMemo(() => screenNotesOfKind(deliverables, kind), [deliverables, kind])
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
+  // The downloaded file states each graphic's own display window — the SAME one deriver
+  // the hand-off packet reads (ADR 0172), counted at the SAME pace (ADR 0042 §1's ladder,
+  // through `handoffSpans`), so the file this button writes and the file the packet writes
+  // cannot disagree.
+  const { pace } = usePreferences()
+  const spans = useMemo(
+    () => handoffSpans(doc, format, pace, profile.defaultGraphicHoldSeconds),
+    [doc, format, pace, profile.defaultGraphicHoldSeconds],
+  )
   const listRef = useRef<HTMLUListElement>(null)
   /**
    * Which entry the one preview is showing. Absent until the writer touches a row, and
@@ -107,11 +120,7 @@ export function ScreenNotesView({
     const byId = new Map((doc.materials ?? []).map((material) => [material.id, material]))
     return (materialId: string): string => {
       const material = byId.get(materialId)
-      if (!material) return ''
-      const title = material.title.trim()
-      const source = material.source.trim()
-      if (title && source) return `${title} — ${source}`
-      return title || source
+      return material ? materialAttribution(material) : ''
     }
   }, [doc.materials])
 
@@ -135,7 +144,9 @@ export function ScreenNotesView({
           className="ed-control dl-btn"
           onClick={() =>
             downloadFile(
-              kind === 'quote-card' ? quoteCardsText(doc, labels) : onScreenTextCsv(doc, labels),
+              kind === 'quote-card'
+                ? quoteCardsText(doc, labels, undefined, undefined, spans)
+                : onScreenTextCsv(doc, labels, undefined, undefined, spans),
             )
           }
         >
