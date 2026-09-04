@@ -270,7 +270,7 @@ export interface ProjectTreeInput {
   activeDeliverableId: string | null
   /**
    * True when this project's declared packaging destination (ADR 0024) is one the OPEN
-   * document's own Format writes packaging for (ADR 0161). False means no Packaging row
+   * document's own Format writes packaging for (ADR 0169). False means no Packaging row
    * — the same rule the Deliverables node follows, and the reason neither can ever open
    * onto nothing. Both halves matter: a project type with no destination has nothing to
    * package, and a Newsletter cut from a script has nothing to package FOR a video's
@@ -280,7 +280,7 @@ export interface ProjectTreeInput {
   /**
    * True when the open document's Format can have its sections marked as Shorts
    * (`Format.reelCapable`, ADR 0149 phase 2b). False means the "Shorts to cut" branch
-   * does not appear (ADR 0161): the branch listed a mark this Format cannot make, and its
+   * does not appear (ADR 0169): the branch listed a mark this Format cannot make, and its
    * own empty note told the writer to "mark a moment from the Inspector" — a control
    * phase 2b had already hidden there.
    */
@@ -662,7 +662,7 @@ function pushDocumentGroups(
 
   // Shorts to cut — the sections marked for a reel. The code id stays `reel`; only the
   // writer-facing word changes (ledger §1.5). It appears only where the Format can make
-  // the mark (ADR 0161).
+  // the mark (ADR 0169).
   if (input.showsReels) {
     const reelsId = groupId(docId, 'reels')
     push({

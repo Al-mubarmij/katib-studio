@@ -19,7 +19,7 @@ answered, move it verbatim to `reference/open-questions-archive-2026-09.md` in t
 
 ---
 
-_Reconciled 2026-09-04 (ADR 0161): **B21** added — the one thing the per-format scope pass left open, with its exact dependency named; three others it had parked were closed in the same unit rather than left. **B20 on the caption branch (ADR 0156) — the Deliverables node list being per project type — is what this unit closed**, so it goes when that branch merges. Room made by moving three fully-answered rows verbatim to [`reference/open-questions-archive-2026-09.md`](reference/open-questions-archive-2026-09.md): **B3** (Enter in Lock draft, closed by ADR 0126), **B7c** (the recovery banner's slot, closed 2026-08-27 by the G20 build, addendum in ADR 0041) and **B7e** (the path separator, both halves closed by ADR 0147), the B7f note travelling with B7e._
+_Reconciled 2026-09-04 (ADR 0169): **B21** added — the one thing the per-format scope pass left open, with its exact dependency named; three others it had parked were closed in the same unit rather than left. **B20 on the caption branch (ADR 0156) — the Deliverables node list being per project type — is what this unit closed**, so it goes when that branch merges. Room made by moving three fully-answered rows verbatim to [`reference/open-questions-archive-2026-09.md`](reference/open-questions-archive-2026-09.md): **B3** (Enter in Lock draft, closed by ADR 0126), **B7c** (the recovery banner's slot, closed 2026-08-27 by the G20 build, addendum in ADR 0041) and **B7e** (the path separator, both halves closed by ADR 0147), the B7f note travelling with B7e._
 
 _Reconciled 2026-08-24 (records pass, ADR 0109 addendum): the fully-resolved rows A9, B7d, B7i, B10, B11 moved to §C, and B2 moved there as MOOT (ADR 0077 cut the field it depends on); C-072's role half is marked shipped (ADR 0097). §A12 (verify the first-pass Arabic strings) was added the same day._
 
@@ -359,14 +359,14 @@ phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0161 (NEW, 2026-09-04)
+### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
 
-ADR 0161 closed the owner's report that "the newsletter and thread are treated like the
+ADR 0169 closed the owner's report that "the newsletter and thread are treated like the
 script": a capability now declares what it needs and a Format declares what it is. One
 thing is left, and it is left because another branch owns the line.
 
 - **`deliverableSetIds` still points all five Formats at `publish.long-video`**
-  (`packages/packs/src/formats.ts`). ADR 0161 filters what a document is OFFERED; the SET
+  (`packages/packs/src/formats.ts`). ADR 0169 filters what a document is OFFERED; the SET
   a Format declares is a different fact, and the three written Formats' lines are rewritten
   by the Campaign branch (ADR 0158, PR #3), while roadmap row 5's guard is what makes a
   Format declaring a set it cannot produce fail the suite. **Depends on:** PR #3 landing,
@@ -382,7 +382,7 @@ unit, second pass):
   built from" — it is a global keyboard reference reached from Preferences, not a
   document-scoped surface, and a writer looking up what a key does should find the answer
   whichever document is open. The document-scoped surface is the **command palette**, and
-  it already filters on `commandEnabled` (`CommandPalette.tsx:67`), so ADR 0161's gates
+  it already filters on `commandEnabled` (`CommandPalette.tsx:67`), so ADR 0169's gates
   close it with no further change. Menus grey with a reason, per ADR 0013.
 - **`clockTempos` and `formatClockWpm` now key on `isSpokenSurface`**, not on
   `lengthUnit === 'run-min' || 'sec'`. The predicate moved to `types.ts` beside the

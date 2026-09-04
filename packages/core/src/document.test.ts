@@ -1132,7 +1132,7 @@ describe('promises (setup → payoff)', () => {
  * ------------------------------------------------------------------------- */
 describe('two clocks', () => {
   // Both halves stated: a SPOKEN format is a teleprompter surface measured in running
-  // minutes, and the clocks key on the surface (ADR 0161). `FORMAT` is prose, so `read`
+  // minutes, and the clocks key on the surface (ADR 0169). `FORMAT` is prose, so `read`
   // inherits the right surface already.
   const spoken: Format = {
     ...FORMAT,

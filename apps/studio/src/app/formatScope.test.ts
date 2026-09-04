@@ -1,5 +1,5 @@
 /**
- * CAPABILITY FOLLOWS THE DOCUMENT'S FORMAT (ADR 0161).
+ * CAPABILITY FOLLOWS THE DOCUMENT'S FORMAT (ADR 0169).
  *
  * A project holds one job's documents (ADR 0029) — a script, and the newsletter, thread
  * and article cut from it. Before this, a capability reached a document through the
@@ -66,7 +66,7 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.article': ['deliverable.translations', 'deliverable.handoff'],
 }
 
-describe('the deliverables a Format carries (ADR 0161)', () => {
+describe('the deliverables a Format carries (ADR 0169)', () => {
   it.each(listFormats())('$id carries exactly what its surface allows', (format: Format) => {
     const expected = DELIVERABLES_BY_FORMAT[format.id]
     expect(expected, `Format “${format.id}” has no row in DELIVERABLES_BY_FORMAT.`).toBeDefined()
@@ -105,7 +105,7 @@ describe('the deliverables a Format carries (ADR 0161)', () => {
   })
 })
 
-describe('formatMeets — the requirement half of the declaration (ADR 0161)', () => {
+describe('formatMeets — the requirement half of the declaration (ADR 0169)', () => {
   const script = formatFor('format.long-video')
   const newsletter = formatFor('format.newsletter')
 
@@ -134,7 +134,7 @@ describe('formatMeets — the requirement half of the declaration (ADR 0161)', (
   })
 })
 
-describe('packaging is where the destination and the Format meet (ADR 0161)', () => {
+describe('packaging is where the destination and the Format meet (ADR 0169)', () => {
   const destination = LONG_VIDEO_PROJECT_TYPE.packagingProfileId
 
   it('the YouTube video project packages its script and its Short', () => {
@@ -173,14 +173,14 @@ describe('packaging is where the destination and the Format meet (ADR 0161)', ()
 
 /**
  * `clockTempos` and `formatClockWpm` decide which of a Format's numbers is the speaking
- * clock and which is the reading one. Until ADR 0161 they asked `lengthUnit === 'run-min'
+ * clock and which is the reading one. Until ADR 0169 they asked `lengthUnit === 'run-min'
  * || 'sec'` — a second, coincidental spelling of "is this said aloud" that happened to
  * agree with `isSpokenSurface` for every shipped Format. They now ask the predicate. This
  * guard is what makes the old spelling impossible to reintroduce by accident: if a pack
  * ever declares a spoken Format measured in words (or a read one measured in run-minutes),
  * the two spellings part company and this fails, naming the Format.
  */
-describe('the clocks and the surface cannot disagree (ADR 0161)', () => {
+describe('the clocks and the surface cannot disagree (ADR 0169)', () => {
   it.each(listFormats())('$id measures itself the way its surface reads', (format: Format) => {
     const measuredAsSpoken = format.lengthUnit === 'run-min' || format.lengthUnit === 'sec'
     expect(measuredAsSpoken).toBe(isSpokenSurface(format))

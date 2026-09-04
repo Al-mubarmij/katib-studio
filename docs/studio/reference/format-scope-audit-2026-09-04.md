@@ -1,6 +1,6 @@
 # What a written Format inherits from the video — the scope audit, 2026-09-04
 
-> **What this is.** The census behind ADR 0161. The owner's report was one sentence: *"in
+> **What this is.** The census behind ADR 0169. The owner's report was one sentence: *"in
 > the YouTube video project, the newsletter and thread are treated like the script as they
 > have the full feature scope; is that really how it should work? This was not checked;
 > it's a big leakage."* This file answers it capability by capability, at `990970d`, with
@@ -119,7 +119,7 @@ Every other video-shaped file is gated on CONTENT, not on Format:
 anything. **That is why closing the INPUT surfaces closes most of the packet**: a document
 whose Packaging node and video deliverable nodes never appear accumulates none of that
 content, so `buildPublishRegistry` leaves each artifact out. It is not airtight for a
-document that already carries such data — see ADR 0161's stated limits.
+document that already carries such data — see ADR 0169's stated limits.
 
 ## 3. The seams
 

@@ -159,7 +159,7 @@ export interface DeliverablesViewProps {
   profile: DeliverablesProfile
   /**
    * The nodes THIS document actually has — the profile's list filtered by what each
-   * node `requires` against this document's Format (`deliverableNodesFor`, ADR 0161).
+   * node `requires` against this document's Format (`deliverableNodesFor`, ADR 0169).
    * The profile still carries every node the project TYPE declares, because the shot
    * columns, caption norms, languages and frames below are read from it whole; what a
    * Format decides is which nodes are OFFERED, and that answer has one home so the

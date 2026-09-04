@@ -59,7 +59,7 @@ any code (the website's lesson, ADR 0151 addendum 2) and lands as gated units. B
 each one is also how the video assumptions surface: today every format's
 `deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
 
-- [x] **The seam under every row — capability follows the document (ADR 0161, 2026-09-04).**
+- [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).**
   The owner's report: "in the YouTube video project, the newsletter and thread are treated
   like the script as they have the full feature scope." They did. A Newsletter document
   showed YouTube packaging, the shot list, on-screen text, quote cards, captions, the

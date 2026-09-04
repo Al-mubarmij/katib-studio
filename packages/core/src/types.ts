@@ -122,7 +122,7 @@ export interface Format {
   deliverableSetIds?: string[]
   /**
    * The publishing DESTINATIONS this Format's own packaging is written for, by
-   * packaging-profile id (ADR 0161). The exact shape of `deliverableSetIds` one line
+   * packaging-profile id (ADR 0169). The exact shape of `deliverableSetIds` one line
    * above, and for the same reason: a project type names the destination its production
    * publishes to (`ProjectType.packagingProfileId`), and this says which Formats have
    * packaging to write FOR that destination. The Packaging node appears where the two
@@ -188,7 +188,7 @@ export interface Format {
  * the same one predicate and cannot read it back the other way without a cycle:
  * `deliverableExports.ts`, the hand-off page's serializer (ADR 0156), and `document.ts`,
  * whose `clockTempos`/`formatClockWpm` decide which of a Format's numbers is which clock
- * (ADR 0161). Same name, same behaviour, same public export from `@katib/core`; only the
+ * (ADR 0169). Same name, same behaviour, same public export from `@katib/core`; only the
  * file moved, and `publish.ts` re-exports it so every existing import path still resolves.
  */
 export function isSpokenSurface(format: Format | null | undefined): boolean {

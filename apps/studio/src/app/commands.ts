@@ -1221,7 +1221,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     // Place a pronunciation guide at a word's first mention (ADR 0073) — the same selection
-    // gesture, beside the two above. UNIVERSAL to any SPOKEN script, and ADR 0161 made the
+    // gesture, beside the two above. UNIVERSAL to any SPOKEN script, and ADR 0169 made the
     // second word the gate: it is still NOT gated on a deliverable node the way
     // do-not-translate is, but it now needs the Format whose words are said out loud, the
     // same `spokenSurface` the breath mark below already reads. The respelling shows in
@@ -1583,7 +1583,7 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'lenses',
     // The lens reads the sections MARKED as Shorts, so it belongs to the one Format that
-    // can mark them (ADR 0161, the same `Format.reelCapable` ADR 0149 phase 2b gave the
+    // can mark them (ADR 0169, the same `Format.reelCapable` ADR 0149 phase 2b gave the
     // mark itself). On a Newsletter, Thread or Article it opened onto a page that could
     // never have anything in it. Greyed with its reason, not hidden — a menu command
     // that does not apply is greyed (ADR 0013).
@@ -1622,7 +1622,7 @@ const REGISTRY: CommandEntry[] = [
     group: 'lenses',
     // Prompter type for words somebody will say out loud. The Video script and the Short
     // declare `'preview.teleprompter'` in their `previewLenses`; no text Format does, and
-    // that list is the pack's own declaration of which reads a Format offers (ADR 0161).
+    // that list is the pack's own declaration of which reads a Format offers (ADR 0169).
     ...NEEDS_DECLARED_VIEW(
       (c) => c.editor?.prompterDeclared === true,
       'This format is not read off a prompter.',
@@ -1642,7 +1642,7 @@ const REGISTRY: CommandEntry[] = [
     group: 'lenses',
     // The lens draws the piece inside its video frame, which is `Format.aspectRatio` —
     // and that field's own doc comment already says a Format with no video frame (a
-    // newsletter, a thread) omits it (ADR 0161). Without the gate the lens fell back to
+    // newsletter, a thread) omits it (ADR 0169). Without the gate the lens fell back to
     // 16:9 and mocked up a video of an article.
     ...NEEDS_DECLARED_VIEW(
       (c) => c.editor?.videoFrameDeclared === true,
@@ -1773,7 +1773,7 @@ const REGISTRY: CommandEntry[] = [
     // anchored family with two kinds (ADR 0025), and they mark the writing identically.
     label: 'Screen-note anchors',
     menu: ['View', 'Marks'],
-    // Only where the open document carries a screen note to anchor (ADR 0161). A
+    // Only where the open document carries a screen note to anchor (ADR 0169). A
     // Newsletter, Thread or Article has neither node, so the row would toggle the drawing
     // of a mark that can never be there.
     ...NEEDS_DECLARED_VIEW(
@@ -1793,7 +1793,7 @@ const REGISTRY: CommandEntry[] = [
     // this row can never call the feature something the pack does not (ADR 0002).
     label: (c) => c.editor?.shotListLabel ?? 'Shot list',
     menu: ['View', 'Marks'],
-    // Same rule as the screen-note row above (ADR 0161), one node over.
+    // Same rule as the screen-note row above (ADR 0169), one node over.
     ...NEEDS_DECLARED_VIEW(
       (c) => (c.editor?.deliverableNodeIds ?? []).includes('deliverable.shot-list'),
       'This format has no shot list.',

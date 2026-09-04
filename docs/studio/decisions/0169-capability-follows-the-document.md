@@ -1,13 +1,18 @@
-# ADR 0161 — Capability follows the document, not the project it sits in
+# ADR 0169 — Capability follows the document, not the project it sits in
 
 **Status:** accepted, 2026-09-04. Sharpens ADR 0002 (formats and packs are DATA) and
 ADR 0037 §2 (Packaging and Deliverables are per-document); completes the gating phase
 ADR 0149 phase 2b opened and left with three pieces outstanding. Reads ADR 0081's
 `isSpokenSurface` and does not change it.
 
-**Number.** 0155 to 0160 are claimed by branches that have not merged; this one takes
-0161, checked against every remote branch rather than against `main` — the collision
-`0158`'s own renumbering note records.
+**Number.** This ADR was written as 0161 and renumbered to **0169** on 2026-09-04, the
+second collision of the day: PR #9's `0161-the-pronouncer-stands-where-the-word-is.md`
+claimed 0161 first, on a branch that had not merged, so this one moved — the same
+resolution `0158`'s own note records for the 0155 clash. 0162 to 0168 and 0170 to 0172
+are claimed by other unmerged branches; **0163 to 0165, and 0171, are genuine gaps** left
+by threads that took a number and did not push one, which is why the sequence has holes.
+Checked with `git ls-tree` over every remote ref immediately before committing and again
+before pushing, never against `main` alone — reading `main` is what produces a clash.
 
 ## The report
 

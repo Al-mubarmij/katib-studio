@@ -2116,7 +2116,7 @@ export interface ClockTempos {
  * clock. The clock the format does not name falls back to the core pace.
  *
  * The key is `isSpokenSurface` (ADR 0081), the studio's ONE answer to "are this
- * format's words said aloud". Until ADR 0161 this asked `lengthUnit === 'run-min' ||
+ * format's words said aloud". Until ADR 0169 this asked `lengthUnit === 'run-min' ||
  * 'sec'` instead — a second, coincidental spelling of the same question that happened
  * to agree with the predicate for every Format the packs declare, and would have
  * silently disagreed the day one measured a spoken format in words. `formatScope`'s
@@ -2155,7 +2155,7 @@ export function clockTempos(
  * It is `clockTempos` read from one more angle rather than a fourth answer: a SPOKEN
  * format's ticker is the SPEAKING clock; anything else is read, so its ticker is the
  * reading clock. Both come from the same resolution and now the same predicate
- * (ADR 0161), which is what stops the ticker disagreeing with the Two Clocks
+ * (ADR 0169), which is what stops the ticker disagreeing with the Two Clocks
  * readout printed beside it — the exact defect the N6 walkthrough caught, with the bar
  * reading "Speaking ≈ 7 min" and "5 min run" at the same moment.
  *
@@ -2290,7 +2290,7 @@ export function twoClocksMethod(
 
 /**
  * What the READING number counted, for a Format whose words are never said out loud
- * (ADR 0161). The same sentence `twoClocksMethod` above builds for its reading half,
+ * (ADR 0169). The same sentence `twoClocksMethod` above builds for its reading half,
  * without the speaking half — because for a Newsletter, Thread or Article there is no
  * speaking half: the studio would be quoting a pace for a delivery that never happens.
  *

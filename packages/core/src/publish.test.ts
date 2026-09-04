@@ -1351,14 +1351,14 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
   })
 
   /**
-   * ADR 0161 closes YouTube packaging at the INPUT — a Format that declares no
+   * ADR 0169 closes YouTube packaging at the INPUT — a Format that declares no
    * `packagingProfileIds` has no Packaging node and no fields to fill — rather than
    * gating these serializers, which would make the Format declare a set it cannot
    * produce and fail the row-5 guard. That leaves one claim to PROVE rather than
    * assert: with nothing typed, the packet drops the files by itself, because an item
    * that serializes to nothing is never selected.
    */
-  it('a written document with no packaging typed hands off no packaging file (ADR 0161)', async () => {
+  it('a written document with no packaging typed hands off no packaging file (ADR 0169)', async () => {
     const document = makeDocument({
       formatId: PROSE_FORMAT.id,
       packaging: { titles: [], thumbnailTexts: [], description: '', tags: '', pinnedComment: '' },

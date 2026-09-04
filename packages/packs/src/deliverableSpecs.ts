@@ -174,7 +174,7 @@ export interface ScreenNoteSpec {
 
 /**
  * What a capability needs from the WRITING SURFACE of the document it would appear on
- * (ADR 0161). A production kind declares its outputs; this says which of them a given
+ * (ADR 0169). A production kind declares its outputs; this says which of them a given
  * document's Format is actually able to have.
  *
  * It is the requirement half of a two-sided declaration, and that is the point: the
@@ -204,7 +204,7 @@ export interface DeliverableNodeSpec {
   /** One honest sentence for the node's own header. */
   blurb: string
   /**
-   * What a document's Format must be for this node to exist for it (ADR 0161). Absent
+   * What a document's Format must be for this node to exist for it (ADR 0169). Absent
    * means every Format in the project carries it — Translations and the Editor handoff
    * page are the two that really are universal, because a newsletter is translated and
    * handed over exactly as a script is.
@@ -379,7 +379,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       blurb:
         'What the edit puts on screen over the script, and where it comes from. Mark a passage in the script to add a row — as many or as few as the piece needs.',
       // A shot list is what a camera and an edit are given. A Newsletter, Thread or
-      // Article has neither (ADR 0161).
+      // Article has neither (ADR 0169).
       requires: ['spoken-surface'],
     },
     {
@@ -387,7 +387,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       label: 'On-screen text',
       blurb:
         'Lower thirds and other words that appear over the picture, each belonging to the exact line of script it goes with.',
-      // There is no picture to put words over unless the piece is shot (ADR 0161).
+      // There is no picture to put words over unless the piece is shot (ADR 0169).
       requires: ['spoken-surface'],
     },
     {
@@ -395,7 +395,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       label: 'Quote cards',
       blurb:
         'A quoted line, who said it, and where it came from. The words only — the studio never makes the card itself.',
-      // The card is a graphic the edit builds and puts on screen (ADR 0161).
+      // The card is a graphic the edit builds and puts on screen (ADR 0169).
       requires: ['spoken-surface'],
     },
     {
@@ -404,7 +404,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       blurb:
         'The script as caption-sized lines, with no timings. Real WebVTT or SRT needs the recorded audio. Pick a language to see its captions once you have added a translation.',
       // A caption draft is the script split for words somebody says out loud; prose read
-      // silently has none (ADR 0156, and the same predicate here — ADR 0161).
+      // silently has none (ADR 0156, and the same predicate here — ADR 0169).
       requires: ['spoken-surface'],
     },
     {
@@ -417,7 +417,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       id: 'deliverable.pronunciation',
       label: 'Pronunciation',
       blurb: 'How to say the names and terms in this script, for whoever reads it aloud.',
-      // Its own blurb states the requirement: "for whoever reads it aloud" (ADR 0161).
+      // Its own blurb states the requirement: "for whoever reads it aloud" (ADR 0169).
       requires: ['spoken-surface'],
     },
     {
@@ -429,7 +429,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       blurb:
         'The moments already marked in the script, with the title, opening line, cover line and description each one would be posted with, and how long each is estimated to run.',
       // The list of what was MARKED, so it needs the Format that can mark
-      // (`reelCapable`, ADR 0149 phase 2b) — not merely a spoken one (ADR 0161).
+      // (`reelCapable`, ADR 0149 phase 2b) — not merely a spoken one (ADR 0169).
       requires: ['reels'],
     },
     {
@@ -443,7 +443,7 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
       blurb:
         'The photo and caption creators post to announce an episode before it airs — the words and the slot, never a finished image.',
       // An episode announced before it airs — there is no airing for a piece that is
-      // read (ADR 0161).
+      // read (ADR 0169).
       requires: ['spoken-surface'],
     },
     {
@@ -712,7 +712,7 @@ export function registerLabel(profile: DeliverablesProfile, id: string): string 
 }
 
 /**
- * Does this Format meet what a capability declared it needs (ADR 0161)? Pure, and both
+ * Does this Format meet what a capability declared it needs (ADR 0169)? Pure, and both
  * sides are pack data: the requirement list comes from the capability's own spec, and
  * every answer is read off the Format record.
  *
@@ -736,7 +736,7 @@ export function formatMeets(
 }
 
 /**
- * The child nodes under Deliverables THIS document's Format actually carries (ADR 0161)
+ * The child nodes under Deliverables THIS document's Format actually carries (ADR 0169)
  * — the production kind's declared list, filtered by what each node says it needs.
  *
  * Every surface that lists the nodes reads this rather than `profile.nodes`, so the tree,

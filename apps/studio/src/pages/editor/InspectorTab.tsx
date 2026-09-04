@@ -1668,7 +1668,7 @@ function TwoClocksRow() {
   const { activeDocument, activeFormat, twoClocks } = useStudio()
   const { pace, requestPaceFocus } = usePreferences()
   if (!activeDocument) return null
-  // TWO CLOCKS ONLY WHERE THERE ARE TWO (ADR 0161). A Newsletter, Thread or Article is
+  // TWO CLOCKS ONLY WHERE THERE ARE TWO (ADR 0169). A Newsletter, Thread or Article is
   // read silently: nobody speaks it, so the second figure was the studio quoting a pace
   // for a delivery that never happens — `clockTempos` falls back to the core speaking
   // rate for any Format that names no spoken clock of its own, and this row printed it.
@@ -1783,7 +1783,7 @@ function TargetGroup() {
   // of SPEECH and counted on the speaking clock (`targets.ts`'s own rule 2). For a
   // Newsletter, Thread or Article there is no such number to aim at, so the whole group
   // is HIDDEN rather than greyed — the Inspector's rule for a surface that belongs to
-  // another Format (ADR 0149 phase 2b's split, applied again here by ADR 0161). A target
+  // another Format (ADR 0149 phase 2b's split, applied again here by ADR 0169). A target
   // stored before this stays on disk untouched; it is simply not shown or edited.
   if (!isSpokenSurface(activeFormat)) return null
   return (
@@ -1935,7 +1935,7 @@ export function InspectorTab({
                 `tempo` prop carries. For a Newsletter, Thread or Article there is nothing
                 that plays, and `clockTempos` hands every Format a speaking clock anyway —
                 so this row was reporting a prose section at the core's 150-wpm spoken
-                constant, ignoring the 240 the Format itself declares (ADR 0161). Words
+                constant, ignoring the 240 the Format itself declares (ADR 0169). Words
                 above is the count those Formats are actually measured in, and the Document
                 card's Time row gives the whole piece's reading estimate. */}
             {isSpokenSurface(format) ? (

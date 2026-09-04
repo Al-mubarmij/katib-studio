@@ -372,7 +372,7 @@ export function packagingProfileFor(id: string | null | undefined): PackagingPro
 
 /**
  * The destination profile a DOCUMENT of this Format packages for, inside a project of
- * this type (ADR 0161) — the two declarations meeting.
+ * this type (ADR 0169) — the two declarations meeting.
  *
  * The project type names where its production is published; the Format names the
  * destinations it has packaging to write for (`Format.packagingProfileIds`). A Packaging

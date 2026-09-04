@@ -34,14 +34,14 @@ and says exactly this. Real creators using it is the destination.
 |---|---|---|---|
 | Long video | yes | yes, "YouTube video" | yes |
 | Short | yes | no; a document inside a video project (ADR 0135) | the video's, less Shorts to cut |
-| Newsletter | yes | no; derived from a video script (ADR 0149) | Translations and Hand off only (ADR 0161) |
-| Social thread | yes | no; derived from a video script | Translations and Hand off only (ADR 0161) |
-| Article | yes | no; derived from a video script | Translations and Hand off only (ADR 0161) |
+| Newsletter | yes | no; derived from a video script (ADR 0149) | Translations and Hand off only (ADR 0169) |
+| Social thread | yes | no; derived from a video script | Translations and Hand off only (ADR 0169) |
+| Article | yes | no; derived from a video script | Translations and Hand off only (ADR 0169) |
 
 Until 2026-09-04 the last column read "borrows the video's" for the bottom three, and it was
 literal: a Newsletter document showed the shot list, on-screen text, quote cards, captions,
 the pronunciation guide, the teaser, YouTube packaging, a speaking figure and a runtime
-target, because those hung off the project type. ADR 0161 moved the declaration to the
+target, because those hung off the project type. ADR 0169 moved the declaration to the
 Format, so a capability is offered when what it needs and what the Format is meet. The
 Formats still point `deliverableSetIds` at `publish.long-video`; that line is the next
 unit's to move.

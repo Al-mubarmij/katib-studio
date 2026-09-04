@@ -627,7 +627,7 @@ export interface EditorCommandBridge {
   /** Whether this Format can have its sections MARKED as Shorts and promoted (ADR 0149 phase 2b — `Format.reelCapable`, only the Video script). Gates "Mark as a Short", Promote-to-Short and the Inspector's Short row. Optional, same conservative default. */
   reelCapable?: boolean
   /**
-   * Whether this Format declares the teleprompter READ (ADR 0161) — `previewLenses`
+   * Whether this Format declares the teleprompter READ (ADR 0169) — `previewLenses`
    * containing `'preview.teleprompter'`, which the Video script and the Short declare and
    * no text Format does. That list is pack data written for exactly this and read by
    * nothing until now; gating on it is what stops the Teleprompter lens opening prompter
@@ -636,7 +636,7 @@ export interface EditorCommandBridge {
    */
   prompterDeclared?: boolean
   /**
-   * Whether this Format declares a VIDEO FRAME (ADR 0161) — `Format.aspectRatio`, whose
+   * Whether this Format declares a VIDEO FRAME (ADR 0169) — `Format.aspectRatio`, whose
    * own doc comment already says a Format with no video frame (a newsletter, a thread)
    * omits it. The Preview lens exists to show the piece inside that frame, so a Format
    * that declares none has nothing for it to draw. Optional, same conservative default.
@@ -668,7 +668,7 @@ export interface EditorCommandBridge {
   canAddScreenNote?: boolean
   /**
    * The Deliverables child nodes THIS document's Format actually carries, by id
-   * (ADR 0161) — the project type's declared list filtered by what each node says it
+   * (ADR 0169) — the project type's declared list filtered by what each node says it
    * needs. The registry reads it so a View ▸ Marks row for an anchored kind can grey on a
    * Format that has no such deliverable, rather than offering to show marks that can
    * never exist. Optional, with the same conservative default the flags above take: an
@@ -891,7 +891,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const activeProjectTitle = activeProject?.title ?? DEFAULT_PROJECT_TITLE
   // Where this project publishes, as DATA declared by its type (ADR 0024) AND by the open
-  // document's own Format (ADR 0161). Null for a project type with no declared
+  // document's own Format (ADR 0169). Null for a project type with no declared
   // destination — such a project shows no Packaging node, because there would be no
   // limits, rules or surfaces behind it — and null again for a document whose Format
   // does not declare packaging FOR that destination. That second half is what keeps a
@@ -952,7 +952,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
   /**
    * The outputs THIS document's Format actually carries — the profile's declared list
-   * filtered by what each node says it needs (ADR 0161). A shot list, on-screen text,
+   * filtered by what each node says it needs (ADR 0169). A shot list, on-screen text,
    * quote cards, a caption draft, a pronunciation guide and a teaser post all require a
    * spoken surface; the Shorts export requires a Format that can mark Shorts. Translations
    * and the Editor handoff page require nothing, because a newsletter is translated and
@@ -2578,11 +2578,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // ADR 0091 — the Emphasis mark's own gate. `editorSurface` is declared per-Format the
   // same way `timelineLanes` is above; today only Video script and Short set it to
   // 'teleprompter'. Read through core's own `isSpokenSurface` rather than re-testing the
-  // field here (ADR 0161): the packet engine, the deliverable nodes and this page must
+  // field here (ADR 0169): the packet engine, the deliverable nodes and this page must
   // all be answering the one question with the one predicate.
   const spokenSurface = isSpokenSurface(activeFormat)
   // The two lens capabilities, both read off pack data the Formats already declare
-  // (ADR 0161): the prompter read is an entry in `previewLenses`, and the video frame is
+  // (ADR 0169): the prompter read is an entry in `previewLenses`, and the video frame is
   // `aspectRatio`. Same shape as the four flags above.
   const prompterDeclared = activeFormat?.previewLenses.includes('preview.teleprompter') === true
   const videoFrameDeclared = activeFormat?.aspectRatio !== undefined
@@ -3234,7 +3234,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       packaging:
         (activeProjectType.documentNodes ?? []).includes('packaging') &&
         packagingProfile !== null,
-      // Filtered by the open document's Format (ADR 0161): a project type may declare
+      // Filtered by the open document's Format (ADR 0169): a project type may declare
       // Deliverables while a document in it carries none of them, and then the view is
       // not declared for that document either.
       deliverables:
@@ -3642,7 +3642,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // The ids of the deliverables THIS document carries, for the registry's own gates.
       deliverableNodeIds: documentDeliverableNodes.map((node) => node.id),
       // The two deliverable notes are only offered where the OPEN DOCUMENT carries the
-      // node they write into (ADR 0161, sharpening ADR 0025's addendum). It used to be
+      // node they write into (ADR 0169, sharpening ADR 0025's addendum). It used to be
       // enough that the PROJECT declared deliverables, which is why a Newsletter in a
       // video project was offered a lower third and a quote card — both of them words the
       // edit puts over a picture there is none of.
@@ -3659,7 +3659,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       addDoNotTranslate: startDoNotTranslate,
       canAddDoNotTranslate: canAddComment && hasDeliverableNode('deliverable.translations'),
       // A pronunciation guide is UNIVERSAL to any SPOKEN script (ADR 0073), and that second
-      // word became the gate in ADR 0161 — but it lives in the REGISTRY beside the breath
+      // word became the gate in ADR 0169 — but it lives in the REGISTRY beside the breath
       // mark's, not here, so this flag stays what it always said: is there a selection to
       // place one on. The old note's premise, "always true for every current project
       // type", stopped holding the day a Newsletter, Thread or Article became a sibling
@@ -3810,7 +3810,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     { kind: 'toggle', label: 'Skim', Icon: EyeIcon, pressed: manuscriptOnScreen && skimLens, press: () => pressReadLens('skim', skimLens) },
     // THREE OF THE SIX LENSES BELONG TO A FORMAT, and the rail says so the same way the
     // three view switchers below already do — greyed with the reason, never missing
-    // (ADR 0161, and ADR 0013's greyed-not-hidden rule). Each condition is the pack's own
+    // (ADR 0169, and ADR 0013's greyed-not-hidden rule). Each condition is the pack's own
     // declaration, and each is the SAME one its View-menu row reads, so the two handles on
     // one switch can never disagree. Focus, Skim and Coverage carry no condition: they read
     // the writing and the sources behind it, which every Format has.
@@ -4279,7 +4279,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             format={activeFormat}
             profile={deliverablesProfile}
             // The profile is the project TYPE's whole list; `nodes` is what THIS
-            // document has, filtered by Format (ADR 0161). The Navigator's tree is
+            // document has, filtered by Format (ADR 0169). The Navigator's tree is
             // built from the same array, so the page and the tree cannot disagree.
             nodes={documentDeliverableNodes}
             deliverables={deliverables}
@@ -4643,7 +4643,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           two numbers the app already had. The tooltip carries the method, the way
           every proxy here must (ADR 0004).
 
-          ONE NUMBER ONCE (ADR 0042 §4, widened by ADR 0161): the length ticker just to
+          ONE NUMBER ONCE (ADR 0042 §4, widened by ADR 0169): the length ticker just to
           the right already reads the SPEAKING figure for a spoken Format — "N min run",
           "45 sec" — which is the same number `formatTwoClocks` would print again as
           "Speaking ≈ …". So a spoken Format shows Reading alone here and leaves the
@@ -4740,7 +4740,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         {/* A runtime target is "I am aiming at an eight-minute video" — it is defined in
             minutes of SPEECH and counted on the speaking clock (`targets.ts`). A
             Newsletter, Thread or Article is read silently, so the figure is not a smaller
-            version of the same fact; there is no such fact (ADR 0161). The Inspector
+            version of the same fact; there is no such fact (ADR 0169). The Inspector
             hides the field for the same reason, so no new target can be set on one; a
             target stored before this stays on disk and is simply not shown. */}
         {targetLive && spokenSurface ? (

@@ -250,7 +250,7 @@ describe('Add document from Script (ADR 0038)', () => {
     // actually carries. Deliverables does hang under it: a newsletter is translated and
     // handed over like anything else.
     expect(labelsAtLevel('3')).toContain('Deliverables')
-    // Packaging does NOT, and until ADR 0161 it did. The node was resolved from the
+    // Packaging does NOT, and until ADR 0169 it did. The node was resolved from the
     // PROJECT type alone, so a newsletter cut from a script was handed the whole YouTube
     // record — thumbnail words, a 500-character tag field, a pinned comment. The
     // Newsletter Format declares no `packagingProfileIds`, because what packages a

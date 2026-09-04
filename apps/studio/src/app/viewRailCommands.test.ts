@@ -142,7 +142,7 @@ function editorCtx(bridge: Partial<EditorCommandBridge> = {}): CommandContext {
     formatLabel: 'Video script',
     editor: editorBridge({
       projectViews: { brief: true, packaging: true, deliverables: true },
-      // The Video script's own declared capabilities (ADR 0161): it marks Shorts, it is
+      // The Video script's own declared capabilities (ADR 0169): it marks Shorts, it is
       // read off a prompter, and it has a 16:9 frame to preview. Three of the six lens
       // rows read these, so a fixture calling itself a Video script has to carry them —
       // and the test below proves the other side, on a Format that declares none.
@@ -179,7 +179,7 @@ describe('the six lens rows go there from anywhere (ADR 0137)', () => {
 
   it('the three format-bound lenses grey with their reason on a Format that declares none', () => {
     // A Newsletter, Thread or Article: no Shorts to read, no prompter read, no video
-    // frame (ADR 0161). The rows stay in the menu and grey with a reason — a command that
+    // frame (ADR 0169). The rows stay in the menu and grey with a reason — a command that
     // does not apply is greyed, never hidden (ADR 0013).
     const text = editorCtx({ reelCapable: false, prompterDeclared: false, videoFrameDeclared: false })
     const expected: Record<string, string> = {

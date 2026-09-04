@@ -293,7 +293,7 @@ function hasShorts(document: StudioDocument): boolean {
 /**
  * ADR 0081 wrote `isSpokenSurface` here. It now lives in `types.ts`, beside the
  * `EditorSurface` enum it reads, because two files this one IMPORTS need the same
- * predicate and cannot read it back without a cycle (ADR 0156, ADR 0161). Re-exported
+ * predicate and cannot read it back without a cycle (ADR 0156, ADR 0169). Re-exported
  * from its old home so every existing `import { isSpokenSurface } from './publish'`
  * still resolves and there is still exactly one implementation.
  */

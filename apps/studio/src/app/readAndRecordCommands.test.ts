@@ -255,7 +255,7 @@ describe('the promise markers follow the format’s declared lanes (ADR 0149 pha
   })
 })
 
-describe('the spoken and shot instruments follow the format (ADR 0161)', () => {
+describe('the spoken and shot instruments follow the format (ADR 0169)', () => {
   it('greys "Add pronunciation guide" on a format nobody reads aloud', () => {
     // Its own gate used to be "a selection exists", on a premise the code stated: "always
     // true for every current project type". A Newsletter, Thread or Article is a sibling

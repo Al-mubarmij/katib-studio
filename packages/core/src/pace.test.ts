@@ -50,7 +50,7 @@ const VIDEO: Format = {
 }
 
 // A READ format states it the way the packs do — the surface AND the unit, which
-// `isSpokenSurface` and `clockTempos` now both key on (ADR 0161). Before that they
+// `isSpokenSurface` and `clockTempos` now both key on (ADR 0169). Before that they
 // disagreed here: the fixture called itself a newsletter while carrying the video's
 // teleprompter surface, and only the length unit made it read.
 const NEWSLETTER: Format = {

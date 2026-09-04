@@ -196,7 +196,7 @@ describe('one number once, in the status bar (ADR 0042 §4)', () => {
     expect(clocks).toContain('≈')
   })
 
-  it('a reading Format states no speaking figure at all (ADR 0161)', async () => {
+  it('a reading Format states no speaking figure at all (ADR 0169)', async () => {
     // It used to state one, and this test used to assert it. A Newsletter is read
     // silently: `clockTempos` hands every Format the core's 150-wpm speaking rate when
     // the Format names no spoken clock of its own, and the bar printed that number as
@@ -212,7 +212,7 @@ describe('one number once, in the status bar (ADR 0042 §4)', () => {
     expect(title).not.toContain('Speaking')
   })
 
-  it('a Short states the speaking figure ONCE too — the seconds ticker keeps it (ADR 0161)', async () => {
+  it('a Short states the speaking figure ONCE too — the seconds ticker keeps it (ADR 0169)', async () => {
     // The rule the long-video case above proves, applied where the old `run-min` test
     // could not reach: a Short is spoken and measured in seconds, so it double-printed
     // the very figure ADR 0042 §4 exists to print once.

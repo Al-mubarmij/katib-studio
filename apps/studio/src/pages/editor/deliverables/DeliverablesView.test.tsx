@@ -134,10 +134,10 @@ describe('the Deliverables overview', () => {
     await expectAxeClean(host)
   })
 
-  // The other half of ADR 0161: the tree stops OFFERING a video-only node on a written
+  // The other half of ADR 0169: the tree stops OFFERING a video-only node on a written
   // Format, and this page — the same list read a second way — has to agree with it, or
   // a Newsletter still sees the whole shoot from the Deliverables overview.
-  it('lists only what THIS document has, on a written Format (ADR 0161)', () => {
+  it('lists only what THIS document has, on a written Format (ADR 0169)', () => {
     const newsletter = findFormat('format.newsletter') ?? null
     const nodes = deliverableNodesFor(PROFILE, newsletter)
     render(doc(), null, { format: newsletter, nodes })
