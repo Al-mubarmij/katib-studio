@@ -250,6 +250,9 @@ function fitOfSetForFormat(format: Format, definition: DeliverableSetDefinition)
  * below — so ADR 0081's gate cannot be removed, and a sixth Format cannot arrive with
  * its own silent exemption.
  */
+// `publish.deliverables.captions` joined the three text rows when ADR 0156 made the
+// caption draft format-true: a caption file is the script split for words that are
+// spoken, so a Format that is never read aloud withholds it like the teleprompter.
 const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   'format.long-video': [],
   'format.short-video': [],
@@ -258,18 +261,21 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
     'publish.packaging.chapters',
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
+    'publish.deliverables.captions',
   ],
   'format.thread': [
     'publish.script.teleprompter',
     'publish.packaging.chapters',
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
+    'publish.deliverables.captions',
   ],
   'format.article': [
     'publish.script.teleprompter',
     'publish.packaging.chapters',
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
+    'publish.deliverables.captions',
   ],
 }
 
