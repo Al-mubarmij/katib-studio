@@ -260,3 +260,85 @@ export function stripArabicDiacritics(text: string): string {
   }
   return out
 }
+
+/* ------------------------------------------------------------------------- *
+ * 8. Matching Arabic — the pieces a word or phrase matcher needs
+ * ------------------------------------------------------------------------- */
+
+/**
+ * WHY THIS SECTION EXISTS. The Findings engine's own normaliser (`checks.ts`) mapped
+ * every character outside `[a-z0-9]` to a space, so on an Arabic manuscript every
+ * Arabic letter became a space and five of the eight checks produced literally nothing
+ * — not "nothing wrong", nothing at all, because there were no tokens. ADR 0163 stated
+ * that absence honestly in the panel. This is the fix underneath it: the small set of
+ * character facts a matcher needs to read Arabic words the way it already reads
+ * English ones. It is still character-level, and it still needs no dictionary.
+ *
+ * Two facts decide the whole design.
+ *
+ * FACT ONE: Arabic writes marks INSIDE the word. Vowel marks, shadda, the dagger alef
+ * and tatweel all sit between letters, so a literal match for كتاب fails against كِتَاب
+ * and against كـتـاب. A matcher therefore has to step over them, which is what
+ * `ARABIC_SKIPPABLE_SOURCE` is for. This is the same fold `normalizeSearchText` already
+ * applies for Find; the difference is that a phrase pattern has to express it inline.
+ *
+ * FACT TWO: Arabic attaches proclitics directly to the word — و، ف (conjunctions) and
+ * ب، ك، ل، س (prepositions and the future particle), stacking as وبال، فكال and so on —
+ * so الضروريات and وبالضروريات are the same word. `ARABIC_PROCLITIC_SOURCE` is the
+ * optional prefix group that covers them. The shape is transcribed, not invented: it is
+ * how Ghalatawi (Taha Zerrouki, GPL-3.0, https://github.com/linuxscout/ghalatawi) writes
+ * its own rules, as `(و|ف|)(ك|ب|ل|)(ال|)` before the stem. Read from
+ * `ghalatawi/ghalat_const.py`, 2026-09-04. The alternative that project also ships is
+ * offline pre-expansion of every prefixed variant, which is why its data file runs to
+ * 1.4 million lines; for a list of twenty phrases the inline group is the right half of
+ * that trade.
+ *
+ * STATED LIMIT, because it is a real miss rather than a rounding error: the contracted
+ * لـ + الـ → لل (لِلضروريات) is not matched, since the alef of the article drops. Every
+ * other single and stacked proclitic is.
+ *
+ * A JAVASCRIPT TRAP worth writing down where the next person will hit it: `\b` in a JS
+ * RegExp is defined against `[A-Za-z0-9_]`, so it creates NO boundary beside an Arabic
+ * letter. Ghalatawi's `\b` works only because Python's `re` treats Arabic as word
+ * characters under `re.UNICODE`. An Arabic matcher in this codebase must use explicit
+ * lookarounds on an Arabic character class, which is `ARABIC_BOUNDARY_SOURCE`.
+ */
+
+/**
+ * Marks and elongation a matcher steps OVER inside a word: the Arabic combining marks
+ * (U+064B–U+065F harakat and shadda, U+0670 dagger alef, U+06D6–U+06ED the Quranic
+ * annotation marks) and tatweel (U+0640). Written as explicit ranges rather than
+ * `\p{Mn}` because it is composed into a larger pattern as a source string.
+ */
+export const ARABIC_SKIPPABLE_SOURCE = '[\\u0640\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]*'
+
+/**
+ * The optional proclitic group, applied to the FIRST word of a phrase only — the
+ * interior words of a fixed phrase are morphologically fixed by the phrase itself, and
+ * a definite ال that belongs to an entry is already written into it.
+ */
+export const ARABIC_PROCLITIC_SOURCE = '(?:[\\u0648\\u0641])?(?:[\\u0628\\u0643\\u0644\\u0633])?'
+
+/**
+ * What counts as "still inside an Arabic word" for a lookaround. Deliberately the whole
+ * script rather than letters alone: a mark or an Arabic-Indic digit next to the match
+ * means the match is mid-word, and either way it is not a hit.
+ */
+export const ARABIC_BOUNDARY_SOURCE = '\\p{Script_Extensions=Arabic}'
+
+/** Does this text contain at least one Arabic-script character? */
+export function hasArabicScript(text: string): boolean {
+  return ARABIC_SCRIPT.test(text)
+}
+
+/**
+ * The comparison key for one Arabic token: composed, with the marks and any tatweel
+ * dropped, so كِتَاب and كـتـاب and كتاب are one word to a counter.
+ *
+ * Deliberately NOT folded, exactly as `searchNormalization.ts` refuses to fold them:
+ * alef maqsura against yaa (ى/ي) and taa marbuta against haa (ة/ه). Those are different
+ * letters and folding them is a lexical judgement (ADR 0163).
+ */
+export function arabicTokenKey(token: string): string {
+  return stripArabicDiacritics(token).split(TATWEEL).join('')
+}

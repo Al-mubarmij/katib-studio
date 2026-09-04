@@ -179,4 +179,5 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0168](0168-the-owner-queue-gets-its-own-ceiling.md) — The owner queue gets its own ceiling
 - [0169](0169-capability-follows-the-document.md) — Capability follows the document, not the project it sits in
 - [0170](0170-a-material-holds-every-source-it-rests-on.md) — A Material holds every source it rests on, below its text
+- [0171](0171-the-checks-read-arabic.md) — The list-driven checks read Arabic: the matcher first, then the lists
 - [0172](0172-both-ends-of-what-a-handoff-file-times.md) — Both ends of what a hand-off file times
