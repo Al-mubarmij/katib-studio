@@ -58,13 +58,18 @@ built); the phone shell lacks its keyboard unit, which needs a real Android devi
 
 Arabic as a writer's language, not only as a script the app renders: the deterministic
 half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers check reads
-Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, the prompter
-hides diacritics on demand, and the Findings panel now states that five of its eight checks
-read English word lists and so find nothing in Arabic. The lexical half is unbuilt, and the
-reason is now on record rather than assumed: a licence audit of seven named Arabic lexicons
-found one a closed bundle can ship, AyaSpell under its MPL 1.1 arm, and six it cannot — so
-"nobody has published a lexicon", the sentence this window carried, was false (roadmap,
-"Arabic writing tools").
+Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
+prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
+the matcher itself was blind — it mapped every Arabic character to a space — and now reads
+Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Two checks of the
+eight are still honestly silent, Cliché and Filter word, because no Arabic authority
+publishes the enumeration; the panel names those two. The word level followed the same day (ADR 0173): the
+claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
+studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
+loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
+on absence: over 184 million tokens that check flags one word in a hundred and is usually
+wrong, where the shipped one speaks about one word in three thousand and was not observed
+wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools").
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
