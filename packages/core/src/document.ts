@@ -63,6 +63,8 @@ import { type RuntimeTarget } from './targets'
 // TYPE only again, the same edge shape: `brief.ts` is pure and imports nothing from
 // here, so this cannot be a run-time cycle.
 import { briefOf, type Brief } from './brief'
+// Types only, so the cycle disappears at compile time — the same edge as `packaging.ts`.
+import { type ActiveConstraint, type Spark, type Worry } from './craftInstruments'
 import { countWords, DEFAULT_WPM, frontTimes, runtimeMinutesForText, formatMinutes } from './runtime'
 // The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
 import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
@@ -492,6 +494,27 @@ export interface StudioDocument {
    */
   beatSheet?: string[]
   /**
+   * THE FOUR RECLAIMED CRAFT INSTRUMENTS (`craftInstruments.ts`, ADR 0187) — four small
+   * records of the writer's OWN words, kept beside the piece and read back later: the
+   * founding note, the worries parked while drafting, the obvious takes ruled out
+   * before it, and the constraints being written under.
+   *
+   * They sit here for `beatSheet`'s own reason one field up: the writer types into
+   * them, so ⌘Z has to undo THAT. Every one is optional and residue-free — removing the
+   * last thing DELETES the key — so a document nobody used them on is byte-identical to
+   * one written before they existed. Read them through `craftInstruments.ts`'s
+   * tolerant readers (`sparkOf`, `worriesOf`, `obviousTakesOf`, `constraintsOf`), never
+   * directly, so a damaged value can never be the reason a document will not open.
+   *
+   * None of the four leaves the studio: they are the writer's working record, not
+   * anything the next person needs, so no export, packet or hand-off carries them
+   * (ADR 0187's own refusal).
+   */
+  spark?: Spark
+  worries?: Worry[]
+  obviousTakes?: string[]
+  constraints?: ActiveConstraint[]
+  /**
    * The words this piece is met by before anyone reads or watches it: title and
    * thumbnail-text candidates, the description, chapter labels, tags and the pinned
    * comment (`packaging.ts`, ADR 0024).
@@ -832,6 +855,18 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
+  // The four craft instruments travel with the copy (ADR 0187): a duplicate of a piece
+  // was started by the same spark, under the same constraints, against the same obvious
+  // takes, and carries the worries the writer had not settled yet. The worries own ids,
+  // so they are reminted — two documents must never hold one worry's identity.
+  if (doc.spark !== undefined) copy.spark = { ...doc.spark }
+  if (doc.worries !== undefined) {
+    // Worries own ids, so they are reminted through the same injected minter materials
+    // and takes use — two documents must never hold one worry's identity.
+    copy.worries = doc.worries.map((worry) => ({ ...worry, id: mintOwnedId() }))
+  }
+  if (doc.obviousTakes !== undefined) copy.obviousTakes = [...doc.obviousTakes]
+  if (doc.constraints !== undefined) copy.constraints = structuredClone(doc.constraints)
   // The goal travels with the copy: a duplicate of an eight-minute script is still
   // aiming at eight minutes. It owns no ids, so there is nothing to remint.
   if (doc.target !== undefined) copy.target = { ...doc.target }

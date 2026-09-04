@@ -83,6 +83,12 @@ interface PropertiesPanelProps {
    */
   revealHeldBeats?: { sectionId: string; token: number } | null
   onHeldBeatsRevealed?: () => void
+  /**
+   * Edit ▸ Park a worry was run (ADR 0187): show Craft's Memory tab and put the caret in
+   * the capture field. The same threaded-reveal shape as `revealHeldBeats` above.
+   */
+  revealWorries?: { token: number } | null
+  onWorriesRevealed?: () => void
   commentSelection: CanvasBodySelection | null
   onCommentSelectionChange: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
@@ -136,6 +142,8 @@ export function PropertiesPanel({
   onRequestAddHeldBeat,
   revealHeldBeats,
   onHeldBeatsRevealed,
+  revealWorries,
+  onWorriesRevealed,
   commentSelection,
   onCommentSelectionChange,
   onJumpPassage,
@@ -222,7 +230,11 @@ export function PropertiesPanel({
           // response, and the panel is small — the app shell's own bare `<Suspense>`
           // for a near-instant resolve (research/code-splitting-and-bundle-budgets.md §2).
           <Suspense fallback={null}>
-            <CraftTab section={section} />
+            <CraftTab
+              section={section}
+              revealWorries={revealWorries}
+              onWorriesRevealed={onWorriesRevealed}
+            />
           </Suspense>
         )}
       </TabPanel>
