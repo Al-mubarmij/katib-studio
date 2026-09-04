@@ -1,31 +1,45 @@
-# Dependency updates (ADR 0121, restored by ADR 0160).
+# Dependency updates (ADR 0176, superseding ADR 0121 §1).
 #
-# ADR 0121 shipped this file on 2026-08-26 and recorded it as "dormant-but-ready while
-# the repo is local-only". It was neither: the mirror's filter-repo keep-list had no
-# `.github`, so the file never reached GitHub and could never run. This copy is written
-# to ADR 0121's Decision §1 — its recorded shape, not a new design — and lands where
-# Dependabot can read it. If deewan-local's copy differs in any detail, that copy is the
-# original and wins.
+# ADR 0121 mirrored `pnpm-workspace.yaml` into `directories: ["/", "/apps/*",
+# "/packages/*"]`. That shape is right for a workspace where each package carries its own
+# lockfile. This one has a single lockfile at the root, so the `/` entry already updates
+# every workspace manifest AND `pnpm-lock.yaml` in one pull request, and the per-package
+# entries only duplicated it — one manifest each, no lockfile, unable to pass
+# `pnpm install --frozen-lockfile` in the gate. Nineteen pull requests arrived on
+# 2026-09-04; eleven of them were those duplicates.
 #
-# The two facts the config depends on, both from ADR 0121's corpus entry
-# (research/dependency-update-hygiene.md): Dependabot's `npm` ecosystem reads
-# `pnpm-lock.yaml`, and monorepo coverage uses `directories` (plural) with globs, which
-# hand-mirrors pnpm-workspace.yaml because Dependabot does not read that file itself.
+# Dependabot opens one pull request per directory unless a group sets
+# `group-by: dependency-name` (GitHub's options reference). With one directory, that
+# question does not arise.
 version: 2
 updates:
   - package-ecosystem: npm
-    directories:
-      - "/"
-      - "/apps/*"
-      - "/packages/*"
-    schedule:
-      interval: weekly
-    groups:
-      katib-workspace:
-        patterns:
-          - "@katib/*"
-
-  - package-ecosystem: github-actions
+    # The root, and only the root: one lockfile, one entry (ADR 0176).
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      # ADR 0121's group, kept: the workspace packages move together or not at all.
+      katib-workspace:
+        patterns:
+          - "@katib/*"
+      # Everything routine arrives as one pull request a week.
+      npm-patch-and-minor:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    # Majors match no group, so Dependabot raises each one on its own — deliberate.
+    # A major is a judgement (ADR 0176 records three of them), and a judgement needs its
+    # own pull request, its own gate run and its own decision.
+
+  - package-ecosystem: github-actions
+    # `/` is the documented value for this ecosystem; it covers .github/workflows.
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
