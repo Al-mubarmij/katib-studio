@@ -1,6 +1,8 @@
 # The standards and the craft of Arabic text itself — what a text tool can actually act on
 
 **Provenance:** claude-opus-5 · subagent · 2026-09-03
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** A 2026-09-04 addendum answers this entry's own open question on Arabic emphasis (Ishida: baseline stretching, one sentence), records that CSS Fonts 4 has grown `font-style: left`/`right` so gap #218 is no longer flatly ONGOING, and lays out the left-slant consensus with Hosny's forward-slanted counter-example kept. Checked 2026-09-03, addendum 2026-09-04
+
 _The 2026-09-04 addendum below was written in the main session, same model._
 
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, primary standards
