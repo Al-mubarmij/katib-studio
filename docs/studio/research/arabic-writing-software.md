@@ -1,6 +1,8 @@
 # The software people actually write Arabic in — what it ships for an Arabic writer
 
 **Provenance:** claude-opus-5 · subagent · 2026-09-03
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** A 2026-09-04 addendum adds the BBC `simorgh` precedent — the one shipping product that keeps the italic element and drops the slant on Arabic, with a committed snapshot — and the negative finding that nobody disables the control. Checked 2026-09-03, addendum 2026-09-04
+
 _The 2026-09-04 addendum below was written in the main session, same model._
 
 **Date checked: 2026-09-03.** Discovery research (WebFetch/WebSearch against first-party

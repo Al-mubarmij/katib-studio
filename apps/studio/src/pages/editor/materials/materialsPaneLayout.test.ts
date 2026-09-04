@@ -263,3 +263,40 @@ describe('the pane actually SHRINKS in the 52–60rem zone, not wraps early (fou
     expect(EDITOR_CSS).not.toMatch(/@container[^{]*\{[^{}]*\.ed-centre\s*\{/)
   })
 })
+
+describe('the room a long material gets to be read in (ADR 0170)', () => {
+  // The owner's report was that the margin around a material leaves too little room for
+  // a long text. The two surfaces have DIFFERENT causes, measured off this stylesheet in
+  // `research/many-sources-on-one-research-item.md` §6c, so they take different fixes:
+  // on the full page the margin is the reading cap's own auto margins, and on the pane —
+  // which has no cap at all — it really is padding. Both are pinned here for the same
+  // reason the rest of this file exists: jsdom has no layout engine, so the declarations
+  // are the only thing a test can hold.
+
+  it('caps the full view at View ▸ Editor width, not at a frozen 70ch', () => {
+    // The studio already ships the mechanism WCAG 2.1 SC 1.4.8 (AAA) asks for — three
+    // named steps riding in on `--ed-column` from `.ed-body` — so this surface joins it
+    // rather than growing a second control for the same fact (ADR 0039). The fallback
+    // keeps Standard byte-identical to the rule this replaced.
+    const row = declarationsFor('.mr-view > *')
+    expect(row['inline-size']).toBe('min(100%, var(--ed-column, var(--w-reading-column)))')
+    expect(row['margin-inline']).toBe('auto')
+  })
+
+  it('never re-freezes that cap at the reading column alone', () => {
+    // The regression to catch is someone "simplifying" the line back to the constant,
+    // which would silently unhook the width control from research again.
+    expect(CSS).not.toMatch(/inline-size:\s*min\(100%,\s*var\(--w-reading-column\)\)/)
+  })
+
+  it('steps the pane\'s own padding down one rung, on the studio\'s scale', () => {
+    // At the pane's 18rem floor, 16px each side plus the reading box's own 16px each
+    // side spent 64 of ~288 usable pixels on air. Block padding stays 16px so the pane's
+    // top and bottom still breathe; only the inline axis steps down.
+    const pane = baseDeclarationsFor('.mr-pane')
+    expect(pane['padding-block']).toBe('var(--w-space-4)')
+    expect(pane['padding-inline']).toBe('var(--w-space-3)')
+    expect(pane.padding).toBeUndefined()
+    expect(declarationsFor('.mr-pane .mr-text').padding).toBe('var(--w-space-3)')
+  })
+})

@@ -1,6 +1,8 @@
 # Arabic lexical resources, audited by licence, size and runtime
 
 **Provenance:** claude-opus-5 · main session · 2026-09-04
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Refutes ADR 0163's "no published Arabic lexicon exists", and says why the 100 % precision figure is not the number that decides whether it ships. Checked 2026-09-04
+
 _The seven resources were cloned and read on disk by a claude-sonnet-5 subagent; the
 judgements, the licence readings and the correction to the headline precision figure are
 the main session's._
