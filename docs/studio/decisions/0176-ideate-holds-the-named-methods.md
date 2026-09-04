@@ -122,6 +122,13 @@ article's thesis, a newsletter's takeaway and a video's promise are each that sa
 A set that genuinely served one project type and not another would be declared in the pack
 alongside its neighbours; none of the six is.
 
+CLAUDE.md's own test for this rule is "would a second project type get this right?", and
+that test is no longer hypothetical: ADR 0158's Campaign type merged to `main` while this
+unit was being built. Checked in a real browser on the merged tree, a Campaign project's
+Craft drawer shows the same eleven sets under the same two headings as a YouTube video
+project. That is the intended answer rather than an accident of no gate existing: the
+Craft drawer reads no pack data at all, and nothing in this unit gave it a reason to.
+
 ## What is deliberately not here
 
 - **The deck's own mechanic — deal me one, ten minutes, next.** It is real and verified,
@@ -172,6 +179,11 @@ unless something renders. The ordered-list and pairing tests ADR 0165 wrote stil
 
 `standingProse.test.ts`'s four line-anchored rows for `CraftTab.tsx` moved with the code, as
 that guard requires.
+
+A real browser (Chromium, the merged tree, both project types) was driven to the panel
+before this landed. It is what caught the type defect above, which no test would have: the
+two group headings and the card's own title rendered as three uppercase labels stacked on
+each other.
 
 Not verified by a test, and stated rather than implied: whether these are the RIGHT eleven
 methods for a writer is a look, not an assertion, and the look is the owner's.
