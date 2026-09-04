@@ -72,21 +72,29 @@ current strategy.
 - [_archive/person-first-2026-09-01/15-TASTE-LAYER.md](_archive/person-first-2026-09-01/15-TASTE-LAYER.md) — a visual taste override for the website, written in the Claude skill file shape with YAML frontmatter rather than as prose.
 - [_archive/person-first-2026-09-01/16-NEXT-SESSION-WEBSITE-HANDOFF.md](_archive/person-first-2026-09-01/16-NEXT-SESSION-WEBSITE-HANDOFF.md) — a handoff prompt telling a later session how to build the website from this plan.
 
-## Rulings that live only here
+## Rulings, and where they live now
 
-Four documents state owner decisions rather than record context, and none of them is in
-`product/CHARTER.md` or in any ADR. Until that is reconciled, an owner ruling has two homes,
-which is the failure the records are shaped to prevent. **Reconciling them is a unit of its
-own; this one only files the documents and names the problem.**
+Four documents state owner decisions rather than record context. When the 360 set landed
+this section said that none of them was in `product/CHARTER.md` or in any ADR, and named
+reconciling them as a unit of its own. That unit ran on 2026-09-04 and found the premise
+half wrong: most of these rulings were already in an ADR, and what was missing was the
+ledger saying so. The census, ruling by ruling, is
+[ADR 0181](../decisions/0181-the-owner-rulings-live-in-the-records.md).
 
-1. `_archive/person-first-2026-09-01/10-OWNER-DECISIONS.md` — the D1 to D14 ledger, dated 2026-08-30. It decides the launch access model (public and free, no gate), analytics (Cloudflare Web Analytics on the public site only, never the app), and at D12 the brand-first launch. `12-CARRIED-FORWARD.md` calls this file "the record" and says the current plan does not re-open it, so archiving does not make it moot.
-2. `_archive/person-first-2026-09-01/02-LANGUAGE-EQUALITY-STANDARD.md` — states a binding structural law for Arabic and English parity, "ships in both, or ships in neither", from the bilingual release onward. `12-CARRIED-FORWARD.md` marks it binding.
-3. `_archive/person-first-2026-09-01/04-BRAND.md` — the 2026-08-29 identity correction that Katib Studio is named as a general multi-format writing studio and never as a category, and the ruling that the Arabic mark is استديو الكاتب.
-4. `14-GAPS-AND-POTENTIAL.md` §5, echoed in `00-START-HERE.md` — three rulings dated 2026-09-01 that post-date the D1 to D14 ledger: show Arabic work visually in month one, create the YouTube channel, defer email capture.
+1. `_archive/person-first-2026-09-01/10-OWNER-DECISIONS.md` — the D1 to D14 ledger, dated 2026-08-30. **Now:** [ADR 0181](../decisions/0181-the-owner-rulings-live-in-the-records.md) reconciles every row — D1, D4, D7, D10, D12 and D14 were already in ADR 0151; D5 and the quiet-test-channel posture in ADR 0150; D9 in ADR 0160; the licence posture in ADR 0117; D2 in the Charter and ADR 0155. The trademark waiver, D6, D8 and D13 had no home and are stated in ADR 0181 itself.
+2. `_archive/person-first-2026-09-01/02-LANGUAGE-EQUALITY-STANDARD.md` — the binding structural law, "ships in both, or ships in neither". **Now:** [ADR 0183](../decisions/0183-the-language-equality-law-is-the-studios.md) states it as the studio's law and amends the Charter's principle 7, which had recorded English-first as permanent. ADR 0151 already carried its website half, enforced by `apps/web/scripts/parity-gate.mjs`.
+3. `_archive/person-first-2026-09-01/04-BRAND.md` — the 2026-08-29 identity correction and the Arabic mark استديو الكاتب. **Now:** [ADR 0184](../decisions/0184-the-brand-is-the-studio-in-both-scripts.md) states the identity rule for every public surface, the twin of ADR 0155's sweep inside the repository, and puts the Arabic mark in the Charter's name line. ADR 0150 §4 and ADR 0152 had already recorded the mark.
+4. `14-GAPS-AND-POTENTIAL.md` §5, echoed in `00-START-HERE.md` — three rulings dated 2026-09-01 that post-date the D1 to D14 ledger. **Now:** stated in [ADR 0181](../decisions/0181-the-owner-rulings-live-in-the-records.md), which folds them into the ledger they extend rather than giving one ledger two records.
 
-This is the OPEN-QUESTIONS §B row this unit would have written, held here instead because
-`OPEN-QUESTIONS.md` is being split into `docs/studio/open-questions/` by an unmerged branch
-and is at its byte budget. Move it to the §B file once that split lands.
+The §B row this section was holding — because `OPEN-QUESTIONS.md` was at its byte budget and
+being split by an unmerged branch — is closed rather than filed: the split landed as ADR 0168
+and the question it asked is answered above. What the reconciliation deliberately did **not**
+do is in [`../open-questions/B-left-open-on-purpose.md`](../open-questions/B-left-open-on-purpose.md).
+
+**The runbook tasks stay here.** §5's other five items — the handles and the Facebook
+username's suspected typo, founder amplification, the `/links` page, verification spend, and
+adding TikTok to the site's footer — are launch tasks, not decisions about the studio, and
+this folder is where they get done.
 
 ## Before this repository is ever public
 
