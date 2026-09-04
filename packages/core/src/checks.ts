@@ -107,7 +107,7 @@ export interface CheckFinding {
   /** The correction, where there is exactly one. See `CheckFindingFix`. */
   fix?: CheckFindingFix
   /**
-   * THE WORD THIS FINDING COULD NOT FIND IN ANY LIST (ADR 0185).
+   * THE WORD THIS FINDING COULD NOT FIND IN ANY LIST (ADR 0186).
    *
    * Present only where "this word is mine, and it is spelled correctly" is an answer to
    * the finding — which is the spelling check and nothing else. Every product that ships
@@ -1235,7 +1235,7 @@ export function findArabicSpelling(
 export interface CheckInputs {
   readonly arabicStems?: ArabicStemLexicon
   /**
-   * The words this project spells its own way (ADR 0185) — the people, places, coined
+   * The words this project spells its own way (ADR 0186) — the people, places, coined
    * terms and product names a writer has told the studio are theirs.
    *
    * Passed as plain words rather than as the records they come from, because a check has

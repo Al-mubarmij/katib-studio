@@ -682,7 +682,7 @@ export interface EditorCommandBridge {
    */
   hasArabic?: boolean
   /**
-   * Add the selected words to the project's own names and terms (ADR 0185).
+   * Add the selected words to the project's own names and terms (ADR 0186).
    * `canAddToTerms` is the real condition and it is deliberately the plainest one in this
    * bridge: a run of words chosen in a section's body. It is not gated on a language, on
    * a project type, or on anything having flagged the word — a writer's own name is a
@@ -2096,7 +2096,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * not by a test — jsdom never wired the click.)
    */
   const runChecksOver = useCallback((doc: StudioDocument, words?: readonly string[]) => {
-    // The project's own names and terms (ADR 0185), read through a ref for the same
+    // The project's own names and terms (ADR 0186), read through a ref for the same
     // reason the document is: this runs on an explicit press, and a dep on the list
     // itself would re-mint the callback — and Tools ▸ Review's bridge row with it — on
     // every keystroke in the Names and terms view. `words` is the one caller that cannot
@@ -2171,7 +2171,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   /**
-   * ADD ONE WORD TO THE PROJECT'S OWN NAMES AND TERMS (ADR 0185).
+   * ADD ONE WORD TO THE PROJECT'S OWN NAMES AND TERMS (ADR 0186).
    *
    * The one place the act lives, because it has three ways in — a finding row, the Edit
    * menu over a selection, and the list's own Add — and all three do the same thing to
@@ -4483,7 +4483,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             format={activeFormat}
             profile={deliverablesProfile}
             deliverables={deliverables}
-            // Read-only there too (ADR 0185): the Hand off page carries the project's own
+            // Read-only there too (ADR 0186): the Hand off page carries the project's own
             // names and terms to whoever receives the script, and the Names and terms
             // view is the only place they can be written.
             ownWords={projectTerms}

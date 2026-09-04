@@ -826,7 +826,7 @@ describe('the language of a run, not only its direction (ADR 0164)', () => {
 })
 
 /**
- * The project's own names and terms on the handed-off page (ADR 0185).
+ * The project's own names and terms on the handed-off page (ADR 0186).
  *
  * The block exists because the trade's own version of this page does: a copyeditor's
  * style sheet is a deliverable submitted with the edited manuscript, and a show's own

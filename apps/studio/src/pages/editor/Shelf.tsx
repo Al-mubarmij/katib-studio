@@ -58,7 +58,7 @@ interface ShelfProps {
   onJump: (sectionId: string) => void
   /** Apply a finding's one correction (ADR 0176) — passed straight to `FindingsPanel`. */
   onFixFinding?: (finding: CheckFinding) => void
-  /** Add a spelling finding's word to the project's own names and terms (ADR 0185). */
+  /** Add a spelling finding's word to the project's own names and terms (ADR 0186). */
   onAddOwnWord?: (word: string) => void
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their

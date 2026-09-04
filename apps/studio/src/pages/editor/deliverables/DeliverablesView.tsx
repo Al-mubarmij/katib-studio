@@ -168,7 +168,7 @@ export interface DeliverablesViewProps {
   packaging: Packaging | null
   packagingProfile: PackagingProfile | null
   /**
-   * The PROJECT's own names and terms (ADR 0185) — read-only here, exactly as `packaging`
+   * The PROJECT's own names and terms (ADR 0186) — read-only here, exactly as `packaging`
    * above is: the record belongs to the project and its own view is the one place it can
    * be edited (ADR 0013). The Hand off page is the one reader, because the list exists to
    * reach whoever receives the script.

@@ -62,7 +62,7 @@ import { roleLabel } from './InspectorTab'
  * OPEN-QUESTIONS §B rather than half-built here.
  */
 /**
- * "This word is mine" — the second answer a spelling row can be given (ADR 0185).
+ * "This word is mine" — the second answer a spelling row can be given (ADR 0186).
  *
  * It sits BEFORE the fix, not after: the two are alternatives, and the one that says the
  * check was wrong about the word has to be reachable without reading past the one that
@@ -203,7 +203,7 @@ interface FindingsPanelProps {
   onFix?: (finding: CheckFinding) => void
   /**
    * Add the word a finding could not find in any list to the project's own names and
-   * terms (ADR 0185). Given only for findings that carry `unknownWord`, which is the
+   * terms (ADR 0186). Given only for findings that carry `unknownWord`, which is the
    * spelling check and nothing else: every product that ships this route puts it on a
    * spelling flag and on no other kind, because a style flag is not answered by teaching
    * a checker a word (research/writers-own-words-dictionaries-and-glossaries.md §1).

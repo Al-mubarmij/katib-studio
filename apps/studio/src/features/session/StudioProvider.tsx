@@ -703,7 +703,7 @@ export interface StudioValue {
    */
   editProjectBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
   /**
-   * Change this project's own names and terms (ADR 0185). Rides the same edit ledger the
+   * Change this project's own names and terms (ADR 0186). Rides the same edit ledger the
    * brief does, so ⌘Z in one of its fields undoes THAT field.
    */
   editProjectTerms: (
@@ -1317,7 +1317,7 @@ export function StudioProvider({
   }, [activeProjectId, projectMemberKey, hasStoredProjectBrief, repository])
 
   /**
-   * This project's own names and terms (ADR 0185). Read straight off the project record —
+   * This project's own names and terms (ADR 0186). Read straight off the project record —
    * there is no read-forward here and no migration, because unlike the brief this record
    * never lived anywhere else: a project with no stored list has no words of its own,
    * which is the true answer for every project on disk.
@@ -1588,7 +1588,7 @@ export function StudioProvider({
   )
 
   /**
-   * Change this project's own names and terms (ADR 0185) — `editProjectBrief`'s twin, and
+   * Change this project's own names and terms (ADR 0186) — `editProjectBrief`'s twin, and
    * deliberately the same three lines: read the project the open document belongs to, run
    * the updater, and commit the changed PROJECT beside the document on one undo step. The
    * list is a fact about the project, so it is written through exactly as a rename and a

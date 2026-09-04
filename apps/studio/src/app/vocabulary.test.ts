@@ -70,7 +70,7 @@ import { buildMenus, commandLabel, resolveCommands, type CommandContext } from '
  *
  * ── ONE WORD CHECKED AND DELIBERATELY NOT RESERVED ─────────────────────────────
  *
- * **`term`**, checked 2026-09-04 when Names and terms was built (ADR 0185). It is a
+ * **`term`**, checked 2026-09-04 when Names and terms was built (ADR 0186). It is a
  * writer-facing field label in exactly one place — the Pronunciation list's own column
  * (ADR 0073) — and the new feature never uses it as a field label at all: its fields are
  * "Word or name" and "What it is", and the word appears only inside the class name

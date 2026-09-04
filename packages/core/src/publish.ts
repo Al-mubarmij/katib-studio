@@ -242,7 +242,7 @@ export interface PublishContext {
    */
   brief?: Brief
   /**
-   * The project's own names and terms (ADR 0185) — passed in exactly like `brief` above,
+   * The project's own names and terms (ADR 0186) — passed in exactly like `brief` above,
    * and for the same reason: the record belongs to the PROJECT and a serializer is handed
    * one document. Absent means this project has none, which is every project written
    * before the list existed.

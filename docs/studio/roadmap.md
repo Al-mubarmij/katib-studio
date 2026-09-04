@@ -489,7 +489,7 @@ word decides._
    rewrites through `updateSection`, re-runs the checks so the row leaves, and scrolls to the
    place — each the convention the grounding pass found. A Packaging finding is fixable too. The
    applier refuses, with a sentence, when the writing moved under the offsets since Run.
-11. [x] **The words this project spells its own way** — built 2026-09-04 (ADR 0185). The
+11. [x] **The words this project spells its own way** — built 2026-09-04 (ADR 0186). The
    check the row above learned to fix was still speaking about words that were never wrong: a
    name is exactly the shape ADR 0173 is built to notice, a word no stem list holds. A project
    now keeps its own list of names and terms, in one place, in either script. Three ways in —
@@ -525,7 +525,7 @@ word decides._
   check** (against your own banned-terms/tone list) · a **motif/callback tracker** with
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
 - [ ] **Names/terms for your own work — the agreed-spelling half SHIPPED 2026-09-04
-  (ADR 0185); the INDEX half stays live and unscheduled** (`FR-U184`, `FR-U185`). A project
+  (ADR 0186); the INDEX half stays live and unscheduled** (`FR-U184`, `FR-U185`). A project
   keeps its own list of names and terms, the Arabic spelling check respects it, and it goes
   out with the hand off. What is left is the row's other two thirds: one page per
   person/place/thing with its **mentions** — which needs every document in the project
@@ -536,7 +536,7 @@ word decides._
   shipped; the rest stays deliberately unstarted — CLAUDE.md says do not continue into
   these without adoption).
 - [ ] **Arabic depth** — exact-quote protection · ~~per-show word list~~ (the word-list
-  half of the lexicon, `FR-U192`, SHIPPED 2026-09-04 under ADR 0185; the consistency ledger
+  half of the lexicon, `FR-U192`, SHIPPED 2026-09-04 under ADR 0186; the consistency ledger
   and the dialect half are still here) · dialect/register profiles with a validation gate ·
   the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).

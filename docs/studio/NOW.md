@@ -74,7 +74,7 @@ correction itself, so the row that reports a stray tatweel also removes it. Six 
 seven Arabic classes qualify; which digit family should win is the writer's decision, and
 so is whether a filler word should go, so those rows carry no button at all. And the check was still
 speaking about words that were never wrong, because a name is exactly the shape it notices —
-a word no stem list holds — which ADR 0185 closed the same day: a project now keeps its own
+a word no stem list holds — which ADR 0186 closed the same day: a project now keeps its own
 Names and terms, in either script, added from the tree, from the finding itself, or from
 `Edit` over a selection, the last being the route the English-only writer has since nothing
 is ever flagged for them. It silences the spelling check and nothing else, which is Word's

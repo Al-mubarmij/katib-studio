@@ -7,7 +7,7 @@ import {
 import { HelpLink } from '@/shared/helpLink'
 
 /**
- * NAMES AND TERMS (ADR 0185) — the words this project spells its own way.
+ * NAMES AND TERMS (ADR 0186) — the words this project spells its own way.
  *
  * A writer's own work carries words no dictionary knows: the people in it, the places, a
  * coined term, a product, a character, the spelling this particular piece has settled on

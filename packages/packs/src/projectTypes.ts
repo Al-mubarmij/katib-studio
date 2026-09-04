@@ -35,7 +35,7 @@ export type ProjectRootNodeId =
   | 'materials'
   /**
    * The words this project spells its own way — the people in it, the places, a coined
-   * term, a product, a show's own chosen spelling of a foreign name (ADR 0185).
+   * term, a product, a show's own chosen spelling of a foreign name (ADR 0186).
    *
    * It is DECLARED here rather than shown everywhere, because that is what CLAUDE.md's
    * feature-availability rule asks of anything a project type might not want. Every type
@@ -228,7 +228,7 @@ export const BLANK_PROJECT_TYPE: ProjectType = {
   blurb: 'An empty project. Add documents as you go.',
   hidden: true,
   documents: [],
-  // 'terms' joins the two nodes every project really has (ADR 0185). It is not a node
+  // 'terms' joins the two nodes every project really has (ADR 0186). It is not a node
   // with nothing behind it — the thing behind it is the writer's own list, empty until
   // they put a word in it and honest about being empty until then — so ADR 0023's
   // lossless-migration rule is kept rather than bent: an existing project gains a place

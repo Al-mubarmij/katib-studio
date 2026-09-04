@@ -93,7 +93,7 @@ describe('the project tree model', () => {
       'Brief',
       'Documents',
       'Materials',
-      // The words this project spells its own way (ADR 0185) — declared by the type, like
+      // The words this project spells its own way (ADR 0186) — declared by the type, like
       // the Brief, and last because it is a reference list rather than a stage of the work.
       'Names and terms',
       // Packaging and Deliverables are NOT here: they hang under each document now
@@ -156,7 +156,7 @@ describe('the project tree model', () => {
     // the plain type and must not grow a node with nothing behind it. It still has no
     // Brief — a plain project declares no brief fields, so that row would open onto a
     // pack record it does not have. Names and terms is the other case: the thing behind
-    // it is the writer's own list, which every project can hold (ADR 0185).
+    // it is the writer's own list, which every project can hold (ADR 0186).
     const rows = buildProjectTree(input({ projectType: BLANK_PROJECT_TYPE, expanded: new Set() }))
     expect(labels(rows)).toEqual(['Documents', 'Materials', 'Names and terms'])
   })

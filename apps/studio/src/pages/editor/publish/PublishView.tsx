@@ -112,7 +112,7 @@ export interface PublishViewProps {
   briefProfile: BriefProfile | null
   /** The JOB's brief — one idea for every document in it (ADR 0037 §1). */
   brief: Brief
-  /** The JOB's own names and terms — the same scope, for the same reason (ADR 0185). */
+  /** The JOB's own names and terms — the same scope, for the same reason (ADR 0186). */
   ownWords: readonly LexiconEntry[]
   chapterClock: ChapterClock
   /**
@@ -253,7 +253,7 @@ export function PublishView(props: PublishViewProps) {
       // differently for each document in it (ADR 0037 §1).
       brief,
       // The project's own names and terms, threaded exactly like the brief above so the
-      // handed-off page carries them to whoever receives the script (ADR 0185).
+      // handed-off page carries them to whoever receives the script (ADR 0186).
       ownWords,
       format: formatOf(target.formatId),
       // The honest clock (ADR 0042 §3) — was never threaded through, so a shorts file

@@ -359,7 +359,7 @@ stated reason, and each names what closing it would take.
 
 ### B22. The mention index — FR-U184's other half, deliberately not built (NEW, 2026-09-04)
 
-ADR 0185 shipped the words this project spells its own way: the record, three ways in, the
+ADR 0186 shipped the words this project spells its own way: the record, three ways in, the
 Arabic spelling check respecting it, and the list going out with the script. The register's
 own words for `FR-U184`/`FR-U185` are "one page per person/place/thing, agreed spelling,
 **and mentions**", and the mention half is not built, so those two rows stay open. The cost
@@ -374,7 +374,7 @@ those two rows fifth.
 
 ### B21. A term-consistency check — three trades ship it, and the studio has not measured it (NEW, 2026-09-04)
 
-The other direction of ADR 0185's list: flag a place where the writing spells a listed name
+The other direction of ADR 0186's list: flag a place where the writing spells a listed name
 DIFFERENTLY from the list. Three independent domains ship exactly this — Trados' and memoQ's
 termbase QA, subtitling QA tools' "glossary check", and Grammarly Business's
 preferred/rejected rule (`research/writers-own-words-dictionaries-and-glossaries.md` §3,

@@ -4,7 +4,7 @@ import { runChecks } from './checks'
 import type { StudioDocument } from './document'
 
 /**
- * ADR 0185 — what the writer's own words silence, and what they deliberately do not.
+ * ADR 0186 — what the writer's own words silence, and what they deliberately do not.
  *
  * The line these tests hold is the one every checker in the trade draws: a word list
  * answers a SPELLING question and nothing else. Word's own documentation says a custom

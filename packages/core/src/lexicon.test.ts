@@ -16,7 +16,7 @@ import {
 const entry = (id: string, word: string, note?: string): LexiconEntry =>
   note === undefined ? { id, word } : { id, word, note }
 
-describe('the words this project spells its own way (ADR 0185)', () => {
+describe('the words this project spells its own way (ADR 0186)', () => {
   it('reads EMPTY, never null, from a project that has never had one — the whole migration', () => {
     // The record never lived anywhere else, so "no key" is the true answer for every
     // project on disk rather than a state to migrate out of. No caller has a second case.

@@ -1,6 +1,6 @@
 # Names and terms — the browser pass, 2026-09-04
 
-The human look-pass for ADR 0185, run against the real bundle (`vite preview` over
+The human look-pass for ADR 0186, run against the real bundle (`vite preview` over
 `vite build`, never the dev server) in a fresh Chromium, 1440×900. It is here because the
 guards prove the claims are wired and only a real browser proves they are true: the
 findings list is assembled at run time from a 50,563-stem chunk that no test loads.
@@ -24,7 +24,7 @@ findings list is assembled at run time from a 50,563-stem chunk that no test loa
    none on the echo row and none on the four Coverage rows. The control read
    `Add to Names and terms`, with the accessible name `Add to Names and terms: خديجه`.
 3. **Pressed it.** Both ARABIC rows left. **The ECHOES row stayed**, which is the claim
-   ADR 0185 makes about what a word list does not answer, observed rather than asserted.
+   ADR 0186 makes about what a word list does not answer, observed rather than asserted.
 4. **Names and terms** in the project tree — last node, after Materials. The list held
    `خديجه`. Added `Khartoum` with a line beside it, and an Arabic line beside خديجه. The
    four fields resolved `rtl, rtl, ltr, ltr` in that order: every field found its own

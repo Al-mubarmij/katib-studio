@@ -832,7 +832,7 @@
 .ed-findings-item {
   display: grid;
   /* 9rem, not 7: the second control this cell can hold — "Add to Names and terms"
-     (ADR 0185) — names where the word is going, and a control that cannot say what it
+     (ADR 0186) — names where the word is going, and a control that cannot say what it
      does is worse than a wide column. The fix button only gains by it. */
   grid-template-columns: minmax(0, 1fr) 9rem;
   align-items: center;

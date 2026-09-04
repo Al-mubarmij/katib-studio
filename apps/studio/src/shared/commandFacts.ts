@@ -293,7 +293,7 @@ export const PARAGRAPH_DIRECTION_WHY = 'Put the cursor in a paragraph first.'
 export const FINDING_MOVED_ON =
   'Those words have changed since the checks ran. Run them again to see where things stand.'
 
-/* ---- the project's own names and terms (ADR 0185) --------------------------- */
+/* ---- the project's own names and terms (ADR 0186) --------------------------- */
 
 /**
  * WHAT THE ROW AND THE MENU ROW SAY, in one place because they are one act.

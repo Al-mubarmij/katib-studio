@@ -5,7 +5,7 @@ import { type LexiconEntry } from '@katib/core'
 import { TermsView } from './TermsView'
 
 /**
- * NAMES AND TERMS, the page (ADR 0185).
+ * NAMES AND TERMS, the page (ADR 0186).
  *
  * The form is the checker's own standing list — every word added, each with a remove
  * beside it, plus one control that adds a row (Word's Edit Word List, Google Docs'

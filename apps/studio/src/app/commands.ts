@@ -1036,7 +1036,7 @@ const REGISTRY: CommandEntry[] = [
     }),
   ),
   /**
-   * ADD THE SELECTED WORDS TO THIS PROJECT'S OWN NAMES AND TERMS (ADR 0185).
+   * ADD THE SELECTED WORDS TO THIS PROJECT'S OWN NAMES AND TERMS (ADR 0186).
    *
    * WHY IT IS A MENU ROW AND NOT ONLY A FINDING'S BUTTON. Every checker surveyed offers
    * this from two places — the flag in the text, and a page of its own — and this studio

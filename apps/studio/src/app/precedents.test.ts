@@ -61,7 +61,7 @@ const CENSUS: readonly string[] = [
   // a fixed corner/header control, the type choice a second step — ADR 0138 addendum).
   // ProjectRow.tsx stays outside the suffix net and is covered by this page's citation.
   // Its 2026-08-27 Part C section covers the Trash card this page now carries (ADR 0141).
-  // Names and terms (ADR 0185) — the checker's own list-with-a-remove page (Word's Edit
+  // Names and terms (ADR 0186) — the checker's own list-with-a-remove page (Word's Edit
   // Word List, Docs' personal dictionary, ProWritingAid's) carrying the editorial style
   // sheet's word-plus-decision row. The file head cites the entry.
   'pages/editor/terms/TermsView.tsx',

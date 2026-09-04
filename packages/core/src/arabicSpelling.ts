@@ -207,7 +207,7 @@ export function decodeFrontCodedStems(blob: string): string[] {
 }
 
 /**
- * The stem list PLUS the words this project spells its own way (ADR 0185).
+ * The stem list PLUS the words this project spells its own way (ADR 0186).
  *
  * The check's whole posture is refusal — it speaks only about a word no list knows — so
  * the one thing a writer's own name needs is for the list to know it. Composition rather

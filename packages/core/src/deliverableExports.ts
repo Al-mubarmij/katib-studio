@@ -997,7 +997,7 @@ export function editorHandoffHtml(
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
   /**
-   * The project's own names and terms (ADR 0185). Passed in rather than read off the
+   * The project's own names and terms (ADR 0186). Passed in rather than read off the
    * document for the reason `PublishContext.brief` is: the record belongs to the PROJECT
    * and a serializer is handed one document. Empty for a project that has none, which is
    * every project written before the list existed.

@@ -103,7 +103,7 @@ export interface PublishChrome {
   editorHandoff: {
     titleSuffix: string
     readOnlyNotice: string
-    /** The heading over the project's own names and terms (ADR 0185). */
+    /** The heading over the project's own names and terms (ADR 0186). */
     namesAndTermsHeading: string
     pronunciationHeading: string
     shortsHeading: string

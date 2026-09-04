@@ -1,13 +1,14 @@
-# ADR 0185 — The words this project spells its own way
+# ADR 0186 — The words this project spells its own way
 
 - **Status:** Accepted
 - **Date:** 2026-09-04
-- **Numbering:** 0185 is the top of the run, taken from a scan of every remote ref made
-  immediately before this commit. There was no gap left to take: parallel branches carry
-  0177–0184 unbroken, and 0181 — free at the first scan, which is why the draft of this
-  file wore it — was claimed by the 360-documents branch in the hours between. The rescan
-  before committing is the rule two collisions on 2026-09-03 wrote (ADR 0155, ADR 0161),
-  and this is the second time it has caught one.
+- **Numbering:** 0186, claimed on the `adr-numbers` ledger (ADR 0185) before this line was
+  written, so no other branch can hold it. This unit is the case for that ledger rather
+  than an early adopter of it: it wore 0181 first, taken from a scan of every remote ref,
+  and the 360-documents branch claimed 0181 in the hours while it was building; the rescan
+  before committing caught that and moved it to 0185, which the ADR-ledger branch itself
+  was holding. Two collisions in one unit, both from scanning — which is the thing a scan
+  cannot do and a claim can.
 - **Follows:** ADR 0012 (the project is the container, and names a "later show lexicon" as
   belonging to it), ADR 0037 §1 (the read-time project-level record this one copies),
   ADR 0173 (the Arabic spelling check this silences), ADR 0176 (the finding row this adds

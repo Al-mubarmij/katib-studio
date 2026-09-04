@@ -169,7 +169,7 @@ describe('pressing it', () => {
 })
 
 /**
- * "THIS WORD IS MINE" — the second answer a spelling row can be given (ADR 0185).
+ * "THIS WORD IS MINE" — the second answer a spelling row can be given (ADR 0186).
  *
  * The claim worth guarding is WHICH rows get it, for the same reason the fix control's
  * is: every product that ships this route puts it on a spelling flag and on no other

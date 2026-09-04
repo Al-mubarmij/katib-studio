@@ -203,7 +203,7 @@ export function HandoffView(props: HandoffViewProps) {
         )}
       </section>
 
-      {/* The project's own names and terms (ADR 0185), and FIRST of the lists under the
+      {/* The project's own names and terms (ADR 0186), and FIRST of the lists under the
           script rather than last. The trade's own version of this page — a copyeditor's
           style sheet, a show's glossary handed to a translator — exists so the next
           person spells the work's names the way the work does, and a list met after the

@@ -5,7 +5,7 @@ import { buildMenus, resolveCommands, type CommandContext } from './commands'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 
 /**
- * NAMES AND TERMS (ADR 0185) — the two claims a table has to hold.
+ * NAMES AND TERMS (ADR 0186) — the two claims a table has to hold.
  *
  * 1. THE NODE IS DATA PER PROJECT TYPE. CLAUDE.md's feature-availability rule asks that a
  *    capability a type might not want be DECLARED rather than shown everywhere. Every type
