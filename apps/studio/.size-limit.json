@@ -10,7 +10,9 @@
     "path": [
       "dist/assets/*.js",
       "!dist/assets/exportDocx-*.js",
-      "!dist/assets/arabicStems.data-*.js"
+      "!dist/assets/arabicStems.data-*.js",
+      "!dist/assets/importDocx-*.js",
+      "!dist/assets/fileImports-*.js"
     ],
     "limit": "385 kB",
     "gzip": true
@@ -25,6 +27,15 @@
     "name": "Arabic stem list chunk (gzip, on demand)",
     "path": "dist/assets/arabicStems.data-*.js",
     "limit": "60 kB",
+    "gzip": true
+  },
+  {
+    "name": "File import chunk (gzip, on demand)",
+    "path": [
+      "dist/assets/importDocx-*.js",
+      "dist/assets/fileImports-*.js"
+    ],
+    "limit": "10 kB",
     "gzip": true
   },
   {

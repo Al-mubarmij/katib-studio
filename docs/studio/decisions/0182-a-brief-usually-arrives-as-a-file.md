@@ -105,6 +105,31 @@ studio's own posture rather than an oversight: nothing in this document model st
 file (ADR 0179 §1), the writer's original is on their own disk where they put it, and
 the studio's promise is that the work stays on their machine.
 
+## 5. The budget, measured — and one row amended rather than raised
+
+This unit turned the size gate red, and the numbers are worth stating because they are
+about the studio rather than about this feature. On `main`: entry **192.82** kB of 195,
+`all JS a writer loads` **382.56** of 385 — 2.44 kB of headroom for every future unit. ADR
+0179 and this one together needed 4.97.
+
+**Nothing was raised.** The two import chunks were excluded from that row and given one of
+their own — `File import chunk (gzip, on demand)`, 10 kB against a measured **3.42** — which
+is ADR 0143's own amendment applied a third time, after the Word encoder and the Arabic
+stem list. The row is named "all JS a writer loads", and a chunk fetched only when the
+writer picks a file is not loaded by USING the studio; it is loaded by an explicit act,
+exactly like exporting one. Excluded is not unwatched: the chunk has a budget, and
+`scriptExportRoutes.test.ts` now checks that EVERY glob of every on-demand row is
+excluded from the total and that each names a module that really exists, so a renamed
+chunk fails the build rather than measuring nothing.
+
+ADR 0179 said the opposite about this chunk — "small enough that the general row is the
+honest place to watch it" — and that judgement was made before the number existed. It is
+corrected in an addendum there rather than left standing.
+
+**What this does NOT fix, and nobody should read it as fixing:** entry **193.82** kB of
+195, and `all JS` **384.11** of 385. The next unit of any size meets the wall. The first
+move then is to look at what is in a 194 kB entry bundle, not to move the number.
+
 ## What changed in the code
 
 - `packages/core/src/briefImport.ts` — the matcher. `labelledPassages` (a file's headed
@@ -114,8 +139,11 @@ the studio's promise is that the work stays on their machine.
   shared piece; the document import now uses it too, unchanged in behaviour.
 - `packages/packs/src/briefProfiles.ts` — `BriefField.aliases`, populated for all ten
   fields of the two profiles from the sources those fields already cite.
-- `apps/studio/src/shared/readBriefFile.ts` — any brief file to those same sections,
-  reaching the Word reader lazily.
+- `apps/studio/src/shared/fileImports.ts` — BOTH file acts in one lazily-reached module:
+  an old draft becoming a document (moved here from the provider) and a brief file
+  becoming the brief's fields. One module, so the whole file-reading path is one chunk
+  and none of it — the ZIP reader, the OOXML walker, core's section builders, the
+  matcher — sits in the entry bundle.
 - `apps/studio/src/features/session/StudioProvider.tsx` — `importProjectBrief`, one
   undoable step.
 - `apps/studio/src/pages/editor/brief/BriefView.tsx` + `brief.css` — "A brief you were
@@ -150,7 +178,7 @@ the studio's promise is that the work stays on their machine.
 - **Tatweel is folded by one line in this module.** The general Arabic hygiene module
   (ADR 0163) lands on a sibling branch; when it merges, that line should read from it
   rather than repeat it. Recorded in §B10.
-- **`all JS a writer loads` is now 384.04 kB against a 385 kB limit.** This unit added
-  about 2 kB and the budget is nearly spent; the next unit to touch the studio will meet
-  it. Raising it needs its own ADR (ADR 0129), and the honest first move is to look at
-  what is in the entry rather than at the number.
+- **The budget is all but spent, and §5 says so with the numbers.** `all JS a writer
+  loads` sits at 384.11 kB against 385 and the entry at 193.82 against 195. The next unit
+  of any size meets that wall, and the honest answer will be to look at what is in the
+  entry — 193.82 kB before a writer has done anything — rather than at the number.

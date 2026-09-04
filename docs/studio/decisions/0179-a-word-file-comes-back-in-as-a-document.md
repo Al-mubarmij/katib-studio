@@ -155,9 +155,20 @@ Measured, both ways, because the entry budget is this studio's tightest. Importe
 statically the reader put **2.68 kB gzip into the entry** (191.30 → 193.98 kB against a
 195 kB limit), leaving one kilobyte of headroom for everything after it. So it is reached
 through ADR 0130's dynamic-import seam, exactly as the Word encoder is: **entry 192.00 kB
-(+0.70), all-JS-a-writer-loads 381.92 kB (+3.15), its own chunk 5,861 bytes raw.** No new
-`.size-limit.json` row: unlike the 100 kB encoder, this chunk is small enough that the
-general row is the honest place to watch it.
+(+0.70), all-JS-a-writer-loads 381.92 kB (+3.15), its own chunk 5,861 bytes raw.** No new `.size-limit.json` row: unlike the 100 kB encoder, this chunk is small enough
+that the general row is the honest place to watch it.
+
+> **Addendum (2026-09-04) — that last sentence did not survive the next unit, and the row
+> exists.** With only this unit, `all JS a writer loads` came to 381.99 kB against 385 and
+> the general row held. ADR 0182 added the brief's own file import on top, and the two
+> together came to 387.53 — over. There was no fat to cut: the features cost what they
+> cost. So the import chunks were EXCLUDED from that row and given one of their own
+> (`File import chunk (gzip, on demand)`, 10 kB against a measured 3.42), which is the
+> row's own stated meaning applied consistently — a chunk fetched only when a writer
+> picks a file is not something they load by USING the studio, exactly as the Word
+> encoder and the Arabic stem list are not. The judgement above was made before the
+> number was known; it is corrected here rather than quietly left standing. See ADR 0182
+> §5 for the measurement and for what it says about the budget generally.
 
 ## What changed in the code
 

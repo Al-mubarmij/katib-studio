@@ -160,9 +160,6 @@ import {
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
-  prepareBackCatalogueWordFile,
-  briefFromPassages,
-  labelledPassages,
   type BriefImportField,
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
@@ -209,7 +206,7 @@ import {
 } from '@katib/packs'
 import { performTutorialActs } from './tutorialSeed'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
-import type { readBriefFile } from '@/shared/readBriefFile'
+import type { readBriefFile } from '@/shared/fileImports'
 import {
   checkPersisted,
   requestPersistOnce,
@@ -1605,13 +1602,12 @@ export function StudioProvider({
     async (file: File, fields: readonly BriefImportField[]): Promise<BriefFileImportOutcome> => {
       let reading: Awaited<ReturnType<typeof readBriefFile>>
       try {
-        const { readBriefFile: read } = await import('@/shared/readBriefFile')
-        reading = await read(file)
+        const { readBriefFile: read } = await import('@/shared/fileImports')
+        reading = await read(file, fields)
       } catch {
         return { ok: false, reason: 'That file could not be read. It takes .txt, Markdown and Word (.docx) files.' }
       }
-      const passages = labelledPassages(reading.sections, fields)
-      const result = briefFromPassages(passages, fields, projectBriefRef.current)
+      const result = reading.fill(projectBriefRef.current)
       if (result.placed.length > 0) editProjectBrief(() => result.brief)
       return { ok: true, placed: result.placed, unplaced: result.unplaced, left: reading.left }
     },
@@ -2685,13 +2681,13 @@ export function StudioProvider({
       if (file.name.toLowerCase().endsWith('.docx')) {
         try {
           // Reached the same way the Word ENCODER is (ADR 0130's code-split seam, ADR
-          // 0143 §2): a writer who never opens a Word file never loads the reader. It
-          // is small — nothing like the encoder — but the entry budget is the studio's
-          // tightest, and a reader used once a project has no business sitting in it.
-          const { readWordFile } = await import('@/shared/importDocx')
-          const reading = await readWordFile(new Uint8Array(await file.arrayBuffer()))
-          left = reading.left
-          prepared = prepareBackCatalogueWordFile({ filename: file.name, blocks: reading.blocks }, options)
+          // 0143 §2): a writer who never opens a Word file never loads the reader, the
+          // OOXML walker, or the core function that turns its blocks into sections. The
+          // entry budget is this studio's tightest and none of that belongs in it.
+          const { importWordDocument } = await import('@/shared/fileImports')
+          const done = await importWordDocument(file, options)
+          left = done.left
+          prepared = done.prepared
         } catch {
           results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
           continue

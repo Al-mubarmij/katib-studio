@@ -161,11 +161,12 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(list[0]).toBe('dist/assets/*.js')
     const onDemand = budget.filter((entry) => entry.name.includes('on demand'))
     expect(onDemand.length).toBeGreaterThan(0)
-    for (const chunk of onDemand) {
-      expect(list).toContain(`!${String(chunk.path)}`)
-    }
+    // A row may name MORE than one chunk (the file-import row names two, ADR 0182), so
+    // every one of its globs has to be excluded, not just the row.
+    const excluded = onDemand.flatMap((chunk) => (Array.isArray(chunk.path) ? chunk.path : [chunk.path]))
+    for (const glob of excluded) expect(list).toContain(`!${glob}`)
     // And nothing is excluded that is not measured somewhere else.
-    expect(list.slice(1).length).toBe(onDemand.length)
+    expect(list.slice(1).length).toBe(excluded.length)
   })
 
   it('measures the Arabic stem list in its own right too (ADR 0173)', () => {
@@ -177,6 +178,22 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(() => readFileSync(join(STUDIO, 'src/shared/arabicStems.data.ts'), 'utf8')).not.toThrow()
     const loader = readFileSync(join(STUDIO, 'src/shared/arabicStems.ts'), 'utf8')
     expect(loader).toContain("await import('./arabicStems.data')")
+  })
+
+  it('measures the file-import chunks in their own right too (ADR 0182)', () => {
+    const chunk = row('File import chunk (gzip, on demand)')
+    expect(chunk?.path).toEqual(['dist/assets/importDocx-*.js', 'dist/assets/fileImports-*.js'])
+    expect(chunk?.limit).toBeDefined()
+    // Same coupling as the stem list: Vite names each chunk after the module the dynamic
+    // import reaches, so the globs are right only while those modules keep their names.
+    for (const module of ['src/shared/importDocx.ts', 'src/shared/fileImports.ts']) {
+      expect(() => readFileSync(join(STUDIO, module), 'utf8')).not.toThrow()
+    }
+    const provider = readFileSync(join(STUDIO, 'src/features/session/StudioProvider.tsx'), 'utf8')
+    expect(provider).toContain("await import('@/shared/fileImports')")
+    // And the reader is reached ONLY through that module — a static import from anywhere
+    // in the app would put the whole OOXML walker back in the entry bundle.
+    expect(provider).not.toContain("from '@/shared/importDocx'")
   })
 
   it('measures that chunk in its own right, so "excluded" never means "unwatched"', () => {

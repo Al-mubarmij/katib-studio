@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { briefFromPassages, emptyBrief, labelledPassages, zipArchive } from '@katib/core'
+import { emptyBrief, zipArchive } from '@katib/core'
 import { CAMPAIGN_BRIEF_PROFILE, LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
-import { readBriefFile, UnreadableBriefFileError } from './readBriefFile'
+import { readBriefFile, UnreadableBriefFileError } from './fileImports'
 
 /**
  * A BRIEF THAT ARRIVED AS A FILE, END TO END (ADR 0182).
@@ -29,9 +29,8 @@ function wordBrief(paragraphs: { text: string; heading?: boolean }[]): File {
 }
 
 async function fill(file: File, profile: typeof LONG_VIDEO_BRIEF_PROFILE) {
-  const reading = await readBriefFile(file)
-  const result = briefFromPassages(labelledPassages(reading.sections, profile.fields), profile.fields, emptyBrief())
-  return { ...result, left: reading.left }
+  const reading = await readBriefFile(file, profile.fields)
+  return { ...reading.fill(emptyBrief()), left: reading.left }
 }
 
 describe('a brief that arrived as a file', () => {
@@ -126,7 +125,7 @@ describe('a brief that arrived as a file', () => {
     const bytes = zipArchive([
       { path: 'word/document.xml', content: `<?xml version="1.0"?><w:document xmlns:w="${NS}"><w:body><w:tbl><w:tr><w:tc><w:p><w:r><w:t>In a table</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>` },
     ], '2026-09-04T00:00:00.000Z')
-    const reading = await readBriefFile(new File([new Uint8Array(bytes)], 'tabled.docx'))
+    const reading = await readBriefFile(new File([new Uint8Array(bytes)], 'tabled.docx'), CAMPAIGN_BRIEF_PROFILE.fields)
     expect(reading.left).toContain('table layout (the words in the cells came across)')
   })
 
@@ -134,6 +133,6 @@ describe('a brief that arrived as a file', () => {
     ['a file it does not read', new File(['x'], 'brief.pdf')],
     ['a Word file that is not one', new File([new Uint8Array([1, 2, 3])], 'broken.docx')],
   ])('refuses %s', async (_name, file) => {
-    await expect(readBriefFile(file)).rejects.toBeInstanceOf(UnreadableBriefFileError)
+    await expect(readBriefFile(file, CAMPAIGN_BRIEF_PROFILE.fields)).rejects.toBeInstanceOf(UnreadableBriefFileError)
   })
 })
