@@ -68,7 +68,11 @@ toolbar and the one the studio had none of — every paragraph rendered `dir="au
 Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
 Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
 stored span, and every surface that lays the words out honouring it: the canvas, print,
-PDF, .docx, the hand-off page and the prompter.
+PDF, .docx, the hand-off page and the prompter. The last of the three followed (ADR 0176):
+a finding now carries where it is and, where there is exactly one correct answer, the
+correction itself, so the row that reports a stray tatweel also removes it. Six of the
+seven Arabic classes qualify; which digit family should win is the writer's decision, and
+so is whether a filler word should go, so those rows carry no button at all.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and

@@ -56,6 +56,8 @@ interface ShelfProps {
    *  about what the English-only checks can read (ADR 0163). */
   arabicManuscript?: boolean
   onJump: (sectionId: string) => void
+  /** Apply a finding's one correction (ADR 0176) — passed straight to `FindingsPanel`. */
+  onFixFinding?: (finding: CheckFinding) => void
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their
    * own category: an open promise is exactly a jumpable row — "you promised this
@@ -112,6 +114,7 @@ export function Shelf({
   onRunChecks,
   arabicManuscript,
   onJump,
+  onFixFinding,
   promises,
   comments,
   sourceLinks,
@@ -170,6 +173,7 @@ export function Shelf({
             onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}
+            onFix={onFixFinding}
             arabicManuscript={arabicManuscript}
             structuralSearch={
               noMaterialSectionIds && noTranslationSectionIds
