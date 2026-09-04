@@ -11,12 +11,13 @@
   sources box should hold as many sources as possible."*
 - **Supersedes:** ADR 0080's Sourcing and Rights fact groups on `MaterialItem` (the six
   fields it added on 2026-08-23). ADR 0080 stands for everything else it decided.
-- **Number:** the numbers below this one are left clear on purpose. Seven sibling units
-  were started in parallel on 2026-09-03 from the owner's own list, and every branch
-  claims its number before any of them merges, so the sequence is being filled out of
-  order. This unit read every remote branch's `decisions/` tree immediately before
-  committing and took the first number no branch had claimed. A gap is harmless; a
-  collision is not (0155 and 0161 were each taken twice on the same day).
+- **Number:** the gap between 0160 and this one is claimed but not yet merged. Seven
+  sibling units were started in parallel on 2026-09-03 from the owner's own list, and
+  every branch claims its number before any of them merges, so the sequence is being
+  filled out of order and lands here as those branches merge. This unit read every remote
+  branch's `decisions/` tree immediately before committing and took a number no branch
+  had claimed. A gap is harmless; a collision is not (0155, 0161 and 0163 were each taken
+  twice within a day).
 
 ## What was there
 
