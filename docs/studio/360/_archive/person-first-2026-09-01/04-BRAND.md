@@ -1,5 +1,11 @@
 # Brand — the studio's philosophy, worn in public
 
+_**Where these rulings live now:** the identity rule of §1 and the Arabic mark of §2 are stated
+by [ADR 0184](../../../decisions/0184-the-brand-is-the-studio-in-both-scripts.md), which carries
+the mark into the Charter; ADR 0150 §4 and ADR 0152 already recorded the mark itself, and the
+deferred display face (D6) is in ADR 0181. This file stays as written and is the source those
+rulings are quoted from._
+
 _Workstream C of [the 360](01-THE-360-PLAN.md). Governed by the [equality standard](02-LANGUAGE-EQUALITY-STANDARD.md). Type research: [11-GROUNDING.md](11-GROUNDING.md) topic 4._
 
 ---

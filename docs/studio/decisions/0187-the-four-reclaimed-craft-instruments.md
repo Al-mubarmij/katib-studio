@@ -233,7 +233,7 @@ and question sets (`IDEA_PROMPTS`, `IDEA_LENSES`, the combinator lists,
 headroom. It is not moved in this unit because PR #42 is concurrently restructuring exactly
 that region of `craft.ts` into its own `ideaSets.ts`, and a second hand in the same lines
 would cost the merge queue more than it saves. The row is in
-`open-questions/B-left-open-on-purpose.md` with the fix named.
+`open-questions/B-left-open-on-purpose.md` §B25 with the fix named.
 
 ## Consequences
 

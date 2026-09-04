@@ -89,8 +89,19 @@ state). The constraint catalogue holds only rules that need no dictionary, so no
 silently English-only. The drawer now loads when it is opened, and its catalogue with it,
 through `@katib/core/craftCatalogue` — the studio's first subpath export, made because
 everything the core barrel re-exports rides in the first file a writer downloads. A writer
-reaching the manuscript now downloads 1.41 kB LESS JS than before this unit (§B23 names
+reaching the manuscript now downloads 1.41 kB LESS JS than before this unit (§B25 names
 what is still in there and why it waits on PR #42).
+
+The owner's launch rulings now live in the records rather than only in the 360 folder
+(2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
+D4, D7, D10, D12 and D14, ADR 0150 the Arabic mark and the quiet-test-channel posture,
+ADR 0160 the repository, ADR 0117 the licence — so ADR 0181 is the ledger that says where
+each one lives and states the five that had no home at all. Two Charter lines changed with
+it: principle 7 no longer records English as the permanent priority, because the owner's
+equality law calls that a sequence and not a hierarchy (ADR 0183, which also supersedes
+that word in `DEV-D-028`), and the name line now carries the Arabic mark استديو الكاتب
+(ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
+and no application code changed.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
@@ -141,7 +152,8 @@ reader and the moment they open it, and `records-reachability.test.ts` fails any
 ## 6. How to find anything else
 
 A decision: the ADR named in the code comment beside the thing you are changing, in
-[`decisions/`](decisions/). A recovered capability's identity and disposition, before
+[`decisions/`](decisions/). A number for a NEW decision: `pnpm run studio:adr-claim <slug>`,
+before writing it (ADR 0185); never by scanning for a free one. A recovered capability's identity and disposition, before
 touching one: [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md). Whether something was already researched:
 [`research/INDEX.md`](research/INDEX.md), before any web search. Constraints, the gate and
 run commands: [`HANDOFF.md`](HANDOFF.md). What shipped when: `git log`; the retired NOW
