@@ -45,6 +45,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     documentTitle: '',
     formatLabel: null,
     formatId: null,
+    sourceRoleLabel: 'Script',
     dirty: false,
     saving: false,
     canUndo: false,

@@ -1,5 +1,7 @@
 # Derived-value disclosure, write-back contracts, recovery history, structural search,
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P4. How a derived figure discloses its basis (formula + inputs) and how command menus label effects; Google Docs' "Name current version" vs automatic revisions as the honest-recovery precedent. Checked 2026-08-22.
 # and command effect labels
 

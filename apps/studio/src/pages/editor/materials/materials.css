@@ -39,10 +39,29 @@
   gap: var(--w-space-4);
   container-type: inline-size;
 }
-/* One reading column, centred, at the manuscript's own studied measure — so research
-   and script are read at the same width rather than two arbitrary ones. */
+/* One reading column, centred, at the manuscript's own measure — so research and script
+   are read at the same width rather than two arbitrary ones.
+
+   THE CAP FOLLOWS View ▸ Editor width NOW, instead of being frozen at 70ch (ADR 0170).
+   The owner's report was that the margin around a material leaves too little room for a
+   long text, and the corpus says exactly where that margin comes from: on a wide stage
+   the 32px padding above is a rounding error next to the auto margins the 70ch cap
+   itself creates (`research/many-sources-on-one-research-item.md` §6c, measured off this
+   stylesheet). The standard-backed fix is not a flat full-width change and not a smaller
+   number — it is a MECHANISM. WCAG 2.1 SC 1.4.8 (AAA) asks for "a mechanism" by which a
+   reader reaches ≤80 characters rather than for a hard cap; Firefox Reader View and
+   Notion's per-page Full width both ship one; and the corpus's own 2026-08-21 verdict on
+   this same complaint was "a width control, not a flat full-width change"
+   (`research-materials-and-reference-readers.md` §5, rows (f) and (i)).
+
+   The studio ALREADY SHIPS that control — View ▸ Editor width, three named steps
+   (Standard 70ch · Wide 90ch · Full 100%, `preferences.ts`'s `EDITOR_WIDTHS`), riding in
+   on `--ed-column` from `.ed-body`. So this surface joins it rather than growing a
+   second control for the same fact (ADR 0039). Standard is byte-identical to what this
+   rule said before — `--w-reading-column` IS 70ch — so nothing moves for a writer who
+   never touches the setting, and the two who do get the room they asked for. */
 .mr-view > * {
-  inline-size: min(100%, 70ch);
+  inline-size: min(100%, var(--ed-column, var(--w-reading-column)));
   margin-inline: auto;
 }
 
@@ -150,15 +169,67 @@
   gap: var(--w-space-2);
 }
 
-/* ---- Sourcing and Rights: the small named facts (ADR 0080, P5) ---------------- */
+/* ---- the sources this material rests on (ADR 0170) ---------------------------
+ * A stacked set of identical one-field rows with one "Add another source" button after
+ * the last of them — the GOV.UK Design System family's own `add_another` shape — each
+ * row carrying its own move-up · move-down · remove, which is Zotero's Creators-row
+ * control set minus the drag handle Zotero itself does not offer
+ * (`research/many-sources-on-one-research-item.md` §1–§2, checked 2026-09-03).
+ *
+ * It sits BELOW the body, which is the reading-surface convention rather than the form
+ * one: HTML requires a quotation's attribution outside the `<blockquote>` and MDN's own
+ * example puts it after; APA, MLA, Chicago, Harvard and IEEE all place a block
+ * quotation's citation after the quote (§5).
+ */
 
-.mr-facts {
+.mr-sources {
   display: flex;
   flex-direction: column;
   gap: var(--w-space-2);
 }
-.mr-facts__title {
+.mr-sources__title {
   margin: 0;
+  color: var(--w-ink-faint);
+}
+.mr-sources__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  /* Rows of ONE field each: the tight rung, so a material resting on six sources reads
+     as one block rather than six cards. */
+  gap: var(--w-space-1);
+}
+.mr-source {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+}
+/* The row's own line — the same hairline-underline field the rest of this stack wears
+   (`.mr-field__input`), so a source row reads as a field and not as a chip. */
+.mr-source__input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  border-block-end: 1px solid var(--w-line-hairline);
+  background: transparent;
+  color: inherit;
+  padding-block: var(--w-space-1);
+  overflow-wrap: break-word;
+}
+/* The three row buttons wear `.ed-move` (`editor.css`) — the studio's own shipped quiet
+   icon button, from `Binder.tsx`'s section-reorder row — so nothing about their look is
+   restated here. This rule only stops the group from stretching in the flex row. */
+.mr-source__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-0);
+}
+.mr-sources__add {
+  align-self: flex-start;
 }
 
 /* ---- the links this source already carries ----------------------------------- */
@@ -299,7 +370,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--w-space-3);
-  padding: var(--w-space-4);
+  /* THE PANE'S OWN DENSITY (ADR 0170). The full page's margin problem is the measure
+     cap above; the pane's is the reverse — it has no cap at all, so what eats its width
+     really is padding: at the pane's own 18rem floor, 16px each side plus the reading
+     box's own 16px each side spent 64 of ~288 usable pixels on air
+     (`research/many-sources-on-one-research-item.md` §6c). Both step down one rung on
+     the studio's own 4 · 8 · 12 · 16 scale — never to an invented value — giving the
+     text 16px back at the floor while the block padding stays 16px, so the pane's top
+     and bottom still breathe. */
+  padding-block: var(--w-space-4);
+  padding-inline: var(--w-space-3);
   /* THE ONE SCROLL CONTAINER (ADR 0040 §2) — every accordion section grows to its real
      content height (see `.mr-pane-section__body` and `useAutoGrow` in
      `MaterialReader.tsx`), and the overflow that makes lands here, never inside a
@@ -328,6 +408,8 @@
   min-block-size: 0;
   overflow: hidden;
   resize: none;
+  /* One rung down from the base rule's 16px, for the width reason above. */
+  padding: var(--w-space-3);
 }
 .mr-pane__head {
   display: flex;
@@ -482,11 +564,6 @@
    carries the mark's own look; its `title` (`MaterialReader.tsx`) states the mechanical
    fact — reused verbatim from the Help glossary, not a new sentence. */
 .mr-pane-section__usage {
-  flex: none;
-}
-/* The Rights fields' own expiry date (ADR 0080, P5 element 3) — a plain sibling stamp,
-   the same posture as the usage mark beside it, shown only once the writer has set one. */
-.mr-pane-section__expiry {
   flex: none;
 }
 /* Closed points along the reading direction; open points down — the same disclosure

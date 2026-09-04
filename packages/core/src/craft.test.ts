@@ -7,6 +7,7 @@ import {
   CRAFT_TEMPLATES,
   IDEA_LENSES,
   IDEA_PROMPTS,
+  IDEA_QUESTION_SETS,
   MAX_SAVED_LINES,
   actBreakPercents,
   actRuler,
@@ -15,14 +16,17 @@ import {
   craftTemplate,
   drawCombination,
   drawLenses,
+  drawPair,
   drawPrompt,
   hasSceneCard,
+  ideaQuestionSet,
   makeSavedLine,
   markedBeatCount,
   removeSavedLine,
   resurfacedLine,
   sceneCard,
   setSceneCard,
+  stepPairs,
   toggleBeat,
   type SavedLine,
   type StudioDocument,
@@ -77,6 +81,12 @@ describe('the template catalogue', () => {
       ...IDEA_LENSES.map((l) => l.text),
       ...COMBINATOR_TONES,
       ...COMBINATOR_FORMS,
+      ...IDEA_QUESTION_SETS.flatMap((set) => [
+        set.name,
+        set.summary,
+        set.attribution,
+        ...set.steps.flatMap((step) => [step.term, step.question]),
+      ]),
     ]
     for (const text of readable) {
       const lower = text.toLowerCase()
@@ -341,6 +351,104 @@ describe('saved lines', () => {
         ),
       )
       expect(seen.size).toBe(4)
+    })
+  })
+})
+
+/* ========================================================================== */
+
+describe('questions over a subject', () => {
+  it('names every set plainly and credits it in a caption, the same line the templates hold', () => {
+    for (const set of IDEA_QUESTION_SETS) {
+      expect(set.name.length).toBeGreaterThan(0)
+      expect(set.summary.length).toBeGreaterThan(0)
+      expect(set.attribution.length).toBeGreaterThan(0)
+      // The credit is never smuggled into the name — the ADR 0004 shape.
+      expect(set.name).not.toContain('after ')
+      expect(set.name).not.toContain('After ')
+    }
+  })
+
+  it('gives every step a short term and a real question, with ids unique inside the set', () => {
+    for (const set of IDEA_QUESTION_SETS) {
+      expect(set.steps.length).toBeGreaterThan(1)
+      const ids = new Set(set.steps.map((s) => s.id))
+      expect(ids.size).toBe(set.steps.length)
+      for (const step of set.steps) {
+        expect(step.term.length).toBeGreaterThan(0)
+        expect(step.question.length).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  /**
+   * The vocabulary guard (ADR 0039) parses the STUDIO's sources, not this package's
+   * data, so the collision that would actually reach a writer — Burke's first term
+   * "Act" meeting the act-structure ruler's own "Act 2" on one screen — is checked
+   * here, at the one place the terms are written down.
+   */
+  it('says the five terms plainly, so none of them collides with a word the studio already uses', () => {
+    const fiveTerms = ideaQuestionSet('five-terms')
+    expect(fiveTerms).not.toBeNull()
+    const terms = fiveTerms?.steps.map((s) => s.term.toLowerCase()) ?? []
+    expect(terms).toEqual(['the deed', 'the setting', 'the person', 'the means', 'the reason'])
+    for (const set of IDEA_QUESTION_SETS) {
+      for (const step of set.steps) {
+        expect(step.term.toLowerCase()).not.toMatch(/\bacts?\b/)
+        expect(step.term.toLowerCase()).not.toMatch(/\bbeats?\b/)
+      }
+    }
+  })
+
+  it('looks a set up by id and refuses anything this build does not ship', () => {
+    expect(ideaQuestionSet('four-questions')?.name).toBe('Four questions on a subject')
+    expect(ideaQuestionSet('nope')).toBeNull()
+  })
+
+  it('keeps the run order meaningful: the ordered sets are the ones that stop early', () => {
+    // Stasis is useless shuffled — you stop at the first question readers would
+    // answer differently — and the pre-mortem's first step has to come first.
+    expect(ideaQuestionSet('where-the-disagreement-is')?.run).toBe('in-order')
+    expect(ideaQuestionSet('already-failed')?.run).toBe('in-order')
+    expect(ideaQuestionSet('five-terms')?.run).toBe('in-pairs')
+  })
+
+  describe('the same-deck combinator', () => {
+    it('gives every unordered pairing once, which is ten for five terms', () => {
+      const steps = ideaQuestionSet('five-terms')?.steps ?? []
+      const pairs = stepPairs(steps)
+      expect(pairs).toHaveLength(10)
+      const seen = new Set(pairs.map(([a, b]) => `${a.id}|${b.id}`))
+      expect(seen.size).toBe(10)
+      // Never a term paired with itself, and never the same two in the other order.
+      for (const [a, b] of pairs) {
+        expect(a.id).not.toBe(b.id)
+        expect(seen.has(`${b.id}|${a.id}`)).toBe(false)
+      }
+    })
+
+    it('is stable in order, so the same seed keeps showing the same pair', () => {
+      const steps = ideaQuestionSet('five-terms')?.steps ?? []
+      expect(drawPair(steps, 3)).toEqual(drawPair(steps, 3))
+      expect(drawPair(steps, 3)).not.toEqual(drawPair(steps, 4))
+    })
+
+    it('reaches every pairing as the seed walks, and survives a nonsense seed', () => {
+      const steps = ideaQuestionSet('five-terms')?.steps ?? []
+      const reached = new Set(
+        Array.from({ length: 10 }, (_, i) => drawPair(steps, i)).map(
+          (pair) => `${pair?.[0].id}|${pair?.[1].id}`,
+        ),
+      )
+      expect(reached.size).toBe(10)
+      expect(drawPair(steps, -7)).not.toBeNull()
+      expect(drawPair(steps, 10 ** 12)).not.toBeNull()
+    })
+
+    it('has nothing to pair when there is nothing, or only one thing', () => {
+      expect(stepPairs([])).toEqual([])
+      expect(drawPair([], 1)).toBeNull()
+      expect(drawPair([{ id: 'a', term: 'A', question: 'A?' }], 1)).toBeNull()
     })
   })
 })

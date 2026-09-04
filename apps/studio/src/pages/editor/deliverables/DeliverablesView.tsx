@@ -63,9 +63,6 @@ import { PARAGRAPH_BREAK } from '../canvas/schema'
 import { joinBody, splitBody, type BodyChunk } from '../canvas/sync'
 import { type AnchoredRecordRef } from '../canvas/chrome'
 // The shot list's Start/End columns (ADR 0089) read these two pure, React-free
-// derivers straight from the Preview lens's own module — the shot's own coverage span
-// (ADR 0078) is defined in exactly ONE place, never recomputed here.
-import { previewChapters, shotCoverage } from '../preview'
 import {
   addPronunciationTerm,
   captionsFromSections,
@@ -97,6 +94,7 @@ import {
   setPronunciationField,
   setShortPlanField,
   shortDuration,
+  handoffSpans,
   shortRows,
   shortsCsv,
   shotListCsv,
@@ -116,10 +114,13 @@ import {
   type SourceMarkRef,
   type Packaging,
   type StudioDocument,
-  type TimeSpanSeconds,
   type Translation,
 } from '@katib/core'
-import { type DeliverablesProfile, type PackagingProfile } from '@katib/packs'
+import {
+  type DeliverableNodeSpec,
+  type DeliverablesProfile,
+  type PackagingProfile,
+} from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { downloadFile } from '@/shared/download'
 import { ScreenNotesView } from './ScreenNotesView'
@@ -153,6 +154,15 @@ export interface DeliverablesViewProps {
   document: StudioDocument
   format: Format | null
   profile: DeliverablesProfile
+  /**
+   * The nodes THIS document actually has — the profile's list filtered by what each
+   * node `requires` against this document's Format (`deliverableNodesFor`, ADR 0169).
+   * The profile still carries every node the project TYPE declares, because the shot
+   * columns, caption norms, languages and frames below are read from it whole; what a
+   * Format decides is which nodes are OFFERED, and that answer has one home so the
+   * overview here and the Navigator's tree can never disagree about it.
+   */
+  nodes: readonly DeliverableNodeSpec[]
   deliverables: Deliverables
   /**
    * The document's packaging and its destination profile — READ-ONLY here (ADR 0144),
@@ -270,8 +280,8 @@ function Head({
 }
 
 export function DeliverablesView(props: DeliverablesViewProps) {
-  const { profile, activeId } = props
-  const node = profile.nodes.find((candidate) => candidate.id === activeId)
+  const { nodes, activeId } = props
+  const node = nodes.find((candidate) => candidate.id === activeId)
   if (!node) return <Overview {...props} />
   switch (node.id) {
     case 'deliverable.shot-list':
@@ -299,12 +309,12 @@ export function DeliverablesView(props: DeliverablesViewProps) {
 
 /* ---- the overview ---------------------------------------------------------- */
 
-function Overview({ profile, onOpen }: DeliverablesViewProps) {
+function Overview({ nodes, onOpen }: DeliverablesViewProps) {
   return (
     <div className="dl-view">
       <Head title="Deliverables" helpTopic="deliverables" />
       <ul className="dl-overview">
-        {profile.nodes.map((node) => (
+        {nodes.map((node) => (
           <li key={node.id}>
             <button type="button" className="dl-overview__row" onClick={() => onOpen(node.id)}>
               <span className="w-subject dl-overview__label">{node.label}</span>
@@ -345,13 +355,15 @@ function ShotList({
   // target beats the writer's studio-wide pace beats the Format's clock), the exact
   // resolution `Captions`/`Shorts` below already use.
   const { pace } = usePreferences()
-  const speakingWpm = spokenWpm(doc, format, pace)
-  const chapters = useMemo(() => previewChapters(doc, format, speakingWpm), [doc, format, speakingWpm])
-  const coverageById = useMemo(() => {
-    const map = new Map<string, TimeSpanSeconds>()
-    for (const entry of shotCoverage(doc, chapters, speakingWpm)) map.set(entry.id, entry.coverage)
-    return map
-  }, [doc, chapters, speakingWpm])
+  // The DOWNLOADED files read `handoffSpans` — the same one deriver the hand-off packet
+  // now reads (ADR 0172), so this button and the packet cannot disagree about a shot's
+  // Start and End. The table drawn below reads `.shots` out of it rather than deriving a
+  // second map, which is what it used to do.
+  const spans = useMemo(
+    () => handoffSpans(doc, format, pace, profile.defaultGraphicHoldSeconds),
+    [doc, format, pace, profile.defaultGraphicHoldSeconds],
+  )
+  const coverageById = spans.shots
   // The columns a passage row fills: # · Passage · Start · End · Delivery · Visual ·
   // Footage type · Source · Notes · (remove). Delivery is per-ROW (`FR-U264`, ADR 0058 —
   // the AV audio-column shape), sitting right after the passage as it does in the CSV, and the
@@ -409,8 +421,8 @@ function ShotList({
       <Head title={node.label} helpTopic="deliverable.shot-list" />
 
       <div className="dl-actions">
-        <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels, coverageById)} />
-        <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels, coverageById)} />
+        <DownloadButton label="Download CSV" file={() => shotListCsv(doc, labels, spans)} />
+        <DownloadButton label="Download a readable page" file={() => shotListHtml(doc, labels, spans)} />
       </div>
 
       {/* The how-to note that used to sit here duplicated the shot-list blurb's own

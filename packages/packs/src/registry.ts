@@ -3,7 +3,7 @@
  * First-party only for now: no plugin SDK, no marketplace, no dynamic loading
  * (salvage §5 — first-party packs are the correct end state for now).
  */
-import { type Format } from '@katib/core'
+import { sourceRoleLabelFor, type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
   LONG_VIDEO_FORMAT,
@@ -16,6 +16,7 @@ import {
   BLANK_PROJECT_TYPE,
   CAMPAIGN_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
+  landingSeed,
   type ProjectType,
 } from './projectTypes'
 import { TUTORIAL_PROJECT_TYPE } from './tutorialProject'
@@ -94,6 +95,32 @@ export function listOfferedProjectTypes(): ProjectType[] {
 /** Every registered project type, in registration order — hidden ones included. */
 export function listProjectTypes(): ProjectType[] {
   return Object.values(PROJECT_TYPES)
+}
+
+/**
+ * The source role a menu names when NOTHING is open (ADR 0167).
+ *
+ * `File ▸ Add document ▸ Add document from …` names the open document's own source role,
+ * and in the library there is no open document — but the submenu is still drawn, greyed,
+ * with one row saying "Open a document first" (greyed, never hidden, ADR 0013). It needs
+ * a name, and the honest one is the source document of the production `File ▸ New
+ * project` offers first, which is what a fresh tab is one click from making.
+ *
+ * DATA, not a literal: reorder the offered types, or change what the first one starts
+ * with, and this word follows. Today it resolves to "Script", which is exactly what the
+ * library's File menu has always shown.
+ */
+export function defaultSourceRoleLabel(): string {
+  for (const type of listOfferedProjectTypes()) {
+    const seed = landingSeed(type)
+    if (!seed) continue
+    const label = sourceRoleLabelFor(formatFor(seed.formatId))
+    if (label) return label
+  }
+  // Unreachable with first-party packs (the video type is offered and seeds a Script);
+  // `formatFor` never returns undefined, so this names the fallback pack rather than
+  // leaving the submenu with an empty word.
+  return sourceRoleLabelFor(formatFor('')) ?? LONG_VIDEO_FORMAT.label
 }
 
 /** Strict lookup for callers that must tell an unknown id apart from the fallback policy. */

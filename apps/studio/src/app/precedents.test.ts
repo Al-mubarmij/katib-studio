@@ -70,7 +70,11 @@ const CENSUS: readonly string[] = [
   'pages/library/TrashPage.tsx',
   // The research reading surface — icon-only Add/Close, one renameable title in the
   // pane, a derived-stamp tooltip, and cutting a duplicate toggle — all transcribed
-  // from the owner's 2026-08-21 test-pass audit.
+  // from the owner's 2026-08-21 test-pass audit. Extended by ADR 0170's second citation
+  // in the same head comment: the sources LIST below the body (GOV.UK's `add_another`
+  // stack, Zotero's Creator-row controls), its placement (HTML's own attribution rule
+  // and every major citation style), and the measure following View ▸ Editor width
+  // (WCAG 1.4.8's "mechanism", Firefox Reader View, Notion's Full width).
   'pages/editor/materials/MaterialReader.tsx',
   // The script-timed Preview lens (ADR 0074) — its one new surface, the universal
   // video-player control bar, transcribed from the browser-native `<video>` baseline +

@@ -1,5 +1,7 @@
 # Dependency update hygiene — Dependabot/Renovate for a pnpm workspace, and `pnpm audit`
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** GitHub's own docs on whether the npm ecosystem entry understands `pnpm-lock.yaml` and workspace globbing, 2-3 real repos' minimal `.github/dependabot.yml` configs, an honest one-paragraph Renovate comparison, the caveat that both are dormant-but-ready in a local-only repo (no hosted platform to run them), and `pnpm audit` conventions for documenting accepted advisories. Checked 2026-08-26.
 
 _IMPLEMENTATION grounding for the launch-hygiene phase (`../reference/launch-hygiene-grounding-2026-08-26.md` §5). This repo is a pnpm workspace (`pnpm-workspace.yaml` at root, `apps/studio` + other packages) with an existing `.github/workflows/ci.yml` but no `.github/dependabot.yml` yet, and is local-only today (not confirmed pushed to a hosted GitHub remote). Checked 2026-08-26, all primary claims fetched directly from GitHub's and Renovate's own docs._

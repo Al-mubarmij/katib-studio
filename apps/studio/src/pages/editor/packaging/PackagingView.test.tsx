@@ -354,11 +354,11 @@ describe('the Packaging node (ADR 0024)', () => {
     await openPackaging()
     act(() => studio().addMaterial())
     const material = studio().activeDocument!.materials![0]!
+    act(() => studio().editMaterial(material.id, { title: 'The report' }))
+    act(() => studio().addMaterialSource(material.id))
+    const sourceId = studio().activeDocument!.materials![0]!.sources[0]!.id
     act(() =>
-      studio().editMaterial(material.id, {
-        title: 'The report',
-        source: 'https://example.org/report',
-      }),
+      studio().editMaterialSource(material.id, sourceId, 'https://example.org/report'),
     )
     act(() => button('Add the sources').click())
     const description = packagingOf(studio().activeDocument!).description

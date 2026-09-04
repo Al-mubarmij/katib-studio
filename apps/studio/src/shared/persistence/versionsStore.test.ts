@@ -49,6 +49,44 @@ describe('versionsStore (the version-history checkpoint list)', () => {
     ])
   })
 
+  // ADR 0170: a checkpoint saved before the sources list must not restore a document of
+  // the old shape into the editor, so every snapshot is read forward on the way out.
+  it('reads a pre-0166 snapshot forward, folding the old source line and the retired facts', () => {
+    const legacy = version('a', '2026-01-01T00:00:00.000Z')
+    localStorage.setItem(
+      'katib.versions.v1',
+      JSON.stringify({
+        a: [
+          {
+            ...legacy,
+            snapshot: {
+              ...legacy.snapshot,
+              materials: [
+                {
+                  id: 'm1',
+                  title: 'Report',
+                  source: 'IAEA, 1992',
+                  licenceNote: 'Web use only',
+                  body: 'B',
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    )
+    const material = getVersion(legacy.id)!.snapshot.materials![0]!
+    expect(material.sources.map((source) => source.text)).toEqual([
+      'IAEA, 1992',
+      'Restrictions: Web use only',
+    ])
+    expect('source' in material).toBe(false)
+    // A snapshot already in the new shape is handed back as the very same object.
+    const fresh = version('b', '2026-02-01T00:00:00.000Z')
+    appendVersion(fresh)
+    expect(listVersions('b')[0]?.snapshot).toEqual(fresh.snapshot)
+  })
+
   it('returns an empty array for a document with no versions', () => {
     expect(listVersions('nope')).toEqual([])
   })

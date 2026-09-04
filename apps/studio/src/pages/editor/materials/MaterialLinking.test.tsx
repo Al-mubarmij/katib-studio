@@ -51,7 +51,7 @@ function mountView(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) 
   document.body.append(host)
   const root = createRoot(host)
   const props = {
-    material: { id: 'm', title: 'Interview', source: '', body: 'a👩🏽‍💻 evidence' },
+    material: { id: 'm', title: 'Interview', sources: [], body: 'a👩🏽‍💻 evidence' },
     onEdit: NOOP,
     passageLinks: [],
     passageTarget: { sectionId: 's', start: 0, end: 10, quote: 'manuscript' },
@@ -60,6 +60,10 @@ function mountView(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) 
     onJumpPassage: NOOP,
     onUnlinkPassage: NOOP,
     onReadBeside: NOOP,
+    onAddSource: NOOP,
+    onEditSource: NOOP,
+    onRemoveSource: NOOP,
+    onMoveSource: NOOP,
     focusToken: 0,
     besideOpen: false,
     ...overrides,
@@ -122,11 +126,15 @@ describe('link completion moved to the material\'s own page (ADR 0020, ADR 0040 
       const [links, setLinks] = useState<Parameters<typeof MaterialView>[0]['passageLinks']>([])
       return (
         <MaterialView
-          material={{ id: 'm', title: 'Interview', source: '', body: 'source evidence' }}
+          material={{ id: 'm', title: 'Interview', sources: [], body: 'source evidence' }}
           onEdit={NOOP}
           passageLinks={links}
           passageTarget={target}
           onCancelPassageTarget={NOOP}
+          onAddSource={NOOP}
+          onEditSource={NOOP}
+          onRemoveSource={NOOP}
+          onMoveSource={NOOP}
           onLinkPassage={(materialId, start, end) => {
             const link = {
               id: 'new-link',

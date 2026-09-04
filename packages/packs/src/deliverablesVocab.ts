@@ -93,6 +93,7 @@ export const LONG_VIDEO_VOCAB_AR: DeliverablesVocabOverlay = {
     caption: 'التسمية التوضيحية',
     duration: 'المدة المقدَّرة',
     position: 'يظهر عند',
+    end: 'ينتهي عند',
     script: 'النص',
   },
   footageTypes: {

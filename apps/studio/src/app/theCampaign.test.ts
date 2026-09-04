@@ -65,7 +65,7 @@ function aMessage(): StudioDocument {
   message.sections[0]!.body = 'Bread worth the walk.'
   message.sections[1]!.title = 'Baked the same morning'
   message.sections[1]!.body = 'Every loaf leaves the oven before seven.'
-  message.materials = [{ id: 'm1', title: 'Customer reviews', source: 'Acme', body: 'Their own words.' }]
+  message.materials = [{ id: 'm1', title: 'Customer reviews', sources: [{ id: 'src', text: 'Acme' }], body: 'Their own words.' }]
   message.brief = { fields: { objective: 'Get people through the door.' } }
   return message
 }
