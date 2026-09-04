@@ -190,3 +190,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0184](0184-the-brand-is-the-studio-in-both-scripts.md) — The brand is the studio, in both scripts: the identity rule and the Arabic mark
 - [0185](0185-adr-numbers-are-claimed-not-guessed.md) — ADR numbers are claimed before the ADR is written, not guessed at the end
 - [0188](0188-what-the-studio-downloads-before-the-writer-chooses.md) — What the studio downloads before the writer chooses anything
+- [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it
