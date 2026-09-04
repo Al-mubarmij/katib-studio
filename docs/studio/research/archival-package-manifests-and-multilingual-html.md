@@ -1,5 +1,7 @@
 # Archival package manifests, and `lang`/`dir` for a multi-language file
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P8. Package manifest/index conventions (BagIt, RO-Crate), multilingual HTML `lang`/`dir` (W3C), YouTube chapters-in-description, BBC/Netflix caption headers, InDesign Preflight, and film turnover practice. Checked 2026-08-22.
 
 Checked for **Phase 8 grounding** (Hand off completeness — `reference/p8-grounding-2026-08-22.md`):

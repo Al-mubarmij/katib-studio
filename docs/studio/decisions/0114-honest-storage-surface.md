@@ -202,3 +202,52 @@ shape, one file per concern rather than a second file for one function.
   the same three already-justified pace-field/radio captions, shifted by this unit's
   own unrelated insertions above them, not a new instance of the violation. Studio
   tests 1620 → 1648; core unchanged at 1101.
+
+## Addendum, 2026-09-03 — the label could be wrong, and never said what moves it
+
+The owner, on the status bar: "in the bottom bar there's this annoying label which is
+storage at risk! why is there and when will it disappear i think it's just ai slop."
+
+**It is not invented copy.** It is `navigator.storage.persisted()` returning `false`,
+which is a real answer with a real consequence: this origin holds best-effort storage and
+the browser may evict it under storage pressure. That is the fact this unit exists to
+show, and the corpus entry it was built from warns by name against overselling the other
+direction. Nothing about the label was made up.
+
+**Two things about it were wrong, though, and both are fixed here.**
+
+*It could be stale, indefinitely.* `storagePersisted` was written in exactly two places:
+the silent boot-time read (ADR 0112) and the one-shot request after the writer's first
+successful Save. Nowhere else. Chrome grants persistence silently on its own criteria —
+the Site Engagement Score, whether the site was installed or bookmarked, and the
+notifications permission (`research/local-first-data-safety.md` §1, web.dev's own named
+list) — so the answer genuinely changes while the app is open, and the studio never asked
+again. A writer refused at boot read "Storage at risk" for the whole session even after
+the grant arrived. The honest answer to "when will it disappear" was "not until you
+reload", which is the label being WRONG rather than merely persistent.
+
+The silent check now re-runs on the two moments that can carry a new answer: the document
+becoming visible again, and the `appinstalled` event, which is the exact moment one of
+Chrome's named criteria flips. `checkPersisted()` never prompts, so re-reading carries
+none of the hazard the boot/first-Save split exists to manage, and that split is
+untouched — the one possibly-prompting call still happens once, still after the first
+Save.
+
+*It never said what moves it.* The sentence ended at "See Help for what protects your work
+today", which answers a different question than the one a writer standing in front of the
+label is asking. It now names the mechanism: browsers decide this themselves, and
+installing the studio as an app is one of the things they count. Worded as what browsers
+COUNT, never as a promise that installing grants it — the decision stays theirs, and
+promising a grant would be the same overselling the corpus warns about, pointed the other
+way.
+
+**Guarded.** `StorageStatusItem.test.tsx` gains three cases: the label follows a grant
+that arrives while the writer was away, it follows the grant on `appinstalled`, and the
+sentence names what moves it without promising it. The first two were confirmed against
+the pre-fix effect and fail on it.
+
+**Not done here.** Whether an always-on storage line belongs in the status bar at all is
+the owner's call, not this addendum's. It is a true fact, shown the way ADR 0114 grounded
+it, and it now stays true; making it quieter, or moving it to Preferences ▸ Backups where
+the same fact already appears, is a design decision and would supersede this ADR rather
+than extend it.

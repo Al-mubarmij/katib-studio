@@ -332,7 +332,12 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
     const html = onScreenTextHtml(document, LABELS, RTL_LANGUAGE, RTL_CHROME).content
     expect(html).toContain('<html lang="ar" dir="rtl">')
     expect(html).toContain('سطر مرتبط')
-    expect(html).toContain(`<td dir="auto">${RTL_CHROME.attached}</td>`)
+    // `RTL_CHROME` spreads the ENGLISH default and overrides two fields, so its
+    // `attached` is still the English word — and on an Arabic page a Latin-script cell
+    // is now marked `lang="en"` (WCAG 2.2 SC 3.1.2, ADR 0164). The real
+    // `PUBLISH_CHROME_AR.attached` is 'مرتبط' and carries no mark, because its script
+    // already agrees with the page.
+    expect(html).toContain(`<td dir="auto" lang="en">${RTL_CHROME.attached}</td>`)
   })
 })
 
@@ -741,5 +746,81 @@ describe('the manuscript exports are untouched', () => {
   it('no deliverable serializer joins the Export menu', () => {
     const ids = exportMenuEntries(null).map((entry) => entry.id)
     expect(ids.some((id) => id.includes('shot-list') || id.includes('captions-untimed'))).toBe(false)
+  })
+})
+
+/* ========================================================================== */
+
+/**
+ * WCAG 2.2 SC 3.1.2, Language of Parts (ADR 0164). Every packet page set `lang` once,
+ * on `<html>`, and never again — so an Arabic quote inside an English packet was read
+ * aloud with English phonetics. `dir="auto"` had always fixed what a reader SEES; this
+ * is what a screen reader HEARS.
+ */
+describe('the language of a run, not only its direction (ADR 0164)', () => {
+  const ARABIC_BODY = 'كان المفاعل غير مستقر بالفعل، والاختبار قد تأجل مرارًا.'
+  const ENGLISH_BODY = 'The reactor was already unstable.'
+
+  it('marks an Arabic passage inside an English packet', () => {
+    const document = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'المقدمة', body: ARABIC_BODY }],
+    })
+    const html = editorHandoffHtml(document, LABELS).content
+    expect(html).toContain('<html lang="en">')
+    expect(html).toContain('lang="ar"')
+    // The section's script body and its title both carry it.
+    expect(html).toContain(`<pre class="script" dir="auto" lang="ar">`)
+    expect(html).toContain(`<h2 dir="auto" lang="ar">`)
+  })
+
+  it('marks an English passage inside an Arabic packet', () => {
+    const document = doc({
+      title: 'لماذا انفجر تشيرنوبل',
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: ENGLISH_BODY }],
+    })
+    const html = editorHandoffHtml(document, LABELS, null, RTL_LANGUAGE, RTL_CHROME).content
+    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(html).toContain(`<pre class="script" dir="auto" lang="en">`)
+  })
+
+  it('says nothing when the run agrees with the page — no redundant mark', () => {
+    const english = editorHandoffHtml(doc(), LABELS).content
+    expect(english).toContain('<pre class="script" dir="auto">')
+    expect(english).not.toContain('lang="ar"')
+
+    const document = doc({
+      title: 'لماذا انفجر تشيرنوبل',
+      sections: [{ id: 's1', role: 'hook', title: 'المقدمة', body: ARABIC_BODY }],
+    })
+    const arabic = editorHandoffHtml(document, LABELS, null, RTL_LANGUAGE, RTL_CHROME).content
+    expect(arabic).toContain('<pre class="script" dir="auto">')
+    expect(arabic).not.toContain('lang="en"')
+  })
+
+  it('leaves a run with no letters alone — digits and timecodes have no language', () => {
+    const document = doc({ sections: [{ id: 's1', role: 'hook', title: '00:12', body: '1 2 3' }] })
+    const html = editorHandoffHtml(document, LABELS).content
+    expect(html).toContain('<h2 dir="auto">')
+    expect(html).toContain('<pre class="script" dir="auto">')
+  })
+
+  it('calls a mixed run by the majority of its letters, which is the stated limit', () => {
+    const mostlyArabic = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `${ARABIC_BODY} RBMK` }],
+    })
+    expect(editorHandoffHtml(mostlyArabic, LABELS).content).toContain(
+      '<pre class="script" dir="auto" lang="ar">',
+    )
+    const mostlyEnglish = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `${ENGLISH_BODY} مفاعل` }],
+    })
+    expect(editorHandoffHtml(mostlyEnglish, LABELS).content).toContain('<pre class="script" dir="auto">')
+  })
+
+  it('marks an Arabic cell in a table page, where the page language is English', () => {
+    const document = shot(doc(), 's1', 0, 11, { visual: 'مشهد المفاعل من الخارج' })
+    const html = shotListHtml(document, LABELS).content
+    expect(html).toContain('<html lang="en">')
+    expect(html).toContain('<td dir="auto" lang="ar">مشهد المفاعل من الخارج</td>')
   })
 })

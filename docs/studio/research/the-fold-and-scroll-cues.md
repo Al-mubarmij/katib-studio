@@ -1,5 +1,7 @@
 # The fold, and how a panel says "there is more below"
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** the problem's real name (**illusion of completeness**, Tognazzini 1998, NN/g) and the uncomfortable finding that a full-width horizontal rule is one of its named causes, which this project's own seam convention (ADR 0045) can produce; the research's actual recommendation is **peeking, cut-off content**, not a gradient; the scroll-shadow technique's settled provenance (Komarov's original, Verou's `background-attachment: local` version that self-cancels when there is no overflow); Material's on-scroll elevation is a *header* cue, not a panel cue; **the scrollbar cannot be the cue on macOS** (default "Automatically based on mouse or trackpad" hides it on a trackpad — so verify with the default setting, not yours); sticky headers answer "where am I", not "is there more"; collapsed-by-default groups cautioned against by NN/g for exactly this shape of panel. Checked 2026-08-20; **as shipped** (F6 step 6, ADR 0050 §5) — the studio's answer is the app-wide scrollport rule in `apps/studio/src/app/scrollport.css`, layout-only, with the entry's own gradient recommendation deliberately narrowed and the measurement table recorded in the entry's dated "As shipped" section.
 
 _Checked 2026-08-20 (F6). Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._
