@@ -41,6 +41,7 @@ import { type Packaging, type PackagingOption } from './packaging'
 import { runtimeTargetOf } from './targets'
 import { briefOf, isBriefEmpty } from './brief'
 import { type SavedLine } from './craft'
+import { constraintsOf, obviousTakesOf, sparkOf, worriesOf } from './craftInstruments'
 import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
@@ -933,6 +934,20 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     }
     snapshot.beatSheet = [...value.beatSheet]
   }
+  // The four craft instruments (ADR 0187). Each is read through its own tolerant reader
+  // in `craftInstruments.ts` rather than validated field by field here: those readers
+  // already drop a damaged row and keep the rest, which is the behaviour an archive
+  // wants — one malformed worry must not refuse the whole project. A record that reads
+  // as empty writes no key, so a `.ktb` round trip of a document that never used an
+  // instrument is byte-identical.
+  const spark = sparkOf(value)
+  if (spark) snapshot.spark = spark
+  const worries = worriesOf(value)
+  if (worries.length > 0) snapshot.worries = worries
+  const obviousTakes = obviousTakesOf(value)
+  if (obviousTakes.length > 0) snapshot.obviousTakes = obviousTakes
+  const constraints = constraintsOf(value)
+  if (constraints.length > 0) snapshot.constraints = constraints
   if (value.materials !== undefined) {
     if (!Array.isArray(value.materials)) invalidArchiveField(`${path}.materials`)
     snapshot.materials = value.materials.map((material, index) => {

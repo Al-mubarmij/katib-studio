@@ -34,54 +34,8 @@ import { countWords } from './runtime'
  * — always a plain, generic name; `attribution` is the help-text credit that sits
  * UNDER it as a caption, which is the only place a person's name ever appears.
  */
-export interface CraftTemplate {
-  id: CraftTemplateId
-  /** The plain name. Never a trademarked or branded title (ADR 0004). */
-  name: string
-  /** One line: what laying this over your piece actually does. */
-  summary: string
-  /** The credit, shown as a caption under the name. Never part of the name. */
-  attribution: string
-}
-
 /** The templates this build actually ships. Adding one is adding a row + a view. */
 export type CraftTemplateId = 'act-ruler' | 'beat-sheet' | 'scene-card'
-
-/**
- * The catalogue. Three real ones first (the ones that need no new machinery); the
- * rest of the ranked list in `docs/studio/reference/salvage.md` §2b joins here one
- * row at a time — Story Circle (after Harmon), hero's-journey lens (after Vogler),
- * index-card / corkboard, the fixed-form poetry scaffolds, the ʿarūḍ meter pack.
- *
- * NOT here on purpose: the setup/payoff ("unfired guns") tracker, which is being
- * built as the promise tracker in its own instrument rather than twice.
- */
-export const CRAFT_TEMPLATES: readonly CraftTemplate[] = [
-  {
-    id: 'act-ruler',
-    name: 'Act-structure ruler',
-    summary: 'Lay act breaks over your piece and see which section each one lands in.',
-    attribution: 'Traditional dramatic structure — public domain.',
-  },
-  {
-    id: 'beat-sheet',
-    name: '15-beat sheet',
-    summary: 'Fifteen story beats at the places they usually fall. Tick the ones you have.',
-    attribution:
-      'After Snyder. The beat names here are plain descriptions written for this tool, not a published set.',
-  },
-  {
-    id: 'scene-card',
-    name: 'Scene intention / obstacle card',
-    summary: 'Two questions per section: who wants what, and what stands in the way.',
-    attribution: 'Common scene-analysis practice — public domain.',
-  },
-]
-
-/** Look a template up by id. Returns null for anything this build does not have. */
-export function craftTemplate(id: string): CraftTemplate | null {
-  return CRAFT_TEMPLATES.find((t) => t.id === id) ?? null
-}
 
 /* ========================================================================== */
 /* 2. Act-structure ruler — a READ-ONLY overlay, no data of its own           */
@@ -176,109 +130,41 @@ export function actRuler(doc: StudioDocument, acts: number): ActRulerView {
  * this method is trademarked and never appears here (ADR 0004) — the positions are
  * the useful part, and positions are not ownable.
  */
-export interface Beat {
-  id: string
-  name: string
-  /** Where it usually falls, as a percentage of the whole. */
-  at: number
-  /** For a beat that covers a stretch, where that stretch ends. */
-  to?: number
-  /** One line of help — what the beat is for. */
-  note: string
-}
+/**
+ * The fifteen beats, in sheet order — the IDS only. This is the half the DOCUMENT needs:
+ * `toggleBeat` stores its list in this order, and `markedBeatCount` counts against it.
+ *
+ * The half a writer READS — each beat's plain name, its one-line note and where it
+ * usually falls — is `BEAT_SHEET` in `craftCatalogue.ts`, which joins the two. They are
+ * apart for one measured reason, the same one that split the constraints: a bundler
+ * assigns whole MODULES, and this one is reached by the entry bundle (`StudioProvider`
+ * ticks a beat, `savedLinesStore` keeps a line), while the prose is reached only by the
+ * Craft drawer, which loads on demand (ADR 0187 §9, ADR 0129). A test fails if a beat
+ * here loses its words there.
+ */
+export const BEAT_IDS = [
+  'first-image',
+  'what-its-about',
+  'world-as-it-is',
+  'the-disturbance',
+  'the-hesitation',
+  'crossing-over',
+  'second-thread',
+  'the-new-world',
+  'middle-turn',
+  'the-squeeze',
+  'lowest-point',
+  'dark-stretch',
+  'last-push',
+  'the-finish',
+  'last-image',
+] as const
 
-export const BEAT_SHEET: readonly Beat[] = [
-  { id: 'first-image', name: 'First image', at: 0, note: 'The first thing the reader sees.' },
-  {
-    id: 'what-its-about',
-    name: "What it's about, said early",
-    at: 5,
-    note: 'Someone says the thing the piece is really about, before it is earned.',
-  },
-  {
-    id: 'world-as-it-is',
-    name: 'The world as it is',
-    at: 1,
-    to: 10,
-    note: 'How things stand before anything moves.',
-  },
-  {
-    id: 'the-disturbance',
-    name: 'The thing that disturbs it',
-    at: 10,
-    note: 'The event that makes carrying on as before impossible.',
-  },
-  {
-    id: 'the-hesitation',
-    name: 'The hesitation',
-    at: 10,
-    to: 20,
-    note: 'The stretch spent arguing with the decision.',
-  },
-  {
-    id: 'crossing-over',
-    name: 'Crossing over',
-    at: 20,
-    note: 'The decision is made and the new situation begins.',
-  },
-  {
-    id: 'second-thread',
-    // "Line", not "thread" — the note below already says it, and the studio now ships a
-    // Format called Thread (ADR 0038/0039). The stored id is untouched: a beat a writer
-    // has already ticked keeps its identity, exactly as every other rename here does.
-    name: 'The second line',
-    at: 22,
-    note: 'The other line — usually the one carrying the feeling — starts.',
-  },
-  {
-    id: 'the-new-world',
-    name: 'Living in the new world',
-    at: 20,
-    to: 50,
-    note: 'The stretch that delivers what the piece promised it was about.',
-  },
-  {
-    id: 'middle-turn',
-    name: 'The middle turn',
-    at: 50,
-    note: 'A win or a loss that changes what is at stake.',
-  },
-  {
-    id: 'the-squeeze',
-    name: 'The squeeze',
-    at: 50,
-    to: 75,
-    note: 'Pressure builds and the room gets smaller.',
-  },
-  {
-    id: 'lowest-point',
-    name: 'The lowest point',
-    at: 75,
-    note: 'The worst of it — what looks like the end of the attempt.',
-  },
-  {
-    id: 'dark-stretch',
-    name: 'The dark stretch',
-    at: 75,
-    to: 80,
-    note: 'The pause after the loss, before anything is figured out.',
-  },
-  {
-    id: 'last-push',
-    name: 'The last push',
-    at: 80,
-    note: 'What was learned turns into one more attempt.',
-  },
-  { id: 'the-finish', name: 'The finish', at: 80, to: 99, note: 'The attempt plays out.' },
-  {
-    id: 'last-image',
-    name: 'Last image',
-    at: 100,
-    note: 'The closing picture — usually answering the first one.',
-  },
-]
+/** One of the fifteen. Lets `craftCatalogue.ts` prove it has words for every beat. */
+export type BeatId = (typeof BEAT_IDS)[number]
 
-const BEAT_ORDER: readonly string[] = BEAT_SHEET.map((b) => b.id)
+/** The same list as plain strings, for the membership tests below. */
+const BEAT_ORDER: readonly string[] = BEAT_IDS
 
 /** Is this beat ticked on this document? */
 export function beatMarked(doc: StudioDocument, beatId: string): boolean {
