@@ -126,7 +126,8 @@ reader and the moment they open it, and `records-reachability.test.ts` fails any
 ## 6. How to find anything else
 
 A decision: the ADR named in the code comment beside the thing you are changing, in
-[`decisions/`](decisions/). A recovered capability's identity and disposition, before
+[`decisions/`](decisions/). A number for a NEW decision: `pnpm run studio:adr-claim <slug>`,
+before writing it (ADR 0185); never by scanning for a free one. A recovered capability's identity and disposition, before
 touching one: [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md). Whether something was already researched:
 [`research/INDEX.md`](research/INDEX.md), before any web search. Constraints, the gate and
 run commands: [`HANDOFF.md`](HANDOFF.md). What shipped when: `git log`; the retired NOW
