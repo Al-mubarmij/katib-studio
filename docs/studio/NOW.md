@@ -95,7 +95,9 @@ and no application code changed.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
-katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from here.
+katibstudio.com. Since 2026-09-04 a writer's existing Word draft comes IN as well as out
+(ADR 0179) — `File > Import older writing` takes `.docx`, which closes the round trip
+ADR 0143 opened and leaves cross-panel drag-to-link as that roadmap row's remainder. Full gate green at HEAD; read HEAD from `git log`, never from here.
 
 ## 3. The next unit
 
