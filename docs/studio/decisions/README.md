@@ -182,3 +182,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0171](0171-the-checks-read-arabic.md) — The list-driven checks read Arabic: the matcher first, then the lists
 - [0172](0172-both-ends-of-what-a-handoff-file-times.md) — Both ends of what a hand-off file times
 - [0173](0173-the-two-arabic-spelling-questions-a-word-list-can-answer.md) — The two Arabic spelling questions a word list can answer, and the two it cannot
+- [0174](0174-the-arabic-tools-a-writer-runs.md) — The Arabic tools a writer runs, not only reads: six operations, and the three refusals
