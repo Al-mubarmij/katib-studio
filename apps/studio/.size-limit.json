@@ -46,6 +46,18 @@
     "gzip": true
   },
   {
+    "name": "Tutorial script chunk (gzip, on demand)",
+    "path": "dist/assets/tutorialContent-*.js",
+    "limit": "5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Tutorial worked-example chunk (gzip, on demand)",
+    "path": "dist/assets/tutorialSeed-*.js",
+    "limit": "8 kB",
+    "gzip": true
+  },
+  {
     "name": "Project file (.ktb) chunk (gzip, on demand)",
     "path": "dist/assets/ktbArchive-*.js",
     "limit": "20 kB",

@@ -210,8 +210,8 @@ import {
   listFormats,
   projectTypeFor,
   TUTORIAL_PROJECT_TYPE,
+  type ProjectTypeDocumentSeed,
 } from '@katib/packs'
-import { performTutorialActs } from './tutorialSeed'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import type { readBriefFile } from '@/shared/fileImports'
 import {
@@ -2835,19 +2835,32 @@ export function StudioProvider({
       const seeds = type.documents
       if (seeds.length === 0) return
       const landing = landingSeed(type)
+      // A seed either carries its content or fetches it (ADR 0196). The tutorial's is the
+      // only one large enough to be worth fetching, and nobody who never opens Help pays
+      // for it.
+      const seedContent = async (seed: ProjectTypeDocumentSeed) =>
+        seed.content ?? (await seed.loadContent?.())
       for (const seed of seeds) {
         // The landing document is created LAST so it is the one left open — the writer
         // ends up in it, writing immediately, with no extra click.
         if (seed === landing) continue
-        await createDocumentAction(seed.formatId, projectId, seed.title, seed.content)
+        await createDocumentAction(seed.formatId, projectId, seed.title, await seedContent(seed))
       }
       if (landing) {
-        await createDocumentAction(landing.formatId, projectId, landing.title, landing.content)
+        await createDocumentAction(
+          landing.formatId,
+          projectId,
+          landing.title,
+          await seedContent(landing),
+        )
       }
       // The worked example, performed at birth on the now-open Script — then its
       // multi-format siblings (a promoted Short, a derived Newsletter), so Deliverables
       // and Packaging show real per-format differences (ADR 0034 addendum 4).
       if (type.id === TUTORIAL_PROJECT_TYPE.id && tutorialActionsRef.current) {
+        // The routine that performs every mark on the seeded Script — the tutorial's
+        // other half, and only ever run here (ADR 0196).
+        const { performTutorialActs } = await import('./tutorialSeed')
         performTutorialActs(tutorialActionsRef.current, () => activeDocRef.current)
         const script = activeDocRef.current
         if (script) {

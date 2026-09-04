@@ -88,6 +88,16 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Arabic stem list chunk (gzip, on demand)',
   },
   {
+    surface: "the tutorial's script (ADR 0196)",
+    module: 'packages/packs/src/tutorialContent.ts',
+    row: 'Tutorial script chunk (gzip, on demand)',
+  },
+  {
+    surface: "the tutorial's worked example (ADR 0196)",
+    module: 'apps/studio/src/features/session/tutorialSeed.ts',
+    row: 'Tutorial worked-example chunk (gzip, on demand)',
+  },
+  {
     surface: 'the .ktb project file (ADR 0190)',
     module: 'apps/studio/src/shared/persistence/ktbArchive.ts',
     row: 'Project file (.ktb) chunk (gzip, on demand)',
