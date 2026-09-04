@@ -1145,6 +1145,91 @@ const REGISTRY: CommandEntry[] = [
       if (id) c.removeSection(id)
     },
   },
+  /**
+   * SPLIT AND JOIN (ADR 0166) — the pair that divides one section at the writer's own
+   * place in the words, and puts it back.
+   *
+   * They sit here, after Add and Remove, because the file's own rule for this group is
+   * that a row's nearest neighbour should be its own opposite, and Microsoft say the same
+   * thing as a published rule: "For pairs of complementary commands, choose clearly
+   * complementary names" (`research/menu-ordering-and-command-names.md`). Split/Join is
+   * the pair memoQ ships as one ribbon group called "Split/join", with the same downward
+   * default this studio takes — "if you do not select the segments, memoQ will join the
+   * current segment with the next" (`research/splitting-and-joining-text-units.md` §4).
+   *
+   * Neither row takes an ellipsis: they ask nothing and confirm nothing, which is the
+   * ellipsis rule from the menu-ordering entry, and which matches Scrivener's own
+   * `Documents ▸ Split ▸ at Selection` and `Documents ▸ Merge` (§2).
+   */
+  {
+    id: 'edit.splitSection',
+    // "here" is Ulysses' own word for this act — "right-click the sheet right where you
+    // want to split it and select Split Here…" (§1) — and it is the word that says the
+    // command acts on the CARET rather than on the section as a whole.
+    label: (c) => {
+      const name = c.editor?.selectedSection?.title
+      const shown = name ? shortenForLabel(name) : null
+      return shown ? `Split "${shown}" here` : 'Split section here'
+    },
+    menu: ['Insert'],
+    group: 'sections',
+    // Scrivener binds its split to a K chord (⌥⌘K on L&L's own shortcut page; a second
+    // first-party PDF says ⌘K, so the corpus records the STRUCTURE as confirmed and the
+    // exact glyphs as mixed — §2). ⌘K is the palette here, so this takes the studio's own
+    // established way to a free chord, the ⌥ the Navigator and Properties rows already use.
+    shortcut: 'Mod+Alt+K',
+    ...NEEDS_PROJECT,
+    // The caret is the argument, so the gate is "is there a place in the writing at all",
+    // the same one `edit.addBreathMark` uses; an impossible offset is refused by the
+    // provider with its own sentence rather than by a second copy of that rule here.
+    enabled: (c) => c.editor?.selectedSection != null,
+    whyDisabled: () => 'Put the cursor where the new section should start.',
+    run: (c) => c.editor?.splitSection?.(),
+  },
+  {
+    id: 'edit.insertSectionHere',
+    // The other half of the same cut: divide, and stand an empty section between the
+    // halves. Descript draws exactly this distinction in a script editor — typing "/"
+    // mid-script divides and carries the words on, on an empty line it opens an empty
+    // scene (§8) — and the studio's own "Add section" cannot reach it, because it adds
+    // after the WHOLE section rather than at the place the writer is reading.
+    label: 'Insert a section here',
+    menu: ['Insert'],
+    group: 'sections',
+    ...NEEDS_PROJECT,
+    enabled: (c) => c.editor?.selectedSection != null,
+    whyDisabled: () => 'Put the cursor where the new section should start.',
+    run: (c) => c.editor?.insertSectionHere?.(),
+  },
+  {
+    id: 'edit.joinSectionWithNext',
+    // The row names what it will absorb, which is the modifier-in-the-label rule the
+    // menu-ordering entry records; an untitled next section is named by its place instead,
+    // because a row that says "" would tell the writer nothing.
+    label: (c) => {
+      const next = c.editor?.nextSection
+      if (!next) return 'Join with the next section'
+      const shown = next.title ? shortenForLabel(next.title) : null
+      return shown ? `Join with "${shown}"` : 'Join with the next section'
+    },
+    menu: ['Insert'],
+    group: 'sections',
+    // The split's own chord plus Shift, because a join is exactly the split undone and
+    // this registry already says an inverse is written that way: ⌘Z / ⇧⌘Z. Neither
+    // published precedent transfers — ⇧⌘M names a command Scrivener calls *Merge*, a word
+    // this studio does not use, and it is Chrome's profile switcher; memoQ's Ctrl+J is the
+    // Shelf here and ⌥⌘J is the browser's console on macOS — and the corpus records that
+    // no standard chord for this act exists at all (§11). So the studio's own convention
+    // decides it rather than a borrowed letter.
+    shortcut: 'Mod+Alt+Shift+K',
+    ...NEEDS_PROJECT,
+    enabled: (c) => c.editor?.selectedSection != null && c.editor?.nextSection != null,
+    whyDisabled: (c) =>
+      c.editor?.selectedSection == null
+        ? 'Put the cursor in a section first.'
+        : 'This is the last section — there is nothing after it to join.',
+    run: (c) => c.editor?.joinWithNext?.(),
+  },
   {
     id: 'edit.addTake',
     // Same "acts on the section you're in" story as Add/Remove above — but a take

@@ -525,6 +525,22 @@ export interface EditorCommandBridge {
    * page is the only place that knows how to scroll, focus and pulse (N1).
    */
   addSection: (afterId?: string) => void
+  /**
+   * Divide the section at the writer's caret (ADR 0166). Like `addBreathMark` it needs
+   * no selection, only a place in the writing, so the registry gates it on
+   * `selectedSection` and the provider refuses an impossible offset with its own notice.
+   */
+  splitSection?: () => void
+  /** The same cut, with an empty section standing between the two halves (ADR 0166). */
+  insertSectionHere?: () => void
+  /** Put the section back together with the one after it (ADR 0166) — split's inverse. */
+  joinWithNext?: () => void
+  /**
+   * The section a join would take in, or null when the writer is in the last one. It
+   * carries the TITLE because the menu row names it: a row that says which section it
+   * will absorb is the row a writer can trust (`menu-ordering-and-command-names.md`).
+   */
+  nextSection?: { id: string; title: string } | null
   toggleSections: () => void
   toggleProperties: () => void
   toggleShelf: () => void
@@ -779,6 +795,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editSection,
     reorderSections,
     addSection,
+    splitSection,
+    joinSectionWithNext,
     removeSection,
     restoreSection,
     setStatus,
@@ -2551,6 +2569,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [activeDocument, selectedSectionId],
   )
 
+  /**
+   * The section AFTER the selected one — what a join would take in (ADR 0166). Resolved
+   * against the LIVE document for the same reason `selectedSection` is, and named once
+   * so the command's gate and its label read the same fact.
+   */
+  const nextSection = useMemo(() => {
+    if (!selectedSectionId || !activeDocument) return null
+    const at = activeDocument.sections.findIndex((section) => section.id === selectedSectionId)
+    return at >= 0 ? (activeDocument.sections[at + 1] ?? null) : null
+  }, [activeDocument, selectedSectionId])
+
   const heldBeatsDeclared = activeFormat?.timelineLanes.includes('held-beats') === true
   // ADR 0149 phase 2b — the Promises and Threads lanes, declared per-Format the same way
   // Held Beats is above. A Thread declares neither Promises nor Held Beats; short-video
@@ -2834,6 +2863,44 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       sticky: true,
     })
   }, [addBreathMark, showNotice])
+
+  /**
+   * DIVIDE the section at the writer's own insertion point (ADR 0166) — the gesture the
+   * studio had no answer to: "a new section starts here". The same shape as
+   * `startBreathMark`, because it is the same kind of act — read the live caret, and on
+   * the rare miss (nowhere in the writing at all) call through with an intentionally
+   * invalid position so the PROVIDER's validation refuses it and shows its own notice.
+   *
+   * On success the new section is REVEALED, which is what puts the caret in its empty
+   * title: the next thing a writer does after deciding a section starts here is say what
+   * it is. No notice — the page moving to the new section is the confirmation, exactly
+   * as it is for "Add section" (`addSectionAndReveal`).
+   */
+  const startSplitSection = useCallback((blankBetween = false) => {
+    const point = rangeActions.current?.readCaret() ?? null
+    if (!point) {
+      splitSection('', 0)
+      return
+    }
+    const created = splitSection(point.sectionId, point.position, { blankBetween })
+    if (created) revealSection(created)
+  }, [splitSection, revealSection])
+
+  /**
+   * The same cut, with an EMPTY section standing between the halves — for a writer who
+   * wants to begin something new at this point rather than only divide what is there. It
+   * is the distinction Descript's own script editor draws with one gesture (typing "/"
+   * mid-script divides and carries the words on; on an empty line it opens an empty
+   * scene), given two named rows here because this studio's structural acts are named
+   * commands rather than a typed character (`research/splitting-and-joining-text-units.md`
+   * §8, and the canvas's own refusals in `canvas/keymap.ts`).
+   */
+  const startInsertSectionHere = useCallback(() => startSplitSection(true), [startSplitSection])
+
+  /** Put the section the writer is in back together with the one after it (ADR 0166). */
+  const startJoinWithNext = useCallback(() => {
+    if (selectedSectionId) joinSectionWithNext(selectedSectionId)
+  }, [joinSectionWithNext, selectedSectionId])
 
   /**
    * AN INLINE ENTRY COMMITTED (unit 2, ADR 0145 addendum 3). The plugin has already
@@ -3533,6 +3600,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // so ordinary typing in a non-empty section no longer rebuilds the bridge (ADR 0153).
   const selectedHasContent = (selectedSection?.body ?? '').trim().length > 0
   const selectedReel = selectedSection?.reel === true
+  // Named down to plain values the same way, so a keystroke in a section does not
+  // rebuild the bridge just because `nextSection` is a fresh object every render.
+  const nextSectionId = nextSection?.id ?? null
+  const nextSectionTitle = nextSection?.title ?? ''
+  const nextSectionFact = useMemo(
+    () => (nextSectionId ? { id: nextSectionId, title: nextSectionTitle } : null),
+    [nextSectionId, nextSectionTitle],
+  )
   const commandBridge = useMemo<EditorCommandBridge>(
     () => ({
       selectedSection: selectedId
@@ -3558,6 +3633,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       textSize,
       setTextSize,
       addSection: addSectionAndReveal,
+      splitSection: () => startSplitSection(),
+      insertSectionHere: startInsertSectionHere,
+      joinWithNext: startJoinWithNext,
+      nextSection: nextSectionFact,
       toggleSections: () => setShowNavigator((v) => !v),
       toggleProperties: () => setShowProperties((v) => !v),
       toggleShelf: () => setShowShelf((v) => !v),
@@ -3687,6 +3766,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       textSize,
       setTextSize,
       addSectionAndReveal,
+      startSplitSection,
+      startInsertSectionHere,
+      startJoinWithNext,
+      nextSectionFact,
       pressFocusLens,
       pressReadLens,
       declaredProjectViews,
