@@ -43,6 +43,19 @@ export interface BriefField {
   shape: BriefFieldShape
   /** The quiet example in an empty field. Never text that could be mistaken for theirs. */
   placeholder?: string
+  /**
+   * What a SENDER might head this section in a brief file, beyond this field's own
+   * label — the trade's own words, which are already named in each field's `help` and
+   * are repeated here as matchable data (ADR 0182). The importer matches a heading
+   * against these, folded through the studio's own Arabic-aware normaliser; it never
+   * places a passage by position or by elimination, so a name that is not here simply
+   * leaves that passage unplaced and shown, rather than guessed into a field.
+   *
+   * Every term here is one this file already cites a source for. An unsourced term —
+   * especially an unsourced ARABIC one — is not added: it would ship a word no
+   * practitioner uses into a bilingual product.
+   */
+  aliases?: readonly string[]
 }
 
 export interface BriefProfile {
@@ -105,6 +118,11 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       help:
         'One sentence: the single thing this video promises. Advertising calls it the single-minded proposition.',
       shape: 'block',
+      // The IPA's and Saatchi's own words, cited in `help` above. The two Arabic forms
+      // are the ones found in real Arabic marketing writing; NO Arabic term for
+      // "single-minded proposition" could be sourced, so none is invented here
+      // (`research/brief-fields-and-document-to-form-import.md`).
+      aliases: ['key message', 'single-minded proposition', 'proposition', 'الرسالة الرئيسية', 'الرسالة الأساسية'],
       placeholder: 'The one thing a viewer should come away with…',
     },
     {
@@ -112,6 +130,8 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       label: 'Who it’s for',
       help: 'The one person you are talking to. The trade calls this the target audience.',
       shape: 'block',
+      // Three real Arabic forms, all attested; a sender uses whichever their agency does.
+      aliases: ['audience', 'target audience', 'الجمهور', 'الجمهور المستهدف', 'الشريحة المستهدفة', 'الفئة المستهدفة'],
       placeholder: 'Who is watching, and what they already know…',
     },
     {
@@ -122,6 +142,9 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       // "Direction — ask them to take action".
       help: 'What you are asking of them by the end: the call to action.',
       shape: 'line',
+      // The IPA's "behavioural objective" is the same field under another name, cited
+      // above. The Arabic form is the one three independent first-party sources write.
+      aliases: ['call to action', 'cta', 'behavioural objective', 'الدعوة لاتخاذ إجراء'],
       placeholder: 'Subscribe, read the report, change their mind…',
     },
     {
@@ -134,6 +157,8 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       help:
         'The way you come at the subject. The word is journalism’s.',
       shape: 'block',
+      // Poynter's own definition, cited above: the perspective or viewpoint chosen.
+      aliases: ['angle', 'perspective', 'viewpoint'],
       placeholder: 'The way in that makes this telling different…',
     },
   ],
@@ -194,6 +219,7 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       // critical — the header above records it as the canon field the video left out.
       help: 'The result the client wants from it. The trade calls this the objective.',
       shape: 'line',
+      aliases: ['objective', 'objectives', 'الهدف', 'الأهداف'],
       placeholder: 'Bookings, sign-ups, a change of mind…',
     },
     {
@@ -206,6 +232,7 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       help:
         'One sentence: the single thing this campaign promises. Advertising calls it the single-minded proposition.',
       shape: 'block',
+      aliases: ['key message', 'single-minded proposition', 'proposition', 'الرسالة الرئيسية', 'الرسالة الأساسية'],
       placeholder: 'The one thing a reader should come away with…',
     },
     {
@@ -213,6 +240,7 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       label: 'Who it’s for',
       help: 'The one person you are talking to. The trade calls this the target audience.',
       shape: 'block',
+      aliases: ['audience', 'target audience', 'الجمهور', 'الجمهور المستهدف', 'الشريحة المستهدفة', 'الفئة المستهدفة'],
       placeholder: 'Who is reading, and what they already know…',
     },
     {
@@ -220,6 +248,7 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       label: 'What they should do',
       help: 'What you are asking of them by the end: the call to action.',
       shape: 'line',
+      aliases: ['call to action', 'cta', 'behavioural objective', 'الدعوة لاتخاذ إجراء'],
       placeholder: 'Book a call, start a trial, read the guide…',
     },
     {
@@ -229,6 +258,7 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       // adjectives are the sources' own (research §1's tone-guidelines section).
       help: 'A few plain words for how it should sound: chatty, authoritative, formal.',
       shape: 'line',
+      aliases: ['tone of voice', 'tone', 'نبرة الصوت'],
       placeholder: 'Chatty, authoritative, formal…',
     },
     {
@@ -242,6 +272,12 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       // posture every field in this file takes.
       help: 'Words or claims that have to appear in the copy, one to a line. Agencies call these the mandatories.',
       shape: 'block',
+      // ADR 0182's importer headings, kept on THIS half of the split: a sender's brief
+      // file has one "Mandatories" section, and its id is here, so that is where the
+      // passage lands. English only, on purpose — no Arabic trade term for the
+      // mandatories could be sourced, and an invented one would ship a word no
+      // practitioner uses.
+      aliases: ['mandatories', 'mandatory'],
       placeholder: 'The legal line that must run…',
     },
     {
@@ -265,6 +301,12 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       label: 'Must not say',
       help: 'Words or claims that may never appear, one to a line.',
       shape: 'block',
+      // NO import aliases, and that is a decision rather than an omission (ADR 0182's own
+      // rule: an unsourced term is not added). The trade bundles mandatories into one
+      // brief section, so no published heading names this half on its own — a sender's
+      // "Mandatories" lands in Must say above, and the writer moves what belongs here.
+      // Inventing a heading would place a passage into the field that forbids things,
+      // which is the one field where a wrong guess reads as the opposite of the truth.
       placeholder: 'The claim you may not make…',
     },
   ],
