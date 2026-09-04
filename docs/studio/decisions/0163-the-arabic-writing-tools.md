@@ -89,31 +89,70 @@ breaking Arabic's non-baseline joins; a browser cannot attempt it at all, becaus
 inter-word spacing and nothing else (#225). The studio therefore does not justify Arabic. Automatic diacritization is a model, not a
 rule, and the work stays on the writer's machine.
 
-**8. Removing Italic on Arabic text is an owner question, not a build.** Gap #218 records that
-some Arabic typographic schools slant text to the left and that CSS has no control for slant
-direction, so `font-style: italic` on Arabic may slope the wrong way. Against acting on that, the
-W3C hub's sections on emphasis and on letterform slopes carry no substantive text, so the pass
-could not establish what emphasis in Arabic should be instead. Taking away a control with nothing
-to put in its place is worse than leaving it, so it goes to OPEN-QUESTIONS §A and the control
-stays.
+**8. Italic on Arabic text renders UPRIGHT. Decided 2026-09-04, on evidence, not left open.**
+This decision replaces the one first written here, which sent the question to the owner as
+OPEN-QUESTIONS §A22 on the ground that W3C says nothing about what should stand in italic's
+place. A second pass, briefed to settle it, found that the premise was too narrow: the question
+is not "what replaces italic in Arabic" but "is what the studio renders today defensible", and it
+is not.
 
-  **The row could not be added to `OPEN-QUESTIONS.md`.** That file is 55,641 bytes against a
-  56,000-byte budget, and a row honest enough to state the question does not fit. Thinning it to
-  fit is the exact thing CLAUDE.md forbids: a full record is answered by archiving, never by
-  cutting words. PR #15 (ADR 0168) splits the file into `open-questions/A-waiting-on-the-owner.md`
-  and `B-left-open-on-purpose.md` with room in both. **The row goes into the §A file, at the top,
-  the moment that split lands**, worded as:
+**What the studio was rendering.** Neither Arabic family it ships declares an italic face, so the
+browser SYNTHESISES one by shearing upright glyphs. CSS Fonts Module Level 4 says of synthesis:
+*"The angle and direction of slant is unspecified"*, and *"it is always better to use an actual
+oblique font rather than rely on a synthetic version"*. CSS's sign convention makes that shear
+clockwise — a RIGHT lean — while every real Arabic slanted design leans LEFT: Adobe Arabic
+Italic, 29LT Baseet Slanted, the Persian *Iranic* tradition, and Ishida's own specimen. So the
+shipped behaviour was a slant of unspecified angle in the direction Arabic designers do not use.
 
-  > ### A22. Italic on Arabic text (NEW, 2026-09-04)
-  >
-  > W3C Arabic Script Gap Analysis #218 records that some Arabic typographic schools slant text
-  > to the LEFT and that CSS has no control for slant direction, so `font-style: italic` on
-  > Arabic may be sloping the wrong way, on top of synthetically obliquing a cursive script. That
-  > argues for removing Italic on Arabic text. Against it, the W3C Arabic Script Resources hub's
-  > §6.3 Emphasis & highlighting and §4.4 letterform slopes carry no substantive text, so there
-  > is no sourced answer to what should stand in italic's place. ADR 0163 left the control alone
-  > rather than take one away with no replacement. Remove, replace, or leave? Evidence: ADR 0163
-  > §8 and `research/arabic-script-standards-and-typography.md`.
+**What the authorities say.** Saudi Aramco's دليل التحرير العربي: *"Do not use italics for
+emphasis in Arabic; use quotation marks."* Unbabel's Arabic guidelines name bold. Typographica's
+review of 29LT Baseet Slanted: 29LT declined to call their own slanted face an italic because
+*"the stylistic concept of italics does not exist in Arabic"*, and slanting Arabic to match
+italicised Latin is *"usually frowned upon by Arabic language experts"*. Richard Ishida's Arabic
+orthography notes v32 — the document W3C's own hub points at for its two empty sections — names
+exactly one Arabic emphasis mechanism, in one sentence: *"Emphasis can sometimes be expressed by
+stretching the baseline of one or more words."* It never mentions italic or bold. The sources
+disagree about the substitute (quotation marks, bold, baseline stretching) and agree about the
+slant.
+
+**The precedent.** BBC `simorgh` at HEAD `35da657`, cloned and read 2026-09-04: `reithQalam.ts`
+declares only `regular` and `bold` where the Latin `reith.ts` declares italics;
+`getSansRegularItalic` falls back to `regular`, writing `font-style: normal` onto the element and
+defeating synthesis; the `<i>` element survives; and a committed snapshot for
+`describe('with italic attributes in Farsi')` records `<i>` rendering upright. Five Arabic-script
+services import it. This is a shipping, inspectable precedent for "keep the element, drop the
+slant".
+
+**What ships.** `packages/ui/src/fonts-arabic-upright.css` declares an ITALIC face for each
+Arabic family whose source is that family's own UPRIGHT file, scoped by `unicode-range` to the
+Arabic blocks. A browser asked for italic then matches a real face and does not synthesise — and
+it decides PER CODEPOINT. **This is what ADR 0035 §3 said could not be done.** That ADR rested on
+two premises the evidence breaks: "nobody solves this" (the BBC does) and "a mixed line would
+have to guess twice" (a `unicode-range`-scoped face guesses nothing at all). Verified in
+Chromium: with the face declared, italic Arabic is pixel-identical to upright Arabic; without it,
+it is not; and on a mixed line, the Latin word still slants while the Arabic word stands upright.
+
+**Nothing else changes.** The control stays, ⌘I stays, the button still reads pressed, the mark is
+still stored, still serialises to `<em>`, still writes `w:i`/`w:iCs` to the .docx, and still
+carries the ARIA emphasis role, which does not depend on the slope. Disabling the control on
+Arabic was rejected: no product does it — Word ships Arabic-specific controls for kashida levels,
+digit substitution and coloured diacritics and still leaves Italic alone — so disabling would be
+invented behaviour where de-slanting is transcribed. Mapping Italic onto bold, the plurality
+substitute, was rejected too: the writer would see bold with the Bold button unpressed, which
+breaks one word, one thing (ADR 0039).
+
+**The cost, stated rather than argued away.** A writer presses Italic on Arabic, watches the
+button light up, and watches the words not move. The BBC never meets this because BBC readers do
+not press the button. Three things blunt it and none removes it: the control reads pressed, the
+mark shows itself in the .docx and the hand-off HTML, and this ADR says why. If a real writer
+trips on it, the follow-up is a Findings line naming Italic-on-Arabic and what the authorities use
+instead — not a return of the slant.
+
+**One line to overturn:** delete the `@import './fonts-arabic-upright.css'` in
+`packages/ui/src/base.css`. The single piece of evidence that would justify it is a named Arabic
+typographic or editorial authority stating that a right-leaning slant is an accepted way to mark
+emphasis in Arabic; none was found. **OPEN-QUESTIONS §A22 is withdrawn** — it was never added to
+the file, and it is answered here instead.
 
 **9. Everything the research settled but this unit did not build is a specified roadmap row, each
 naming the resource it is blocked on.** They are listed in order in the grounding file. A row that

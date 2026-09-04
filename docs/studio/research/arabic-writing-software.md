@@ -992,3 +992,35 @@ implementations, with the confidence stated.
     (Yamli, Google Input Tools, Ta3reeb and others) is a mature category with adaptive statistical
     models behind it, and Arabizi is a widespread informal practice. Confirmed, though the sources
     for the scale of it are practitioner-tier.
+
+---
+
+## Addendum, checked 2026-09-04 — the BBC keeps the element and drops the slant, in shipping code
+
+This entry's survey found no product that changes what italic does on Arabic. One does, and it is
+inspectable: **`bbc/simorgh`**, the React application behind the BBC's World Service sites, cloned
+at HEAD `35da657` and read on 2026-09-04.
+
+- `src/app/legacy/psammead/psammead-styles/src/fontVariants/reithQalam.ts` — the Arabic-script
+  font variant — declares only `regular` and `bold`, where the Latin `reith.ts` beside it declares
+  `regularItalic` and `boldItalic`.
+- `getSansRegularItalic` returns `regularItalic || regular`, so on Arabic it writes
+  `font-style: normal` onto the element, which defeats the browser's synthesis.
+- The `<i>` element itself survives — it is still emitted by `Fragment/index.jsx`.
+- A **committed snapshot** for `describe('with italic attributes in Farsi')` records `<i>`
+  rendering with `font-style: normal`. The behaviour is tested, not incidental.
+- Five Arabic-script services import the variant.
+
+**Why it matters here.** It is the first named, shipping, inspectable precedent for "keep the
+element, drop the slant on Arabic", and it is the citation ADR 0163 §8 rests on. The BBC's route
+is a CSS property on a run whose language the CMS already knows; the studio's route is a
+`unicode-range`-scoped italic `@font-face` sourced from the family's own upright file, which
+reaches the same result per codepoint and therefore works on a line mixing Arabic and Latin.
+Verified in Chromium 2026-09-04: with the face declared, italic Arabic is pixel-identical to
+upright Arabic; without it, it is not; and on a mixed line the Latin word still slants while the
+Arabic word stands upright.
+
+**The negative finding, which is the other half of the evidence:** nobody disables, hides or
+relabels the Italic control on Arabic. Microsoft Word ships Arabic-specific controls for kashida
+justification levels, digit substitution and diacritic colour, and still leaves Italic alone. So
+removing the control would be invented behaviour where removing the slant is transcribed.
