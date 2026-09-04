@@ -5,9 +5,13 @@
 - **Supersedes:** the single `docs/studio/OPEN-QUESTIONS.md` budget row added by ADR 0154
   rule 5. ADR 0109's budget guard, its archiving remedy and its "never thin, never raise a
   budget without an ADR" rule are unchanged and are what this record works inside.
-- **Numbering:** 0162–0165 are unclaimed on every remote branch at the time of writing and
+- **Numbering:** 0163–0165 are unclaimed on every remote branch at the time of writing and
   are left as a gap on purpose; several threads were running in parallel and a gap is
-  harmless where a collision is not (the convention ADR 0157 already used).
+  harmless where a collision is not (the convention ADR 0157 already used). The scan is
+  rerun before every push, because a number can be claimed while a unit is being written:
+  0162 turned out to be taken (the storage-fact unit) and 0161 was claimed twice at once,
+  which the per-format scope unit resolved by renumbering itself to 0169. An unpushed local
+  claim is invisible to the scan — a stated limit of it, not a reason to skip it.
 
 ## What happened
 
