@@ -182,3 +182,25 @@ move then is to look at what is in a 194 kB entry bundle, not to move the number
   loads` sits at 384.11 kB against 385 and the entry at 193.82 against 195. The next unit
   of any size meets that wall, and the honest answer will be to look at what is in the
   entry — 193.82 kB before a writer has done anything — rather than at the number.
+
+## Addendum, 2026-09-04 — §5's numbers, and the shape of the row, after the startup cut
+
+Everything §5 says about the DECISION stands; its NUMBERS were true for about two hours and
+are recorded here rather than left standing. Two things changed under this branch:
+
+- **ADR 0188 cut the startup bundle**, and with it the shape of `.size-limit.json`. The
+  `all JS a writer loads` row is no longer `dist/assets/*.js` minus a list of exclusions;
+  it is an ALLOW list of the three chunks a writer really loads before choosing anything
+  (the entry, the editor, the service-worker helper), measured against 340 kB. So the
+  exclusions §5 describes no longer exist as a mechanism — an on-demand chunk is out of
+  that row by not being named in it. The row this unit added survives the change unaltered
+  in purpose: `File import chunk (gzip, on demand)`, 10 kB, now measuring **3.89**.
+- **ADR 0179's own follow-up folded the Word conversion into its own core module**
+  (`backCatalogueWordImport.ts`) so the bundler stops parking it in the entry, and this
+  branch then folds the reader itself into `fileImports.ts` — the one lazy module both file
+  acts go through. One chunk now, not two, so the row names one glob.
+
+Measured on this branch with both units in: entry **181.5** kB of 195, all JS a writer
+loads **311.93** of 340, every JS chunk **548.01** of 580. §5's closing sentence — that the
+next unit of any size meets the wall — is no longer true, and the reason is ADR 0188's
+work rather than anything here.

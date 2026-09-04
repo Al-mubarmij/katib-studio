@@ -8,13 +8,17 @@
   {
     "name": "all JS a writer loads (gzip)",
     "path": [
-      "dist/assets/*.js",
-      "!dist/assets/exportDocx-*.js",
-      "!dist/assets/arabicStems.data-*.js",
-      "!dist/assets/importDocx-*.js",
-      "!dist/assets/fileImports-*.js"
+      "dist/assets/index-*.js",
+      "dist/assets/EditorPage-*.js",
+      "dist/assets/workbox-window*.js"
     ],
-    "limit": "385 kB",
+    "limit": "340 kB",
+    "gzip": true
+  },
+  {
+    "name": "every JS chunk (gzip)",
+    "path": "dist/assets/*.js",
+    "limit": "580 kB",
     "gzip": true
   },
   {
@@ -31,17 +35,59 @@
   },
   {
     "name": "File import chunk (gzip, on demand)",
-    "path": [
-      "dist/assets/importDocx-*.js",
-      "dist/assets/fileImports-*.js"
-    ],
+    "path": "dist/assets/fileImports-*.js",
     "limit": "10 kB",
     "gzip": true
   },
   {
-    "name": "CSS (gzip)",
-    "path": "dist/assets/*.css",
+    "name": "Ideate methods chunk (gzip, on demand)",
+    "path": "dist/assets/IdeatePanel-*.js",
+    "limit": "10 kB",
+    "gzip": true
+  },
+  {
+    "name": "Hand-off surfaces chunk (gzip, on demand)",
+    "path": "dist/assets/handoffSurfaces-*.js",
+    "limit": "28 kB",
+    "gzip": true
+  },
+  {
+    "name": "Read lenses chunk (gzip, on demand)",
+    "path": "dist/assets/readLenses-*.js",
+    "limit": "12 kB",
+    "gzip": true
+  },
+  {
+    "name": "Help window chunk (gzip, on demand)",
+    "path": "dist/assets/HelpWindow-*.js",
+    "limit": "24 kB",
+    "gzip": true
+  },
+  {
+    "name": "Shelf chunk (gzip, on demand)",
+    "path": "dist/assets/Shelf-*.js",
+    "limit": "8 kB",
+    "gzip": true
+  },
+  {
+    "name": "Craft tab chunk (gzip, on demand)",
+    "path": "dist/assets/CraftTab-*.js",
+    "limit": "5 kB",
+    "gzip": true
+  },
+  {
+    "name": "CSS a writer loads (gzip)",
+    "path": [
+      "dist/assets/index-*.css",
+      "dist/assets/EditorPage-*.css"
+    ],
     "limit": "30 kB",
+    "gzip": true
+  },
+  {
+    "name": "every CSS file (gzip)",
+    "path": "dist/assets/*.css",
+    "limit": "36 kB",
     "gzip": true
   }
 ]

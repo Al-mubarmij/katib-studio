@@ -198,3 +198,88 @@ export const FORMAT_MARK_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {
   underline: 'Mod+U',
   strikethrough: 'Mod+Shift+X',
 }
+
+/* ---- The Arabic operations (ADR 0174) ------------------------------------- */
+
+/**
+ * WHAT THE SIX ARABIC OPERATIONS ARE CALLED, AND WHAT THE WRITER IS TOLD AFTERWARDS.
+ *
+ * Here rather than in `commands.ts` for the same reason the format-mark labels are: the
+ * registry names the rows, and the editor page writes the sentence that follows the act.
+ * Two places, one wording.
+ *
+ * ── THE NAMES ────────────────────────────────────────────────────────────────────
+ *
+ * Plain English, no product's jargon. "Unshape" is Adawat's word for the third one and
+ * it says nothing to a writer, so the row is named for what the writer gets back. The
+ * two digit rows deliberately do NOT borrow the shipping products' names: Word,
+ * LibreOffice and InDesign all call the WESTERN digits "Arabic" and the Arabic-Indic
+ * ones "Hindi", which the standards pass records as a naming problem rather than a
+ * convention worth following (`research/arabic-script-standards-and-typography.md`
+ * quotes ALReq's own preferred names, and those are what these rows use).
+ */
+export const ARABIC_OPERATION_LABELS: Record<string, string> = {
+  'remove-diacritics': 'Remove diacritics',
+  'remove-tatweel': 'Remove tatweel',
+  'unshape-letters': 'Restore ordinary letters',
+  'arabic-punctuation': 'Use Arabic punctuation',
+  'digits-arabic-indic': 'Arabic-Indic digits',
+  'digits-western': 'Western digits',
+}
+
+/**
+ * The sentence after the act, naming HOW MANY PLACES changed.
+ *
+ * "Places", not "words" or "characters", because that is the honest unit: one place is
+ * one run the operation rewrote, and a word wearing two marks is one place. A count the
+ * writer can check against the Findings panel is the whole point of saying it at all —
+ * an operation that swept a whole script silently would be exactly the machine
+ * normaliser this studio refuses to be.
+ */
+export const arabicOperationDone = (op: string, count: number): string => {
+  const places = count === 1 ? 'one place' : `${count} places`
+  switch (op) {
+    case 'remove-diacritics':
+      return `Removed the diacritics in ${places}.`
+    case 'remove-tatweel':
+      return `Removed the tatweel in ${places}.`
+    case 'unshape-letters':
+      return `Restored ordinary letters in ${places}.`
+    case 'arabic-punctuation':
+      return `Changed the punctuation in ${places}.`
+    case 'digits-arabic-indic':
+      return `Changed ${places === 'one place' ? 'one number' : `${count} numbers`} to Arabic-Indic digits.`
+    case 'digits-western':
+      return `Changed ${places === 'one place' ? 'one number' : `${count} numbers`} to Western digits.`
+    default:
+      return `Changed ${places}.`
+  }
+}
+
+/** What a writer is told when the operation found nothing of its own to change. */
+export const arabicOperationFoundNothing = (op: string): string => {
+  switch (op) {
+    case 'remove-diacritics':
+      return 'No diacritics to remove.'
+    case 'remove-tatweel':
+      return 'No tatweel to remove.'
+    case 'unshape-letters':
+      return 'No shaped letters to restore.'
+    case 'arabic-punctuation':
+      return 'The punctuation is already the Arabic form.'
+    case 'digits-arabic-indic':
+      return 'No numbers to change.'
+    case 'digits-western':
+      return 'No numbers to change.'
+    default:
+      return 'Nothing to change.'
+  }
+}
+
+/**
+ * Why the six rows are greyed. The condition is the real one — has-Arabic-content, the
+ * universal gate CLAUDE.md's feature-availability rule asks for — not a project type and
+ * not a pack declaration: a bidi hygiene operation belongs to any script with Arabic in
+ * it, and to no script without.
+ */
+export const NO_ARABIC_TEXT_WHY = 'There is no Arabic in this script yet.'

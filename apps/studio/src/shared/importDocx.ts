@@ -1,4 +1,13 @@
-import { MARK_HIGHLIGHT_HEX, MARK_TEXT_COLOR_HEX, type ImportedBlock, type TextMark, type TextRun } from '@katib/core'
+import {
+  MARK_HIGHLIGHT_HEX,
+  MARK_TEXT_COLOR_HEX,
+  prepareBackCatalogueWordFile,
+  type BackCataloguePreparation,
+  type ImportedBlock,
+  type PrepareBackCatalogueOptions,
+  type TextMark,
+  type TextRun,
+} from '@katib/core'
 
 /**
  * THE WORD READER — the other half of the round trip (ADR 0174).
@@ -17,14 +26,20 @@ import { MARK_HIGHLIGHT_HEX, MARK_TEXT_COLOR_HEX, type ImportedBlock, type TextM
  * three, with their sources and dates, in
  * `../../../../docs/studio/research/docx-import-what-comes-across.md`.
  *
- * IT COSTS THE BUNDLE NOTHING, and that is why it is not lazy the way the encoder is.
- * A `.docx` is a ZIP of XML, and both halves are already in every browser this studio
- * supports: `DecompressionStream('deflate-raw')` inflates the entries and `DOMParser`
- * reads `word/document.xml`. No library, no chunk, no size-budget row — the same
- * reasoning ADR 0143 used to send PDF through the browser's own print driver rather
- * than buy a 100 kB encoder for it. The forty lines of ZIP below are the same forty
- * lines `packages/core/src/zip.ts` writes archives with and `exportDocx.test.ts`
- * already reads them with.
+ * IT NEEDS NO LIBRARY. A `.docx` is a ZIP of XML, and both halves are already in every
+ * browser this studio supports: `DecompressionStream('deflate-raw')` inflates the
+ * entries and `DOMParser` reads `word/document.xml` — the same reasoning ADR 0143 used
+ * to send PDF through the browser's own print driver rather than buy a 100 kB encoder
+ * for it. The forty lines of ZIP below are the same forty lines
+ * `packages/core/src/zip.ts` writes archives with and `exportDocx.test.ts` already
+ * reads them with.
+ *
+ * IT IS STILL LAZY, AND MEASURED. Small is not free: the entry budget is the studio's
+ * tightest and it is spent (ADR 0129). So this module is reached only through
+ * `import()` and wears its own on-demand budget row, exactly as the encoder and the
+ * Arabic stem list do — and `importWordFile` below is the whole act, reading AND
+ * preparing, so that the preparation core does for a Word file lands in this chunk
+ * rather than in the entry every writer loads.
  *
  * WHAT IT DOES NOT DO. It reads `word/document.xml` and `word/styles.xml` and nothing
  * else in the package. Anything living in another part — an image, a footnote, a
@@ -400,4 +415,24 @@ export async function readWordFile(bytes: Uint8Array): Promise<WordFileReading> 
     }
   }
   return { blocks, left: [...left] }
+}
+
+/**
+ * THE WHOLE ACT: read the file, then turn its blocks into a document.
+ *
+ * The second half is `prepareBackCatalogueWordFile` in core, and it lives behind this
+ * function rather than beside the caller for a measured reason: called from the
+ * provider it is entry code, and with it come `sectionsFromBlocks` and the two mark
+ * helpers only a Word file uses. Reached from here they are chunk code, loaded by the
+ * writer who actually opens a Word file and by nobody else.
+ */
+export async function importWordFile(
+  file: File,
+  options: PrepareBackCatalogueOptions,
+): Promise<{ prepared: BackCataloguePreparation; left: readonly string[] }> {
+  const reading = await readWordFile(new Uint8Array(await file.arrayBuffer()))
+  return {
+    prepared: prepareBackCatalogueWordFile({ filename: file.name, blocks: reading.blocks }, options),
+    left: reading.left,
+  }
 }

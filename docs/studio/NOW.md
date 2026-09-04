@@ -69,7 +69,24 @@ studio now names a word-final ة written as ه or ى written as ي, from a 50,56
 loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
 on absence: over 184 million tokens that check flags one word in a hundred and is usually
 wrong, where the shipped one speaks about one word in three thousand and was not observed
-wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools").
+wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools"). Everything to that point
+was a READING instrument, which the owner named on 2026-09-04: the panel reported eleven stray
+tatweels and left the writer to delete eleven characters. The doing half followed the same day
+(ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
+named for the product that already ships it, with tafqit, diacritization and hamza seating
+refused because their result is a judgement. Still missing, and next: per-paragraph text
+direction, the one Arabic control every shipping product puts on a toolbar.
+
+The owner's launch rulings now live in the records rather than only in the 360 folder
+(2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
+D4, D7, D10, D12 and D14, ADR 0150 the Arabic mark and the quiet-test-channel posture,
+ADR 0160 the repository, ADR 0117 the licence — so ADR 0181 is the ledger that says where
+each one lives and states the five that had no home at all. Two Charter lines changed with
+it: principle 7 no longer records English as the permanent priority, because the owner's
+equality law calls that a sequence and not a hierarchy (ADR 0183, which also supersedes
+that word in `DEV-D-028`), and the name line now carries the Arabic mark استديو الكاتب
+(ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
+and no application code changed.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
@@ -125,7 +142,8 @@ reader and the moment they open it, and `records-reachability.test.ts` fails any
 ## 6. How to find anything else
 
 A decision: the ADR named in the code comment beside the thing you are changing, in
-[`decisions/`](decisions/). A recovered capability's identity and disposition, before
+[`decisions/`](decisions/). A number for a NEW decision: `pnpm run studio:adr-claim <slug>`,
+before writing it (ADR 0185); never by scanning for a free one. A recovered capability's identity and disposition, before
 touching one: [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md). Whether something was already researched:
 [`research/INDEX.md`](research/INDEX.md), before any web search. Constraints, the gate and
 run commands: [`HANDOFF.md`](HANDOFF.md). What shipped when: `git log`; the retired NOW
