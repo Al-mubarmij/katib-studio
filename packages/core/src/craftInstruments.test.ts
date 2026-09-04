@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CONSTRAINT_KINDS,
-  CRAFT_INSTRUMENTS,
   MAX_WORRIES,
   OBVIOUS_LIST_SLOTS,
+  CONSTRAINT_SHAPES,
   activeConstraint,
-  constraintKind,
   constraintsOf,
-  craftInstrument,
   obviousTakeCount,
   obviousTakesOf,
   parkWorry,
@@ -19,10 +16,11 @@ import {
   sparkOf,
   worriesOf,
 } from './craftInstruments'
+import { CONSTRAINT_KINDS, CRAFT_INSTRUMENTS, constraintKind, craftInstrument } from './craftCatalogue'
 import { duplicateDocument, type StudioDocument } from './document'
 
 /**
- * The four reclaimed craft instruments (ADR 0185), proven in both languages.
+ * The four reclaimed craft instruments (ADR 0187), proven in both languages.
  *
  * The bilingual half is not decoration: three of the four hold the writer's own words
  * and so cannot be English-only by construction, and the fourth — the constraints — is
@@ -157,6 +155,15 @@ describe('the constraint family', () => {
       'avoid',
       'every-sentence-a-question',
     ])
+    // The shape and the words live in two modules so the credits do not travel with the
+    // library (ADR 0187 §9). The catalogue is the join, and it is still ONE list in one
+    // order: a shape that lost its prose, or prose with no shape, fails here.
+    expect(CONSTRAINT_KINDS.map((c) => c.id)).toEqual(CONSTRAINT_SHAPES.map((c) => c.id))
+    for (const [i, shape] of CONSTRAINT_SHAPES.entries()) {
+      expect(CONSTRAINT_KINDS[i]).toMatchObject({ ...shape })
+      expect(CONSTRAINT_KINDS[i]!.name.trim().length).toBeGreaterThan(0)
+      expect(CONSTRAINT_KINDS[i]!.summary.trim().length).toBeGreaterThan(0)
+    }
     for (const kind of CONSTRAINT_KINDS) {
       expect(kind.attribution.trim().length).toBeGreaterThan(0)
       // The credit is a caption, never part of the name (ADR 0004).

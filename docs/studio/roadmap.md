@@ -506,6 +506,25 @@ word decides._
    positional rule to hang a check on.
 7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
    until a bundled model is acceptable to the owner.
+8. [x] **The Arabic tools a writer RUNS** — built 2026-09-04 (ADR 0174). The row the 2026-09-03
+   pass never wrote, because the whole pass was framed as reading. Six operations at
+   `Edit ▸ Arabic`, applied to a selection or to the whole script and taken back with one ⌘Z:
+   remove diacritics, remove tatweel, restore ordinary letters, use Arabic punctuation, and the
+   two digit families. Each names the product that already ships it; tafqit, diacritization and
+   hamza seating are refused under the same rule, because their result is a judgement and not a
+   fact about the characters. Building them found two defects in the detectors: the check was
+   calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
+   from the teaching carrier `ـَ`.
+9. [ ] **Per-paragraph text direction** — the one Arabic control every shipping product puts on
+   a toolbar (Word's Ctrl+Right Shift / Ctrl+Left Shift, Docs' Paragraph direction button, Pages,
+   LibreOffice, InDesign across four scopes), and the studio has none: every paragraph renders
+   `dir="auto"`, so an Arabic paragraph opening with a Latin word lays out left to right with no
+   override. Needs a per-paragraph document property, the ProseMirror node attribute, `w:bidi` in
+   the `.docx` and `dir` in the hand-off HTML. Next after row 8.
+10. [ ] **The findings offer their fix** — a space before a closing mark and a detached و are too
+   small to sweep and too mechanical to leave as homework; the spelling check already knows the
+   dictionary form. Needs `CheckFinding` to carry its span. Precedent is Word's editor pane and
+   Docs' suggestion chips, not invented.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
@@ -527,15 +546,8 @@ word decides._
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
 - [ ] **Names/terms for your own work** (`FR-U184`, `FR-U185`) — one page per
   person/place/thing, agreed spelling, and mentions.
-- [x] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
-  constraint/corset family + the Obvious List. **Shipped 2026-09-04 under ADR 0185**,
-  adopted under the owner's three-question rule. They join the Craft drawer's existing
-  three tabs rather than adding a fourth: constraints under Method, the obvious takes
-  under Ideate, "why you started" and the parked worries under Memory, with Edit ▸ Park a
-  worry (⌥⌘W) as the mid-flow capture. Three refusals are on the record in the ADR —
-  hard "whalebone" enforcement, freezing the founding note, and pinning a take TAKEN —
-  and the constraint catalogue holds only rules that need no dictionary, so it is not
-  English-only.
+- [x] **The remaining craft instruments** — **shipped 2026-09-04 under ADR 0187**; the row
+  moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 - [ ] **Arabic depth** — exact-quote protection · per-show word list (lexicon,
   `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).

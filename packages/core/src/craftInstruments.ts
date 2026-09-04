@@ -1,6 +1,6 @@
 /**
  * Katib core — THE FOUR RECLAIMED CRAFT INSTRUMENTS (roadmap, "The remaining craft
- * instruments"; ADR 0185). Four things a writer sets down beside the piece and reads
+ * instruments"; ADR 0187). Four things a writer sets down beside the piece and reads
  * back later: the Spark, the Worry Ledger, the Obvious List, and the constraints they
  * are writing under.
  *
@@ -21,7 +21,8 @@
  * THE POSTURE (Charter principle 6): craft is OPTIONAL, PULL-ONLY and POST-HOC. None of
  * these four leads, none is a gate, none rewrites a word, and none produces a score
  * (ADR 0004). The constraint family is the one that had to be argued down to that line
- * and the argument is written where it lives, in `CONSTRAINT_KINDS` below.
+ * and the argument is written where it lives, in `CONSTRAINT_SHAPES` below and in
+ * `craftCatalogue.ts`.
  *
  * BOTH LANGUAGES, EQUALLY. Every one of the four holds the writer's own words, so three
  * of them are language-blind by construction. The fourth — the constraint family — is
@@ -265,25 +266,6 @@ export type ConstraintId = 'sentence-cap' | 'avoid' | 'every-sentence-a-question
 /** What the writer sets when they pull a constraint on. */
 export type ConstraintParameter = 'number' | 'words' | 'none'
 
-/**
- * One constraint a writer can declare. The shape is `CraftTemplate`'s, deliberately: a
- * plain name, one line of what it does, and the credit as a caption underneath — never
- * in the name (ADR 0004). One pattern, one implementation (ADR 0046).
- */
-export interface ConstraintSpec {
-  id: ConstraintId
-  /** The plain name the writer reads. */
-  name: string
-  /** One line: what declaring this actually does. */
-  summary: string
-  /** The credit, shown as a caption under the name. Never part of the name. */
-  attribution: string
-  parameter: ConstraintParameter
-  /** The starting value for a `number` constraint, and the word its field is counted in. */
-  defaultNumber?: number
-  unitLabel?: string
-}
-
 /** One constraint the writer has pulled on, with what they set it to. */
 export interface ActiveConstraint {
   id: ConstraintId
@@ -294,44 +276,35 @@ export interface ActiveConstraint {
 }
 
 /**
- * The catalogue. Adding one is a row here plus a case in `findConstraintBreaks`
- * (`checks.ts`) — and, per the language-equality law, a check that reads both scripts.
+ * THE SHAPE of each constraint — what the writer sets when they pull it on, and where a
+ * `number` one starts. This is the half the RECORD needs: `setConstraint` has to know
+ * whether a value is a number or a word list to decide what "set to nothing" means, and
+ * `constraintsOf` has to know which ids exist to drop the rest.
  *
- * The names are plain and the credit is a caption underneath, never part of the name
- * (ADR 0004) — the shape `CRAFT_TEMPLATES` and `IDEA_QUESTION_SETS` already use.
+ * The half a writer READS — the plain name, the one-line summary and the credit — is in
+ * `craftCatalogue.ts`, which joins the two. They are apart for one measured reason: the
+ * record layer is reached by `ktb.ts`, which the library loads before any document is
+ * open, while the prose is reached only by the Craft drawer, which loads on demand
+ * (ADR 0129, ADR 0187 §9). Together they put ~2 kB of credits into the entry bundle
+ * that no writer had asked for yet. The catalogue is still ONE list in catalogue order:
+ * it is built from the rows below, and a test fails if a row loses its prose.
  */
-export const CONSTRAINT_KINDS: readonly ConstraintSpec[] = [
-  {
-    id: 'sentence-cap',
-    name: 'A cap on the sentence',
-    summary: 'Say it in this many words a sentence, or fewer.',
-    attribution:
-      'Constrained writing at its plainest — a limit chosen before the words. No single originator; the hard-enforced caps that ship anywhere are submission editors, not writing tools.',
-    parameter: 'number',
-    defaultNumber: 15,
-    unitLabel: 'words a sentence',
-  },
-  {
-    id: 'avoid',
-    name: 'Words you are avoiding',
-    summary: 'Your own list, in either language. Each one is named where it appears.',
-    attribution:
-      'After the Oulipo’s lipogram — Perec wrote a novel without the letter e (La Disparition, 1969). This bans the words you name instead of a letter.',
-    parameter: 'words',
-  },
-  {
-    id: 'every-sentence-a-question',
-    name: 'Every sentence a question',
-    summary: 'Nothing in the piece may be a statement.',
-    attribution:
-      'Padgett Powell wrote a whole novel of questions (The Interrogative Mood, 2009). An existence proof, not a school.',
-    parameter: 'none',
-  },
+export interface ConstraintShape {
+  id: ConstraintId
+  parameter: ConstraintParameter
+  /** The starting value for a `number` constraint. */
+  defaultNumber?: number
+}
+
+export const CONSTRAINT_SHAPES: readonly ConstraintShape[] = [
+  { id: 'sentence-cap', parameter: 'number', defaultNumber: 15 },
+  { id: 'avoid', parameter: 'words' },
+  { id: 'every-sentence-a-question', parameter: 'none' },
 ]
 
-/** Look a constraint up by id. Returns null for anything this build does not have. */
-export function constraintKind(id: string): ConstraintSpec | null {
-  return CONSTRAINT_KINDS.find((c) => c.id === id) ?? null
+/** Look a constraint's shape up by id. Returns null for anything this build does not have. */
+export function constraintShape(id: string): ConstraintShape | null {
+  return CONSTRAINT_SHAPES.find((c) => c.id === id) ?? null
 }
 
 /** The constraints the writer has pulled on, in catalogue order. Tolerant: unknown ids drop. */
@@ -342,7 +315,7 @@ export function constraintsOf(doc: { constraints?: unknown }): ActiveConstraint[
   for (const raw of doc.constraints) {
     if (typeof raw !== 'object' || raw === null) continue
     const { id, number, words } = raw as Record<string, unknown>
-    const spec = typeof id === 'string' ? constraintKind(id) : null
+    const spec = typeof id === 'string' ? constraintShape(id) : null
     if (!spec || seen.has(spec.id)) continue
     seen.add(spec.id)
     const active: ActiveConstraint = { id: spec.id }
@@ -358,7 +331,7 @@ export function constraintsOf(doc: { constraints?: unknown }): ActiveConstraint[
     }
     out.push(active)
   }
-  const order = CONSTRAINT_KINDS.map((c) => c.id)
+  const order = CONSTRAINT_SHAPES.map((c) => c.id)
   return out.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 }
 
@@ -384,7 +357,7 @@ export function setConstraint(
   id: ConstraintId,
   value: { number?: number; words?: string[] } | null,
 ): StudioDocument {
-  const spec = constraintKind(id)
+  const spec = constraintShape(id)
   if (!spec) return doc
   const current = constraintsOf(doc)
   const without = current.filter((c) => c.id !== id)
@@ -411,7 +384,7 @@ export function setConstraint(
 
 /** Write the list back, in catalogue order, deleting the key when nothing is left. */
 function applyConstraints(doc: StudioDocument, list: ActiveConstraint[]): StudioDocument {
-  const order = CONSTRAINT_KINDS.map((c) => c.id)
+  const order = CONSTRAINT_SHAPES.map((c) => c.id)
   const sorted = [...list].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
   const same =
     JSON.stringify(sorted) === JSON.stringify(constraintsOf(doc)) &&
@@ -424,56 +397,4 @@ function applyConstraints(doc: StudioDocument, list: ActiveConstraint[]): Studio
     return cleared
   }
   return { ...doc, constraints: sorted }
-}
-
-/* ========================================================================== */
-/* 5. The three notes' own names and credits                                  */
-/* ========================================================================== */
-
-/**
- * The writer-facing name and credit for each of the three note instruments, kept beside
- * `CONSTRAINT_KINDS` because they obey the same rule: the name is PLAIN and the credit
- * is a caption underneath it, never part of it (ADR 0004). The roadmap's own words —
- * "Spark", "Worry Ledger", "Obvious List" — are the internal ids, not what a writer
- * reads: "Spark" already means a different thing in the world (Johnson's spark file is
- * one running list of many ideas across projects, not one note per piece), and a plain
- * name costs nothing.
- *
- * Every credit here is what the 2026-09-04 grounding pass could actually attest, in the
- * words it attested it — `research/craft-instruments-spark-worry-constraint-obvious.md`.
- */
-export interface InstrumentSpec {
-  id: 'spark' | 'worries' | 'obvious-takes'
-  name: string
-  summary: string
-  attribution: string
-}
-
-export const CRAFT_INSTRUMENTS: readonly InstrumentSpec[] = [
-  {
-    id: 'spark',
-    name: 'Why you started',
-    summary: 'The note you write at the beginning and read when the draft has wandered.',
-    attribution:
-      'After Henry James’s “germ” — the seed a piece grows from, kept apart from the work and returned to (his notebooks; the 1907–09 prefaces). Public domain.',
-  },
-  {
-    id: 'worries',
-    name: 'Parked worries',
-    summary: 'Put the worry down in one line and keep writing. Come back to it at the end.',
-    attribution:
-      'The parking lot facilitators keep, and the sheet Cirillo’s pomodoro jots an interrupting thought on. That postponing a worry works better than fighting it is Borkovec’s 1983 finding.',
-  },
-  {
-    id: 'obvious-takes',
-    name: 'The obvious takes',
-    summary: 'Write the obvious versions down yourself, first, so you stop reaching for them.',
-    attribution:
-      'After Sullivan’s rule for advertising creatives — get the obvious ones out early, on purpose, and never use them (Hey Whipple, Squeeze This). The go-for-quantity rule under it is Osborn’s, 1953.',
-  },
-]
-
-/** Look one up by id. Returns null for anything this build does not have. */
-export function craftInstrument(id: string): InstrumentSpec | null {
-  return CRAFT_INSTRUMENTS.find((i) => i.id === id) ?? null
 }

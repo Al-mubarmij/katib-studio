@@ -25,6 +25,7 @@
  * below it. Nothing below imports from here — the menu bar is handed plain data.
  */
 import {
+  ARABIC_OPERATION_IDS,
   TEXT_MARK_KINDS,
   type ExportMenuEntry,
   type ExportPresetId,
@@ -33,6 +34,7 @@ import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import {
   ADD_COMMENT_SHORTCUT,
+  ARABIC_OPERATION_LABELS,
   BREATH_MARK_SURFACE_WHY,
   PRONUNCIATION_SURFACE_WHY,
   EMPHASIS_SURFACE_WHY,
@@ -42,6 +44,7 @@ import {
   HANDOFF_LABEL,
   HANDOFF_NO_RECIPE_WHY,
   LINK_SOURCE_PASSAGE_WHY,
+  NO_ARABIC_TEXT_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
   NO_PACKAGING_WHY,
@@ -989,6 +992,44 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.findReplace(),
   },
+  /**
+   * THE ARABIC OPERATIONS (ADR 0174) — the doing half of ADR 0163's six detectors.
+   *
+   * WHY THEY SIT HERE, BESIDE FIND AND REPLACE. Each one rewrites words across the
+   * script on one press, which is the act `edit.findReplace` above already stands for —
+   * the studio's own precedent for a sweep, and the shape these rows borrow, since no
+   * mainstream editor ships a document-wide Arabic clean-up to copy
+   * (`research/arabic-invocable-operations.md`). Grouping them under one named submenu
+   * rather than scattering six rows through Edit is InDesign's answer to the same
+   * question: its Middle-Eastern items sit together in one group inside a menu they
+   * share with everything else.
+   *
+   * WHY THEY ARE GREYED ON has-Arabic-content AND NOT ON A PACK DECLARATION. A project
+   * type does not decide whether a writer typed Arabic. The real condition is the one
+   * the check itself uses, and it is universal (CLAUDE.md's feature-availability rule
+   * asks for exactly this distinction).
+   *
+   * NO SHORTCUTS. Of the products that ship Arabic operations at all, only paragraph
+   * direction carries a chord anywhere; the transforms carry none in Word, Docs, Pages,
+   * LibreOffice or InDesign. A chord invented here would be one more thing to collide
+   * with (`shortcuts.test.ts`) and nothing to point at as its source.
+   *
+   * DELIBERATELY NOT ON THE RIGHT-CLICK MENU. That menu opens on a selection and already
+   * carries fifteen rows; six more that grey out for every writer working in English is
+   * noise where the studio's answer to "what can I do with THIS?" needs to stay short.
+   * The palette lists all six, because every row here has a menu path.
+   */
+  ...ARABIC_OPERATION_IDS.map(
+    (op): Command => ({
+      id: `edit.arabic.${op}`,
+      label: ARABIC_OPERATION_LABELS[op] ?? op,
+      menu: ['Edit', 'Arabic'],
+      group: 'arabic',
+      enabled: (c) => inEditor(c) && c.editor?.hasArabic === true,
+      whyDisabled: (c) => (inEditor(c) ? NO_ARABIC_TEXT_WHY : 'Open a project first.'),
+      run: (c) => c.editor?.runArabicOperation?.(op),
+    }),
+  ),
   {
     id: 'edit.linkSourcePassage',
     // The EXACT-pointer link (ADR 0020), as distinct from the coarse
@@ -1099,7 +1140,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.parkWorry',
-    // The Worry Ledger's capture (ADR 0185). It sits in the same group as "Save this
+    // The Worry Ledger's capture (ADR 0187). It sits in the same group as "Save this
     // line" because it is the same act one layer over: something goes beside the piece
     // without a word of the prose moving. It is the only one of the four reclaimed
     // instruments with a shortcut, and it has one for the reason the instrument exists —

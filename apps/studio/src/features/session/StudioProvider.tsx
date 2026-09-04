@@ -603,6 +603,20 @@ export interface StudioValue {
     patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
     options?: EditOptions,
   ) => void
+  /**
+   * Run ONE operation over the whole open document, as one undo step (ADR 0174).
+   *
+   * `editSection` is the door for a patch to one section; this is the door for a change
+   * that computes the WHOLE next document in core and hands it back — an Arabic
+   * clean-up sweeping every section, and anything later of the same shape. It exists
+   * because the alternative, replaying the result section by section through
+   * `editSection`, would hand `updateSection` one enormous "everything between the first
+   * and last change" edit per section and detach the writer's comments and links; the
+   * core operation has already walked the funnel one small edit at a time and its
+   * document is the one to keep. Marks dirty, records one ⌘Z step, and speaks up if
+   * anything detached, exactly as `editSection` does.
+   */
+  applyProseOperation: (run: (doc: StudioDocument) => StudioDocument) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
   /** Say what a section IS, from the Format's own roles — or take the role off (`null`). */
@@ -926,7 +940,7 @@ export interface StudioValue {
   /** Take a line back out of the memory. Reversible from the notice it leaves. */
   forgetSavedLine: (id: string) => void
 
-  // The four reclaimed craft instruments (ADR 0185). Same door as the two above them:
+  // The four reclaimed craft instruments (ADR 0187). Same door as the two above them:
   // each is an ordinary document edit — one ⌘Z step, dirty until an explicit save.
   /** Write "why you started", or blank it. The founding date is kept across a rewrite. */
   setSpark: (text: string) => void
@@ -3034,6 +3048,23 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  /**
+   * One operation over the whole document (ADR 0174) — see the interface for why this is
+   * its own door rather than a loop over `editSection`. No coalesce key: an operation is
+   * a deliberate act, so ⌘Z takes the whole sweep back in one press and never merges
+   * into the typing run that preceded it.
+   */
+  const applyProseOperation = useCallback(
+    (run: (doc: StudioDocument) => StudioDocument) => {
+      const before = activeDocRef.current
+      applyEdit((cur) => run(cur))
+      const after = activeDocRef.current
+      const message = before && after ? newlyDetachedMessage(before, after) : null
+      if (message) setNotice(infoNotice(message))
+    },
+    [applyEdit],
+  )
+
   // Tagging from the manuscript: replace a section's set of named threads. Marks dirty
   // and stamps updatedAt like every other section edit (reuses the pure updateSection).
   const setSectionThreads = useCallback(
@@ -4785,6 +4816,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
+      applyProseOperation,
       setSectionThreads,
       setSectionRole,
       toggleReel,
@@ -4946,6 +4978,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
+      applyProseOperation,
       setSectionThreads,
       setSectionRole,
       toggleReel,

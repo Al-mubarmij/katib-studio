@@ -1064,7 +1064,7 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
 
 /**
  * The one check in this file that runs on nothing until the writer asks for it
- * (`craftInstruments.ts` §4, ADR 0185). Every other check here reads the text against
+ * (`craftInstruments.ts` §4, ADR 0187). Every other check here reads the text against
  * something the studio believes; this one reads it against something the WRITER
  * declared, so a document with no constraints declared produces no findings at all —
  * which is the pull-only posture made structural rather than promised.

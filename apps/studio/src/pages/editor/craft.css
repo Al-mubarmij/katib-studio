@@ -359,7 +359,7 @@
   flex: none;
 }
 
-/* ---- the four reclaimed instruments (ADR 0185) -------------------------- */
+/* ---- the four reclaimed instruments (ADR 0187) -------------------------- */
 /* Every one of them reuses a shape this file already has: the constraint rows are the
    beat sheet's checkbox rows, the obvious-take slots are a numbered field stack, and
    the two Memory cards are Inspector cards with one field each. Nothing new is

@@ -1,4 +1,4 @@
-# ADR 0185 — The four reclaimed craft instruments: why you started, parked worries, the obvious takes, and constraints
+# ADR 0187 — The four reclaimed craft instruments: why you started, parked worries, the obvious takes, and constraints
 
 - **Status:** Accepted
 - **Date:** 2026-09-04
@@ -9,13 +9,12 @@
   studio keeps being enhanced in parallel. The row had carried "the rest stays deliberately
   unstarted — do not continue into these without adoption"; this ADR is the adoption, and
   the roadmap row moves in the same commit.
-- **Numbering:** 0174–0184 are all taken. 0174 (the Arabic commands, #39) and 0178 (the
-  grouped dependency updates, #44) are on `main`; the rest are claimed by branches not yet
-  merged — 0175/0176/0177 by #43 and #45, 0176 by the character-slots branch, 0179 and 0182
-  by #41's two units, 0180 by #42, and 0181/0183/0184 by the 360-authority branch. 0185 is
-  the first number no remote ref holds. Scanned with `git ls-tree` over every remote branch
-  immediately before committing and again before pushing; this ADR was drafted as 0181 and
-  renumbered when that scan found the 360-authority branch had claimed it.
+- **Numbering:** 0187, claimed on the `adr-numbers` ledger before this ADR was finished
+  (ADR 0185), so no other branch can hold it. This unit was drafted as 0181 under the old
+  scan-for-a-gap rule and renumbered twice while it was being written — 0181 to 0185 when a
+  scan found the 360-authority branch had taken 0181, and 0185 to 0187 when the ledger
+  landed and 0185/0186 went to the branches that claimed them. That is exactly the cost
+  ADR 0185 exists to end, and this is the first unit to pay it and then use the ledger.
 - **Grounding:**
   [`research/craft-instruments-spark-worry-constraint-obvious.md`](../research/craft-instruments-spark-worry-constraint-obvious.md)
   (2026-09-04) — the practices, their named originators, and the software precedent or the
@@ -190,27 +189,61 @@ which is what they gate on. If a later project type genuinely wants a craft inst
 withheld, the seam to add is a declared craft list on the type, and this paragraph is the
 record that it was considered and found unnecessary rather than forgotten.
 
-### 9. The drawer loads when it is opened.
+### 9. The drawer loads when it is opened, and its words travel with it.
 
-Adding four surfaces to Craft pushed two of the bundle budgets over (`all JS a writer loads`
-by 1.58 kB, `CSS` by 65 B). The answer is not a bigger number: ADR 0129's budgets are the
-gate precisely so a growing surface has to say where its weight goes. Craft is the one tab
-in the Properties dock a writer opens on purpose — the dock opens on Inspector, and nothing
-in Craft is on the path to writing a word — so `PropertiesPanel` reaches it through
-`React.lazy`, the same shape `AppShell` already uses for the editor page and for Help
-(ADR 0130). `craft.css` travels inside that chunk, which is why the Suspense line the first
-open shows is styled in `properties.css` instead. Both totals came back under budget
-(382.63 kB of 385, 29.2 kB of 30) and the chunk is now watched in its own right at 4.84 kB
-of an 8 kB budget, with its stylesheet at 1.34 kB of 2 kB. `scriptExportRoutes.test.ts`'s
-exclusion guard was widened to check the CSS total the same way it checks the JS one, so a
-future split that forgets one of the two fails there rather than quietly measuring nothing.
+Adding four surfaces to Craft pushed two of the bundle budgets over (`all JS a writer
+loads` by 1.58 kB, `CSS` by 65 B), and merging `main` pushed a third over (`entry JS`, by
+1.33 kB). The answer is not a bigger number: ADR 0129's budgets are the gate precisely so a
+growing surface has to say where its weight goes. Two moves, both measured:
+
+**The drawer loads on demand.** Craft is the one tab in the Properties dock a writer opens
+on purpose — the dock opens on Inspector, and nothing in Craft is on the path to writing a
+word — so `PropertiesPanel` reaches it through `React.lazy`, the same shape `AppShell`
+already uses for the editor page and for Help (ADR 0130). `craft.css` travels inside that
+chunk, which is why the Suspense line the first open shows is styled in `properties.css`
+instead.
+
+**Its catalogue travels with it, through a subpath, not the barrel.** Lazy-loading a
+studio module does not by itself keep core code out of the entry chunk: Rollup assigns
+whole MODULES, and everything `@katib/core`'s barrel re-exports lands in the chunk the
+barrel lands in — the entry. That is why the drawer's credits were still in the first file
+a writer downloads, and why `craft.ts`'s beat names and template credits had been there all
+along, unnoticed, since they are read by nobody but the drawer. So the writer-facing half
+moved into `packages/core/src/craftCatalogue.ts`, reached as `@katib/core/craftCatalogue`
+and deliberately NOT re-exported from the barrel: the constraint catalogue, the three note
+instruments, the structure templates and the fifteen beats' names, notes and positions. The
+half the DOCUMENT needs stays where it was and keeps the entry chunk it has to be in —
+`CONSTRAINT_SHAPES` and the tolerant readers in `craftInstruments.ts` (a `.ktb` is read
+before any document is open), `BEAT_IDS` and `toggleBeat` in `craft.ts` (the provider ticks
+a beat). Each catalogue is the JOIN of the two, in one order, and `craft.test.ts` and
+`craftInstruments.test.ts` fail if a row loses either half — so this is one fact with one
+home twice over, not two homes for one fact.
+
+The numbers, measured against `main` at 8b60984: entry JS 194.3 kB → **194.73 kB** of 195;
+all JS a writer loads 384.24 kB → **382.83 kB** of 385, which is 1.41 kB LESS than before
+this unit; CSS 29.2 kB of 30. The drawer's own chunk is watched in its own right at
+6.66 kB of an 8 kB budget, with its stylesheet at 1.34 kB of 2 kB.
+`scriptExportRoutes.test.ts`'s exclusion guard was widened to check the CSS total the same
+way it checks the JS one, so a future split that forgets one of the two fails there rather
+than quietly measuring nothing.
+
+**Named honestly, not fixed here:** the entry chunk still carries `craft.ts`'s idea cards
+and question sets (`IDEA_PROMPTS`, `IDEA_LENSES`, the combinator lists,
+`IDEA_QUESTION_SETS`) for the same barrel reason, which leaves only ~0.3 kB of entry
+headroom. It is not moved in this unit because PR #42 is concurrently restructuring exactly
+that region of `craft.ts` into its own `ideaSets.ts`, and a second hand in the same lines
+would cost the merge queue more than it saves. The row is in
+`open-questions/B-left-open-on-purpose.md` with the fix named.
 
 ## Consequences
 
 - The right dock still holds three tabs and Craft still holds three sub-tabs; no container
   budget moves (ADR 0013).
-- Opening Craft for the first time in a session fetches a 4.84 kB chunk and shows one
-  "Opening…" line while it lands. Every later open is instant.
+- Opening Craft for the first time in a session fetches a 6.66 kB chunk and shows one
+  "Opening…" line while it lands. Every later open is instant, and the total JS a writer
+  downloads to reach the manuscript is 1.41 kB SMALLER than before this unit.
+- `@katib/core` gains its first subpath export, `@katib/core/craftCatalogue`. Anything a
+  writer only reads inside the Craft drawer belongs there, not in the barrel.
 - `CheckId` gains `constraint`, and Findings gains a chip that is empty until the writer
   declares a rule.
 - The Edit menu gains one row and one shortcut (⌥⌘W).

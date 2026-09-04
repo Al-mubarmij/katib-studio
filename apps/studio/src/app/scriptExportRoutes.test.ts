@@ -154,7 +154,7 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
 
   it('excludes every on-demand chunk from the total a writer loads by using the studio', () => {
     // Written against the rows rather than against one hardcoded pair, because there is
-    // more than one on-demand chunk now (ADR 0173 added the Arabic stem list, ADR 0185
+    // more than one on-demand chunk now (ADR 0173 added the Arabic stem list, ADR 0187
     // the Craft drawer) and the next one should fail here if it forgets its exclusion,
     // not pass by not being named. A split chunk can carry CSS as well as JS — Vite
     // emits a stylesheet per async chunk — so each total is checked against the
@@ -180,7 +180,7 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(css.slice(1).length).toBe(kinds('.css'))
   })
 
-  it('measures the Craft drawer in its own right too (ADR 0185)', () => {
+  it('measures the Craft drawer in its own right too (ADR 0187)', () => {
     // The drawer is the one Properties tab a writer opens on purpose, so its surfaces
     // and `craft.css` load with it rather than with the editor. Vite names the chunk
     // after the module the dynamic import reaches; if `CraftTab.tsx` is renamed, or the

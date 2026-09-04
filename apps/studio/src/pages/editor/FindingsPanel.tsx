@@ -68,7 +68,7 @@ const CHECK_LABELS: Record<CheckId, string> = {
   coverage: 'Coverage',
   bidi: 'Bidi',
   arabic: 'Arabic',
-  // The one category the writer themselves declared (ADR 0185). It is empty until they
+  // The one category the writer themselves declared (ADR 0187). It is empty until they
   // pull a constraint on in Craft ▸ Method ▸ Constraints, so the chip appears only when
   // there is something under it — the same way every other chip does.
   constraint: 'Constraints',

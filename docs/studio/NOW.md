@@ -69,9 +69,15 @@ studio now names a word-final ة written as ه or ى written as ي, from a 50,56
 loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
 on absence: over 184 million tokens that check flags one word in a hundred and is usually
 wrong, where the shipped one speaks about one word in three thousand and was not observed
-wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools").
+wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools"). Everything to that point
+was a READING instrument, which the owner named on 2026-09-04: the panel reported eleven stray
+tatweels and left the writer to delete eleven characters. The doing half followed the same day
+(ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
+named for the product that already ships it, with tafqit, diacritization and hamza seating
+refused because their result is a judgement. Still missing, and next: per-paragraph text
+direction, the one Arabic control every shipping product puts on a toolbar.
 
-The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0185), the roadmap row
+The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
 that had said "do not continue into these without adoption": "why you started" and the
 parked worries under Memory, the obvious takes under Ideate, and the constraint family
 under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
@@ -80,7 +86,11 @@ the exploratory record asked for are refused with their reasons written down: en
 that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
 craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
 state). The constraint catalogue holds only rules that need no dictionary, so none of it is
-silently English-only.
+silently English-only. The drawer now loads when it is opened, and its catalogue with it,
+through `@katib/core/craftCatalogue` — the studio's first subpath export, made because
+everything the core barrel re-exports rides in the first file a writer downloads. A writer
+reaching the manuscript now downloads 1.41 kB LESS JS than before this unit (§B23 names
+what is still in there and why it waits on PR #42).
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and

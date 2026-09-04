@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   ACT_CHOICES,
-  BEAT_SHEET,
-  CONSTRAINT_KINDS,
-  CRAFT_TEMPLATES,
   DEFAULT_ACTS,
   IDEA_QUESTION_SETS,
   OBVIOUS_LIST_SLOTS,
   actRuler,
   activeConstraint,
   beatMarked,
-  craftInstrument,
   drawCombination,
   drawLenses,
   drawPair,
@@ -25,12 +21,20 @@ import {
   takePreview,
   worriesOf,
   type ConstraintId,
-  type ConstraintSpec,
   type CraftTemplateId,
   type IdeaQuestionSet,
   type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
+// Its own path, not the barrel: everything the barrel re-exports rides in the entry
+// chunk, and the drawer's catalogue belongs in the drawer's own chunk (ADR 0187 §9).
+import {
+  BEAT_SHEET,
+  CONSTRAINT_KINDS,
+  CRAFT_TEMPLATES,
+  craftInstrument,
+  type ConstraintSpec,
+} from '@katib/core/craftCatalogue'
 import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
@@ -59,7 +63,7 @@ import './craft.css'
  * Sudowrite's Brainstorm/Story Bible panels. Memory's own precedent (a bookmarks/
  * reading-list pattern — Safari Reading List, Pocket) is named in that entry but not
  * yet independently checked; flagged there for a follow-up pass, not claimed as grounded.
- * THE FOUR RECLAIMED INSTRUMENTS (ADR 0185) join the three tabs rather than adding a
+ * THE FOUR RECLAIMED INSTRUMENTS (ADR 0187) join the three tabs rather than adding a
  * fourth, because each already belongs to one of them: the constraint family is a
  * named, credited way of working laid over the piece, which is what Method's picker
  * has always held; the obvious takes are a ritual over the SUBJECT, which is Ideate's
@@ -207,7 +211,7 @@ function TemplatePicker({ onOpen }: { onOpen: (id: MethodPanelId) => void }) {
         ))}
         {/* The constraint rack is the fourth row and not a fourth TAB: it is a named,
             credited way of working laid over the piece, which is what every row above it
-            already is (ADR 0185). Its credits are per constraint, so the row itself
+            already is (ADR 0187). Its credits are per constraint, so the row itself
             carries none — the only difference from the three above. */}
         <li>
           <button type="button" className="ed-craft-pick" onClick={() => onOpen('constraints')}>
@@ -728,7 +732,7 @@ function IdeatePanel({
     <>
       {/* First card in the tab, because it is the one that comes before the words: the
           obvious takes are written at the start, and the three draws are reached for at
-          any point after (ADR 0185). */}
+          any point after (ADR 0187). */}
       <ObviousTakesCard />
 
       <CraftCardBox title="Draw a prompt">
@@ -978,7 +982,7 @@ function MemoryPanel({
   return (
     <>
       {/* The two note cards come first, in the order a piece is written: why you started,
-          then what has been nagging you since (ADR 0185). The saved lines follow, because
+          then what has been nagging you since (ADR 0187). The saved lines follow, because
           they are the tab's oldest inhabitant and the only one that reaches across
           documents. */}
       <SparkCard />

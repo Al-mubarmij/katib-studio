@@ -18,7 +18,7 @@ import { CraftTab } from './CraftTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 /**
- * THE FOUR RECLAIMED CRAFT INSTRUMENTS — the surface (ADR 0185).
+ * THE FOUR RECLAIMED CRAFT INSTRUMENTS — the surface (ADR 0187).
  *
  * The records, their residue-free writes and their bilingual matching are proven where
  * they live, in `@katib/core`'s `craftInstruments.test.ts` and `checks.test.ts`. This

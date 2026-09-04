@@ -473,7 +473,7 @@ export interface StudioDocument {
    */
   beatSheet?: string[]
   /**
-   * THE FOUR RECLAIMED CRAFT INSTRUMENTS (`craftInstruments.ts`, ADR 0185) — four small
+   * THE FOUR RECLAIMED CRAFT INSTRUMENTS (`craftInstruments.ts`, ADR 0187) — four small
    * records of the writer's OWN words, kept beside the piece and read back later: the
    * founding note, the worries parked while drafting, the obvious takes ruled out
    * before it, and the constraints being written under.
@@ -487,7 +487,7 @@ export interface StudioDocument {
    *
    * None of the four leaves the studio: they are the writer's working record, not
    * anything the next person needs, so no export, packet or hand-off carries them
-   * (ADR 0185's own refusal).
+   * (ADR 0187's own refusal).
    */
   spark?: Spark
   worries?: Worry[]
@@ -834,7 +834,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
-  // The four craft instruments travel with the copy (ADR 0185): a duplicate of a piece
+  // The four craft instruments travel with the copy (ADR 0187): a duplicate of a piece
   // was started by the same spark, under the same constraints, against the same obvious
   // takes, and carries the worries the writer had not settled yet. The worries own ids,
   // so they are reminted — two documents must never hold one worry's identity.

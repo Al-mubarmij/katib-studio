@@ -824,7 +824,7 @@
   background-color: var(--w-press-surface);
 }
 
-/* The Craft chunk's Suspense fallback (ADR 0185) — the drawer loads on demand, so its
+/* The Craft chunk's Suspense fallback (ADR 0187) — the drawer loads on demand, so its
    first open shows one quiet status line, the same form the shell uses for the editor
    chunk (`.app-shell__view-loading`). It lives HERE, not in `craft.css`, because
    `craft.css` travels inside the chunk this line is waiting for. */

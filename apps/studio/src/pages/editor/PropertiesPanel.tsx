@@ -90,7 +90,7 @@ interface PropertiesPanelProps {
   revealHeldBeats?: { sectionId: string; token: number } | null
   onHeldBeatsRevealed?: () => void
   /**
-   * Edit ▸ Park a worry was run (ADR 0185): show Craft's Memory tab and put the caret in
+   * Edit ▸ Park a worry was run (ADR 0187): show Craft's Memory tab and put the caret in
    * the capture field. The same threaded-reveal shape as `revealHeldBeats` above.
    */
   revealWorries?: { token: number } | null

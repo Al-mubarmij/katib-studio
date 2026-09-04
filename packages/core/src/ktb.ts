@@ -1004,7 +1004,7 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     }
     snapshot.beatSheet = [...value.beatSheet]
   }
-  // The four craft instruments (ADR 0185). Each is read through its own tolerant reader
+  // The four craft instruments (ADR 0187). Each is read through its own tolerant reader
   // in `craftInstruments.ts` rather than validated field by field here: those readers
   // already drop a damaged row and keep the rest, which is the behaviour an archive
   // wants — one malformed worry must not refuse the whole project. A record that reads

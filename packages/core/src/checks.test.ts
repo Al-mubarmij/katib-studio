@@ -604,7 +604,7 @@ describe('the list-driven checks on Arabic', () => {
 })
 
 
-describe('constraints — the check the WRITER declares (ADR 0185)', () => {
+describe('constraints — the check the WRITER declares (ADR 0187)', () => {
   it('says nothing at all until a constraint is pulled on', () => {
     expect(findConstraintBreaks(SID, TITLE, 'A long sentence that would cross any cap.', [])).toEqual([])
   })

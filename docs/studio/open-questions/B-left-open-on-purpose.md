@@ -14,6 +14,32 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B23. The Craft drawer's idea cards still ride in the entry bundle — ADR 0187 (NEW, 2026-09-04)
+
+ADR 0187 §9 found why the studio's first-load JS carries text no writer sees until they
+open a drawer: Rollup assigns whole MODULES, and everything `@katib/core`'s barrel
+re-exports lands in the chunk the barrel lands in — the entry. Lazy-loading the view does
+not help; the fix is a subpath export, which this unit made and used for the constraint
+catalogue, the three note instruments, the structure templates and the fifteen beats
+(`@katib/core/craftCatalogue`).
+
+**Left in place:** `craft.ts`'s idea cards and question sets — `IDEA_PROMPTS`,
+`IDEA_LENSES`, `COMBINATOR_TONES`, `COMBINATOR_FORMS`, `IDEA_QUESTION_SETS` and their
+draws — which nothing but the drawer reads and which are the largest remaining block. The
+entry chunk sits at 194.73 kB of its 195 kB budget with them in it, so the next unit that
+adds anything to the always-loaded path trips the gate.
+
+**Why not here:** PR #42 is concurrently moving exactly those lines out of `craft.ts` into
+its own `ideaSets.ts`. A second hand in the same region would cost the merge queue more
+than it saves.
+
+**To close it:** after #42 merges, reach `ideaSets.ts` (and whatever of `craft.ts`'s
+drawer-only helpers remain) through the same subpath shape, then re-tighten the entry-JS
+row in `.size-limit.json` to the newly measured size — the same re-tightening ADR 0130 did
+after its own split. The deeper version of the same question, worth asking then: `ktb.ts`
+is ~1,800 lines in the entry chunk for a file format a writer opens occasionally, which is
+the exact shape of the Word-export chunk that is already on demand.
+
 ### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
 
 ADR 0169 closed the owner's report that "the newsletter and thread are treated like the
@@ -223,6 +249,33 @@ what stays open is one deliberately-kept design decision, restated below.**
   home, a second hand-rolled Tab-wrap fails the build).** The tree/menu/dialog/
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
+
+### B16. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
+
+Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
+2026-09-04. All three are held, with the evidence and the revisit condition for each in
+[`../reference/dependency-majors-2026-09-04.md`](../reference/dependency-majors-2026-09-04.md).
+Two of the three point at work this repository could choose to do; neither is scheduled,
+and both are named here so they are not lost to omission (ADR 0008).
+
+1. **Move the runtime to a newer Node LTS, deliberately.** `@types/node` 26 passes the
+   whole gate with no code change and is held anyway, because the types would describe
+   Node 26 while `gate.yml` pins `setup-node` at 22 and no `engines` field exists to say
+   otherwise. The unit is the runtime first and the types after it: `setup-node`, an
+   `engines` field, the Cloudflare runtime, then the matching `@types/node` major.
+   Nothing forces it — Node 22 is supported to 2027-04-30.
+2. **Triage the React hooks findings.** Version 7 moved the React Compiler validation
+   family into the plain `recommended` preset the studio spreads by name, and lint then
+   fails with **156 errors across 31 files** — 110 `refs`, 36 `set-state-in-effect`, 8
+   `immutability`, plus two now-stale disable directives. This studio does not run React
+   Compiler, so some of those are false alarms and some are real; a second render pass and
+   a ref torn during render are things a writer feels. **The unit is reading them**, fixing
+   what is real, and recording any deliberate exception at its site with its reason — never
+   as a rule switched off in the config (ADR 0046). The bump lands at the END of that unit.
+
+The third hold, TypeScript 7, is not ours to close: typescript-eslint's peer range excludes
+it, and the compiler API four of this studio's guard tests import has moved to `unstable/`.
+That one waits on the ecosystem.
 
 ### B15. Directional glyphs in a future RTL UI — deliberately not built — ADR 0147 (NEW, 2026-08-27)
 

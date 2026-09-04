@@ -207,7 +207,7 @@ describe('serializeKtb → parseKtb round-trip', () => {
     expect(() => validateKtbAggregate(historicalCollision)).toThrow(KtbFormatError)
   })
 
-  it('carries the four craft instruments through, and writes no key for a document without them (ADR 0185)', () => {
+  it('carries the four craft instruments through, and writes no key for a document without them (ADR 0187)', () => {
     const bundle = makeBundle()
     const plain = parseKtb(serializeKtb(bundle))
     expect('spark' in plain.documents[0]!).toBe(false)

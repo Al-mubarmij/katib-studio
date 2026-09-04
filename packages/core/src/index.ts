@@ -18,12 +18,18 @@ export * from './persistence'
 export * from './checks'
 export * from './craft'
 export * from './craftInstruments'
+// NOT re-exported here on purpose: `./craftCatalogue` is a subpath export
+// (`@katib/core/craftCatalogue`). Everything this barrel re-exports lands in the chunk
+// the barrel itself lands in — the app's ENTRY chunk — so the Craft drawer's credits
+// would ride in the bundle every writer downloads to open the library. Reached by its
+// own path, the catalogue chunks with the drawer that renders it (ADR 0187 §9, ADR 0129).
 export * from './export'
 export * from './search'
 export * from './backCatalogueImport'
 export * from './searchNormalization'
 export * from './arabicText'
 export * from './arabicSpelling'
+export * from './arabicOperations'
 export * from './tension'
 export * from './version'
 export * from './compareVersions'
