@@ -163,4 +163,5 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0152](0152-the-identity-mark.md) — The identity mark: delivered by the owner, verified against the studio, applied as one unit
 - [0153](0153-the-memory-phase.md) — The tab stops swelling: the memory phase (three measured roots)
 - [0154](0154-the-destination-leads-and-every-file-names-its-reader.md) — The destination leads every session, and no file is written without a reader
+- [0160](0160-github-is-the-working-repository.md) — GitHub is the working repository, and the gate runs in CI
 - [0166](0166-a-section-divides-at-the-caret.md) — A section divides where the writer is reading, and joins back
