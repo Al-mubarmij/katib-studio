@@ -8,17 +8,20 @@
  * the one line of what it does, the credit underneath, and (for a beat) where it usually
  * falls. Each catalogue below is the JOIN of the two, in one order, guarded by a test.
  *
- * WHY IT IS ITS OWN FILE, since "one unit, one module" is this codebase's default. The
- * record layers are reached by the ENTRY bundle — `ktb.ts` reads a `.ktb` before any
- * document is open, `StudioProvider` ticks a beat, `savedLinesStore` keeps a line — while
- * this prose is reached only by the drawer, which loads on demand. Everything the
- * `@katib/core` barrel re-exports lands in the chunk the barrel lands in, so kept
- * together the credits ride in the bundle every writer downloads to open the library.
- * Measured, not guessed: the entry chunk went 194.3 kB → 196.33 kB against a 195 kB
- * budget when they shared modules (ADR 0129 is the gate that caught it). This file is
- * reached by its own subpath, `@katib/core/craftCatalogue`, never through the barrel —
- * that is what keeps it out. Apart, the credits travel with the drawer that shows them,
- * which is where they were always going.
+ * WHY IT IS ITS OWN FILE, since "one unit, one module" is this codebase's default, and
+ * why it is reached by its own subpath rather than the barrel. A bundler assigns whole
+ * MODULES, so a module the ENTRY needs is an entry module in full: `ktb.ts` reads a
+ * `.ktb` before any document is open, `StudioProvider` ticks a beat, `savedLinesStore`
+ * keeps a line — and every credit sharing a file with any of that was downloaded before
+ * a writer had opened anything. Splitting the file is half the answer. The other half is
+ * that the two catalogues below are JOINED with `.map()` at module scope, and a bundler
+ * will not remove work like that from a module it can reach — so while `@katib/core`'s
+ * barrel re-exported this file, and the barrel sits in the entry chunk, the credits came
+ * with it. (`ideaSets.ts` is re-exported from that same barrel and does NOT land in the
+ * entry chunk: it is plain literals nothing eager reads. The barrel alone is not the
+ * cause; the barrel plus module-scope work is.) Measured both ways on 2026-09-04:
+ * re-exported, entry JS 194.18 kB; on its own subpath, 192.49 kB. Apart, the credits
+ * travel with the drawer that shows them, which is where they were always going.
  *
  * THE RULE THIS FILE OBEYS (ADR 0004, hard): the name is PLAIN and the credit is a
  * CAPTION underneath it, never part of it, and never a score or a verdict. It is the

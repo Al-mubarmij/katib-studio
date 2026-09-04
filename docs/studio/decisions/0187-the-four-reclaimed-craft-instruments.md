@@ -204,44 +204,50 @@ chunk, which is why the Suspense line the first open shows is styled in `propert
 instead.
 
 **Its catalogue travels with it, through a subpath, not the barrel.** Lazy-loading a
-studio module does not by itself keep core code out of the entry chunk: Rollup assigns
-whole MODULES, and everything `@katib/core`'s barrel re-exports lands in the chunk the
-barrel lands in — the entry. That is why the drawer's credits were still in the first file
-a writer downloads, and why `craft.ts`'s beat names and template credits had been there all
-along, unnoticed, since they are read by nobody but the drawer. So the writer-facing half
-moved into `packages/core/src/craftCatalogue.ts`, reached as `@katib/core/craftCatalogue`
-and deliberately NOT re-exported from the barrel: the constraint catalogue, the three note
-instruments, the structure templates and the fifteen beats' names, notes and positions. The
-half the DOCUMENT needs stays where it was and keeps the entry chunk it has to be in —
-`CONSTRAINT_SHAPES` and the tolerant readers in `craftInstruments.ts` (a `.ktb` is read
-before any document is open), `BEAT_IDS` and `toggleBeat` in `craft.ts` (the provider ticks
-a beat). Each catalogue is the JOIN of the two, in one order, and `craft.test.ts` and
-`craftInstruments.test.ts` fail if a row loses either half — so this is one fact with one
-home twice over, not two homes for one fact.
+studio module does not by itself keep core code out of the entry chunk: a bundler assigns
+whole MODULES, so a module the entry needs is an entry module in full. The four
+instruments' credits shared a file with the readers `ktb.ts` calls before any document is
+open, and `craft.ts`'s beat names and template credits shared one with the ops
+`StudioProvider` and `savedLinesStore` call — which is why those had been in the first
+file every writer downloads all along, unnoticed, though nobody but the drawer reads them.
+So the writer-facing half moved into `packages/core/src/craftCatalogue.ts`: the constraint
+catalogue, the three note instruments, the structure templates and the fifteen beats'
+names, notes and positions. The half the DOCUMENT needs stays where it has to be —
+`CONSTRAINT_SHAPES` and the tolerant readers in `craftInstruments.ts`, `BEAT_IDS` and
+`toggleBeat` in `craft.ts`. Each catalogue is the JOIN of the two, in one order, and
+`craft.test.ts` and `craftInstruments.test.ts` fail if a row loses either half — one fact
+with one home twice over, not two homes for one fact.
 
-The numbers, measured against `main` at 8b60984: entry JS 194.3 kB → **194.73 kB** of 195;
-all JS a writer loads 384.24 kB → **382.83 kB** of 385, which is 1.41 kB LESS than before
-this unit; CSS 29.2 kB of 30. The drawer's own chunk is watched in its own right at
-6.66 kB of an 8 kB budget, with its stylesheet at 1.34 kB of 2 kB.
-`scriptExportRoutes.test.ts`'s exclusion guard was widened to check the CSS total the same
-way it checks the JS one, so a future split that forgets one of the two fails there rather
-than quietly measuring nothing.
+Splitting the file is half the answer; the second half is that it is reached as
+`@katib/core/craftCatalogue` and deliberately NOT re-exported from `@katib/core`'s barrel.
+The barrel module itself sits in the entry chunk, and this file JOINS its catalogues with
+`.map()` at module scope, which a bundler will not remove from a module it can reach. Not
+a guess, and not a general rule about barrels either: `ideaSets.ts` (ADR 0180) is
+re-exported from that same barrel and does not land in the entry chunk, because it is
+plain literals nothing eager reads. Measured both ways on 2026-09-04 with everything else
+identical — re-exported, entry JS **194.18 kB**; on its own subpath, **192.49 kB**. The
+subpath is worth 1.69 kB of first-load JS to every writer, and it is the studio's first.
 
-**Named honestly, not fixed here:** the entry chunk still carries `craft.ts`'s idea cards
-and question sets (`IDEA_PROMPTS`, `IDEA_LENSES`, the combinator lists,
-`IDEA_QUESTION_SETS`) for the same barrel reason, which leaves only ~0.3 kB of entry
-headroom. It is not moved in this unit because PR #42 is concurrently restructuring exactly
-that region of `craft.ts` into its own `ideaSets.ts`, and a second hand in the same lines
-would cost the merge queue more than it saves. The row is in
-`open-questions/B-left-open-on-purpose.md` §B25 with the fix named.
+The numbers on the merged tree, against `main` at 4719995: entry JS **192.49 kB** of 195,
+all JS a writer loads **380.62 kB** of 385, CSS 29.2 kB of 30. The drawer's own chunk is
+watched in its own right at 6.08 kB of an 8 kB budget, with its stylesheet at 1.34 kB of
+2 kB. `scriptExportRoutes.test.ts`'s exclusion guard was widened to check the CSS total
+the same way it checks the JS one, so a future split that forgets one of the two fails
+there rather than quietly measuring nothing.
+
+**What this unit did NOT have to do, and why it is worth saying:** the largest block of
+drawer-only text in the entry chunk was `craft.ts`'s idea cards and question sets, and
+ADR 0180 (PR #42) moved them into `ideaSets.ts` behind a lazily-loaded `IdeatePanel` while
+this unit was in flight. It landed first, so the two fixes met on the merge rather than
+colliding, and the obvious takes moved into that panel with the tab they belong to.
 
 ## Consequences
 
 - The right dock still holds three tabs and Craft still holds three sub-tabs; no container
   budget moves (ADR 0013).
-- Opening Craft for the first time in a session fetches a 6.66 kB chunk and shows one
-  "Opening…" line while it lands. Every later open is instant, and the total JS a writer
-  downloads to reach the manuscript is 1.41 kB SMALLER than before this unit.
+- Opening Craft for the first time in a session fetches a 6.08 kB chunk and shows one
+  "Opening…" line while it lands. Every later open is instant, and a writer reaching the
+  manuscript downloads LESS than before this unit rather than more.
 - `@katib/core` gains its first subpath export, `@katib/core/craftCatalogue`. Anything a
   writer only reads inside the Craft drawer belongs there, not in the barrel.
 - `CheckId` gains `constraint`, and Findings gains a chip that is empty until the writer

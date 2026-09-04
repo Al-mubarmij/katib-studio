@@ -14,32 +14,44 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B25. The Craft drawer's idea cards still ride in the entry bundle — ADR 0187 (NEW, 2026-09-04)
+### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
-ADR 0187 §9 found why the studio's first-load JS carries text no writer sees until they
-open a drawer: Rollup assigns whole MODULES, and everything `@katib/core`'s barrel
-re-exports lands in the chunk the barrel lands in — the entry. Lazy-loading the view does
-not help; the fix is a subpath export, which this unit made and used for the constraint
-catalogue, the three note instruments, the structure templates and the fifteen beats
-(`@katib/core/craftCatalogue`).
+ADR 0165 recorded three areas its own research named and it deliberately did not build,
+and owed this row to this file "in the first commit after that split lands". PR #15 landed
+the split; ADR 0180 is that commit, and it narrowed two of the three.
 
-**Left in place:** `craft.ts`'s idea cards and question sets — `IDEA_PROMPTS`,
-`IDEA_LENSES`, `COMBINATOR_TONES`, `COMBINATOR_FORMS`, `IDEA_QUESTION_SETS` and their
-draws — which nothing but the drawer reads and which are the largest remaining block. The
-entry chunk sits at 194.73 kB of its 195 kB budget with them in it, so the next unit that
-adds anything to the always-loaded path trips the gate.
+**The writer's own axes.** `research/ideation-and-thinking-tools.md` §D found that the
+useful half of the morphological box is the writer naming their own parameters, and that
+the pruning step (cross-consistency assessment, which removes 90–99% of the space) is part
+of the method rather than an optimisation. **Narrowed by ADR 0180:** attribute listing
+(Crawford, 1954) now ships as a named four-step procedure, which is the method stated. What
+is still missing is the built grid — writer-authored parameters held in the document — and
+that is a document schema change and an archive migration. **To close it:** a unit that
+adds the persisted state, not a card.
 
-**Why not here:** PR #42 is concurrently moving exactly those lines out of `craft.ts` into
-its own `ideaSets.ts`. A second hand in the same region would cost the merge queue more
-than it saves.
+**Two methods that need a surface, not a list — added by ADR 0180.** Kawakita's KJ method
+(write each observation on its own card, spread them all out, cluster by feel, let the group
+labels come from the cards) and Matsumura's Lotus Blossom (a 3x3 grid whose eight satellites
+each become the centre of a new 3x3) are real, sourced and solo-performable, and both were
+deliberately NOT shipped as Ideate sets. The mechanism in each is spatial: written out as a
+numbered list, what survives is the name and not the method.
+**To close it:** a canvas control the writer arranges things on, which is the same missing
+capability as the writer's own axes above, and one unit could answer all three.
 
-**To close it:** after #42 merges, reach `ideaSets.ts` (and whatever of `craft.ts`'s
-drawer-only helpers remain) through the same subpath shape, then re-tighten the entry-JS
-row in `.size-limit.json` to the newly measured size — the same re-tightening ADR 0130 did
-after its own split. The deeper version of the same question, worth asking then: `ktb.ts`
-is ~1,800 lines in the entry chunk for a file format a writer opens occasionally, which is
-the exact shape of the Word-export chunk that is already on demand.
+**Timed generation with a count target, then a separate screening pass.** §D's transferable
+half of 6-3-5 brainwriting, minus the group: a timed phase with a target count, then a
+separate pass that removes duplicates before anything is chosen. Unchanged by ADR 0180.
+**To close it:** a unit with a clock and two phases; the content already exists.
 
+**The Arabic apparatus.** §F is that pass's strongest finding: *balāgha* has no invention
+branch at all, but the *maʿānī* anthology tradition is a subject-indexed motif corpus a
+writer consults before writing, structurally the same object as the classical topics and as
+a copywriter's swipe file. **Narrowed by ADR 0180:** `research/idea-generation-methods.md`
+adds Ibn Rashīq's *al-ʿUmda*, whose chapter list partly confirms four of the seven *aghrāḍ*
+the prior entry could only half-source, and Qudāma ibn Jaʿfar's four-part scheme, which is
+criticism rather than invention. Both are search-snippet evidence from books nobody fetched,
+so nothing Arabic shipped. **To close it:** one research pass that can actually read the
+sources, then a unit with the Arabic tools rather than bolted onto Ideate.
 ### B22. What the 360 reconciliation deliberately did not touch — ADR 0181 (NEW, 2026-09-04)
 
 ADR 0181, ADR 0183 and ADR 0184 moved the owner's launch rulings out of the 360 folder and
@@ -274,7 +286,7 @@ what stays open is one deliberately-kept design decision, restated below.**
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
 
-### B16. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
+### B24. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
 
 Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
 2026-09-04. All three are held, with the evidence and the revisit condition for each in

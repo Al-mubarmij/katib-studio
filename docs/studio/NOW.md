@@ -86,11 +86,12 @@ the exploratory record asked for are refused with their reasons written down: en
 that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
 craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
 state). The constraint catalogue holds only rules that need no dictionary, so none of it is
-silently English-only. The drawer now loads when it is opened, and its catalogue with it,
-through `@katib/core/craftCatalogue` — the studio's first subpath export, made because
-everything the core barrel re-exports rides in the first file a writer downloads. A writer
-reaching the manuscript now downloads 1.41 kB LESS JS than before this unit (§B25 names
-what is still in there and why it waits on PR #42).
+silently English-only. The drawer now loads when it is opened, and its catalogue
+with it, through `@katib/core/craftCatalogue` — the studio's first subpath export, made
+because a bundler assigns whole modules and this one joins its catalogues at module scope,
+so re-exported from the barrel its credits rode in the first file every writer downloads.
+Entry JS is 192.49 kB of its 195 kB budget; a writer reaching the manuscript downloads less
+than before this unit, not more.
 
 The owner's launch rulings now live in the records rather than only in the 360 folder
 (2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,

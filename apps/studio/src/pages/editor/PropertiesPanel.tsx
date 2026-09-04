@@ -50,9 +50,9 @@ export function isPropertiesTab(value: unknown): value is PropertiesTab {
  * it is the one that pays for itself on demand (ADR 0129, the bundle budget; the same
  * `React.lazy` shape `AppShell` uses for the editor and for Help). Its drawer carries
  * the four instruments' surfaces and `craft.css`, and neither is on the path to writing
- * a word — Inspector is the tab this dock opens on. Splitting it keeps both the "all JS
- * a writer loads" and the CSS budgets honest instead of raising them, and gives the
- * chunk its own row in `.size-limit.json`. `Section` and the reveal props stay plain
+ * a word — Inspector is the tab this dock opens on. Splitting it keeps the "all JS a
+ * writer loads" and the CSS budgets honest instead of raising them, and gives the chunk
+ * its own row in `.size-limit.json`. `Section` and the reveal props stay plain
  * `import type`/props — types erase at build.
  */
 const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.CraftTab })))

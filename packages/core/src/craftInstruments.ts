@@ -282,12 +282,13 @@ export interface ActiveConstraint {
  * `constraintsOf` has to know which ids exist to drop the rest.
  *
  * The half a writer READS — the plain name, the one-line summary and the credit — is in
- * `craftCatalogue.ts`, which joins the two. They are apart for one measured reason: the
- * record layer is reached by `ktb.ts`, which the library loads before any document is
- * open, while the prose is reached only by the Craft drawer, which loads on demand
- * (ADR 0129, ADR 0187 §9). Together they put ~2 kB of credits into the entry bundle
- * that no writer had asked for yet. The catalogue is still ONE list in catalogue order:
- * it is built from the rows below, and a test fails if a row loses its prose.
+ * `craftCatalogue.ts`, which joins the two. They are apart for one measured reason: a
+ * bundler assigns whole MODULES, and this one is reached by `ktb.ts`, which the library
+ * loads before any document is open, while the prose is reached only by the Craft
+ * drawer, which loads on demand (ADR 0129, ADR 0187 §9). Together they put the credits
+ * into the bundle every writer downloads before choosing anything. The catalogue is
+ * still ONE list in catalogue order: it is built from the rows below, and a test fails
+ * if a row loses its prose.
  */
 export interface ConstraintShape {
   id: ConstraintId

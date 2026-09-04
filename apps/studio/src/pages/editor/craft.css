@@ -54,7 +54,10 @@
 .ed-craft-note {
   margin: 0;
 }
-/* A sub-heading inside the card — sentence case (the panel type scale, editor.css). */
+/* A sub-heading inside the card — `.w-sub`, which is sentence case on purpose, because
+   uppercase in this studio's chrome means a card's own title and nothing else
+   (`type.css`). ADR 0165 shipped these on `.w-card-title`, which put two uppercase
+   labels in a row the moment ADR 0180 added a second heading; both moved. */
 .ed-craft-sub {
   margin: 0;
   margin-block-start: var(--w-space-2);

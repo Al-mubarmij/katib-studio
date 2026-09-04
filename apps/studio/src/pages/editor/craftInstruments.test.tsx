@@ -15,6 +15,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { CraftTab } from './CraftTab'
+import { ObviousTakesCard } from './IdeatePanel'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 /**
@@ -97,14 +98,27 @@ function setValue(field: HTMLInputElement | HTMLTextAreaElement, value: string):
 }
 
 function mount(reveal: { token: number } | null = null) {
+  return render((studio) => (
+    <CraftTab section={studio.activeDocument?.sections[0] ?? null} revealWorries={reveal} />
+  ))
+}
+
+/**
+ * The Ideate panel is a chunk of its own, reached through a dynamic import (ADR 0180),
+ * so a card inside it never renders in the same flush as the tab press. It is mounted
+ * here directly, the way `craftQuestions.test.tsx` mounts the panel's other pieces.
+ */
+function mountObviousTakes() {
+  return render(() => <ObviousTakesCard />)
+}
+
+function render(view: (studio: StudioValue) => React.ReactNode) {
   let latest: StudioValue | null = null
 
   function Harness() {
     const studio = useStudio()
     latest = studio
-    return (
-      <CraftTab section={studio.activeDocument?.sections[0] ?? null} revealWorries={reveal} />
-    )
+    return <>{view(studio)}</>
   }
 
   container = document.createElement('div')
@@ -194,9 +208,8 @@ describe('Memory — why you started, and the parked worries', () => {
 
 describe('Ideate — the obvious takes', () => {
   it('writes a slot and counts only the ones with words in them', async () => {
-    const { studio, host } = mount()
+    const { studio, host } = mountObviousTakes()
     await openDocument(studio)
-    openTab(host, 'Ideate')
     const slots = host.querySelectorAll<HTMLInputElement>('.ed-craft-obvious-input')
     expect(slots).toHaveLength(5)
     act(() => setValue(slots[0]!, 'It is about the money.'))

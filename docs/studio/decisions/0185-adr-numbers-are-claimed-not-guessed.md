@@ -84,10 +84,10 @@ thing a scan could never do.
    test suite (`adr-numbers.test.ts`) so a typo fails in seconds. Its refs half fails the build
    when a number stands on two different filenames anywhere across origin, naming both files
    and their branches, and when an ADR at 0185 or above is not claimed on the ledger by the
-   branch carrying it. **The ledger arbitrates that collision**: the branch whose claim is on
-   record keeps the number and its build stays green, and the branch that took the number
-   without claiming is the one that fails. Failing both would punish the holder for a push it
-   cannot touch.
+   branch carrying it. **A collision fails exactly one build: the branch that has to move.** The
+   ledger says which that is — the branch whose claim is on record keeps the number and stays
+   green with a note naming the other file. Every other build, `main`'s included, is told and
+   passes, because nobody can renumber a file on a branch they must not touch.
 5. **0185 is the floor.** Every number below it was assigned by hand, so a duplicate down there
    is reported and not failed. Nothing is renamed, no citation moves, and the 178 ADRs on `main`
    are untouched: the migration is the floor itself.
@@ -133,6 +133,21 @@ scan, no negotiation, and nothing for anyone to adjudicate: the record already s
 That failure is also what produced the arbitration rule in point 4. The guard's first draft
 failed both parties symmetrically, which turned a branch that had done everything right red for
 a push it was not allowed to touch.
+
+## Addendum, 2026-09-04: a collision fails one build, not every build
+
+The guard shipped failing any build that could see a duplicate at or above the floor. Two
+branches colliding on 0190 therefore also reddens `main` and every unrelated branch, and on
+`main` that is unfixable: `main` carries one file and cannot renumber the other. A red gate
+there blocks every later merge for something no one can resolve on it.
+
+Reproduced against this repository with a scratch ref carrying a second 0186 while the real
+0186 sat on another branch: the shipped guard exited 1 on `main`, and the corrected one prints
+the same two filenames as a note and exits 0. A duplicate is now this build's failure only when
+this ref carries one of the colliding files and the ledger does not say the number is its own.
+
+`--no-fetch` was added at the same time, so the refs half can be run against the refs already
+present. CI fetches in its own step, and it is what makes this behaviour testable.
 
 ## Consequences
 
