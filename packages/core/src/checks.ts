@@ -14,7 +14,15 @@
  * craft heuristics, not truth — easy to read, easy to extend by adding a string.
  * Core owns them; nothing here depends on @katib/packs.
  */
+import {
+  findDetachedWaw,
+  findLatinPunctuation,
+  findPresentationForms,
+  findSpaceBeforePunctuation,
+  findTatweelRuns,
+} from './arabicText'
 import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
+import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './numerals'
 import { type Packaging } from './packaging'
 import { arabicScriptShare, BIDI_CONTROL } from './searchNormalization'
 
@@ -28,6 +36,7 @@ export type CheckId =
   | 'filter-word'
   | 'coverage'
   | 'bidi'
+  | 'arabic'
 
 export interface CheckFinding {
   /** Which check produced this — one of the CheckId values. */
@@ -153,8 +162,24 @@ const COVERAGE_MIN_BODIES = 3
  * reading as "5 m". Kept as a source string so a fresh, state-free RegExp is
  * built per call (deterministic — no shared lastIndex).
  */
+/**
+ * A decimal digit in ANY of the three families a bilingual script actually uses — Western
+ * `0-9`, Arabic-Indic `٠-٩` (U+0660–U+0669) and Extended Arabic-Indic `۰-۹`
+ * (U+06F0–U+06F9), the same CLDR families `numerals.ts` already owns the ranges for.
+ *
+ * This was `\\d` until 2026-09-03, which in a JavaScript RegExp means ASCII `[0-9]` and
+ * nothing else — so every figure in a script written with Arabic-Indic digits was
+ * invisible to the number check, in a studio whose whole point is that it works in both
+ * languages. Grouping and decimal separators are widened the same way: Arabic writes them
+ * as `٬` (U+066C) and `٫` (U+066B), and the percent sign as `٪` (U+066A).
+ */
+const DIGIT = '[0-9\u0660-\u0669\u06F0-\u06F9]'
+const GROUPING = '[,\u066C]'
+const DECIMAL_POINT = '[.\u066B]'
+
 const NUMBER_SRC =
-  '\\$?\\d[\\d,]*(?:\\.\\d+)?(?:\\s?(?:%|percent|k|m|bn|b|million|billion|thousand)(?![a-z]))?'
+  `\\$?${DIGIT}(?:${DIGIT}|${GROUPING})*(?:${DECIMAL_POINT}${DIGIT}+)?` +
+  '(?:\\s?(?:%|\u066A|percent|k|m|bn|b|million|billion|thousand)(?![a-z]))?'
 
 /* ------------------------------------------------------------------------- *
  * Small shared helpers.
@@ -354,18 +379,167 @@ export function findBidiHazards(sectionId: string, sectionTitle: string, text: s
  * own precedent exactly.
  */
 export function findPackagingBidiHazards(packaging: Packaging): CheckFinding[] {
+  return packagingTextFields(packaging).flatMap((field) =>
+    findBidiHazards(field.id, field.label, field.text),
+  )
+}
+
+/**
+ * The writer-typed text Packaging holds, each field with the pseudo-section id and label a
+ * finding names it by. Extracted so the two checks that run over Packaging walk ONE list:
+ * a field added to Packaging and forgotten in a second copy of this walk is exactly the
+ * gap ROOM-007 found in the first place.
+ */
+function packagingTextFields(
+  packaging: Packaging,
+): { id: string; label: string; text: string }[] {
+  return [
+    { id: 'packaging:description', label: 'Description', text: packaging.description },
+    { id: 'packaging:tags', label: 'Tags', text: packaging.tags },
+    ...packaging.titles.map((option, index) => ({
+      id: `packaging:title:${option.id}`,
+      label: `Title ${index + 1}`,
+      text: option.text,
+    })),
+    ...packaging.thumbnailTexts.map((option, index) => ({
+      id: `packaging:thumbnailText:${option.id}`,
+      label: `Thumbnail text ${index + 1}`,
+      text: option.text,
+    })),
+  ]
+}
+
+/* ------------------------------------------------------------------------- *
+ * Arabic hygiene — the character-level facts, over Arabic-dominant paragraphs.
+ * ------------------------------------------------------------------------- */
+
+/** The plain family names a finding uses. The codepoint ranges live in `numerals.ts`. */
+const NUMERAL_FAMILY_LABELS: Record<NumeralSystem, string> = {
+  latn: 'Western 0–9',
+  arab: 'Arabic-Indic ٠–٩',
+  arabext: 'Extended Arabic-Indic ۰–۹',
+}
+
+/**
+ * The Arabic character checks — six read-only classes over the section's own text, never
+ * a fix (ADR 0004), gated exactly the way `findBidiHazards` gates itself: per PARAGRAPH,
+ * on whether that paragraph's own text is Arabic-dominant (`PREDOMINANTLY_ARABIC_SHARE`,
+ * the same share the manuscript-level `documentIsPredominantlyArabic` judges by). No
+ * project type carries this and no pack declares it: the real condition is has-Arabic-
+ * content, which is the universal gate CLAUDE.md's feature-availability rule asks for.
+ *
+ * WHY THESE SIX AND NOT MORE. Each one is a fact about the CHARACTERS, decidable without
+ * a dictionary: four independent Arabic normalizers implement the same short list, and
+ * two published Arabic style authorities rule on the same items
+ * (`research/arabic-editorial-style-and-language-technology.md`,
+ * `research/arabic-script-standards-and-typography.md`). The two punctuation classes have
+ * a third, first-party authority: Netflix's Arabic Timed Text Style Guide states "no space
+ * before commas, interrogation marks or exclamation marks", and the standards pass records
+ * that a check reading "an ASCII `,`, `;` or `?` inside Arabic prose is probably wrong" is
+ * well founded (`research/arabic-read-aloud-and-handoff.md`). The
+ * word-level rules Microsoft Word ships as its three Arabic Proofing checkboxes — is this
+ * alef missing a hamza, is this haa really a taa marbuta, is this alef maqsura really a
+ * yaa — are deliberately absent: they need a lexicon, and there is none here to consult.
+ *
+ * NOISE. The same split `findBidiHazards` uses: a specific pasted-in character class gets
+ * one finding per RUN (presentation forms), and everything that a writer does habitually
+ * gets ONE finding per paragraph, so a paragraph typed with Latin commas throughout says
+ * so once. Nothing here is ever corrected — the four tools this list comes from normalise
+ * FOR MACHINES and destroy the distinction on purpose; a writer's tatweel may be their own
+ * (W3C ALReq §7.3 records elongation as notation for a drawn-out sound), so it is shown,
+ * not removed.
+ */
+export function findArabicHygiene(
+  sectionId: string,
+  sectionTitle: string,
+  text: string,
+): CheckFinding[] {
+  if (!text.trim()) return []
   const out: CheckFinding[] = []
-  out.push(...findBidiHazards('packaging:description', 'Description', packaging.description))
-  out.push(...findBidiHazards('packaging:tags', 'Tags', packaging.tags))
-  packaging.titles.forEach((option, index) => {
-    out.push(...findBidiHazards(`packaging:title:${option.id}`, `Title ${index + 1}`, option.text))
-  })
-  packaging.thumbnailTexts.forEach((option, index) => {
-    out.push(
-      ...findBidiHazards(`packaging:thumbnailText:${option.id}`, `Thumbnail text ${index + 1}`, option.text),
-    )
-  })
+  const say = (message: string, start: number, end: number) =>
+    out.push(makeFinding('arabic', 'Arabic', sectionId, sectionTitle, message, contextSnippet(text, start, end)))
+
+  let paraStart = 0
+  const parts = text.split(PARAGRAPH_SPLIT)
+  for (let i = 0; i < parts.length; i += 2) {
+    const para = parts[i] ?? ''
+    const at = paraStart
+    paraStart += para.length + (parts[i + 1]?.length ?? 0)
+    if (!para.trim() || arabicScriptShare(para) <= PREDOMINANTLY_ARABIC_SHARE) continue
+
+    // (i) Shaped presentation forms — one per run, because a run is one paste.
+    for (const span of findPresentationForms(para)) {
+      say(
+        `Shaped presentation-form characters (U+FE70–U+FEFC) stand in for ordinary Arabic letters in "${sectionTitle}".`,
+        at + span.start,
+        at + span.end,
+      )
+    }
+
+    // (ii) Tatweel — one per paragraph; a decorated word carries several of them.
+    const tatweel = findTatweelRuns(para)[0]
+    if (tatweel) {
+      say(
+        `A tatweel (ـ U+0640) stretches a word in "${sectionTitle}".`,
+        at + tatweel.start,
+        at + tatweel.end,
+      )
+    }
+
+    // (iii) Latin punctuation Arabic writes its own way — one per paragraph per character.
+    const seenPunctuation = new Set<string>()
+    for (const hit of findLatinPunctuation(para)) {
+      if (seenPunctuation.has(hit.latin)) continue
+      seenPunctuation.add(hit.latin)
+      say(
+        `A Latin "${hit.latin}" sits in an Arabic sentence in "${sectionTitle}"; Arabic writes ${hit.arabic} (${hit.name}).`,
+        at + hit.start,
+        at + hit.end,
+      )
+    }
+
+    // (iv) A space before a closing mark — one per paragraph.
+    const spaced = findSpaceBeforePunctuation(para)[0]
+    if (spaced) {
+      say(
+        `A space sits before a closing mark in "${sectionTitle}".`,
+        at + spaced.start,
+        at + spaced.end,
+      )
+    }
+
+    // (v) A conjunction waw left standing alone — one per paragraph.
+    const waw = findDetachedWaw(para)[0]
+    if (waw) {
+      say(
+        `A conjunction و stands apart from its word in "${sectionTitle}".`,
+        at + waw.start,
+        at + waw.end,
+      )
+    }
+
+    // (vi) Two digit families in one paragraph — one finding, naming both.
+    const families = numeralFamiliesIn(para)
+    if (families.length > 1) {
+      const first = para.search(/[0-9\u0660-\u0669\u06F0-\u06F9]/)
+      say(
+        `Two digit families appear in the same paragraph in "${sectionTitle}": ${families
+          .map((family) => NUMERAL_FAMILY_LABELS[family])
+          .join(' and ')}.`,
+        at + Math.max(0, first),
+        at + Math.max(1, first + 1),
+      )
+    }
+  }
+
   return out
+}
+
+/** The SAME Arabic checks, run over Packaging's own writer-typed text — see `findPackagingBidiHazards`. */
+export function findPackagingArabicHygiene(packaging: Packaging): CheckFinding[] {
+  return packagingTextFields(packaging).flatMap((field) =>
+    findArabicHygiene(field.id, field.label, field.text),
+  )
 }
 
 /** Crutch words — just / really / very / actually / basically / literally / "kind of" / a removable "that". */
@@ -458,20 +632,29 @@ export function findWeakOpening(
   return []
 }
 
+/**
+ * The figure with its digits and separators folded to one Western spelling, so the three
+ * helpers below can compare `٣٫٥٪` and `3.5%` as the same kind of thing. The writer's own
+ * characters are untouched — only these comparisons see the folded form, and every
+ * message still quotes the raw figure.
+ */
+const foldFigure = (raw: string) => foldDigitsToWestern(raw)
+
 function numberUnit(raw: string): 'percent' | 'currency' | 'plain' {
-  if (/%|percent/i.test(raw)) return 'percent'
-  if (/\$/.test(raw)) return 'currency'
+  const folded = foldFigure(raw)
+  if (/%|percent/i.test(folded)) return 'percent'
+  if (/\$/.test(folded)) return 'currency'
   return 'plain'
 }
 
 /** A formatting-agnostic key so "$3.2M" and "$3.5M" compare as different, "$3.2M" and "3.2 m" as same-ish. */
 function numberKey(raw: string): string {
-  return raw.toLowerCase().replace(/[\s,$%]/g, '').replace('percent', '')
+  return foldFigure(raw).toLowerCase().replace(/[\s,$%]/g, '').replace('percent', '')
 }
 
 /** Suspiciously round: a single leading digit followed by two or more zeros (100, 500, 1,000, 100%). */
 function isRoundFigure(raw: string): boolean {
-  const digits = raw.replace(/[^\d.]/g, '')
+  const digits = foldFigure(raw).replace(/[^\d.]/g, '')
   const intPart = digits.split('.')[0] ?? ''
   return /^[1-9]0{2,}$/.test(intPart)
 }
@@ -631,7 +814,7 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
 /**
  * Run every check over every section, in document order. Within a section the
  * checks run in a fixed order (filler, echo, weak-opening, number, cliché,
- * filter-word, coverage, bidi) so the output is deterministic and stable.
+ * filter-word, coverage, bidi, arabic) so the output is deterministic and stable.
  *
  * Coverage is whole-document (it needs the piece's average length), so it is
  * computed once up front and its findings are folded back into each section's
@@ -652,6 +835,7 @@ export function runChecks(doc: StudioDocument): CheckFinding[] {
       ...findFilterWords(id, title, body),
       ...coverage.filter((f) => f.sectionId === id),
       ...findBidiHazards(id, title, body),
+      ...findArabicHygiene(id, title, body),
     )
   }
   return findings

@@ -7,6 +7,7 @@
 
 /* Self-hosted literary serif (Newsreader) for the reading/display face. */
 @import './fonts-serif.css';
+@import './fonts-arabic-upright.css';
 
 /* The TYPE ROLES — one class per kind of text, so a size and an ink are chosen once
    for the whole studio rather than per component. See the file's own header. */

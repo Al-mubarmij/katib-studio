@@ -3,8 +3,8 @@
  *
  * This is deliberately narrower than linguistic normalization. It folds only the
  * equivalences needed by concordance and Find: Arabic Alef variants, Arabic-script
- * diacritics, the three decimal digit styles, bidi formatting controls, and optional
- * Latin case. It does NOT use NFKC, transliterate, or fold meaning-bearing letters.
+ * diacritics, tatweel (kashida) elongation, the three decimal digit styles, bidi
+ * formatting controls, and optional Latin case. It does NOT use NFKC, transliterate, or fold meaning-bearing letters.
  *
  * All raw offsets are UTF-16 offsets, matching String.slice, textarea selections and
  * ProseMirror text positions. Intl.Segmenter is required so a match/replacement can
@@ -44,7 +44,13 @@ const ALEF_VARIANTS: Readonly<Record<string, string>> = {
 }
 
 const ARABIC_MARK = /\p{M}/u
-const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u
+/**
+ * Exported for the same reason `BIDI_CONTROL` below is: `arabicText.ts` needs the exact
+ * same "is this character Arabic script" test this module folds by, and two copies of a
+ * script detector is how they drift apart. Covers Persian, Urdu and every other language
+ * written in the Arabic script, not Arabic-the-language.
+ */
+export const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u
 /**
  * Exported so the bidi-hygiene Findings check (COMIC-010) can test a single character
  * against the exact same Unicode `Bidi_Control` property this module already uses to
@@ -52,6 +58,24 @@ const ARABIC_SCRIPT = /\p{Script_Extensions=Arabic}/u
  * `docs/studio/research/rtl-and-localization.md`).
  */
 export const BIDI_CONTROL = /\p{Bidi_Control}/u
+/**
+ * ARABIC TATWEEL (U+0640), folded away for matching. It is the one Arabic character that
+ * is pure appearance: Microsoft's own definition is that elongation "doesn't affect the
+ * sound or the meaning of the word, just the appearance", and Microsoft's Find/Replace
+ * for Arabic ships kashida-insensitive matching for exactly that reason. So `الكـتـاب`
+ * and `الكتاب` are the same word to Find, the concordance and Help's search, the same way
+ * `إِنْسَان` and `انسان` already are.
+ *
+ * Declared here rather than imported from `arabicText.ts` because that module imports
+ * `ARABIC_SCRIPT` from this one; the character is also exported there, under the name a
+ * writer-facing finding uses. Deliberately NOT folded: alef maqsura vs yaa (ى/ي) and taa
+ * marbuta vs haa (ة/ه). Machine normalizers fold both, but they are meaning-bearing
+ * letters and this module's contract is that it "does NOT … fold meaning-bearing letters"
+ * — and no writer-facing product checked ships Find that folds them either
+ * (`research/arabic-writing-software.md`).
+ */
+const TATWEEL = '\u0640'
+
 /** Any Unicode letter — the denominator for a script share, so punctuation, digits,
  *  marks and whitespace (which carry no script information for this purpose) neither
  *  inflate nor dilute the count. */
@@ -173,6 +197,7 @@ function normalizeGrapheme(grapheme: string): string {
   for (const character of grapheme.normalize('NFC')) {
     if (BIDI_CONTROL.test(character)) continue
     if (ARABIC_MARK.test(character) && ARABIC_SCRIPT.test(character)) continue
+    if (character === TATWEEL) continue
 
     const digit = decimalDigit(character)
     if (digit !== null) {
