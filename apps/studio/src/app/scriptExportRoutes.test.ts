@@ -152,20 +152,26 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
 
   const row = (name: string) => budget.find((entry) => entry.name === name)
 
-  it('excludes every on-demand chunk from the total a writer loads by using the studio', () => {
-    // Written against the rows rather than against one hardcoded pair, because there is
-    // more than one on-demand chunk now (ADR 0173 added the Arabic stem list) and the
-    // next one should fail here if it forgets its exclusion, not pass by not being named.
+  it('keeps every on-demand chunk out of the total a writer loads by using the studio', () => {
+    // ADR 0143 wrote this row as “every chunk, minus the ones we name”. ADR 0188 turned it
+    // the other way up: the row now NAMES the chunks a writer downloads before choosing
+    // anything. The list of on-demand chunks had grown to seven, and a subtraction of
+    // seven is a list somebody eventually forgets to add to — a forgotten `!` silently
+    // charges the always-loaded total for a chunk nobody fetches. What kept the old shape
+    // honest is kept here: no on-demand chunk may appear in that row, each is measured by
+    // a row of its own, and one row now sums every chunk so nothing escapes measurement.
+    // Which modules may be in those always-loaded chunks is `startupChunks.test.ts`.
     const paths = row('all JS a writer loads (gzip)')?.path
     const list = Array.isArray(paths) ? paths : [paths]
-    expect(list[0]).toBe('dist/assets/*.js')
+    expect(list).not.toContain('dist/assets/*.js')
     const onDemand = budget.filter((entry) => entry.name.includes('on demand'))
     expect(onDemand.length).toBeGreaterThan(0)
     for (const chunk of onDemand) {
-      expect(list).toContain(`!${String(chunk.path)}`)
+      expect(list, `${chunk.name} is on demand and may not be in the always-loaded row`)
+        .not.toContain(String(chunk.path))
+      expect(chunk.limit, `${chunk.name} has no limit — excluded is not unwatched`).toBeDefined()
     }
-    // And nothing is excluded that is not measured somewhere else.
-    expect(list.slice(1).length).toBe(onDemand.length)
+    expect(row('every JS chunk (gzip)')?.path).toBe('dist/assets/*.js')
   })
 
   it('measures the Arabic stem list in its own right too (ADR 0173)', () => {
