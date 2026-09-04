@@ -163,10 +163,8 @@ double-tap literal, the scoped `/`. Three things it deliberately did not do.
 1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
    press Tab, type the comment's words right in the line, Enter lifts them out into the
    record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
-   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3):** Tab-entry for
-   the design's four text-carrying acts, red-first, gate green, three engines green.
-   Its own honest limits (screen-reader silence while typing, IME unproven) are recorded
-   in the addendum; item 2 below still stands.
+   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
+   its own honest limits recorded there; item 2 below still stands.
 2. **A trigger character that arrives over a selection WITHOUT being a keystroke** — an
    IME commit, a paste — still replaces the words rather than holding them. The wrap is
    claimed on `handleKeyDown` because that is the last moment the browser's own
@@ -244,14 +242,9 @@ by `patterns.test.ts`.
 **► The a11y-hardening phase (ADRs 0122–0126, 2026-08-26) closed this row's substance;
 what stays open is one deliberately-kept design decision, restated below.**
 
-- **No runtime accessibility testing** (`axe-core` / `jest-axe`). **► CLOSED 2026-08-26
-  (ADR 0123 + addendum):** direct `axe.run()` calls run inside the per-commit `studio
-  test` step across the dialog/menu/page surfaces, and full-page real-browser
-  `AxeBuilder` scans (computed contrast included) run in the per-phase suite (ADR 0126);
-  every verified-real violation was fixed.
-- **No CSS accessibility linting.** **► CLOSED 2026-08-26 (ADR 0125), for the RTL/logical-
-  property class specifically:** Stylelint's own built-in `property-layout-mappings` rule
-  now enforces flow-relative CSS in the per-commit gate.
+- **Two of the three CLOSED 2026-08-26** (ADR 0123 + addendum, ADR 0125) — runtime
+  accessibility testing and CSS accessibility linting. Both bullets are in
+  `../reference/open-questions-archive-2026-09.md`.
 - **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
   live regions, because the census found several independent implementations of each and
   deciding which is canonical is a design decision rather than a guard one. **► PARTLY
@@ -320,19 +313,9 @@ The `@` menu shipped (register issue 18). Two neighbours did not, each for a sta
 reason rather than by omission — and one of them is genuinely an OWNER call, not a
 closed question.
 
-1. **► CLOSED 2026-08-28: the owner overruled it on the corrected axis (register row
-   51), and the build SHIPPED (ADR 0145 addendum)** — the same caret plugin, a second
-   trigger character, the command registry as its contents, exactly the scope this row
-   predicted. The original reasoning is kept below for provenance.
-   **`/` was WEIGHED AND NOT TAKEN, and the owner may still overrule it.** The evidence
-   is one-sided for a prose tool: every pure writing tool checked — Scrivener, Ulysses,
-   iA Writer, Final Draft — ships neither trigger, and the one comparator that shares
-   this studio's document shape, **Google Docs, ships `@` and has never shipped `/`**.
-   `/` is a block-editor convention with no prose-tool precedent found anywhere. But the
-   owner asked for "inline commands like notion" by name, and Notion is where `/` comes
-   from, so this is recorded as a live choice rather than a settled one. **To close it:**
-   the owner says yes or no. If yes, it is a small unit — the same plugin, a second
-   trigger character, and the command registry rather than the sources as its contents.
+1. **The `/` trigger — CLOSED 2026-08-28**: the owner overruled the recommendation on the
+   corrected axis (register row 51) and the build SHIPPED (ADR 0145 addendum). The row's
+   original reasoning is in `../reference/open-questions-archive-2026-09.md`.
 2. **The silent input-rule half of the family** (`**bold**` becoming bold as you type,
    `--` becoming an em dash) is a structurally DIFFERENT mechanism —
    `prosemirror-inputrules`, first-party, no popup, nothing to navigate or dismiss — and
@@ -365,10 +348,8 @@ stated reason rather than by omission.
    because they should never have them but because "add it everywhere since the studio
    only really has one project type today" is the hardcoding ADR 0002 forbids. **To
    close it:** add the two ids to those Formats' `shipPresets`. One data edit, no code.
-3. **DOCX IMPORT stays its own roadmap row.** Every source the corpus found addresses
-   generating OOXML; none addresses parsing an arbitrary incoming `.docx` back into
-   editable structure, and no browser-side library surfaced that claims to. Bundling it
-   with a shipped export would hide a materially larger problem inside a finished one.
+3. **DOCX import stayed its own roadmap row, and ANSWERED 2026-09-04 by ADR 0179** —
+   the row's text is in `../reference/open-questions-archive-2026-09.md`.
 4. **Two human looks nothing automated can replace.** The print DIALOG belongs to the
    operating system — Playwright cannot open or read it, so everything up to the call is
    proven in three engines and the printed page itself is unproven. And no Arabic
@@ -464,3 +445,28 @@ opens with a Heading 1 that is plainly the title. The rule was chosen because it
 breaks the round trip, and the writer renames in one click. **To close it:** decide
 whether a leading Heading 1 in a title-less file should be promoted — which is a product
 decision about whose guess wins, not a parsing gap.
+
+### B10. Three things the brief import left open ON PURPOSE — ADR 0182
+
+**(1) An inline label the fields do not know stays where the sender wrote it.** A line
+becomes its own passage only when what stands before the colon is a name some field
+answers to, so `Deliverables: three films` written under `Objective:` is carried into the
+objective rather than shown separately. Recognising labels in general needs a heuristic,
+and every one of them reads "The rule is this: say it once" as a label — splitting a
+writer's prose is the worse failure, so the narrow rule ships and the limit is pinned by
+test. **To close it:** find a discriminator that is a fact rather than a guess, or accept
+the rule permanently and say so.
+
+**(2) No Arabic term ships for the mandatories or for the single-minded proposition.**
+The research pass found real Arabic sources for the objective, the target audience, the
+call to action, the tone of voice and the key message, and none for those two; nothing
+was invented to fill the gap. The terms that did ship rest on search results rather than
+full first-party page reads, because the pass's own fetches were blocked. **To close it:**
+one Arabic-speaking practitioner reading the alias lists, and a re-check of the five
+shipped terms against the sources' own pages.
+
+**(3) Tatweel is folded by one line inside `briefImport.ts`.** The general Arabic hygiene
+module (`arabicText.ts`, ADR 0163) is on a sibling branch and not yet on main; the search
+normaliser this reuses folds diacritics but leaves tatweel, which Unicode classifies as a
+letter. **To close it:** when ADR 0163 merges, point that line at the shared module rather
+than leaving two places that strip U+0640.
