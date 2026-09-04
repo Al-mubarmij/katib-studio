@@ -1,12 +1,21 @@
 /**
- * Pure preparation for a small, honest back-catalogue import. Browser file reading
- * and persistence belong above core; this module only turns already-read text into
- * a fresh StudioDocument or a factual per-file failure.
+ * Pure preparation for a small, honest import of writing that already exists. Browser
+ * file reading and persistence belong above core; this module only turns already-read
+ * content into a fresh StudioDocument or a factual per-file failure.
+ *
+ * THE ONE IMPORT ROUTE (ADR 0174). `.txt` and Markdown arrive here as text. A Word
+ * file arrives as BLOCKS, because reading OOXML needs a ZIP reader and an XML parser,
+ * which are platform APIs and belong above core beside the Word encoder they mirror
+ * (`apps/studio/src/shared/importDocx.ts`). What both branches share is this module:
+ * one set of failure words, one shape of result, one `importRecord` — so a writer sees
+ * the same panel and the same sentences whichever kind of file they picked. The Word
+ * branch's own conversion sits in `./backCatalogueWordImport`, a separate module so
+ * that it rides in the reader's chunk instead of the entry every writer loads.
  */
 import { isDefaultProject } from './project'
 import { type Section, type StudioDocument } from './document'
 
-export type BackCatalogueSourceFormat = 'txt' | 'markdown'
+export type BackCatalogueSourceFormat = 'txt' | 'markdown' | 'docx'
 
 export type BackCatalogueImportFailure =
   | 'unsupported-file'
@@ -45,7 +54,7 @@ export type BackCataloguePreparation = PreparedBackCatalogueDocument | RejectedB
 export function backCatalogueFailureMessage(reason: BackCatalogueImportFailure): string {
   switch (reason) {
     case 'unsupported-file':
-      return 'Not a .txt or Markdown file.'
+      return 'Not a .txt, Markdown or Word (.docx) file.'
     case 'unreadable-file':
       return 'Could not read this file.'
     case 'empty-file':
@@ -53,17 +62,23 @@ export function backCatalogueFailureMessage(reason: BackCatalogueImportFailure):
   }
 }
 
-function sourceFormatFor(filename: string): BackCatalogueSourceFormat | null {
+export function sourceFormatFor(filename: string): BackCatalogueSourceFormat | null {
   const lower = filename.toLowerCase()
   if (lower.endsWith('.txt')) return 'txt'
   if (lower.endsWith('.md') || lower.endsWith('.markdown')) return 'markdown'
+  if (lower.endsWith('.docx')) return 'docx'
   return null
+}
+
+/** True for a name this route reads at all — the file input's `accept` list, in code. */
+export function isImportableFilename(filename: string): boolean {
+  return sourceFormatFor(filename) !== null
 }
 
 /** The filename is a fallback title only; no filename metadata is inferred. */
 export function backCatalogueTitleFromFilename(filename: string): string {
   const leaf = filename.replace(/^.*[\\/]/, '')
-  const base = leaf.replace(/\.(?:txt|md|markdown)$/iu, '').trim()
+  const base = leaf.replace(/\.(?:txt|md|markdown|docx)$/iu, '').trim()
   return base || 'Untitled import'
 }
 
@@ -93,19 +108,14 @@ function markdownSections(text: string, fallbackTitle: string, newId: () => stri
   return { title: h1 || fallbackTitle, sections }
 }
 
-/** Prepare one already-read text file. This never performs I/O and never throws for a bad file. */
-export function prepareBackCatalogueFile(
-  file: BackCatalogueTextFile,
-  options: PrepareBackCatalogueOptions,
-): BackCataloguePreparation {
-  const sourceFormat = sourceFormatFor(file.filename)
-  if (!sourceFormat) return { kind: 'rejected', filename: file.filename, reason: 'unsupported-file' }
-  if (file.text.trim().length === 0) return { kind: 'rejected', filename: file.filename, reason: 'empty-file' }
 
-  const fallbackTitle = backCatalogueTitleFromFilename(file.filename)
-  const content = sourceFormat === 'txt'
-    ? { title: fallbackTitle, sections: [{ id: options.newId(), title: fallbackTitle, body: file.text }] }
-    : markdownSections(file.text, fallbackTitle, options.newId)
+/** The one document shape both branches produce, so an import records the same facts. */
+export function importedDocument(
+  content: { title: string; sections: Section[] },
+  filename: string,
+  sourceFormat: BackCatalogueSourceFormat,
+  options: PrepareBackCatalogueOptions,
+): StudioDocument {
   const document: StudioDocument = {
     id: options.newId(),
     title: content.title,
@@ -117,13 +127,38 @@ export function prepareBackCatalogueFile(
     importRecord: {
       kind: 'back-catalogue',
       sourceTrail: 'unknown',
-      originalFilename: file.filename,
+      originalFilename: filename,
       sourceFormat,
       importedAt: options.importedAt,
     },
   }
   if (!isDefaultProject(options.projectId)) document.projectId = options.projectId
-  return { kind: 'prepared', filename: file.filename, document }
+  return document
+}
+
+/** Prepare one already-read text file. This never performs I/O and never throws for a bad file. */
+export function prepareBackCatalogueFile(
+  file: BackCatalogueTextFile,
+  options: PrepareBackCatalogueOptions,
+): BackCataloguePreparation {
+  const sourceFormat = sourceFormatFor(file.filename)
+  if (sourceFormat === null || sourceFormat === 'docx') {
+    // A `.docx` is not text and never reaches this branch: it goes through
+    // `prepareBackCatalogueWordFile` in `./backCatalogueWordImport`, having been
+    // unzipped and parsed above core.
+    return { kind: 'rejected', filename: file.filename, reason: 'unsupported-file' }
+  }
+  if (file.text.trim().length === 0) return { kind: 'rejected', filename: file.filename, reason: 'empty-file' }
+
+  const fallbackTitle = backCatalogueTitleFromFilename(file.filename)
+  const content = sourceFormat === 'txt'
+    ? { title: fallbackTitle, sections: [{ id: options.newId(), title: fallbackTitle, body: file.text }] }
+    : markdownSections(file.text, fallbackTitle, options.newId)
+  return {
+    kind: 'prepared',
+    filename: file.filename,
+    document: importedDocument(content, file.filename, sourceFormat, options),
+  }
 }
 
 /** Prepare each file independently; a rejected file cannot prevent later preparation. */

@@ -1,17 +1,21 @@
 import { useState } from 'react'
 import {
+  OBVIOUS_LIST_SLOTS,
   drawCombination,
   drawLenses,
   drawPair,
   drawPrompt,
   ideaQuestionSet,
   ideaSetsIn,
+  obviousTakesOf,
   takePreview,
   type IdeaQuestionSet,
   type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
+import { craftInstrument } from '@katib/core/craftCatalogue'
+import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
 import { CraftCardBox } from './CraftCardBox'
 
@@ -133,6 +137,53 @@ export function QuestionSetView({ set, onClose }: { set: IdeaQuestionSet; onClos
 }
 
 /**
+ * THE OBVIOUS TAKES — five slots the writer fills in themselves, before the piece.
+ *
+ * The five is the instrument: an open-ended list is a brainstorm and gets abandoned at
+ * two, and a fixed small number is a ritual that finishes. Nothing generates a take,
+ * nothing judges one, and no slot has to be filled — three written is three written.
+ *
+ * What the exploratory record asked for and did NOT ship: pinning each take as "TAKEN".
+ * The 2026-09-04 grounding pass searched for a claimed/off-limits state in ideation and
+ * whiteboard tools and found none anywhere (FigJam's Parking Lot and Readwise's discard
+ * both mean "set aside", not "used up"), so the label is not invented here. The takes
+ * simply sit under a heading that says what they are.
+ */
+export function ObviousTakesCard() {
+  const { activeDocument, setObviousTake } = useStudio()
+  const spec = craftInstrument('obvious-takes')
+  if (!activeDocument || !spec) return null
+  const takes = obviousTakesOf(activeDocument)
+  const written = takes.filter((t) => t.trim() !== '').length
+
+  return (
+    <CraftCardBox title={spec.name}>
+      <p className="w-meta ed-craft-credit">{spec.attribution}</p>
+      <ol className="ed-craft-obvious">
+        {Array.from({ length: OBVIOUS_LIST_SLOTS }, (_, i) => (
+          <li key={i} className="ed-craft-obvious-row">
+            <label className="ed-craft-obvious-label">
+              <span className="w-label ed-craft-obvious-n">{i + 1}</span>
+              <input
+                type="text"
+                className="ed-control ed-craft-obvious-input"
+                dir="auto"
+                value={takes[i] ?? ''}
+                aria-label={`Obvious take ${i + 1}`}
+                onChange={(e) => setObviousTake(i, e.target.value)}
+              />
+            </label>
+          </li>
+        ))}
+      </ol>
+      <p className="w-meta ed-craft-count">
+        {written} of {OBVIOUS_LIST_SLOTS} written
+      </p>
+    </CraftCardBox>
+  )
+}
+
+/**
  * Draw · lens · combine, and the named question sets. Curated cards written for this
  * tool, drawn deterministically — no model is called, nothing is generated, and
  * nothing reads the writing to judge it. They are prompts. The honest label at the
@@ -171,6 +222,8 @@ export function IdeatePanel({
 
   return (
     <>
+      <ObviousTakesCard />
+
       <CraftCardBox title="Draw a prompt">
         <p className="w-value ed-craft-prompt" dir="auto">
           {prompt.text}
