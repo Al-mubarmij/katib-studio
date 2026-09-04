@@ -66,8 +66,9 @@ Set 2026-09-02 on the owner's direction to stop polishing the one type. Each row
 project type a writer can START, with its own tree, packaging, deliverable set and hand
 off, in English and Arabic; each is grounded by ONE spec page the owner approves before
 any code (the website's lesson, ADR 0151 addendum 2) and lands as gated units. Building
-each one is also how the video assumptions surface: today every format's
-`deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
+each one is also how the video assumptions surface: the Newsletter, Thread and Article
+Formats named only `publish.long-video` in `deliverableSetIds` until the Campaign gave them
+a second set (`packages/packs/src/formats.ts`, ADR 0158).
 
 - [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).**
   The owner's report: "in the YouTube video project, the newsletter and thread are treated
@@ -82,15 +83,26 @@ each one is also how the video assumptions surface: today every format's
   item, so neither got a seam it does not need. `deliverableSetIds` is untouched here — that
   is row 5's and the type rows' line to move.
 
-- [ ] **0 · The first copywriting project type** — set 2026-09-03 by the owner (OPEN-QUESTIONS
-  §A20): the Copywriting family (naming, ad variants, microcopy, sales page, email sequence,
-  brand coherence) leads the road. Nothing of it exists as data or in the live corpus. Discovery
-  research first (`research/copywriting-deliverables-and-tools.md` and
-  `research/copywriting-studio-features.md`, both landed 2026-09-03); then the one solution in
-  parts (`reference/copywriting-studio/INDEX.md`: pains and answers, the feature inventory, the
-  copy deck and hand-off; the Campaign recommended first; the owner's rulings dated there).
-  Then the Campaign's spec as its part 4, from what the owner keeps. Owner ruling 2026-09-03: each type gets its own features; the
-  first spec copied the video type's skeleton and was rejected (archived). Its ADR lands with unit 1.
+- [x] **0 · The first copywriting project type — the CAMPAIGN, unit 1 shipped 2026-09-03**
+  ([ADR 0158](decisions/0158-the-campaign.md), spec
+  `reference/copywriting-studio/04-the-campaign.md`). Set 2026-09-03 by the owner
+  (OPEN-QUESTIONS §A20): the Copywriting family leads the road. Method as written —
+  discovery research (`research/copywriting-deliverables-and-tools.md`,
+  `research/copywriting-studio-features.md`), then the one solution in parts
+  (`reference/copywriting-studio/INDEX.md`), then the type's own spec as part 4. The first
+  spec copied the video type's skeleton and was rejected (archived); the Campaign is the
+  answer to it — one Message and every asset cut from it, handed over as one copy deck.
+  Unit 1 is pack data alone: the type, the Message Format, the campaign brief, the
+  derivation seam (ADR 0038), the copy-deck recipe and its Arabic overlay. It made the
+  three written formats the first to declare TWO deliverable sets, and it exposed the two
+  places that assumed a video — Hand off requiring a deliverables profile it never used,
+  and `exportLabelsFor` unable to be handed "no deliverables" — both fixed at the seam.
+  **The family is not finished:** part 4 §7 names the units after this one (destination
+  profiles for copy, the designer's per-page notes, the version panel, cross-project
+  reuse), and three of the owner's four calls in part 1 are still open (part 4 §8).
+  Two defects found by building it are now closed, each as its own unit: the caption
+  leak in `editorHandoffHtml`, which hit every non-spoken document in a VIDEO job too
+  (ADR 0156), and the "from Script" menu literal a campaign's writer reads (ADR 0167).
 - [ ] **0b · Hand off by link — the second destination beside the packet.** Recommended
   2026-09-03 to sit HERE, between the first copywriting type and Newsletter, because by then two
   project types exist and that is what proves the link is per-type pack data rather than

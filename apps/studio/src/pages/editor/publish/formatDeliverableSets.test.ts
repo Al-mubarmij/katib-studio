@@ -277,6 +277,9 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
     'publish.deliverables.shot-list-html',
     'publish.deliverables.captions',
   ],
+  // The Message declares the campaign's own set (ADR 0158), which names no file that
+  // depends on words being spoken, so its surface withholds nothing.
+  'format.message': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {
