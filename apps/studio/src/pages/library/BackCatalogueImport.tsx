@@ -72,7 +72,13 @@ export function BackCatalogueImport({ projects, formats, defaultProjectId, onImp
             </select>
           </label>
           <label>Files
-            <input ref={fileRef} type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple disabled={running} />
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              multiple
+              disabled={running}
+            />
           </label>
           <button type="button" className="library-import__run" onClick={() => void run()} disabled={running || !formatId}>
             {running ? 'Importing…' : 'Import files'}
@@ -86,6 +92,14 @@ export function BackCatalogueImport({ projects, formats, defaultProjectId, onImp
             {results.map((result, index) => (
               <li key={`${result.filename}-${index}`}>
                 <Bidi>{result.filename}</Bidi> — {result.imported ? 'Imported.' : result.reason}
+                {/*
+                  A Word file can carry things this studio's document has no place for.
+                  They are named here, on the file's own line, because a writer who is
+                  not told cannot go and get them back (ADR 0174).
+                */}
+                {result.left && result.left.length > 0 && (
+                  <p className="w-note library-import__left">Not brought across: {result.left.join('; ')}.</p>
+                )}
               </li>
             ))}
           </ul>

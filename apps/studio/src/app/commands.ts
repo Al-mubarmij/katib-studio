@@ -852,7 +852,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'file.importWriting',
-    label: 'Import older writing (.txt, .md)…',
+    label: 'Import older writing (.txt, .md, .docx)…',
     menu: ['File'],
     group: 'import',
     ...NEEDS_LIBRARY_VIEW,

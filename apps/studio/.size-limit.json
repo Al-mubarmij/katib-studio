@@ -34,6 +34,12 @@
     "gzip": true
   },
   {
+    "name": "Word import chunk (gzip, on demand)",
+    "path": "dist/assets/importDocx-*.js",
+    "limit": "10 kB",
+    "gzip": true
+  },
+  {
     "name": "Ideate methods chunk (gzip, on demand)",
     "path": "dist/assets/IdeatePanel-*.js",
     "limit": "10 kB",

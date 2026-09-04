@@ -160,6 +160,7 @@ import {
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
+  type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
   toggleSectionReel,
@@ -314,6 +315,12 @@ export interface BackCatalogueFileResult {
   filename: string
   imported: boolean
   reason?: string
+  /**
+   * What a Word file brought no home for, in plain words (ADR 0174). Present only when
+   * something really was left behind, so an ordinary import says nothing extra — and
+   * NEVER silent when something was lost, which is the whole point of carrying it.
+   */
+  left?: readonly string[]
 }
 
 /** The small persistence seam is injectable so every failure point can be proved. */
@@ -2636,18 +2643,37 @@ export function StudioProvider({
   ): Promise<BackCatalogueFileResult[]> => {
     const results: BackCatalogueFileResult[] = []
     for (const file of files) {
-      let text: string
-      try {
-        text = await file.text()
-      } catch {
-        results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
-        continue
+      const options = { ...choice, importedAt: nowIso(), newId: () => crypto.randomUUID() }
+      // A Word file is a ZIP of XML, so it is read as BYTES and parsed; everything else
+      // this route takes is text. One route, two readers (ADR 0174).
+      let prepared: BackCataloguePreparation
+      let left: readonly string[] = []
+      if (file.name.toLowerCase().endsWith('.docx')) {
+        try {
+          // Reached the same way the Word ENCODER is (ADR 0130's code-split seam, ADR
+          // 0143 §2): a writer who never opens a Word file never loads the reader. It
+          // is small — nothing like the encoder — but the entry budget is the studio's
+          // tightest, and a reader used once a project has no business sitting in it.
+          // The PREPARATION goes with it: `importWordFile` does both halves inside the
+          // chunk, so core's Word-only block conversion is not entry code either.
+          const { importWordFile } = await import('@/shared/importDocx')
+          const reading = await importWordFile(file, options)
+          left = reading.left
+          prepared = reading.prepared
+        } catch {
+          results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+          continue
+        }
+      } else {
+        let text: string
+        try {
+          text = await file.text()
+        } catch {
+          results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+          continue
+        }
+        prepared = prepareBackCatalogueFile({ filename: file.name, text }, options)
       }
-      const prepared = prepareBackCatalogueFile({ filename: file.name, text }, {
-        ...choice,
-        importedAt: nowIso(),
-        newId: () => crypto.randomUUID(),
-      })
       if (prepared.kind === 'rejected') {
         results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage(prepared.reason) })
         continue
@@ -2662,7 +2688,7 @@ export function StudioProvider({
         listVersions,
         clearVersions,
       })
-      results.push({ filename: file.name, ...persisted })
+      results.push({ filename: file.name, ...persisted, ...(persisted.imported && left.length > 0 ? { left } : {}) })
     }
     await refreshLibrary()
     return results
