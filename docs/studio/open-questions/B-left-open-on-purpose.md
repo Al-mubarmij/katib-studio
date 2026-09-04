@@ -14,51 +14,65 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B22. The two heaviest things left in the startup chunk, measured and not moved — ADR 0185 (NEW, 2026-09-04)
+### B23. What ADR 0185 left when it moved the startup chunk — ADR 0185 (NEW, 2026-09-04)
 
-ADR 0185 moved five surfaces out of what the studio downloads before a writer chooses
-anything, and measured everything it did not move. Two things remain that a writer does
-not need at startup, and both were left alone deliberately rather than overlooked.
+ADR 0185 moved four surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Three things are left, and each was
+left deliberately.
 
-- **The `.ktb` archive, 96,388 rendered bytes** (`packages/core/src/ktb.ts` 65,259 and
-  `apps/studio/src/shared/persistence/ktbArchive.ts` 31,129) — the single largest occupant
-  of the entry chunk after this unit, and one a writer only reaches through File ▸ Import
-  or Export project. It is not a one-line move: `recoverPendingKtbImport` runs in a startup
-  effect, so the pending-import flag has to be readable without loading the archive module
-  first, and `backupFolderStore.ts` imports the writer statically for the backup folder.
-  **To close it:** its own unit — check the pending flag before the `import()`, give the
-  backup-folder writer the same treatment, then a row and an entry in the guard's table.
-- **The tutorial project's seed, 19,598 rendered bytes**
-  (`features/session/tutorialSeed.ts` 12,137 and `packs/tutorialProject.ts` 7,461) — the
-  content of the tutorial project, built only when a writer opens the tutorial. Small
-  enough that it was not worth widening this unit's diff, large enough to name.
-  **To close it:** `import()` it inside `openTutorial`, one row, one line in the guard.
+**(1) The `.ktb` archive, 96,388 rendered bytes** (`packages/core/src/ktb.ts` 65,259 and
+`apps/studio/src/shared/persistence/ktbArchive.ts` 31,129) — the largest occupant of the
+entry chunk after that unit, and one a writer only reaches through File ▸ Import or Export
+project. It is not a one-line move: `recoverPendingKtbImport` runs in a startup effect, so
+the pending-import flag has to be readable without loading the archive module first, and
+`backupFolderStore.ts` imports the writer statically for the backup folder. **To close
+it:** its own unit — check the pending flag before the `import()`, give the backup-folder
+writer the same treatment, then a budget row and a line in the guard's table.
 
-Both are honest on-demand surfaces by ADR 0185's own rule, so neither is a defect; they
-are the next two rows the same rule would move.
+**(2) The tutorial project's seed, 19,598 rendered bytes**
+(`features/session/tutorialSeed.ts` 12,137 and `packs/tutorialProject.ts` 7,461) — built
+only when a writer opens the tutorial. Small enough that it was not worth widening that
+unit's diff, large enough to name. **To close it:** `import()` it inside `openTutorial`,
+one row, one line in the guard.
 
-### B23. A window that loads on first open gives the keyboard back to the body — ADR 0185 (NEW, 2026-09-04)
+**(3) A window that loads on first open gives the keyboard back to the body.** ADR 0130
+made the Help window lazy and recorded that its first-open latch leaves focus return
+(ADR 0124) untouched. That was reasoned, not measured. ADR 0185 moved the Preferences
+window the same way and measured it in Chromium: on the FIRST open, where the window is
+fetched on the press, Escape leaves the keyboard on `BODY`; on the second, with the window
+already mounted, it returns to the File menu correctly. The cause is order — the shell goes
+`inert` for the modal in the render that opens it, which blurs the menu trigger to the
+body, and the window mounts after that and captures the body as the element to return to.
+Preferences was moved back to eager, so the studio ships nothing broken by it, **but Help
+has the same shape and was never measured**. **To close it:** measure Help's first open the
+same way, and if it does what Preferences did, capture the element to return to when the
+window is REQUESTED rather than when it mounts — `StudioWindow` taking the target as a prop
+the shell hands it, rather than reading `document.activeElement` in its own mount effect.
+That fixes both, and lets Preferences become a chunk again (3.62 kB).
 
-ADR 0130 made the Help window lazy and recorded that its first-open latch leaves focus
-return (ADR 0124) untouched. That was reasoned, not measured. ADR 0185 moved the
-Preferences window the same way and measured it in Chromium:
+### B22. What the 360 reconciliation deliberately did not touch — ADR 0181 (NEW, 2026-09-04)
 
-| open | where Escape leaves the keyboard |
-|---|---|
-| first (window fetched on the press) | `BODY` |
-| second (window already mounted) | the File menu, correctly |
+ADR 0181, ADR 0183 and ADR 0184 moved the owner's launch rulings out of the 360 folder and
+into the records. Four things were left where they were, each for a stated reason.
 
-The cause is order: the shell goes `inert` for the modal in the render that opens it, which
-blurs the menu trigger to the body, and the window mounts after that and captures the body
-as the element to return to. Preferences was moved back to eager in that unit, so the
-studio ships nothing broken by it — but **Help has the same shape and was not measured**,
-and Help is the window a writer most often opens once.
-
-**To close it:** measure Help's first open the same way, and if it does what Preferences
-did, capture the element to return to when the window is REQUESTED rather than when it
-mounts — `StudioWindow` taking the target as a prop the shell hands it, rather than reading
-`document.activeElement` in its own mount effect. That fixes both, and lets Preferences
-become a chunk again (3.62 kB).
+- **The TikTok link is missing from the site.** `14-GAPS-AND-POTENTIAL.md` §5 item 8 names
+  a real repository task: the footer and the `Organization` schema's `sameAs` list on
+  `katibstudio.com` carry X, Instagram, LinkedIn and Facebook but not `katib.studio`. The
+  reconciliation changed no application code, one change per unit, so this was not done in
+  it. **Closing it:** a one-line addition in `apps/web` plus the site deploy, in whatever
+  unit next touches the site.
+- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
+  username's suspected typo, founder amplification, the `/links` page and platform
+  verification spend are tasks rather than decisions about the studio, and that folder is
+  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
+  the line ADR 0181 draws, not an omission.
+- **Two brand deliverables stay deferred.** The Arabic display face is D6, deferred by the
+  owner to the Arabic build; the bilingual wordmark set is delivered as far as ADR 0152
+  took it. **Closing them:** an owner decision in each case, then its own unit.
+- **The legal name beside the brand-first posture is recorded, not resolved.** ADR 0117's
+  copyright line names the owner by legal name while D12 keeps the owner off every public
+  brand surface. ADR 0181 reads them as different channels and says so; if the owner reads
+  them as one posture, §A15 is where that is settled.
 
 ### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
 
@@ -269,6 +283,33 @@ what stays open is one deliberately-kept design decision, restated below.**
   home, a second hand-rolled Tab-wrap fails the build).** The tree/menu/dialog/
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
+
+### B16. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
+
+Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
+2026-09-04. All three are held, with the evidence and the revisit condition for each in
+[`../reference/dependency-majors-2026-09-04.md`](../reference/dependency-majors-2026-09-04.md).
+Two of the three point at work this repository could choose to do; neither is scheduled,
+and both are named here so they are not lost to omission (ADR 0008).
+
+1. **Move the runtime to a newer Node LTS, deliberately.** `@types/node` 26 passes the
+   whole gate with no code change and is held anyway, because the types would describe
+   Node 26 while `gate.yml` pins `setup-node` at 22 and no `engines` field exists to say
+   otherwise. The unit is the runtime first and the types after it: `setup-node`, an
+   `engines` field, the Cloudflare runtime, then the matching `@types/node` major.
+   Nothing forces it — Node 22 is supported to 2027-04-30.
+2. **Triage the React hooks findings.** Version 7 moved the React Compiler validation
+   family into the plain `recommended` preset the studio spreads by name, and lint then
+   fails with **156 errors across 31 files** — 110 `refs`, 36 `set-state-in-effect`, 8
+   `immutability`, plus two now-stale disable directives. This studio does not run React
+   Compiler, so some of those are false alarms and some are real; a second render pass and
+   a ref torn during render are things a writer feels. **The unit is reading them**, fixing
+   what is real, and recording any deliberate exception at its site with its reason — never
+   as a rule switched off in the config (ADR 0046). The bump lands at the END of that unit.
+
+The third hold, TypeScript 7, is not ours to close: typescript-eslint's peer range excludes
+it, and the compiler API four of this studio's guard tests import has moved to `unstable/`.
+That one waits on the ecosystem.
 
 ### B15. Directional glyphs in a future RTL UI — deliberately not built — ADR 0147 (NEW, 2026-08-27)
 
