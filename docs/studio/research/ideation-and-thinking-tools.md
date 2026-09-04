@@ -4,6 +4,8 @@
 
 **Date checked: 2026-09-03.** Every URL below was fetched or search-confirmed on that date unless another date is given.
 
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Checked 2026-09-03
+
 **The open question.** What does a writer's ideation and thinking surface actually hold, in real tools and in real craft practice? What real software ships for generating, developing, interrogating, recombining and pressure-testing ideas for a piece of writing, and what real writing and creative-thinking practice has established outside software.
 
 **Scope.** Katib Studio is a bilingual English/Arabic multi-format writing studio (long video scripts, shorts, newsletters, threads, articles, copywriting) that ends at hand-off, before anything is shot or published. Its craft posture is fixed: craft aids are optional, pull-only and post-hoc; nothing is scored and no verdict colours are shown (ADR 0004); no trademarked or branded framework name appears in anything a writer reads; there is no AI in the product. Findings are reported against that posture, not filtered by it. AI-dependent tools are reported and labelled as such.

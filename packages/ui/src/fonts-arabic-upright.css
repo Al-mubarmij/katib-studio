@@ -1,0 +1,82 @@
+/*
+ * Arabic runs marked italic render UPRIGHT. Hand-written; not part of the generated
+ * `fonts.css` and never re-vendored over.
+ *
+ * Precedent: research/arabic-writing-software.md — BBC `simorgh`, the shipping,
+ * inspectable precedent for "keep the element, drop the slant on Arabic".
+ *
+ * THE PROBLEM. Neither Arabic family the studio ships declares an italic face, so a
+ * browser asked for italic Arabic SYNTHESISES one by shearing the upright glyphs. CSS
+ * Fonts 4 says of that: "The angle and direction of slant is unspecified", and "it is
+ * always better to use an actual oblique font rather than rely on a synthetic version".
+ * CSS's sign convention makes the synthetic shear clockwise — a RIGHT lean — while every
+ * real Arabic slanted design leans LEFT (Adobe Arabic Italic, 29LT Baseet Slanted, the
+ * Persian Iranic tradition, and Ishida's own specimen). So the studio was shipping a
+ * slant in the wrong direction, of an unspecified angle, in a script whose own
+ * authorities rule against slanting at all: Saudi Aramco's دليل التحرير العربي says "do
+ * not use italics for emphasis in Arabic; use quotation marks", Unbabel's Arabic
+ * guidelines name bold, and 29LT declined to call their own slanted face an italic
+ * because "the stylistic concept of italics does not exist in Arabic".
+ *
+ * THE FIX, and why it is a font declaration and not a CSS property. Each Arabic family
+ * gets an ITALIC face whose source is its own UPRIGHT file, scoped by `unicode-range` to
+ * the Arabic blocks. A browser asked for italic then MATCHES a real face and does not
+ * synthesise, and it decides PER CODEPOINT — so an Arabic word inside an italic run
+ * stands upright while a Latin word in the same run keeps its real italic. That is what
+ * ADR 0035 §3 said could not be done without guessing the writer's language twice on a
+ * mixed line. Nothing else changes: the control stays, ⌘I stays, the mark is still
+ * stored, still serialises to `<em>`, still writes `w:i`/`w:iCs` to the .docx, and still
+ * carries the ARIA emphasis role, which does not depend on the slope.
+ *
+ * TO OVERTURN: delete the `@import` of this file in `base.css`. The synthetic slant
+ * returns. Reasoning and the full source list are in ADR 0163 §8.
+ *
+ * The stated cost, not argued away: a writer who presses Italic on Arabic sees the
+ * button light up and the words not move. The BBC never meets this because BBC readers
+ * do not press the button.
+ */
+
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/noto-naskh-arabic-53b26446.woff2) format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/noto-naskh-arabic-53b26446.woff2) format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/plex-sans-arabic-fc42c572.woff2) format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/plex-sans-arabic-816cb7bc.woff2) format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/plex-sans-arabic-70a41a39.woff2) format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}

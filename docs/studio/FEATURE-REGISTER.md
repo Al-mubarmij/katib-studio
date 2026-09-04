@@ -160,10 +160,10 @@ Not touched by the sweep: `FR-U166` and `FR-U250` remain `shipped` — their fat
 | FR-U179 | B | Unused-research backlog | shipped | Completed — Phase 4 (Brief · targets · outline · sponsor · Materials) | roadmap; NOW; ADR 0026; automated acceptance 2026-08-16 + fresh-browser EN+AR. Final Cut's shape and word: an "Unused" filter, a per-row mark and a count, scoped to the open script. Not a to-do list and not a reminder |
 | FR-U192 | B | Dialect lexicon and spelling-consistency ledger | candidate | Future — unsequenced | reconciliation |
 | FR-U243 | B | Owner-corpus dialect-fidelity retrieval | candidate | Future — unsequenced | reconciliation |
-| FR-U248 | B | Arabic reading-aid overlay (tashkeel without changing stored text) | candidate | Future — unsequenced | reconciliation |
+| FR-U248 | B | Arabic reading-aid overlay (tashkeel without changing stored text) | candidate | Future — unsequenced | reconciliation. 2026-09-03 (ADR 0163): the prompter now HIDES diacritics the writer already typed, display-only and session-only. That is the reverse capability; this row is the overlay that ADDS tashkeel to text lacking it, which needs a model, so the disposition is unchanged |
 | FR-U271 | B | Digit and date/calendar convention profiles | candidate | Future — unsequenced | reconciliation |
-| FR-U272 | B | Invisible-character inspector and join-safe styling | candidate | Future — unsequenced | reconciliation |
-| FR-U170 | B | Arabic-normalized concordance and Find | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13 |
+| FR-U272 | B | Invisible-character inspector and join-safe styling | candidate | Future — unsequenced | reconciliation. 2026-09-03 (ADR 0163): the new Arabic check names Arabic Presentation Forms-B runs and tatweel runs in Findings, one slice of this row's inspector. The join-safe styling half stays blocked on W3C Arabic Script Gap Analysis #222, so the disposition is unchanged |
+| FR-U170 | B | Arabic-normalized concordance and Find | shipped | Completed — archive/revision loop | roadmap; NOW; automated acceptance 2026-08-13. 2026-09-03 (ADR 0163): the fold now also drops tatweel, Arabic combining marks and bidi controls, and states in the file why ى/ي and ة/ه stay unfolded |
 | FR-U173 | B | Corpus memory panel beside the draft | candidate | Future — unsequenced | reconciliation |
 | FR-U175 | B | Object search and typed omnisearch | candidate | Future — unsequenced | reconciliation |
 | FR-U176 | B | Deterministic corpus Q&A with citations | cut/out-of-scope | Cut — 2026-08-21 sweep | reconciliation; cut/out-of-scope — borderline AI, archived by the owner 2026-08-21; a plain keyword version could be re-proposed later (ADR 0060) |

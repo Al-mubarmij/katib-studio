@@ -224,7 +224,7 @@ what stays open is one deliberately-kept design decision, restated below.**
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
 
-### B16. Three dependency majors held, and the two units that would close two of them — ADR 0176 (NEW, 2026-09-04)
+### B16. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
 
 Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
 2026-09-04. All three are held, with the evidence and the revisit condition for each in

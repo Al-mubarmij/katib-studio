@@ -1,7 +1,7 @@
 # 0121 — Dependency-update hygiene: Dependabot, dormant-but-ready, and a clean audit
 
 **Status:** Accepted (2026-08-26). Unit 5 — the last — of the launch-hygiene phase
-(ADR 0116). **§1 is superseded by ADR 0176** (2026-09-04): the `directories` list opened
+(ADR 0116). **§1 is superseded by ADR 0178** (2026-09-04): the `directories` list opened
 one unmergeable pull request per workspace package, and only `@katib/*` was grouped. The
 "dormant-but-ready while the repo is local-only" caveat below was superseded by ADR 0160
 the same day — the file was never dormant by choice, it simply never reached GitHub. §2

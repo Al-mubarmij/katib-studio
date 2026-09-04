@@ -3,7 +3,7 @@
 **Provenance:** claude-opus-5 · main session, with claude-sonnet-5 subagents for the
 registry, changelog and tarball fetches · 2026-09-04.
 
-Dependabot opened nineteen pull requests on 2026-09-04 (ADR 0176 explains why nineteen,
+Dependabot opened nineteen pull requests on 2026-09-04 (ADR 0178 explains why nineteen,
 and what changed so it does not recur). Three of them are major upgrades, which the merge
 queue does not take on trust. This note is the decision on each, and the evidence behind
 it.
@@ -254,7 +254,7 @@ proposed them can be closed unmerged:
 | `@types/node` 26 | #24, #27, #31 | the repo runs Node 22 |
 | `eslint-plugin-react-hooks` 7 | #25, #28 | 156 lint errors that deserve a unit, not a bump |
 
-The eleven per-package duplicates (#26–#32, #34–#37) were never mergeable at all; ADR 0176
+The eleven per-package duplicates (#26–#32, #34–#37) were never mergeable at all; ADR 0178
 explains why and stops them recurring.
 
 Two follow-up units are named above and neither is scheduled here: **move the runtime to a

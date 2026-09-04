@@ -1,4 +1,4 @@
-# Dependency updates (ADR 0176, superseding ADR 0121 §1).
+# Dependency updates (ADR 0178, superseding ADR 0121 §1).
 #
 # ADR 0121 mirrored `pnpm-workspace.yaml` into `directories: ["/", "/apps/*",
 # "/packages/*"]`. That shape is right for a workspace where each package carries its own
@@ -14,7 +14,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    # The root, and only the root: one lockfile, one entry (ADR 0176).
+    # The root, and only the root: one lockfile, one entry (ADR 0178).
     directory: "/"
     schedule:
       interval: weekly
@@ -31,7 +31,7 @@ updates:
           - minor
           - patch
     # Majors match no group, so Dependabot raises each one on its own — deliberate.
-    # A major is a judgement (ADR 0176 records three of them), and a judgement needs its
+    # A major is a judgement (ADR 0178 records three of them), and a judgement needs its
     # own pull request, its own gate run and its own decision.
 
   - package-ecosystem: github-actions

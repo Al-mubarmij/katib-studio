@@ -60,6 +60,7 @@ import {
   projectIsNamed,
   projectTypeIdOf,
   replaceAll,
+  documentIsPredominantlyArabic,
   runChecks,
   shotListRows,
   twoClocksMethod,
@@ -2007,6 +2008,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Deterministic writing checks — the Review tab's data. `null` until run at least
   // once for this view; the tab shows a Run/Refresh affordance either way.
   const [checks, setChecks] = useState<CheckFinding[] | null>(null)
+  /**
+   * Whether this manuscript is predominantly Arabic — the same share and threshold the
+   * speaking clock's Arabic caution already judges by (ADR 0042 §2), read here so
+   * Findings can say what its English-only checks can and cannot see (ADR 0163).
+   */
+  const arabicManuscript = useMemo(
+    () => (activeDocument ? documentIsPredominantlyArabic(activeDocument) : false),
+    [activeDocument],
+  )
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
     // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
@@ -4532,6 +4542,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onResizerChange={setShelfHeight}
             findings={checks}
             onRunChecks={runChecksNow}
+            arabicManuscript={arabicManuscript}
             // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
             // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
             onJump={(id) => {

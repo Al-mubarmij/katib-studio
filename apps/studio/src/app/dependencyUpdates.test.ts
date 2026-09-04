@@ -1,5 +1,5 @@
 /**
- * Dependency-update config guard (ADR 0176).
+ * Dependency-update config guard (ADR 0178).
  *
  * ADR 0121 shipped `.github/dependabot.yml` with no guard, on the reasoning that a
  * dormant YAML file has nothing to verify. It is not dormant now: on 2026-09-04 it
@@ -27,7 +27,7 @@ const lines = config
 
 const body = lines.join('\n')
 
-describe('dependabot.yml (ADR 0176)', () => {
+describe('dependabot.yml (ADR 0178)', () => {
   it('covers the workspace from the root only, never with a directories list', () => {
     // One lockfile means one directory. `directories` globs would re-open the flood:
     // one pull request per directory, each without the lockfile the gate installs from.

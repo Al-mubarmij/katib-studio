@@ -1,13 +1,15 @@
-# 0176 — Dependency updates arrive from the root, grouped
+# 0178 — Dependency updates arrive from the root, grouped
 
 **Status:** Accepted (2026-09-04). Supersedes **ADR 0121 §1** — the `directories` list and
 the lone `@katib/*` group. ADR 0121 §2 (no Renovate) stands unchanged; §3 (the audit
 posture) stands, with its finding refreshed below.
 
-**Numbering:** `git ls-tree` over every remote ref on 2026-09-04 found `0001`–`0175` taken
-with no gap anywhere in the range, so this number is the next one rather than a filled
-hole. Five other branches were scanning at the same time; the scan was repeated
-immediately before the push.
+**Numbering:** the first scan, `git ls-tree` over every remote ref, found `0001`–`0175`
+taken with no gap anywhere in the range, so this record was written as 0176. Between that
+scan and the push, two other branches pushed their own `0176` — the findings-fix unit and
+the Ideate-methods unit — and both reached `origin` first, so this one moved, per the
+convention that the later claimant renumbers. The re-scan before the push found `0177` and
+`0178` free below `0179`; this takes `0178`. Six branches were scanning at once.
 
 ## Context — nineteen pull requests in one minute
 
