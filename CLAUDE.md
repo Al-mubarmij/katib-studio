@@ -8,6 +8,11 @@ Then read only the authority relevant to the decision at hand: [`product/CHARTER
 
 For future-studio ideation or feature reconciliation, the durable exploratory inventory is [`docs/studio/STUDIO-IDEA-ATLAS.md`](docs/studio/STUDIO-IDEA-ATLAS.md). It preserves candidates and merge decisions so they cannot disappear by omission, but it is not build authority and does not alter the current sequence.
 
+The launch and presentation plan, covering the platforms, the account setup, the asset sizes
+and the first month's copy, is the delivered bundle at
+[`docs/studio/360/INDEX.md`](docs/studio/360/INDEX.md). It is reference, not build authority;
+its index names the four documents in it that carry owner rulings no ADR has absorbed yet.
+
 _The former `docs/studio-vision/…` path is archived at `docs/_archive/2026-08-12/`._
 
 ## Current state
