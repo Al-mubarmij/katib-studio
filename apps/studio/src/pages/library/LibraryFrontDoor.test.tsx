@@ -55,6 +55,7 @@ import {
 import { LibraryPage } from './LibraryPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { expectAxeClean } from '@/testA11y'
+import { lazyViewReady } from '@/testLazyReady'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -249,6 +250,9 @@ describe('the front door offers exactly the three things a chooser offers', () =
     expect(add).not.toBeUndefined()
     await click(add!)
     // The Firefox/Safari path of the picker: a hidden `.ktb` file input on the page.
+    // It appears one dynamic import later — the archive is fetched when a file is
+    // actually being read, not on open (ADR 0190) — so this waits for the outcome.
+    await lazyViewReady(() => document.body, 'input[type="file"][accept=".ktb"]')
     expect(document.querySelector('input[type="file"][accept=".ktb"]')).not.toBeNull()
   })
 
