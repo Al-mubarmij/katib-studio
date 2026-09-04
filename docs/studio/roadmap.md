@@ -457,6 +457,56 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
 - **Human-only checks** — §B1 (open-document lag) needs a real clock. §B3, Enter on Lock
   draft, was pressed by the real-browser suite and closed (ADR 0126).
 
+### Arabic writing tools — the rows the 2026-09-03 pass specified but did not build (ADR 0163)
+
+_The evidence is four corpus entries; the seam map and the per-row blocker are in
+[`reference/arabic-writing-tools-plan-2026-09-03.md`](reference/arabic-writing-tools-plan-2026-09-03.md)
+§7. Order is by what an Arabic writer feels first. Each row names what has to be sourced
+before it can be built, because ADR 0163's rule is that the studio does not guess at what a
+word decides._
+
+1. [ ] **Arabic caption norms as pack data** — `captions.ts:33-40` names the gap in the file.
+   Needs a published Arabic timed-text specification for characters per line, characters per
+   second and the breaking rule; lands as `deliverableSpecs.ts` `CaptionNorms` data plus the
+   breaking logic. Depends on nothing else.
+2. [x] **Arabic word lists for the five English-only checks** — three of the five, built
+   2026-09-04 (ADR 0171). The blocker written here was the wrong one: the lists were the
+   second half. `normalize()` mapped every Arabic character to a space, so `findEchoes`
+   produced zero tokens and no phrase could ever match — perfect lists would have changed
+   nothing. The matcher now reads Arabic (marks skipped inside a word, one proclitic on word
+   one, Arabic-script lookarounds instead of `\b`), and **Filler**, **Weak opening** and
+   **Echo** carry sourced Arabic lists: thirteen pleonasms from Baianat and Hijawi under the
+   classical الحشو, three openers each carrying its own authority's reason, and Jacques
+   Savoy's 119-form BSD stopword list (Zerrouki's far better 24,850-form list is GPL and
+   would relicense a closed-source bundle). **Cliché and Filter word stay empty on purpose**
+   and the panel now names those two: three Arabic authorities name the cliché category and
+   none publishes an enumeration, and the filter-word list would be أفعال القلوب, a named
+   grammatical class. Both reasons live in the code.
+3. [ ] **The Arabic sentence abbreviation list** — `sentences.ts:26-32` names the gap. Same
+   shape as row 2 and much smaller.
+4. [ ] **ʿarūḍ as a craft method** — `craft.ts:54` already invites it by name, and the meters
+   are a fixed published system, so no lexicon is needed. This is also the row that should
+   add the missing per-project-type gate to craft: `craft.ts` imports no pack, and ʿarūḍ is
+   the first craft method that plainly does not belong to every project (CLAUDE.md's
+   data-per-project-type rule).
+5. [ ] **A prompter reading face and size per language** — the lens tracks an accessibility
+   reading face already (`TeleprompterLens.tsx:108`); the Arabic one is separate and tracked
+   nowhere. The standards entry's optical-size finding makes it a need rather than a
+   preference, and the named-step table shape is already there.
+6. [x] **Lexical orthography help — final ى against ي and ة against ه** — built 2026-09-04
+   (ADR 0173). The blocker written here was wrong twice over. A lexicon does exist and can be
+   licensed: AyaSpell is GPL 2 / LGPL 2.1 / MPL 1.1 tri-licensed and the studio elects the MPL
+   arm. And the class list was wrong: **hamza seats are refused**, not for want of data but
+   because they were measured — a hamza check over the same lexicon flags one word in a
+   hundred of ordinary prose and its commonest fires are wrong, because the seat is a mid-word,
+   four-way, morphologically conditioned decision that a stem list cannot make. Word-final ة/ه
+   and ى/ي are single-position and binary: the shipped check speaks about one word in three
+   thousand with zero wrong answers across 954,264 gold pairs. It observes and never rewrites.
+   **Still open: ض against ظ**, which Ghalatawi enumerates 490,897 times and which has no
+   positional rule to hang a check on.
+7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
+   until a bundled model is acceptable to the owner.
+
 ## Phase 3/4 rows never built (live, unscheduled)
 
 - [ ] **Read-aloud preview** (the "cold read") — stranger-voice; record-a-read for
@@ -488,7 +538,9 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
   `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).
   (The archived "accessibility" bullet closed at the rule: audit ADR 0044, enforcement
-  ADR 0046; the named residue is §B6.)
+  ADR 0046; the named residue is §B6.) **The deterministic half of this row shipped
+  2026-09-03 under ADR 0163**; what is left here is the lexical half, sequenced in the
+  Arabic section under "Named debt" above.)
 - [ ] **Dubbing-script export** (timed speaker/source/translation table, toward the DAPT
   standard) + a **protected-original + attested-translation** object — still live from
   the archived production-handoff wishlist. Of that list's other rows (corrected

@@ -7,6 +7,7 @@ import {
   derivedChapters,
   descriptionFoldIndex,
   documentPlayableRuntimeMinutes,
+  findPackagingArabicHygiene,
   findPackagingBidiHazards,
   formatSeconds,
   packagingCount,
@@ -191,10 +192,14 @@ export function PackagingView({
   )
 
   // The Arabic rendering check (ROOM-007, P6): the manuscript's own bidi-hazard check,
-  // reused verbatim, over Packaging's own text. No gate on "is this project Arabic" —
-  // `findPackagingBidiHazards` already gates per field, per paragraph, on whether that
-  // text is Arabic-dominant.
-  const bidiHazards = useMemo(() => findPackagingBidiHazards(packaging), [packaging])
+  // reused verbatim, over Packaging's own text — joined by the Arabic character checks
+  // (ADR 0163), which run over the same fields for the same reason. No gate on "is this
+  // project Arabic": both already gate per field, per paragraph, on whether that text is
+  // Arabic-dominant.
+  const bidiHazards = useMemo(
+    () => [...findPackagingBidiHazards(packaging), ...findPackagingArabicHygiene(packaging)],
+    [packaging],
+  )
 
   // The story spine (PUB-017, P6): the Brief's angle, traced through every downstream
   // surface Packaging can already read. A plain list, no comparison logic (ADR 0004).

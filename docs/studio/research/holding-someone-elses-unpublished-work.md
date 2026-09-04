@@ -2,6 +2,8 @@
 
 **Provenance:** Claude Opus 5 · subagent · 2026-09-03
 
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** And the duties, with the inversion that orders them: **the Dubai maker's home jurisdiction is the least demanding regime that reaches the product** — the UAE federal PDPL states no numeric breach clock, publishes no fine schedule and requires no registration, its Executive Regulations appearing still unissued — while GDPR Art. 3(2)(a) reaches it *"irrespective of whether a payment of the data subject is required"* and supplies the 72 hours, the log-even-unreported duty, and a records duty the under-250 derogation does not relieve. Corrects a wrong-by-transfer "72 hours" claim already in this repo. Checked 2026-09-03
+
 **Index summary:** what changes for a small software maker the moment a tool stops keeping work
 on one machine and starts holding it for a second person to open. Two halves. **What breaks:**
 the failure modes of link-sharing are a small, closed, documented set — URLs travel (Dropbox's
