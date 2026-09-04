@@ -982,7 +982,7 @@ describe('nothing else moved', () => {
   it('rolls back both stores when making the initial History version fails', async () => {
     const document = createDocument(listFormats()[0]!, { id: 'history-make-failure' })
     const documents = new Map<string, StudioDocument>()
-    const versions: DocumentVersion[] = [{ id: 'old', docId: document.id, label: '', createdAt: '', wordCount: 0, snapshot: document }]
+    const versions: DocumentVersion[] = [{ id: 'old', docId: document.id, label: '', createdAt: '', wordCount: 0, note: '', snapshot: document }]
     const result = await persistBackCatalogueDocument(document, {
       saveDocument: (next) => { documents.set(next.id, next); return Promise.resolve() },
       getDocument: (id) => Promise.resolve(documents.get(id)),
@@ -1007,7 +1007,7 @@ describe('nothing else moved', () => {
       saveDocument: (next) => { documents.set(next.id, next); return Promise.resolve() },
       getDocument: (id) => Promise.resolve(documents.get(id)),
       deleteDocument: (id) => { documents.delete(id); return Promise.resolve() },
-      makeInitialVersion: (next) => ({ id: 'appended', docId: next.id, label: '', createdAt: '', wordCount: 0, snapshot: next }),
+      makeInitialVersion: (next) => ({ id: 'appended', docId: next.id, label: '', createdAt: '', wordCount: 0, note: '', snapshot: next }),
       appendVersion: (version) => { storedVersions.push(version) },
       listVersions: () => Promise.resolve(clearCount === 0 ? [] : storedVersions),
       clearVersions: () => { clearCount += 1; storedVersions.length = 0; return Promise.resolve() },

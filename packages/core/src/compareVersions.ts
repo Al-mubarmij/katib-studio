@@ -47,6 +47,40 @@ export interface UnsafeVersionComparison {
 
 export type VersionComparison = SafeVersionComparison | UnsafeVersionComparison
 
+/**
+ * WHAT CHANGED, AS PLAIN COUNTS (ADR 0198) — the "Since V1" line the copy deck prints,
+ * derived from the comparison rather than written by hand.
+ *
+ * Facts and nothing else (ADR 0004): how many sections arrived, how many went, how many
+ * were edited, and the word count either side. No score, no percentage, no judgement
+ * about whether the change was large — the writer's own note beside it is where the
+ * meaning goes. The red page stays in the compare lens, which is where the trade puts
+ * it too: a deck past the first draft states what changed in prose, because inline
+ * track changes stop being readable
+ * (`research/copywriting-deliverables-and-tools.md` §1).
+ *
+ * Null when the comparison could not be made at all, so a caller prints nothing rather
+ * than zeros that would read as "nothing changed".
+ */
+export interface VersionChangeSummary {
+  addedSections: number
+  removedSections: number
+  changedSections: number
+  wordsBefore: number
+  wordsAfter: number
+}
+
+export function changeSummary(comparison: VersionComparison): VersionChangeSummary | null {
+  if (comparison.kind !== 'comparison') return null
+  return {
+    addedSections: comparison.addedSections.length,
+    removedSections: comparison.removedSections.length,
+    changedSections: comparison.changedSections.length,
+    wordsBefore: comparison.before.wordCount,
+    wordsAfter: comparison.after.wordCount,
+  }
+}
+
 let sharedSegmenter: Intl.Segmenter | undefined
 
 /** Same explicit runtime guard used by search normalization: never fall back to code units. */

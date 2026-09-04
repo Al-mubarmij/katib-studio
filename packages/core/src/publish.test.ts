@@ -1722,3 +1722,70 @@ describe('per-language caption files in the Hand-off packet', () => {
     expect(publishItemHasContent(CAPTIONS_ITEM, CONTEXT(withTranslation))).toBe(true)
   })
 })
+
+describe('the version panel on a deck index page (ADR 0198)', () => {
+  const PANEL = {
+    label: 'Second round',
+    number: 2,
+    total: 3,
+    savedAt: NOW,
+    note: 'Shortened the proposition and cut the second proof.',
+    since: {
+      number: 1,
+      addedSections: 0,
+      removedSections: 1,
+      changedSections: 2,
+      wordsBefore: 410,
+      wordsAfter: 366,
+    },
+    unsaved: true,
+  }
+
+  const page = async (recipe: PublishRecipe, version?: typeof PANEL): Promise<string> => {
+    const { items } = await publish()
+    return publishIndexHtml({
+      recipe,
+      projectTitle: 'Launch the studio',
+      generatedAt: NOW,
+      parts: [{ documentTitle: 'Message', folder: '', items, manifest: [] }],
+      ...(version ? { version } : {}),
+    })
+  }
+
+  it('prints the version, the writer’s note and the plain counts when the recipe declares a panel', async () => {
+    const html = await page({ ...RECIPE, versionPanel: true }, PANEL)
+    expect(html).toContain('<h2>Version</h2>')
+    expect(html).toContain('Second round — V2 of 3, saved')
+    expect(html).toContain('Shortened the proposition and cut the second proof.')
+    expect(html).toContain(
+      'Since V1 — sections added: 0, removed: 1, changed: 2; words: 410 to 366.',
+    )
+    expect(html).toContain('This folder also carries writing done after that version was saved.')
+  })
+
+  it('says nothing at all when the recipe declares no panel, whatever the caller passes', async () => {
+    const withoutDeclaration = await page(RECIPE, PANEL)
+    const bare = await page(RECIPE)
+    expect(withoutDeclaration).toBe(bare)
+    expect(bare).not.toContain('<h2>Version</h2>')
+  })
+
+  it('drops each line the studio does not actually hold', async () => {
+    const html = await page(
+      { ...RECIPE, versionPanel: true },
+      { ...PANEL, note: '', since: undefined, unsaved: false } as typeof PANEL,
+    )
+    expect(html).toContain('Second round — V2 of 3, saved')
+    expect(html).not.toContain('Since V')
+    expect(html).not.toContain('writing done after that version was saved')
+  })
+
+  it('escapes a note that contains markup', async () => {
+    const html = await page(
+      { ...RECIPE, versionPanel: true },
+      { ...PANEL, note: '<script>alert(1)</script>' },
+    )
+    expect(html).not.toContain('<script>alert(1)</script>')
+    expect(html).toContain('&lt;script&gt;')
+  })
+})

@@ -138,6 +138,20 @@ export interface PublishChrome {
     /** `{runtime}` — a spoken document's estimated runtime line (C-083, ADR 0105). */
     runtimeTemplate: string
   }
+  /**
+   * THE VERSION PANEL (ADR 0198) — printed on the index page only by a recipe that
+   * declares one. A copy deck's title page carries the version it was handed off at;
+   * a video packet does not, and says none of this.
+   */
+  version: {
+    heading: string
+    /** `{label}`, `{number}`, `{total}`, `{date}`. */
+    panelTemplate: string
+    /** `{number}`, `{added}`, `{removed}`, `{changed}`, `{before}`, `{after}`. */
+    sinceTemplate: string
+    /** Printed when the writing moved on after that version was saved. */
+    unsaved: string
+  }
 }
 
 /**
@@ -213,6 +227,13 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     alsoConsideredPrefix: 'also considered: ',
     chaptersTrailerTemplate:
       'These times are the script read {basis} They include any silence the writer wrote in. There is no recording yet; check them against the cut.\n',
+  },
+  version: {
+    heading: 'Version',
+    panelTemplate: '{label} — V{number} of {total}, saved {date}.',
+    sinceTemplate:
+      'Since V{number} — sections added: {added}, removed: {removed}, changed: {changed}; words: {before} to {after}.',
+    unsaved: 'This folder also carries writing done after that version was saved.',
   },
   index: {
     titleSuffix: ' — start here',

@@ -12,7 +12,7 @@ afterEach(() => { act(() => root?.unmount()); root = null; host?.remove(); host 
 
 function version(id: string, title: string, body: string): DocumentVersion {
   const snapshot: StudioDocument = { id: 'doc', title: 'Piece', formatId: 'test', status: 'draft', sections: [{ id: 'section', title, body }], createdAt: '2026-01-01', updatedAt: '2026-01-01' }
-  return { id, docId: 'doc', label: `Save ${id}`, createdAt: `2026-01-0${id === 'a' ? 1 : 2}`, wordCount: 2, snapshot }
+  return { id, docId: 'doc', label: `Save ${id}`, createdAt: `2026-01-0${id === 'a' ? 1 : 2}`, wordCount: 2, note: '', snapshot }
 }
 
 /** An unnamed auto-save — `label` defaults to the raw `createdAt` string (`isMilestone`
@@ -20,7 +20,7 @@ function version(id: string, title: string, body: string): DocumentVersion {
 function autoSave(id: string, title: string, body: string): DocumentVersion {
   const createdAt = `2026-01-0${id === 'a' ? 1 : 2}T00:00:00.000Z`
   const snapshot: StudioDocument = { id: 'doc', title: 'Piece', formatId: 'test', status: 'draft', sections: [{ id: 'section', title, body }], createdAt: '2026-01-01', updatedAt: '2026-01-01' }
-  return { id, docId: 'doc', label: createdAt, createdAt, wordCount: 2, snapshot }
+  return { id, docId: 'doc', label: createdAt, createdAt, wordCount: 2, note: '', snapshot }
 }
 
 describe('read-only History comparison', () => {

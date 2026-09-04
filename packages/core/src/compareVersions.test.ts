@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { compareVersions, MAX_VERSION_DIFF_CELLS, type DocumentVersion, type StudioDocument } from './index'
+import { changeSummary } from './compareVersions'
 
 function documentWith(sections: StudioDocument['sections']): StudioDocument {
   return { id: 'doc', title: 'Piece', formatId: 'test', status: 'draft', sections, createdAt: '2026-01-01', updatedAt: '2026-01-01' }
 }
 function version(id: string, sections: StudioDocument['sections']): DocumentVersion {
-  return { id, docId: 'doc', label: id, createdAt: `2026-01-0${id === 'A' ? 1 : 2}`, wordCount: 0, snapshot: documentWith(sections) }
+  return { id, docId: 'doc', label: id, createdAt: `2026-01-0${id === 'A' ? 1 : 2}`, wordCount: 0, note: '', snapshot: documentWith(sections) }
 }
 
 function reconstruct(parts: NonNullable<ReturnType<typeof comparedBody>>['parts'], side: 'before' | 'after'): string {
@@ -87,5 +88,35 @@ describe('compareVersions', () => {
     const chars = Math.ceil(Math.sqrt(MAX_VERSION_DIFF_CELLS))
     const result = compareVersions(version('A', [{ id: 's', title: 'a'.repeat(chars), body: '' }]), version('B', [{ id: 's', title: 'b'.repeat(chars), body: '' }]))
     expect(result).toMatchObject({ kind: 'unsafe', reason: expect.stringContaining('too large') })
+  })
+})
+
+describe('the change summary a deck prints (ADR 0198)', () => {
+  it('counts what changed, and nothing it does not hold', () => {
+    const before = version('A', [
+      { id: 's1', title: 'Proposition', body: 'one two' },
+      { id: 's2', title: 'Proof', body: 'three' },
+    ])
+    const after = version('B', [
+      { id: 's1', title: 'Proposition', body: 'one two three' },
+      { id: 's3', title: 'Boilerplate', body: 'four' },
+    ])
+    expect(changeSummary(compareVersions(before, after))).toEqual({
+      addedSections: 1,
+      removedSections: 1,
+      changedSections: 1,
+      wordsBefore: before.wordCount,
+      wordsAfter: after.wordCount,
+    })
+  })
+
+  it('returns nothing at all when the comparison could not be made', () => {
+    const duplicated = version('A', [
+      { id: 's1', title: 'One', body: '' },
+      { id: 's1', title: 'One again', body: '' },
+    ])
+    const comparison = compareVersions(duplicated, version('B', [{ id: 's1', title: 'One', body: '' }]))
+    expect(comparison.kind).toBe('unsafe')
+    expect(changeSummary(comparison)).toBeNull()
   })
 })

@@ -219,6 +219,11 @@ the Campaign's spec is written from the rows the owner keeps.
   **Builds on:** named versions (`packages/core/src/version.ts:11`) and
   `packages/core/src/compareVersions.ts`; the hand-off index already states a version.
   **To build:** the derived change note travelling into the deck, and the deck's title page.
+  **Landed in part (ADR 0198, 2026-09-04):** the note on a version, the counts derived from
+  the compare, the chrome in both languages, the store write, and the panel the start-here
+  page renders when a recipe declares one — the Campaign declares it, the video packet does
+  not. **Still open:** the field in History that writes the note, and passing the handed-off
+  version through to the page. The row stays open until those land.
 - [ ] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
   writing at the wrong altitude). Two closed choices on the brief reorder the craft sheets;
   nothing detects a beat and nothing scores.
