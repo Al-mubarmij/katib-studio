@@ -123,6 +123,24 @@ export interface Format {
   /** Format ids this can derive into — the optional repurpose action reads these (ADR 0007). */
   repurposeTargets: string[]
   /**
+   * What a document written in this Format is CALLED when another document is cut from
+   * it — the word the derive menu names as its source ("Add document from Script").
+   *
+   * It exists because that word was a literal in the studio's command registry, and the
+   * literal said "Script": the source role of ONE project type, read by a writer working
+   * in any of them. A Campaign writer deriving an email from the campaign's Message was
+   * told they were adding a document from a Script (ADR 0167).
+   *
+   * It is the writer-facing ROLE, not the Format's own `label`: a project's source
+   * document is "Script", while the Format it is written in is "Video script" (ADR 0023's
+   * two levels), so the two words are genuinely different and the menu wants this one.
+   * Declared beside `repurposeTargets` above, because it is that field's other half —
+   * one says what a document turns into, this one says what it is called while it does.
+   * Omitted means the Format's own `label` stands in (`sourceRoleLabelFor`); a Format
+   * that declares targets must declare it, which `deriveMenuSourceRole.test.ts` pins.
+   */
+  sourceRoleLabel?: string
+  /**
    * Whether a document of this Format can be created from scratch inside a project —
    * a blank document, not derived from anything (ADR 0135). A project holds one video's
    * job (ADR 0029), so from-scratch creation is a per-Format CAPABILITY the pack
