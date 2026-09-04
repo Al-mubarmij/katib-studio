@@ -578,4 +578,3 @@ visually distinguish.
    — they are built to be conservative about false confidence, and their vendors say so
    in their own documentation. The apply-from-list affordance, where it is missing, is
    missing on purpose, not by omission.
-
