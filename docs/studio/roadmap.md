@@ -239,6 +239,40 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
 - **Human-only checks** — §B3 (Enter on Lock draft) and §B1 (open-document lag) need a
   real keyboard and a real clock.
 
+### Arabic writing tools — the rows the 2026-09-03 pass specified but did not build (ADR 0163)
+
+_The evidence is four corpus entries; the seam map and the per-row blocker are in
+[`reference/arabic-writing-tools-plan-2026-09-03.md`](reference/arabic-writing-tools-plan-2026-09-03.md)
+§7. Order is by what an Arabic writer feels first. Each row names what has to be sourced
+before it can be built, because ADR 0163's rule is that the studio does not guess at what a
+word decides._
+
+1. [ ] **Arabic caption norms as pack data** — `captions.ts:33-40` names the gap in the file.
+   Needs a published Arabic timed-text specification for characters per line, characters per
+   second and the breaking rule; lands as `deliverableSpecs.ts` `CaptionNorms` data plus the
+   breaking logic. Depends on nothing else.
+2. [ ] **Arabic word lists for the five English-only checks** — Filler, Echo, Cliché, Filter
+   word and Weak opening read English lists, so they find nothing in Arabic; the panel now
+   says so honestly (ADR 0163). The fix is a per-language list behind each check, declared as
+   data the way the register and numeral options already are. Blocked on a machine-readable
+   Arabic filler and cliché list, which the editorial corpus entry says the style authorities
+   describe but nobody has published as a corpus. Largest win, largest sourcing cost.
+3. [ ] **The Arabic sentence abbreviation list** — `sentences.ts:26-32` names the gap. Same
+   shape as row 2 and much smaller.
+4. [ ] **ʿarūḍ as a craft method** — `craft.ts:54` already invites it by name, and the meters
+   are a fixed published system, so no lexicon is needed. This is also the row that should
+   add the missing per-project-type gate to craft: `craft.ts` imports no pack, and ʿarūḍ is
+   the first craft method that plainly does not belong to every project (CLAUDE.md's
+   data-per-project-type rule).
+5. [ ] **A prompter reading face and size per language** — the lens tracks an accessibility
+   reading face already (`TeleprompterLens.tsx:108`); the Arabic one is separate and tracked
+   nowhere. The standards entry's optical-size finding makes it a need rather than a
+   preference, and the named-step table shape is already there.
+6. [ ] **Lexical orthography help — hamza seats, final ى against ي, ة against ه** — blocked on
+   a lexicon, recorded so it is never attempted by pattern-matching (ADR 0163 §1).
+7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
+   until a bundled model is acceptable to the owner.
+
 ## Phase 3/4 rows never built (live, unscheduled)
 
 - [ ] **Read-aloud preview** (the "cold read") — stranger-voice; record-a-read for
@@ -267,7 +301,9 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
   `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).
   (The archived "accessibility" bullet closed at the rule: audit ADR 0044, enforcement
-  ADR 0046; the named residue is §B6.)
+  ADR 0046; the named residue is §B6.) **The deterministic half of this row shipped
+  2026-09-03 under ADR 0163**; what is left here is the lexical half, sequenced in the
+  Arabic section under "Named debt" above.)
 - [ ] **Dubbing-script export** (timed speaker/source/translation table, toward the DAPT
   standard) + a **protected-original + attested-translation** object — still live from
   the archived production-handoff wishlist. Of that list's other rows (corrected

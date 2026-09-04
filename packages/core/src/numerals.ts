@@ -55,3 +55,57 @@ export function toNumerals(text: string, system: NumeralSystem): string {
   if (base === undefined || base === NUMERAL_BASE.latn) return text
   return text.replace(/[0-9]/g, (digit) => String.fromCodePoint(base + digit.charCodeAt(0) - 0x30))
 }
+
+/**
+ * Which of the three families' digits actually appear in `text`, in the fixed order
+ * `latn · arab · arabext`. A read-only fact over the writer's own characters — nothing
+ * here maps, rewrites, or judges.
+ *
+ * It exists because MIXING families inside one piece of Arabic writing is a real,
+ * mechanically visible slip that a published Arabic house style rules on directly
+ * (Unbabel's Arabic guidelines: do not mix Hindu-Arabic with Eastern Arabic digits in
+ * one document), and because the studio already owns the codepoint ranges — so the
+ * answer belongs beside them rather than in a second table somewhere else.
+ */
+export function numeralFamiliesIn(text: string): NumeralSystem[] {
+  const found: NumeralSystem[] = []
+  for (const system of ['latn', 'arab', 'arabext'] as const) {
+    const base = NUMERAL_BASE[system]
+    for (const character of text) {
+      const point = character.codePointAt(0)
+      if (point === undefined) continue
+      if (point >= base && point <= base + 9) {
+        found.push(system)
+        break
+      }
+    }
+  }
+  return found
+}
+
+/**
+ * Every Arabic-Indic and Extended Arabic-Indic digit in `text` rewritten as its Western
+ * equivalent, plus the two Arabic separators (`٫` U+066B decimal, `٬` U+066C thousands)
+ * and the Arabic percent sign (`٪` U+066A) rewritten as `.`, `,` and `%`.
+ *
+ * This is the OPPOSITE direction from `toNumerals` and a different KIND of operation, so
+ * it has its own name rather than being folded into that one: `toNumerals` RENDERS a
+ * number for a reader and is deliberately the identity map for `latn`, while this FOLDS
+ * a figure to one comparable spelling so a caller can reason about it — the same posture
+ * `searchNormalization` takes for matching. Nothing here is shown to a writer, and the
+ * writer's own characters are never replaced in storage.
+ */
+export function foldDigitsToWestern(text: string): string {
+  let out = ''
+  for (const character of text) {
+    const point = character.codePointAt(0)
+    if (point === undefined) continue
+    if (point >= 0x660 && point <= 0x669) out += String(point - 0x660)
+    else if (point >= 0x6f0 && point <= 0x6f9) out += String(point - 0x6f0)
+    else if (point === 0x66b) out += '.'
+    else if (point === 0x66c) out += ','
+    else if (point === 0x66a) out += '%'
+    else out += character
+  }
+  return out
+}

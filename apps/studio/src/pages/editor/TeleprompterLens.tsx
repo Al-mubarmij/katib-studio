@@ -11,11 +11,14 @@ import {
 import {
   autocueBlocks,
   countWords,
+  isArabicDiacritic,
   formatFrontTime,
   markClassName,
   paceBasis,
   paceValueBasis,
   spokenWpm,
+  stripArabicDiacritics,
+  type AutocueBlock,
   type AutocueBreath,
   type AutocueGuide,
   type AutocueLine,
@@ -31,6 +34,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import {
   ALIGNMENT_OPTIONS,
+  DIACRITICS_OPTIONS,
   LINE_SPACING_OPTIONS,
   MEASURE_OPTIONS,
   READING_POSITION,
@@ -53,6 +57,7 @@ import {
   stepSizePt,
   stepSpeed,
   type AlignId,
+  type DiacriticsId,
   type LineSpacingId,
   type MeasureId,
   type ReadingThemeId,
@@ -157,6 +162,25 @@ export function breathLineSegments(
 }
 
 /**
+ * Does this script carry any Arabic diacritic at all? The gate on the Diacritics row
+ * appearing in the settings gear (ADR 0163) — the exact condition under which the control
+ * would do anything, and the convention three vendors reached independently: Google hides
+ * its right-to-left controls until the document has right-to-left text, Apple shows
+ * Paragraph Direction only when an RTL language is installed, LibreOffice gates its whole
+ * complex-text page behind one enable (`research/arabic-writing-software.md`). A writer who
+ * never types a tashkīl never sees a control about tashkīl.
+ *
+ * Pure and DOM-free, like `breathLineSegments` above and for the same reason. It reads
+ * `AutocueLine.text` — the line as the file writes it — so the answer is the same one the
+ * `.txt` export would give.
+ */
+export function blocksCarryDiacritics(blocks: readonly AutocueBlock[]): boolean {
+  return blocks.some((block) =>
+    block.lines.some((line) => [...line.text].some((character) => isArabicDiacritic(character))),
+  )
+}
+
+/**
  * A breath mark drawn INLINE, right where it falls (ADR 0091 piece 2's teleprompter
  * display) — the same plain diagonal stroke the canvas draws
  * (`buildBreathMarkMarker`/`.ed-breath-marker`), reached the SAME way the pronunciation
@@ -172,18 +196,36 @@ function BreathGlyph() {
   )
 }
 
-function Runs({ runs, breaths }: { runs: readonly TextRun[]; breaths?: readonly AutocueBreath[] }) {
+/**
+ * The prompter's ONE display transform, applied at the leaf and nowhere else (ADR 0163).
+ * It runs AFTER `breathLineSegments` has already cut the line at its breath offsets, so
+ * every mark and every breath still lands where the writer put it — hiding a diacritic
+ * changes what is painted, never where anything is anchored, and never the stored text.
+ */
+const shown = (text: string, diacritics: DiacriticsId) =>
+  diacritics === 'hide' ? stripArabicDiacritics(text) : text
+
+function Runs({
+  runs,
+  breaths,
+  diacritics,
+}: {
+  runs: readonly TextRun[]
+  breaths?: readonly AutocueBreath[]
+  diacritics: DiacriticsId
+}) {
   return (
     <>
       {breathLineSegments(runs, breaths).map((segment, index) => {
         if (segment.kind === 'breath') return <BreathGlyph key={`breath-${segment.id}`} />
-        if (segment.marks.length === 0) return <span key={index}>{segment.text}</span>
+        const text = shown(segment.text, diacritics)
+        if (segment.marks.length === 0) return <span key={index}>{text}</span>
         // The writer's own emphasis, in the classes the whole studio shares — prompter
         // emphasis is real practice, and this is the same `markClassName` the canvas and
         // the handed-off page use, so one record looks like one thing everywhere.
         return (
           <span key={index} className={segment.marks.map(markClassName).join(' ')}>
-            {segment.text}
+            {text}
           </span>
         )
       })}
@@ -244,6 +286,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   const [measureId, setMeasureId] = useState<MeasureId>('standard')
   const [readingTheme, setReadingTheme] = useState<ReadingThemeId>('dark')
   const [align, setAlign] = useState<AlignId>('start')
+  const [diacritics, setDiacritics] = useState<DiacriticsId>('show')
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   // Where the read is: which section sits at the reading line (§13) and how far through
@@ -255,6 +298,8 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     () => (activeDocument ? autocueBlocks(activeDocument) : []),
     [activeDocument],
   )
+
+  const hasDiacritics = useMemo(() => blocksCarryDiacritics(blocks), [blocks])
 
   // Resolved before the early return below, because a hook may not sit behind a
   // conditional — the same shape `ReelsLens` takes for the same reason.
@@ -891,6 +936,20 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                   optionClassName="tp-choice-btn"
                 />
               </div>
+              {hasDiacritics ? (
+                <div className="tp-settings__row">
+                  <span className="w-label">Diacritics</span>
+                  <ChipRadioGroup
+                    legend="Diacritics"
+                    name="tp-diacritics"
+                    options={DIACRITICS_OPTIONS}
+                    value={diacritics}
+                    onChange={setDiacritics}
+                    className="tp-choice"
+                    optionClassName="tp-choice-btn"
+                  />
+                </div>
+              ) : null}
             </div>
           ) : null}
         </span>
@@ -976,21 +1035,21 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                     className="tp-cue-open"
                     onClick={() => onPick(block.sectionId)}
                   >
-                    [{block.header}]
+                    [{shown(block.header, diacritics)}]
                   </button>
                 </h2>
               ) : null}
               {block.lines.map((line, index) => (
                 <Fragment key={index}>
                   <p className="tp-line" dir="auto">
-                    <Runs runs={line.runs} breaths={line.breaths} />
+                    <Runs runs={line.runs} breaths={line.breaths} diacritics={diacritics} />
                   </p>
                   {line.guides && line.guides.length > 0 ? <LineGuides guides={line.guides} /> : null}
                 </Fragment>
               ))}
               {block.cues.map((cue, index) => (
                 <p className="tp-line tp-cue-line" key={`cue-${index}`} dir="auto">
-                  {cue}
+                  {shown(cue, diacritics)}
                 </p>
               ))}
             </section>
