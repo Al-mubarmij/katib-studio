@@ -1,5 +1,7 @@
 # Live preview beside metadata fields — grounding for PackagingView's layout
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (PackagingView layout). Yoast SEO's snippet-preview pattern for a live metadata editor beside its preview. Checked 2026-08-22.
 
 **Date checked: 2026-08-22.**

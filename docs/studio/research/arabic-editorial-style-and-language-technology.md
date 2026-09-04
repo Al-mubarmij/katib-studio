@@ -1,5 +1,7 @@
 # Arabic editorial style, editing practice, and language technology — what a writer can be offered
 
+**Provenance:** claude-opus-5 · subagent · 2026-09-03
+
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, dated as checked).
 This is a DISCOVERY pass reported whole: what Arabic editors, style authorities,
 lexicographers and language technologists actually offer a writer. It is not a proposal

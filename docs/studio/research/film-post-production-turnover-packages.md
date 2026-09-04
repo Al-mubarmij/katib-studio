@@ -1,5 +1,7 @@
 # Film/TV post-production "turnover" — one cut, a different named subset per department
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded the per-recipient hand-off packages fix (P8 item 4, FILM-009, ADR 0103). CONFIRMS the core claim: editorial turnover hands each downstream department (sound, color, VFX) a differently-scoped SLICE of the same cut, never a new file type per department (Evercast's post-production checklist; Forte AI's audio post-production workflow). One correction to the grounding docs' own shorthand: the editorial→audio handoff is AAF + reference video + optional EDL, **not stems** — stems are audio's own later, downstream output, not something editorial turns over. Checked 2026-08-23.
 
 Checked for the per-recipient hand-off packages fix (P8 item 4, FILM-009, ADR 0103): the

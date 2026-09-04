@@ -1,5 +1,7 @@
 # Trash, version history, and diff view — grounding for Cuts, Versions, and the comparison lens
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (CutsTab/VersionsTab/VersionComparisonLens). Notion Trash, Google Docs Version History, Git branch graph, GitHub diff `<ins>`/`<del>`. Checked 2026-08-22. **Part C added 2026-08-27 (G15, build-wave grounding):** a PROJECT-level Trash on the landing page — Notion/Figma/Drive all fix ONE entry point opening a flat restore/delete-forever list, against the studio's own document Trash already leaking as inline rows on the front door (`LibraryPage.tsx:409-427`) and projects having no soft-delete at all today (`deleteProjectAction` refuses rather than trashes a non-empty project) — a real data-model addition, not just a UI move.
 
 **Date checked: 2026-08-22.**

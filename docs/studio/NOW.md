@@ -48,8 +48,11 @@ Arabic as a writer's language, not only as a script the app renders: the determi
 half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers check reads
 Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, the prompter
 hides diacritics on demand, and the Findings panel now states that five of its eight checks
-read English word lists and so find nothing in Arabic. The lexical half is unbuilt and
-blocked on resources nobody has published for Arabic (roadmap, "Arabic writing tools").
+read English word lists and so find nothing in Arabic. The lexical half is unbuilt, and the
+reason is now on record rather than assumed: a licence audit of seven named Arabic lexicons
+found one a closed bundle can ship, AyaSpell under its MPL 1.1 arm, and six it cannot — so
+"nobody has published a lexicon", the sentence this window carried, was false (roadmap,
+"Arabic writing tools").
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and

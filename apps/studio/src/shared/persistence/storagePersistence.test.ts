@@ -166,6 +166,13 @@ describe('storagePersistedSentence — one honest sentence per state (ADR 0114)'
     expect(storagePersistedSentence(true)).toMatch(/protected/i)
     expect(storagePersistedSentence(true)).not.toMatch(/safe/i)
     expect(storagePersistedSentence(false)).toMatch(/may clear/i)
+    // ADR 0114 addendum: the "false" sentence answers the owner's own question — what
+    // moves this — rather than stopping at the risk. It names what browsers COUNT, and
+    // never promises that installing earns the grant; the decision stays theirs, and
+    // promising it would be the same overselling the corpus warns about, reversed.
+    expect(storagePersistedSentence(false)).toMatch(/installing this as an app/i)
+    expect(storagePersistedSentence(false)).toMatch(/browsers decide this themselves/i)
+    expect(storagePersistedSentence(false)).not.toMatch(/will be protected/i)
     expect(storagePersistedSentence('unsupported')).toMatch(/does not report/i)
     expect(storagePersistedSentence(null)).toBe('Not checked yet.')
     // The four states are four different sentences — no two collapse into one.

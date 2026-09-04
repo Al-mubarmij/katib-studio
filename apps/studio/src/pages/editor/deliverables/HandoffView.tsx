@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import {
   derivedCaptions,
+  isSpokenSurface,
   marksOf,
   screenNotesOfKind,
   screenNoteSource,
@@ -65,16 +66,23 @@ function useHandoff(doc: StudioDocument, props: HandoffViewProps) {
 }
 
 export function HandoffView(props: HandoffViewProps) {
-  const { document: doc, profile, deliverables, node } = props
+  const { document: doc, format, profile, deliverables, node } = props
   const rows = useHandoff(doc, props)
   const norms = profile.captions
+  // This page previews `editor-handoff.html`, and that file drops its Captions block for
+  // a Format whose words are never said out loud (ADR 0156). The block goes here for the
+  // same reason and by the same read of pack data: a preview that disagreed with the file
+  // it previews would be worse than none — this file's own standing contract, above.
+  const spoken = isSpokenSurface(format)
   const cues = useMemo(
     () =>
-      derivedCaptions(doc, {
-        charactersPerLine: norms.charactersPerLine.value,
-        linesPerCaption: norms.linesPerCaption.value,
-      }),
-    [doc, norms.charactersPerLine.value, norms.linesPerCaption.value],
+      spoken
+        ? derivedCaptions(doc, {
+            charactersPerLine: norms.charactersPerLine.value,
+            linesPerCaption: norms.linesPerCaption.value,
+          })
+        : [],
+    [doc, spoken, norms.charactersPerLine.value, norms.linesPerCaption.value],
   )
   const shorts = useMemo(() => shortRows(doc, deliverables), [doc, deliverables])
   const terms = deliverables.terms ?? []
@@ -224,6 +232,7 @@ export function HandoffView(props: HandoffViewProps) {
         </section>
       )}
 
+      {spoken && (
       <section className="dl-handoff__part">
         <h2 className="w-view-title dl-handoff__title">
           Captions <span className="w-stamp dl-head__stamp">Untimed draft</span>
@@ -247,6 +256,7 @@ export function HandoffView(props: HandoffViewProps) {
           </ol>
         )}
       </section>
+      )}
     </div>
   )
 }

@@ -1,5 +1,8 @@
 # The software people actually write Arabic in — what it ships for an Arabic writer
 
+**Provenance:** claude-opus-5 · subagent · 2026-09-03
+_The 2026-09-04 addendum below was written in the main session, same model._
+
 **Date checked: 2026-09-03.** Discovery research (WebFetch/WebSearch against first-party
 vendor and project documentation wherever it could be retrieved; aggregated, encyclopaedic
 and practitioner sources are labelled as such). This is a DISCOVERY pass reported whole: it
