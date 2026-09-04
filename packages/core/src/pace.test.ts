@@ -49,7 +49,17 @@ const VIDEO: Format = {
   methodTags: [],
 }
 
-const NEWSLETTER: Format = { ...VIDEO, id: 'format.test-news', lengthUnit: 'words', tempoWpm: 240 }
+// A READ format states it the way the packs do — the surface AND the unit, which
+// `isSpokenSurface` and `clockTempos` now both key on (ADR 0169). Before that they
+// disagreed here: the fixture called itself a newsletter while carrying the video's
+// teleprompter surface, and only the length unit made it read.
+const NEWSLETTER: Format = {
+  ...VIDEO,
+  id: 'format.test-news',
+  lengthUnit: 'words',
+  tempoWpm: 240,
+  editorSurface: 'prose',
+}
 
 describe('a pace the studio will store', () => {
   it('takes a whole number inside the sane range', () => {
@@ -201,7 +211,7 @@ describe('a document born holding real content (the tutorial project’s substra
     })
     expect(doc.materials ?? []).toHaveLength(1)
     expect((doc.materials ?? [])[0]?.title).toBe('A source')
-    expect((doc.materials ?? [])[0]?.source).toBe('')
+    expect((doc.materials ?? [])[0]?.sources).toEqual([])
     expect(doc.brief?.fields['key-message']).toBe('The one idea.')
   })
 

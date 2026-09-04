@@ -46,6 +46,15 @@ Safari-tab report root-caused by measurement and closed in three gated units —
 walk per keystroke; measured on the final build: typing retention 80.1 MB climbing → 3.9 MB
 plateau, WebKit typing footprint 450–650 → 249–322 MB, idle Δ+113 → Δ+5 MB; its sequenced
 section is in the archive verbatim; two named leftovers are OPEN-QUESTIONS B19).
+**A section divides at the caret and joins back, shipped 2026-09-03** (ADR 0166) — an
+owner-reported gap outside the road, not a row of it: the studio could add an empty
+section and remove a whole one, and nothing in between, so dividing a long section meant
+cutting and pasting the words, which detached every comment, source link, shot row,
+screen note, do-not-translate mark, pronunciation anchor and breath mark riding on them.
+Two pure inverse operations carry every one of those across the cut by the text it holds,
+with three rows in Insert (`Split "…" here` ⌥⌘K, `Insert a section here`, `Join with "…"`
+⌥⇧⌘K — Shift inverts, as ⌘Z and ⇧⌘Z already do here)
+and a new corpus entry grounding the form (`research/splitting-and-joining-text-units.md`).
 **And the destination is not reached** (NOW.md §1–§2, ADR 0154): the Charter names five
 formats and the studio has one project type. **The road is the type sequence, directly
 below.** The native mobile shell stays adopted and in build (ADR 0110). Everything ELSE
@@ -57,18 +66,58 @@ Set 2026-09-02 on the owner's direction to stop polishing the one type. Each row
 project type a writer can START, with its own tree, packaging, deliverable set and hand
 off, in English and Arabic; each is grounded by ONE spec page the owner approves before
 any code (the website's lesson, ADR 0151 addendum 2) and lands as gated units. Building
-each one is also how the video assumptions surface: today every format's
-`deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
+each one is also how the video assumptions surface: the Newsletter, Thread and Article
+Formats named only `publish.long-video` in `deliverableSetIds` until the Campaign gave them
+a second set (`packages/packs/src/formats.ts`, ADR 0158).
 
-- [ ] **0 · The first copywriting project type** — set 2026-09-03 by the owner (OPEN-QUESTIONS
-  §A20): the Copywriting family (naming, ad variants, microcopy, sales page, email sequence,
-  brand coherence) leads the road. Nothing of it exists as data or in the live corpus. Discovery
-  research first (`research/copywriting-deliverables-and-tools.md` and
-  `research/copywriting-studio-features.md`, both landed 2026-09-03); then the one solution in
-  parts (`reference/copywriting-studio/INDEX.md`: pains and answers, the feature inventory, the
-  copy deck and hand-off; the Campaign recommended first; the owner's rulings dated there).
-  Then the Campaign's spec as its part 4, from what the owner keeps. Owner ruling 2026-09-03: each type gets its own features; the
-  first spec copied the video type's skeleton and was rejected (archived). Its ADR lands with unit 1.
+- [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).**
+  The owner's report: "in the YouTube video project, the newsletter and thread are treated
+  like the script as they have the full feature scope." They did. A Newsletter document
+  showed YouTube packaging, the shot list, on-screen text, quote cards, captions, the
+  pronunciation guide, the teaser, a speaking figure and a runtime target, because those
+  hung off the PROJECT type rather than the document's Format. Two declarations were added
+  as pack data — `Format.packagingProfileIds` and `DeliverableNodeSpec.requires` — and the
+  spoken figures, the three format-bound lenses and the two Marks rows now read the Format.
+  Audited first (`reference/format-scope-audit-2026-09-04.md`); the audit also reports what
+  is NOT a leak, and that neither the checks list nor the craft catalogue holds a video-only
+  item, so neither got a seam it does not need. `deliverableSetIds` is untouched here — that
+  is row 5's and the type rows' line to move.
+
+- [x] **0 · The first copywriting project type — the CAMPAIGN, unit 1 shipped 2026-09-03**
+  ([ADR 0158](decisions/0158-the-campaign.md), spec
+  `reference/copywriting-studio/04-the-campaign.md`). Set 2026-09-03 by the owner
+  (OPEN-QUESTIONS §A20): the Copywriting family leads the road. Method as written —
+  discovery research (`research/copywriting-deliverables-and-tools.md`,
+  `research/copywriting-studio-features.md`), then the one solution in parts
+  (`reference/copywriting-studio/INDEX.md`), then the type's own spec as part 4. The first
+  spec copied the video type's skeleton and was rejected (archived); the Campaign is the
+  answer to it — one Message and every asset cut from it, handed over as one copy deck.
+  Unit 1 is pack data alone: the type, the Message Format, the campaign brief, the
+  derivation seam (ADR 0038), the copy-deck recipe and its Arabic overlay. It made the
+  three written formats the first to declare TWO deliverable sets, and it exposed the two
+  places that assumed a video — Hand off requiring a deliverables profile it never used,
+  and `exportLabelsFor` unable to be handed "no deliverables" — both fixed at the seam.
+  **The family is not finished:** part 4 §7 names the units after this one (destination
+  profiles for copy, the designer's per-page notes, the version panel, cross-project
+  reuse), and three of the owner's four calls in part 1 are still open (part 4 §8).
+  Two defects found by building it are now closed, each as its own unit: the caption
+  leak in `editorHandoffHtml`, which hit every non-spoken document in a VIDEO job too
+  (ADR 0156), and the "from Script" menu literal a campaign's writer reads (ADR 0167).
+- [ ] **0b · Hand off by link — the second destination beside the packet.** Recommended
+  2026-09-03 to sit HERE, between the first copywriting type and Newsletter, because by then two
+  project types exist and that is what proves the link is per-type pack data rather than
+  video-shaped. The writer picks a recipient pack that already exists (`turnoverPresets`,
+  ADR 0103) and gets a link instead of a zip; the recipient reads without an account and without
+  JavaScript, comments, and the notes come home through `restoreRangeComments` and `matcher.ts`,
+  with everything the matcher cannot re-anchor shown as a loud orphan. What leaves the machine is
+  the rendering the studio already builds — never the `.ktb` — so no ADR supersedes anything:
+  the Charter has no local-first line, and `NOW.md` §1's is not engaged by a rendered copy the
+  writer pushes. Grounded by three research entries landed 2026-09-03; the recommendation, the
+  architecture, the units and the cost are
+  [`reference/cloud-handoff-recommendation-2026-09-03.md`](reference/cloud-handoff-recommendation-2026-09-03.md).
+  Its ADR lands with unit 1, after the owner rules (OPEN-QUESTIONS §A21). **Explicitly not sync,
+  not backup and not co-editing** — off-device backup is the separate decision that does need a
+  ruling on `NOW.md` §1, and the persistence-store unification is ITS first unit, not this one's.
 - [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
   preview is declared, not built; verified 2026-09-03); the bridge
   is small and standards-backed (subject/preheader lengths, plain-text part, links list,
@@ -399,14 +448,14 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
 
 - **RhythmTab placement follow-up** — ProWritingAid is the cited precedent; grounded, no
   decision needed, not yet adopted as a unit.
-- **The two floating-menu positioners** (§B5), the **session-recovery banner overlap**
-  (§B7c), the **two where-am-I disagreements** (§B7h), and the **accessibility-guarding
-  gaps** (§B6) — the surviving chrome/guard debt; everything else Batch C named has since
-  closed (B7d → ADR 0096, B7e's label pass → ADR 0108, B7i resolved, A2d → ADR 0061).
-- **B7e's two tails** — the accessible `aria-label="and then"` separator form, and the
-  RTL `◀` glyph research task.
-- **Human-only checks** — §B3 (Enter on Lock draft) and §B1 (open-document lag) need a
-  real keyboard and a real clock.
+- **The two floating-menu positioners** (§B5), the **two where-am-I disagreements**
+  (§B7h), and the **accessibility-guarding gaps** (§B6) — the surviving chrome/guard debt;
+  everything else Batch C named has since closed (B7d → ADR 0096, B7i resolved, A2d → ADR
+  0061; the session-recovery banner's slot → the G20 build, ADR 0041 addendum; B7e's label
+  pass → ADR 0108 and both its tails → ADR 0147 — all three archived out of the live file
+  2026-09-04).
+- **Human-only checks** — §B1 (open-document lag) needs a real clock. §B3, Enter on Lock
+  draft, was pressed by the real-browser suite and closed (ADR 0126).
 
 ### Arabic writing tools — the rows the 2026-09-03 pass specified but did not build (ADR 0163)
 

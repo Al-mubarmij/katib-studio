@@ -1,4 +1,4 @@
-import { type StudioDocument } from '@katib/core'
+import { migrateLegacyMaterials, type StudioDocument } from '@katib/core'
 
 /**
  * Crash-backup — a per-edit safety net in localStorage, SEPARATE from the durable
@@ -26,10 +26,18 @@ export function writeBackup(doc: StudioDocument, backedUpAt: string): boolean {
   }
 }
 
+/**
+ * The backup, read FORWARD (ADR 0170) — a crash backup written before the sources list
+ * carries the old single `source` line, and recovering from it must hand the editor a
+ * document of the current shape. Same read-time posture as the open path, the version
+ * store and the `.ktb` reader; nothing in localStorage is rewritten.
+ */
 export function readBackup(id: string): Backup | null {
   try {
     const raw = localStorage.getItem(backupKey(id))
-    return raw ? (JSON.parse(raw) as Backup) : null
+    if (!raw) return null
+    const backup = JSON.parse(raw) as Backup
+    return { ...backup, doc: migrateLegacyMaterials(backup.doc) }
   } catch {
     return null
   }

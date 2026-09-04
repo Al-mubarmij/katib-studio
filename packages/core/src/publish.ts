@@ -42,6 +42,7 @@ import { type PaceDefaults } from './pace'
 import { paceBasis } from './targets'
 import { CSV_MIME, toCsv } from './csv'
 import { deliverablesOf, screenNotesOfKind, shotListRows, teaserPlanOf } from './documentDeliverables'
+import { handoffSpans, type HandoffSpans } from './derivedSpans'
 import { formatSeconds } from './runtime'
 import {
   type DeliverableExportLabels,
@@ -76,7 +77,7 @@ import {
   type ProductionPacketRegistry,
   type Sha256Digest,
 } from './deliverables'
-import { type StudioDocument } from './document'
+import { materialCredit, type StudioDocument } from './document'
 import { isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
@@ -274,6 +275,32 @@ export interface PublishContext {
 
 type PublishSerializer = (context: PublishContext) => string
 
+/**
+ * The clock every timed file in this packet reads, derived ONCE per serializer call from
+ * what the context already carries (ADR 0172).
+ *
+ * Absent when this document's Format is not spoken: a Newsletter, a Thread or an Article
+ * is read silently, so it has no running time for a shot, a lower third or a quote card to
+ * sit on, and a timecode there would be invented (ADR 0081's own gate, ADR 0004). The
+ * serializers read an absent clock as "print no Start/End columns at all", which is why a
+ * text Format's on-screen-text file is byte-identical to what it always shipped.
+ *
+ * This function is the fix for the defect that named this ADR. `handoffSpans` used to live
+ * in `apps/studio/src/pages/editor/preview.ts`, which core cannot import, so every call
+ * below passed `undefined` and the packet's shot list shipped two empty columns while the
+ * Deliverables node's own download button — the ONE caller that could reach the deriver —
+ * filled them in. The deriver moved to `derivedSpans.ts`; this reads it.
+ */
+function spansFor(context: PublishContext): HandoffSpans | undefined {
+  if (!isSpokenSurface(context.format)) return undefined
+  return handoffSpans(
+    context.document,
+    context.format,
+    context.pace,
+    context.labels.defaultGraphicHoldSeconds,
+  )
+}
+
 /* Emptiness, judged on the DATA rather than on the serialized bytes. */
 
 function hasScreenNotes(document: StudioDocument, kind: 'lower-third' | 'quote-card'): boolean {
@@ -290,12 +317,14 @@ function hasShorts(document: StudioDocument): boolean {
   return document.sections.some((section) => section.reel === true)
 }
 
-/*
- * `isSpokenSurface` — the spoken/not-spoken predicate this file's gates read — moved to
- * `types.ts`, beside the `EditorSurface` enum it reads, so the hand-off page's own
- * serializer can read the SAME one predicate without importing this file back (ADR 0156).
- * Still exported from `@katib/core` under the same name, from `export * from './types'`.
+/**
+ * ADR 0081 wrote `isSpokenSurface` here. It now lives in `types.ts`, beside the
+ * `EditorSurface` enum it reads, because two files this one IMPORTS need the same
+ * predicate and cannot read it back without a cycle (ADR 0156, ADR 0169). Re-exported
+ * from its old home so every existing `import { isSpokenSurface } from './publish'`
+ * still resolves and there is still exactly one implementation.
  */
+export { isSpokenSurface }
 
 /** The chosen candidate first, then the rest — a list somebody can act on. */
 function candidateLines(
@@ -443,8 +472,15 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // only its column names is the shape that reads, to a recipient, as "the writer had
   // nothing to say here" — and it is indistinguishable from a bug. An absent file
   // says the same thing without the ambiguity, and the index page names it as absent.
-  'publish.deliverables.handoff': ({ document, labels, format, language, chrome }) =>
-    editorHandoffHtml(document, labels, format, language, chrome).content,
+  'publish.deliverables.handoff': (context) =>
+    editorHandoffHtml(
+      context.document,
+      context.labels,
+      context.format,
+      context.language,
+      context.chrome,
+      spansFor(context),
+    ).content,
   // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
   // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
   // which has no camera. Beyond that it ships only when the script actually HAS shot
@@ -453,22 +489,41 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // for a video script with sections but no marked passages — the empty-file ambiguity
   // every sibling list already avoids (B11, closed by ADR 0105). Gated on real rows
   // now, the same way `hasScreenNotes`/`hasShorts`/`hasTerms` gate their own siblings.
-  'publish.deliverables.shot-list-csv': ({ document, labels, format, language }) =>
-    isSpokenSurface(format) && shotListRows(document, deliverablesOf(document)).length > 0
-      ? shotListCsv(document, labels, undefined, language).content
+  // Every one of the six below is handed `spansFor(context)` — the ONE clock (ADR 0172).
+  // Before it they were handed nothing: the shot list printed two empty columns and the
+  // other four printed no time at all, in the packet the writer actually sends.
+  'publish.deliverables.shot-list-csv': (context) =>
+    isSpokenSurface(context.format) &&
+    shotListRows(context.document, deliverablesOf(context.document)).length > 0
+      ? shotListCsv(context.document, context.labels, spansFor(context), context.language, context.chrome)
+          .content
       : '',
-  'publish.deliverables.shot-list-html': ({ document, labels, format, language, chrome }) =>
-    isSpokenSurface(format) && shotListRows(document, deliverablesOf(document)).length > 0
-      ? shotListHtml(document, labels, undefined, language, chrome).content
+  'publish.deliverables.shot-list-html': (context) =>
+    isSpokenSurface(context.format) &&
+    shotListRows(context.document, deliverablesOf(context.document)).length > 0
+      ? shotListHtml(context.document, context.labels, spansFor(context), context.language, context.chrome)
+          .content
       : '',
-  'publish.deliverables.on-screen-text-csv': ({ document, labels, language, chrome }) =>
-    hasScreenNotes(document, 'lower-third') ? onScreenTextCsv(document, labels, language, chrome).content : '',
-  'publish.deliverables.on-screen-text-html': ({ document, labels, language, chrome }) =>
-    hasScreenNotes(document, 'lower-third') ? onScreenTextHtml(document, labels, language, chrome).content : '',
-  'publish.deliverables.quote-cards-txt': ({ document, labels, language, chrome }) =>
-    hasScreenNotes(document, 'quote-card') ? quoteCardsText(document, labels, language, chrome).content : '',
-  'publish.deliverables.quote-cards-html': ({ document, labels, language, chrome }) =>
-    hasScreenNotes(document, 'quote-card') ? quoteCardsHtml(document, labels, language, chrome).content : '',
+  'publish.deliverables.on-screen-text-csv': (context) =>
+    hasScreenNotes(context.document, 'lower-third')
+      ? onScreenTextCsv(context.document, context.labels, context.language, context.chrome, spansFor(context))
+          .content
+      : '',
+  'publish.deliverables.on-screen-text-html': (context) =>
+    hasScreenNotes(context.document, 'lower-third')
+      ? onScreenTextHtml(context.document, context.labels, context.language, context.chrome, spansFor(context))
+          .content
+      : '',
+  'publish.deliverables.quote-cards-txt': (context) =>
+    hasScreenNotes(context.document, 'quote-card')
+      ? quoteCardsText(context.document, context.labels, context.language, context.chrome, spansFor(context))
+          .content
+      : '',
+  'publish.deliverables.quote-cards-html': (context) =>
+    hasScreenNotes(context.document, 'quote-card')
+      ? quoteCardsHtml(context.document, context.labels, context.language, context.chrome, spansFor(context))
+          .content
+      : '',
   // FORMAT-TRUE (ADR 0156, correcting ADR 0081's own "captions are format-neutral" line):
   // a caption draft is the SCRIPT split the way captions are split, for words somebody
   // will say out loud. A Newsletter/Thread/Article is read silently and has none, which
@@ -501,9 +556,10 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     const blocks = (document.materials ?? [])
       .map((material) => {
         const lines: string[] = []
-        const heading = [material.title.trim(), material.source.trim()]
-          .filter((part) => part.length > 0)
-          .join(' — ')
+        // Every source the material records, not the first (ADR 0170) — this file IS
+        // the research hand-off, so it credits the whole list the same way a
+        // description's sources block does.
+        const heading = materialCredit(material)
         if (heading) lines.push(heading)
         if (material.body.trim()) lines.push(material.body.trim())
         return lines.join('\n\n')
@@ -862,6 +918,12 @@ export function publishableItems(
 // on `editor-handoff.html` — a caption draft is the script split for words somebody says
 // out loud, and those Formats are read silently. A Video script or Short packet is
 // byte-for-byte unchanged.
+// 2026-09-03: the packet's timed files carry both ends of what they time (ADR 0172). The
+// shot list's Start/End columns, added by ADR 0089 and empty in every packet since,
+// are filled; on-screen text and quote cards state their own display window; the shorts
+// list states where each Short ends as well as where it appears; and `editor-handoff.html`
+// carries the same stamps beside each shot, cue, card and Short. Chapters stay starts-only
+// and captions stay untimed, both on purpose.
 const PUBLISH_BUILDER_REVISION = '2026-09-03'
 
 /**

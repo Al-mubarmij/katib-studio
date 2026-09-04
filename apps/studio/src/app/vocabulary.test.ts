@@ -327,6 +327,94 @@ const RESERVED: ReservedWord[] = [
     ],
   },
   {
+    word: 'campaign',
+    means:
+      'the CAMPAIGN — the project type: one message, and every asset cut from it, handed ' +
+      'over as one copy deck (ADR 0158). The second production kind the studio ships, and ' +
+      'the first that is not a video',
+    /**
+     * The Thread shape: the word HAS one writer-facing meaning and the studio genuinely
+     * ships it, so the row says WHERE that meaning may be written rather than banning the
+     * word outright. Checked before the row was written — parsing every writer-facing
+     * string and JSX text node in `apps/studio/src` and `packages` for `/\bcampaigns?\b/i`
+     * found the word ONLY in the packs that declare the type and in the Help page that
+     * explains the project types. It arrives free of any second sense.
+     *
+     * The one to watch: an advertising "campaign" is also a marketing SCHEDULE — a run of
+     * dated sends. The studio means neither a schedule nor a calendar; it means the WORK,
+     * the writing and the assets cut from it. If a scheduling feature ever arrives it
+     * needs its own word, and this row is what will stop it taking this one.
+     */
+    banned: /\bcampaigns?\b/i,
+    literals: new Set<string>(),
+    classes: new Set<string>(),
+    homes: [
+      // The type's, the brief's and the recipe's own records — labels, blurbs and hints.
+      /^packages\/packs\//,
+      // The page that explains the project types to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
+    word: 'message',
+    means:
+      'the MESSAGE — the Format a campaign is written in, and the one document every ' +
+      'asset in that campaign is cut from (ADR 0158)',
+    /**
+     * The same shape, and the reason it needs saying out loud: `message` is one of the
+     * most common identifiers in this codebase — `err.message`, a check's `message`, a
+     * notice's `message`. NONE of those reaches a writer, and the guard PARSES rather
+     * than greps, so none of them is examined (see the header). What the parse DID find
+     * across `apps/studio/src` and `packages` is thirteen writer-facing strings, every
+     * one of them in the packs: the Format's own label, the type's blurb, the recipe's
+     * note, and the `key-message` brief-field id the video type has carried since ADR
+     * 0026. All are licensed by the first home below.
+     *
+     * The collision this row exists to prevent is the near one, not a far one: the brief
+     * already asks for the single-minded proposition, and if its field were ever
+     * RELABELLED from "The one idea" to "Key message" the writer would meet two Messages
+     * on one screen — the brief's and the Format's. That is the Thread/Threads failure
+     * (see the header) waiting to happen again, and this row is what refuses it.
+     */
+    banned: /\bmessages?\b/i,
+    literals: new Set<string>(),
+    classes: new Set<string>(),
+    homes: [
+      // The Format's own record, the type's blurb, the recipe's note, the brief field id.
+      /^packages\/packs\//,
+      // The page that explains the formats and the project types to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
+    word: 'copy deck',
+    means:
+      'the COPY DECK — what a Campaign hands over: every piece of copy for the campaign ' +
+      'in one folder, ready to approve and to build from (ADR 0158). The trade\'s own ' +
+      'word for the ARTIFACT. It is not the project type — that is the Campaign — and ' +
+      'the distinction is deliberate: a deck is the thing you hand someone, a campaign ' +
+      'is the work that produces it',
+    /**
+     * The two-word phrase only. Bare "copy" is NOT reserved and must not be: the studio
+     * already says "Download a copy", "a copy of the whole project", "copy to clipboard",
+     * and every one of those is the ordinary English word doing ordinary work. Checked
+     * before this row was written — `grep -rniE 'copy deck'` over both source trees found
+     * ZERO occurrences at HEAD, so the phrase arrives free of any second sense.
+     */
+    banned: /\bcopy\s+decks?\b/i,
+    // The folder name is hyphenated (`01-copy-deck`) and never matches a ban that
+    // requires whitespace, so no literal is listed: one here would claim a collision
+    // that cannot happen.
+    literals: new Set<string>(),
+    classes: new Set<string>(),
+    homes: [
+      // The recipe's own record — its label, its folder label, its blurb.
+      /^packages\/packs\//,
+      // The page that explains the project types to a writer.
+      /^apps\/studio\/src\/pages\/help\//,
+    ],
+  },
+  {
     word: 'beat',
     means:
       'the HELD BEAT — writer-declared measured silence tied to a Section (ADR 0017) ' +
@@ -609,6 +697,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     documentTitle: 'Why Chernobyl Exploded',
     formatLabel: null,
     formatId: null,
+    sourceRoleLabel: 'Script',
     dirty: false,
     saving: false,
     canUndo: false,
