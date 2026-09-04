@@ -81,6 +81,7 @@ function rowsFor(editor: EditorCommandBridge | null) {
     documentTitle: 'Script',
     formatLabel: 'Video script',
     formatId: 'format.long-video',
+    sourceRoleLabel: 'Script',
     dirty: false,
     saving: false,
     canUndo: false,
