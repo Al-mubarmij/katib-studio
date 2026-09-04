@@ -605,4 +605,3 @@ condition to `DeliverableNodeSpec` as pack data, read where the node list is bui
 `requires?: readonly FormatRequirement[]` at `packages/packs/src/deliverableSpecs.ts:217`,
 declared on the seven video-only nodes and read by `profile.nodes.filter((node) =>
 formatMeets(format, node.requires))` at the same file's line 760.)_
-
