@@ -778,7 +778,7 @@ describe('the language of a run, not only its direction (ADR 0164)', () => {
       title: 'لماذا انفجر تشيرنوبل',
       sections: [{ id: 's1', role: 'hook', title: 'Hook', body: ENGLISH_BODY }],
     })
-    const html = editorHandoffHtml(document, LABELS, RTL_LANGUAGE, RTL_CHROME).content
+    const html = editorHandoffHtml(document, LABELS, null, RTL_LANGUAGE, RTL_CHROME).content
     expect(html).toContain('<html lang="ar" dir="rtl">')
     expect(html).toContain(`<pre class="script" dir="auto" lang="en">`)
   })
@@ -792,7 +792,7 @@ describe('the language of a run, not only its direction (ADR 0164)', () => {
       title: 'لماذا انفجر تشيرنوبل',
       sections: [{ id: 's1', role: 'hook', title: 'المقدمة', body: ARABIC_BODY }],
     })
-    const arabic = editorHandoffHtml(document, LABELS, RTL_LANGUAGE, RTL_CHROME).content
+    const arabic = editorHandoffHtml(document, LABELS, null, RTL_LANGUAGE, RTL_CHROME).content
     expect(arabic).toContain('<pre class="script" dir="auto">')
     expect(arabic).not.toContain('lang="en"')
   })
