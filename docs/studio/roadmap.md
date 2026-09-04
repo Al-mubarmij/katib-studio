@@ -24,10 +24,11 @@ N7 (ADR 0036).
 **The data-safety readiness phase SHIPPED complete 2026-08-26** (ADRs 0111–0115: persistent storage, PWA installability, the honest storage surface, the automatic `.ktb` safety copy — live-verified; its sequenced section is in the archive verbatim; the one residual is owner-only, OPEN-QUESTIONS §A14). **The launch-hygiene &
 deployability phase SHIPPED complete 2026-08-26** (ADRs 0116–0121: LICENSE + font-license
 compliance, the Playwright junk untracked, the root README, the `_headers`/`_redirects`
-deploy config live-verified from the built bundle, Dependabot dormant-but-ready; its
+deploy config live-verified from the built bundle, Dependabot recorded as dormant-but-ready and in fact never delivered — the mirror filtered `.github` out, closed by ADR 0160; its
 sequenced section is in the archive verbatim; residuals are owner-only — the license
-override §A15 and the NAME question, assessment §11 item 3; the repo split stays open,
-out of scope by ADR 0116). **The accessibility & real-browser hardening phase SHIPPED complete 2026-08-26**
+override §A15 and the NAME question, assessment §11 item 3; the repo split is DONE — ADR 0160
+made GitHub the working repository and moved the gate into CI, superseding ADR 0116's
+"out of scope" line). **The accessibility & real-browser hardening phase SHIPPED complete 2026-08-26**
 (ADRs 0122–0126: runtime axe in the per-commit gate with every verified violation fixed,
 the shared focus trap + the `inert` shell, the logical-CSS stylelint law, and the
 three-engine Playwright acceptance — 60 passing, OPEN-QUESTIONS §B6 and B3 closed, one
@@ -62,9 +63,12 @@ each one is also how the video assumptions surface: today every format's
 - [ ] **0 · The first copywriting project type** — set 2026-09-03 by the owner (OPEN-QUESTIONS
   §A20): the Copywriting family (naming, ad variants, microcopy, sales page, email sequence,
   brand coherence) leads the road. Nothing of it exists as data or in the live corpus. Discovery
-  research first (`research/copywriting-deliverables-and-tools.md`, landed 2026-09-03), then
-  the spec page (`reference/copy-deck-project-type-spec-2026-09-03.md`: the copy deck is the
-  first type; its brief, format, recipe and four units). Its ADR lands with unit 1.
+  research first (`research/copywriting-deliverables-and-tools.md` and
+  `research/copywriting-studio-features.md`, both landed 2026-09-03); then the one solution in
+  parts (`reference/copywriting-studio/INDEX.md`: pains and answers, the feature inventory, the
+  copy deck and hand-off; the Campaign recommended first; the owner's rulings dated there).
+  Then the Campaign's spec as its part 4, from what the owner keeps. Owner ruling 2026-09-03: each type gets its own features; the
+  first spec copied the video type's skeleton and was rejected (archived). Its ADR lands with unit 1.
 - [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
   preview is declared, not built; verified 2026-09-03); the bridge
   is small and standards-backed (subject/preheader lengths, plain-text part, links list,

@@ -1,5 +1,15 @@
 # The copy deck — the first copywriting project type (spec for the owner, 2026-09-03)
 
+_Part 3 of the copywriting studio's one solution ([`INDEX.md`](INDEX.md)). **Scope note,
+2026-09-04.** The owner ruled on 2026-09-03 that this page on its own was too small: a
+brief, a document and a hand-off folder make a text editor, not a studio. It stands as two
+things the solution needs: the HAND-OFF chapter (the copy deck, what it holds, what the
+studio already has for each part, unit by unit) and the PATTERN a type spec follows (a type as
+data, part by part, each part naming its precedent and the shipped seam it reuses). Superseded
+in it: the framing of the copy deck as the first project type on its own, and the four units as
+the whole road; part 1's Campaign holds the deck as its hand-off. The tables and citations
+stand._
+
 _The owner opens this to approve, change or reject the first copywriting project type
 before any code (roadmap row 0; the website's lesson, ADR 0151 addendum 2). After
 approval the agent building unit 1 opens it and builds to it, nothing more. Every

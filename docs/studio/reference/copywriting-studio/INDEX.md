@@ -1,0 +1,58 @@
+# The copywriting studio — the one solution, in parts
+
+_Open this to work on the copywriting side of the studio: the owner deciding what it is,
+or a session building it. It is one solution in numbered parts. Read them in order the
+first time; afterwards open the part the unit in hand names. Started 2026-09-03; the
+parts were first written as separate pages and the owner ruled on 2026-09-04 that they
+are parts of one thing, not competing drafts._
+
+## The parts
+
+1. [**Pains and answers**](01-pains-and-answers.md) — the direction. Fourteen things that
+   make a copywriter's work hard, each met by a studio mechanism doing a second job, an
+   idea from the studio's own atlas, or something new that says so. Ends with the first
+   type (the Campaign) and the owner's four calls.
+2. [**Feature map**](02-feature-map.md) — the inventory. Every feature by family (derive,
+   show, check, preview, structure, options and reuse, bilingual, hand off) with its
+   precedent, its kind, and the seam it extends; what stays out; the seven new seams; the
+   types the features imply. Part 1 draws from it.
+3. [**The copy deck and the hand-off**](03-copy-deck-and-hand-off.md) — the hand-off
+   chapter and the pattern a type spec follows: a type as data, part by part, each part
+   naming its precedent and the shipped seam it reuses.
+
+The evidence the parts cite is in the corpus, not here:
+[`research/copywriting-deliverables-and-tools.md`](../../research/copywriting-deliverables-and-tools.md)
+(the deliverables, the deck, the platforms' caps and postures, Arabic practice),
+[`research/copywriting-studio-features.md`](../../research/copywriting-studio-features.md)
+(what real tools do, scored or not, and what no tool does),
+[`research/newsletter-and-thread-tools.md`](../../research/newsletter-and-thread-tools.md).
+The archived 2026-08-11 pass (`docs/_archive/2026-08-12/studio-vision/`) named several of
+the pains first.
+
+## How the parts relate
+
+Part 1 says what the studio does about each pain and which mechanism carries it. Part 2
+is where each feature's precedent and seam are looked up. Part 3 is how a type is
+written down as data once its features are decided; the Campaign's spec will be part 4,
+in that pattern, holding the deck from part 3 as its hand-off.
+
+## The owner's rulings, dated
+
+- **2026-09-03.** "The copywriters project types" means the Copywriting family, and it
+  leads the road, before Newsletter, Article and Thread (OPEN-QUESTIONS A20, archived).
+- **2026-09-03.** Each project type gets its own features. Nothing from the video type
+  carries over by assumption. A brief plus a text document is a text editor.
+- **2026-09-03.** A map of other tools' features is basic and copied. The answers must
+  solve the copywriter's pains, imaginatively, and repurpose the studio's own ideas so one
+  mechanism serves many needs.
+- **2026-09-04.** The earlier pages were too small on their own, not wrong; they are parts
+  of one solution. This index is that ruling.
+
+## Where it stands
+
+Part 1's recommendation is the **Campaign** first: one Message document and the assets
+cut from it, on the platforms the profiles declare, in English and Arabic as two writes,
+handed off as one deck with its missing-list and its packs. The owner has not yet ruled
+on part 1's four calls: which pains and answers are in, out or later; the first type; whether
+the Email type absorbs the Newsletter row; whether cross-project reuse and review states
+are decided now. Nothing is built until they are answered here, dated.
