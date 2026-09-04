@@ -2,6 +2,8 @@
 
 **Provenance:** Claude Opus 5 · subagent · 2026-09-03
 
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** **Six structurally different mechanisms, not one** (review link · free seat · reduced role · publication · tracked send · round-trip file), and mechanisms 1 and 6 are opposite answers both correct in their own trade. The wall is at WRITING, not reading; the recipient is never billed and never counted (Filestage: *"They don't need to make an account to give feedback"*, unlimited on every plan); the review trade converged independently on comment-not-edit with download as a separate permission (Final Draft's Editor/Reviewer, Frame.io's Comment/Download/Passphrase/Expiration date). **Anchoring has a published standard that anchors to WORDS, not offsets** — W3C Web Annotation Data Model's `TextQuoteSelector` (REC, 2017-02-23), Hypothesis' three selectors and four ordered strategies with a 32-character context, and the named failure (an **orphan**, shown not hidden) — and this studio's `DurableTextRange` already implements it, more strictly. Plus: published ≠ findable; account-less attribution is an unverified self-assertion printed without a caveat; a comment thread is user-generated text of unknown direction, so its bidi literature is in chat, not review tools; and of the eight duties a read-only page owes its reader, exactly two are enforceable. Checked 2026-09-03
+
 **Index summary:** a DISCOVERY pass on how real products let a writer give finished work to
 an editor, client, reviewer or translator. Six structurally different mechanisms exist, not
 one; the wall is at WRITING, not at reading; the recipient is never billed and never counted

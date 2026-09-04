@@ -104,3 +104,52 @@ describe('every self-hosted font family ships its OFL text (ADR 0117)', () => {
     ).toEqual([])
   })
 })
+
+/**
+ * The second redistributed asset (ADR 0173): AyaSpell's Arabic stem list. Fonts are not
+ * the only third-party data this app serves any more, and the MPL 1.1 arm the studio
+ * elects has heavier terms than the OFL — a Source Code form that stays available, a
+ * dated statement of what was changed, and the licence text itself. This table is the
+ * seam: the data module cannot ship without all three beside it.
+ */
+const DATA_LICENSES = [
+  {
+    what: 'AyaSpell Arabic stem list',
+    dir: 'apps/studio/public/licenses/ayaspell',
+    /** The file the app's own module is derived from — MPL 1.1 §3.2's Source Code form. */
+    sourceForm: 'arabic-stems.txt',
+    licenseFile: 'MPL-1.1.txt',
+    licenseMustContain: 'Mozilla Public License Version 1.1',
+    noticeFile: 'NOTICE.md',
+    /** Three things §3.3 and §3.5 require the notice to carry. */
+    noticeMustContain: ['Taha Zerrouki', 'MPL 1.1', '2026-09-04'],
+    /** The module that reads it — present only when the data is. */
+    consumer: 'apps/studio/src/shared/arabicStems.data.ts',
+  },
+] as const
+
+describe('redistributed data carries its licence (ADR 0173)', () => {
+  for (const row of DATA_LICENSES) {
+    describe(row.what, () => {
+      const dir = resolve(REPO_ROOT, row.dir)
+
+      it('ships the licence text the studio elected', () => {
+        const text = readFileSync(resolve(dir, row.licenseFile), 'utf8')
+        expect(text).toContain(row.licenseMustContain)
+      })
+
+      it('ships a notice naming the original author, the arm and the date of the change', () => {
+        const notice = readFileSync(resolve(dir, row.noticeFile), 'utf8')
+        for (const must of row.noticeMustContain) expect(notice).toContain(must)
+      })
+
+      it('ships the Source Code form the module is derived from', () => {
+        expect(existsSync(resolve(dir, row.sourceForm))).toBe(true)
+      })
+
+      it('has a consumer, so the data is not shipped for nothing', () => {
+        expect(existsSync(resolve(REPO_ROOT, row.consumer))).toBe(true)
+      })
+    })
+  }
+})

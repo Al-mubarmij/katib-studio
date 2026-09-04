@@ -56,6 +56,27 @@ naming the units after this one. Also short of the destination: the UI chrome is
 built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
 0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
 
+Arabic as a writer's language, not only as a script the app renders: the deterministic
+half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers check reads
+Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
+prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
+the matcher itself was blind — it mapped every Arabic character to a space — and now reads
+Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Two checks of the
+eight are still honestly silent, Cliché and Filter word, because no Arabic authority
+publishes the enumeration; the panel names those two. The word level followed the same day (ADR 0173): the
+claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
+studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
+loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
+on absence: over 184 million tokens that check flags one word in a hundred and is usually
+wrong, where the shipped one speaks about one word in three thousand and was not observed
+wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools"). Everything to that point
+was a READING instrument, which the owner named on 2026-09-04: the panel reported eleven stray
+tatweels and left the writer to delete eleven characters. The doing half followed the same day
+(ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
+named for the product that already ships it, with tafqit, diacritization and hamza seating
+refused because their result is a judgement. Still missing, and next: per-paragraph text
+direction, the one Arabic control every shipping product puts on a toolbar.
+
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
 katibstudio.com. Since 2026-09-04 a writer's existing Word draft comes IN as well as out

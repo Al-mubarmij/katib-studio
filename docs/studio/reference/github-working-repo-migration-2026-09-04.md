@@ -91,6 +91,28 @@ Two things the manifest lists that are genuinely absent, and they are not equiva
   exist is a false record. If they were never produced, the manifest line is what should
   change.
 
+**Correction, 2026-09-04, made while carrying this step out.** The second bullet was
+written without reading `brand/identity/PROVENANCE.md`, which already answers it. That
+file records, on the identity package's landing day, that `fonts/`, `exports/png/`,
+`Katib-Studio-Visual-Identity.pdf` and `guidelines/` were left out **deliberately**, with
+a reason for each: the fonts are an incomplete reference set that both apps already
+vendor in full (`apps/studio/public/fonts/`, `apps/web/public/fonts/`), the PNG exports
+are regenerable from the templates, and the identity book and its proof renders are
+review artifacts rather than build inputs, the written standard being
+`standards/KATIB-VISUAL-IDENTITY.md`. So the absences are recorded decisions, not a false
+record: `standards/ASSET-MANIFEST.md` describes release 1.2 as the owner received it, and
+`PROVENANCE.md` describes the subset this repository keeps. Nothing was copied.
+
+The owner's identity bundle was checked against the repository the same day. Where the
+two overlap they are byte-identical (`manifest.json`, `tools/build-identity.cjs` and
+`standards/ASSET-MANIFEST.md` all compare equal), and the bundle's extra material is
+exactly the four items `PROVENANCE.md` names. One consequence is worth writing down
+rather than fixing here: `tools/build-identity.cjs` reads six font files from
+`brand/identity/fonts/` by hard-coded path (lines 11-16) and also regenerates
+`guidelines/pages/*.svg` and `guidelines/renders/*.png` (lines 399-407), so the rebuild
+cannot run in a fresh clone until those six files are put back. The apps' vendored copies
+are hashed subsets under different names, so they do not satisfy those paths as they are.
+
 **The 360 documents are genuinely not here.** Nothing under `docs/` matches them. The
 path recorded for them is `~/Downloads/KATIB-STUDIO-360/` — that came from a coordinator
 note rather than from the owner directly, so correct it if it is wrong.

@@ -36,9 +36,25 @@ describe('search-only mapped normalization', () => {
   })
 
   it('preserves ZWJ/ZWNJ and meaning-bearing Arabic letters', () => {
-    const raw = 'هـةىؤئ‍‌'
+    // Tatweel used to sit in this list. It does not belong: it is the one Arabic
+    // character with no sound and no meaning behind it (see the tatweel test below).
+    const raw = 'هةىؤئ\u200d\u200c'
     expect(normalizeSearchText(raw).text).toBe(raw)
-    expect(findSearchSpans('كت‌اب', 'كتاب')).toEqual([])
+    expect(findSearchSpans('كت\u200cاب', 'كتاب')).toEqual([])
+  })
+
+  it('folds tatweel away, so an elongated word matches the plain one', () => {
+    // Microsoft's own definition of the elongation this character carries: it "doesn't
+    // affect the sound or the meaning of the word, just the appearance" — which is why
+    // Word's Arabic Find matches "characters with or without kashidas", and why the
+    // studio's own Arabic-correct matcher now does too (ADR 0163).
+    expect(normalizeSearchText('الكـــتاب').text).toBe('الكتاب')
+    expect(findSearchSpans('قرأت الكـتـاب أمس', 'الكتاب')).toEqual([{ start: 5, end: 13 }])
+    // The span maps back to the writer's own characters, tatweel included, so a Replace
+    // over the match can never leave half an elongation behind.
+    expect('قرأت الكـتـاب أمس'.slice(5, 13)).toBe('الكـتـاب')
+    // A lone tatweel normalizes to nothing at all, the same way a lone bidi control does.
+    expect(normalizeSearchText('\u0640').text).toBe('')
   })
 
   it('does not perform compatibility or meaning-changing folds', () => {

@@ -7,7 +7,9 @@ import {
   findCliches,
   findFilterWords,
   findCoverage,
+  findArabicHygiene,
   findBidiHazards,
+  findPackagingArabicHygiene,
   findPackagingBidiHazards,
   runChecks,
   type CheckFinding,
@@ -124,6 +126,32 @@ describe('findNumbers — surface figures, never call them wrong', () => {
     const out = findNumbers(SID, TITLE, 'Only 40 percent finished.')
     expect(out).toHaveLength(1)
     expect(out[0]?.snippet).toContain('40 percent')
+  })
+
+  it('sees a figure written in Arabic-Indic digits, which `\\d` never did (ADR 0163)', () => {
+    const out = findNumbers(SID, TITLE, 'بلغت النسبة ٤٠٪ هذا العام.')
+    expect(out).toHaveLength(1)
+    expect(out[0]?.message).toContain('٤٠٪')
+  })
+
+  it('sees Extended Arabic-Indic digits too', () => {
+    const out = findNumbers(SID, TITLE, 'في عام ۲۰۲۶ حدث ذلك.')
+    expect(out).toHaveLength(1)
+    expect(out[0]?.message).toContain('۲۰۲۶')
+  })
+
+  it('compares two nearby Arabic figures of the same kind, folded to one spelling', () => {
+    const out = findNumbers(SID, TITLE, 'ارتفع من ٣٫٢٪ إلى ٣٫٥٪ خلال العام.')
+    const differ = out.filter((f) => f.message.includes('differ'))
+    expect(differ).toHaveLength(1)
+    expect(differ[0]?.message).toContain('٣٫٢٪')
+    expect(differ[0]?.message).toContain('٣٫٥٪')
+  })
+
+  it('reads a round Arabic figure as round', () => {
+    const out = findNumbers(SID, TITLE, 'حضر ٥٠٠ شخص.')
+    expect(out).toHaveLength(1)
+    expect(out[0]?.message).toContain('round figure')
   })
 })
 
@@ -317,6 +345,114 @@ describe('findPackagingBidiHazards — the SAME check, over Packaging text (ROOM
   })
 })
 
+describe('findArabicHygiene — the character-level Arabic facts (ADR 0163), never a fix', () => {
+  it('finds nothing in clean Arabic prose', () => {
+    expect(
+      findArabicHygiene(SID, TITLE, 'مرحبا بكم في هذا النص العربي النظيف اليوم، وشكرا لكم.'),
+    ).toEqual([])
+  })
+
+  it('finds nothing in English, however it is punctuated', () => {
+    expect(findArabicHygiene(SID, TITLE, 'Hello, world; are you there?')).toEqual([])
+  })
+
+  it('names a tatweel once per paragraph, and never removes it', () => {
+    const text = 'هذا هو الكـــتاب الذي قرأته في الصيف الماضي مع أصدقائي القدامى.'
+    const out = findArabicHygiene(SID, TITLE, text)
+    expect(out).toHaveLength(1)
+    expect(out[0]?.check).toBe('arabic')
+    expect(out[0]?.label).toBe('Arabic')
+    expect(out[0]?.message).toContain('tatweel')
+    expect(out[0]?.message).toContain('U+0640')
+    expect(text).toContain('الكـــتاب')
+  })
+
+  it('names shaped presentation forms once per run', () => {
+    const out = findArabicHygiene(
+      SID,
+      TITLE,
+      'هذا النص فيه ﺍﻟﻜﺘﺎﺏ بشكل غريب جدا وقد جاء من ملف قديم للغاية.',
+    )
+    expect(out).toHaveLength(1)
+    expect(out[0]?.message).toContain('U+FE70–U+FEFC')
+  })
+
+  it('names a Latin comma and a Latin question mark once each, and leaves the borrowed marks alone', () => {
+    const out = findArabicHygiene(
+      SID,
+      TITLE,
+      'ذهبت إلى السوق, ثم عدت إلى البيت, وبعدها نمت. هل رأيت الكتاب? نعم! ولكن: لم أقرأه.',
+    )
+    const messages = out.map((f) => f.message)
+    expect(messages.filter((m) => m.includes('"," '))).toHaveLength(1)
+    expect(messages.filter((m) => m.includes('"?"'))).toHaveLength(1)
+    expect(messages.some((m) => m.includes('"!"'))).toBe(false)
+    expect(messages.some((m) => m.includes('":"'))).toBe(false)
+  })
+
+  it('names a space before a closing mark', () => {
+    const out = findArabicHygiene(SID, TITLE, 'هل قرأت الكتاب الجديد الذي أهديتك إياه ؟')
+    expect(out.filter((f) => f.message.includes('space sits before'))).toHaveLength(1)
+  })
+
+  it('names a conjunction waw standing apart from its word', () => {
+    const out = findArabicHygiene(
+      SID,
+      TITLE,
+      'ذهبت إلى المكتبة و اشتريت كتابا جديدا ثم عدت إلى البيت مسرورا.',
+    )
+    expect(out.filter((f) => f.message.includes('conjunction'))).toHaveLength(1)
+  })
+
+  it('names two digit families in one paragraph, and says which two', () => {
+    const out = findArabicHygiene(
+      SID,
+      TITLE,
+      'صدر الكتاب في عام 2026 الموافق لسنة ١٤٤٧ في مدينة الرياض الجميلة.',
+    )
+    const mixed = out.filter((f) => f.message.includes('digit families'))
+    expect(mixed).toHaveLength(1)
+    expect(mixed[0]?.message).toContain('Western 0–9')
+    expect(mixed[0]?.message).toContain('Arabic-Indic ٠–٩')
+  })
+
+  it('says nothing about one digit family used consistently', () => {
+    expect(
+      findArabicHygiene(SID, TITLE, 'صدر الكتاب في عام ١٤٤٧ في مدينة الرياض الجميلة.'),
+    ).toEqual([])
+  })
+
+  it('judges each paragraph on its own script, like the bidi check does', () => {
+    const text = 'This English paragraph has a comma, and a question mark?\n\nهل قرأت الكتاب ؟'
+    const out = findArabicHygiene(SID, TITLE, text)
+    expect(out).toHaveLength(1)
+    expect(out[0]?.message).toContain('space sits before')
+    // The offset lands in the SECOND paragraph, not the first.
+    expect(out[0]?.snippet).toContain('الكتاب')
+  })
+
+  it('is empty for blank text', () => {
+    expect(findArabicHygiene(SID, TITLE, '   ')).toEqual([])
+  })
+})
+
+describe('findPackagingArabicHygiene — the SAME check, over Packaging text', () => {
+  it('names WHICH field the tatweel was found in', () => {
+    const packaging: Packaging = {
+      ...emptyPackaging(),
+      description: 'هذا هو الكـــتاب الذي قرأته في الصيف الماضي مع أصدقائي القدامى.',
+    }
+    const out = findPackagingArabicHygiene(packaging)
+    expect(out).toHaveLength(1)
+    expect(out[0]?.sectionId).toBe('packaging:description')
+    expect(out[0]?.sectionTitle).toBe('Description')
+  })
+
+  it('is empty for a fresh, all-blank record', () => {
+    expect(findPackagingArabicHygiene(emptyPackaging())).toEqual([])
+  })
+})
+
 describe('runChecks — every check over every section, in document order', () => {
   const doc: StudioDocument = {
     id: 'doc-1',
@@ -376,5 +512,92 @@ describe('runChecks — every check over every section, in document order', () =
     const firstS2Index = out.findIndex((f) => f.sectionId === 's2')
     const lastS1Index = out.map((f) => f.sectionId).lastIndexOf('s1')
     expect(lastS1Index).toBeLessThan(firstS2Index)
+  })
+})
+
+/**
+ * ADR 0171 — the five list-driven checks read Arabic. Before it, `normalize` turned every
+ * Arabic character into a space, so these checks did not fail on Arabic, they were blind
+ * to it. Every string below is real Arabic prose, not transliteration.
+ */
+describe('the list-driven checks on Arabic', () => {
+  describe('findEchoes', () => {
+    it('names a content word repeated close together', () => {
+      const out = findEchoes(SID, TITLE, 'المدينة كبيرة. تحتاج المدينة إلى خطة، وتبقى المدينة بلا حل.')
+      expect(out.length).toBe(2)
+      expect(out[0]?.message).toContain('المدينة')
+      expect(out[0]?.message).toContain('repeats close together')
+    })
+
+    it('folds diacritics and tatweel, so one word spelled three ways is one word', () => {
+      const out = findEchoes(SID, TITLE, 'الكِتَاب مفيد، والكتاب على الطاولة، الكـ__TATWEEL__تاب هنا.'.replace('__TATWEEL__', ''))
+      expect(out.length).toBe(1)
+    })
+
+    it('does not apply the four-letter floor, which is an English rule', () => {
+      // بيت is three letters and is a content word; the English floor would hide it.
+      const out = findEchoes(SID, TITLE, 'زرع بيت ثم بيت آخر خلف السور.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('بيت')
+    })
+
+    it('says nothing about repeated function words', () => {
+      expect(findEchoes(SID, TITLE, 'في البيت وفي الحديقة، في المدرسة وفي السوق.')).toEqual([])
+    })
+  })
+
+  describe('findFiller', () => {
+    it('names a pleonasm as حشو, not as a crutch word', () => {
+      const out = findFiller(SID, TITLE, 'حضرنا ورشة العمل أمس.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('ورشة العمل')
+      expect(out[0]?.message).toContain('حشو')
+    })
+
+    it('reads through a proclitic on the first word', () => {
+      const out = findFiller(SID, TITLE, 'اهتم الفريق بالضروريات الأساسية للمشروع.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('بالضروريات الأساسية')
+    })
+
+    it('reads through diacritics written inside the word', () => {
+      expect(findFiller(SID, TITLE, 'حضرنا وَرْشَة العمل أمس.').length).toBe(1)
+    })
+
+    it('says nothing about ordinary Arabic prose', () => {
+      expect(findFiller(SID, TITLE, 'لم يتوقف المطر منذ أيام، وظل الشارع فارغًا.')).toEqual([])
+    })
+  })
+
+  describe('findWeakOpening', () => {
+    it('carries the authority that names the fault, not the English word for it', () => {
+      const out = findWeakOpening(SID, TITLE, 'هناك خطأ في الجملة.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('هناك')
+      expect(out[0]?.message).toContain('displaces the real subject')
+      expect(out[0]?.message).not.toContain('throat-clearing')
+    })
+
+    it('reads the intensifying إن at the head of a sentence', () => {
+      expect(findWeakOpening(SID, TITLE, 'إن الأمر جلل.').length).toBe(1)
+    })
+
+    it('stops at a word boundary, so إنسان is not إن', () => {
+      expect(findWeakOpening(SID, TITLE, 'إنسان يكتب كل يوم.')).toEqual([])
+    })
+
+    it('says nothing about a sentence that opens on its subject', () => {
+      expect(findWeakOpening(SID, TITLE, 'المطر لم يتوقف منذ أيام.')).toEqual([])
+    })
+  })
+
+  describe('the two lists that are empty on purpose', () => {
+    it('finds no Arabic cliché, because no Arabic authority publishes the list', () => {
+      expect(findCliches(SID, TITLE, 'في نهاية المطاف، الأمر يستحق العناء.')).toEqual([])
+    })
+
+    it('finds no Arabic filter word, because those words are أفعال القلوب', () => {
+      expect(findFilterWords(SID, TITLE, 'رأيت أن الطريق طويل، وظننت أنه أقصر.')).toEqual([])
+    })
   })
 })

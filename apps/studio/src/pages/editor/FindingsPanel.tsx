@@ -29,7 +29,10 @@ import { roleLabel } from './InspectorTab'
  * the chips count, they do not judge.
  *
  * Precedent: research/bottom-panels-across-studios.md — a jumpable, filterable Problems
- * list is the VS Code / JetBrains / Visual Studio convention this panel transcribes.
+ * list is the VS Code / JetBrains / Visual Studio convention this panel transcribes. The
+ * standing line about what the checks can read in Arabic follows
+ * research/empty-states-and-honest-absence.md: an absence a surface can explain is stated,
+ * never left to look like a clean pass (ADR 0163).
  */
 
 /** One promise still waiting for its payoff — a row in the Promises category. */
@@ -64,7 +67,20 @@ const CHECK_LABELS: Record<CheckId, string> = {
   'weak-opening': 'Weak openings',
   coverage: 'Coverage',
   bidi: 'Bidi',
+  arabic: 'Arabic',
 }
+
+/**
+ * The checks that are still English word and phrase lists, named in the standing line so
+ * an Arabic writer is never shown their silence as a clean pass. Filler, Echoes and Weak
+ * openings read Arabic as of ADR 0171; Clichés and Filter words stay English because no
+ * Arabic authority publishes the list — the reason is written into `ARABIC_CLICHES` and
+ * `ARABIC_FILTER_WORDS` in `checks.ts`. Built from the labels above rather than retyped,
+ * so a rename cannot leave this sentence behind.
+ */
+const ENGLISH_ONLY_CHECKS: readonly CheckId[] = ['cliche', 'filter-word']
+
+const ENGLISH_ONLY_NOTE = `${ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABELS[id]).join(' and ')} read English word lists, so they find nothing in Arabic. Every other check reads both.`
 
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
@@ -132,6 +148,13 @@ interface FindingsPanelProps {
    * when no document is open.
    */
   structuralSearch?: StructuralSearchData
+  /**
+   * Whether the manuscript is predominantly Arabic (`documentIsPredominantlyArabic`,
+   * computed by the caller like every other fact here). It changes nothing about the
+   * rows — it only turns on the standing line below the chips, because a writer working
+   * in Arabic would otherwise read five checks finding nothing as five checks passing.
+   */
+  arabicManuscript?: boolean
 }
 
 /** One section, as structural search needs it: its own name and its Format role. */
@@ -244,7 +267,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch }: FindingsPanelProps) {
+export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -329,6 +352,17 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
           ))}
         </div>
       )}
+
+      {/* The honest absence (ADR 0163). Five of the checks read English only: they are
+          word and phrase lists, and the shared matcher behind them turns every character
+          outside `a-z0-9` into a space, so an Arabic manuscript passes them by returning
+          nothing. Saying so is the difference between an empty list that means "clean"
+          and an empty list that means "not looked at". */}
+      {arabicManuscript ? (
+        <p className="w-note ed-findings-note">
+          {ENGLISH_ONLY_NOTE}
+        </p>
+      ) : null}
 
       {findings === null && shownCount === 0 ? (
         <p className="w-empty ed-findings-empty">Run the writing checks to see what to look at.</p>

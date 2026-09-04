@@ -269,3 +269,21 @@ describes as the real convention.
   way.
 
 Checked 2026-08-28.
+
+---
+
+## Addendum, checked 2026-09-04 — `w:i` versus `w:iCs`, and what the library does by default
+
+Beside the `w:bidi` / `w:rtl` finding above: WordprocessingML carries **two** italic toggles on a
+run — `w:i` for the run's Latin text and `w:iCs` for its complex-script text, the same split as
+`w:b` / `w:bCs` and `w:sz` / `w:szCs`.
+
+**`docx@9.7.1`, the version this repo builds against, defaults `w:iCs` from `italics`.** So a run
+the studio marks italic already asserts italic on its Arabic text in the exported `.docx`,
+whether or not anyone chose that — which is the opposite of what the export code's own header
+notes would lead a reader to expect, and worth knowing before anyone reasons about the Arabic
+half of a Word deliverable.
+
+This is recorded as a fact about the pipeline, not as a defect to fix here: ADR 0163 §8 changes
+what an Arabic italic run *renders in the studio* and deliberately leaves the exported mark
+alone, so the writer's mark survives into Word intact.

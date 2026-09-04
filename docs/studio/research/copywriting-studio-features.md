@@ -3,6 +3,8 @@
 **Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
 
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, dated as checked).
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Checked 2026-09-03
+
 This is a DISCOVERY pass: it goes wide on what real copywriting-adjacent tools and real
 trade practice DO — not a proposal, not a mapping onto this studio's own code, not a
 project-type design. That mapping is the orchestrator's job, done after this file. Per

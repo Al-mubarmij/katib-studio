@@ -34,6 +34,7 @@ import {
   type ContextMenuSeam,
 } from './ContextMenu'
 import {
+  applyArabicOperation,
   DEFAULT_PROJECT_TITLE,
   DOC_STATUSES,
   documentThreads,
@@ -60,12 +61,16 @@ import {
   projectIsNamed,
   projectTypeIdOf,
   replaceAll,
+  documentIsPredominantlyArabic,
   runChecks,
+  documentHasArabic,
   shotListRows,
   twoClocksMethod,
   readingClockMethod,
   isSpokenSurface,
   videoPromise,
+  type ArabicOperationId,
+  type ArabicOperationScope,
   type CheckFinding,
   type DocumentVersion,
   type MaterialPassageLink,
@@ -92,7 +97,10 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
+import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import {
+  arabicOperationDone,
+  arabicOperationFoundNothing,
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
@@ -686,6 +694,20 @@ export interface EditorCommandBridge {
    *  condition for the do-not-translate mark (LEX-037, ADR 0072). */
   canAddDoNotTranslate?: boolean
   addDoNotTranslate?: () => void
+  /**
+   * Is there ANY Arabic in this manuscript (ADR 0174)? The gate on the six Arabic
+   * operations, and the real condition for them — not a project type and not a pack
+   * declaration. Optional like the other post-F5 fields: an absent value reads as "no
+   * Arabic", the conservative default, so an older fixture greys the rows rather than
+   * offering an operation over words that are not there.
+   */
+  hasArabic?: boolean
+  /**
+   * Run one Arabic operation over the selection, or over the whole script when nothing
+   * is selected. The page owns this rather than the registry because only the page can
+   * read the live selection.
+   */
+  runArabicOperation?: (op: ArabicOperationId) => void
   /** True when a valid manuscript selection exists — the gate for placing a pronunciation
    *  guide at a word's first mention (ADR 0073). Universal to any spoken script, so it is
    *  NOT gated on any deliverable node the way do-not-translate is. */
@@ -825,6 +847,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     dismissNotice,
     showNotice,
     addRangeComment,
+    applyProseOperation,
     addHeldBeat: addHeldBeatWithIntention,
     editPackaging,
     editDeliverables,
@@ -2007,12 +2030,93 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Deterministic writing checks — the Review tab's data. `null` until run at least
   // once for this view; the tab shows a Run/Refresh affordance either way.
   const [checks, setChecks] = useState<CheckFinding[] | null>(null)
+  /**
+   * Whether this manuscript is predominantly Arabic — the same share and threshold the
+   * speaking clock's Arabic caution already judges by (ADR 0042 §2), read here so
+   * Findings can say what its English-only checks can and cannot see (ADR 0163).
+   */
+  const arabicManuscript = useMemo(
+    () => (activeDocument ? documentIsPredominantlyArabic(activeDocument) : false),
+    [activeDocument],
+  )
+  /**
+   * Whether there is ANY Arabic in the manuscript — the gate on the six Arabic
+   * operations (ADR 0174), and the honest condition for them: a bidi hygiene operation
+   * belongs to any script carrying Arabic and to no script without, which is a fact
+   * about the words and not about the project type. Same shape and same cost as the
+   * predominance read above it.
+   */
+  const hasArabic = useMemo(
+    () => (activeDocument ? documentHasArabic(activeDocument) : false),
+    [activeDocument],
+  )
+
+  /**
+   * Run one Arabic operation over the writer's selection, or over the whole script when
+   * nothing is selected (ADR 0174).
+   *
+   * THE SCOPE RULE, in one line: a selection is the writer's own word about what they
+   * meant, so it is applied verbatim; with no selection the operation sweeps the script
+   * the way Find and replace's Replace all does, and the two operations that would be
+   * wrong in English prose gate themselves per paragraph on the way (the core function's
+   * own rule, not this page's).
+   *
+   * The count comes back from core and is SAID afterwards. An operation that rewrote a
+   * hundred places silently would be the machine normaliser this studio is not; a number
+   * a writer can check against the Findings panel is what makes it an offer.
+   *
+   * `activeDocumentRef` rather than `activeDocument` for ADR 0153's reason: a dep on the
+   * live document re-mints this callback, and the whole command bridge with it, on every
+   * keystroke.
+   */
+  const runArabicOperation = useCallback(
+    (op: ArabicOperationId) => {
+      const doc = activeDocumentRef.current
+      if (!doc) return
+      const selection = rangeActions.current?.read() ?? null
+      const scope: ArabicOperationScope =
+        selection && selection.end > selection.start
+          ? {
+              kind: 'selection',
+              sectionId: selection.sectionId,
+              start: selection.start,
+              end: selection.end,
+            }
+          : { kind: 'document' }
+      const result = applyArabicOperation(doc, op, scope)
+      if (result.count === 0) {
+        showNotice({ kind: 'info', text: arabicOperationFoundNothing(op) })
+        return
+      }
+      // The document core already built is the one to keep — it walked `updateSection`
+      // one small edit at a time so the writer's comments and links stayed attached.
+      // The recompute is only for the case where the document moved underneath us.
+      applyProseOperation((cur) =>
+        cur === doc ? result.doc : applyArabicOperation(cur, op, scope).doc,
+      )
+      showNotice({ kind: 'info', text: arabicOperationDone(op, result.count) })
+    },
+    [applyProseOperation, showNotice],
+  )
+
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
     // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
     // it — every keystroke, for a read that only happens on an explicit run.
     const doc = activeDocumentRef.current
-    if (doc) setChecks(runChecks(doc))
+    if (!doc) return
+    // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
+    // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
+    // the other seven checks still run, because a missing word list is a reason to say
+    // less, never a reason to say nothing.
+    if (!documentHasArabic(doc)) {
+      setChecks(runChecks(doc))
+      return
+    }
+    void loadArabicStemLexicon().then(
+      (arabicStems) => setChecks(runChecks(doc, { arabicStems })),
+      () => setChecks(runChecks(doc)),
+    )
   }, [])
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
@@ -3691,6 +3795,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
       canAddComment,
+      hasArabic,
+      runArabicOperation,
       // Formatting (ADR 0035). Its enabled test is deliberately NOT `canAddComment`:
       // that one is "a valid single-Section body range", which is what the three
       // ANCHORED kinds need. A mark is not anchored, so any real selection will do —
@@ -3756,6 +3862,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       selectedHasContent,
       setEditorWidth,
       selectedReel,
+      hasArabic,
+      runArabicOperation,
       showNavigator,
       showProperties,
       showShelf,
@@ -4532,6 +4640,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onResizerChange={setShelfHeight}
             findings={checks}
             onRunChecks={runChecksNow}
+            arabicManuscript={arabicManuscript}
             // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
             // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
             onJump={(id) => {
