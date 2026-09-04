@@ -57,6 +57,7 @@ describe('the File menu really runs them', () => {
       documentTitle: 'Script',
       formatLabel: LONG_VIDEO_FORMAT.label,
       formatId: LONG_VIDEO_FORMAT.id,
+      sourceRoleLabel: 'Script',
       dirty: false,
       saving: false,
       canUndo: false,

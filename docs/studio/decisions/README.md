@@ -168,9 +168,11 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0157](0157-a-format-may-declare-only-a-set-it-can-produce.md) — A Format may declare only a Deliverable Set it can produce
 - [0159](0159-research-provenance.md) — Every research entry records which model wrote it (0155–0158 are claimed by units in flight)
 - [0160](0160-github-is-the-working-repository.md) — GitHub is the working repository, and the gate runs in CI
+- [0161](0161-the-pronouncer-stands-where-the-word-is.md) — The pronouncer stands where the word is: inline after its word on the prompter, with the word count off the record
 - [0162](0162-the-storage-fact-has-one-home.md) — The storage fact has one home, and it is not the status bar (supersedes ADR 0114's placement)
 - [0163](0163-the-arabic-writing-tools.md) — The Arabic writing tools: what the script decides, the studio builds; what a word decides, it does not
 - [0164](0164-the-handoff-page-says-what-language-each-passage-is-in.md) — The hand-off page says what language each passage is in (WCAG 2.2 SC 3.1.2)
 - [0165](0165-ideate-carries-named-question-sets.md) — Ideate carries named, credited question sets, not a bigger deck of cards
+- [0167](0167-the-derive-menu-names-the-source-document.md) — The derive menu names the source document, not the video's Script
 - [0171](0171-the-checks-read-arabic.md) — The list-driven checks read Arabic: the matcher first, then the lists
 - [0173](0173-the-two-arabic-spelling-questions-a-word-list-can-answer.md) — The two Arabic spelling questions a word list can answer, and the two it cannot
