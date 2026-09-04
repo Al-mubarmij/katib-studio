@@ -194,3 +194,22 @@ needs a lexicon says so; a row that needs a published norm set names the norm se
 - Nothing here was verified against a native Arabic writer using the studio. The character facts
   are verified against the standards; the usefulness of the six classes as a set is a judgement
   this ADR makes and the owner can overturn.
+
+## Addendum, 2026-09-04 — the refusal is narrowed by ADR 0174
+
+This ADR's `findArabicHygiene` header says *"Nothing here is ever corrected — the four tools
+this list comes from normalise FOR MACHINES and destroy the distinction on purpose."* The owner
+read the shipped result and asked why none of the Arabic work is a thing you can apply.
+
+The sentence is right about SILENT correction and was over-read as covering a writer pressing a
+button. Four of the six classes now have a command a writer runs on purpose, over their
+selection or their script, undone by one ⌘Z — see [ADR 0174](0174-the-arabic-tools-a-writer-runs.md)
+for the six, the rule for what may be one, and the three operations refused under it. The
+detectors themselves are unchanged in kind: they still report and still correct nothing on their
+own.
+
+Two detectors changed in substance, because building the operations found them wrong. A Latin
+comma with a digit on either side is a group separator inside a number, not a comma, and this
+check was flagging `1,500` as bad Arabic punctuation. And a tatweel carrying a diacritic is the
+teaching form `ـَ` this ADR's own text names as U+0640's legitimate use, so the operation that
+removes tatweel leaves that one alone.

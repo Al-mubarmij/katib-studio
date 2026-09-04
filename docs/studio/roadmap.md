@@ -457,6 +457,25 @@ word decides._
    positional rule to hang a check on.
 7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
    until a bundled model is acceptable to the owner.
+8. [x] **The Arabic tools a writer RUNS** — built 2026-09-04 (ADR 0174). The row the 2026-09-03
+   pass never wrote, because the whole pass was framed as reading. Six operations at
+   `Edit ▸ Arabic`, applied to a selection or to the whole script and taken back with one ⌘Z:
+   remove diacritics, remove tatweel, restore ordinary letters, use Arabic punctuation, and the
+   two digit families. Each names the product that already ships it; tafqit, diacritization and
+   hamza seating are refused under the same rule, because their result is a judgement and not a
+   fact about the characters. Building them found two defects in the detectors: the check was
+   calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
+   from the teaching carrier `ـَ`.
+9. [ ] **Per-paragraph text direction** — the one Arabic control every shipping product puts on
+   a toolbar (Word's Ctrl+Right Shift / Ctrl+Left Shift, Docs' Paragraph direction button, Pages,
+   LibreOffice, InDesign across four scopes), and the studio has none: every paragraph renders
+   `dir="auto"`, so an Arabic paragraph opening with a Latin word lays out left to right with no
+   override. Needs a per-paragraph document property, the ProseMirror node attribute, `w:bidi` in
+   the `.docx` and `dir` in the hand-off HTML. Next after row 8.
+10. [ ] **The findings offer their fix** — a space before a closing mark and a detached و are too
+   small to sweep and too mechanical to leave as homework; the spelling check already knows the
+   dictionary form. Needs `CheckFinding` to carry its span. Precedent is Word's editor pane and
+   Docs' suggestion chips, not invented.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
