@@ -19,6 +19,7 @@ import {
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { watchScrollActivity } from '@/shared/scrollActivity'
+import { watchFocusHistory } from '@/shared/focusHistory'
 import { selectedText, watchSelection } from '@/shared/selection'
 import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
@@ -205,6 +206,10 @@ export function AppShell() {
   // spec declines to define any fade or auto-hide behaviour. One listener for the whole
   // app; see the module for why it is not React state.
   useEffect(() => watchScrollActivity(), [])
+  // Where the keyboard was last, so a window that arrives on the press can still give it
+  // back to the control the writer pressed (ADR 0189). The shell is the right owner: it
+  // is always mounted, and the windows are not.
+  useEffect(() => watchFocusHistory(), [])
 
   // The command palette (⌘K) — the same floating surface everywhere, opened the same
   // way whether the library or the editor is showing. It reads `ctx` (below) itself;

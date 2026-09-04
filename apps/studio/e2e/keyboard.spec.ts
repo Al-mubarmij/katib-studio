@@ -103,3 +103,26 @@ test('focus is visible on every chrome control a keyboard walk reaches', async (
   }
   expect(seen.length).toBeGreaterThan(3)
 })
+
+test('Help gives the keyboard back on its FIRST open, when the window arrives on the press (ADR 0189)', async ({
+  page,
+}) => {
+  // The case jsdom cannot judge and the one that was broken: Help loads on first open
+  // (ADR 0130), so the window mounts after the shell has gone `inert` for the modal, and
+  // the control the writer pressed has already been blurred to <body>. Measured in this
+  // browser before the fix: first open left the keyboard on BODY, second open was
+  // correct. Both rounds run here, in one session, so a regression that only affects the
+  // first open cannot hide behind the second.
+  await newProject(page)
+  for (const round of ['first', 'second']) {
+    await page.getByRole('menuitem', { name: 'Help', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Studio help', exact: true }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    // The restore is rAF-deferred (ADR 0126) — poll rather than read the same frame.
+    await expect
+      .poll(async () => (await activeInfo(page)).label, { message: `${round} open` })
+      .toContain('Help')
+  }
+})
