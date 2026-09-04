@@ -24,6 +24,15 @@ const sha256: Sha256Digest = async (value) => {
   return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+const SETS_BY_FORMAT: Record<string, string[]> = {
+  'format.long-video': ['publish.long-video'],
+  'format.short-video': ['publish.long-video'],
+  'format.newsletter': ['publish.long-video', 'publish.campaign'],
+  'format.thread': ['publish.long-video', 'publish.campaign'],
+  'format.article': ['publish.long-video', 'publish.campaign'],
+  'format.message': ['publish.campaign'],
+}
+
 describe('recipient-neutral pack seams', () => {
   it('keeps strict lookup separate from the established fallback lookup', () => {
     const long = listFormats()[0]!
@@ -32,26 +41,38 @@ describe('recipient-neutral pack seams', () => {
     expect(formatFor('format.unknown')).toBe(long)
   })
 
-  it('registers exactly one first-party Deliverable Set — the recipient that arrived', () => {
-    // This assertion used to read "ships no first-party set before recipient proof".
-    // The proof arrived with File ▸ Publish (ADR 0027): the recipient is the person the
-    // writer hands the work to. So the assertion is not relaxed, it is MOVED — from
-    // "there is none" to "there is exactly one, and it is that one".
-    expect(listDeliverableSets().map((set) => set.id)).toEqual(['publish.long-video'])
+  it('registers one first-party Deliverable Set per production kind, and each Format names its own', () => {
+    // This assertion has moved twice, and both moves are on the record. It first read
+    // "ships no first-party set before recipient proof"; the proof arrived with File ▸
+    // Publish (ADR 0027) — the recipient is the person the writer hands the work to — so
+    // it became "there is exactly one, and it is that one". The Campaign (ADR 0158) is
+    // the second move: a set belongs to a PRODUCTION KIND, so a second production kind is
+    // a second set, and this is where the studio stopped having one hardcoded hand off.
+    expect(listDeliverableSets().map((set) => set.id)).toEqual([
+      'publish.long-video',
+      'publish.campaign',
+    ])
     expect(findDeliverableSet('set.unknown')).toBeUndefined()
-    expect(findDeliverableSet('publish.long-video')?.artifactIds.length).toBeGreaterThan(0)
+    for (const id of ['publish.long-video', 'publish.campaign']) {
+      expect(findDeliverableSet(id)?.artifactIds.length, id).toBeGreaterThan(0)
+    }
     for (const format of listFormats()) {
       const declared = format.deliverableSetIds ?? []
-      // EVERY first-party Format vouches for it now, and that is the point rather than a
-      // relaxation: a job hands off under ONE recipe named by its project type, and a
-      // A YouTube video job holds the script plus what is cut from it (ADR 0029) — a Short,
-      // a newsletter version. The engine requires the document's own Format to vouch for
-      // the set being assembled (ADR 0021), so a Format the job may hold has to declare
-      // it, or Hand off refuses the whole folder the moment that document is ticked
-      // (found in the N8 walkthrough, ADR 0037 §3). Still exactly ONE set exists.
-      expect(declared).toEqual(['publish.long-video'])
+      // WHICH sets a Format declares is WHICH jobs it can belong to. The engine requires
+      // the document's own Format to vouch for the set being assembled (ADR 0021), so a
+      // Format a job may hold has to declare that job's set, or Hand off refuses the whole
+      // folder the moment that document is ticked (found in the N8 walkthrough, ADR 0037
+      // §3). A YouTube video job holds the script plus what is cut from it (ADR 0029): a
+      // Short, a newsletter version. A Campaign holds the Message plus what is cut from
+      // IT — and the three written Formats are cut from both, so they are the first
+      // Formats in the studio to name TWO sets. The two spoken Formats belong to no
+      // campaign; the Message belongs to no video.
+      // No fallback: a Format the table does not name fails here rather than quietly
+      // inheriting the video's set, which is the assumption this whole row exists to end.
+      expect(SETS_BY_FORMAT[format.id], format.label).toBeDefined()
+      expect(declared, format.label).toEqual(SETS_BY_FORMAT[format.id])
       // And every id a Format declares resolves — no Format promises a set nobody registers.
-      expect(deliverableSetsForFormat(format).unknownIds).toEqual([])
+      expect(deliverableSetsForFormat(format).unknownIds, format.label).toEqual([])
     }
   })
 

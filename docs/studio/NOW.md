@@ -28,27 +28,31 @@ can start any of those as its own project, in either language, on a desk or a ph
 hand it off with that type's own deliverables. The public site is the proof of the craft
 and says exactly this. Real creators using it is the destination.
 
-## 2. Where the studio stands against it (2026-09-02)
+## 2. Where the studio stands against it (2026-09-03)
 
 | Named in the Charter | Format as data | Own project type | Own hand-off deliverables |
 |---|---|---|---|
 | Long video | yes | yes, "YouTube video" | yes |
 | Short | yes | no; a document inside a video project (ADR 0135) | the video's, less Shorts to cut |
-| Newsletter | yes | no; derived from a video script (ADR 0149) | Translations and Hand off only (ADR 0169) |
-| Social thread | yes | no; derived from a video script | Translations and Hand off only (ADR 0169) |
-| Article | yes | no; derived from a video script | Translations and Hand off only (ADR 0169) |
+| Newsletter | yes | no; derived from a script OR a Message | Translations and Hand off only (ADR 0169) |
+| Social thread | yes | no; derived from a script OR a Message | Translations and Hand off only (ADR 0169) |
+| Article | yes | no; derived from a script OR a Message | Translations and Hand off only (ADR 0169) |
+| Campaign (Message) | yes | yes, "Campaign" (ADR 0158) | yes, the copy deck |
 
 Until 2026-09-04 the last column read "borrows the video's" for the bottom three, and it was
 literal: a Newsletter document showed the shot list, on-screen text, quote cards, captions,
 the pronunciation guide, the teaser, YouTube packaging, a speaking figure and a runtime
 target, because those hung off the project type. ADR 0169 moved the declaration to the
-Format, so a capability is offered when what it needs and what the Format is meet. The
-Formats still point `deliverableSetIds` at `publish.long-video`; that line is the next
-unit's to move.
+Format, so a capability is offered when what it needs and what the Format is meet. And
+since ADR 0158 those three Formats name TWO sets, `publish.long-video` and
+`publish.campaign`, so the same document hands off under whichever job it sits in.
 
-The Copywriting family (naming, ad variants, microcopy, sales page, email sequence, brand
-coherence) sits in the Charter's "and more": no format, no project type, nothing in the live
-research corpus. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
+The Campaign is the studio's second production kind and the first that is not a video:
+unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
+first to belong to two job kinds. The rest of the Copywriting family (naming, ad
+variants, microcopy, sales page, email sequence, brand coherence) is researched and
+specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
+naming the units after this one. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
 built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
 0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
 
@@ -58,28 +62,30 @@ katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from h
 
 ## 3. The next unit
 
-**The first copywriting project type, with its own deliverable set and hand off.** Set
-2026-09-03 by the owner: the road starts with the Copywriting family, and the written
-formats (Newsletter, Article, Thread) follow it (OPEN-QUESTIONS §A20). Nothing of the
-family exists in the studio: no format, no project type, and no research in the live
-corpus, only the archived 2026-08-11 pass and the 2026-08-23 gap check. Method, in order:
-one discovery-quality research pass into what copywriters produce, hand off and use, in
-English and in Arabic (`research/copywriting-deliverables-and-tools.md`, landed
-2026-09-03) and the feature landscape (`research/copywriting-studio-features.md`, landed
-2026-09-03); then the one solution in parts, for the owner to rule on
-([`reference/copywriting-studio/INDEX.md`](reference/copywriting-studio/INDEX.md): part 1
-the pains and the studio's answers, the Campaign recommended first; part 2 the feature
-inventory; part 3 the copy deck and the hand-off, which is also the pattern a type spec
-follows); then the Campaign's spec as part 4, from what the owner keeps; then gated units.
-The owner's rulings so far are dated in that index: the family leads the road; each type
-gets its own features, nothing from the video carries over by assumption; the answers
-solve pains and repurpose the studio's own mechanisms rather than copy other tools; and
-the earlier pages are parts of one solution, not discards. Making it real forces every place that assumes
-video to show itself, starting with `deliverableSetIds` in `packages/packs/src/formats.ts`,
-where all five formats point at `publish.long-video`. One of those places is closed: the
-derive submenu named the video's Script for every project type, and now reads the open
-document's own source role from the pack (ADR 0167). After the family: Newsletter,
-Article, Thread, then Short as its own type.
+**Destination profiles for copy — the search-ad set and the landing page as real
+assets.** The Campaign shipped without them on purpose (ADR 0158; part 4 §4): an ad set is
+only real once its slots carry the platform's published caps, and a landing page once its
+search-result row and its fold are, and both need two seams the studio does not have — the
+destination profile generalised past YouTube, and a `'chars'` length unit with a `hardCap`
+(`reference/copywriting-studio/02-feature-map.md` §5, seams 1 and 6). Naming them in
+`repurposeTargets` before those exist would be a menu row that opens onto nothing. The
+caps themselves are already researched (`research/copywriting-deliverables-and-tools.md`).
+
+Two defects were found by building the Campaign, and both are now answered. The **caption
+leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
+hits every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit.
+The **"from Script" literal**, which a campaign's writer reads while deriving an email from
+a Message, is ADR 0167's: the derive submenu reads the open document's own source role from
+the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
+**speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
+has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
+limits).
+
+Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
+in part 4 §8. None blocks the next unit.
+
+Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
+and Thread as their own types, then Short as its own type.
 
 ## 4. Waiting on the owner
 
