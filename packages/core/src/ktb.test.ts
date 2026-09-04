@@ -4,11 +4,9 @@ import {
   KTB_FORMAT_VERSION,
   KTB_MIME,
   KtbFormatError,
-  parseKtb,
-  serializeKtb,
-  validateKtbAggregate,
   type KtbBundle,
-} from './ktb'
+} from './ktbFormat'
+import { parseKtb, serializeKtb, validateKtbAggregate } from './ktb'
 import {
   addRangeComment,
   createDocument,

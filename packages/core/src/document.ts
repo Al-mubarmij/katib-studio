@@ -459,7 +459,8 @@ export interface StudioDocument {
     // reused rather than a second word for the same "never resolved" fact.
     sourceTrail: Extract<UnresolvedState, 'unknown'>
     originalFilename: string
-    sourceFormat: 'txt' | 'markdown'
+    // 'docx' joined the pair when the Word round trip closed (ADR 0174).
+    sourceFormat: 'txt' | 'markdown' | 'docx'
     importedAt: string
   }
   /**

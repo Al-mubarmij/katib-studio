@@ -201,6 +201,21 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(loader).toContain("await import('./arabicStems.data')")
   })
 
+  it('measures the Word READER in its own right too (ADR 0179)', () => {
+    const chunk = row('Word import chunk (gzip, on demand)')
+    expect(chunk?.path).toBe('dist/assets/importDocx-*.js')
+    expect(chunk?.limit).toBeDefined()
+    // Same naming rule as the two chunks above: Vite names the chunk after the module the
+    // dynamic import reaches, so the glob is only right while that module keeps its name.
+    expect(() => readFileSync(join(STUDIO, 'src/shared/importDocx.ts'), 'utf8')).not.toThrow()
+    const provider = readFileSync(join(STUDIO, 'src/features/session/StudioProvider.tsx'), 'utf8')
+    expect(provider).toContain("await import('@/shared/importDocx')")
+    // And the reader is reached ONLY that way. A static import of it anywhere would put
+    // the reader — and core's Word-only block conversion behind it — back in the entry.
+    expect(provider).not.toContain("from '@/shared/importDocx'")
+    expect(provider).not.toContain('prepareBackCatalogueWordFile')
+  })
+
   it('measures that chunk in its own right, so "excluded" never means "unwatched"', () => {
     const chunk = row('Word export chunk (gzip, on demand)')
     expect(chunk?.path).toBe('dist/assets/exportDocx-*.js')

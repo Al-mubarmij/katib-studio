@@ -160,6 +160,7 @@ import {
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
+  type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
   parkWorry as parkWorryPure,
@@ -239,15 +240,12 @@ import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
 import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
-import {
-  exportProjectToKtb,
-  importKtbIntoLibrary,
-  KATIB_APP_VERSION,
-  pickAndReadKtb,
-  saveKtb,
-  suggestedKtbFileName,
-  recoverPendingKtbImport,
-} from '@/shared/persistence/ktbArchive'
+// The `.ktb` archive arrives through `import()` at the moment a writer exports,
+// imports or backs up — never on open (ADR 0190). It is the studio's largest single
+// body of code, and nothing on the page needs it until a file is being written or
+// read. The one thing startup does need is the one-key question about an interrupted
+// Add-a-Copy, which is why that journal has its own module.
+import { hasPendingKtbImport } from '@/shared/persistence/ktbImportJournal'
 import {
   appendVersion,
   clearVersions,
@@ -321,6 +319,12 @@ export interface BackCatalogueFileResult {
   filename: string
   imported: boolean
   reason?: string
+  /**
+   * What a Word file brought no home for, in plain words (ADR 0174). Present only when
+   * something really was left behind, so an ordinary import says nothing extra — and
+   * NEVER silent when something was lost, which is the whole point of carrying it.
+   */
+  left?: readonly string[]
 }
 
 /** The small persistence seam is injectable so every failure point can be proved. */
@@ -1410,7 +1414,13 @@ export function StudioProvider({
   const lifecycleRecoveryRef = useRef<Promise<void> | null>(null)
   const recoverLifecycle = useCallback((): Promise<void> => {
     lifecycleRecoveryRef.current ??= (async () => {
-      await recoverPendingKtbImport(repository, projectsRepo)
+      // An interrupted Add-a-Copy is rare, and the code that rolls one back is the
+      // whole `.ktb` archive. So the journal answers first (one localStorage key) and
+      // the archive is fetched only when there is genuinely something to undo.
+      if (hasPendingKtbImport()) {
+        const { recoverPendingKtbImport } = await import('@/shared/persistence/ktbArchive')
+        await recoverPendingKtbImport(repository, projectsRepo)
+      }
       await recoverTrash(repository)
       // The project half of the same job (ADR 0141) — it finishes an interrupted
       // project delete forward, and does nothing at all when there is none.
@@ -2406,6 +2416,8 @@ export function StudioProvider({
         return
       }
       const stamp = nowIso()
+      const { exportProjectToKtb, KATIB_APP_VERSION, saveKtb, suggestedKtbFileName } =
+        await import('@/shared/persistence/ktbArchive')
       const bundle = await exportProjectToKtb(repository, {
         now: stamp,
         appVersion: KATIB_APP_VERSION,
@@ -2540,6 +2552,8 @@ export function StudioProvider({
       const project = projectsRef.current.find((candidate) => candidate.id === projectIdOf(doc))
       if (!project) return
       try {
+        const { exportProjectToKtb, KATIB_APP_VERSION } =
+          await import('@/shared/persistence/ktbArchive')
         const bundle = await exportProjectToKtb(repository, {
           now: stamp,
           appVersion: KATIB_APP_VERSION,
@@ -2592,6 +2606,8 @@ export function StudioProvider({
     if (!handle || !project) return
     const stamp = nowIso()
     try {
+      const { exportProjectToKtb, KATIB_APP_VERSION } =
+        await import('@/shared/persistence/ktbArchive')
       const bundle = await exportProjectToKtb(repository, {
         now: stamp,
         appVersion: KATIB_APP_VERSION,
@@ -2614,6 +2630,8 @@ export function StudioProvider({
   const importProject = useCallback(async () => {
     if (!protectVisibleWork('add a Project copy')) return
     try {
+      const { importKtbIntoLibrary, pickAndReadKtb } =
+        await import('@/shared/persistence/ktbArchive')
       const text = await pickAndReadKtb()
       if (text === null) return // the user cancelled the picker
       const { imported, projectsCreated } = await importKtbIntoLibrary(text, repository, {
@@ -2658,18 +2676,37 @@ export function StudioProvider({
   ): Promise<BackCatalogueFileResult[]> => {
     const results: BackCatalogueFileResult[] = []
     for (const file of files) {
-      let text: string
-      try {
-        text = await file.text()
-      } catch {
-        results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
-        continue
+      const options = { ...choice, importedAt: nowIso(), newId: () => crypto.randomUUID() }
+      // A Word file is a ZIP of XML, so it is read as BYTES and parsed; everything else
+      // this route takes is text. One route, two readers (ADR 0174).
+      let prepared: BackCataloguePreparation
+      let left: readonly string[] = []
+      if (file.name.toLowerCase().endsWith('.docx')) {
+        try {
+          // Reached the same way the Word ENCODER is (ADR 0130's code-split seam, ADR
+          // 0143 §2): a writer who never opens a Word file never loads the reader. It
+          // is small — nothing like the encoder — but the entry budget is the studio's
+          // tightest, and a reader used once a project has no business sitting in it.
+          // The PREPARATION goes with it: `importWordFile` does both halves inside the
+          // chunk, so core's Word-only block conversion is not entry code either.
+          const { importWordFile } = await import('@/shared/importDocx')
+          const reading = await importWordFile(file, options)
+          left = reading.left
+          prepared = reading.prepared
+        } catch {
+          results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+          continue
+        }
+      } else {
+        let text: string
+        try {
+          text = await file.text()
+        } catch {
+          results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+          continue
+        }
+        prepared = prepareBackCatalogueFile({ filename: file.name, text }, options)
       }
-      const prepared = prepareBackCatalogueFile({ filename: file.name, text }, {
-        ...choice,
-        importedAt: nowIso(),
-        newId: () => crypto.randomUUID(),
-      })
       if (prepared.kind === 'rejected') {
         results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage(prepared.reason) })
         continue
@@ -2684,7 +2721,7 @@ export function StudioProvider({
         listVersions,
         clearVersions,
       })
-      results.push({ filename: file.name, ...persisted })
+      results.push({ filename: file.name, ...persisted, ...(persisted.imported && left.length > 0 ? { left } : {}) })
     }
     await refreshLibrary()
     return results

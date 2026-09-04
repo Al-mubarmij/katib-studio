@@ -32,6 +32,7 @@ import {
   type ReactNode,
 } from 'react'
 import { focusableWithin } from './focusableWithin'
+import { lastFocusedElement } from './focusHistory'
 import { useFocusTrap } from './useFocusTrap'
 
 export interface StudioWindowProps {
@@ -52,8 +53,16 @@ export function StudioWindow({ open, title, onClose, children, variant }: Studio
 
   useEffect(() => {
     if (!open) return
+    // `document.activeElement` first, and the shell's own focus history when it has
+    // nothing to say (ADR 0189). A window that ARRIVES on the press — Help, since
+    // ADR 0130 — mounts after the shell has gone `inert` for the modal, which has already
+    // blurred the pressed control to `document.body`; reading the body here is how the
+    // keyboard used to be dropped on the first open of the session.
+    const active = document.activeElement
     previouslyFocused.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null
+      active instanceof HTMLElement && active !== document.body
+        ? active
+        : lastFocusedElement(panelRef.current)
     // The first control INSIDE THE BODY, so the keyboard lands somewhere useful — the
     // search box in Help, the category rail in Preferences. Deliberately not the close
     // button, which is first in document order and which the N6 walkthrough caught
