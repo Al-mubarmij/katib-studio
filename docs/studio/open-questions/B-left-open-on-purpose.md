@@ -263,6 +263,33 @@ what stays open is one deliberately-kept design decision, restated below.**
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
 
+### B16. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
+
+Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
+2026-09-04. All three are held, with the evidence and the revisit condition for each in
+[`../reference/dependency-majors-2026-09-04.md`](../reference/dependency-majors-2026-09-04.md).
+Two of the three point at work this repository could choose to do; neither is scheduled,
+and both are named here so they are not lost to omission (ADR 0008).
+
+1. **Move the runtime to a newer Node LTS, deliberately.** `@types/node` 26 passes the
+   whole gate with no code change and is held anyway, because the types would describe
+   Node 26 while `gate.yml` pins `setup-node` at 22 and no `engines` field exists to say
+   otherwise. The unit is the runtime first and the types after it: `setup-node`, an
+   `engines` field, the Cloudflare runtime, then the matching `@types/node` major.
+   Nothing forces it — Node 22 is supported to 2027-04-30.
+2. **Triage the React hooks findings.** Version 7 moved the React Compiler validation
+   family into the plain `recommended` preset the studio spreads by name, and lint then
+   fails with **156 errors across 31 files** — 110 `refs`, 36 `set-state-in-effect`, 8
+   `immutability`, plus two now-stale disable directives. This studio does not run React
+   Compiler, so some of those are false alarms and some are real; a second render pass and
+   a ref torn during render are things a writer feels. **The unit is reading them**, fixing
+   what is real, and recording any deliberate exception at its site with its reason — never
+   as a rule switched off in the config (ADR 0046). The bump lands at the END of that unit.
+
+The third hold, TypeScript 7, is not ours to close: typescript-eslint's peer range excludes
+it, and the compiler API four of this studio's guard tests import has moved to `unstable/`.
+That one waits on the ecosystem.
+
 ### B15. Directional glyphs in a future RTL UI — deliberately not built — ADR 0147 (NEW, 2026-08-27)
 
 The convention is decided and recorded; only the code is deliberately absent. Material
