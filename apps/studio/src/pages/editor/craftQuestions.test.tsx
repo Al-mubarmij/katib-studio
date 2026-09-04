@@ -10,7 +10,7 @@
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { IDEA_QUESTION_SETS, ideaQuestionSet, type IdeaQuestionSet } from '@katib/core'
+import { IDEA_QUESTION_SETS, ideaQuestionSet, ideaSetsIn, type IdeaQuestionSet } from '@katib/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { QuestionSetPicker, QuestionSetView } from './CraftTab'
 
@@ -48,7 +48,7 @@ const setNamed = (id: string): IdeaQuestionSet => {
 
 describe('the picker', () => {
   it('offers every set the build ships, each with its plain name and its credit', () => {
-    const el = mount(<QuestionSetPicker onOpen={() => {}} />)
+    const el = mount(<QuestionSetPicker sets={IDEA_QUESTION_SETS} onOpen={() => {}} />)
     expect(el.querySelectorAll('.ed-craft-pick')).toHaveLength(IDEA_QUESTION_SETS.length)
     for (const set of IDEA_QUESTION_SETS) {
       expect(el.textContent).toContain(set.name)
@@ -56,9 +56,21 @@ describe('the picker', () => {
     }
   })
 
+  /**
+   * The panel lists the catalogue as two headed groups, so the picker shows the list it
+   * is HANDED rather than the whole catalogue (ADR 0176). That is invisible unless
+   * something renders, which is why it is checked here and not in `craft.test.ts`.
+   */
+  it('shows the sets it was handed and no others', () => {
+    const el = mount(<QuestionSetPicker sets={ideaSetsIn('do')} onOpen={() => {}} />)
+    expect(el.querySelectorAll('.ed-craft-pick')).toHaveLength(ideaSetsIn('do').length)
+    for (const set of ideaSetsIn('do')) expect(el.textContent).toContain(set.name)
+    for (const set of ideaSetsIn('ask')) expect(el.textContent).not.toContain(set.name)
+  })
+
   it('opens the set that was clicked', () => {
     let opened: string | null = null
-    const el = mount(<QuestionSetPicker onOpen={(id) => (opened = id)} />)
+    const el = mount(<QuestionSetPicker sets={IDEA_QUESTION_SETS} onOpen={(id) => (opened = id)} />)
     const first = el.querySelector<HTMLButtonElement>('.ed-craft-pick')
     act(() => first?.click())
     expect(opened).toBe(IDEA_QUESTION_SETS[0]?.id)
@@ -126,7 +138,7 @@ describe('one set, open', () => {
     let closed = false
     const el = mount(<QuestionSetView set={setNamed('four-questions')} onClose={() => (closed = true)} />)
     const back = el.querySelector<HTMLButtonElement>('.ed-craft-back')
-    expect(back?.textContent).toContain('All question sets')
+    expect(back?.textContent).toContain('All ways in')
     act(() => back?.click())
     expect(closed).toBe(true)
   })

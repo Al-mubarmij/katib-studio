@@ -13,6 +13,7 @@ import {
   drawPrompt,
   hasSceneCard,
   ideaQuestionSet,
+  ideaSetsIn,
   markedBeatCount,
   resurfacedLine,
   sceneCard,
@@ -56,7 +57,13 @@ import './craft.css'
  * shipping a non-AI prompt deck at all, and §E found no tool anywhere shipping the
  * topics or stasis theory as a control. Its form is transcribed from the traditions
  * themselves, cited per set in `craft.ts`; it reuses this file's own already-checked
- * picker shape (ADR 0046) rather than inventing a second one.
+ * picker shape (ADR 0046) rather than inventing a second one. The same holds for the
+ * six sets added by ADR 0176: research/idea-generation-methods.md checked the one
+ * product the owner pointed at (a web catalogue of numbered tools run one at a time
+ * against a brief) and found its craft to be classical rhetoric and 20th-century
+ * method literature under new names, so what is transcribed here is those older
+ * traditions with their own sources, never that product's wording. The two headings
+ * over one catalogue are this file's own picker rendered twice.
  */
 
 type CraftSubTab = 'method' | 'ideate' | 'memory'
@@ -409,10 +416,16 @@ function MethodPanel({
  * Never called a "method" anywhere a writer reads it: the drawer's first tab is
  * already Method, and there the word means a structure template (ADR 0039).
  */
-export function QuestionSetPicker({ onOpen }: { onOpen: (id: IdeaQuestionSetId) => void }) {
+export function QuestionSetPicker({
+  sets,
+  onOpen,
+}: {
+  sets: readonly IdeaQuestionSet[]
+  onOpen: (id: IdeaQuestionSetId) => void
+}) {
   return (
     <ul className="ed-craft-picker">
-      {IDEA_QUESTION_SETS.map((set) => (
+      {sets.map((set) => (
         <li key={set.id}>
           <button type="button" className="ed-craft-pick" onClick={() => onOpen(set.id)}>
             <span className="w-row-title ed-craft-pick-name">{set.name}</span>
@@ -448,7 +461,7 @@ export function QuestionSetView({ set, onClose }: { set: IdeaQuestionSet; onClos
   return (
     <>
       <button type="button" className="ed-link ed-craft-back" onClick={onClose}>
-        ‹ All question sets
+        ‹ All ways in
       </button>
       <h4 className="w-view-title ed-craft-title">{set.name}</h4>
       {/* The credit lives HERE — a caption under a plain name, never in the name. */}
@@ -463,7 +476,7 @@ export function QuestionSetView({ set, onClose }: { set: IdeaQuestionSet; onClos
       )}
       {pair && (
         <>
-          <h5 className="w-card-title ed-craft-sub">Two of them together</h5>
+          <h5 className="w-sub ed-craft-sub">Two of them together</h5>
           <p className="ed-craft-combo">
             <span className="w-subject ed-craft-combo-word">{pair[0].term}</span>
             <span className="w-meta ed-craft-combo-plus" aria-hidden="true">
@@ -584,11 +597,19 @@ function IdeatePanel({
         </button>
       </CraftCardBox>
 
-      <CraftCardBox title="Questions over a subject">
+      <CraftCardBox title="Ways into a subject">
         {openSet ? (
           <QuestionSetView set={openSet} onClose={() => onQuestions(null)} />
         ) : (
-          <QuestionSetPicker onOpen={onQuestions} />
+          <>
+            {/* Two headings over one catalogue, because that is the choice a writer
+                actually makes: put questions to the subject, or do something to it and
+                read what falls out. The picker is the same component either side. */}
+            <h5 className="w-sub ed-craft-sub">Questions to put to it</h5>
+            <QuestionSetPicker sets={ideaSetsIn('ask')} onOpen={onQuestions} />
+            <h5 className="w-sub ed-craft-sub">Something to do with it</h5>
+            <QuestionSetPicker sets={ideaSetsIn('do')} onOpen={onQuestions} />
+          </>
         )}
       </CraftCardBox>
       {/* "These are prompts, not judgments..." removed: a near-verbatim restatement of

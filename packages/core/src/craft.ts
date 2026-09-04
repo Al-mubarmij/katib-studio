@@ -550,6 +550,20 @@ export type IdeaQuestionSetId =
   | 'five-terms'
   | 'the-reporters-six'
   | 'already-failed'
+  | 'nine-alterations'
+  | 'old-figures'
+  | 'four-analogies'
+  | 'what-it-is-made-of'
+  | 'five-steps'
+  | 'the-one-claim'
+
+/**
+ * What a set DOES, which is how a writer chooses one: put questions to the subject, or
+ * do something to it and read what falls out. The two families are the two headings the
+ * panel groups the catalogue under (ADR 0176). It is not a rename of anything: every id
+ * above is untouched, as ADR 0039 requires of a label change.
+ */
+export type IdeaSetFamily = 'ask' | 'do'
 
 /** A named set of questions — the `CraftTemplate` shape, for the same reason. */
 export interface IdeaQuestionSet {
@@ -560,6 +574,8 @@ export interface IdeaQuestionSet {
   summary: string
   /** The credit, shown as a caption under the name. Never part of the name. */
   attribution: string
+  /** Whether it asks about the subject or does something to it. */
+  family: IdeaSetFamily
   run: IdeaRun
   steps: readonly IdeaStep[]
 }
@@ -571,6 +587,7 @@ export const IDEA_QUESTION_SETS: readonly IdeaQuestionSet[] = [
     summary: 'What it is, what it resembles, what it causes, and who has already spoken.',
     attribution:
       'The classical topics, in the four-question teaching form. Public domain; the wordings here are written for this tool.',
+    family: 'ask',
     run: 'any-order',
     steps: [
       { id: 'definition', term: 'What it is', question: 'What is it? What was it before?' },
@@ -589,6 +606,7 @@ export const IDEA_QUESTION_SETS: readonly IdeaQuestionSet[] = [
     summary:
       'Four questions in order. The first one your readers would answer differently is where the piece has work to do.',
     attribution: 'Stasis theory, classical rhetoric. Public domain; the wordings here are written for this tool.',
+    family: 'ask',
     run: 'in-order',
     steps: [
       { id: 'conjectural', term: 'Whether', question: 'Did it happen? Is it there at all?' },
@@ -604,6 +622,7 @@ export const IDEA_QUESTION_SETS: readonly IdeaQuestionSet[] = [
       'Name the deed, the setting, the person, the means and the reason — then take two together and ask how each bears on the other.',
     attribution:
       'After Burke, whose five terms generate through their pairings. The terms and questions here are plain descriptions written for this tool, not the published set.',
+    family: 'ask',
     run: 'in-pairs',
     steps: [
       { id: 'deed', term: 'The deed', question: 'What happened?' },
@@ -618,6 +637,7 @@ export const IDEA_QUESTION_SETS: readonly IdeaQuestionSet[] = [
     name: "The reporter's six",
     summary: 'The oldest check that a piece has told the reader the things it owes them.',
     attribution: 'The journalistic questions. Public domain.',
+    family: 'ask',
     run: 'any-order',
     steps: [
       { id: 'who', term: 'Who', question: 'Who is this about?' },
@@ -635,6 +655,7 @@ export const IDEA_QUESTION_SETS: readonly IdeaQuestionSet[] = [
       'Assume it is out and nobody finished it, then say why. A different question from what could go wrong.',
     attribution:
       'After Klein’s pre-mortem. The steps here are plain descriptions written for this tool.',
+    family: 'ask',
     run: 'in-order',
     steps: [
       {
@@ -650,11 +671,163 @@ export const IDEA_QUESTION_SETS: readonly IdeaQuestionSet[] = [
       },
     ],
   },
+  {
+    id: 'nine-alterations',
+    name: 'Nine ways to alter a thing',
+    summary: 'Take one part of the subject and change it: enlarge it, shrink it, swap it, reverse it, leave it out.',
+    attribution:
+      'After Osborn’s checklist of idea-spurring questions, 1953. Later condensed into a seven-letter mnemonic; the wordings here are written for this tool.',
+    family: 'do',
+    run: 'any-order',
+    steps: [
+      { id: 'other-use', term: 'Another use', question: 'What else could this be for? Who else would want it?' },
+      { id: 'adapt', term: 'Adapt', question: 'What else is like this? What can you take from it?' },
+      { id: 'modify', term: 'Modify', question: 'Change its shape, its sound, its meaning. What is different now?' },
+      { id: 'magnify', term: 'Enlarge', question: 'Make it bigger, longer, more frequent. What breaks?' },
+      { id: 'minify', term: 'Shrink', question: 'Make it smaller, shorter, quieter. What is left when you do?' },
+      { id: 'substitute', term: 'Swap', question: 'Swap one part for another. Someone else, somewhere else, some other time.' },
+      { id: 'rearrange', term: 'Rearrange', question: 'Change the order. Put the last part first.' },
+      { id: 'reverse', term: 'Turn it around', question: 'State the opposite. Do the reverse of what is expected.' },
+      { id: 'combine', term: 'Combine', question: 'Put it together with something that has nothing to do with it.' },
+    ],
+  },
+  {
+    id: 'old-figures',
+    name: 'Old figures, turned on the subject',
+    summary: 'Four devices from classical rhetoric, used to find the idea rather than to decorate it.',
+    attribution:
+      'Hyperbole, antithesis, metaphor and prosopopoeia, named in Aristotle and in Quintilian. Public domain; the wordings here are written for this tool.',
+    family: 'do',
+    run: 'any-order',
+    steps: [
+      {
+        id: 'hyperbole',
+        term: 'Make it enormous',
+        question: 'Exaggerate it past the point of belief. What does the exaggeration show that the plain version hides?',
+      },
+      {
+        id: 'antithesis',
+        term: 'Set it against its opposite',
+        question: 'Put it beside the thing it is not, in the same shape of sentence.',
+      },
+      {
+        id: 'metaphor',
+        term: 'Call it something else',
+        question: 'Name it as another thing entirely, then take the comparison seriously and follow it.',
+      },
+      { id: 'prosopopoeia', term: 'Let it speak', question: 'Give it a voice. What does it say for itself?' },
+    ],
+  },
+  {
+    id: 'four-analogies',
+    name: 'Make the familiar strange',
+    summary: 'Four kinds of analogy, forced on purpose: the nearest thing, being it, two words that fight, and no rules at all.',
+    attribution:
+      'After Gordon’s four analogies, 1961. The wordings here are written for this tool, and the name of his method is not used.',
+    family: 'do',
+    run: 'any-order',
+    steps: [
+      {
+        id: 'direct',
+        term: 'What else does this',
+        question: 'What else in the world behaves like this? Take the closest one and look at how it works.',
+      },
+      { id: 'personal', term: 'Be the thing', question: 'You are it. What is it like from in there?' },
+      {
+        id: 'symbolic',
+        term: 'Two words that fight',
+        question: 'Compress it into two words that contradict each other.',
+      },
+      {
+        id: 'fantasy',
+        term: 'If anything were allowed',
+        question: 'How would this work if the rules did not apply at all?',
+      },
+    ],
+  },
+  {
+    id: 'what-it-is-made-of',
+    name: 'List what it is made of, then change one',
+    summary: 'Write down the parts and qualities, then alter a single one and read what the whole becomes.',
+    attribution:
+      'After Crawford’s attribute listing, 1954. The wordings here are written for this tool.',
+    family: 'do',
+    run: 'in-order',
+    steps: [
+      { id: 'list', term: 'List the parts', question: 'What is it made of? The parts, the qualities, the sizes.' },
+      { id: 'state', term: 'Say what each is', question: 'Beside each one, write what it currently is.' },
+      { id: 'change-one', term: 'Change one', question: 'Change a single one of them, and only one.' },
+      { id: 'read-again', term: 'Read it again', question: 'What is it now? Keep the change or put it back.' },
+    ],
+  },
+  {
+    id: 'five-steps',
+    name: 'Five steps to an idea',
+    summary: 'The oldest written account of where an idea comes from: gather, chew, stop, catch it, then shape it.',
+    attribution:
+      'After Young’s five steps, an advertising man’s account from 1940. The wordings here are written for this tool.',
+    family: 'do',
+    run: 'in-order',
+    steps: [
+      {
+        id: 'gather',
+        term: 'Gather',
+        question: 'Collect the particular: everything about this subject. Then the general: everything else you know.',
+      },
+      {
+        id: 'chew',
+        term: 'Chew it over',
+        question: 'Turn the pieces over against each other and look for the place where two of them meet.',
+      },
+      { id: 'drop', term: 'Drop it', question: 'Stop working. Do something else entirely and let it go.' },
+      { id: 'catch', term: 'Catch it', question: 'The idea arrives when you are not working. Write it down at once.' },
+      {
+        id: 'shape',
+        term: 'Shape it',
+        question: 'Take it out into the conditions it has to survive and fit it to them.',
+      },
+    ],
+  },
+  {
+    id: 'the-one-claim',
+    name: 'The one claim only this can make',
+    summary: 'Three questions in order that force a piece down to a single claim nothing else could make.',
+    attribution:
+      'After Reeves’ three-part test for a single proposition, 1961. The wordings here are written for this tool.',
+    family: 'do',
+    run: 'in-order',
+    steps: [
+      {
+        id: 'proposition',
+        term: 'Say what they get',
+        question: 'Write the one thing a reader takes away from this. One sentence.',
+      },
+      {
+        id: 'only-yours',
+        term: 'Say what nothing else says',
+        question: 'Could anyone else make the same claim? If they could, it is not yours yet.',
+      },
+      {
+        id: 'strong-enough',
+        term: 'Say it hard enough to move',
+        question: 'Would it move somebody who does not already care?',
+      },
+    ],
+  },
 ]
 
 /** Look a set up by id. Returns null for anything this build does not have. */
 export function ideaQuestionSet(id: string): IdeaQuestionSet | null {
   return IDEA_QUESTION_SETS.find((s) => s.id === id) ?? null
+}
+
+/**
+ * The sets of one family, in catalogue order. The panel lists the two families under
+ * two headings rather than as one run of eleven rows, and this is where that split is
+ * decided — so the panel never filters by a literal and the order has one home.
+ */
+export function ideaSetsIn(family: IdeaSetFamily): IdeaQuestionSet[] {
+  return IDEA_QUESTION_SETS.filter((s) => s.family === family)
 }
 
 /**

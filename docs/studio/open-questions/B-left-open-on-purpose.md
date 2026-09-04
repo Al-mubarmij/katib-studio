@@ -14,6 +14,36 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B22. Three areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed by ADR 0176 (NEW, 2026-09-04)
+
+ADR 0165 recorded three areas its own research named and it deliberately did not build,
+and owed this row to this file "in the first commit after that split lands". PR #15 landed
+the split; ADR 0176 is that commit, and it narrowed two of the three.
+
+**The writer's own axes.** `research/ideation-and-thinking-tools.md` §D found that the
+useful half of the morphological box is the writer naming their own parameters, and that
+the pruning step (cross-consistency assessment, which removes 90–99% of the space) is part
+of the method rather than an optimisation. **Narrowed by ADR 0176:** attribute listing
+(Crawford, 1954) now ships as a named four-step procedure, which is the method stated. What
+is still missing is the built grid — writer-authored parameters held in the document — and
+that is a document schema change and an archive migration. **To close it:** a unit that
+adds the persisted state, not a card.
+
+**Timed generation with a count target, then a separate screening pass.** §D's transferable
+half of 6-3-5 brainwriting, minus the group: a timed phase with a target count, then a
+separate pass that removes duplicates before anything is chosen. Unchanged by ADR 0176.
+**To close it:** a unit with a clock and two phases; the content already exists.
+
+**The Arabic apparatus.** §F is that pass's strongest finding: *balāgha* has no invention
+branch at all, but the *maʿānī* anthology tradition is a subject-indexed motif corpus a
+writer consults before writing, structurally the same object as the classical topics and as
+a copywriter's swipe file. **Narrowed by ADR 0176:** `research/idea-generation-methods.md`
+adds Ibn Rashīq's *al-ʿUmda*, whose chapter list partly confirms four of the seven *aghrāḍ*
+the prior entry could only half-source, and Qudāma ibn Jaʿfar's four-part scheme, which is
+criticism rather than invention. Both are search-snippet evidence from books nobody fetched,
+so nothing Arabic shipped. **To close it:** one research pass that can actually read the
+sources, then a unit with the Arabic tools rather than bolted onto Ideate.
+
 ### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
 
 ADR 0169 closed the owner's report that "the newsletter and thread are treated like the

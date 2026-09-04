@@ -20,6 +20,7 @@ import {
   drawPrompt,
   hasSceneCard,
   ideaQuestionSet,
+  ideaSetsIn,
   makeSavedLine,
   markedBeatCount,
   removeSavedLine,
@@ -73,6 +74,17 @@ describe('the template catalogue', () => {
       'the writer’s journey',
       'blake snyder beat sheet',
       'stc',
+      // Named by research/idea-generation-methods.md as live trademarks or as a
+      // maker's branded title, each one a set this catalogue draws its mechanism
+      // from and must therefore never print: de Bono's hats, Buzan's diagram,
+      // Gordon's consultancy name, Eberle's mnemonic, and the two card decks.
+      'six thinking hats',
+      'mind map',
+      'synectics',
+      'scamper',
+      'oblique strategies',
+      'whack pack',
+      'deck of brilliance',
     ]
     const readable = [
       ...CRAFT_TEMPLATES.flatMap((t) => [t.name, t.summary, t.attribution]),
@@ -411,6 +423,66 @@ describe('questions over a subject', () => {
     expect(ideaQuestionSet('where-the-disagreement-is')?.run).toBe('in-order')
     expect(ideaQuestionSet('already-failed')?.run).toBe('in-order')
     expect(ideaQuestionSet('five-terms')?.run).toBe('in-pairs')
+  })
+
+  /**
+   * The catalogue is TWO families under two headings (ADR 0176): sets that put
+   * questions to the subject, and sets that do something to it. The split is data
+   * because the panel reads it; these check it is real and total.
+   */
+  it('puts every set in a family, and keeps both families populated', () => {
+    for (const set of IDEA_QUESTION_SETS) {
+      expect(['ask', 'do']).toContain(set.family)
+    }
+    expect(ideaSetsIn('ask').length).toBeGreaterThan(0)
+    expect(ideaSetsIn('do').length).toBeGreaterThan(0)
+    // The two families are the whole catalogue and never overlap.
+    expect(ideaSetsIn('ask').length + ideaSetsIn('do').length).toBe(IDEA_QUESTION_SETS.length)
+  })
+
+  it('keeps a family in catalogue order, so the panel never sorts it itself', () => {
+    const asked = IDEA_QUESTION_SETS.filter((s) => s.family === 'ask').map((s) => s.id)
+    expect(ideaSetsIn('ask').map((s) => s.id)).toEqual(asked)
+  })
+
+  /**
+   * The six sets ADR 0176 added, each held to the shape its own source has: the
+   * checklist is nine changes, the figures are four, the analogies are four, and the
+   * three whose order IS the method are ordered.
+   */
+  it('holds the six added sets to the counts and orders their sources give them', () => {
+    expect(ideaQuestionSet('nine-alterations')?.steps).toHaveLength(9)
+    expect(ideaQuestionSet('old-figures')?.steps).toHaveLength(4)
+    expect(ideaQuestionSet('four-analogies')?.steps).toHaveLength(4)
+    expect(ideaQuestionSet('five-steps')?.steps).toHaveLength(5)
+    expect(ideaQuestionSet('the-one-claim')?.steps).toHaveLength(3)
+    // Ordered where the order carries the method, a menu where it does not.
+    expect(ideaQuestionSet('what-it-is-made-of')?.run).toBe('in-order')
+    expect(ideaQuestionSet('five-steps')?.run).toBe('in-order')
+    expect(ideaQuestionSet('the-one-claim')?.run).toBe('in-order')
+    expect(ideaQuestionSet('nine-alterations')?.run).toBe('any-order')
+    expect(ideaQuestionSet('old-figures')?.run).toBe('any-order')
+    expect(ideaQuestionSet('four-analogies')?.run).toBe('any-order')
+  })
+
+  /**
+   * Every set carries a real source in its caption; a set whose credit does not say
+   * where it came from is exactly the anonymous card ADR 0165 rejected. The six sets
+   * ADR 0176 added all come from a dated book, so their captions are held to naming
+   * the year — the five older sets name a tradition or a person the corpus could not
+   * pin to one year, and are held only to carrying a real credit.
+   */
+  it('credits every set to a source, and dates the six whose source has a date', () => {
+    for (const set of IDEA_QUESTION_SETS) {
+      expect(set.attribution.length).toBeGreaterThan(20)
+      expect(set.attribution).not.toBe(set.name)
+    }
+    const dated = ['nine-alterations', 'four-analogies', 'what-it-is-made-of', 'five-steps', 'the-one-claim']
+    for (const id of dated) {
+      expect(ideaQuestionSet(id)?.attribution).toMatch(/\b(19|20)\d{2}\b/)
+    }
+    // The figures have no single year; their caption names the two authors instead.
+    expect(ideaQuestionSet('old-figures')?.attribution).toContain('Aristotle')
   })
 
   describe('the same-deck combinator', () => {

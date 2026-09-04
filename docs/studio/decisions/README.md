@@ -178,3 +178,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0169](0169-capability-follows-the-document.md) — Capability follows the document, not the project it sits in
 - [0170](0170-a-material-holds-every-source-it-rests-on.md) — A Material holds every source it rests on, below its text
 - [0172](0172-both-ends-of-what-a-handoff-file-times.md) — Both ends of what a hand-off file times
+- [0176](0176-ideate-holds-the-named-methods.md) — Ideate holds the named methods, taken from their own sources rather than from the deck
