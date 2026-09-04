@@ -1488,3 +1488,98 @@ stretching. Diacritic position adjustment. Nastaliq font fallback. Arabic italic
 direction. Independent styling of dots and accents. Each is a named W3C gap or a 29LT
 proposal. A tool claiming any of these in a browser is claiming something the standards
 body says does not exist yet.
+
+---
+
+## Addendum, checked 2026-09-04 — emphasis, slant direction, and the control CSS grew
+
+This pass was sent to settle one question — what to do about Italic on Arabic text — and it
+closes an open question this entry itself flagged. Sources were read by `git clone`, not by
+fetching: every external host except GitHub refuses this environment's egress, so the specs and
+the shipping code below are source, not summaries.
+
+### The open question this entry flagged is answered, and the answer is one sentence long
+
+This entry recorded that it *"could not verify from a W3C source how emphasis is conventionally
+shown in Arabic"*, because the W3C Arabic Script Resources hub's §6.3 Emphasis & highlighting and
+§4.4 letterform slopes carry no substantive text. The document that hub points at does have an
+answer.
+
+**Richard Ishida, "Arabic orthography notes" v32** (`r12a/scripts`, gh-pages branch, updated
+26 April 2026, cloned and read 2026-09-04):
+
+- §Emphasis, in full: *"Emphasis can sometimes be expressed by stretching the baseline of one or
+  more words."* It names no other mechanism, and it never mentions italic or bold.
+- §Italics & oblique: *"Arabic text does use slanting letters. In some cases the letters may be
+  slanted to the left."*
+
+So the only W3C-adjacent answer for Arabic emphasis is **baseline stretching** — which the studio
+has already refused for a different and still-good reason (gap #225: CSS cannot do Arabic
+justification, and Reading grades every shipped desktop kashida implementation as breaking
+non-baseline joins).
+
+### Gap #218 is no longer flatly ONGOING — CSS Fonts 4 grew the control
+
+This entry records gap #218, *"Controls needed for italic slant direction"*, as ONGOING with no
+control in CSS. The **CSS Fonts Module Level 4 Editor's Draft** (`w3c/csswg-drafts`, read
+2026-09-04) now defines two `font-style` keywords, verbatim:
+
+> **left** — Matches against a font that is labeled as an italic face, with a positive
+> (clockwise) slant; or an oblique face with positive slant, if one does not exist.
+>
+> **right** — Matches against a font that is labeled as an italic face, with a negative
+> (counter-clockwise) slant; or an oblique face with negative slant, if one does not exist.
+
+The changelog confirms both as recent: *"Add left and right to font-style descriptor (Issue
+9392)"* and the matching property entry.
+
+**Two caveats, both load-bearing.** The keyword names describe the *writing direction the slant
+serves*, not which way the glyph leans — `left` is the *clockwise*, right-leaning one, which
+reads backwards until you notice it is named for LTR text. And these keywords **match** an
+existing face; they do not request a synthesised slant in a chosen direction, so with no Arabic
+italic face installed they change nothing. Browser support was not verified.
+
+The spec also warns that the OpenType axis disagrees with CSS's sign: *"the OpenType `slnt` axis
+is defined with a positive angle meaning a counter-clockwise slant, the opposite direction to
+CSS."*
+
+### What CSS says about synthesis, which is what the studio was actually shipping
+
+Same source, on `font-style: italic`: *"The angle and direction of slant is unspecified."* On
+synthesis: *"It is always better to use an actual oblique font rather than rely on a synthetic
+version"*, with a note that *"fonts that support a mixture of scripts will sometimes omit specific
+scripts, such as Arabic, from the set of glyphs supported in the italic face."*
+
+### The left-slant consensus, and the counter-example kept
+
+Designed Arabic slanted faces lean **left**: Adobe Arabic Italic, 29LT Baseet Slanted, and the
+Persian tradition, where the term is *Iranic* rather than italic (Roozbeh Pournader; also in
+Ishida's specimen). Typographica's review of **29LT Baseet Slanted** (Pascal Zoghbi / 29Letters
+with Ben Wittner and Swiss Typefaces, 2016) records that 29LT declined to call it an italic
+because *"the stylistic concept of italics does not exist in Arabic"*, that it is *"drawn with the
+pen inclined to the left"*, that *"usually, the Arabic equivalent to italics is bolded or
+underlined"*, and that slanting Arabic to match italicised Latin is *"a practice … usually frowned
+upon by Arabic language experts"*.
+
+**Kept because it disagrees:** Khaled Hosny's Al-Ahram specimen is *forward*-slanted. It is a
+printing-history observation about a display face, not a rule about emphasis, and it is the
+nearest thing found to a case for the right lean.
+
+### Found along the way
+
+- **ALReq's glossary gives Arabic's own word for italics: مَائِل** *(mā'il)*, "leaning".
+- **The Amman rebrand used a ruq'ah family *as* an italic face** — the only concrete instance
+  found of the "a different writing style instead of a slope" answer, and the shape any future
+  Arabic emphasis face in this studio would take.
+- **W3C's unwritten ALReq section lists "Misuse of generic font styles" as a problem in its own
+  right**, which is the category the studio's synthetic oblique fell into.
+
+### Honest limits of this addendum
+
+`curl` is egress-blocked here for every host except GitHub, and `api.github.com` is intercepted,
+so the gap #218 issue thread itself is unreadable and the 29LT foundry's own page (`blog.29lt.com`)
+returned 403. The Typographica quotations are a fetch summariser's reading of the review, not a
+byte-level transcription, and the review is a critic writing about a foundry rather than the
+foundry itself — **this is the one citation here that should be re-verified against the original
+before it is quoted anywhere load-bearing.** The specs, Ishida's notes and the BBC code below were
+read as source.
