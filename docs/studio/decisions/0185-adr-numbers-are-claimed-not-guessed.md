@@ -11,8 +11,8 @@
 - **Numbering:** 0185, the first number claimed on the `adr-numbers` ledger this ADR creates,
   so the mechanism bootstraps itself. 0175–0184 were held by nine units in flight at the time
   (PRs #40 through #49) and 0001–0174 plus 0178 are on `main`, so 0185 was the next free number
-  rather than a gap. 0186 was claimed and released within the hour to prove the race path, and
-  is free again.
+  rather than a gap. 0186 was claimed and released within the hour to prove the race path, and a
+  second thread has since claimed it through the ledger — the first use of this by anyone else.
 
 ## Context
 
@@ -84,7 +84,10 @@ thing a scan could never do.
    test suite (`adr-numbers.test.ts`) so a typo fails in seconds. Its refs half fails the build
    when a number stands on two different filenames anywhere across origin, naming both files
    and their branches, and when an ADR at 0185 or above is not claimed on the ledger by the
-   branch carrying it.
+   branch carrying it. **The ledger arbitrates that collision**: the branch whose claim is on
+   record keeps the number and its build stays green, and the branch that took the number
+   without claiming is the one that fails. Failing both would punish the holder for a push it
+   cannot touch.
 5. **0185 is the floor.** Every number below it was assigned by hand, so a duplicate down there
    is reported and not failed. Nothing is renamed, no citation moves, and the 178 ADRs on `main`
    are untouched: the migration is the floor itself.
@@ -118,6 +121,18 @@ thing a scan could never do.
   refs cannot be deleted, so an abandoned claim would be permanent litter.
 - **Claiming on `main`.** `main` moves through pull requests and a merge queue, so a claim would
   take minutes to become visible, which is the window the whole problem lives in.
+
+## The first collision it caught was its own
+
+Ten minutes after this branch was pushed, `claude/katib-names-and-terms-kkrpb5` pushed
+`0185-the-words-this-project-spells-its-own-way.md`, numbered by hand under the old rule. The
+gate's ninth step failed and named both files and both branches. The ledger said 0185 was
+claimed by this branch, so that thread ran the claim tool, took 0186, and renamed its file. No
+scan, no negotiation, and nothing for anyone to adjudicate: the record already said who held it.
+
+That failure is also what produced the arbitration rule in point 4. The guard's first draft
+failed both parties symmetrically, which turned a branch that had done everything right red for
+a push it was not allowed to touch.
 
 ## Consequences
 

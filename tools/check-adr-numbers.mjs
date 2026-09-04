@@ -137,17 +137,35 @@ function refFindings() {
   git(['fetch', '--quiet', 'origin', `+refs/heads/adr-numbers:${LEDGER_REF}`])
   const problems = []
   const notices = []
+  const branch = process.env.GITHUB_HEAD_REF || git(['rev-parse', '--abbrev-ref', 'HEAD'])
+  const onMain = branch === 'main' || branch === 'HEAD'
+  const rows = ledgerRows()
 
+  // The ledger arbitrates a collision, which is the whole point of holding one: the branch whose
+  // claim is on record is not at fault and its build stays green, and the branch that took the
+  // number without claiming is the one that fails. Failing both would punish the holder for
+  // someone else's push, on a branch it must not touch.
   for (const [number, files] of [...numbersAcrossRefs()].sort((a, b) => a[0] - b[0])) {
     if (files.size < 2) continue
     const where = [...files].map(([file, refs]) => `${file} (${refs.join(', ')})`).join('\n      ')
     const line = `ADR ${pad(number)} is on two different files:\n      ${where}`
-    if (number >= FLOOR) problems.push(`${line}\n    One of them skipped the ledger; that branch claims a new number and renumbers.`)
-    else notices.push(`${line}\n    Both predate the ledger (ADR 0185), so this is reported, not failed: the later claimant renumbers.`)
+    if (number < FLOOR) {
+      notices.push(`${line}\n    Both predate the ledger (ADR 0185), so this is reported, not failed: the later claimant renumbers.`)
+      continue
+    }
+    const holder = rows?.find((row) => row.number === number && row.status === 'claimed')
+    if (holder && holder.branch === branch) {
+      notices.push(
+        `${line}\n    ${pad(number)} is claimed on the ledger by this branch, so this branch keeps it. ` +
+          'The other one claims a new number and renumbers; this build is not failed for it.',
+      )
+    } else if (holder) {
+      problems.push(`${line}\n    ${pad(number)} is claimed on the ledger by ${holder.branch}. This branch claims a new number and renumbers.`)
+    } else {
+      problems.push(`${line}\n    Neither branch claimed it on the ledger, so both renumber: pnpm run studio:adr-claim <slug>.`)
+    }
   }
 
-  const branch = process.env.GITHUB_HEAD_REF || git(['rev-parse', '--abbrev-ref', 'HEAD'])
-  const onMain = branch === 'main' || branch === 'HEAD'
   const merged = new Set(
     [...((git(['ls-tree', '--name-only', 'origin/main', DECISIONS]) ?? '').matchAll(/(\d{4})-/g))].map((m) => Number(m[1])),
   )
@@ -156,7 +174,6 @@ function refFindings() {
     .filter((adr) => adr.number >= FLOOR && !merged.has(adr.number))
 
   if (!onMain && added.length > 0) {
-    const rows = ledgerRows()
     if (rows === null) {
       const message =
         'The adr-numbers ledger could not be read, so this branch\'s claim cannot be verified. ' +
