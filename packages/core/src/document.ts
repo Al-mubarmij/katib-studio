@@ -153,6 +153,26 @@ export interface Section {
   intention?: string
   obstacle?: string
   /**
+   * THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0195) — what the next person needs to
+   * know to build this piece of copy: where it sits, what the link points at, what the
+   * picture beside it shows. A copy deck's own most load-bearing convention is a notes
+   * column beside each page or asset, and it is read by the designer and the developer,
+   * not kept by the writer (`research/copywriting-deliverables-and-tools.md` §1).
+   *
+   * So it is NOT a comment. `comments` are the writer's own margin notes and are held
+   * back by default (ADR 0027); this is part of the hand-off and is written to be read
+   * by somebody else. It is also not `intention`/`obstacle` above, which are the craft
+   * drawer's scene card and stay behind.
+   *
+   * Whether a section can carry one at all is DATA: the project's hand-off recipe
+   * declares `sectionNote` or it does not (`PublishRecipe.sectionNote`), so a kind of
+   * production with no deck shows no such field. Its absence never blocks a hand-off.
+   *
+   * Optional and residue-free, the same posture as `intention`: blanking it DELETES the
+   * key rather than storing an empty string. Read it through `handoffNoteOf`.
+   */
+  handoffNote?: string
+  /**
    * The writer's own formatting — bold, italic, underline, highlight and text colour —
    * as SPANS over `body`, never as characters in it (ADR 0035).
    *

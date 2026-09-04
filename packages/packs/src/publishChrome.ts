@@ -101,6 +101,15 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     noteHeader: 'ملاحظة',
     stateHeader: 'الحالة',
   },
+  // ADR 0195. "المفتاح" is the ordinary Arabic word for a key/identifier; the key VALUES
+  // themselves stay in Latin letters, because they are typed into code.
+  copyStrings: {
+    keyHeader: 'المفتاح',
+    sectionHeader: 'القسم',
+    copyHeader: 'النص',
+    noteHeader: 'ملاحظة',
+    note: 'صف واحد لكل قسم، ومفتاحه مبني من عنوان المستند وعنوان القسم. تبقى المفاتيح ثابتة ما دام العنوانان ثابتين.',
+  },
   packaging: {
     chosenPrefix: 'المختار: ',
     alsoConsideredPrefix: 'بدائل أخرى: ',

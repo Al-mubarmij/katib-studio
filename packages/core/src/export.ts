@@ -25,6 +25,7 @@ import {
   type StudioDocument,
 } from './document'
 import { type BreathMark } from './breathMarks'
+import { handoffNoteOf } from './handoffNotes'
 import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import { arabicLetterCounts } from './searchNormalization'
 import { splitSentences } from './sentences'
@@ -120,19 +121,39 @@ function plainTextSectionBlock(doc: StudioDocument, section: Section): string | 
  * rule as `toPlainText`. Nothing exotic is escaped — the body is passed
  * through as-is.
  */
-export function toMarkdown(doc: StudioDocument): string {
+/**
+ * `options.sectionNote` is the ONE thing this serializer prints that is not the
+ * manuscript: the note the writer wrote for the next person, under the section it
+ * belongs to (ADR 0195). It is passed in — never read off the document unasked — so
+ * File ▸ Export ▸ Markdown and every video packet produce exactly the bytes they always
+ * have, and only a hand-off whose recipe DECLARES the note carries it.
+ */
+export function toMarkdown(
+  doc: StudioDocument,
+  options?: { sectionNote?: { label: string } },
+): string {
   const blocks = [
     `# ${doc.title}`,
-    ...doc.sections.map((section) => markdownSectionBlock(doc, section)).filter(isNonEmpty),
+    ...doc.sections
+      .map((section) => markdownSectionBlock(doc, section, options?.sectionNote))
+      .filter(isNonEmpty),
   ]
   return `${blocks.join('\n\n')}\n`
 }
 
-function markdownSectionBlock(doc: StudioDocument, section: Section): string | null {
+function markdownSectionBlock(
+  doc: StudioDocument,
+  section: Section,
+  sectionNote?: { label: string },
+): string | null {
   const title = section.title.trim()
   const body = section.body.trim()
   const cues = sectionHeldBeatCues(doc, section)
-  const content = [body, ...cues].filter(Boolean).join('\n\n')
+  const note = handoffNoteOf(section).trim()
+  // Named, on its own line, after the copy it belongs to — the deck's notes column read
+  // down a page rather than across a table, which is the shape Markdown has.
+  const noteBlock = sectionNote && note ? `${sectionNote.label}: ${note}` : ''
+  const content = [body, ...cues, noteBlock].filter(Boolean).join('\n\n')
   if (!title && !content) return null
   if (!title) return content
   if (!content) return `## ${title}`

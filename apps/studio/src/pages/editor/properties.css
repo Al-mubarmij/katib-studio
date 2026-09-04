@@ -823,3 +823,20 @@
 .ed-findings-row:active {
   background-color: var(--w-press-surface);
 }
+
+/* ---- the note that goes out with a section (ADR 0195) -------------------- */
+/* Flat field, the same shape the craft drawer's card fields take (`.ed-craft-input`,
+   craft.css): the boundary lives on the card, never around the caret (R-D4). Type,
+   placeholder ink and focus come from `.ed-input` (editor.css). */
+.ed-insp-note-input {
+  inline-size: 100%;
+  background-color: var(--w-surface-page);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  resize: vertical;
+}
+.ed-insp-note-blurb {
+  margin: 0;
+  margin-block-end: var(--w-space-1);
+}
