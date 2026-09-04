@@ -3,7 +3,7 @@
 Architecture Decision Records, after Michael Nygard. The point: **a decision is written once and never silently dropped or rewritten** — the exact failure the 2026-08-12 audit found.
 
 ## Rules
-- One file per decision: `NNNN-kebab-title.md`, numbered in order, **never renumbered**.
+- One file per decision: `NNNN-kebab-title.md`, numbered in order, **never renumbered**. The number is CLAIMED before the ADR is written — `pnpm run studio:adr-claim <slug>` pushes it to the `adr-numbers` ledger, where every other branch can see it (ADR 0185). Never pick one by scanning.
 - Each has: **Status · Context · Decision · Consequences**.
 - Status ∈ `Proposed | Accepted | Superseded by NNNN | Deprecated`. To change a decision you **add a new ADR that supersedes the old one** and set the old one's status — you do not edit its Decision.
 - IDs are namespaced: these are `studio/decisions/NNNN`. Deewan/show decisions are `DEV-D-0xx` in `../../DEVIATIONS.md`. **Never cite a bare `D-0xx`** (they collide across projects).
@@ -185,3 +185,9 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0174](0174-the-arabic-tools-a-writer-runs.md) — The Arabic tools a writer runs, not only reads: six operations, and the three refusals
 - [0178](0178-dependency-updates-arrive-from-the-root-grouped.md) — Dependency updates arrive from the root, grouped
 - [0179](0179-a-word-file-comes-back-in-as-a-document.md) — A Word file comes back in as a document
+- [0180](0180-ideate-holds-the-named-methods.md) — Ideate holds the named methods, taken from their own sources rather than from any deck
+- [0181](0181-the-owner-rulings-live-in-the-records.md) — The owner's launch rulings live in the records, not only in the launch folder
+- [0183](0183-the-language-equality-law-is-the-studios.md) — The language-equality law is the studio's, not only the website's
+- [0184](0184-the-brand-is-the-studio-in-both-scripts.md) — The brand is the studio, in both scripts: the identity rule and the Arabic mark
+- [0185](0185-adr-numbers-are-claimed-not-guessed.md) — ADR numbers are claimed before the ADR is written, not guessed at the end
+- [0188](0188-what-the-studio-downloads-before-the-writer-chooses.md) — What the studio downloads before the writer chooses anything

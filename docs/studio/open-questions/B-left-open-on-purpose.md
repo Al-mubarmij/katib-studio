@@ -14,59 +14,103 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
+### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
 
-ADR 0169 closed the owner's report that "the newsletter and thread are treated like the
-script": a capability now declares what it needs and a Format declares what it is. One
-thing is left, and it is left because another branch owns the line.
+ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Three things are left, and each was
+left deliberately.
 
-- **`deliverableSetIds` still points all five Formats at `publish.long-video`**
-  (`packages/packs/src/formats.ts`). ADR 0169 filters what a document is OFFERED; the SET
-  a Format declares is a different fact, and the three written Formats' lines are rewritten
-  by the Campaign branch (ADR 0158, PR #3), while roadmap row 5's guard is what makes a
-  Format declaring a set it cannot produce fail the suite. **Depends on:** PR #3 landing,
-  then row 5. Touching it here would collide with #3 for no gain — the leak the owner
-  reported is closed either way, because nothing reads `deliverableSetIds` to decide what a
-  document is offered.
+**(1) The `.ktb` archive, 96,388 rendered bytes** (`packages/core/src/ktb.ts` 65,259 and
+`apps/studio/src/shared/persistence/ktbArchive.ts` 31,129) — the largest occupant of the
+entry chunk after that unit, and one a writer only reaches through File ▸ Import or Export
+project. It is not a one-line move: `recoverPendingKtbImport` runs in a startup effect, so
+the pending-import flag has to be readable without loading the archive module first, and
+`backupFolderStore.ts` imports the writer statically for the backup folder. **To close
+it:** its own unit — check the pending flag before the `import()`, give the backup-folder
+writer the same treatment, then a budget row and a line in the guard's table.
 
-**Three things this row used to carry, now closed rather than parked** (2026-09-04, same
-unit, second pass):
+**(2) The tutorial project's seed, 19,598 rendered bytes**
+(`features/session/tutorialSeed.ts` 12,137 and `packs/tutorialProject.ts` 7,461) — built
+only when a writer opens the tutorial. Small enough that it was not worth widening that
+unit's diff, large enough to name. **To close it:** `import()` it inside `openTutorial`,
+one row, one line in the guard.
 
-- The **Shortcuts page** listing format-bound commands on every Format is **not a leak**.
-  Its own words are "Every key the studio claims, read from the same list the menus are
-  built from" — it is a global keyboard reference reached from Preferences, not a
-  document-scoped surface, and a writer looking up what a key does should find the answer
-  whichever document is open. The document-scoped surface is the **command palette**, and
-  it already filters on `commandEnabled` (`CommandPalette.tsx:67`), so ADR 0169's gates
-  close it with no further change. Menus grey with a reason, per ADR 0013.
-- **`clockTempos` and `formatClockWpm` now key on `isSpokenSurface`**, not on
-  `lengthUnit === 'run-min' || 'sec'`. The predicate moved to `types.ts` beside the
-  `EditorSurface` enum it reads, and `publish.ts` re-exports it, so there is still one
-  implementation and every existing import path resolves. A guard in `formatScope.test.ts`
-  now fails the build if any Format makes the two spellings disagree — which caught three
-  core test fixtures that called themselves read or spoken formats while declaring the
-  opposite surface.
-- **The `publish.packaging.*` serializers stay ungated, and that is now proven rather than
-  asserted.** They are closed at the input: a Format declaring no `packagingProfileIds`
-  has no Packaging node and no fields to fill, and `selectedPublishItems` drops any item
-  that serializes to nothing, so a written document hands off no packaging file
-  (`publish.test.ts`, with the positive control that a document carrying packaging still
-  ships both files). Gating them instead would make a Format declare a set it cannot
-  produce and fail roadmap row 5's guard.
-### B20. The Deliverables NODE list is per project type, not per Format (NEW, 2026-09-03)
+**(3) A window that loads on first open gives the keyboard back to the body.** ADR 0130
+made the Help window lazy and recorded that its first-open latch leaves focus return
+(ADR 0124) untouched. That was reasoned, not measured. ADR 0188 moved the Preferences
+window the same way and measured it in Chromium: on the FIRST open, where the window is
+fetched on the press, Escape leaves the keyboard on `BODY`; on the second, with the window
+already mounted, it returns to the File menu correctly. The cause is order — the shell goes
+`inert` for the modal in the render that opens it, which blurs the menu trigger to the
+body, and the window mounts after that and captures the body as the element to return to.
+Preferences was moved back to eager, so the studio ships nothing broken by it, **but Help
+has the same shape and was never measured**. **To close it:** measure Help's first open the
+same way, and if it does what Preferences did, capture the element to return to when the
+window is REQUESTED rather than when it mounts — `StudioWindow` taking the target as a prop
+the shell hands it, rather than reading `document.activeElement` in its own mount effect.
+That fixes both, and lets Preferences become a chunk again (3.62 kB).
 
-ADR 0156 made the caption draft format-true in the hand-off packet and on the hand-off
-page. The IN-APP **Captions node** is still offered for a Newsletter, Thread or Article
-inside a video project, deliberately: node availability is declared per PROJECT TYPE (the
-`nodes` list on `LONG_VIDEO_DELIVERABLES_PROFILE`, `packages/packs/src/
-deliverableSpecs.ts:342`) and holds no per-Format condition to read, so hiding it means
-either a hardcoded branch (forbidden) or a new pack field — the same question for the
-Shot list and Shorts export nodes. ADR 0081 drew this boundary and ADR 0156 held it; the
-reasoning is in ADR 0156's "What this does NOT change".
+### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
-**To close:** one unit adding that condition to `DeliverableNodeSpec` as pack data, read
-by `DeliverablesView` — the owner ruling first on what a writer sees when a node does not
-apply (absent from the tree, or present and saying why).
+ADR 0165 recorded three areas its own research named and it deliberately did not build,
+and owed this row to this file "in the first commit after that split lands". PR #15 landed
+the split; ADR 0180 is that commit, and it narrowed two of the three.
+
+**The writer's own axes.** `research/ideation-and-thinking-tools.md` §D found that the
+useful half of the morphological box is the writer naming their own parameters, and that
+the pruning step (cross-consistency assessment, which removes 90–99% of the space) is part
+of the method rather than an optimisation. **Narrowed by ADR 0180:** attribute listing
+(Crawford, 1954) now ships as a named four-step procedure, which is the method stated. What
+is still missing is the built grid — writer-authored parameters held in the document — and
+that is a document schema change and an archive migration. **To close it:** a unit that
+adds the persisted state, not a card.
+
+**Two methods that need a surface, not a list — added by ADR 0180.** Kawakita's KJ method
+(write each observation on its own card, spread them all out, cluster by feel, let the group
+labels come from the cards) and Matsumura's Lotus Blossom (a 3x3 grid whose eight satellites
+each become the centre of a new 3x3) are real, sourced and solo-performable, and both were
+deliberately NOT shipped as Ideate sets. The mechanism in each is spatial: written out as a
+numbered list, what survives is the name and not the method.
+**To close it:** a canvas control the writer arranges things on, which is the same missing
+capability as the writer's own axes above, and one unit could answer all three.
+
+**Timed generation with a count target, then a separate screening pass.** §D's transferable
+half of 6-3-5 brainwriting, minus the group: a timed phase with a target count, then a
+separate pass that removes duplicates before anything is chosen. Unchanged by ADR 0180.
+**To close it:** a unit with a clock and two phases; the content already exists.
+
+**The Arabic apparatus.** §F is that pass's strongest finding: *balāgha* has no invention
+branch at all, but the *maʿānī* anthology tradition is a subject-indexed motif corpus a
+writer consults before writing, structurally the same object as the classical topics and as
+a copywriter's swipe file. **Narrowed by ADR 0180:** `research/idea-generation-methods.md`
+adds Ibn Rashīq's *al-ʿUmda*, whose chapter list partly confirms four of the seven *aghrāḍ*
+the prior entry could only half-source, and Qudāma ibn Jaʿfar's four-part scheme, which is
+criticism rather than invention. Both are search-snippet evidence from books nobody fetched,
+so nothing Arabic shipped. **To close it:** one research pass that can actually read the
+sources, then a unit with the Arabic tools rather than bolted onto Ideate.
+### B22. What the 360 reconciliation deliberately did not touch — ADR 0181 (NEW, 2026-09-04)
+
+ADR 0181, ADR 0183 and ADR 0184 moved the owner's launch rulings out of the 360 folder and
+into the records. Four things were left where they were, each for a stated reason.
+
+- **The TikTok link is missing from the site.** `14-GAPS-AND-POTENTIAL.md` §5 item 8 names
+  a real repository task: the footer and the `Organization` schema's `sameAs` list on
+  `katibstudio.com` carry X, Instagram, LinkedIn and Facebook but not `katib.studio`. The
+  reconciliation changed no application code, one change per unit, so this was not done in
+  it. **Closing it:** a one-line addition in `apps/web` plus the site deploy, in whatever
+  unit next touches the site.
+- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
+  username's suspected typo, founder amplification, the `/links` page and platform
+  verification spend are tasks rather than decisions about the studio, and that folder is
+  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
+  the line ADR 0181 draws, not an omission.
+- **Two brand deliverables stay deferred.** The Arabic display face is D6, deferred by the
+  owner to the Arabic build; the bilingual wordmark set is delivered as far as ADR 0152
+  took it. **Closing them:** an owner decision in each case, then its own unit.
+- **The legal name beside the brand-first posture is recorded, not resolved.** ADR 0117's
+  copyright line names the owner by legal name while D12 keeps the owner off every public
+  brand surface. ADR 0181 reads them as different channels and says so; if the owner reads
+  them as one posture, §A15 is where that is settled.
 
 ### B19. Two bounded churn sites the memory phase measured, named, and left (NEW, 2026-08-31)
 
@@ -224,7 +268,7 @@ what stays open is one deliberately-kept design decision, restated below.**
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
 
-### B16. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
+### B24. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
 
 Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
 2026-09-04. All three are held, with the evidence and the revisit condition for each in

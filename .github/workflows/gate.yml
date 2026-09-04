@@ -1,9 +1,10 @@
 # The gate (CLAUDE.md, "Work ends with a commit"), run on every pull request.
 #
-# These are the same eight commands, in the same order, that CLAUDE.md requires before a
+# These are the same nine commands, in the same order, that CLAUDE.md requires before a
 # commit — moved off the owner's machine so a green check is evidence rather than a claim.
 # `size` needs the build's fresh `dist/`, so `build` precedes it, exactly as the written
-# rule says (ADR 0129).
+# rule says (ADR 0129). The ninth, `adr numbers`, needs every remote ref, which is why it
+# fetches first (ADR 0185).
 name: gate
 
 on:
@@ -20,15 +21,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # `git diff --check` compares against the base
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.33.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -55,6 +56,11 @@ jobs:
 
       - name: feature register
         run: pnpm run studio:feature-register
+
+      - name: adr numbers
+        run: |
+          git fetch --quiet --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          pnpm run studio:adr-numbers
 
       - name: whitespace
         run: git diff --check ${{ github.event.pull_request.base.sha || github.event.before }} HEAD
