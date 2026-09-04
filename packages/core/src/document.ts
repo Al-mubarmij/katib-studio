@@ -2504,7 +2504,11 @@ export function documentRuntimeMinutes(doc: StudioDocument, wpm: number): number
   return doc.sections.reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0)
 }
 
-function declaresHeldBeats(format: Format | null | undefined): boolean {
+/**
+ * Does this Format declare the held-beats lane (ADR 0017)? Exported so the span derivers
+ * in `derivedSpans.ts` read the same one predicate rather than repeating the lane check.
+ */
+export function declaresHeldBeats(format: Format | null | undefined): boolean {
   return format?.timelineLanes.includes('held-beats') === true
 }
 

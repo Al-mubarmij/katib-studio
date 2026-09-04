@@ -107,6 +107,7 @@ const LABELS: DeliverableExportLabels = {
     caption: 'Caption',
     duration: 'Estimated duration',
     position: 'Appears at',
+    end: 'Ends at',
     script: 'Script',
   },
 }
@@ -1323,6 +1324,100 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
     expect(PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(context)).not.toBe('')
     expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-csv']?.(context)).not.toBe('')
     expect(PUBLISH_SERIALIZERS['publish.deliverables.shot-list-html']?.(context)).not.toBe('')
+  })
+
+  it('the timed files carry a real clock for a spoken Format — the packet’s own defect (ADR 0172)', () => {
+    // THE REGRESSION. ADR 0089 gave the shot list Start/End; the deriver lived above core,
+    // so this pipeline passed `undefined` and every packet shipped two empty columns while
+    // the Deliverables node's own download button filled them in. `spansFor` closes it.
+    const csv = PUBLISH_SERIALIZERS['publish.deliverables.shot-list-csv']?.(CONTEXT()) ?? ''
+    expect(csv).toContain('"Start","End"')
+    expect(csv).toMatch(/"~\d{2}:\d{2}","~\d{2}:\d{2}"/)
+    // Never the shape it used to have: a header with the columns and rows with nothing in
+    // them.
+    expect(csv).not.toContain('"the reactor","",""')
+    const html = PUBLISH_SERIALIZERS['publish.deliverables.shot-list-html']?.(CONTEXT()) ?? ''
+    expect(html).toContain('<th scope="col">Start</th>')
+    expect(html).toMatch(/<td class="num" dir="ltr">~\d{2}:\d{2}<\/td>/)
+  })
+
+  it('on-screen text and quote cards state their own display window in the packet', () => {
+    const document = makeDocument({
+      deliverables: {
+        // The base fixture's own shot row kept, so this one page carries all three kinds.
+        ...makeDocument().deliverables,
+        screenNotes: [
+          {
+            id: 'n1',
+            kind: 'lower-third',
+            anchor: {
+              id: 'n-a1', sectionId: 's1', start: 11, end: 22,
+              quote: 'the reactor', prefix: 'It was not ', suffix: ' that failed first.', state: 'attached',
+            },
+            primary: 'Dr. Legasov', secondary: 'Chief investigator', createdAt: NOW,
+          },
+          {
+            id: 'n2',
+            kind: 'quote-card',
+            anchor: {
+              id: 'n-a2', sectionId: 's2', start: 0, end: 8,
+              quote: 'The test', prefix: '', suffix: ' began at midnight.', state: 'attached',
+            },
+            primary: 'Anatoly Dyatlov', secondary: '', quoteText: 'The test began at midnight.',
+            createdAt: NOW,
+          },
+        ],
+      },
+    })
+    const context = CONTEXT(document)
+    const onScreen = PUBLISH_SERIALIZERS['publish.deliverables.on-screen-text-csv']?.(context) ?? ''
+    expect(onScreen).toContain('"Start","End"')
+    expect(onScreen).toMatch(/"~\d{2}:\d{2}","~\d{2}:\d{2}"/)
+    const quotes = PUBLISH_SERIALIZERS['publish.deliverables.quote-cards-txt']?.(context) ?? ''
+    expect(quotes).toMatch(/ {3}Start: ~\d{2}:\d{2}/)
+    expect(quotes).toMatch(/ {3}End: ~\d{2}:\d{2}/)
+    // The hand-off page an editor actually opens carries the same stamps.
+    const page = PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(context) ?? ''
+    expect(page).toMatch(/<span class="at" dir="ltr">~\d{2}:\d{2} → ~\d{2}:\d{2}<\/span>/)
+    expect(page).toContain('<th scope="row">Start</th>')
+  })
+
+  it('a silently-read Format gets NO timecodes anywhere — there is no running clock to place them on', () => {
+    // The format-true half of ADR 0172, the same gate ADR 0081 put on the chapter list: a
+    // Newsletter is read, not played, so a start and an end would be invented.
+    const document = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      deliverables: {
+        screenNotes: [
+          {
+            id: 'n1',
+            kind: 'lower-third',
+            anchor: {
+              id: 'n-a1', sectionId: 's1', start: 11, end: 22,
+              quote: 'the reactor', prefix: 'It was not ', suffix: ' that failed first.', state: 'attached',
+            },
+            primary: 'Dr. Legasov', secondary: 'Chief investigator', createdAt: NOW,
+          },
+        ],
+      },
+    })
+    const context = { ...CONTEXT(document), format: PROSE_FORMAT }
+    const onScreen = PUBLISH_SERIALIZERS['publish.deliverables.on-screen-text-csv']?.(context) ?? ''
+    expect(onScreen).not.toContain('"Start"')
+    expect(onScreen).not.toContain('~')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(context) ?? '').not.toContain('class="at"')
+  })
+
+  it('the chapter list is still starts-only, and the caption draft still untimed', () => {
+    // Both on purpose, and both stated as rulings rather than gaps (ADR 0172). Chapters
+    // partition the whole runtime with no gaps, which is the one place a succession model
+    // is correct; a caption has no recorded audio to time against (ADR 0004).
+    const chapters = PUBLISH_SERIALIZERS['publish.packaging.chapters']?.(CONTEXT()) ?? ''
+    expect(chapters).toMatch(/^\d{1,2}:\d{2} /m)
+    expect(chapters).not.toContain('→')
+    const captions = PUBLISH_SERIALIZERS['publish.deliverables.captions']?.(CONTEXT()) ?? ''
+    expect(captions).toContain(LABELS.captions.untimedNote)
+    expect(captions).not.toMatch(/\d{2}:\d{2}/)
   })
 
   it('end to end: a Newsletter document’s archive contains no shoot paperwork at all', async () => {
