@@ -18,6 +18,7 @@
  *
  *   node tools/check-adr-numbers.mjs              → both halves (the gate)
  *   node tools/check-adr-numbers.mjs --tree-only  → the checkout half alone, no network
+ *   node tools/check-adr-numbers.mjs --no-fetch    → both halves against the refs already here
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -132,19 +133,22 @@ function ledgerRows() {
     })
 }
 
-function refFindings() {
-  git(['fetch', '--quiet', '--prune', 'origin'])
-  git(['fetch', '--quiet', 'origin', `+refs/heads/adr-numbers:${LEDGER_REF}`])
+function refFindings({ fetch = true } = {}) {
+  if (fetch) {
+    git(['fetch', '--quiet', '--prune', 'origin'])
+    git(['fetch', '--quiet', 'origin', `+refs/heads/adr-numbers:${LEDGER_REF}`])
+  }
   const problems = []
   const notices = []
   const branch = process.env.GITHUB_HEAD_REF || git(['rev-parse', '--abbrev-ref', 'HEAD'])
   const onMain = branch === 'main' || branch === 'HEAD'
   const rows = ledgerRows()
 
-  // The ledger arbitrates a collision, which is the whole point of holding one: the branch whose
-  // claim is on record is not at fault and its build stays green, and the branch that took the
-  // number without claiming is the one that fails. Failing both would punish the holder for
-  // someone else's push, on a branch it must not touch.
+  // A collision fails exactly one build: the branch that has to move. Everyone else is told and
+  // stays green, because nobody can fix a number on a branch they must not touch — and `main`
+  // least of all, where a red gate would block every later merge for something unfixable there.
+  // So a duplicate is this build's failure only when THIS ref carries one of the colliding files
+  // and the ledger does not say the number is its own.
   for (const [number, files] of [...numbersAcrossRefs()].sort((a, b) => a[0] - b[0])) {
     if (files.size < 2) continue
     const where = [...files].map(([file, refs]) => `${file} (${refs.join(', ')})`).join('\n      ')
@@ -154,7 +158,10 @@ function refFindings() {
       continue
     }
     const holder = rows?.find((row) => row.number === number && row.status === 'claimed')
-    if (holder && holder.branch === branch) {
+    const mine = [...files.values()].some((refs) => refs.includes('this branch'))
+    if (!mine) {
+      notices.push(`${line}\n    Neither file is on this branch, so this build is not failed for it; the branch that must move is failed on its own.`)
+    } else if (holder && holder.branch === branch) {
       notices.push(
         `${line}\n    ${pad(number)} is claimed on the ledger by this branch, so this branch keeps it. ` +
           'The other one claims a new number and renumbers; this build is not failed for it.',
@@ -162,7 +169,7 @@ function refFindings() {
     } else if (holder) {
       problems.push(`${line}\n    ${pad(number)} is claimed on the ledger by ${holder.branch}. This branch claims a new number and renumbers.`)
     } else {
-      problems.push(`${line}\n    Neither branch claimed it on the ledger, so both renumber: pnpm run studio:adr-claim <slug>.`)
+      problems.push(`${line}\n    Nothing claimed it on the ledger, so this branch renumbers: pnpm run studio:adr-claim <slug>.`)
     }
   }
 
@@ -197,7 +204,7 @@ const treeOnly = process.argv.includes('--tree-only')
 const problems = treeFindings()
 const notices = []
 if (!treeOnly) {
-  const refs = refFindings()
+  const refs = refFindings({ fetch: !process.argv.includes('--no-fetch') })
   problems.push(...refs.problems)
   notices.push(...refs.notices)
 }
