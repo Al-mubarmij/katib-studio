@@ -442,6 +442,22 @@ describe('on-screen text and quote cards', () => {
 })
 
 describe('the handoff view', () => {
+  /** A Format whose words are said out loud — what this page's Captions block needs. */
+  const SPOKEN: Format = {
+    id: 'format.long-video',
+    family: 'long-video',
+    label: 'Video script',
+    lengthUnit: 'run-min',
+    tempoWpm: 150,
+    editorSurface: 'teleprompter',
+    structureTemplate: [],
+    timelineLanes: [],
+    previewLenses: [],
+    shipPresets: [],
+    repurposeTargets: [],
+    methodTags: [],
+  }
+
   function assembled(): StudioDocument {
     let document = createScreenNote(doc(), 's1', 4, 11, 'lower-third', {
       noteId: 'n1',
@@ -468,10 +484,29 @@ describe('the handoff view', () => {
   })
 
   it('labels its captions untimed as loudly as their own view does', () => {
-    render(assembled(), 'deliverable.handoff')
+    // Passes the spoken Format the Captions block belongs to (ADR 0156). Before that
+    // decision this page derived captions for whatever document it was handed, so the
+    // test read the stamp with no Format at all.
+    render(assembled(), 'deliverable.handoff', { format: SPOKEN })
     const stamps = [...host.querySelectorAll('.dl-head__stamp')].map((el) => el.textContent)
     expect(stamps).toContain('Read only')
     expect(stamps).toContain('Untimed draft')
+  })
+
+  it('drops the Captions block for a Format whose words are never spoken (ADR 0156)', () => {
+    // The page previews `editor-handoff.html`, and that file drops the block for these
+    // Formats; a preview that disagreed with the file it previews would be worse than
+    // none. Everything else the page gathers stays exactly where it was.
+    for (const editorSurface of ['prose', 'post-composer'] as const) {
+      render(assembled(), 'deliverable.handoff', { format: { ...SPOKEN, editorSurface } })
+      const text = host.textContent ?? ''
+      expect(text).not.toContain('Untimed draft')
+      expect(text).toContain('The reactor was already unstable.')
+      expect(text).toContain('Archive, control room')
+    }
+    // An unresolved Format reads as not spoken — the packet's own "when in doubt, no".
+    render(assembled(), 'deliverable.handoff')
+    expect(host.textContent ?? '').not.toContain('Untimed draft')
   })
 })
 
