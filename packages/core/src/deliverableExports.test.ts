@@ -353,7 +353,12 @@ describe('the packet chrome catalog and RTL tables (ADR 0101)', () => {
     const html = onScreenTextHtml(document, LABELS, RTL_LANGUAGE, RTL_CHROME).content
     expect(html).toContain('<html lang="ar" dir="rtl">')
     expect(html).toContain('سطر مرتبط')
-    expect(html).toContain(`<td dir="auto">${RTL_CHROME.attached}</td>`)
+    // `RTL_CHROME` spreads the ENGLISH default and overrides two fields, so its
+    // `attached` is still the English word — and on an Arabic page a Latin-script cell
+    // is now marked `lang="en"` (WCAG 2.2 SC 3.1.2, ADR 0164). The real
+    // `PUBLISH_CHROME_AR.attached` is 'مرتبط' and carries no mark, because its script
+    // already agrees with the page.
+    expect(html).toContain(`<td dir="auto" lang="en">${RTL_CHROME.attached}</td>`)
   })
 })
 
@@ -524,6 +529,40 @@ describe('on-screen text and quote cards', () => {
     expect(quoteCardsText(doc(), LABELS).content).toBe('')
   })
 
+  it('the handed-off page carries a Captions block only for a Format whose words are spoken (ADR 0156)', () => {
+    const script = doc()
+    const format = (editorSurface: Format['editorSurface']): Format => ({
+      id: 'format.long-video',
+      family: 'long-video',
+      label: 'Video script',
+      lengthUnit: 'run-min',
+      tempoWpm: 150,
+      editorSurface,
+      structureTemplate: [],
+      timelineLanes: [],
+      previewLenses: [],
+      shipPresets: [],
+      repurposeTargets: [],
+      methodTags: [],
+    })
+    // A Newsletter or an Article writes prose; a Thread writes posts. None of it is said
+    // out loud, so a caption draft of it is a draft of words nobody will ever speak.
+    for (const surface of ['prose', 'post-composer'] as const) {
+      const page = editorHandoffHtml(script, LABELS, format(surface)).content
+      expect(page).not.toContain('<h2>Captions</h2>')
+      expect(page).not.toContain(LABELS.captions.untimedNote)
+      // The script itself is still on the page — only the derived block goes.
+      expect(page).toContain('The reactor was already unstable.')
+    }
+    // An unresolved Format reads as not spoken, the packet's own "when in doubt, no".
+    expect(editorHandoffHtml(script, LABELS, null).content).not.toContain('<h2>Captions</h2>')
+    // The Format the block exists for is untouched.
+    const spoken = editorHandoffHtml(script, LABELS, format('teleprompter')).content
+    expect(spoken).toContain('<h2>Captions</h2>')
+    expect(spoken).toContain(LABELS.captions.untimedNote)
+    expect(spoken).toContain('The reactor was already unstable.')
+  })
+
   it('the handed-off page skips a lower third with no Name and no Role (C-081 sub-defect 1)', () => {
     const blank = createScreenNote(doc(), 's1', 4, 11, 'lower-third', {
       noteId: 'n1',
@@ -604,7 +643,7 @@ describe('start and end across the timed hand-off files (ADR 0172)', () => {
       lowerThirds: new Map([['n1', { start: 12, duration: 5 }]]),
       quoteCards: new Map([['n2', { start: 20, duration: 5 }]]),
     })
-    const page = editorHandoffHtml(document, LABELS, undefined, undefined, spans).content
+    const page = editorHandoffHtml(document, LABELS, undefined, undefined, undefined, spans).content
     expect(page).toContain('<th scope="row">Start</th><td dir="ltr">~00:00</td>')
     expect(page).toContain('<th scope="row">End</th><td dir="ltr">~00:04</td>')
     expect(page).toContain('<span class="at" dir="ltr">~00:12 → ~00:17</span>')
@@ -622,7 +661,7 @@ describe('start and end across the timed hand-off files (ADR 0172)', () => {
     })
     const document = edit(marked, (d) => setShortPlanField(d, 's2', 'title', 'The test'))
     const spans = spansOf({ sections: new Map([['s2', { start: 30, duration: 45 }]]) })
-    const page = editorHandoffHtml(document, LABELS, undefined, undefined, spans).content
+    const page = editorHandoffHtml(document, LABELS, undefined, undefined, undefined, spans).content
     expect(page).toContain('<span class="at" dir="ltr">~00:30 → ~01:15</span>')
   })
 
@@ -861,5 +900,81 @@ describe('the manuscript exports are untouched', () => {
   it('no deliverable serializer joins the Export menu', () => {
     const ids = exportMenuEntries(null).map((entry) => entry.id)
     expect(ids.some((id) => id.includes('shot-list') || id.includes('captions-untimed'))).toBe(false)
+  })
+})
+
+/* ========================================================================== */
+
+/**
+ * WCAG 2.2 SC 3.1.2, Language of Parts (ADR 0164). Every packet page set `lang` once,
+ * on `<html>`, and never again — so an Arabic quote inside an English packet was read
+ * aloud with English phonetics. `dir="auto"` had always fixed what a reader SEES; this
+ * is what a screen reader HEARS.
+ */
+describe('the language of a run, not only its direction (ADR 0164)', () => {
+  const ARABIC_BODY = 'كان المفاعل غير مستقر بالفعل، والاختبار قد تأجل مرارًا.'
+  const ENGLISH_BODY = 'The reactor was already unstable.'
+
+  it('marks an Arabic passage inside an English packet', () => {
+    const document = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'المقدمة', body: ARABIC_BODY }],
+    })
+    const html = editorHandoffHtml(document, LABELS).content
+    expect(html).toContain('<html lang="en">')
+    expect(html).toContain('lang="ar"')
+    // The section's script body and its title both carry it.
+    expect(html).toContain(`<pre class="script" dir="auto" lang="ar">`)
+    expect(html).toContain(`<h2 dir="auto" lang="ar">`)
+  })
+
+  it('marks an English passage inside an Arabic packet', () => {
+    const document = doc({
+      title: 'لماذا انفجر تشيرنوبل',
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: ENGLISH_BODY }],
+    })
+    const html = editorHandoffHtml(document, LABELS, null, RTL_LANGUAGE, RTL_CHROME).content
+    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(html).toContain(`<pre class="script" dir="auto" lang="en">`)
+  })
+
+  it('says nothing when the run agrees with the page — no redundant mark', () => {
+    const english = editorHandoffHtml(doc(), LABELS).content
+    expect(english).toContain('<pre class="script" dir="auto">')
+    expect(english).not.toContain('lang="ar"')
+
+    const document = doc({
+      title: 'لماذا انفجر تشيرنوبل',
+      sections: [{ id: 's1', role: 'hook', title: 'المقدمة', body: ARABIC_BODY }],
+    })
+    const arabic = editorHandoffHtml(document, LABELS, null, RTL_LANGUAGE, RTL_CHROME).content
+    expect(arabic).toContain('<pre class="script" dir="auto">')
+    expect(arabic).not.toContain('lang="en"')
+  })
+
+  it('leaves a run with no letters alone — digits and timecodes have no language', () => {
+    const document = doc({ sections: [{ id: 's1', role: 'hook', title: '00:12', body: '1 2 3' }] })
+    const html = editorHandoffHtml(document, LABELS).content
+    expect(html).toContain('<h2 dir="auto">')
+    expect(html).toContain('<pre class="script" dir="auto">')
+  })
+
+  it('calls a mixed run by the majority of its letters, which is the stated limit', () => {
+    const mostlyArabic = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `${ARABIC_BODY} RBMK` }],
+    })
+    expect(editorHandoffHtml(mostlyArabic, LABELS).content).toContain(
+      '<pre class="script" dir="auto" lang="ar">',
+    )
+    const mostlyEnglish = doc({
+      sections: [{ id: 's1', role: 'hook', title: 'Hook', body: `${ENGLISH_BODY} مفاعل` }],
+    })
+    expect(editorHandoffHtml(mostlyEnglish, LABELS).content).toContain('<pre class="script" dir="auto">')
+  })
+
+  it('marks an Arabic cell in a table page, where the page language is English', () => {
+    const document = shot(doc(), 's1', 0, 11, { visual: 'مشهد المفاعل من الخارج' })
+    const html = shotListHtml(document, LABELS).content
+    expect(html).toContain('<html lang="en">')
+    expect(html).toContain('<td dir="auto" lang="ar">مشهد المفاعل من الخارج</td>')
   })
 })

@@ -1,5 +1,7 @@
 # Outline / overview read views — grounding for the Skim lens
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (SkimView). Scrivener Outliner/Corkboard, Google Docs Outline view. Checked 2026-08-22.
 
 **Date checked: 2026-08-22.**

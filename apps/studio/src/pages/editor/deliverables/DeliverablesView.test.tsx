@@ -17,7 +17,12 @@ import {
   type StudioDocument,
   type Translation,
 } from '@katib/core'
-import { LONG_VIDEO_DELIVERABLES_PROFILE, YOUTUBE_PACKAGING_PROFILE } from '@katib/packs'
+import {
+  deliverableNodesFor,
+  findFormat,
+  LONG_VIDEO_DELIVERABLES_PROFILE,
+  YOUTUBE_PACKAGING_PROFILE,
+} from '@katib/packs'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { expectAxeClean } from '@/testA11y'
 import { DeliverablesView } from './DeliverablesView'
@@ -54,6 +59,9 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           document={document}
           format={null}
           profile={PROFILE}
+          // The full list on purpose: these cases test a node's own fields, and scope
+          // per Format is proven in `formatScope.test.ts` and by the overview case below.
+          nodes={PROFILE.nodes}
           deliverables={deliverablesOf(document)}
           packaging={null}
           packagingProfile={null}
@@ -124,6 +132,25 @@ describe('the Deliverables overview', () => {
   it('is axe-clean (ADR 0123)', async () => {
     render(doc(), null)
     await expectAxeClean(host)
+  })
+
+  // The other half of ADR 0169: the tree stops OFFERING a video-only node on a written
+  // Format, and this page — the same list read a second way — has to agree with it, or
+  // a Newsletter still sees the whole shoot from the Deliverables overview.
+  it('lists only what THIS document has, on a written Format (ADR 0169)', () => {
+    const newsletter = findFormat('format.newsletter') ?? null
+    const nodes = deliverableNodesFor(PROFILE, newsletter)
+    render(doc(), null, { format: newsletter, nodes })
+    const labels = [...host.querySelectorAll('.dl-overview__label')].map(
+      (label) => label.textContent,
+    )
+    expect(labels).toEqual(nodes.map((node) => node.label))
+    for (const gone of ['Shot list', 'On-screen text', 'Quote cards', 'Captions']) {
+      expect(labels).not.toContain(gone)
+    }
+    // And what a written Format DOES have is still there, so the filter is not "hide
+    // everything on anything that isn't the script".
+    expect(labels).toContain('Translations')
   })
 })
 
@@ -442,6 +469,22 @@ describe('on-screen text and quote cards', () => {
 })
 
 describe('the handoff view', () => {
+  /** A Format whose words are said out loud — what this page's Captions block needs. */
+  const SPOKEN: Format = {
+    id: 'format.long-video',
+    family: 'long-video',
+    label: 'Video script',
+    lengthUnit: 'run-min',
+    tempoWpm: 150,
+    editorSurface: 'teleprompter',
+    structureTemplate: [],
+    timelineLanes: [],
+    previewLenses: [],
+    shipPresets: [],
+    repurposeTargets: [],
+    methodTags: [],
+  }
+
   function assembled(): StudioDocument {
     let document = createScreenNote(doc(), 's1', 4, 11, 'lower-third', {
       noteId: 'n1',
@@ -468,10 +511,29 @@ describe('the handoff view', () => {
   })
 
   it('labels its captions untimed as loudly as their own view does', () => {
-    render(assembled(), 'deliverable.handoff')
+    // Passes the spoken Format the Captions block belongs to (ADR 0156). Before that
+    // decision this page derived captions for whatever document it was handed, so the
+    // test read the stamp with no Format at all.
+    render(assembled(), 'deliverable.handoff', { format: SPOKEN })
     const stamps = [...host.querySelectorAll('.dl-head__stamp')].map((el) => el.textContent)
     expect(stamps).toContain('Read only')
     expect(stamps).toContain('Untimed draft')
+  })
+
+  it('drops the Captions block for a Format whose words are never spoken (ADR 0156)', () => {
+    // The page previews `editor-handoff.html`, and that file drops the block for these
+    // Formats; a preview that disagreed with the file it previews would be worse than
+    // none. Everything else the page gathers stays exactly where it was.
+    for (const editorSurface of ['prose', 'post-composer'] as const) {
+      render(assembled(), 'deliverable.handoff', { format: { ...SPOKEN, editorSurface } })
+      const text = host.textContent ?? ''
+      expect(text).not.toContain('Untimed draft')
+      expect(text).toContain('The reactor was already unstable.')
+      expect(text).toContain('Archive, control room')
+    }
+    // An unresolved Format reads as not spoken — the packet's own "when in doubt, no".
+    render(assembled(), 'deliverable.handoff')
+    expect(host.textContent ?? '').not.toContain('Untimed draft')
   })
 })
 

@@ -1445,6 +1445,112 @@ describe('format-true deliverable sets: a text Format gets no shoot paperwork', 
     expect(filenames).toContain('master.md')
   })
 
+  /**
+   * ADR 0169 closes YouTube packaging at the INPUT — a Format that declares no
+   * `packagingProfileIds` has no Packaging node and no fields to fill — rather than
+   * gating these serializers, which would make the Format declare a set it cannot
+   * produce and fail the row-5 guard. That leaves one claim to PROVE rather than
+   * assert: with nothing typed, the packet drops the files by itself, because an item
+   * that serializes to nothing is never selected.
+   */
+  it('a written document with no packaging typed hands off no packaging file (ADR 0169)', async () => {
+    const document = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      packaging: { titles: [], thumbnailTexts: [], description: '', tags: '', pinnedComment: '' },
+    })
+    const options = { recipe: RECIPE, context: proseContext(document), selection: OUT_IDS }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: PROSE_FORMAT,
+      definitionId: RECIPE.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(true)
+    const filenames = (assembly.packet?.artifacts ?? []).map((artifact) => artifact.filename)
+    expect(filenames).not.toContain('title-options.txt')
+    expect(filenames).not.toContain('description.txt')
+    // The positive control: the same recipe on a document that DOES carry packaging
+    // still ships both, so the emptiness above is the document's, not a broken recipe.
+    const withPackaging = { recipe: RECIPE, context: CONTEXT(), selection: OUT_IDS }
+    const shipped = selectedPublishItems(withPackaging).flatMap((item) =>
+      item.files.map((file) => file.filename),
+    )
+    expect(shipped).toContain('title-options.txt')
+    expect(shipped).toContain('description.txt')
+  })
+
+  /* ---- the caption draft joins them (ADR 0156, correcting ADR 0081) ----------- */
+
+  it('leaves the caption draft out for a prose-surface Format — nobody says these words', () => {
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.captions']?.(proseContext())).toBe('')
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.captions']?.({ ...CONTEXT(), format: null })).toBe('')
+    // Unchanged for the Format the file exists to serve.
+    expect(PUBLISH_SERIALIZERS['publish.deliverables.captions']?.(CONTEXT())).not.toBe('')
+  })
+
+  it('the handed-off page carries no Captions block for a prose-surface Format', () => {
+    const prose = PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(proseContext()) ?? ''
+    expect(prose).not.toContain('<h2>Captions</h2>')
+    expect(prose).not.toContain(LABELS.captions.untimedNote)
+    // The rest of the page is untouched: the script itself is still there.
+    expect(prose).toContain('It was not the reactor that failed first.')
+    // ...and a Video script's page still carries it.
+    const spoken = PUBLISH_SERIALIZERS['publish.deliverables.handoff']?.(CONTEXT()) ?? ''
+    expect(spoken).toContain('<h2>Captions</h2>')
+    expect(spoken).toContain(LABELS.captions.untimedNote)
+  })
+
+  it('a prose-surface Format offers no captions item at all, translated or not', () => {
+    const captionsItem: PublishItem = {
+      id: 'captions',
+      label: 'Captions (untimed draft)',
+      note: 'The caption text with no timecodes.',
+      folder: '03-deliverables',
+      nature: 'out',
+      files: [{ artifactId: 'publish.deliverables.captions', filename: 'captions-untimed.txt', subfolder: 'captions' }],
+    }
+    const translated = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      translations: [{ id: 't-fr', language: 'French', sections: { s1: 'Ce n’était pas le réacteur.' } }],
+    })
+    // The per-translation fallback is the one that used to say yes here: the base file
+    // was empty but a translation carried text, so the checklist offered the item.
+    expect(publishItemHasContent(captionsItem, proseContext(translated))).toBe(false)
+    expect(publishItemHasContent(captionsItem, { ...CONTEXT(translated), format: FORMAT })).toBe(true)
+  })
+
+  it('end to end: a Newsletter document’s archive carries no caption file, base or per-language', async () => {
+    const captionsItem: PublishItem = {
+      id: 'captions',
+      label: 'Captions (untimed draft)',
+      note: 'The caption text with no timecodes.',
+      folder: '03-deliverables',
+      nature: 'out',
+      files: [{ artifactId: 'publish.deliverables.captions', filename: 'captions-untimed.txt', subfolder: 'captions' }],
+    }
+    const recipe: PublishRecipe = { ...RECIPE, items: [...RECIPE.items, captionsItem] }
+    const document = makeDocument({
+      formatId: PROSE_FORMAT.id,
+      translations: [{ id: 't-fr', language: 'French', sections: { s1: 'Ce n’était pas le réacteur.' } }],
+    })
+    const selection = new Set(recipe.items.filter((item) => item.nature === 'out').map((item) => item.id))
+    const options = { recipe, context: proseContext(document), selection }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: PROSE_FORMAT,
+      definitionId: recipe.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    expect(assembly.ok).toBe(true)
+    const filenames = (assembly.packet?.artifacts ?? []).map((artifact) => artifact.filename)
+    expect(filenames.filter((name) => name.includes('captions'))).toEqual([])
+    expect(filenames).toContain('master.md')
+  })
+
   it('end to end: a Video script document keeps every shoot file, byte for byte (unchanged)', async () => {
     const { paths } = await publish()
     expect(paths).toContain(

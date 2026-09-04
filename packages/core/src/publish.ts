@@ -78,7 +78,7 @@ import {
   type Sha256Digest,
 } from './deliverables'
 import { type StudioDocument } from './document'
-import { type Format } from './types'
+import { isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
@@ -318,19 +318,13 @@ function hasShorts(document: StudioDocument): boolean {
 }
 
 /**
- * True when this document's Format is SPOKEN, teleprompter-read content (C-082,
- * ADR 0002/ADR 0081) — the one fact that decides whether a teleprompter script, a
- * spoken-pace chapter clock, or a shot list mean anything for this document at all.
- *
- * Reuses `Format.editorSurface`, already shipped pack data (`packages/packs/src/
- * formats.ts`) and already read elsewhere (`EditorPage.tsx`) — no new field. An
- * absent/unresolved Format reads as NOT spoken, the same "when in doubt, no" posture
- * `hasScreenNotes`/`hasTerms`/`hasShorts` above already take: it is safer to omit a
- * video artifact than to hand a text document paperwork for a shoot that isn't one.
+ * ADR 0081 wrote `isSpokenSurface` here. It now lives in `types.ts`, beside the
+ * `EditorSurface` enum it reads, because two files this one IMPORTS need the same
+ * predicate and cannot read it back without a cycle (ADR 0156, ADR 0169). Re-exported
+ * from its old home so every existing `import { isSpokenSurface } from './publish'`
+ * still resolves and there is still exactly one implementation.
  */
-export function isSpokenSurface(format: Format | null | undefined): boolean {
-  return format?.editorSurface === 'teleprompter'
-}
+export { isSpokenSurface }
 
 /** The chosen candidate first, then the rest — a list somebody can act on. */
 function candidateLines(
@@ -482,6 +476,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     editorHandoffHtml(
       context.document,
       context.labels,
+      context.format,
       context.language,
       context.chrome,
       spansFor(context),
@@ -529,7 +524,14 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
       ? quoteCardsHtml(context.document, context.labels, context.language, context.chrome, spansFor(context))
           .content
       : '',
-  'publish.deliverables.captions': ({ document, labels, chrome }) => captionsText(document, labels, chrome).content,
+  // FORMAT-TRUE (ADR 0156, correcting ADR 0081's own "captions are format-neutral" line):
+  // a caption draft is the SCRIPT split the way captions are split, for words somebody
+  // will say out loud. A Newsletter/Thread/Article is read silently and has none, which
+  // the pack already says in the only other place captions are offered — `shipPresets`
+  // lists `export.captions-srt` for the two teleprompter Formats and for neither text one
+  // (`packages/packs/src/formats.ts`). The packet said the opposite until this gate.
+  'publish.deliverables.captions': ({ document, labels, format, chrome }) =>
+    isSpokenSurface(format) ? captionsText(document, labels, chrome).content : '',
   'publish.deliverables.pronunciation-csv': ({ document, chrome }) =>
     hasTerms(document) ? pronunciationCsv(document, chrome).content : '',
   'publish.deliverables.pronunciation-html': ({ document, language, chrome }) =>
@@ -649,6 +651,10 @@ export function publishItemHasContent(item: PublishItem, context: PublishContext
   // only one particular item id.
   const isCaptionsItem = item.files.some((file) => file.artifactId === 'publish.deliverables.captions')
   if (!isCaptionsItem) return false
+  // ...and only where those per-translation files would actually be written (ADR 0156):
+  // without this, a text Format's captions item still read as available in the checklist
+  // and the preflight report, then assembled to nothing.
+  if (!isSpokenSurface(context.format)) return false
   return translationsOf(context.document).some(
     (translation) =>
       translationCaptionsText(context.document, translation, context.labels, context.chrome).content.trim()
@@ -905,6 +911,12 @@ export function publishableItems(
 // two) revoked that pass's label-dash and explainer exemptions — the naming rationale,
 // the folder-label parallelisms and the leftover explainers went, and the two script
 // files gained their own notes — riding this same day's revision.
+// 2026-09-03: captions are format-true (ADR 0156, correcting ADR 0081's own line that
+// exempted them). A Newsletter/Thread/Article packet no longer carries
+// `captions-untimed.txt`, no per-language caption file beside it, and no Captions block
+// on `editor-handoff.html` — a caption draft is the script split for words somebody says
+// out loud, and those Formats are read silently. A Video script or Short packet is
+// byte-for-byte unchanged.
 // 2026-09-03: the packet's timed files carry both ends of what they time (ADR 0172). The
 // shot list's Start/End columns, added by ADR 0089 and empty in every packet since,
 // are filled; on-screen text and quote cards state their own display window; the shorts
@@ -1009,7 +1021,11 @@ export function publishItemsForArchive(options: PublishRegistryOptions): Publish
 function perTranslationCaptionSerializer(artifactId: string): PublishSerializer | undefined {
   const translationId = translationIdFromCaptionArtifactId(artifactId)
   if (translationId === undefined) return undefined
-  return ({ document, labels, chrome }) => {
+  return ({ document, labels, format, chrome }) => {
+    // The same gate the base file carries (ADR 0156): a translation of prose nobody
+    // speaks is still prose nobody speaks, so a text Format ships no per-language
+    // caption draft either.
+    if (!isSpokenSurface(format)) return ''
     const translation = translationsOf(document).find((item) => item.id === translationId)
     return translation ? translationCaptionsText(document, translation, labels, chrome).content : ''
   }

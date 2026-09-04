@@ -90,6 +90,7 @@ function libraryCtx(): CommandContext {
     documentTitle: null,
     formatLabel: null,
     formatId: null,
+    sourceRoleLabel: 'Script',
     dirty: false,
     saving: false,
     canUndo: false,

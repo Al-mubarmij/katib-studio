@@ -379,6 +379,103 @@ and migration for existing links), which needs its own ADR.
 
 ---
 
+## Answered §B rows, moved 2026-09-04
+## Answered §A rows, moved 2026-09-03 (second move)
+
+### A8. Teleprompter view options — BUILT 2026-08-23 (ADR 0083). Three follow-ups tracked below.
+
+The previously-dropped options are now restated. The owner's words: **the teleprompter should
+have options "like Elgato" — change the SIZE, the VIEW, the SPEED, and the like — "not
+necessarily all the option, just enough, or all the high-ROI that fits the studio."** So: a
+curated, high-ROI subset of teleprompter view controls modelled on Elgato Prompter, not a
+kitchen sink.
+
+Recorded here so it cannot drop again (the prior loss was the exact drop-failure this file
+exists to stop). **Baseline the lens already has (N7, ADR 0035/0036):** text SIZE steps at
+48 / 60 / 72pt, playback at the labelled speaking clock, a `ch`-based measure — and explicitly
+**no mirror mode**, no manual scroll-speed control. So the likely additions are a **mirror/flip
+VIEW** (absent today) and an adjustable **SPEED**, with size already partly covered.
+
+**Grounded (2026-08-23, `reference/teleprompter-options-grounding-2026-08-23.md`, corpus
+`research/teleprompter-apps-and-view-controls.md`).** Four real apps checked (Elgato Prompter,
+PromptSmart, Parrot, Teleprompter Pro). Findings:
+- **Size** — already covered (48/60/72pt); no 4th step warranted. **Superseded 2026-08-23
+  (research, ADR 0084):** a follow-up DISCOVERY pass focused only on font-size controls
+  (`research/shot-type-depiction-and-prompter-font-size.md`, Q2) found every real
+  prompter app ships a CONTINUOUS size control (a slider or a ± stepper), never a closed
+  named set — this call was too narrow. Built as a `− 48 pt +` stepper, 24–120pt, in
+  ADR 0084.
+- **Speed** — BUILD it, as a bounded practice **multiplier** (e.g. 0.75×/1×/1.25×/1.5×) over the
+  honest speaking clock, NOT a raw number (a second absolute "speed" would fight the measured
+  pace — the "two clocks disagree" failure ADR 0015 exists to prevent). Same shape as YouTube's
+  named playback-speed steps, already shipped one lens over.
+- **Mirror/"view"** — the grounding recommends **NOT building it**: all four apps tie mirror
+  solely to physical beam-splitter/glass-rig hardware, and the studio *already* deliberately
+  excluded mirror mode (code `TeleprompterLens.tsx:34-36`, ADR 0036, a published Help entry). This
+  is a real tension with the owner's Elgato analogy — flagged, not silently resolved.
+
+**► BUILT 2026-08-23 (ADR 0083).** The owner chose "recommend and do," and an OPEN discovery pass
+(14 real apps, not the narrow first pass's 5) found a whole class of standard reading aids the
+first pass missed — so **12 of 13** features shipped: speed multiplier, cue line, focus/dim,
+countdown, live clocks, keyboard control, auto-hide, **mirror/flip** (the owner decided it IN with
+the evidence in hand — ADR 0036 amended, not reverted), line spacing, column width, reading theme,
+alignment, section jump. Browser-verified (gear, mirror flip, live clocks, section jump, cue line).
+**Three follow-ups, tracked not dropped:** (a) the **accessibility font** (OpenDyslexic/Lexend) is
+DEFERRED — needs a font-vendoring pass (`tools/fetch-fonts.sh` needs network + a path fix to
+`apps/studio/public/fonts`); (b) the **gear menu clips** against the navigator at narrow width — a
+small positioning fix; (c) confirm the **reading-theme default = Dark** (prompter standard, ADR
+0083 §12a) rather than the app's light paper look.
+## Answered §B rows, moved 2026-09-03
+
+_Both rows carry their own ► CLOSED line naming the ADR that answered them, so they met
+§C's test and left the live file when its byte guard next bound (ADR 0154 rule 5). Verbatim
+as they stood._
+
+### B3. "Lock draft" commits on Enter — unverified in this environment — ADR 0047 §7
+
+**► CLOSED 2026-08-26 (ADR 0126).** The one real Enter this row asked for was pressed —
+by the real-browser suite, in Chromium AND Firefox AND WebKit: Enter in the Lock-draft
+field performs HTML implicit submission and the named draft appears, now pinned per-run
+by `apps/studio/e2e/keyboard.spec.ts`. Original finding kept below for provenance.
+
+"Lock draft" is a real `<form>` with a real `type="submit"` button, which is HTML's own
+implicit submission. **This project's browser harness cannot perform implicit submission
+at all** — established with a positive control: a bare `<form><input></form>` AND a form
+with a real submit button both record ZERO `submit` events on a synthetic Enter. jsdom
+cannot either. The structural conditions the spec attaches implicit submission to are
+pinned by tests instead.
+
+**To close it:** press Enter in that field on a real keyboard, once. This is the single
+smallest open item in the studio and it wants a human.
+
+### B7c. The session-recovery banner overlays the formatting toolbar — pre-existing banner, new occupant beneath it
+
+`.ed-banner` (z-index 20) draws over the top of the manuscript pane; since F5 the first
+thing under it is the formatting toolbar, fully covered while the banner shows. The banner
+is dismissible, so nothing is unreachable for long, but a notice that hides a control
+surface it is not about needs its own small design decision (push-down versus overlay).
+Not decided in passing during F5.
+
+**Owner-confirmed 2026-08-27:** the owner flagged this bar directly — it covers the
+toolbar and does not look like anything a real app ships. The direction is now set:
+ground the real form (push-down, not overlay — verify against the actual recovery-bar
+precedents before building) and fix. Queued as follow-up issue 40 in
+[`reference/owner-feedback-2026-08-27.md`](reference/owner-feedback-2026-08-27.md).
+
+**► CLOSED, 2026-08-27 (G20,
+[`reference/build-wave-grounding-2026-08-27.md`](reference/build-wave-grounding-2026-08-27.md)
+§G20).** Built per the survey against Word/Excel's AutoRecover yellow bar and Chrome's
+restore infobar — both reserve the notice its own slot BELOW the toolbar in normal flow,
+never an overlay on top of it. `.ed-banner` is now that reserved slot: `ProseCanvas.tsx`
+renders it as a normal-flow row directly below `FormattingToolbar` and above the find bar
+and manuscript body, so the toolbar (and the project bar, Navigator, Properties above it)
+never moves and is never covered — only the find bar and the writing shift when the banner
+mounts or unmounts. This does not reopen C-021 (ADR 0041 rule 7's original push-down bug,
+where the WHOLE body shifted): the toolbar's own position is unaffected either way. Pinned
+by `editorBanner.test.ts` (CSS mechanism) and `e2e/recoveryBanner.spec.ts` (real-Chromium
+proof, verified to fail against the pre-fix overlay as a positive control). Dated addendum
+in ADR 0041. Owner register row 40 stamped FIXED.
+
 ### B7e. The `▸` path separator has no published backing — found by F6 step 8's research
 
 **CLOSED for the label-only pass, 2026-08-23 (ADR 0108).** Every RENDERED writer-facing

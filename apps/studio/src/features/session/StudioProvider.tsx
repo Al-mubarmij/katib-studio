@@ -53,6 +53,7 @@ import {
   formatHeldSeconds,
   hasLink,
   insertSectionAt,
+  joinSectionWithNext as joinSectionWithNextPure,
   isDefaultProject,
   isolateAuto,
   keptTakesFor,
@@ -79,6 +80,7 @@ import {
   promoteShortToDocument,
   deriveDocumentFromSource,
   repurposeTargetsFor,
+  sourceRoleLabelFor,
   shortPlanFor,
   deliverablesSliceForSection,
   removeDeliverablesForSection,
@@ -131,6 +133,7 @@ import {
   removePromise as removePromisePure,
   removeSavedLine as removeSavedLinePure,
   removeSection as removeSectionPure,
+  splitSectionAt as splitSectionAtPure,
   removeHeldBeat as removeHeldBeatPure,
   removeHeldBeatsForSection,
   removeRangeComment as removeRangeCommentPure,
@@ -628,6 +631,16 @@ export interface StudioValue {
    * screen can reveal it — null when there was no document to add to.
    */
   addSection: (afterId?: string) => string | null
+  /**
+   * Divide the section the writer is in at a body offset, and hand back the new
+   * section's id so the screen can reveal it — null when the place is not a real one
+   * (ADR 0166). The first half keeps the section's identity and everything anchored to
+   * it; the second half is a new section immediately after.
+   */
+  splitSection: (sectionId: string, at: number, options?: { blankBetween?: boolean }) => string | null
+  /** Put a section back together with the one after it (ADR 0166) — the inverse of
+   *  `splitSection`, and one undo step like every other edit. */
+  joinSectionWithNext: (sectionId: string) => void
   /** Remove a section by id. */
   removeSection: (id: string) => void
   /** Re-insert a removed section at an index (for undo). */
@@ -1629,13 +1642,40 @@ export function StudioProvider({
   // holds persistent storage, so the status is available the moment anything wants to
   // render it. The one call that can actually PROMPT (Firefox) waits for the writer's
   // first successful explicit Save, in save() below — never here.
+  //
+  // ADR 0114 addendum (owner report, 2026-09-03: "there's this annoying label which is
+  // storage at risk! why is there and when will it disappear"). It read ONCE at boot and
+  // once more after the first successful Save, and nowhere else — so a writer refused at
+  // boot kept reading "Storage at risk" for the rest of the session even after the grant
+  // actually arrived, and the honest answer to "when will it disappear" was "not until
+  // you reload". That is the label being WRONG, not merely persistent.
+  //
+  // It can change under us because Chrome grants persistence silently, on its own
+  // criteria — the Site Engagement Score, whether the site was INSTALLED or bookmarked,
+  // and the notifications permission (`research/local-first-data-safety.md` §1, web.dev's
+  // own named list). Two of those move while the tab is open or away, and installing is
+  // a thing this studio itself ships (ADR 0113). So the silent check re-runs on the two
+  // moments that can carry a new answer: the app becoming visible again, and the
+  // `appinstalled` event, which is the exact moment one of Chrome's named criteria flips.
+  // `checkPersisted()` NEVER prompts, so re-reading is free of the one hazard the
+  // boot/first-Save split exists to manage — this addendum does not touch that split.
   useEffect(() => {
     let cancelled = false
-    void checkPersisted().then((result) => {
-      if (!cancelled) setStoragePersisted(result)
-    })
+    const read = () => {
+      void checkPersisted().then((result) => {
+        if (!cancelled) setStoragePersisted(result)
+      })
+    }
+    read()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') read()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('appinstalled', read)
     return () => {
       cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('appinstalled', read)
     }
   }, [])
 
@@ -2016,9 +2056,14 @@ export function StudioProvider({
       setDirty(false)
       setBackup(null)
       setView('editor')
+      // The source is named by the document's OWN title, and the thing left untouched by
+      // its Format's source role ("Script" in a video job, "Message" in a campaign) —
+      // never the word "script", which was true of one project type and read by all of
+      // them (ADR 0167).
+      const sourceRole = sourceRoleLabelFor(formatFor(doc.formatId)) ?? doc.title
       setNotice(
         infoNotice(
-          `Started from “${doc.title}”. The words are copied — this document is yours now, and the script is untouched.`,
+          `Started from “${doc.title}”. The words are copied — this document is yours now, and the ${sourceRole} is untouched.`,
         ),
       )
       await refreshLibrary()
@@ -3259,6 +3304,62 @@ export function StudioProvider({
         return insertSectionAt(cur, created, at)
       })
       return added ? created.id : null
+    },
+    [applyEdit],
+  )
+
+  /**
+   * DIVIDE the section at a body offset (ADR 0166) — the `addBreathMark` shape: read the
+   * live document, run the pure operation, refuse a place that is not a real one with a
+   * plain notice, and hand the caller the new section's id so it can be revealed.
+   *
+   * Nothing goes to the Cuts tray, because nothing is removed: every word and every
+   * anchored record is still in the document, on one side of the cut or the other. Like
+   * every other edit it lands as ONE undo step, so a writer who did not mean it presses
+   * the key they already know.
+   *
+   * `blankBetween` is the second gesture on the same cut: divide here AND stand an empty
+   * section between the halves, for a writer who wants to start something new at this
+   * point rather than only divide what is already written. Both are ONE step, and the id
+   * handed back is the section the writer should land in — the second half for a plain
+   * split, the empty one for this.
+   */
+  const splitSection = useCallback(
+    (sectionId: string, at: number, options?: { blankBetween?: boolean }): string | null => {
+      const cur = activeDocRef.current
+      if (!cur) return null
+      let created: string | null = null
+      const divided = splitSectionAtPure(cur, sectionId, at, {
+        mintId: () => {
+          const id = crypto.randomUUID()
+          created ??= id
+          return id
+        },
+      })
+      if (divided === cur) {
+        setNotice(errorNotice('Put the cursor where the new section should start.'))
+        return null
+      }
+      if (!options?.blankBetween) {
+        commitEdit(cur, { ...divided, updatedAt: nowIso() })
+        return created
+      }
+      const blank = blankSection()
+      const at2 = divided.sections.findIndex((section) => section.id === sectionId) + 1
+      commitEdit(cur, { ...insertSectionAt(divided, blank, at2), updatedAt: nowIso() })
+      return blank.id
+    },
+    [commitEdit],
+  )
+
+  /**
+   * JOIN a section with the one after it (ADR 0166) — the inverse of `splitSection`, and
+   * the same posture: one undo step, nothing in the Cuts tray, because the second
+   * section's words are not removed, they are carried into the first.
+   */
+  const joinSectionWithNext = useCallback(
+    (sectionId: string) => {
+      applyEdit((cur) => joinSectionWithNextPure(cur, sectionId))
     },
     [applyEdit],
   )
@@ -4574,6 +4675,8 @@ export function StudioProvider({
       removeRangeComment,
       reorderSections,
       addSection,
+      splitSection,
+      joinSectionWithNext,
       removeSection,
       restoreSection,
       setStatus,
@@ -4723,6 +4826,8 @@ export function StudioProvider({
       removeRangeComment,
       reorderSections,
       addSection,
+      splitSection,
+      joinSectionWithNext,
       removeSection,
       restoreSection,
       setStatus,

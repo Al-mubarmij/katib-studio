@@ -36,6 +36,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     documentTitle: 'Why Chernobyl Exploded',
     formatLabel: null,
     formatId: null,
+    sourceRoleLabel: 'Script',
     dirty: false,
     saving: false,
     canUndo: false,
