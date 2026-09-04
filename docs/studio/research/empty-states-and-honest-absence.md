@@ -1,5 +1,7 @@
 # Honest empty states for a view with no data behind it — grounding for ProjectNodeView
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P11 (ProjectNodeView). The standard empty-state convention. Checked 2026-08-22.
 
 **Date checked: 2026-08-22.**

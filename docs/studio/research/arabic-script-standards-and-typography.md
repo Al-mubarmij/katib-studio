@@ -1,5 +1,8 @@
 # The standards and the craft of Arabic text itself — what a text tool can actually act on
 
+**Provenance:** claude-opus-5 · subagent · 2026-09-03
+_The 2026-09-04 addendum below was written in the main session, same model._
+
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, primary standards
 fetched directly and dated as checked). This is a DISCOVERY pass reported whole: it
 enumerates what correct, well-set Arabic requires and what levers a text tool has over

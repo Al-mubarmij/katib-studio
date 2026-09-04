@@ -1,5 +1,7 @@
 # Focus and distraction-free modes
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** the C-048 survey, moved out of a review file into the corpus so a decision can cite it. Dimming prose and hiding panels are **two controls, never one** (iA Writer, Ulysses and Scrivener each arrive there independently) — and two of the origin file's details are corrected in place: Ulysses' controls are **Hide Toolbar** and **Highlight**, not "Editor Focus", and Scrivener ships *both* kinds, as two named controls with the text dimmer nested inside the chrome mode. Carries the naming candidates for OPEN-QUESTIONS **A3** with their sources, plus a fifth surfaced here (*Minimal*, Ulysses' own shipped name). Also the unanimous finding nobody went looking for: **every one of these modes exits with Escape**. Checked 2026-08-20.
 
 _Checked 2026-08-20 (F6). Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._

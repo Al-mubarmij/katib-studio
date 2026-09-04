@@ -1,5 +1,7 @@
 # Containers, inboxes, and migration
 
+**Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
+
 **Index summary (moved from INDEX.md on 2026-09-03):** whether a document can live outside a project/library (the reference apps refuse); the unanimous pre-made-default-container convention (Inbox, with a promotion action) and the Notion "Inbox" collision; how real apps migrate when a storage location goes away (prompted conversion, keep the original, name the copy, state the break). Checked 2026-08-20.
 
 _Checked 2026-08-20 (dedicated pass for the 2026-08-20 owner directives; this is the deeper companion to the loose-documents and migration questions in [startup-and-project-models.md](startup-and-project-models.md) — that entry recorded what its own pass verified directly and noted a dedicated pass "being folded in"; this entry is that pass's record. Where the two entries touch the same tool, this one adds depth rather than restating; the other entry's verdicts stand.) Reuse this before searching the web; add to it — with a new date — when something here is re-verified or extended._

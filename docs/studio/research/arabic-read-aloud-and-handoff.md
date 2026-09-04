@@ -1,5 +1,7 @@
 # Arabic read aloud, and handed off — prompters, speaking pace, captions, and the packet
 
+**Provenance:** claude-opus-5 · subagent · 2026-09-03
+
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, dated as checked, corpus
 read first). This is a DISCOVERY pass reported whole: what broadcast, prompting, subtitling and
 localisation practice demand of an ARABIC script, and what controls their tools give. It is not a

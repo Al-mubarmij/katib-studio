@@ -1,5 +1,10 @@
 # Arabic lexical resources, audited by licence, size and runtime
 
+**Provenance:** claude-opus-5 · main session · 2026-09-04
+_The seven resources were cloned and read on disk by a claude-sonnet-5 subagent; the
+judgements, the licence readings and the correction to the headline precision figure are
+the main session's._
+
 **Kind:** an AUDIT pass — a fixed list of named resources, each read on disk and judged against
 one question. Not a discovery pass; the candidates were named in advance.
 
