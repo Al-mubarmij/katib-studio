@@ -122,6 +122,13 @@ const CENSUS: readonly string[] = [
   'pages/editor/EditorPage.tsx',
   // VS Code / JetBrains / Visual Studio's jumpable, filterable Problems list:
   'pages/editor/FindingsPanel.tsx',
+  // Ideate's own panel, split out of CraftTab.tsx by ADR 0180 so its catalogue could be
+  // downloaded on demand. It carries the SAME precedents its parent does, named in its own
+  // head: the drawn cards from Sudowrite's Brainstorm panel, and — for the named ways into
+  // a subject — the checked FINDING that no software precedent exists to transcribe
+  // (research/ideation-and-thinking-tools.md §R, §E), so the form comes from the written
+  // traditions themselves, cited per set in `ideaSets.ts`.
+  'pages/editor/IdeatePanel.tsx',
   // After Effects' Properties panel / Premiere's Effect Controls (also cited on
   // PropertiesPanel.tsx below — the same convention grounds both docks):
   'pages/editor/InspectorTab.tsx',

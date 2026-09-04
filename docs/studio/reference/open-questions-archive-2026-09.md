@@ -530,3 +530,79 @@ sitting (register found-item F8).
 _(B7f — the three reveal copies — closed 2026-08-21 by ADR 0054: the fourth caller
 arrived exactly as the row predicted, and `revealInProperties` now carries all four.
 See §C.)_
+
+## Answered §B rows, moved 2026-09-04
+
+_Moved here while merging PR #42 and PR #57, each of which added a §B row of its own and
+took the file past its 32,000-byte budget. The rule is to archive answered rows rather than
+thin the writing (CLAUDE.md, ADR 0168); these two were answered by work that has since
+landed on main, and their text below is verbatim._
+
+### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
+
+ADR 0169 closed the owner's report that "the newsletter and thread are treated like the
+script": a capability now declares what it needs and a Format declares what it is. One
+thing is left, and it is left because another branch owns the line.
+
+- **`deliverableSetIds` still points all five Formats at `publish.long-video`**
+  (`packages/packs/src/formats.ts`). ADR 0169 filters what a document is OFFERED; the SET
+  a Format declares is a different fact, and the three written Formats' lines are rewritten
+  by the Campaign branch (ADR 0158, PR #3), while roadmap row 5's guard is what makes a
+  Format declaring a set it cannot produce fail the suite. **Depends on:** PR #3 landing,
+  then row 5. Touching it here would collide with #3 for no gain — the leak the owner
+  reported is closed either way, because nothing reads `deliverableSetIds` to decide what a
+  document is offered.
+
+**Three things this row used to carry, now closed rather than parked** (2026-09-04, same
+unit, second pass):
+
+- The **Shortcuts page** listing format-bound commands on every Format is **not a leak**.
+  Its own words are "Every key the studio claims, read from the same list the menus are
+  built from" — it is a global keyboard reference reached from Preferences, not a
+  document-scoped surface, and a writer looking up what a key does should find the answer
+  whichever document is open. The document-scoped surface is the **command palette**, and
+  it already filters on `commandEnabled` (`CommandPalette.tsx:67`), so ADR 0169's gates
+  close it with no further change. Menus grey with a reason, per ADR 0013.
+- **`clockTempos` and `formatClockWpm` now key on `isSpokenSurface`**, not on
+  `lengthUnit === 'run-min' || 'sec'`. The predicate moved to `types.ts` beside the
+  `EditorSurface` enum it reads, and `publish.ts` re-exports it, so there is still one
+  implementation and every existing import path resolves. A guard in `formatScope.test.ts`
+  now fails the build if any Format makes the two spellings disagree — which caught three
+  core test fixtures that called themselves read or spoken formats while declaring the
+  opposite surface.
+- **The `publish.packaging.*` serializers stay ungated, and that is now proven rather than
+  asserted.** They are closed at the input: a Format declaring no `packagingProfileIds`
+  has no Packaging node and no fields to fill, and `selectedPublishItems` drops any item
+  that serializes to nothing, so a written document hands off no packaging file
+  (`publish.test.ts`, with the positive control that a document carrying packaging still
+  ships both files). Gating them instead would make a Format declare a set it cannot
+  produce and fail roadmap row 5's guard.
+
+_(B21 — closed 2026-09-04 by ADR 0158's own branch landing, PR #3: the row's one live
+item said `deliverableSetIds` still points all five Formats at `publish.long-video`, and it
+no longer does — the Newsletter, Thread and Article each name `['publish.long-video',
+'publish.campaign']` at `packages/packs/src/formats.ts:257,334,394`, which is exactly the
+line the row said another branch owned. What is left of the paragraph is roadmap row 5's
+guard, which is a roadmap item and not this row's open work.)_
+
+### B20. The Deliverables NODE list is per project type, not per Format (NEW, 2026-09-03)
+
+ADR 0156 made the caption draft format-true in the hand-off packet and on the hand-off
+page. The IN-APP **Captions node** is still offered for a Newsletter, Thread or Article
+inside a video project, deliberately: node availability is declared per PROJECT TYPE (the
+`nodes` list on `LONG_VIDEO_DELIVERABLES_PROFILE`, `packages/packs/src/
+deliverableSpecs.ts:342`) and holds no per-Format condition to read, so hiding it means
+either a hardcoded branch (forbidden) or a new pack field — the same question for the
+Shot list and Shorts export nodes. ADR 0081 drew this boundary and ADR 0156 held it; the
+reasoning is in ADR 0156's "What this does NOT change".
+
+**To close:** one unit adding that condition to `DeliverableNodeSpec` as pack data, read
+by `DeliverablesView` — the owner ruling first on what a writer sees when a node does not
+apply (absent from the tree, or present and saying why).
+
+_(B20 — closed 2026-09-04 by ADR 0169, PR #12: the row asked for one unit adding the
+condition to `DeliverableNodeSpec` as pack data, read where the node list is built. That is
+`requires?: readonly FormatRequirement[]` at `packages/packs/src/deliverableSpecs.ts:217`,
+declared on the seven video-only nodes and read by `profile.nodes.filter((node) =>
+formatMeets(format, node.requires))` at the same file's line 760.)_
+

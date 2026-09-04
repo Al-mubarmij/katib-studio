@@ -201,7 +201,7 @@ shape the app shell already uses for Help).
   the File menu correctly. That is ADR 0124's contract broken for 3.62 kB, so Preferences
   stays eager. **The same latch has sat under the Help window since ADR 0130**, whose claim
   that focus return is untouched was never checked in a browser, so it is now a question
-  with a measurement behind it rather than an assumption — `open-questions` §B23, with what
+  with a measurement behind it rather than an assumption — `open-questions` §B25, with what
   closing it would take (capture the element to return to before the shell goes inert,
   which fixes both and lets Preferences move out after all).
 - **The registry's validation now refuses on the first question rather than at import.**

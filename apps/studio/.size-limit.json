@@ -34,6 +34,12 @@
     "gzip": true
   },
   {
+    "name": "Ideate methods chunk (gzip, on demand)",
+    "path": "dist/assets/IdeatePanel-*.js",
+    "limit": "10 kB",
+    "gzip": true
+  },
+  {
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
     "limit": "28 kB",
