@@ -17,23 +17,21 @@ stated reason, and each names what closing it would take.
 ### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
 
 ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
-anything, and measured everything it did not move. Three things are left, and each was
-left deliberately.
+anything, and measured everything it did not move. Three things were left, each
+deliberately. The first and the third are now closed; the second is still open.
 
-**(1) The `.ktb` archive, 96,388 rendered bytes** (`packages/core/src/ktb.ts` 65,259 and
-`apps/studio/src/shared/persistence/ktbArchive.ts` 31,129) — the largest occupant of the
-entry chunk after that unit, and one a writer only reaches through File ▸ Import or Export
-project. It is not a one-line move: `recoverPendingKtbImport` runs in a startup effect, so
-the pending-import flag has to be readable without loading the archive module first, and
-`backupFolderStore.ts` imports the writer statically for the backup folder. **To close
-it:** its own unit — check the pending flag before the `import()`, give the backup-folder
-writer the same treatment, then a budget row and a line in the guard's table.
+**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
+chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
+localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
+`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
+table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
+meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
+was.
 
-**(2) The tutorial project's seed, 19,598 rendered bytes**
-(`features/session/tutorialSeed.ts` 12,137 and `packs/tutorialProject.ts` 7,461) — built
-only when a writer opens the tutorial. Small enough that it was not worth widening that
-unit's diff, large enough to name. **To close it:** `import()` it inside `openTutorial`,
-one row, one line in the guard.
+**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
+in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
+new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
+branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
 
 **(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
 2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
@@ -442,3 +440,27 @@ nothing is wrong yet.
 
 **To close it:** check a real Arabic build of Word or Docs before the studio ever ships
 an Arabic UI locale, and record the answer in the corpus entry.
+
+### B9. Three things the Word import left open ON PURPOSE — ADR 0179
+
+**(1) The export writes a soft line break as a character, not as `w:br`.** A single
+newline inside a paragraph goes into `w:t`, so it survives the studio's own round trip
+(pinned by `docxRoundTrip.test.ts`) while Word itself renders it as a space. It is an
+EXPORT defect found by building the import, and it was not fixed inside an import unit —
+one change per unit, and a change to what the encoder writes needs its own gate run and
+its own look at a real Word. **To close it:** emit `w:br` for a lone newline in
+`exportDocx.ts` and re-pin the round-trip test, which will then prove the pair on Word's
+own mechanism rather than on a preserved character.
+
+**(2) No `.docx` from a real Microsoft Word, Google Docs or Pages has been opened.** The
+fixtures are OOXML this repository writes and reads, and every mapping is tested — but a
+specification and a research pass are not a foreign file. This is the same limit ADR 0143
+recorded on the export side, still open, and the two should be closed in one sitting.
+**To close it:** export a script, open it in real Word, edit it there, bring it back, and
+record what happened in `research/docx-import-what-comes-across.md`.
+
+**(3) A file with no `Title` style takes its title from the filename**, even when it
+opens with a Heading 1 that is plainly the title. The rule was chosen because it never
+breaks the round trip, and the writer renames in one click. **To close it:** decide
+whether a leading Heading 1 in a title-less file should be promoted — which is a product
+decision about whose guess wins, not a parsing gap.

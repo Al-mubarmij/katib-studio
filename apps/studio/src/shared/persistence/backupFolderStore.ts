@@ -5,7 +5,8 @@ import {
   getDb,
   type StoredBackupHandle,
 } from './db'
-import { suggestedKtbFileName, writeKtbToDirectory } from './ktbArchive'
+import { suggestedKtbFileName } from './ktbFileName'
+import type { KtbBundle } from '@katib/core'
 
 /**
  * backupFolderStore — the automatic `.ktb` safety copy's OWN state (ADR 0115): the
@@ -25,7 +26,10 @@ import { suggestedKtbFileName, writeKtbToDirectory } from './ktbArchive'
  * it is currently possible. What actually gets WRITTEN there is `ktbArchive.ts`'s
  * own `writeKtbToDirectory()`, beside `saveKtb()` — the one place `.ktb` bytes
  * touch a real filesystem, matching this directory's own one-concern-per-file
- * convention (`crashBackup.ts`, `cutsStore.ts`, `versionsStore.ts`, …).
+ * convention (`crashBackup.ts`, `cutsStore.ts`, `versionsStore.ts`, …). That
+ * writer arrives through `import()` at the moment a backup is actually written
+ * (ADR 0190), so the folder's own state — which Preferences reads on every open —
+ * no longer drags the whole archive onto the startup chunk.
  */
 
 /* ---- File System Access primitives lib.dom.d.ts does not declare -------------- */
@@ -215,11 +219,12 @@ export async function rotateProjectBackups(
  *  itself, kept together here since a caller always wants both. */
 export async function writeAndRotateBackup(
   directory: BackupDirectoryHandle,
-  bundle: Parameters<typeof writeKtbToDirectory>[0],
+  bundle: KtbBundle,
   projectTitle: string,
   iso: string,
 ): Promise<void> {
   const fileName = suggestedBackupFileName(projectTitle, iso)
+  const { writeKtbToDirectory } = await import('./ktbArchive')
   await writeKtbToDirectory(bundle, directory, fileName)
   await rotateProjectBackups(directory, projectTitle)
 }

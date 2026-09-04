@@ -171,6 +171,8 @@
 .library-import__results { margin-block-start: var(--w-space-4); }
 .library-import__results p { margin: 0; }
 .library-import__results ul { margin: var(--w-space-2) 0 0; padding-inline-start: var(--w-space-4); }
+/* What a Word file left behind, under the file it belongs to (ADR 0174). */
+.library-import__left { margin-block-start: var(--w-space-1); }
 
 /* ---- Search results ---- */
 

@@ -77,6 +77,13 @@ export interface ProjectTypeDocumentSeed {
    * change it, break it and delete it.
    */
   content?: ProjectTypeSeedContent
+  /**
+   * The same content, fetched instead of carried (ADR 0196). A type whose seed is large
+   * enough to be worth its own chunk declares this rather than `content`, and the caller
+   * awaits it. Availability stays DATA either way (ADR 0002): the type still says it
+   * seeds a document, it only says HOW the content arrives.
+   */
+  loadContent?: () => Promise<ProjectTypeSeedContent>
 }
 
 /** What a seeded document starts out holding. Mirrors core's `DocumentSeedContent`. */

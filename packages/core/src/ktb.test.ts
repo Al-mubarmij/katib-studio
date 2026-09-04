@@ -4,11 +4,9 @@ import {
   KTB_FORMAT_VERSION,
   KTB_MIME,
   KtbFormatError,
-  parseKtb,
-  serializeKtb,
-  validateKtbAggregate,
   type KtbBundle,
-} from './ktb'
+} from './ktbFormat'
+import { parseKtb, serializeKtb, validateKtbAggregate } from './ktb'
 import {
   addRangeComment,
   createDocument,
@@ -44,6 +42,16 @@ import { marksOf } from './textMarks'
 import { translationsOf } from './translations'
 import { translatorNotesOf } from './translatorNotes'
 import { runtimeTargetOf } from './targets'
+import {
+  constraintsOf,
+  obviousTakesOf,
+  parkWorry,
+  setConstraint,
+  setObviousTake,
+  setSpark,
+  sparkOf,
+  worriesOf,
+} from './craftInstruments'
 import {
   createProject,
   DEFAULT_PROJECT_ID,
@@ -196,7 +204,29 @@ describe('serializeKtb → parseKtb round-trip', () => {
     historicalCollision.versions[commented.id]![0]!.snapshot.comments![0]!.id = 'sm1'
     expect(() => validateKtbAggregate(historicalCollision)).toThrow(KtbFormatError)
   })
+
+  it('carries the four craft instruments through, and writes no key for a document without them (ADR 0187)', () => {
+    const bundle = makeBundle()
+    const plain = parseKtb(serializeKtb(bundle))
+    expect('spark' in plain.documents[0]!).toBe(false)
+    expect('worries' in plain.documents[0]!).toBe(false)
+    expect('obviousTakes' in plain.documents[0]!).toBe(false)
+    expect('constraints' in plain.documents[0]!).toBe(false)
+
+    let doc = setSpark(bundle.documents[0]!, 'لأن أحدًا لم يقلها.', NOW)
+    doc = parkWorry(doc, 'This is derivative.', NOW)
+    doc = setObviousTake(doc, 0, 'It is about the money.')
+    doc = setConstraint(doc, 'avoid', { words: ['رحلة'] })
+    bundle.documents[0] = doc
+
+    const parsed = parseKtb(serializeKtb(bundle))
+    expect(sparkOf(parsed.documents[0]!)?.text).toBe('لأن أحدًا لم يقلها.')
+    expect(worriesOf(parsed.documents[0]!)[0]!.text).toBe('This is derivative.')
+    expect(obviousTakesOf(parsed.documents[0]!)).toEqual(['It is about the money.'])
+    expect(constraintsOf(parsed.documents[0]!)).toEqual([{ id: 'avoid', words: ['رحلة'] }])
+  })
 })
+
 
 describe('parseKtb validation', () => {
   it('rejects a Held Beat owned by a Section in another document', () => {

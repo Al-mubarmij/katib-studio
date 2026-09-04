@@ -175,6 +175,22 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(row('every JS chunk (gzip)')?.path).toBe('dist/assets/*.js')
   })
 
+  it('measures the Craft tab in its own right too (ADR 0187, ADR 0188)', () => {
+    // The drawer is the one Properties tab a writer opens on purpose, so its surfaces
+    // and `craft.css` load with it rather than with the editor. Vite names the chunk
+    // after the module the dynamic import reaches; if `CraftTab.tsx` is renamed, or the
+    // dock goes back to importing it eagerly, fail HERE rather than measure nothing.
+    expect(row('Craft tab chunk (gzip, on demand)')?.path).toBe('dist/assets/CraftTab-*.js')
+    const dock = readFileSync(join(STUDIO, 'src/pages/editor/PropertiesPanel.tsx'), 'utf8')
+    expect(dock).toContain("lazy(() => import('./CraftTab')")
+    expect(dock).not.toContain("import { CraftTab } from './CraftTab'")
+    // And the stylesheet really does travel inside it, not in the always-loaded sheet:
+    // the CSS row a writer is charged for names index and EditorPage, and nothing else.
+    const drawer = readFileSync(join(STUDIO, 'src/pages/editor/CraftTab.tsx'), 'utf8')
+    expect(drawer).toContain("import './craft.css'")
+    expect(row('CSS a writer loads (gzip)')?.path).not.toContain('dist/assets/CraftTab-*.css')
+  })
+
   it('measures the Arabic stem list in its own right too (ADR 0173)', () => {
     const chunk = row('Arabic stem list chunk (gzip, on demand)')
     expect(chunk?.path).toBe('dist/assets/arabicStems.data-*.js')
@@ -184,6 +200,21 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(() => readFileSync(join(STUDIO, 'src/shared/arabicStems.data.ts'), 'utf8')).not.toThrow()
     const loader = readFileSync(join(STUDIO, 'src/shared/arabicStems.ts'), 'utf8')
     expect(loader).toContain("await import('./arabicStems.data')")
+  })
+
+  it('measures the Word READER in its own right too (ADR 0179)', () => {
+    const chunk = row('Word import chunk (gzip, on demand)')
+    expect(chunk?.path).toBe('dist/assets/importDocx-*.js')
+    expect(chunk?.limit).toBeDefined()
+    // Same naming rule as the two chunks above: Vite names the chunk after the module the
+    // dynamic import reaches, so the glob is only right while that module keeps its name.
+    expect(() => readFileSync(join(STUDIO, 'src/shared/importDocx.ts'), 'utf8')).not.toThrow()
+    const provider = readFileSync(join(STUDIO, 'src/features/session/StudioProvider.tsx'), 'utf8')
+    expect(provider).toContain("await import('@/shared/importDocx')")
+    // And the reader is reached ONLY that way. A static import of it anywhere would put
+    // the reader — and core's Word-only block conversion behind it — back in the entry.
+    expect(provider).not.toContain("from '@/shared/importDocx'")
+    expect(provider).not.toContain('prepareBackCatalogueWordFile')
   })
 
   it('measures that chunk in its own right, so "excluded" never means "unwatched"', () => {

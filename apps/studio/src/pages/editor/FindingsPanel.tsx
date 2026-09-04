@@ -68,6 +68,10 @@ const CHECK_LABELS: Record<CheckId, string> = {
   coverage: 'Coverage',
   bidi: 'Bidi',
   arabic: 'Arabic',
+  // The one category the writer themselves declared (ADR 0187). It is empty until they
+  // pull a constraint on in Craft ▸ Method ▸ Constraints, so the chip appears only when
+  // there is something under it — the same way every other chip does.
+  constraint: 'Constraints',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
   // the finding carries that word on its own `label`, so `categoryLabel` prefers it and
