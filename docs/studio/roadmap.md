@@ -251,12 +251,19 @@ word decides._
    Needs a published Arabic timed-text specification for characters per line, characters per
    second and the breaking rule; lands as `deliverableSpecs.ts` `CaptionNorms` data plus the
    breaking logic. Depends on nothing else.
-2. [ ] **Arabic word lists for the five English-only checks** — Filler, Echo, Cliché, Filter
-   word and Weak opening read English lists, so they find nothing in Arabic; the panel now
-   says so honestly (ADR 0163). The fix is a per-language list behind each check, declared as
-   data the way the register and numeral options already are. Blocked on a machine-readable
-   Arabic filler and cliché list, which the editorial corpus entry says the style authorities
-   describe but nobody has published as a corpus. Largest win, largest sourcing cost.
+2. [x] **Arabic word lists for the five English-only checks** — three of the five, built
+   2026-09-04 (ADR 0171). The blocker written here was the wrong one: the lists were the
+   second half. `normalize()` mapped every Arabic character to a space, so `findEchoes`
+   produced zero tokens and no phrase could ever match — perfect lists would have changed
+   nothing. The matcher now reads Arabic (marks skipped inside a word, one proclitic on word
+   one, Arabic-script lookarounds instead of `\b`), and **Filler**, **Weak opening** and
+   **Echo** carry sourced Arabic lists: thirteen pleonasms from Baianat and Hijawi under the
+   classical الحشو, three openers each carrying its own authority's reason, and Jacques
+   Savoy's 119-form BSD stopword list (Zerrouki's far better 24,850-form list is GPL and
+   would relicense a closed-source bundle). **Cliché and Filter word stay empty on purpose**
+   and the panel now names those two: three Arabic authorities name the cliché category and
+   none publishes an enumeration, and the filter-word list would be أفعال القلوب, a named
+   grammatical class. Both reasons live in the code.
 3. [ ] **The Arabic sentence abbreviation list** — `sentences.ts:26-32` names the gap. Same
    shape as row 2 and much smaller.
 4. [ ] **ʿarūḍ as a craft method** — `craft.ts:54` already invites it by name, and the meters
