@@ -472,4 +472,3 @@ the question directly.
   not confirmed either way in the material available this pass; flagged as an open gap
   rather than asserted, since the corpus entry's own focus was the apply question, not
   the dismiss question.
-
