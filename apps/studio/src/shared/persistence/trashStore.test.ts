@@ -41,7 +41,7 @@ describe('durable Trash', () => {
     const repo = repository([document])
     const version = { id: 'version', docId: document.id, label: 'Saved', createdAt: document.updatedAt, wordCount: 2, snapshot: document }
     const cut = { id: 'cut', docId: document.id, section: { id: 'cut-section', title: 'Cut', body: 'kept' }, title: 'Cut', preview: 'kept', cutAt: document.updatedAt }
-    const takes = { anchors: [{ id: 'anchor', sectionId: 'section', text: 'English وعربي', currentId: null }], takes: [{ id: 'take', anchorId: 'anchor', text: 'بديل', preview: 'بديل', createdAt: document.updatedAt, state: 'kept' as const }] }
+    const takes = { anchors: [{ id: 'anchor', sectionId: 'section', text: 'English وعربي', currentId: null }], takes: [{ id: 'take', anchorId: 'anchor', text: 'بديل', preview: 'بديل', name: '', note: '', createdAt: document.updatedAt, state: 'kept' as const }] }
     replaceVersionsVerified(document.id, [version])
     replaceCutsVerified(document.id, [cut])
     writeTakesVerified(document.id, takes)

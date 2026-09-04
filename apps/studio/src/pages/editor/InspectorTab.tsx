@@ -89,7 +89,12 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
  * Precedent: research/inspector-and-properties-panels.md — After Effects' Properties
  * panel and Premiere's Effect Controls, the stacked collapsible selection-driven form
  * this tab transcribes. Extended by ADR 0140 to
- * research/alternate-versions-and-takes-across-tools.md, for two of this tab's forms:
+ * research/alternate-versions-and-takes-across-tools.md, and by ADR 0194 to
+ * research/copywriting-studio-features.md (its 2026-09-04 addendum), for the two fields
+ * an option carries: Ditto's Variants ship a writer-authored `variant_name` beside a
+ * `variant_description`, and no product in four tool families offers a closed list of
+ * "kinds" to tag an alternate with — which is why there is a name here and no picker.
+ * The earlier entry stands for two of this tab's forms:
  * the Takes card's "1 of 4" switcher (Final Draft's Alternate Dialogue indicator — an
  * "x of y" that opens a menu of every alternate, never a stack of visible rows) and the
  * timestamp-first version label (Scrivener's Snapshots, which label a version by WHEN,
@@ -846,7 +851,61 @@ const formatDate = (iso: string): string => {
  * back again tells a writer nothing they cannot already read on the page.
  */
 const takeRowLabel = (take: Take): string =>
-  `${relativeTime(take.createdAt)} · ${shortCommentText(take.preview, 40) || '—'}`
+  // The writer's own name for it wins when they gave one (ADR 0194) — that is what
+  // Scrivener's optional snapshot title is for, and it is the whole point of naming a
+  // version: to recognise it by something other than when you left it.
+  take.name.length > 0
+    ? take.name
+    : `${relativeTime(take.createdAt)} · ${shortCommentText(take.preview, 40) || '—'}`
+
+/**
+ * One option's own two fields: the writer's name for it, and why it exists (ADR 0194).
+ *
+ * THE FORM IS DITTO'S VARIANTS, transcribed: a list of alternates where each row carries
+ * a writer-authored NAME and a writer-authored DESCRIPTION, both free text
+ * (`variant_name` and `variant_description` in Ditto's own developer docs;
+ * research/copywriting-studio-features.md, addendum §1). Free text and not a closed list
+ * of "kinds" because that addendum checked four tool families — ad and CRO
+ * experimentation, UX copy, design, screenwriting — and found no product anywhere that
+ * offers one; a kind picker would be a control with no precedent to stand on.
+ *
+ * Typed locally and committed on blur or Enter, so a half-typed reason is not thirty
+ * undo steps. Escape puts back what was stored. Remounting on the stored value keeps the
+ * field honest after an undo.
+ */
+function OptionField({
+  value,
+  label,
+  placeholder,
+  onCommit,
+}: {
+  value: string
+  label: string
+  placeholder: string
+  onCommit: (next: string) => void
+}) {
+  const [draft, setDraft] = useState(value)
+  return (
+    <input
+      type="text"
+      className="ed-takes-field"
+      aria-label={label}
+      placeholder={placeholder}
+      value={draft}
+      dir="auto"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => onCommit(draft)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          setDraft(value)
+          e.currentTarget.blur()
+        }
+      }}
+    />
+  )
+}
 
 /**
  * The TAKES group — the studio's take folder (surface brief 001), living as a group
@@ -874,8 +933,12 @@ const takeRowLabel = (take: Take): string =>
  * words, and a section with only one version shows nothing but the button.
  */
 export function TakesGroup({ section }: { section: Section | null }) {
-  const { takes, takesForSection, addTake, chooseTake, removeTake, restoreTake } = useStudio()
+  const { takes, takesForSection, addTake, chooseTake, removeTake, restoreTake, labelTake } =
+    useStudio()
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
+  // Which version the writer is saying something about, if any (ADR 0194). Exactly one
+  // at a time, and nothing at all by default — the stack stays tucked (ADR 0140).
+  const [labelling, setLabelling] = useState<string | null>(null)
   const switchRef = useRef<HTMLButtonElement>(null)
   const suppressReopen = useRef(false)
 
@@ -903,6 +966,8 @@ export function TakesGroup({ section }: { section: Section | null }) {
   const position = currentIdx === -1 ? 1 : currentIdx + 1
   const canStepPrev = position > 1
   const canStepNext = position < versionCount
+  const current = anchor?.currentId ? (order.find((t) => t.id === anchor.currentId) ?? null) : null
+  const labelled = labelling ? (takes.takes.find((t) => t.id === labelling) ?? null) : null
   const stepPrev = () => {
     if (!chosen || currentIdx <= 0) return
     const target = order[currentIdx - 1]
@@ -945,6 +1010,29 @@ export function TakesGroup({ section }: { section: Section | null }) {
             id: `remove-${take.id}`,
             label: `Remove: ${takeRowLabel(take)}`,
             run: () => removeTake(take.id),
+          }),
+        ),
+        // The reasons (ADR 0194). The menu is where a writer already acts on ONE named
+        // version without disturbing the page, so saying why joins Remove there rather
+        // than becoming a row per version underneath — which is the shape ADR 0140
+        // removed and the owner rejected by name.
+        { kind: 'separator', id: 'take-why-sep' },
+        ...(current
+          ? [
+              {
+                kind: 'action' as const,
+                id: `why-${current.id}`,
+                label: 'Say why: the one in the section now',
+                run: () => setLabelling(current.id),
+              },
+            ]
+          : []),
+        ...alternates.map(
+          (take): MenuBarAction => ({
+            kind: 'action',
+            id: `why-${take.id}`,
+            label: `Say why: ${takeRowLabel(take)}`,
+            run: () => setLabelling(take.id),
           }),
         ),
       ]
@@ -1028,6 +1116,41 @@ export function TakesGroup({ section }: { section: Section | null }) {
             Add take
           </button>
 
+          {/* WHY THIS VERSION (ADR 0194) — the writer's own name for it and the reason
+              it exists, both free text, for whichever ONE version they asked about.
+              Ditto's Variants ship exactly this pair (`variant_name` and
+              `variant_description`, research/copywriting-studio-features.md addendum
+              §1); no product in four tool families offers a closed list of "kinds", so
+              there is no picker here to transcribe one from. */}
+          {labelled && (
+            <div className="ed-takes-why">
+              <p className="w-sub ed-takes-sub">
+                Why <Bidi>{shortCommentText(labelled.preview, 40) || 'this version'}</Bidi>
+              </p>
+              <OptionField
+                key={`name:${labelled.id}:${labelled.name}`}
+                value={labelled.name}
+                label="Name for this version"
+                placeholder="Name it"
+                onCommit={(next) => labelTake(labelled.id, { name: next })}
+              />
+              <OptionField
+                key={`note:${labelled.id}:${labelled.note}`}
+                value={labelled.note}
+                label="Why you wrote this version"
+                placeholder="Why you wrote it"
+                onCommit={(next) => labelTake(labelled.id, { note: next })}
+              />
+              <button
+                type="button"
+                className="ed-link ed-takes-drop"
+                onClick={() => setLabelling(null)}
+              >
+                Done
+              </button>
+            </div>
+          )}
+
           {removed.length > 0 && (
             <>
               <p className="w-sub ed-takes-sub">Removed</p>
@@ -1039,8 +1162,18 @@ export function TakesGroup({ section }: { section: Section | null }) {
                   <li key={take.id} className="ed-takes-item">
                     <span className="w-meta ed-takes-when">{relativeTime(take.createdAt)}</span>
                     <span className="w-prose ed-takes-preview is-muted" dir="auto">
-                      {take.preview || '—'}
+                      {take.name || take.preview || '—'}
                     </span>
+                    {/* A killed line is exactly the one whose reason goes missing
+                        (pain 6), so it can be named after it is gone (ADR 0194). */}
+                    <button
+                      type="button"
+                      className="ed-link ed-takes-drop"
+                      aria-label={`Say why you removed this take: ${take.preview}`}
+                      onClick={() => setLabelling(take.id)}
+                    >
+                      Say why
+                    </button>
                     <button
                       type="button"
                       className="ed-link ed-takes-drop"

@@ -119,7 +119,8 @@ function renderJob(): { script: StudioDocument; short: StudioDocument } {
           document={script}
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-          brief={briefOf(script)}
+          takes={{ anchors: [], takes: [] }}
+      brief={briefOf(script)}
           projectDocuments={[
             { id: script.id, title: script.title, formatId: script.formatId },
             { id: short.id, title: short.title, formatId: short.formatId },
@@ -165,7 +166,8 @@ function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
           document={doc}
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-          brief={briefOf(doc)}
+          takes={{ anchors: [], takes: [] }}
+      brief={briefOf(doc)}
           projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
           loadDocument={() => Promise.resolve(undefined)}
           formatOf={() => LONG_VIDEO_FORMAT}
@@ -628,7 +630,8 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
             document={doc}
             format={LONG_VIDEO_FORMAT}
             project={{ id: 'p1', title: doc.title }}
-            brief={briefOf(doc)}
+            takes={{ anchors: [], takes: [] }}
+      brief={briefOf(doc)}
             projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
             loadDocument={() => Promise.resolve(undefined)}
             formatOf={() => LONG_VIDEO_FORMAT}

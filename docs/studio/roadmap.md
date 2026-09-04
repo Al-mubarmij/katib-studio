@@ -205,14 +205,15 @@ the Campaign's spec is written from the rows the owner keeps.
   **To build:** seam 1 below — a destination profile that declares its own fields, caps,
   postures and slots. Today the packaging record is the fixed YouTube six
   (`packages/core/src/packaging.ts:52`).
-- [ ] **M6 · Options with their reasons, and the writer's own swipe file** (pain 6). Takes per
-  slot carry the headline's kind and a note; Cuts keep the killed lines; saved lines resurface
-  on the slot they belong to; the deck prints "options considered".
-  **Builds on:** Takes and their kept/cut states (`packages/core/src/takes.ts:49`); packaging
-  options with a primary (`packages/core/src/packaging.ts:294`); `SavedLine` and its gentle
-  resurfacing (`packages/core/src/craft.ts:500`).
-  **To build:** a label and a note on a take; resurfacing scoped to the slot in hand; the deck
-  section that prints them. Across jobs is M15, out.
+- [x] **M6 · Options with their reasons, and the lines you kept** (pain 6) — **shipped
+  2026-09-04, ADR 0194.** A version carries the writer's own NAME for it and a NOTE saying
+  why, both free text, a removed one included; the Memory panel draws from the slot in hand
+  (lines kept from a slot of that name in any piece, plus this slot's own set-aside and
+  killed versions); the Campaign's deck prints "Options considered", and only the versions
+  the writer named or explained. The row said the label was "the headline's kind, after
+  Caples": it is not, and the picker was refused — four tool families ship a NAME and none
+  ships a closed kind list, and the eight-item list traces to no source (ADR 0194, and
+  `research/copywriting-studio-features.md`'s 2026-09-04 addendum). Across jobs is M15, out.
 - [ ] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
   The deck's title page prints "V2 of 3, 4 September"; "Since V1" is derived from the compare
   as plain facts, and the red page stays in the compare lens.

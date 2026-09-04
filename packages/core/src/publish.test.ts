@@ -12,6 +12,7 @@ import {
   publishArchive,
   publishArchiveFilename,
   publishEntryFilename,
+  publishFileContent,
   publishFolderName,
   publishIndexHtml,
   publishItemHasContent,
@@ -23,6 +24,7 @@ import {
   type PublishRecipe,
 } from './publish'
 import { type StudioDocument } from './document'
+import { type DocTakes, type Take } from './takes'
 import { appendToDescription, chapterLines, derivedChapters, packagingOf, premiereTimeText } from './packaging'
 import { paceBasis } from './targets'
 import { formatSeconds } from './runtime'
@@ -1720,5 +1722,66 @@ describe('per-language caption files in the Hand-off packet', () => {
       translations: [{ id: 't-fr', language: 'French', sections: { s1: 'Bonjour.' } }],
     }
     expect(publishItemHasContent(CAPTIONS_ITEM, CONTEXT(withTranslation))).toBe(true)
+  })
+})
+
+describe('the deck prints the options considered, and only the ones a writer explained (ADR 0194)', () => {
+  const doc = (): StudioDocument =>
+    makeDocument({
+      sections: [
+        { id: 's1', title: 'Proposition', body: 'The line that ships.' },
+        { id: 's2', title: 'Proof', body: 'The number nobody disputes.' },
+      ],
+    })
+
+  const take = (over: Partial<Take> & Pick<Take, 'id' | 'anchorId' | 'text'>): Take => ({
+    preview: over.text,
+    name: '',
+    note: '',
+    createdAt: NOW,
+    state: 'kept',
+    ...over,
+  })
+
+  const filed: DocTakes = {
+    anchors: [
+      { id: 'anc-1', sectionId: 's1', text: 'Proposition\n\nThe line that ships.', currentId: null },
+      { id: 'anc-2', sectionId: 's2', text: 'Proof\n\nThe number nobody disputes.', currentId: null },
+    ],
+    takes: [
+      take({ id: 't1', anchorId: 'anc-1', text: 'A longer swing at the same idea.', name: 'The long one', note: 'Says it twice.' }),
+      take({ id: 't2', anchorId: 'anc-1', text: 'A version nobody explained.' }),
+      take({ id: 't3', anchorId: 'anc-1', text: 'A killed line, with its reason.', note: 'Too close to theirs.', state: 'cut' }),
+      // A whole slot where nothing was explained: it writes no block at all.
+      take({ id: 't4', anchorId: 'anc-2', text: 'Another proof.' }),
+    ],
+  }
+
+  it('writes the line in the deck and each explained option beneath it, cuts included', () => {
+    const text = publishFileContent('publish.campaign.options', { ...CONTEXT(doc()), takes: filed })
+    expect(text).toBe(
+      [
+        'Proposition',
+        'CHOSEN: The line that ships.',
+        'also considered: A longer swing at the same idea.',
+        '    The long one — Says it twice.',
+        'also considered: A killed line, with its reason.',
+        '    Too close to theirs.',
+        '',
+      ].join('\n'),
+    )
+    // A version nobody said anything about is working history and stays home.
+    expect(text).not.toContain('A version nobody explained.')
+    // And a slot where nothing was explained writes no block at all.
+    expect(text).not.toContain('Proof')
+  })
+
+  it('writes nothing at all when no version carries a name or a reason', () => {
+    const nothingSaid: DocTakes = { anchors: filed.anchors, takes: [take({ id: 't4', anchorId: 'anc-2', text: 'Another proof.' })] }
+    expect(publishFileContent('publish.campaign.options', { ...CONTEXT(doc()), takes: nothingSaid })).toBe('')
+  })
+
+  it('writes nothing when the caller has no takes to give — every packet before this one', () => {
+    expect(publishFileContent('publish.campaign.options', CONTEXT(doc()))).toBe('')
   })
 })

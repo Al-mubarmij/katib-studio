@@ -31,6 +31,9 @@ import {
   toggleBeat,
   type SavedLine,
   type StudioDocument,
+  resurfacedFrom,
+  slotMemory,
+  type SectionOptions,
 } from './index'
 
 const doc = (bodies: string[]): StudioDocument => ({
@@ -557,5 +560,71 @@ describe('questions over a subject', () => {
       expect(drawPair([], 1)).toBeNull()
       expect(drawPair([{ id: 'a', term: 'A', question: 'A?' }], 1)).toBeNull()
     })
+  })
+})
+
+describe('the memory scoped to the slot in hand (ADR 0194)', () => {
+  const line = (id: string, text: string, sectionTitle: string, docId = 'other'): SavedLine => ({
+    id,
+    text,
+    docId,
+    docTitle: 'An older piece',
+    sectionId: null,
+    sectionTitle,
+    savedAt: '2026-09-01T00:00:00.000Z',
+  })
+  const options: SectionOptions[] = [
+    {
+      anchorId: 'anc-1',
+      sectionId: 's1',
+      slot: 'Proposition',
+      current: null,
+      alsoConsidered: [
+        { id: 'take-2', anchorId: 'anc-1', text: 'a version set aside', preview: 'a version set aside', name: 'The plain one', note: '', createdAt: '2026-09-02T00:00:00.000Z', state: 'kept' },
+        { id: 'take-3', anchorId: 'anc-1', text: 'a version killed', preview: 'a version killed', name: '', note: '', createdAt: '2026-09-03T00:00:00.000Z', state: 'cut' },
+      ],
+    },
+  ]
+
+  it('draws the slot’s own lines and the versions filed against it, kept and cut alike', () => {
+    const pool = slotMemory({
+      lines: [line('l1', 'an older proposition', 'Proposition'), line('l2', 'a proof', 'Proof')],
+      options,
+      slot: 'Proposition',
+    })
+    expect(pool.map((p) => p.text)).toEqual(['an older proposition', 'a version set aside', 'a version killed'])
+    // Named where the writer named it, and plainly described where they did not.
+    expect(pool[1]?.from).toBe('The plain one')
+    expect(pool[2]?.from).toBe('Set aside here')
+  })
+
+  it('takes lines from the piece in hand too — the ambient rule inverts on a slot', () => {
+    const pool = slotMemory({
+      lines: [line('l1', 'this job’s own proposition', 'Proposition', 'open-doc')],
+      options: [],
+      slot: 'Proposition',
+    })
+    expect(pool.map((p) => p.id)).toEqual(['l1'])
+  })
+
+  it('never offers back the words already on the page, and never the same words twice', () => {
+    const pool = slotMemory({
+      lines: [line('l1', 'a version set aside', 'Proposition'), line('l2', 'what is live', 'Proposition')],
+      options,
+      slot: 'Proposition',
+      liveText: '  what is live  ',
+    })
+    expect(pool.map((p) => p.text)).toEqual(['a version set aside', 'a version killed'])
+  })
+
+  it('matches the slot by name, ignoring case and stray space, and never on a blank one', () => {
+    expect(slotMemory({ lines: [line('l1', 'x', 'Proposition')], options: [], slot: '  proposition ' })).toHaveLength(1)
+    expect(slotMemory({ lines: [line('l1', 'x', '')], options: [], slot: '' })).toHaveLength(0)
+  })
+
+  it('picks one deterministically from a seed, and nothing at all from an empty pool', () => {
+    const pool = slotMemory({ lines: [line('l1', 'a', 'Proposition'), line('l2', 'b', 'Proposition')], options: [], slot: 'Proposition' })
+    expect(resurfacedFrom(pool, 4)).toBe(resurfacedFrom(pool, 4))
+    expect(resurfacedFrom([], 4)).toBeNull()
   })
 })

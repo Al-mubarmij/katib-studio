@@ -728,3 +728,200 @@ pass found specifically about FEATURES — tools and mechanisms — for Arabic c
   Farasa, Shakkala) exist as their own feature category, relevant to any spoken
   deliverable; no Arabic equivalent of any English scored/derived tool (headline scorer,
   cliché detector, brand-tone deriver) was found. Checked 2026-09-03.
+
+---
+
+## Addendum, 2026-09-04 — labeling alternate versions, and a generic headline-kind vocabulary
+
+**Provenance:** claude-sonnet-5 · subagent · 2026-09-04
+
+**Method note.** This pass tried `curl` first, per instructions. Every general-web
+domain it attempted (duckduckgo.com, bing.com, google.com, coschedule.com,
+en.wikipedia.org, hubspot.com, aclanthology.org, example.com) returned a proxy-level
+`403`/`connect_rejected` — "the egress proxy denied the CONNECT (organization policy)."
+Only code-hosting domains (`api.github.com`, `raw.githubusercontent.com`) passed. This is
+a blanket organization-policy block on general web egress for this session, not a
+per-domain refusal, so it was not retried per the proxy's own README ("do not retry
+organization policy denials"). The pass fell back to the `WebSearch` tool (distinct from
+the forbidden `WebFetch`) and every finding below is therefore **search-aggregated**
+(summarized from search snippets, not fetched first-party pages) unless marked otherwise
+— a real, load-bearing confidence ceiling, not a formality.
+
+### 1. Do real tools let a writer LABEL alternate versions, and how?
+
+Checked, across ad/experimentation, UX-copy, and design tooling: the converged real
+answer is **free text, not a closed taxonomy of "kinds."** No tool found lets a writer
+tag an alternate with a semantic type (e.g. "this one is the curiosity headline"); every
+tool that names alternates at all uses either a plain incrementing letter/number the
+writer can optionally rename, or a fully free-text field.
+
+- **Ditto's Variants** (help.dittowords.com/en/articles/11502612-variants,
+  search-aggregated, checked 2026-09-04) — the base text is labeled **"Base"**; each
+  added variant is created with its own text and, per Ditto's own developer docs
+  (`developer.dittowords.com/concepts`), exported JSON carries two meta keys per variant:
+  **`variant_name`** and **`variant_description`** — both writer-authored free text, no
+  closed list. Stated use cases: localization (one variant per language) and
+  A/B-experimentation copy ideas "in context." This directly extends and sharpens this
+  file's own already-confirmed Ditto Variants entry (§Compare above) with the actual
+  field names.
+- **Optimizely Experimentation** (help.optimizely.com and Optiverse community post,
+  search-aggregated, checked 2026-09-04) — variations default to **"Variation 1,"
+  "Variation 2"** etc.; a "Rename Variation" action lets the experimenter overwrite this
+  with a free-text name, constrained only to alphanumeric-starts-with-a-letter in some
+  product tiers (an integration constraint, not a taxonomy). Downstream analytics strings
+  carry whatever free text was chosen.
+- **Mailchimp's A/B testing** (mailchimp.com/help/about-ab-tests, search-aggregated,
+  checked 2026-09-04) — each test variant is called a **"Combination"**, labeled plainly
+  **"Combination A," "Combination B"** (up to 3), a fixed alphabetic label with no
+  free-text rename found — the plainest possible closed label, letter-only, carrying no
+  semantic content about what kind of variant it is.
+- **Google Ads' Ad variations** (support.google.com/google-ads/answer/7438541 and
+  /7439892, search-aggregated, checked 2026-09-04) — this feature does not label
+  alternates at all in the sense asked; it is a find-and-replace/pin/reorder tool applied
+  across many live ads at once, with no per-variant name field surfaced in the search
+  results.
+- **Figma component variants** (help.figma.com/hc/en-us/articles/360056440594,
+  search-aggregated, checked 2026-09-04) — extends this corpus's own
+  `alternate-versions-and-takes-across-tools.md` finding (a per-property dropdown, not a
+  stepper). The naming layer beneath that dropdown is a **property=value pair** the
+  designer writes free text for both halves (e.g. `State=Hover`, `Size=Large`) — again
+  free text, structured as an axis/value pair rather than a single closed "kind" label.
+  Figma's own guidance: keep property names and their values written consistently within
+  one component set, and property names should "describe the axis" (State, Size, Type).
+- **VWO** — could not confirm a per-variation rename UI from search results (its own help
+  center pages returned only campaign-level, not variation-level, renaming); **not
+  confirmed** either way.
+- **CoSchedule Headline Studio** — its own support pages confirm the tool lets a writer
+  **save and revisit multiple headline versions** ("keep them at the top of your list"),
+  but search results did not surface a specific label/name field for a saved headline;
+  **not confirmed** whether a saved headline gets a free-text name, a type tag, or only
+  its own text as its label.
+
+**Verdict on Q1:** every real, confirmed instance is a **name, not a category** — either
+a plain letter/number the writer may rename (Optimizely, and implicitly Mailchimp's fixed
+A/B/C), or a writer-authored free-text field (Ditto's `variant_name`, Figma's
+property=value text). This corroborates rather than contradicts this corpus's own
+`alternate-versions-and-takes-across-tools.md` (Scrivener: timestamp + optional
+free-text title; Final Draft: ordinal "x of y," no label at all) — across every family
+checked (writing-tool version history, ad/CRO experimentation, UX-copy variants, design
+variants), **no tool was found that offers a closed list of "kinds" to tag an alternate
+with.** A closed-list "kind" tag for Takes would be an invented control with no found
+precedent in any family.
+
+### 2. Is there a documented, generic, non-proprietary vocabulary of HEADLINE KINDS?
+
+The in-repo lead (archived `RESEARCH-copywriting-craft.md` §A2) names an 8-item list —
+News · How-To · Question · Direct-Benefit · Curiosity/Reveal · Testimonial · Command ·
+List/Number — and states plainly, in its own text, that this is **not Caples' own
+numbered canon**: "the widely circulated '35 headline formulas' lists are third-party
+derivations... attribute to Caples the *approach*, not a copied list." This pass checked
+that caveat directly and confirms it independently.
+
+- **Caples' own classification, per multiple independent summaries** (Goodreads,
+  Wickedfire, Medium/"The 3 Classes of Successful Headlines," search-aggregated, checked
+  2026-09-04, no single source fetched first-party) is **three classes**: **Self-Interest,
+  News, Curiosity** — not the 8-item list. The book (*Tested Advertising Methods*, 1932
+  and later revised editions) separately contains "31 ways to write headlines" per most
+  summaries (one summary said "31," search results for a "35" count trace instead to a
+  named third party, Lars Lofgren's own blog compilation, "The 35 Headline Formulas of
+  John Caples" — **a derivative work under an individual's own byline, not Caples'
+  chapter**, corroborating the archived note's caveat exactly). **The archived note's
+  8-item list itself could not be traced to Caples, or to any single named primary
+  source, in this pass** — treat it as the archived pass's own inference, not as Caples'
+  own canon, consistent with the archived note's own honest flag.
+- **A separate, convergent, and more genuinely generic vocabulary does exist**, taught as
+  journalism/content-writing pedagogy rather than credited to one author: **Declarative,
+  Question (interrogative), Command (imperative), List/Number, How-To** — found
+  independently across a journalism-course glossary (Fiveable's "Headline formats: Honors
+  Journalism Study Guide" and "Types of Headlines to Know for Intro to Journalism,"
+  journalism.university's "Diverse Headline Formats," and Indeed.com's career-advice "19
+  Types of Headlines" — all search-aggregated, checked 2026-09-04). These sources
+  converge on the same five or so basic types **without citing Caples or any single
+  named author** — this is the closest thing found to a genuinely generic, uncredited,
+  non-proprietary vocabulary, though it traces to no one identifiable primary source
+  either; it reads as folk/pedagogical convention, accreted across journalism and
+  content-marketing teaching rather than authored once.
+- **One named attribution was found for one specific type-word**: Copyblogger's own
+  headline-formula article states the term **"command headline"** comes from **Bob Bly's
+  *The Copywriter's Handbook*** — a real, citable, single-author source for that one word
+  (not the whole taxonomy).
+- **CoSchedule's "17 Types of Headlines"** (coschedule.com/headlines/types-of-headlines,
+  search-aggregated, checked 2026-09-04) is CoSchedule's own authored, numbered list
+  (confirmed distinct from Caples' 3-class canon and overlapping partially with the
+  journalism-pedagogy list above: Question, Command, Testimonial, List-post among its
+  17) — a **vendor's own content asset**, not a generic or academic source; usable as
+  evidence that "headline type" as a category is real and widely taught, not safe to cite
+  as itself a non-proprietary primary source (it is CoSchedule's own copyrighted article).
+
+**Verdict on Q2:** the archived note's own caveat is **confirmed independently** — the
+8-item list is not Caples' canon and this pass could not trace it to any single named
+primary source either. **What IS independently confirmable**: (a) Caples' own real,
+citable 3-class taxonomy (Self-Interest / News / Curiosity) — safe to cite as Caples',
+generic-idea, public-domain-adjacent per the archived note's own IP framing; (b) a
+five-ish-item vocabulary (Declarative, Question, Command, List, How-To) that recurs
+across journalism-education and content-marketing sources with no single credited author
+— the closest real candidate for a "generic, non-proprietary" headline-kind list, but
+its primary source is diffuse pedagogy, not one citable document, so it should be
+described honestly as **convergent trade convention**, not attributed to a named
+originator the way Caples' 3-class list can be.
+
+### 3. Does a label or rationale travel into what the writer hands the client?
+
+**Confirmed, with a real, directly on-point source.** Belinda Weaver, a named working
+copywriter (copywritematters.com, "A smart copywriter's guide to copy decks:
+presenting your copywriting," search-aggregated, checked 2026-09-04 — this extends the
+copy-deck finding already in this corpus's `copywriting-deliverables-and-tools.md` §1),
+explicitly recommends, when a deck presents more than one headline or CTA option, the
+format:
+
+> Option A: [copy] — [rationale]
+> Option B: [copy] — [rationale]
+
+i.e. a plain alphabetic label (the same "A/B" convention found in Mailchimp/Optimizely
+above, now confirmed independently in the hand-off document itself, not just the testing
+tool) paired with a short prose rationale for why that option was written, stated
+directly in the deliverable so "the client understands not just what the headline says,
+but why it was chosen." This is a genuine, named, first-hand practitioner source stating
+that rationale travels into the delivered document — not merely into an internal
+strategy deck. It corroborates and sharpens this corpus's own already-confirmed finding
+that the copy deck carries "prose change-notes past the first draft" — this pass adds
+that **per-option rationale notes at first draft, not only revision notes later,** are
+also real, named trade practice.
+
+### Found along the way
+
+- **Mailchimp's "Combination" terminology** is the correct generic name for what its
+  own UI calls a variant when more than one dimension (subject + from-name + content) is
+  tested at once — worth remembering distinctly from "variant"/"variation," which most
+  other tools use for a single-dimension alternate.
+- **VWO ships an AI-powered variation generator** ("Editor Copilot") per its own help
+  article title surfaced in search — not asked about, named for completeness as another
+  instance of the AI-generation trend this corpus already flags elsewhere (Frase,
+  MarketMuse, Surfer) as out of this studio's stated scope.
+- **Optimizely also ships an "AI variation summary"** and an "AI variation generator for
+  text-based elements" per its own support-article titles — the same AI-generation
+  pattern, found while searching for the plain rename mechanism, not sought.
+- **Figma's toggle-naming convention** ("Show + [Layer/Element Name]") is a specific,
+  documented micro-convention for one property type (boolean visibility toggles) inside
+  the variant system — narrower than the general property=value finding above but a real,
+  citable detail if the studio ever builds a Figma-adjacent property picker.
+
+### Honest gaps
+
+- **VWO's and Litmus/Email on Acid's exact variant-naming UI could not be confirmed**
+  either way — search results did not surface a specific help page describing a
+  per-variation rename control for either product.
+- **CoSchedule Headline Studio's saved-headline label field was not confirmed** — its
+  support pages confirm headlines can be saved/revisited but not what, if anything, a
+  saved headline is labeled with beyond its own text.
+- **No first-party page for any finding in this addendum was actually fetched** — the
+  org-policy block on general web egress (see Method note) means every citation above is
+  search-snippet evidence, one confidence step below the corpus's usual first-party
+  standard; a future pass with working egress should re-verify the load-bearing ones
+  (Ditto's `variant_name` field, Caples' actual 3-class canon, Belinda Weaver's Option
+  A/B — rationale format) against the sources' own pages directly.
+- **Whether any tool anywhere DOES offer a closed "kind" taxonomy for alternates was not
+  exhaustively ruled out** — this pass checked the tool families most likely to have one
+  (ad/CRO experimentation, UX-copy, design) and found none; a screenwriting- or
+  fiction-specific tool beyond Final Draft (already covered by this corpus) was not
+  separately searched this pass.
