@@ -123,6 +123,24 @@ export interface Format {
   /** Format ids this can derive into — the optional repurpose action reads these (ADR 0007). */
   repurposeTargets: string[]
   /**
+   * What a document written in this Format is CALLED when another document is cut from
+   * it — the word the derive menu names as its source ("Add document from Script").
+   *
+   * It exists because that word was a literal in the studio's command registry, and the
+   * literal said "Script": the source role of ONE project type, read by a writer working
+   * in any of them. A Campaign writer deriving an email from the campaign's Message was
+   * told they were adding a document from a Script (ADR 0167).
+   *
+   * It is the writer-facing ROLE, not the Format's own `label`: a project's source
+   * document is "Script", while the Format it is written in is "Video script" (ADR 0023's
+   * two levels), so the two words are genuinely different and the menu wants this one.
+   * Declared beside `repurposeTargets` above, because it is that field's other half —
+   * one says what a document turns into, this one says what it is called while it does.
+   * Omitted means the Format's own `label` stands in (`sourceRoleLabelFor`); a Format
+   * that declares targets must declare it, which `deriveMenuSourceRole.test.ts` pins.
+   */
+  sourceRoleLabel?: string
+  /**
    * Whether a document of this Format can be created from scratch inside a project —
    * a blank document, not derived from anything (ADR 0135). A project holds one video's
    * job (ADR 0029), so from-scratch creation is a per-Format CAPABILITY the pack
@@ -147,6 +165,29 @@ export interface Format {
    */
   reelCapable?: boolean
   methodTags: string[]
+}
+
+/**
+ * True when this Format's writing is SPOKEN, teleprompter-read content (C-082,
+ * ADR 0002/ADR 0081) — the one fact that decides whether a teleprompter script, a
+ * spoken-pace chapter clock, a shot list or a CAPTION DRAFT mean anything for a
+ * document of this Format at all.
+ *
+ * Reads `Format.editorSurface`, already shipped pack data (`packages/packs/src/
+ * formats.ts`) and already read elsewhere (`EditorPage.tsx`) — no new field, and no
+ * per-format list of ids anywhere in core. An absent/unresolved Format reads as NOT
+ * spoken, the "when in doubt, no" posture `publish.ts`'s own data predicates take: it
+ * is safer to omit a video artifact than to hand a text document paperwork for a
+ * shoot that isn't one.
+ *
+ * It lives HERE, beside the `EditorSurface` enum it reads, rather than in `publish.ts`
+ * where ADR 0081 first wrote it, because the hand-off page's serializer
+ * (`deliverableExports.ts`) needs the same one predicate and `publish.ts` imports THAT
+ * file — a read back the other way would be a cycle (ADR 0156). Same name, same
+ * behaviour, same public export from `@katib/core`; only the file moved.
+ */
+export function isSpokenSurface(format: Format | null | undefined): boolean {
+  return format?.editorSurface === 'teleprompter'
 }
 
 /**

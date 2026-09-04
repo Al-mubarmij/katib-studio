@@ -134,7 +134,15 @@ export function storagePersistedSentence(status: StoragePersistedStatus): string
     return 'Your work is protected from being cleared automatically to free up space in this browser.'
   }
   if (status === false) {
-    return 'Your browser may clear this if it needs space. See Help for what protects your work today.'
+    // It used to stop at "See Help", which left the owner's own question unanswered
+    // (2026-09-03: "why is there and when will it disappear"). The writer is told what
+    // moves it, because that IS knowable: browsers decide this themselves, and one of
+    // Chrome's named criteria is whether the site has been installed as an app
+    // (`research/local-first-data-safety.md` §1, web.dev's own list) — which this studio
+    // ships (ADR 0113). Worded as what browsers COUNT, never as a promise that
+    // installing grants it: the decision stays theirs, and overselling `persist()` is
+    // the one thing the corpus entry warns about by name.
+    return 'Your browser has not protected this yet, so it may clear it to free up space. Browsers decide this themselves, and installing this as an app is one of the things they count. Help has the rest.'
   }
   if (status === 'unsupported') {
     return 'This browser does not report whether your storage is protected.'

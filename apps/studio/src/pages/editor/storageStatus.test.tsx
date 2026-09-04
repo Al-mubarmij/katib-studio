@@ -12,13 +12,19 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import { EditorPage } from './EditorPage'
 
 /**
- * THE HONEST STORAGE-STATUS STATUS-BAR ITEM (ADR 0114) — mounted the real editor page
- * the same way `TargetsAndOutline.test.tsx` does, with a stubbed `navigator.storage` so
- * every state `storagePersisted` can hold (`true` / `false` / `'unsupported'` / `null`)
- * is driven directly rather than raced against a real timer.
+ * THE HONEST STORAGE-STATUS FACT (ADR 0114, placement superseded by ADR 0162).
+ *
+ * ADR 0114 put a terse always-on "Storage protected / Storage at risk" chip in the
+ * status bar AND the same sentence in Preferences ▸ Backups. ADR 0162 removed the chip:
+ * the fact has one home now, the pane where the writer is already reading what protects
+ * their work and can act on it. So this file guards two things — that the bar carries no
+ * storage item, and that the STATUS ITSELF is correct and stays correct, which is what
+ * every surface showing it depends on.
  *
  * The page is mounted directly rather than through `AppShell` — this file sits in the
- * `pages` layer and may not import from `app` (the FSD boundary, ADR 0002).
+ * `pages` layer and may not import from `app` (the FSD boundary, ADR 0002). The status is
+ * read from the provider through the `Probe`, not from rendered chrome, because after ADR
+ * 0162 the editor renders none of it.
  */
 
 declare global {
@@ -148,71 +154,82 @@ async function flush(): Promise<void> {
   })
 }
 
-describe('the honest storage-status status-bar item (ADR 0114)', () => {
-  it('renders nothing before the boot-time check resolves — null is never a spinner or a guess', async () => {
-    // A `persisted()` that never resolves keeps `storagePersisted` at its initial
-    // `null` for the life of the test — deterministic, not a timing race.
+describe('the honest storage-status fact (ADR 0114; placement ADR 0162)', () => {
+  it('the status bar carries NO always-on storage item', async () => {
+    stubStorageManager({ persisted: () => Promise.resolve(false) })
+    await openScript()
+    await flush()
+    // The control: the bar itself is up and its neighbour item renders, so a null
+    // below means "no storage item" rather than "no status bar".
+    expect(q('.ed-statusbar-saved')).not.toBeNull()
+    expect(q('.ed-statusbar-storage')).toBeNull()
+    // And the words are gone with it — not merely the class.
+    expect(host?.textContent ?? '').not.toMatch(/storage (at risk|protected)/i)
+  })
+
+  it('still resolves the real answer, which is what Preferences ▸ Backups reads', async () => {
+    stubStorageManager({ persisted: () => Promise.resolve(false) })
+    await openScript()
+    await flush()
+    expect(studio().storagePersisted).toBe(false)
+  })
+
+  it('holds null until the boot check resolves — never a guess', async () => {
+    // A `persisted()` that never resolves keeps the status at its initial `null` for
+    // the life of the test: deterministic, not a timing race.
     stubStorageManager({ persisted: () => new Promise(() => {}) })
     await openScript()
-    expect(q('.ed-statusbar-saved')).not.toBeNull() // the neighbour item IS up
-    expect(q('.ed-statusbar-storage')).toBeNull()
+    await flush()
+    expect(studio().storagePersisted).toBeNull()
   })
 
-  it('resolves to "Storage status unknown" when there is no navigator.storage at all', async () => {
+  it('reports unsupported when there is no navigator.storage — never "denied"', async () => {
     removeStorageManager()
     await openScript()
     await flush()
-    // The label lives in the BasisCard's own trigger (a <summary>); its hidden panel
-    // carries more text than the label alone, so the label is read from the trigger
-    // specifically rather than the whole item's `textContent`.
-    expect(q('.ed-statusbar-storage .basis-card__trigger')?.textContent).toBe(
-      'Storage status unknown',
-    )
+    expect(studio().storagePersisted).toBe('unsupported')
   })
 
-  it('reads "Storage protected" once persisted() resolves true', async () => {
-    stubStorageManager({ persisted: () => Promise.resolve(true) })
+  /**
+   * ADR 0114 ADDENDUM (owner report, 2026-09-03: "why is there and when will it
+   * disappear"). The status was read once at boot and once after the first successful
+   * Save, and nowhere else — so a writer refused at boot kept the stale answer for the
+   * rest of the session even after the browser actually granted it. Chrome grants
+   * silently on its own criteria, one of which is whether the site has been INSTALLED
+   * (`research/local-first-data-safety.md` §1), so the two moments that can carry a new
+   * answer now re-run the SILENT check, which never prompts.
+   */
+  it('follows a grant that arrives while the writer was away, without a reload', async () => {
+    let granted = false
+    stubStorageManager({ persisted: () => Promise.resolve(granted) })
     await openScript()
     await flush()
-    expect(q('.ed-statusbar-storage .basis-card__trigger')?.textContent).toBe('Storage protected')
+    expect(studio().storagePersisted).toBe(false)
+
+    // The browser grants it while the tab is in the background.
+    granted = true
+    // Still stale until something asks again — the control for the assertion below.
+    expect(studio().storagePersisted).toBe(false)
+
+    act(() => {
+      window.document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await flush()
+    expect(studio().storagePersisted).toBe(true)
   })
 
-  it('reads "Storage at risk" once persisted() resolves false', async () => {
-    stubStorageManager({ persisted: () => Promise.resolve(false) })
+  it('follows the grant that installing the app earns, on the appinstalled event itself', async () => {
+    let granted = false
+    stubStorageManager({ persisted: () => Promise.resolve(granted) })
     await openScript()
     await flush()
-    expect(q('.ed-statusbar-storage .basis-card__trigger')?.textContent).toBe('Storage at risk')
-  })
+    expect(studio().storagePersisted).toBe(false)
 
-  it('carries the fuller honest sentence in a BasisCard, not a new tooltip mechanism', async () => {
-    stubStorageManager({ persisted: () => Promise.resolve(true) })
-    await openScript()
+    granted = true
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'))
+    })
     await flush()
-    const details = q<HTMLDetailsElement>('.ed-statusbar-storage')
-    // BasisCard renders a native <details>/<summary> disclosure (ADR 0079) — reusing
-    // it, rather than a hand-rolled popover, is exactly what this unit's guard
-    // obligation asks for.
-    expect(details?.tagName).toBe('DETAILS')
-    expect(details?.querySelector('.basis-card__formula')?.textContent).toMatch(
-      /protected from being cleared automatically/i,
-    )
-    // Never oversold as blanket safety (the corpus entry's own explicit warning).
-    expect(details?.querySelector('.basis-card__formula')?.textContent).not.toMatch(/\bsafe\b/i)
-  })
-
-  it('states the honest "unsupported" sentence — never "denied"', async () => {
-    removeStorageManager()
-    await openScript()
-    await flush()
-    const formula = q('.ed-statusbar-storage .basis-card__formula')?.textContent ?? ''
-    expect(formula).toMatch(/does not report/i)
-    expect(formula).not.toMatch(/denied/i)
-  })
-
-  it('opens upward, like the runtime-target item beside it — the status bar sits at the window\'s bottom', async () => {
-    stubStorageManager({ persisted: () => Promise.resolve(false) })
-    await openScript()
-    await flush()
-    expect(q('.ed-statusbar-storage')?.classList.contains('basis-card--open-up')).toBe(true)
+    expect(studio().storagePersisted).toBe(true)
   })
 })
