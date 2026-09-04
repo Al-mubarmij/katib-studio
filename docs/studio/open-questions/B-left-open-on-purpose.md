@@ -18,7 +18,7 @@ stated reason, and each names what closing it would take.
 
 ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
 anything, and measured everything it did not move. Three things were left, each
-deliberately; the first is now closed and the third has a fix in flight.
+deliberately. The first and the third are now closed; the second is still open.
 
 **(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
 chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
