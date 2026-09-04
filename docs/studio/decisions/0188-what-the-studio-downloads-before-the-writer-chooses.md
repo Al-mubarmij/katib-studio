@@ -97,7 +97,7 @@ means the test is what a writer has DONE, not what they might do:
 | the Help window (already lazy since ADR 0130) | Help is opened | counted as always-loaded | its own row, 21.24 kB |
 
 A sixth was tried and **moved back**: the Preferences window. It is 3.62 kB and it broke
-something, which is written up below and in `open-questions/B-left-open-on-purpose.md` §B23
+something, which is written up below and in `open-questions/B-left-open-on-purpose.md` §B25
 because the same shape sits under Help today.
 
 The Shelf's default is closed and the Properties dock's default tab is the Inspector, so
@@ -210,7 +210,7 @@ shape the app shell already uses for Help).
   ships an invalid registry, and `productionPacketFoundation.test.ts` still proves the
   validation.
 - **Two more surfaces were measured and left in place, on purpose**, and are recorded in
-  `open-questions/B-left-open-on-purpose.md` §B23: the `.ktb` archive reader and writer
+  `open-questions/B-left-open-on-purpose.md` §B25: the `.ktb` archive reader and writer
   (`core/ktb.ts` 65,259 and `shared/persistence/ktbArchive.ts` 31,129 rendered bytes,
   the largest thing left in the entry after this unit) and the tutorial project's seed
   (19,598 bytes). Both are opened, not started — but the archive is also reached by the
