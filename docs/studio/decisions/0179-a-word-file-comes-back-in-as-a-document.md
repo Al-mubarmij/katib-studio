@@ -238,9 +238,10 @@ for it, and nothing here argues for one. Two cause-level cuts brought it back:
   code. Splitting the module is what moves the code. Entry: **194.6 kB**, all-JS **384.54 kB**,
   both green, and this unit's true entry cost over `main` is ~300 bytes rather than ~750.
 
-The same merge put `docs/studio/roadmap.md` 196 bytes over its 48,000-byte record budget.
-Answered the way ADR 0109's addendum says: the DOCX row's sequenced text moved VERBATIM to
-[`../reference/roadmap-archive-2026-09.md`](../reference/roadmap-archive-2026-09.md), a new
-archive file for this month's shipped sequence, leaving live only the half that has not
-shipped — cross-panel drag-to-link. Nothing was thinned, and that budget was not raised
-either.
+The same merge put `docs/studio/roadmap.md` 196 bytes over its 48,000-byte record budget,
+and that half was answered in the branch's own history by the archive move at `3df08ef`:
+the shipped rows of the native mobile shell and the public website moved VERBATIM to
+[`../reference/roadmap-archive-2026-09.md`](../reference/roadmap-archive-2026-09.md),
+leaving the file at 42,167 bytes. Nothing was thinned and that budget was not raised
+either. This unit's own DOCX row stays live because half of it — cross-panel drag-to-link
+— has not shipped.
