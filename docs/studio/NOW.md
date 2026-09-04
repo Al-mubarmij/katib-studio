@@ -77,6 +77,17 @@ named for the product that already ships it, with tafqit, diacritization and ham
 refused because their result is a judgement. Still missing, and next: per-paragraph text
 direction, the one Arabic control every shipping product puts on a toolbar.
 
+The owner's launch rulings now live in the records rather than only in the 360 folder
+(2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
+D4, D7, D10, D12 and D14, ADR 0150 the Arabic mark and the quiet-test-channel posture,
+ADR 0160 the repository, ADR 0117 the licence — so ADR 0181 is the ledger that says where
+each one lives and states the five that had no home at all. Two Charter lines changed with
+it: principle 7 no longer records English as the permanent priority, because the owner's
+equality law calls that a sequence and not a hierarchy (ADR 0183, which also supersedes
+that word in `DEV-D-028`), and the name line now carries the Arabic mark استديو الكاتب
+(ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
+and no application code changed.
+
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
 katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from here.
