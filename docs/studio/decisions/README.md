@@ -177,3 +177,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0174](0174-the-arabic-tools-a-writer-runs.md) — The Arabic tools a writer runs, not only reads: six operations, and the three refusals
 - [0175](0175-paragraph-direction-on-the-toolbar.md) — Paragraph direction, on the toolbar: the one Arabic control every product puts there
 - [0176](0176-the-findings-offer-their-fix.md) — The findings offer their fix: a correction on the row, only where there is exactly one
+- [0177](0177-a-finding-you-have-judged-stays-judged.md) — A finding you have judged stays judged: an Ignore the document remembers, at two scopes

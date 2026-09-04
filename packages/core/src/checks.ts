@@ -96,12 +96,20 @@ export interface CheckFinding {
   /**
    * WHERE the finding is, in the same UTF-16 offsets as everything else in the studio
    * (ADR 0176) — into the SECTION BODY for a real section, and into that field's own text
-   * for a Packaging pseudo-section. Absent where a check has no one place to point at:
-   * Coverage speaks about the whole piece.
+   * for a Packaging pseudo-section. Absent only where a check has no one place to point
+   * at: Coverage speaks about a whole section.
    *
    * A snippet was never enough for this. It is context-padded and trimmed for reading, so
    * it cannot be searched back to an exact place, and two identical snippets in one
    * paragraph are indistinguishable.
+   *
+   * ADR 0176 added this and set it only where a FIX also existed, since applying a
+   * correction was the only thing that needed it. ADR 0177 needed a second thing — telling
+   * one finding from an identical-looking one, so a writer's judgement lands on the right
+   * words — and the two English checks it first reached for (Filler, Echoes) had spans
+   * they simply were not reporting. So every check that computes a span now carries it,
+   * whether or not it knows a fix: a finding that knows where it is has no business
+   * keeping it to itself.
    */
   at?: { start: number; end: number }
   /** The correction, where there is exactly one. See `CheckFindingFix`. */
@@ -497,9 +505,11 @@ function makeFinding(
   sectionTitle: string,
   message: string,
   snippet: string,
-  // Both optional and both residue-free (ADR 0176): a check that knows neither produces
-  // exactly the object it produced before this ADR, so nothing downstream can tell a
-  // finding without a place from one written before places existed.
+  // Both optional and both residue-free: a check that knows neither produces exactly the
+  // object it produced before ADR 0176, so nothing downstream can tell a finding without
+  // a place from one written before places existed. Since ADR 0177 the only check that
+  // knows no place is Coverage, whose subject is a whole section rather than any words
+  // in it.
   at?: { start: number; end: number },
   fix?: CheckFindingFix,
 ): CheckFinding {
@@ -865,6 +875,7 @@ export function findFiller(sectionId: string, sectionTitle: string, text: string
       sectionTitle,
       `The filler word "${word}" appears in "${sectionTitle}".`,
       contextSnippet(text, s.start, s.end),
+      { start: s.start, end: s.end },
     )
   })
   // The Arabic half is a separate pass because it is a different KIND of thing and has
@@ -879,6 +890,7 @@ export function findFiller(sectionId: string, sectionTitle: string, text: string
         sectionTitle,
         `The phrase "${text.slice(s.start, s.end)}" repeats itself in "${sectionTitle}" — Arabic style guides list it as حشو.`,
         contextSnippet(text, s.start, s.end),
+        { start: s.start, end: s.end },
       ),
     )
   }
@@ -923,6 +935,7 @@ export function findEchoes(sectionId: string, sectionTitle: string, text: string
           sectionTitle,
           `The word "${w}" repeats close together in "${sectionTitle}".`,
           contextSnippet(text, tok.start, tok.start + w.length),
+          { start: tok.start, end: tok.start + w.length },
         ),
       )
     }
@@ -956,6 +969,7 @@ export function findWeakOpening(
           sectionTitle,
           `"${sectionTitle}" opens with "${opening}", which reads as throat-clearing.`,
           contextSnippet(text, start, end),
+          { start, end },
         ),
       ]
     }
@@ -976,6 +990,7 @@ export function findWeakOpening(
           sectionTitle,
           `"${sectionTitle}" opens with "${text.slice(start, end)}" — ${entry.why}.`,
           contextSnippet(text, start, end),
+          { start, end },
         ),
       ]
     }
@@ -1030,7 +1045,10 @@ export function findNumbers(sectionId: string, sectionTitle: string, text: strin
       ? `The round figure "${n.raw}" appears in "${sectionTitle}" — worth confirming it's exact.`
       : `The figure "${n.raw}" appears in "${sectionTitle}" — double-check it against your source.`
     out.push(
-      makeFinding('number', 'Number', sectionId, sectionTitle, message, contextSnippet(text, n.start, n.end)),
+      makeFinding('number', 'Number', sectionId, sectionTitle, message, contextSnippet(text, n.start, n.end), {
+        start: n.start,
+        end: n.end,
+      }),
     )
   }
   // 2) Two nearby same-kind figures that differ — a consistency check, not a verdict.
@@ -1049,6 +1067,7 @@ export function findNumbers(sectionId: string, sectionTitle: string, text: strin
         sectionTitle,
         `Two nearby figures in "${sectionTitle}" differ: "${prev.raw}" and "${cur.raw}" — make sure they're consistent.`,
         contextSnippet(text, prev.start, cur.end),
+        { start: prev.start, end: cur.end },
       ),
     )
   }
@@ -1070,6 +1089,7 @@ export function findCliches(sectionId: string, sectionTitle: string, text: strin
       sectionTitle,
       `The cliché "${phrase}" appears in "${sectionTitle}".`,
       contextSnippet(text, s.start, s.end),
+      { start: s.start, end: s.end },
     )
   })
 }
@@ -1093,6 +1113,7 @@ export function findFilterWords(
       sectionTitle,
       `The filter word "${word}" distances the reader in "${sectionTitle}".`,
       contextSnippet(text, s.start, s.end),
+      { start: s.start, end: s.end },
     )
   })
 }
@@ -1271,31 +1292,42 @@ export function applyFindingFix(doc: StudioDocument, finding: CheckFinding): Stu
   if (!at || !fix) return doc
   if (at.end < at.start) return doc
 
-  const rewritten = (text: string): string | null => {
-    if (at.end > text.length) return null
-    if (text.slice(at.start, at.end) !== fix.was) return null
-    return text.slice(0, at.start) + fix.replacement + text.slice(at.end)
-  }
+  const text = findingPlaceText(doc, sectionId)
+  if (text === null) return doc
+  if (at.end > text.length) return doc
+  if (text.slice(at.start, at.end) !== fix.was) return doc
+  const rewritten = text.slice(0, at.start) + fix.replacement + text.slice(at.end)
 
   if (!sectionId.startsWith(PACKAGING_ID_PREFIX)) {
-    const section = doc.sections.find((candidate) => candidate.id === sectionId)
-    if (!section) return doc
-    const body = rewritten(section.body)
     // Through `updateSection`, never around it: it is the one funnel that re-anchors
     // comments, source links, screen notes, shot rows, do-not-translate marks and
     // pronunciation terms and remaps formatting, breath marks and paragraph directions
     // (ADR 0139, ADR 0175). A fix is a small contiguous edit, which is exactly the shape
     // it was built for.
-    return body === null ? doc : updateSection(doc, sectionId, { body })
+    return updateSection(doc, sectionId, { body: rewritten })
   }
 
   const packaging = packagingOf(doc)
-  const field = packagingTextFields(packaging).find((candidate) => candidate.id === sectionId)
-  if (!field) return doc
-  const text = rewritten(field.text)
-  if (text === null) return doc
-  const next = writePackagingField(packaging, sectionId, text)
+  const next = writePackagingField(packaging, sectionId, rewritten)
   return next === packaging ? doc : { ...doc, packaging: next }
+}
+
+/**
+ * THE TEXT A FINDING'S `sectionId` NAMES — a real section's body, or the Packaging
+ * pseudo-field's own text, or `null` when the id names neither (the section was cut, a
+ * candidate was removed).
+ *
+ * Split out of `applyFindingFix` above so the one place that knows how to turn a
+ * finding's id back into writer-typed text stays one place. `findingDismissals.ts` needs
+ * exactly the same resolution to read the words a writer judged, and a second copy of
+ * this branch is how the next field added to Packaging becomes invisible to one of them.
+ */
+export function findingPlaceText(doc: StudioDocument, sectionId: string): string | null {
+  if (!sectionId.startsWith(PACKAGING_ID_PREFIX)) {
+    return doc.sections.find((candidate) => candidate.id === sectionId)?.body ?? null
+  }
+  const field = packagingTextFields(packagingOf(doc)).find((candidate) => candidate.id === sectionId)
+  return field ? field.text : null
 }
 
 /** The prefix every Packaging pseudo-section id carries — see `packagingTextFields`. */

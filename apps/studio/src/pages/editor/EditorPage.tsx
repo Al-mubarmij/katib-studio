@@ -65,6 +65,10 @@ import {
   documentIsPredominantlyArabic,
   runChecks,
   applyFindingFix,
+  dismissFinding,
+  dismissalsOf,
+  partitionDismissedFindings,
+  removeDismissal,
   documentHasArabic,
   shotListRows,
   twoClocksMethod,
@@ -72,6 +76,7 @@ import {
   type ArabicOperationId,
   type ArabicOperationScope,
   type CheckFinding,
+  type FindingDismissalGrain,
   type DocumentVersion,
   type MaterialPassageLink,
   type ParagraphDirection,
@@ -2065,17 +2070,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * not by a test — jsdom never wired the click.)
    */
   const runChecksOver = useCallback((doc: StudioDocument) => {
+    // Every judgement this writer has already made is applied HERE, against the very
+    // document the checks just read (ADR 0177). It cannot be done later, in a memo over
+    // the live document, and the reason is the findings' own offsets: they are a snapshot
+    // of the text at run time, so once the writer types again a span means something else,
+    // and a judgement re-derived from the current text would be re-derived from the wrong
+    // words. Running it here also costs nothing per keystroke, which the memo would.
+    const judged = (findings: CheckFinding[]) => partitionDismissedFindings(doc, findings).kept
     // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
     // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
     // the other seven checks still run, because a missing word list is a reason to say
     // less, never a reason to say nothing.
     if (!documentHasArabic(doc)) {
-      setChecks(runChecks(doc))
+      setChecks(judged(runChecks(doc)))
       return
     }
     void loadArabicStemLexicon().then(
-      (arabicStems) => setChecks(runChecks(doc, { arabicStems })),
-      () => setChecks(runChecks(doc)),
+      (arabicStems) => setChecks(judged(runChecks(doc, { arabicStems }))),
+      () => setChecks(judged(runChecks(doc))),
     )
   }, [])
 
@@ -2130,6 +2142,50 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       }
     },
     [applyDocumentOperation, runChecksOver, scrollToSection, isCompact, showNotice],
+  )
+
+  /**
+   * SET A FINDING ASIDE, AT THE SCOPE THE WRITER PRESSED (ADR 0177).
+   *
+   * The same three beats as a fix one cell over, for the same reasons: the document is
+   * rewritten through core, in ONE `applyDocumentOperation` so ⌘Z takes the judgement
+   * back the way it takes back any edit; the checks are re-run over the result, so the
+   * row leaves the list at once rather than waiting for the next Run; and a press that
+   * changes nothing says so rather than looking broken.
+   *
+   * It does NOT scroll the manuscript. A fix changed words and the writer has to see
+   * where; ignoring changed none, and moving the page under someone who just said "leave
+   * this alone" would be answering a decision with a jump.
+   */
+  const ignoreFinding = useCallback(
+    (finding: CheckFinding, grain: FindingDismissalGrain) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = dismissFinding(before, finding, grain)
+      // Nothing to record — the words moved under the finding since the checks ran, or
+      // there was never a place to name. Same sentence the fix control uses for the same
+      // situation: the writer pressed something and is owed the reason it did nothing.
+      if (after === before) {
+        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
+        return
+      }
+      applyDocumentOperation(() => after)
+      runChecksOver(after)
+    },
+    [applyDocumentOperation, runChecksOver, showNotice],
+  )
+
+  /** Take one stored judgement back; the finding it covered returns at this very run. */
+  const restoreDismissal = useCallback(
+    (key: string) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = removeDismissal(before, key)
+      if (after === before) return
+      applyDocumentOperation(() => after)
+      runChecksOver(after)
+    },
+    [applyDocumentOperation, runChecksOver],
   )
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
@@ -4555,6 +4611,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               if (isCompact) setMobileArea('stage')
             }}
             onFixFinding={fixFinding}
+            onIgnoreFinding={ignoreFinding}
+            dismissals={dismissalsOf(activeDocument)}
+            onRestoreDismissal={restoreDismissal}
             promises={promiseRows}
             comments={(activeDocument.comments ?? []).filter((comment) => comment.state === 'open')}
             onJumpComment={(comment) => {
