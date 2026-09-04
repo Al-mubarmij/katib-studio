@@ -31,6 +31,8 @@ import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './nu
 import { type Packaging } from './packaging'
 import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
 import { findArabicSpellingHits, type ArabicStemLexicon } from './arabicSpelling'
+import { constraintsOf, type ActiveConstraint } from './craftInstruments'
+import { splitSentences } from './sentences'
 
 /**
  * WHICH CHECKS RUN, AND WHO DECIDES.
@@ -58,6 +60,12 @@ export const DECLARABLE_CHECKS = [
   'cliche',
   'filter-word',
   'coverage',
+  // The writer's own declared constraints (ADR 0187), landed on main while this seam was
+  // being built. Declarable rather than universal: it is silent until the writer pulls a
+  // constraint on, and every Format the studio ships declares it, so nothing about it
+  // moves — but it is a craft instrument, and the craft catalogue is itself becoming
+  // per-project-type data (seam 3), so the Format is where it belongs.
+  'constraint',
   'must-say',
   'must-not-say',
   'superlative',
@@ -1305,6 +1313,110 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
 }
 
 /* ------------------------------------------------------------------------- *
+ * Constraints — the rules the WRITER declared, and where the writing crosses them.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * The one check in this file that runs on nothing until the writer asks for it
+ * (`craftInstruments.ts` §4, ADR 0187). Every other check here reads the text against
+ * something the studio believes; this one reads it against something the WRITER
+ * declared, so a document with no constraints declared produces no findings at all —
+ * which is the pull-only posture made structural rather than promised.
+ *
+ * It never blocks a keystroke. A constraint is DECLARED and the crossing is STATED, in
+ * the same flat, jumpable list every other observation lives in (ADR 0013); the seventh
+ * word of a six-word line still types, because that word is what working under a
+ * constraint is for. The reasoning is written out in `craftInstruments.ts` §4.
+ *
+ * BOTH LANGUAGES: the three shipped constraints count words (`\S+` runs, the same
+ * count `wordCount` above uses), split sentences with the bilingual `splitSentences`,
+ * and match the writer's own avoid-list through `phraseSpans` over `normalize` — which
+ * reads Arabic through its marks and its attached prefixes. None of them needs a
+ * dictionary, which is why none of them is silent in Arabic.
+ */
+export function findConstraintBreaks(
+  sectionId: string,
+  sectionTitle: string,
+  text: string,
+  constraints: readonly ActiveConstraint[],
+): CheckFinding[] {
+  if (constraints.length === 0 || !text.trim()) return []
+  const out: CheckFinding[] = []
+  const say = (message: string, snippet: string) =>
+    out.push(makeFinding('constraint', 'Constraints', sectionId, sectionTitle, message, snippet))
+
+  for (const constraint of constraints) {
+    if (constraint.id === 'sentence-cap') {
+      const cap = constraint.number ?? 0
+      if (cap <= 0) continue
+      for (const sentence of splitSentences(text)) {
+        const words = wordCount(sentence)
+        if (words <= cap) continue
+        say(
+          `A sentence runs to ${words} words, past the ${cap} you set.`,
+          takeSnippet(sentence),
+        )
+      }
+      continue
+    }
+
+    if (constraint.id === 'every-sentence-a-question') {
+      for (const sentence of splitSentences(text)) {
+        if (/[?؟]$/.test(sentence)) continue
+        say('A sentence does not ask anything.', takeSnippet(sentence))
+      }
+      continue
+    }
+
+    if (constraint.id === 'avoid') {
+      const words = (constraint.words ?? []).filter((w) => w.trim() !== '')
+      if (words.length === 0) continue
+      const norm = normalize(text)
+      for (const span of phraseSpans(norm, withArabicArticle(words))) {
+        say(
+          `"${text.slice(span.start, span.end)}" is on the list you are avoiding.`,
+          contextSnippet(text, span.start, span.end),
+        )
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * An avoid-list, plus the definite-article forms of its Arabic words.
+ *
+ * The shared matcher already reads an Arabic word through its marks and through the
+ * و/ف and ب/ك/ل/س proclitics (`arabicText.ts` §8), but NOT through the definite article
+ * — and it should not learn to, because the lists it was built for are function words
+ * that never take one. A writer's own avoid-list is the opposite case: ban رحلة and you
+ * mean الرحلة too, which is the commonest form the word appears in. So the article is
+ * added HERE, to the writer's words only, and the proclitics then compose on top of it
+ * (وبالرحلة matches as و+ب then الرحلة).
+ *
+ * STATED LIMIT: ل + ال contracts to لل in writing, which no composition of the two
+ * patterns produces, so للرحلة is added as its own form. Nothing else is inflected —
+ * this is not a morphological analyser and does not pretend to be one; a writer who
+ * wants a plural banned adds the plural.
+ */
+function withArabicArticle(words: readonly string[]): string[] {
+  const out: string[] = []
+  for (const word of words) {
+    const trimmed = word.trim()
+    out.push(trimmed)
+    if (!ARABIC_SCRIPT.test(trimmed) || trimmed.startsWith('ال')) continue
+    out.push(`ال${trimmed}`, `لل${trimmed}`)
+  }
+  return out
+}
+
+/** A sentence, shortened for a finding row the same way `contextSnippet` shortens a span. */
+function takeSnippet(sentence: string): string {
+  const one = sentence.replace(/\s+/g, ' ').trim()
+  return one.length <= 72 ? one : `${one.slice(0, 71)}…`
+}
+
+/* ------------------------------------------------------------------------- *
  * The whole engine.
  * ------------------------------------------------------------------------- */
 
@@ -1396,6 +1508,9 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
   // among the sections would be putting them somewhere they are not.
   if (runs('must-say')) findings.push(...findMustSay(doc, inputs.mustSay ?? []))
   const coverage = runs('coverage') ? findCoverage(doc) : []
+  // Read once for the whole document: the writer's constraints are the document's, not
+  // a section's, and they produce nothing at all until the writer has declared one.
+  const constraints = runs('constraint') ? constraintsOf(doc) : []
   for (const section of doc.sections) {
     const { id, title, body } = section
     findings.push(
@@ -1411,6 +1526,7 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
       ...findBidiHazards(id, title, body),
       ...findArabicHygiene(id, title, body),
       ...(inputs.arabicStems ? findArabicSpelling(id, title, body, inputs.arabicStems) : []),
+      ...findConstraintBreaks(id, title, body, constraints),
     )
   }
   return findings

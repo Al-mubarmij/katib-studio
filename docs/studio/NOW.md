@@ -77,6 +77,22 @@ named for the product that already ships it, with tafqit, diacritization and ham
 refused because their result is a judgement. Still missing, and next: per-paragraph text
 direction, the one Arabic control every shipping product puts on a toolbar.
 
+The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
+that had said "do not continue into these without adoption": "why you started" and the
+parked worries under Memory, the obvious takes under Ideate, and the constraint family
+under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
+in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
+the exploratory record asked for are refused with their reasons written down: enforcement
+that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
+craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
+state). The constraint catalogue holds only rules that need no dictionary, so none of it is
+silently English-only. The drawer loads when it is opened (ADR 0188 made that the rule for
+every surface a writer opens), and its catalogue travels with it through
+`@katib/core/craftCatalogue` — the studio's first subpath export, made because a bundler
+assigns whole modules and this one joins its catalogues at module scope, so re-exported
+from the barrel its credits rode in the first file every writer downloads. Measured both
+ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
+reaching the manuscript downloads less than before this unit, not more.
 The checks engine stopped running one list over every document on 2026-09-04 (ADR 0191).
 A Format now declares which checks run over a document written in it, and the two Arabic
 checks are held out of that as universal, because their condition is whether the paragraph

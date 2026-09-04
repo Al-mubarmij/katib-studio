@@ -48,6 +48,8 @@ export type CheckId =
   | 'coverage'
   | 'bidi'
   | 'arabic'
+  // The writer's own declared constraints (ADR 0187).
+  | 'constraint'
   // The copy checks (ADR 0191). The first two read the job's brief — the terms the
   // client says the copy must carry and the ones it may never — and the third reads a
   // word list of superlative claims.

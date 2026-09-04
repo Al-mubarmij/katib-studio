@@ -173,6 +173,7 @@ export const LONG_VIDEO_FORMAT: Format = {
   checkIds: [
     'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
     'coverage',
+    'constraint',
     'must-say',
     'must-not-say',
   ],
@@ -234,6 +235,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
   checkIds: [
     'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
     'coverage',
+    'constraint',
     'must-say',
     'must-not-say',
   ],
@@ -300,6 +302,7 @@ export const NEWSLETTER_FORMAT: Format = {
   checkIds: [
     'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
     'coverage',
+    'constraint',
     'must-say',
     'must-not-say',
     'superlative',
@@ -382,6 +385,7 @@ export const THREAD_FORMAT: Format = {
   checkIds: [
     'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
     'coverage',
+    'constraint',
     'must-say',
     'must-not-say',
     'superlative',
@@ -449,6 +453,7 @@ export const ARTICLE_FORMAT: Format = {
   checkIds: [
     'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
     'coverage',
+    'constraint',
     'must-say',
     'must-not-say',
     'superlative',
@@ -572,6 +577,7 @@ export const MESSAGE_FORMAT: Format = {
    */
   checkIds: [
     'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
     'must-say',
     'must-not-say',
     'superlative',

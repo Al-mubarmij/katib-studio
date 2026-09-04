@@ -46,6 +46,12 @@
     "gzip": true
   },
   {
+    "name": "Project file (.ktb) chunk (gzip, on demand)",
+    "path": "dist/assets/ktbArchive-*.js",
+    "limit": "20 kB",
+    "gzip": true
+  },
+  {
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
     "limit": "28 kB",
@@ -72,7 +78,7 @@
   {
     "name": "Craft tab chunk (gzip, on demand)",
     "path": "dist/assets/CraftTab-*.js",
-    "limit": "5 kB",
+    "limit": "8 kB",
     "gzip": true
   },
   {
