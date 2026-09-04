@@ -28,11 +28,10 @@ table. One thing this row did not see: `KtbFormatError` sharing a module with th
 meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
 was.
 
-**(2) The tutorial project's seed, 19,598 rendered bytes**
-(`features/session/tutorialSeed.ts` 12,137 and `packs/tutorialProject.ts` 7,461) — built
-only when a writer opens the tutorial. Small enough that it was not worth widening that
-unit's diff, large enough to name. **To close it:** `import()` it inside `openTutorial`,
-one row, one line in the guard.
+**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
+in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
+new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
+branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
 
 **(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
 2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
