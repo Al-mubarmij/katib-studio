@@ -14,6 +14,41 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B24. Three facts a cap should carry and does not yet — ADR 0176 (NEW, 2026-09-04)
+
+ADR 0176 gave the studio one cited cap shape and one counter. Three things it declares
+the room for and deliberately does not fill, each because the source does not exist yet
+rather than because nobody got to it. All three are recorded in
+[`research/destination-caps-and-counting.md`](../research/destination-caps-and-counting.md)
+§4, which names the exact pages that would close them.
+
+- **YouTube declares no `posture`** — what it actually does past a limit, refuse or fold.
+  `LengthCap` carries the field and its own `postureSource`, and X's per-post limit fills
+  both from a checked corpus entry. Google's own pages (`support.google.com`,
+  `developers.google.com`) returned `EGRESS_BLOCKED` from every session tool on
+  2026-09-04, and the search tool's paraphrase of an API errors page was refused as a
+  source. An unstated posture is not "refuses". **Closing it takes:** one session with
+  working egress fetching `developers.google.com/youtube/v3/docs/errors`, and the
+  `posture`/`postureSource` pair on the three YouTube fields.
+- **The pinned comment has no counter**, because no publishable maximum for a YouTube
+  comment was found — secondary sources circulate ~10,000 characters and a
+  `commentTextTooLong` error, traced only to a community forum thread. The shipped code
+  has said so in a comment since ADR 0024. **Closing it takes:** a Help Center or API
+  page stating it, then one `PackagingFieldRule` on the profile.
+- **`Format.hardCap` still shows on no surface.** It is now the shared cited shape, but
+  the only one declared is the Short's 45 seconds, which is this studio's own working
+  target rather than a published limit and now says so in the pack data. Showing an
+  invented wall to make the seam look wired is what ADR 0176 §4 refuses. **Closing it
+  takes:** either a Format declaring a hard cap with a real published source (a single
+  post at 280 characters is the obvious first), or a decision that a studio-set target is
+  worth showing under its own honest label — which is a different fact from a cap and
+  would need its own shape.
+
+Also left, and not a gap: **X's own weighted counting method is approximated by grapheme
+clusters**, with the cap's own source sentence saying so. The method is not published in
+enough detail to implement, and an honest labelled proxy is the studio's standing answer
+to that (ADR 0042 §1). It closes only if X publishes the algorithm.
+
 ### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
 
 ADR 0169 closed the owner's report that "the newsletter and thread are treated like the

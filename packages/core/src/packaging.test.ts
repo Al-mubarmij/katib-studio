@@ -12,7 +12,6 @@ import {
   formatChapterStamp,
   formatFrontTime,
   isPackagingEmpty,
-  packagingCount,
   packagingOf,
   premiereTimeText,
   primaryOptionText,
@@ -143,25 +142,8 @@ describe('the candidate lists', () => {
 })
 
 describe('counting', () => {
-  it('counts what a reader counts, not UTF-16 units', () => {
-    // One flag emoji: four UTF-16 units, one character to a reader.
-    expect(packagingCount('🇪🇬', 100).used).toBe(1)
-    // An Arabic letter plus its diacritic is one character to a reader.
-    expect(packagingCount('بَ', 100).used).toBe(1)
-  })
-
-  it('reports what is left, and says plainly when it is over', () => {
-    const count = packagingCount('a'.repeat(105), 100)
-    expect(count.remaining).toBe(-5)
-    expect(count.over).toBe(true)
-  })
-
-  it('carries the UTF-8 byte count too, because Arabic hits a byte limit sooner', () => {
-    const count = packagingCount('مرحبا', 5000)
-    expect(count.used).toBe(5)
-    expect(count.bytes).toBe(10)
-  })
-
+  // The counter itself moved to `caps.ts` (ADR 0176) and is tested there. What stays
+  // here is the one count that is packaging's own and is a CONVENTION, not a limit.
   it('counts thumbnail words, the only count that is a convention not a limit', () => {
     expect(thumbnailWordCount('  I built   this  ')).toBe(3)
     expect(thumbnailWordCount('   ')).toBe(0)

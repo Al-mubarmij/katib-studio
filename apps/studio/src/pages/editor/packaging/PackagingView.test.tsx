@@ -614,6 +614,56 @@ describe('the Arabic rendering check (ROOM-007, P6, ADR 0082)', () => {
   })
 })
 
+describe('a counted slot and its published cap (ADR 0176)', () => {
+  it('prints whose limit it is under the field, not only on the Help page', async () => {
+    await openPackaging()
+    // The description states its 5,000 twice — YouTube's Help page in characters, its
+    // Data API in bytes — so both sentences stand under the field they cap.
+    const note = all('.pk-field__note').map((el) => el.textContent ?? '')
+    expect(note.some((text) => text.includes('5,000 characters'))).toBe(true)
+    expect(note.some((text) => text.includes('stated in bytes rather than characters'))).toBe(true)
+    // …and how it counted, because a measure carries its label (ADR 0004).
+    expect(note.some((text) => text.includes('a letter carrying a diacritic is one character'))).toBe(true)
+  })
+
+  it('stays quiet while there is room, the way GOV.UK’s counter does', async () => {
+    await openPackaging()
+    setValue(q<HTMLTextAreaElement>('.pk-textarea--tall'), 'A short description.')
+    expect(q('#pk-description-count + .pk-count').className).toContain('is-quiet')
+  })
+
+  it('counts an Arabic description against the BYTE limit, which it reaches first', async () => {
+    await openPackaging()
+    // 2,600 Arabic letters: inside YouTube's 5,000-CHARACTER limit and already past its
+    // 5,000-BYTE one. Before ADR 0176 this field said "2,400 characters remaining".
+    setValue(q<HTMLTextAreaElement>('.pk-textarea--tall'), 'م'.repeat(2600))
+    const shown = all('.pk-count')
+      .map((el) => el.textContent ?? '')
+      .join(' | ')
+    expect(shown).toContain('200 UTF-8 bytes too many')
+    // Both running numbers stay on screen, because the writer cannot see bytes.
+    expect(shown).toContain('2,600 characters · 5,200 UTF-8 bytes')
+  })
+
+  it('counts an English description against the character limit, where the two agree', async () => {
+    await openPackaging()
+    setValue(q<HTMLTextAreaElement>('.pk-textarea--tall'), 'a'.repeat(4990))
+    const shown = all('.pk-count')
+      .map((el) => el.textContent ?? '')
+      .join(' | ')
+    expect(shown).toContain('10 characters left of 5,000')
+  })
+
+  it('changes the WORDS over the limit, never only a colour (WCAG 1.4.1)', async () => {
+    await openPackaging()
+    setValue(all<HTMLInputElement>('.pk-option__field .pk-input')[0]!, 'T'.repeat(106))
+    const shown = all('.pk-count')
+      .map((el) => el.textContent ?? '')
+      .join(' | ')
+    expect(shown).toContain('6 characters too many — YouTube’s limit is 100')
+  })
+})
+
 describe('the story spine (PUB-017, P6, ADR 0082)', () => {
   it('always shows the angle, title and description rows, empty state included — never a gate', async () => {
     await openPackaging()

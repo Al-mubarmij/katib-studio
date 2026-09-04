@@ -22,7 +22,7 @@
  * longer one of those: N9 made it live, and it is now the declaration seam File ▸ New
  * from Script reads (ADR 0038).
  */
-import { ENGLISH_SPEAKING_SOURCE, READING_PACE_SOURCE, type Format } from '@katib/core'
+import { ENGLISH_SPEAKING_SOURCE, READING_PACE_SOURCE, type Format, type LengthCap } from '@katib/core'
 
 export const LONG_VIDEO_FORMAT: Format = {
   // The stored id and family stay `long-video` on purpose: every document already on
@@ -168,7 +168,18 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // Same citation as the Video script above (ADR 0042 §1) — one Short cut from a video
   // script speaks at the same English-band clock the script it came from does.
   tempoSource: ENGLISH_SPEAKING_SOURCE,
-  hardCap: { unit: 'sec', value: 45 },
+  // 45 seconds is THIS STUDIO'S working target, not a number YouTube publishes, and
+  // ADR 0176 made it say so. `hardCap` carried `{ unit, value }` and no source until
+  // then, which is why no surface ever showed it: an uncited maximum cannot be stated
+  // honestly to a writer, so it sat declared and unread. It is still not shown, and the
+  // sentence below is why — the first Format to declare a cap with a real published
+  // source is the one that lights the readout up.
+  hardCap: {
+    max: 45,
+    unit: 'sec',
+    limitSource:
+      'This studio’s own working target for a Short, not a YouTube limit. YouTube’s own maximum for a Short is longer and is not cited here.',
+  },
   // A Short is vertical-native (ADR 0076): its Preview frame is 9:16, not the 16:9 box a
   // long-form script gets. `defaultFrameKind` is omitted — the same talking-head last resort
   // the lens uses covers a Short too, and omission is the per-Format-data rule in action.
@@ -287,6 +298,41 @@ export const NEWSLETTER_FORMAT: Format = {
  * drop-off is significant. They are hints on a slot — the writer is never stopped, and no
  * count here is a score (ADR 0004).
  */
+/**
+ * X's own per-post cap, as DATA on every slot of the Thread (ADR 0176).
+ *
+ * It was prose until then. ADR 0038 wrote "About 280 characters" into the hook slot's
+ * `hint` and said why it could not do better: `Format.hardCap` means the WHOLE
+ * document, and "X's 280 is per POST while `hardCap` means the whole document, so
+ * declaring it would state something false." A cap in a hint is a cap nothing counts —
+ * the writer reads the number and then counts by eye. `SectionSlot.cap` is the field
+ * that was missing, and every post of a thread is a slot with this cap on it.
+ *
+ * TWO honest labels ride with it, and neither is optional.
+ *
+ * The POSTURE is declared, and it is the one destination posture this studio has a
+ * checked source for: `research/newsletter-and-thread-tools.md` (2026-08-28) found
+ * that for X, Threads, Bluesky and Mastodon alike "every POST is a hard,
+ * platform-enforced, PER-UNIT limit", validated before publishing. YouTube's is not
+ * declared, because no such statement was reachable for it.
+ *
+ * The COUNTING is an approximation and the sentence says so. The same entry records
+ * that Bluesky and Threads count grapheme clusters — "what you see is what's
+ * counted" — while X uses its own weighted method. The studio does not have X's
+ * algorithm and will not invent one, so it counts what a reader counts and states
+ * plainly that X's own count may differ. An honest labelled proxy, the same posture
+ * the speaking clock takes (ADR 0004, ADR 0042 §1).
+ */
+const X_POST_CAP: LengthCap = {
+  max: 280,
+  unit: 'chars',
+  limitSource:
+    'X’s post limit is 280 characters on a standard account (checked 2026-08-28, research/newsletter-and-thread-tools.md). X counts by its own weighted method rather than by characters as you read them, so this count is close but is not X’s own.',
+  posture: 'refuses',
+  postureSource:
+    'Every post limit in this family is hard and platform-enforced: the post is validated before it can be published, not trimmed afterwards (research/newsletter-and-thread-tools.md, checked 2026-08-28).',
+}
+
 export const THREAD_FORMAT: Format = {
   id: 'format.thread',
   family: 'social',
@@ -300,18 +346,21 @@ export const THREAD_FORMAT: Format = {
       role: 'hook',
       label: 'Hook',
       max: 1,
-      hint: 'The first post. It is the whole thread’s advert. About 280 characters.',
+      hint: 'The first post. It is the whole thread’s advert.',
+      cap: X_POST_CAP,
     },
     {
       role: 'point',
       label: 'Point',
       hint: 'One clear point per post. Threads read best at 5–10 posts.',
+      cap: X_POST_CAP,
     },
     {
       role: 'cta',
       label: 'Closing post',
       max: 1,
       hint: 'What you want read, watched or subscribed to next.',
+      cap: X_POST_CAP,
     },
   ],
   // A thread has no spoken clock and no shorts cut from it, so the two lanes it keeps are

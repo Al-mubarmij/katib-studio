@@ -10,7 +10,7 @@ import {
   findPackagingArabicHygiene,
   findPackagingBidiHazards,
   formatSeconds,
-  packagingCount,
+  capCounts,
   paceBasis,
   primaryOptionId,
   setChapterLabel,
@@ -34,7 +34,7 @@ import {
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { type PackagingProfile } from '@katib/packs'
-import { CharacterCount } from './CharacterCount'
+import { CapSource, CharacterCount } from './CharacterCount'
 import { PackagingPreview } from './PackagingPreview'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { HelpLink } from '@/shared/helpLink'
@@ -216,8 +216,10 @@ export function PackagingView({
     return (primary ?? options[0])?.text.trim() ?? ''
   }
 
-  const descriptionCount = packagingCount(packaging.description, profile.description.max)
-  const tagsCount = packagingCount(packaging.tags, profile.tags.max)
+  // Every cap the destination declares on the field, not just the first — the
+  // description states its 5,000 twice, in characters and in bytes (ADR 0176).
+  const descriptionCounts = capCounts(packaging.description, profile.description)
+  const tagsCounts = capCounts(packaging.tags, profile.tags)
   const foldIndex = descriptionFoldIndex(packaging.description, profile.description.foldEstimate)
 
   const OPTION_LISTS: OptionListConfig[] = [
@@ -283,14 +285,17 @@ export function PackagingView({
                 )
               }
             />
-            <CharacterCount count={descriptionCount} destination={profile.label} id="pk-description-count" />
-            {descriptionCount.bytes !== descriptionCount.used && (
-              <p className="w-note pk-field__note">
-                {descriptionCount.used.toLocaleString('en-US')} characters,{' '}
-                {descriptionCount.bytes.toLocaleString('en-US')} bytes. {profile.label}{' '}
-                states this limit both ways.
-              </p>
-            )}
+            <CharacterCount
+              counts={descriptionCounts}
+              cap={profile.description}
+              destination={profile.label}
+              id="pk-description-count"
+            />
+            {/* The two sources, under the field they govern (ADR 0176). This replaced a
+                hand-written footnote that stated the byte count as a curiosity while the
+                counter above it counted characters only — true for English, and wrong by
+                half for Arabic. */}
+            <CapSource caps={[profile.description, ...(profile.description.alsoCapped ?? [])]} />
 
             {/* Who funded or supplied this, and what they restricted — the FTC's own
                 "material connection" question (16 CFR 255.5), filled in BEFORE "Add a
@@ -523,7 +528,13 @@ export function PackagingView({
                 )
               }
             />
-            <CharacterCount count={tagsCount} destination={profile.label} id="pk-tags-count" />
+            <CharacterCount
+              counts={tagsCounts}
+              cap={profile.tags}
+              destination={profile.label}
+              id="pk-tags-count"
+            />
+            <CapSource caps={[profile.tags]} />
           </section>
 
           {/* ---- pinned comment ---------------------------------------------- */}
@@ -740,10 +751,15 @@ function OptionsField({
           ? `About ${profile.title.visibleEstimate ?? 0} characters usually show — an estimate.`
           : `${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words is the convention.`}
       </p>
+      {/* Whose limit the counters below are counting against — once for the list, not
+          once per candidate row (ADR 0176). Thumbnail text has no cap to cite: nothing
+          publishes a maximum for words drawn on an image, and the convention line above
+          already says whose convention the 3–5 is. */}
+      {isTitle ? <CapSource caps={[profile.title]} /> : null}
 
       <ul className="pk-options" role="radiogroup" aria-labelledby={`pk-${config.kind}-label`}>
         {options.map((option, index) => {
-          const count = isTitle ? packagingCount(option.text, profile.title.max) : null
+          const counts = isTitle ? capCounts(option.text, profile.title) : null
           const words = isTitle ? 0 : thumbnailWordCount(option.text)
           const countId = `pk-${config.kind}-count-${option.id}`
           return (
@@ -783,8 +799,13 @@ function OptionsField({
                     )
                   }
                 />
-                {count ? (
-                  <CharacterCount count={count} destination={profile.label} id={countId} />
+                {counts ? (
+                  <CharacterCount
+                    counts={counts}
+                    cap={profile.title}
+                    destination={profile.label}
+                    id={countId}
+                  />
                 ) : (
                   <span className="w-meta pk-count is-quiet">
                     {words === 0 ? '' : `${words} ${words === 1 ? 'word' : 'words'}`}

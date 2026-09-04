@@ -97,6 +97,15 @@ in part 4 §8. None blocks the next unit.
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
 
+**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
+owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
+cap (ADR 0176). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
+`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
+which is what makes an Arabic description honest against YouTube's byte limit, where the
+panel had been reporting characters remaining of a field already refused. Live for
+YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
+is still the Campaign spec's, and nothing here answers part 1's four open calls.
+
 ## 4. Waiting on the owner
 
 The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),
