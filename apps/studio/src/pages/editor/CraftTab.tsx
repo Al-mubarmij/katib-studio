@@ -5,10 +5,14 @@ import {
   actRuler,
   activeConstraint,
   beatMarked,
+  briefField,
   hasSceneCard,
   markedBeatCount,
+  markedStepCount,
+  projectTypeIdOf,
   resurfacedFrom,
   resurfacedLine,
+  scaffoldStepMarked,
   sectionOptions,
   slotMemory,
   sceneCard,
@@ -16,7 +20,6 @@ import {
   takePreview,
   worriesOf,
   type ConstraintId,
-  type CraftTemplateId,
   type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
@@ -26,10 +29,23 @@ import {
 import {
   BEAT_SHEET,
   CONSTRAINT_KINDS,
-  CRAFT_TEMPLATES,
   craftInstrument,
+  craftTemplate,
   type ConstraintSpec,
+  type CraftTemplate,
 } from '@katib/core/craftCatalogue'
+// Its own path too, and for the same reason ADR 0187 §9 gives above: the copy-scaffold
+// catalogue's credits and step notes belong in this drawer's chunk, not in the first
+// file a writer downloads (ADR 0192).
+import {
+  awarenessMove,
+  copyScaffold,
+  copyScaffoldSuits,
+  sophisticationMove,
+  type CopyScaffold,
+  type LadderChoice,
+} from '@katib/core/copyScaffolds'
+import { craftProfileFor, projectTypeFor } from '@katib/packs'
 import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
@@ -139,7 +155,10 @@ const IdeatePanel = lazy(() =>
 const VIEW_KEY = 'katib.craft.v1'
 
 /** What Method has open: one of its templates, the constraint rack, or the picker. */
-type MethodPanelId = CraftTemplateId | 'constraints'
+/* One of the project type's declared methods, or the constraint rack. A plain string
+   since ADR 0192: which methods exist for a project is DATA on its type, so this file
+   no longer holds a closed union of them. */
+type MethodPanelId = string
 
 interface CraftView {
   sub: CraftSubTab
@@ -158,8 +177,10 @@ const DEFAULT_VIEW: CraftView = {
 }
 
 const isSubTab = (v: unknown): v is CraftSubTab => SUB_TABS.some((t) => t.id === v)
-const isTemplateId = (v: unknown): v is MethodPanelId =>
-  v === 'constraints' || CRAFT_TEMPLATES.some((t) => t.id === v)
+/* Deliberately NOT checked against a catalogue: the row a writer left open may belong to
+   a project type this window is not showing, and an id that names no method opens the
+   picker — exactly where a writer with a stale id wants to be. */
+const isTemplateId = (v: unknown): v is MethodPanelId => typeof v === 'string'
 /* Which set was open is remembered as a plain string, deliberately NOT checked
    against the catalogue: reading `IDEA_QUESTION_SETS` here would pull the whole of it
    back into the always-loaded bundle and undo the split above. Nothing is risked by
@@ -213,11 +234,130 @@ function whenSaved(iso: string): string {
 /* ========================================================================== */
 
 /**
+ * One row of the Method picker, whichever catalogue it came from.
+ *
+ * Two catalogues meet here — the story structures in core's `craft.ts` and the published
+ * copy structures in its `copyScaffolds.ts` — and the picker draws them the same way
+ * because they ARE the same thing to a writer: a named, credited method laid over the
+ * piece. `scaffold` is set only for the second, and only so the row can be asked whether
+ * a source says it suits the rung chosen on the brief.
+ */
+export interface MethodRow {
+  id: string
+  name: string
+  summary: string
+  attribution: string
+  scaffold: CopyScaffold | null
+}
+
+/**
+ * The rows this project type declares, in the order the picker shows them (ADR 0192).
+ *
+ * The LIST is the project type's, by way of its craft profile — so a campaign is offered
+ * the published copy structures and a video project the story ones, and neither is
+ * offered the other's. An id no catalogue resolves is skipped rather than drawn as a row
+ * that opens onto nothing, the rule the Format pack's leaf ids follow.
+ *
+ * The ORDER is the profile's, with one stable move: the sheets a published source says
+ * suit the rung chosen on the brief come first. Nothing is hidden and nothing is greyed
+ * — a writer who wants the fourth sheet finds it where it always was — and with nothing
+ * chosen, or a rung nothing is claimed for, the profile's own order is what shows.
+ */
+export function methodRows(methodIds: readonly string[], choice: LadderChoice): MethodRow[] {
+  const rows: MethodRow[] = []
+  for (const id of methodIds) {
+    const template: CraftTemplate | null = craftTemplate(id)
+    if (template) {
+      rows.push({ ...template, scaffold: null })
+      continue
+    }
+    const scaffold = copyScaffold(id)
+    if (scaffold) rows.push({ ...scaffold, scaffold })
+  }
+  const suits = (row: MethodRow): boolean =>
+    row.scaffold !== null && copyScaffoldSuits(row.scaffold, choice)
+  const first = rows.filter(suits)
+  return first.length === 0 ? rows : [...first, ...rows.filter((row) => !suits(row))]
+}
+
+/**
+ * What the published doctrine says the copy has to do, given the two rungs chosen on the
+ * brief. One line each, with its source under it.
+ *
+ * A restatement of a source, sitting where the writer is choosing a method — never a
+ * reading of the writing and never a verdict on it (ADR 0004). Nothing shows until the
+ * writer has chosen a rung, which is the drawer's own pull-only posture: an empty brief
+ * leaves this space empty.
+ */
+export function LadderNote({ choice }: { choice: LadderChoice }) {
+  const rungs = [awarenessMove(choice.awareness), sophisticationMove(choice.sophistication)]
+    .filter((rung) => rung !== null)
+  if (rungs.length === 0) return null
+  return (
+    <div className="ed-craft-ladder">
+      {rungs.map((rung) => (
+        <p key={rung.move} className="ed-craft-ladder-rung">
+          <span className="w-value ed-craft-ladder-move">{rung.move}</span>
+          <span className="w-meta ed-craft-ladder-basis">{rung.basis}</span>
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * A copy scaffold — a checklist, the same instrument the story sheet below is. The step
+ * names are the formula's own generic words and the credit is a caption under the title,
+ * never part of it (ADR 0004). Ticking one is an ordinary undoable edit on the document,
+ * and nothing anywhere reads the ticks back against the writing.
+ */
+function CopyScaffoldSheet({ scaffold }: { scaffold: CopyScaffold }) {
+  const { activeDocument, toggleScaffoldStep } = useStudio()
+  if (!activeDocument) return null
+  const stepIds = scaffold.steps.map((step) => step.id)
+  const done = markedStepCount(activeDocument, scaffold.id, stepIds)
+
+  return (
+    <>
+      <p className="w-meta ed-craft-count">
+        {done} of {scaffold.steps.length} ticked
+      </p>
+      <ul className="ed-craft-beats">
+        {scaffold.steps.map((step) => (
+          <li key={step.id} className="ed-craft-beat">
+            <label className="ed-craft-beat-label">
+              <input
+                type="checkbox"
+                className="ed-craft-beat-box"
+                checked={scaffoldStepMarked(activeDocument, scaffold.id, step.id)}
+                onChange={() => toggleScaffoldStep(scaffold.id, step.id, stepIds)}
+              />
+              <span className="ed-craft-beat-body">
+                <span className="w-value ed-craft-beat-name">{step.name}</span>
+                <span className="w-note ed-craft-beat-note">{step.note}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+/**
  * The picker. Plain names, with the credit as a caption underneath — the ADR 0004
  * shape used everywhere else in this app (a role marker shows the Format's human
  * label, never the internal id).
  */
-function TemplatePicker({ onOpen }: { onOpen: (id: MethodPanelId) => void }) {
+export function TemplatePicker({
+  rows,
+  choice,
+  onOpen,
+}: {
+  rows: readonly MethodRow[]
+  choice: LadderChoice
+  onOpen: (id: MethodPanelId) => void
+}) {
   return (
     <>
       {/* No lede here: "pick one, nothing here changes a word of your page" restated the
@@ -227,13 +367,14 @@ function TemplatePicker({ onOpen }: { onOpen: (id: MethodPanelId) => void }) {
           included, deliberately" list). The umbrella promise is stated once, on the Help
           "craft" page, and asserted in helpContent.test.ts
           (research/view-headers-and-standing-explainers.md, 2026-08-21 census). */}
+      <LadderNote choice={choice} />
       <ul className="ed-craft-picker">
-        {CRAFT_TEMPLATES.map((t) => (
-          <li key={t.id}>
-            <button type="button" className="ed-craft-pick" onClick={() => onOpen(t.id)}>
-              <span className="w-row-title ed-craft-pick-name">{t.name}</span>
-              <span className="w-note ed-craft-pick-summary">{t.summary}</span>
-              <span className="w-meta ed-craft-pick-credit">{t.attribution}</span>
+        {rows.map((row) => (
+          <li key={row.id}>
+            <button type="button" className="ed-craft-pick" onClick={() => onOpen(row.id)}>
+              <span className="w-row-title ed-craft-pick-name">{row.name}</span>
+              <span className="w-note ed-craft-pick-summary">{row.summary}</span>
+              <span className="w-meta ed-craft-pick-credit">{row.attribution}</span>
             </button>
           </li>
         ))}
@@ -445,16 +586,21 @@ function MethodPanel({
   template,
   acts,
   section,
+  rows,
+  choice,
   onOpen,
   onActs,
 }: {
   template: MethodPanelId | null
   acts: number
   section: Section | null
+  rows: readonly MethodRow[]
+  choice: LadderChoice
   onOpen: (id: MethodPanelId | null) => void
   onActs: (n: number) => void
 }) {
-  if (template === null) return <TemplatePicker onOpen={onOpen} />
+  const picker = <TemplatePicker rows={rows} choice={choice} onOpen={onOpen} />
+  if (template === null) return picker
   if (template === 'constraints') {
     return (
       <>
@@ -466,8 +612,11 @@ function MethodPanel({
       </>
     )
   }
-  const spec = CRAFT_TEMPLATES.find((t) => t.id === template)
-  if (!spec) return <TemplatePicker onOpen={onOpen} />
+  // The row has to be one THIS project type declares: a method remembered from another
+  // kind of project is not offered here, so it opens the picker rather than a panel the
+  // writer cannot get back to from the list.
+  const spec = rows.find((row) => row.id === template)
+  if (!spec) return picker
 
   return (
     <>
@@ -480,6 +629,7 @@ function MethodPanel({
       {template === 'act-ruler' && <ActRulerView acts={acts} onActs={onActs} />}
       {template === 'beat-sheet' && <BeatSheetView />}
       {template === 'scene-card' && <SceneCardView section={section} />}
+      {spec.scaffold && <CopyScaffoldSheet scaffold={spec.scaffold} />}
     </>
   )
 }
@@ -875,6 +1025,24 @@ export function CraftTab({
   onWorriesRevealed?: () => void
 }) {
   const [view, setView] = useState<CraftView>(readView)
+  const { activeProject, projectBrief } = useStudio()
+  /* WHICH methods this drawer offers, and in what order, are two facts about the project
+     rather than about this component: the project type names a craft profile (ADR 0192),
+     and the brief's two closed choices decide which of the profile's sheets come first.
+     Both are read here, at the top, so the picker and the open panel can never disagree
+     about what is on offer. */
+  const awareness = briefField(projectBrief, 'reader-awareness') || undefined
+  const sophistication = briefField(projectBrief, 'market-sophistication') || undefined
+  /* The two rungs as ONE value, memoised on the two strings: an object literal is a new
+     reference every render, which would recompute the rows on every keystroke anywhere. */
+  const choice: LadderChoice = useMemo(
+    () => ({ awareness, sophistication }),
+    [awareness, sophistication],
+  )
+  const profile = craftProfileFor(
+    projectTypeFor(activeProject ? projectTypeIdOf(activeProject) : null).craftProfileId,
+  )
+  const rows = useMemo(() => methodRows(profile?.methodIds ?? [], choice), [profile, choice])
   const token = revealWorries?.token ?? null
   useEffect(() => {
     if (token === null) return
@@ -914,6 +1082,8 @@ export function CraftTab({
             template={view.template}
             acts={view.acts}
             section={section}
+            rows={rows}
+            choice={choice}
             onOpen={(template) => update({ template })}
             onActs={(acts) => update({ acts })}
           />

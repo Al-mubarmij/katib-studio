@@ -96,8 +96,10 @@ import {
   emptyBrief,
   isBriefEmpty,
   projectBriefOf,
+  projectLexiconOf,
   resolveProjectBrief,
   withProjectBrief,
+  withProjectLexicon,
   packagingOf,
   runtimeTargetOf,
   setPronunciationField,
@@ -171,6 +173,7 @@ import {
   setSceneCard as setSceneCardPure,
   setHandoffNote as setHandoffNotePure,
   toggleBeat as toggleBeatPure,
+  toggleScaffoldStep as toggleScaffoldStepPure,
   parkWorry as parkWorryPure,
   removeWorry as removeWorryPure,
   setConstraint as setConstraintPure,
@@ -200,6 +203,7 @@ import {
   type RuntimeTarget,
   type ScreenNoteKind,
   type ShotRowField,
+  type LexiconEntry,
   type Project,
   type ProjectRepository,
   type SavedLine,
@@ -777,11 +781,21 @@ export interface StudioValue {
    */
   importProjectBrief: (file: File, fields: readonly BriefImportField[]) => Promise<BriefFileImportOutcome>
   /**
+   * Change this project's own names and terms (ADR 0186). Rides the same edit ledger the
+   * brief does, so ⌘Z in one of its fields undoes THAT field.
+   */
+  editProjectTerms: (
+    updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
+    coalesceKey?: string,
+  ) => void
+  /**
    * The resolved brief for the job the open document belongs to — the project's own, or
    * the one still on a document from before the move. Always a record, never null: a
    * job always has a brief, even when every line of it is blank.
    */
   projectBrief: Brief
+  /** This project's own names and terms. Empty for a project that has never had any. */
+  projectTerms: readonly LexiconEntry[]
   /**
    * Read one stored document in full, by id. Used where a surface genuinely needs the
    * BODY of a document that is not open — Hand off's chosen scope (ADR 0037 §3), which
@@ -995,6 +1009,17 @@ export interface StudioValue {
    * one ⌘Z step, dirty until saved.
    */
   toggleBeat: (beatId: string) => void
+  /**
+   * Tick a step off one of the craft drawer's copy scaffolds, or untick it (ADR 0192).
+   * The same document edit `toggleBeat` is — one ⌘Z step, dirty until saved.
+   *
+   * It is handed the sheet's OWN step order because the catalogue those steps come from
+   * is deliberately not reachable from here: this provider is in the first file a
+   * writer downloads, and importing a lookup would bring every credit and step note
+   * with it (`scaffoldSheets.ts`'s own header states the measurement). The drawer that
+   * ticks a step already has the sheet in its hand.
+   */
+  toggleScaffoldStep: (scaffoldId: string, stepId: string, stepIds: readonly string[]) => void
   /** Write a section's scene card ("who wants what" / "what blocks it"). */
   setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
   /**
@@ -1420,6 +1445,21 @@ export function StudioProvider({
     // the answer. Depending on the project OBJECT would re-run this on every keystroke.
   }, [activeProjectId, projectMemberKey, hasStoredProjectBrief, repository])
 
+  /**
+   * This project's own names and terms (ADR 0186). Read straight off the project record —
+   * there is no read-forward here and no migration, because unlike the brief this record
+   * never lived anywhere else: a project with no stored list has no words of its own,
+   * which is the true answer for every project on disk.
+   */
+  const projectTerms = useMemo(
+    () => (activeProjectRecord ? projectLexiconOf(activeProjectRecord) : []),
+    [activeProjectRecord],
+  )
+  const projectTermsRef = useRef<readonly LexiconEntry[]>(projectTerms)
+  useEffect(() => {
+    projectTermsRef.current = projectTerms
+  }, [projectTerms])
+
   /** The one brief the whole job is decided by — what every reader here is handed. */
   const projectBrief = useMemo(
     () => storedProjectBrief ?? inheritedBrief ?? emptyBrief(),
@@ -1701,6 +1741,37 @@ export function StudioProvider({
       return { ok: true, placed: result.placed, unplaced: result.unplaced, left: reading.left }
     },
     [editProjectBrief],
+  )
+
+  /**
+   * Change this project's own names and terms (ADR 0186) — `editProjectBrief`'s twin, and
+   * deliberately the same three lines: read the project the open document belongs to, run
+   * the updater, and commit the changed PROJECT beside the document on one undo step. The
+   * list is a fact about the project, so it is written through exactly as a rename and a
+   * reorder already are.
+   */
+  const editProjectTerms = useCallback(
+    (
+      updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
+      coalesceKey?: string,
+    ) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const current = projectTermsRef.current
+      const next = updater(current)
+      if (next === current) return
+      const nextProject = withProjectLexicon(project, next)
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc, takes: filed, project },
+        { doc, takes: filed, project: nextProject },
+        { coalesceKey },
+      )
+    },
+    [commitSnapshot, projectOf],
   )
 
   // The version this document is currently sitting on — the parent for the NEXT saved
@@ -3255,6 +3326,13 @@ export function StudioProvider({
   const toggleBeat = useCallback(
     (beatId: string) => {
       applyEdit((cur) => toggleBeatPure(cur, beatId))
+    },
+    [applyEdit],
+  )
+
+  const toggleScaffoldStep = useCallback(
+    (scaffoldId: string, stepId: string, stepIds: readonly string[]) => {
+      applyEdit((cur) => toggleScaffoldStepPure(cur, scaffoldId, stepId, stepIds))
     },
     [applyEdit],
   )
@@ -5153,6 +5231,8 @@ export function StudioProvider({
       editProjectBrief,
       importProjectBrief,
       projectBrief,
+      editProjectTerms,
+      projectTerms,
       readDocument,
       addTranslation,
       removeTranslation,
@@ -5214,6 +5294,7 @@ export function StudioProvider({
       restoreTake,
       labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       setHandoffNote,
       setSpark,
@@ -5323,6 +5404,8 @@ export function StudioProvider({
       editProjectBrief,
       importProjectBrief,
       projectBrief,
+      editProjectTerms,
+      projectTerms,
       readDocument,
       addTranslation,
       removeTranslation,
@@ -5383,6 +5466,7 @@ export function StudioProvider({
       restoreTake,
       labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       setHandoffNote,
       setSpark,

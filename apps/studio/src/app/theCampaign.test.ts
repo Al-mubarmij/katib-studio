@@ -145,7 +145,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the seven lines the deck’s own front matter recaps', () => {
+  it('asks the seven lines the deck’s own front matter recaps, and the two rungs (ADR 0192)', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -160,6 +160,8 @@ describe('the type declares a whole production out of pack data', () => {
       // already typed stays where it was.
       'mandatories',
       'must-not-say',
+      'reader-awareness',
+      'market-sophistication',
     ])
     expect(profile?.mustSayFieldId).toBe('mandatories')
     expect(profile?.mustNotSayFieldId).toBe('must-not-say')
@@ -185,7 +187,11 @@ describe('the type declares a whole production out of pack data', () => {
     // result row, the inbox row — are the next unit's, each a profile of its own.
     expect(CAMPAIGN_PROJECT_TYPE.packagingProfileId).toBeUndefined()
     expect(CAMPAIGN_PROJECT_TYPE.documentNodes).not.toContain('packaging')
-    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials'])
+    // `terms` joined the list on 2026-09-04 (ADR 0186) and belongs to every shipped
+    // type, not to the video one: a campaign carries the brand's own names and the
+    // spelling it has settled on. It is not a destination and carries no published
+    // limits, so it takes nothing away from what this assertion is here to prove.
+    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials', 'terms'])
   })
 })
 

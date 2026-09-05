@@ -35,7 +35,7 @@ import {
   type Packaging,
 } from './packaging'
 import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
-import { findArabicSpellingHits, type ArabicStemLexicon } from './arabicSpelling'
+import { findArabicSpellingHits, lexiconWithOwnWords, type ArabicStemLexicon } from './arabicSpelling'
 import {
   applyTextEdits,
   arabicOperationEdits,
@@ -145,6 +145,21 @@ export interface CheckFinding {
   at?: { start: number; end: number }
   /** The correction, where there is exactly one. See `CheckFindingFix`. */
   fix?: CheckFindingFix
+  /**
+   * THE WORD THIS FINDING COULD NOT FIND IN ANY LIST (ADR 0186).
+   *
+   * Present only where "this word is mine, and it is spelled correctly" is an answer to
+   * the finding — which is the spelling check and nothing else. Every product that ships
+   * "Add to Dictionary" puts it on a spelling flag and on no other kind, for the plain
+   * reason that a style flag is not answered by teaching a checker a word: deciding
+   * whether "just" should go is the writer's work, not a lookup
+   * (research/writers-own-words-dictionaries-and-glossaries.md §1).
+   *
+   * So a row carrying this is offered a second control beside its fix, and the six Arabic
+   * hygiene classes — which share this finding's own `check` id — are not, because a
+   * tatweel inside a word is not a word a list could know.
+   */
+  unknownWord?: string
 }
 
 /* ------------------------------------------------------------------------- *
@@ -543,10 +558,12 @@ function makeFinding(
   // in it.
   at?: { start: number; end: number },
   fix?: CheckFindingFix,
+  unknownWord?: string,
 ): CheckFinding {
   const finding: CheckFinding = { check, label, message, sectionId, sectionTitle, snippet }
   if (at) finding.at = at
   if (fix) finding.fix = fix
+  if (unknownWord) finding.unknownWord = unknownWord
   return finding
 }
 
@@ -1608,6 +1625,7 @@ export function findArabicSpelling(
       // suggestion the writer is offered is the one the check already staked its
       // sentence on — never a second, looser guess made for the button's sake.
       { was: text.slice(hit.start, hit.end), replacement: hit.suggestion, preview: hit.suggestion },
+      hit.written,
     ),
   )
 }
@@ -1620,6 +1638,16 @@ export function findArabicSpelling(
  */
 export interface CheckInputs {
   readonly arabicStems?: ArabicStemLexicon
+  /**
+   * The words this project spells its own way (ADR 0186) — the people, places, coined
+   * terms and product names a writer has told the studio are theirs.
+   *
+   * Passed as plain words rather than as the records they come from, because a check has
+   * no business knowing what a `LexiconEntry` is: it needs to know which words are the
+   * writer's, and this file already owns both foldings a word has to survive to be
+   * recognised (`normalize` for the Latin script, `arabicTokenKey` for the Arabic).
+   */
+  readonly ownWords?: readonly string[]
   /**
    * The document's own Format, which is what says WHICH checks run over it
    * (`Format.checkIds`, ADR 0191). Core cannot resolve it — Formats are pack data — so
@@ -1661,6 +1689,17 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
   // among the sections would be putting them somewhere they are not.
   if (runs('must-say')) findings.push(...findMustSay(doc, inputs.mustSay ?? []))
   const coverage = runs('coverage') ? findCoverage(doc) : []
+  // The writer's own words, folded once for the whole run rather than per section: the
+  // spelling check wants them as the Arabic tokens it reads (diacritics and tatweel off),
+  // and nothing else here asks about them at all — see `findEchoes` for why repetition is
+  // still reported on a name the writer has declared.
+  const ownArabic = (inputs.ownWords ?? [])
+    .filter((word) => ARABIC_SCRIPT.test(word))
+    .map((word) => arabicTokenKey(word))
+  const arabicStems =
+    inputs.arabicStems && ownArabic.length > 0
+      ? lexiconWithOwnWords(inputs.arabicStems, ownArabic)
+      : inputs.arabicStems
   // Read once for the whole document: the writer's constraints are the document's, not
   // a section's, and they produce nothing at all until the writer has declared one.
   const constraints = runs('constraint') ? constraintsOf(doc) : []
@@ -1678,7 +1717,7 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
       ...coverage.filter((f) => f.sectionId === id),
       ...findBidiHazards(id, title, body),
       ...findArabicHygiene(id, title, body),
-      ...(inputs.arabicStems ? findArabicSpelling(id, title, body, inputs.arabicStems) : []),
+      ...(arabicStems ? findArabicSpelling(id, title, body, arabicStems) : []),
       ...findConstraintBreaks(id, title, body, constraints),
     )
   }

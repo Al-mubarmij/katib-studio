@@ -988,6 +988,21 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   }
   const dismissedFindings = parseDismissedFindings(value.dismissedFindings, `${path}.dismissedFindings`)
   if (dismissedFindings !== undefined) snapshot.dismissedFindings = dismissedFindings
+  if (value.scaffoldSheets !== undefined) {
+    // The same shape check the sheet above gets, one level deeper: a bag of string
+    // arrays, keyed by scaffold id. Unknown keys and unknown step ids are LEFT ALONE
+    // rather than dropped — an archive written by a later build carries sheets this one
+    // has never heard of, and rewriting it would silently delete the writer's ticks.
+    if (!isPlainObject(value.scaffoldSheets)) invalidArchiveField(`${path}.scaffoldSheets`)
+    const sheets: Record<string, string[]> = {}
+    for (const [sheetId, steps] of Object.entries(value.scaffoldSheets as Record<string, unknown>)) {
+      if (!Array.isArray(steps) || !steps.every((step) => typeof step === 'string')) {
+        invalidArchiveField(`${path}.scaffoldSheets.${sheetId}`)
+      }
+      sheets[sheetId] = [...(steps as string[])]
+    }
+    snapshot.scaffoldSheets = sheets
+  }
   // The four craft instruments (ADR 0187). Each is read through its own tolerant reader
   // in `craftInstruments.ts` rather than validated field by field here: those readers
   // already drop a damaged row and keep the rest, which is the behaviour an archive

@@ -49,6 +49,8 @@ interface ShelfProps {
   onJump: (sectionId: string) => void
   /** Apply a finding's one correction (ADR 0176) — passed straight to `FindingsPanel`. */
   onFixFinding?: (finding: CheckFinding) => void
+  /** Add a spelling finding's word to the project's own names and terms (ADR 0186). */
+  onAddOwnWord?: (word: string) => void
   /** Set a finding aside at one of its two scopes, and take one back (ADR 0177). */
   onIgnoreFinding?: (finding: CheckFinding, grain: FindingDismissalGrain) => void
   dismissals?: readonly FindingDismissal[]
@@ -111,6 +113,7 @@ export function Shelf({
   readsWholeJob,
   onJump,
   onFixFinding,
+  onAddOwnWord,
   onIgnoreFinding,
   dismissals,
   onRestoreDismissal,
@@ -173,6 +176,7 @@ export function Shelf({
             onRun={onRunChecks}
             onJump={onJump}
             onFix={onFixFinding}
+            onAddOwnWord={onAddOwnWord}
             onIgnore={onIgnoreFinding}
             dismissals={dismissals}
             onRestoreDismissal={onRestoreDismissal}
