@@ -195,11 +195,13 @@ C1 to C5 are in the order [`02-feature-map.md`](reference/copywriting-studio/02-
 they are archive packs the feature map did not carry as rows of its own, which is stated per row
 rather than resolved here.
 
-- [ ] **C0 · The job's spine — the client and brand, the Message as a messaging canvas, the
-  coverage bar across assets** (part 5 §4 I0–I1, §8 unit 1). The object every asset is written
-  against, shown as a rail beside any draft and run as the voice-word check; the Message with
-  each pillar a thread and each proof point linked; the bar that shows which pillar each asset
-  carries and which carries none. First because everything after it reads it.
+- [ ] **C0 · The live core of the Copywriter Studio — what surrounds the writer while
+  writing** (part 5 §4, §9 unit 1). The Rule-of-One header with the reader's rung beside it;
+  copy's own findings pointing at words; the facts panel; the job's bars (coverage, promises,
+  the proof ledger, the offer's facts, mandatories, the Arabic strip); the Slide and Pair lenses;
+  the craft rail's copy catalogue reordered by the rungs; the brand object and its rail; the
+  Message as a canvas. First because it is what makes every form below an instrument and not a
+  page.
 - [ ] **C1 · The ad set — the Ad-Variant Matrix** (§2A:78: "A grid: rows = asset slots (15
   headline slots ≤30, 4 desc ≤90 for RSA; primary/headline/desc for Meta), **live char-count
   meters**, platform preview card"; why it differs: "Ads are *slot systems with hard caps and

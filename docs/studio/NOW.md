@@ -98,8 +98,11 @@ client and brand, the Message as a messaging canvas, the ad matrix, the page sta
 shelf, the strings grid, the naming gallery, the line bench, the sales page with its ribbon and
 rail), what runs across a whole job, and the build order. The copywriter's features are the
 copywriter's, all of them; the video type is one type and the measure of nothing; overlap is
-counted last, in §7 of that page. Unit 1 is the job's spine: the brand object every asset is
-written against, the Message as a canvas, and the coverage bar across assets. A unit is done
+counted last, in §8 of that page. Unit 1 is the studio itself, what surrounds the copywriter
+while writing (§4 there): the Rule-of-One header with the reader's rung beside it, copy's own
+findings, the facts panel, the job's bars (coverage, promises, the proof ledger, the offer's
+facts, mandatories, the Arabic strip), the Slide and Pair lenses, the craft rail reordered by
+the rungs, the brand object and its rail, the Message as a canvas. A unit is done
 when a writer meets the instrument, and the row ticks then (ADR 0202's addendum). ADR 0221 is
 a hole: claimed for a preview lens alone and released the same hour.
 
