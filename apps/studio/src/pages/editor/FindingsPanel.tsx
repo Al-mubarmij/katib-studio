@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import {
+  dismissalKey,
   type CheckFinding,
   type CheckId,
+  type FindingDismissal,
+  type FindingDismissalGrain,
   type Format,
   type MaterialPassageLink,
   type RangeComment,
@@ -33,7 +36,11 @@ import { roleLabel } from './InspectorTab'
  * list is the VS Code / JetBrains / Visual Studio convention this panel transcribes. The
  * standing line about what the checks can read in Arabic follows
  * research/empty-states-and-honest-absence.md: an absence a surface can explain is stated,
- * never left to look like a clean pass (ADR 0163).
+ * never left to look like a clean pass (ADR 0163). The row's answers cell and the Ignored
+ * list are research/fix-from-a-findings-list.md and
+ * research/dismissed-findings-after-the-dismissal.md (ADR 0177), and the third answer in
+ * that cell — adding the flagged word to the project's own names and terms — is
+ * research/writers-own-words-dictionaries-and-glossaries.md §1 (ADR 0186).
  */
 
 /**
@@ -53,22 +60,26 @@ import { roleLabel } from './InspectorTab'
  * other writer-facing strings — the result for a fix that changes words, and "Remove" for
  * one that only takes characters out. Its own doc carries the reasoning.
  *
- * NO "IGNORE" BESIDE IT, and the reason is that this studio has nowhere to put one. Every
- * product in the pass pairs accept with a dismiss, and none of them agrees on the word
- * for it — "Ignore" (Docs), "Ignore once" AND "Stop checking for this" as two separate
- * scopes (Word), "Dismiss" or a trash icon (Grammarly, in its own two guides). More to
- * the point, a dismissal has to be REMEMBERED, and findings here are recomputed from
- * nothing every time Run is pressed. Storing them is a unit of its own, recorded in
- * OPEN-QUESTIONS §B rather than half-built here.
+ * THE ANSWERS CELL BESIDE IT arrived with ADR 0177, which built the place a judgement
+ * lives (`findingDismissals.ts` in core). ADR 0176 had left it out for one honest reason:
+ * a dismissal has to be REMEMBERED, and findings here are recomputed from nothing every
+ * time Run is pressed, so there was nowhere to put one. ADR 0186 added the third answer
+ * to the same cell: a word the project owns.
  */
 /**
- * "This word is mine" — the second answer a spelling row can be given (ADR 0186).
+ * "This word is mine" — the answer a spelling row can be given that outlives the document
+ * (ADR 0186).
  *
- * It sits BEFORE the fix, not after: the two are alternatives, and the one that says the
- * check was wrong about the word has to be reachable without reading past the one that
- * says it was right. Word puts both on the same right-click menu with "Add to Dictionary"
- * above "Change to…" for the same reason
- * (research/writers-own-words-dictionaries-and-glossaries.md §1).
+ * It sits in the answers cell with Ignore and Ignore all, not beside the fix. The line
+ * between the two cells is what the answer does to the manuscript: the fix rewrites
+ * words, and every control in the cell after it leaves the words exactly as they are.
+ * Word draws the same grouping — one right-click menu on a flagged word carries the
+ * corrections, Ignore, and "Add to Dictionary" together
+ * (research/writers-own-words-dictionaries-and-glossaries.md §1,
+ * research/fix-from-a-findings-list.md). Within the cell it is last, and it is the one
+ * control given the whole width: the corpus does not record Word's own menu ORDER, so the
+ * order here is the scope each answer has — this one finding, then this document, then
+ * the project's standing list.
  */
 function AddOwnWordButton({ word, onAdd }: { word: string; onAdd: (word: string) => void }) {
   return (
@@ -105,6 +116,79 @@ function FixButton({
   )
 }
 
+/**
+ * EVERY ANSWER THAT CHANGES NO WORDS — the two scopes a writer can set a finding aside at
+ * (ADR 0177), and, on a spelling flag, adding the word to the project's own names and
+ * terms (ADR 0186). One cell, because Word holds them in one menu, and because the cell
+ * beside it holds the only answer that rewrites the manuscript.
+ *
+ * The FORK is transcribed, not composed. Word's spelling dialog has shipped **Ignore
+ * Once** beside **Ignore All** — "this word everywhere in this document" — for decades,
+ * its Editor pane ships the same fork as "Ignore once" / "Stop checking for this", and
+ * Google Docs pairs Ignore with Ignore all in the row's own overflow. That is one
+ * shipping product family treating "leave this one alone" and "stop finding this thing"
+ * as two separately-labelled commands rather than one button with a submenu
+ * (`research/fix-from-a-findings-list.md`), and the pass on what happens AFTER a
+ * dismissal found the reason to keep the scope on the label rather than in the behaviour:
+ * where a product leaves the scope implicit, its own support forum fills with people
+ * unable to say which one they got (`research/dismissed-findings-after-the-dismissal.md`).
+ *
+ * THE WORD is "Ignore", which is Google Docs' and ProWritingAid's own word and half of
+ * Word's pair. Grammarly's "Dismiss" is the other real candidate and this studio cannot
+ * use it: "Dismiss" already means closing a notice here (`NoticeToast`), and one word
+ * means one thing (ADR 0039).
+ *
+ * "Ignore all" is drawn only where the finding names WORDS. A Coverage finding is about a
+ * whole section and has no class to speak of, so offering "all" of it would be offering
+ * something that does not exist — the same rule the Fix control follows one cell over.
+ *
+ * Each accessible name CONTAINS its own visible label — "Ignore all of these words in this
+ * document", not "Ignore these words everywhere in this document" — because WCAG 2.5.3
+ * Label in Name is what lets someone driving the studio by voice say the words they can
+ * see and have the right control answer.
+ */
+function FindingAnswers({
+  finding,
+  onIgnore,
+  onAddOwnWord,
+}: {
+  finding: CheckFinding
+  onIgnore?: (finding: CheckFinding, grain: FindingDismissalGrain) => void
+  onAddOwnWord?: (word: string) => void
+}) {
+  return (
+    <span className="ed-findings-actions">
+      {onIgnore ? (
+        <button
+          type="button"
+          className="ed-control ed-findings-ignore-btn"
+          aria-label="Ignore this finding"
+          onClick={() => onIgnore(finding, 'instance')}
+        >
+          Ignore
+        </button>
+      ) : null}
+      {onIgnore && finding.at ? (
+        <button
+          type="button"
+          className="ed-control ed-findings-ignore-btn"
+          aria-label="Ignore all of these words in this document"
+          onClick={() => onIgnore(finding, 'class')}
+        >
+          Ignore all
+        </button>
+      ) : null}
+      {onAddOwnWord && finding.unknownWord ? (
+        <AddOwnWordButton word={finding.unknownWord} onAdd={onAddOwnWord} />
+      ) : null}
+    </span>
+  )
+}
+
+/** What one stored judgement says, in the writer's own terms. Chrome is English (FR-U216). */
+const dismissalScope = (dismissal: FindingDismissal): string =>
+  dismissal.grain === 'class' ? 'Ignored everywhere in this document' : 'Ignored here'
+
 /** One promise still waiting for its payoff — a row in the Promises category. */
 export interface OpenPromiseRow {
   id: string
@@ -122,10 +206,20 @@ const COMMENTS = 'comments' as const
 const SOURCE_LINKS = 'source-links' as const
 const SCREEN_NOTES = 'screen-notes' as const
 const SHOT_ROWS = 'shot-rows' as const
+/**
+ * The findings this writer has already set aside (ADR 0177). A category of its own, and
+ * LAST, because it is the only one whose rows are not asking for anything — it is the
+ * visitable, auditable, reversible list every product that lets a dismissal be trusted
+ * also ships (GitHub's closed alerts and their Reopen, Snyk's `.snyk` file, Google's
+ * personal dictionary with a Delete beside each word), and the one product surveyed
+ * WITHOUT such a list is the one whose support forum carries people unable to say what
+ * they had ignored (`research/dismissed-findings-after-the-dismissal.md`).
+ */
+const IGNORED = 'ignored' as const
 
 /** What the filter chips select: one check, the promises, or everything. */
 type FindingCategory =
-  | CheckId | typeof PROMISES | typeof COMMENTS | typeof SOURCE_LINKS | typeof SCREEN_NOTES | typeof SHOT_ROWS
+  | CheckId | typeof PROMISES | typeof COMMENTS | typeof SOURCE_LINKS | typeof SCREEN_NOTES | typeof SHOT_ROWS | typeof IGNORED
 
 /** Short, plain names for the kinds. The internal check ids never render. */
 const CHECK_LABELS: Record<CheckId, string> = {
@@ -158,10 +252,12 @@ const ENGLISH_ONLY_NOTE = `${ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABELS[id]).j
 
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
-const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, SCREEN_NOTES, SHOT_ROWS, SOURCE_LINKS, PROMISES, ...CHECK_ORDER]
+const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, SCREEN_NOTES, SHOT_ROWS, SOURCE_LINKS, PROMISES, ...CHECK_ORDER, IGNORED]
 
 const categoryLabel = (category: FindingCategory): string =>
-  category === PROMISES
+  category === IGNORED
+    ? 'Ignored'
+    : category === PROMISES
     ? 'Promises'
     : category === COMMENTS
       ? 'Comments'
@@ -213,6 +309,21 @@ interface FindingsPanelProps {
    * a checker a word (research/writers-own-words-dictionaries-and-glossaries.md §1).
    */
   onAddOwnWord?: (word: string) => void
+  /**
+   * Set a finding aside at one of its two scopes (ADR 0177). Given only where the shell
+   * can store the judgement; absent — a bare mount with no document behind it — no row
+   * offers it, the same rule `onFix` follows.
+   */
+  onIgnore?: (finding: CheckFinding, grain: FindingDismissalGrain) => void
+  /**
+   * The judgements already stored on the open document, newest last, exactly as core
+   * holds them. Read straight from the document rather than derived from `findings`, so
+   * the Ignored list is never a stale snapshot of a run: a judgement is visible the
+   * moment it exists, and stays visible after the words it covered have gone.
+   */
+  dismissals?: readonly FindingDismissal[]
+  /** Take one judgement back, named by `dismissalKey`. The finding returns at the next run. */
+  onRestoreDismissal?: (key: string) => void
   onJumpComment?: (comment: RangeComment) => void
   sourceLinks?: MaterialPassageLink[]
   onJumpSourceLink?: (link: MaterialPassageLink) => void
@@ -356,7 +467,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onFix, onAddOwnWord, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
+export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -367,8 +478,9 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
     if (screenNotes.length > 0) tally.set(SCREEN_NOTES, screenNotes.length)
     if (shotRows.length > 0) tally.set(SHOT_ROWS, shotRows.length)
     for (const f of findings ?? []) tally.set(f.check, (tally.get(f.check) ?? 0) + 1)
+    if (dismissals.length > 0) tally.set(IGNORED, dismissals.length)
     return { counts: tally, kinds: CATEGORY_ORDER.filter((k) => tally.has(k)) }
-  }, [findings, promises, comments, sourceLinks, screenNotes, shotRows])
+  }, [findings, promises, comments, sourceLinks, screenNotes, shotRows, dismissals])
 
   // A filter whose kind has since gone (the writer fixed every one of them, then
   // re-ran) falls back to "all" — never an empty list with no way to read it.
@@ -387,6 +499,8 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
             ? []
           : active === SHOT_ROWS
             ? []
+          : active === IGNORED
+            ? []
           : (findings ?? []).filter((f) => f.check === active),
     [findings, active],
   )
@@ -395,9 +509,16 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
   const shownSourceLinks = active === 'all' || active === SOURCE_LINKS ? sourceLinks : []
   const shownScreenNotes = active === 'all' || active === SCREEN_NOTES ? screenNotes : []
   const shownShotRows = active === 'all' || active === SHOT_ROWS ? shotRows : []
+  /*
+   * The one list that is NOT also shown under "All", and the only asymmetry in this
+   * panel's filter. A finding a writer has set aside is by definition not one of the
+   * things asking to be looked at, so folding it back into the default view would undo
+   * the judgement it records. It has its own chip, and that chip is where it lives.
+   */
+  const shownDismissals = active === IGNORED ? dismissals : []
 
   const total = (findings?.length ?? 0) + promises.length + comments.length + sourceLinks.length + screenNotes.length + shotRows.length
-  const shownCount = shownChecks.length + shownPromises.length + shownComments.length + shownSourceLinks.length + shownScreenNotes.length + shownShotRows.length
+  const shownCount = shownChecks.length + shownPromises.length + shownComments.length + shownSourceLinks.length + shownScreenNotes.length + shownShotRows.length + shownDismissals.length
 
   return (
     <div className="ed-findings">
@@ -553,18 +674,53 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                   control only where an action really exists; VS Code's Problems panel is
                   the negative precedent, on record as showing nothing at all about which
                   rows have a Quick Fix (research/fix-from-a-findings-list.md). */}
-              <div className="ed-findings-actions">
-                {onAddOwnWord && f.unknownWord ? (
-                  <AddOwnWordButton word={f.unknownWord} onAdd={onAddOwnWord} />
-                ) : null}
-                {onFix && f.fix ? (
-                  <FixButton finding={f} onFix={onFix} />
-                ) : (
-                  <span className="ed-findings-fix-slot" />
-                )}
-              </div>
+              {onFix && f.fix ? (
+                <FixButton finding={f} onFix={onFix} />
+              ) : (
+                <span className="ed-findings-fix-slot" />
+              )}
+              {/* AND EVERY ANSWER THAT CHANGES NO WORDS (ADR 0177, ADR 0186). One cell of
+                  its own beside the fix, on every check row, because unlike a correction
+                  there is no finding a person cannot judge — a fix is only offered where
+                  one is a fact, and setting a finding aside is always the writer's to do. */}
+              <FindingAnswers finding={f} onIgnore={onIgnore} onAddOwnWord={onAddOwnWord} />
             </li>
           ))}
+          {/* WHAT WAS SET ASIDE, AND THE WAY BACK (ADR 0177). These rows are the stored
+              judgements themselves, not findings — so one whose words have since been
+              rewritten is still listed and still removable, rather than becoming a record
+              nobody can see or reach. The row does not jump: the words it names may no
+              longer be anywhere in the piece. */}
+          {shownDismissals.map((dismissal) => {
+            const key = dismissalKey(dismissal)
+            return (
+              <li key={`dismissal-${key}`} className="ed-findings-item">
+                <span className="ed-findings-row ed-findings-row--static">
+                  <span className="w-stamp w-stamp--accent ed-findings-kind">{CHECK_LABELS[dismissal.check]}</span>
+                  <Bidi className="w-value ed-findings-msg">{dismissalScope(dismissal)}</Bidi>
+                  {dismissal.text ? (
+                    <Bidi className="w-meta ed-findings-snippet">“{dismissal.text}”</Bidi>
+                  ) : (
+                    <span className="w-meta ed-findings-snippet" />
+                  )}
+                  <span className="w-meta ed-findings-where" />
+                </span>
+                <span className="ed-findings-fix-slot" />
+                <span className="ed-findings-actions">
+                  {onRestoreDismissal ? (
+                    <button
+                      type="button"
+                      className="ed-control ed-findings-ignore-btn"
+                      aria-label={`Restore this ignored ${CHECK_LABELS[dismissal.check]} finding`}
+                      onClick={() => onRestoreDismissal(key)}
+                    >
+                      Restore
+                    </button>
+                  ) : null}
+                </span>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

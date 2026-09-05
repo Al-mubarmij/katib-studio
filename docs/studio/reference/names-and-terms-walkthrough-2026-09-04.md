@@ -47,3 +47,26 @@ No page errors, in either language, at any step.
   menu and nothing about the checks.
 - **A second project type.** Only the video type exists to open, so the "declared per
   type" claim rests on its guard table rather than on a second tree.
+
+## Addendum, 2026-09-05 — the second pass, after merging main
+
+`main` landed ADR 0177 (a finding you have judged stays judged) while this was on a branch,
+and both units wanted the same place on a finding row. The row now has two action cells —
+the fix cell, and one **answers cell** holding every answer that changes no words — so the
+control moved, and the pass was run again against a fresh build in the same Chromium, at
+the same size, on the same sentence.
+
+| row | fix cell | answers cell |
+|---|---|---|
+| ARABIC (×2) | `خديجة` | `Ignore` · `Ignore all` · `Add to Names and terms` |
+| ECHOES | — | `Ignore` · `Ignore all` |
+| COVERAGE (×3) | — | `Ignore` |
+
+Read down the list, the two cells hold their columns: `Ignore`/`Ignore all` sit side by
+side on one line and `Add to Names and terms` takes the cell's full width beneath them, so
+a spelling row is taller than its neighbours but nothing shifts sideways. Pressing it still
+takes **both** ARABIC rows out and still **leaves the ECHOES row**, which is the claim ADR
+0186 makes about what a word list does not answer. No page errors.
+
+Unchanged from the first pass, and not re-run: the Names and terms page itself, the
+hand-off block, and the two things named above as not covered.

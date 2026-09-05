@@ -41,6 +41,7 @@ import {
   DOC_STATUSES,
   documentThreads,
   findMatches,
+  documentCharacterCount,
   formatTickerReadout,
   briefField,
   materialUsageForDocument,
@@ -70,6 +71,10 @@ import {
   lexiconWords,
   type LexiconEntry,
   applyFindingFix,
+  dismissFinding,
+  dismissalsOf,
+  partitionDismissedFindings,
+  removeDismissal,
   documentHasArabic,
   shotListRows,
   twoClocksMethod,
@@ -79,6 +84,7 @@ import {
   type ArabicOperationId,
   type ArabicOperationScope,
   type CheckFinding,
+  type FindingDismissalGrain,
   type DocumentVersion,
   type MaterialPassageLink,
   type ParagraphDirection,
@@ -93,6 +99,7 @@ import {
   deliveryMarkLabel,
   formatFor,
   briefProfileFor,
+  packagingProfileFor,
   packagingProfileForDocument,
   findPublishRecipe,
   projectTypeFor,
@@ -2226,17 +2233,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // use the ref: adding a word re-runs the checks in the same turn, before React has
     // committed the list the ref is fed from.
     const ownWords = words ?? lexiconWords(projectTermsRef.current)
+    // Every judgement this writer has already made is applied HERE, against the very
+    // document the checks just read (ADR 0177). It cannot be done later, in a memo over
+    // the live document, and the reason is the findings' own offsets: they are a snapshot
+    // of the text at run time, so once the writer types again a span means something else,
+    // and a judgement re-derived from the current text would be re-derived from the wrong
+    // words. Running it here also costs nothing per keystroke, which the memo would.
+    const judged = (findings: CheckFinding[]) => partitionDismissedFindings(doc, findings).kept
     // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
     // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
     // the other seven checks still run, because a missing word list is a reason to say
     // less, never a reason to say nothing.
     if (!documentHasArabic(doc)) {
-      setChecks(runChecks(doc, { ownWords }))
+      setChecks(judged(runChecks(doc, { ownWords })))
       return
     }
     void loadArabicStemLexicon().then(
-      (arabicStems) => setChecks(runChecks(doc, { arabicStems, ownWords })),
-      () => setChecks(runChecks(doc, { ownWords })),
+      (arabicStems) => setChecks(judged(runChecks(doc, { arabicStems, ownWords }))),
+      () => setChecks(judged(runChecks(doc, { ownWords }))),
     )
   }, [])
 
@@ -2344,6 +2358,50 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     if (!section) return
     addWordToTerms(section.body.slice(selection.start, selection.end))
   }, [addWordToTerms])
+
+  /**
+   * SET A FINDING ASIDE, AT THE SCOPE THE WRITER PRESSED (ADR 0177).
+   *
+   * The same three beats as a fix one cell over, for the same reasons: the document is
+   * rewritten through core, in ONE `applyDocumentOperation` so ⌘Z takes the judgement
+   * back the way it takes back any edit; the checks are re-run over the result, so the
+   * row leaves the list at once rather than waiting for the next Run; and a press that
+   * changes nothing says so rather than looking broken.
+   *
+   * It does NOT scroll the manuscript. A fix changed words and the writer has to see
+   * where; ignoring changed none, and moving the page under someone who just said "leave
+   * this alone" would be answering a decision with a jump.
+   */
+  const ignoreFinding = useCallback(
+    (finding: CheckFinding, grain: FindingDismissalGrain) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = dismissFinding(before, finding, grain)
+      // Nothing to record — the words moved under the finding since the checks ran, or
+      // there was never a place to name. Same sentence the fix control uses for the same
+      // situation: the writer pressed something and is owed the reason it did nothing.
+      if (after === before) {
+        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
+        return
+      }
+      applyDocumentOperation(() => after)
+      runChecksOver(after)
+    },
+    [applyDocumentOperation, runChecksOver, showNotice],
+  )
+
+  /** Take one stored judgement back; the finding it covered returns at this very run. */
+  const restoreDismissal = useCallback(
+    (key: string) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = removeDismissal(before, key)
+      if (after === before) return
+      applyDocumentOperation(() => after)
+      runChecksOver(after)
+    },
+    [applyDocumentOperation, runChecksOver],
+  )
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
   const openReview = useCallback(() => {
@@ -4328,6 +4386,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     runtimeMinutes,
     unit,
     activeDocument.sections.length,
+    // And the character count goes with it for the same reason (ADR 0208): a Format
+    // whose sections are a destination's capped slots is measured in characters, and
+    // no arithmetic over words and minutes produces that number. Every other unit
+    // ignores it. Counted only when the Format actually asks for it — segmenting the
+    // whole manuscript on every keystroke to feed a readout that will not print it
+    // is work nobody sees.
+    unit === 'chars' ? documentCharacterCount(activeDocument) : undefined,
   )
   const formatLabel = activeFormat?.label ?? 'Document'
   // The passive save-state readout for the status bar (the explicit-save model,
@@ -4804,6 +4869,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             formatOf={(formatId) => formatFor(formatId)}
             chapterClock={chapterClock}
             pace={pace}
+            // The PROJECT's destination, not the open document's: the packet's caps
+            // belong to the place the job publishes to, and which document happens to
+            // be open when Hand off is chosen has nothing to do with it (ADR 0208).
+            packagingProfile={packagingProfileFor(activeProjectType.packagingProfileId)}
             dirty={dirty}
           />
         ) : (
@@ -4908,6 +4977,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             }}
             onFixFinding={fixFinding}
             onAddOwnWord={addWordToTerms}
+            onIgnoreFinding={ignoreFinding}
+            dismissals={dismissalsOf(activeDocument)}
+            onRestoreDismissal={restoreDismissal}
             promises={promiseRows}
             comments={(activeDocument.comments ?? []).filter((comment) => comment.state === 'open')}
             onJumpComment={(comment) => {

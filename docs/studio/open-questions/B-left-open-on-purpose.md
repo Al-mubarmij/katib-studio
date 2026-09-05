@@ -14,34 +14,40 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B27. The mention index — FR-U184's other half, deliberately not built — ADR 0186 (NEW, 2026-09-04)
+### B28. Three facts a cap should carry and does not yet — ADR 0208 (NEW, 2026-09-04)
 
-ADR 0186 shipped the words this project spells its own way: the record, three ways in, the
-Arabic spelling check respecting it, and the list going out with the script. The register's
-own words for `FR-U184`/`FR-U185` are "one page per person/place/thing, agreed spelling,
-**and mentions**", and the mention half is not built, so those two rows stay open. The cost
-is not the counting: a mention index over a whole project has to load every document in it,
-which is the machinery `resolveProjectBrief` already has, plus a jump out of a project view
-into the manuscript. That is a second change to the same tree and it belongs in its own
-unit rather than folded into this one.
+ADR 0208 gave the studio one cited cap shape and one counter. Three things it declares
+the room for and deliberately does not fill, each because the source does not exist yet
+rather than because nobody got to it. All three are recorded in
+[`research/destination-caps-and-counting.md`](../research/destination-caps-and-counting.md)
+§4, which names the exact pages that would close them.
 
-**To close:** one unit reading each project document once, showing a count per entry, and
-reusing the tree's own locator to jump to a mention. The Feature Register's rank still puts
-those two rows fifth.
+- **YouTube declares no `posture`** — what it actually does past a limit, refuse or fold.
+  `LengthCap` carries the field and its own `postureSource`, and X's per-post limit fills
+  both from a checked corpus entry. Google's own pages (`support.google.com`,
+  `developers.google.com`) returned `EGRESS_BLOCKED` from every session tool on
+  2026-09-04, and the search tool's paraphrase of an API errors page was refused as a
+  source. An unstated posture is not "refuses". **Closing it takes:** one session with
+  working egress fetching `developers.google.com/youtube/v3/docs/errors`, and the
+  `posture`/`postureSource` pair on the three YouTube fields.
+- **The pinned comment has no counter**, because no publishable maximum for a YouTube
+  comment was found — secondary sources circulate ~10,000 characters and a
+  `commentTextTooLong` error, traced only to a community forum thread. The shipped code
+  has said so in a comment since ADR 0024. **Closing it takes:** a Help Center or API
+  page stating it, then one `PackagingFieldRule` on the profile.
+- **`Format.hardCap` still shows on no surface.** It is now the shared cited shape, but
+  the only one declared is the Short's 45 seconds, which is this studio's own working
+  target rather than a published limit and now says so in the pack data. Showing an
+  invented wall to make the seam look wired is what ADR 0208 §4 refuses. **Closing it
+  takes:** either a Format declaring a hard cap with a real published source (a single
+  post at 280 characters is the obvious first), or a decision that a studio-set target is
+  worth showing under its own honest label — which is a different fact from a cap and
+  would need its own shape.
 
-### B26. A term-consistency check — three trades ship it, and the studio has not measured it — ADR 0186 (NEW, 2026-09-04)
-
-The other direction of ADR 0186's list: flag a place where the writing spells a listed name
-DIFFERENTLY from the list. Three independent domains ship exactly this — Trados' and memoQ's
-termbase QA, subtitling QA tools' "glossary check", and Grammarly Business's
-preferred/rejected rule (`research/writers-own-words-dictionaries-and-glossaries.md` §3,
-§4, §1). It is well attested and genuinely useful, and it needs near-match detection this
-studio has never measured. ADR 0173 refused a check on exactly that ground — an unmeasured
-matcher speaks about one word in a hundred and its commonest fires are wrong — so this is
-recorded rather than started.
-
-**To close:** a measurement first, on real prose in both languages, of what a near-match
-rule flags and how often it is right; then a unit, or a written refusal with the numbers.
+Also left, and not a gap: **X's own weighted counting method is approximated by grapheme
+clusters**, with the cap's own source sentence saying so. The method is not published in
+enough detail to implement, and an honest labelled proxy is the studio's standing answer
+to that (ADR 0042 §1). It closes only if X publishes the algorithm.
 
 ### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
@@ -92,11 +98,6 @@ into the records. Four things were left where they were, each for a stated reaso
   reconciliation changed no application code, one change per unit, so this was not done in
   it. **Closing it:** a one-line addition in `apps/web` plus the site deploy, in whatever
   unit next touches the site.
-- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
-  username's suspected typo, founder amplification, the `/links` page and platform
-  verification spend are tasks rather than decisions about the studio, and that folder is
-  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
-  the line ADR 0181 draws, not an omission.
 - **Two brand deliverables stay deferred.** The Arabic display face is D6, deferred by the
   owner to the Arabic build; the bilingual wordmark set is delivered as far as ADR 0152
   took it. **Closing them:** an owner decision in each case, then its own unit.
@@ -161,11 +162,8 @@ plus one named blind spot:
 Unit 1 of the inline-syntax design shipped (register row 67): the wrap rule, the
 double-tap literal, the scoped `/`. Three things it deliberately did not do.
 
-1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
-   press Tab, type the comment's words right in the line, Enter lifts them out into the
-   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
-   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
-   its own honest limits recorded there; item 2 below still stands.
+1. **The inline annotation ENTRY flow — CLOSED 2026-08-28 by ADR 0145 addendum 3.**
+   The row's text is in `../reference/open-questions-archive-2026-09.md`.
 2. **A trigger character that arrives over a selection WITHOUT being a keystroke** — an
    IME commit, a paste — still replaces the words rather than holding them. The wrap is
    claimed on `handleKeyDown` because that is the last moment the browser's own
@@ -177,6 +175,8 @@ double-tap literal, the scoped `/`. Three things it deliberately did not do.
    at reduced ink opacity, or the accent?). Unit 1 invented no colour — the held range
    wears the tint `::selection` already paints and the trigger keeps its shipped quiet
    treatment. **To close it:** the owner picks, in a look pass.
+
+_(One item of this row is closed; its text is in the open-questions archive.)_
 
 ### B16. Three icon-control follow-ups named by the Held Beats build, not built there — ADR 0017 addendum (NEW, 2026-08-28)
 

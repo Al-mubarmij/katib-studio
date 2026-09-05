@@ -654,6 +654,12 @@ on purpose and stays live.
    the owner says yes or no. If yes, it is a small unit — the same plugin, a second
    trigger character, and the command registry rather than the sources as its contents.
 
+## Answered §B rows and items, moved 2026-09-05
+
+_Moved here while merging PR #45, which added a §B row of its own and took the file past
+its 32,000-byte budget. The rule is to archive answered rows rather than thin the writing
+(CLAUDE.md, ADR 0168); the text below is verbatim._
+
 ### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
 
 ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
@@ -682,7 +688,29 @@ named — the element to return to is captured when the window is REQUESTED, not
 mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
 can go back to being a chunk. What that row left is now ADR 0189's own.
 
-_Moved here 2026-09-04 by the Names and terms unit (ADR 0186): all three of this row's
-items carry their own ANSWERED/CLOSED line above — ADR 0190, ADR 0196 and ADR 0189 — so the
-row was closed and its lead sentence ("the second is still open") had gone stale. Moved
-verbatim, stale sentence included, rather than edited on the way out._
+_(B25 — closed 2026-09-04: all three parts are answered on main. (1) by ADR 0190,
+(2) by ADR 0196, (3) by ADR 0189, each named inside the row itself. Its own last
+sentence, that Preferences can go back to being a chunk, is ADR 0197's unit and not
+this row's remainder.)_
+
+### From B17, item 1 (the inline layer's unit 1) — closed 2026-08-28
+
+1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
+   press Tab, type the comment's words right in the line, Enter lifts them out into the
+   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
+   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
+   its own honest limits recorded there; item 2 below still stands.
+
+_(Closed by ADR 0145 addendum 3, which built unit 2. Items 2 and 3 of B17 are still
+open and stay in the live file.)_
+
+### From B22 (the 360 reconciliation) — the launch-runbook bullet, closed 2026-09-04
+
+- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
+  username's suspected typo, founder amplification, the `/links` page and platform
+  verification spend are tasks rather than decisions about the studio, and that folder is
+  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
+  the line ADR 0181 draws, not an omission.
+
+_(Its own "Closing it" is "nothing": ADR 0181 drew the line deliberately, so the bullet
+records a decision rather than an open question. The other three bullets of B22 stay live.)_

@@ -18,6 +18,8 @@ established convention (`fix-from-a-findings-list.md`, `arabic-invocable-operati
 "Label not verified" appears wherever an exact UI string could not be confirmed rather
 than guessed.
 
+**Index summary (moved from INDEX.md on 2026-09-05, ADR 0154's one-line-per-entry rule; text unchanged):** a DISCOVERY pass on where a writer's own correct-but-unlisted names/terms go: word processors' bare-word personal dictionaries (checker-scoped, private); the editorial style sheet (CMOS's own account, handed to the proofreader and a series' next book); the TBX-standardised termbase (preferred/admitted/deprecated status, live-highlighted, QA-checked); the TV/film show bible (built continuously during production, handed to each new writer — the closest-domain precedent); World Anvil's Codex; and, in equal depth, Arabic's own identical checker mechanism plus Aramco's embedded glossary, Netflix's Arabic style guide's "approved translations," and the honest gap that no Arabic WORKING style-sheet equivalent was found published anywhere. Checked 2026-09-04
+
 ## What the corpus already covers, so this entry does not re-buy it
 
 - **`translator-notes-and-non-translatables.md`** already grounds XLIFF 2.0's `<note>`

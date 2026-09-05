@@ -88,10 +88,13 @@ a field with one correct answer — which is a field the studio should fill in i
 1. **The page**, a standing list of every word with a Remove beside it and one control that
    adds a row — Word's Custom Dictionaries ▸ Edit Word List, Google Docs' personal
    dictionary page, ProWritingAid's own.
-2. **A finding row.** Every checker surveyed offers the add from the flag itself, and
-   Word puts it above the correction on the same menu, which is the order used here: the
-   answer that says the check was wrong about the word comes before the one that says it
-   was right.
+2. **A finding row.** Every checker surveyed offers the add from the flag itself, and Word
+   carries it on the same right-click menu as the corrections and Ignore. The row here has
+   two action cells and the control goes in the second: the fix cell holds the one answer
+   that rewrites the manuscript, and the answers cell beside it holds every answer that
+   changes no words — Ignore, Ignore all (ADR 0177), then this one. Within that cell the
+   order is scope, from this one finding to the project's standing list; the corpus does
+   not record Word's own menu order, so it is not claimed.
 3. **Edit ▸ Add to Names and terms**, over a selection. This one is the studio's own
    necessity rather than a borrowed route: the studio ships no English spell check at all,
    so for a writer working in English NOTHING is ever flagged and route 2 is one they will
@@ -137,13 +140,23 @@ build.
   own words for those rows are "one page per person/place/thing, agreed spelling, and
   mentions", and this unit ships the first two. A mention index over a whole project needs
   every document in it loaded — the machinery `resolveProjectBrief` already has, and a
-  second change to this tree. It is its own unit, recorded in OPEN-QUESTIONS §B27 rather than
-  quietly folded into a row that would then read as done.
+  second change to this tree. It is its own unit, left open on the Feature Register's own
+  `FR-U184`/`FR-U185` rows rather than quietly folded into a row that would then read as done.
 - **A term-consistency check is not built.** Three independent domains ship the opposite
   direction — flag a place where the writing spells a listed name differently (Trados and
   memoQ's QA, subtitling QA tools' "glossary check", Grammarly Business's preferred/rejected
   rule). It needs near-match detection this studio has not measured, and an unmeasured
-  fuzzy matcher is exactly what ADR 0173 refused. Recorded in OPEN-QUESTIONS §B26, not started.
+  fuzzy matcher is exactly what ADR 0173 refused. Not started. **To close it:** a measurement
+  first, on real prose in both languages, of what a near-match rule flags and how often it is
+  right; then a unit, or a written refusal carrying the numbers.
+- **Neither of those two got its OPEN-QUESTIONS §B row, and that is recorded rather than
+  silent.** §B stood at 31,849 of its 32,000-byte budget when this unit merged main
+  (2026-09-05), the room ADR 0181's archiving made having gone to §B28. The rule is to make
+  room by archiving a row whose own ► line says it is closed, never by thinning the writing
+  and never by raising the budget without an ADR — and a pass over every live row found none
+  that is closed. So both refusals stay here, in full, where a reader of this decision meets
+  them; the mention half is also open on the Feature Register. They take a §B row in the first
+  commit that frees one.
 - **Hamza seats.** A word added with one hamza seat quiets that word and no other spelling
   of it. The research looked for how any product's personal dictionary normalises hamza
   variants before matching and found no documentation anywhere — a named gap, not a guess.
@@ -161,5 +174,5 @@ build.
   budget stood at 29.99 kB of 30 kB with this sheet in it, so the container query the page
   started with went rather than the ceiling (ADR 0129); the row wraps unconditionally
   instead, which does the same job. ADR 0188 has since split the budgets and moved four
-  surfaces out, so the writer's CSS now reads 27.09 kB of 30 — the cut is no longer load
+  surfaces out, so the writer's CSS now reads 27.12 kB of 30 — the cut is no longer load
   bearing and is kept because the simpler rule is the better one, not because it has to be.

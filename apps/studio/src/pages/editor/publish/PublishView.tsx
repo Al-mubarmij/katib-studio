@@ -19,6 +19,7 @@ import {
   type LexiconEntry,
   type ChapterClock,
   type Format,
+  type LengthCap,
   type PaceDefaults,
   type PublishContext,
   type PublishFinding,
@@ -33,6 +34,7 @@ import {
   publishRecipeFor,
   type BriefProfile,
   type DeliverablesProfile,
+  type PackagingProfile,
 } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
@@ -128,6 +130,13 @@ export interface PublishViewProps {
    * do. Absent falls back to the Format's own labelled clock, exactly as before.
    */
   pace?: PaceDefaults
+  /**
+   * The destination this project publishes to, or null where it declares none (ADR
+   * 0169). Used for ONE thing here: the packet's index states the published cap on
+   * each packaging file it lists (ADR 0208), so the person about to paste a title into
+   * that destination reads what it has to fit beside the file that holds it.
+   */
+  packagingProfile: PackagingProfile | null
   /** True when the document has unsaved edits, so the view can say what it will use. */
   dirty: boolean
   /** Injected only so a test can publish without a clock. */
@@ -139,6 +148,26 @@ type Outcome =
   | { kind: 'working' }
   | { kind: 'done'; handoff: Handoff; paths: readonly string[] }
   | { kind: 'refused'; reasons: readonly string[] }
+
+/**
+ * The published cap on each packaging FILE, by the artifact id that produces it
+ * (ADR 0208) — the profile's own field rules, keyed to the packet.
+ *
+ * Only the three fields the destination publishes a cap for appear. Thumbnail text
+ * has none (nothing publishes a maximum for words drawn on an image), the pinned
+ * comment has none on record, and the chapter file's rules are a different shape
+ * (a first stamp, a count, a minimum length) already stated in the packaging view.
+ */
+function packagingCapsByArtifact(
+  profile: PackagingProfile | null,
+): Readonly<Record<string, LengthCap>> | undefined {
+  if (!profile) return undefined
+  return {
+    'publish.packaging.titles': profile.title,
+    'publish.packaging.description': profile.description,
+    'publish.packaging.tags': profile.tags,
+  }
+}
 
 export function PublishView(props: PublishViewProps) {
   const {
@@ -153,6 +182,7 @@ export function PublishView(props: PublishViewProps) {
     chapterClock,
     pace,
     formatOf,
+    packagingProfile,
     now: nowFn,
   } = props
   const projectTitle = project?.title ?? doc.title
@@ -547,6 +577,11 @@ export function PublishView(props: PublishViewProps) {
         sha256,
         language,
         chrome,
+        // Pack DATA, resolved here and not in core, which imports no pack (ADR 0002).
+        // One map for the whole packet is right while a project type names ONE
+        // destination: the only files with caps are the packaging ones, and only a
+        // Format that declares that destination writes them (ADR 0169).
+        caps: packagingCapsByArtifact(packagingProfile),
       })
       const handoff = downloadBytes(archive)
       setOutcome({ kind: 'done', handoff, paths: archive.paths })
@@ -569,6 +604,7 @@ export function PublishView(props: PublishViewProps) {
     language,
     chrome,
     chapterClock.speakingWpm,
+    packagingProfile,
   ])
 
   return (

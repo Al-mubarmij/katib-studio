@@ -36,7 +36,7 @@ source and tests — followed by a re-gate. ADR 0170 took 27 files.
 One collision was still live when this was written, and the new guard names it:
 
     ADR 0176 is on two different files:
-      0176-the-slot-and-its-published-cap.md (origin/claude/katib-character-slots-2mrehk)
+      0208-the-slot-and-its-published-cap.md (origin/claude/katib-character-slots-2mrehk)
       0176-the-findings-offer-their-fix.md (origin/claude/katib-findings-dismiss-47lk9e,
                                             origin/claude/katib-findings-fix-1kkvpr)
 

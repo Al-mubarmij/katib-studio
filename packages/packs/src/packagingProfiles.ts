@@ -21,6 +21,14 @@
  *    screen. So an estimate is always labelled as an estimate, is never coloured as
  *    an error, and never blocks anything.
  *
+ * A THIRD fact this profile deliberately does NOT carry (ADR 0208): the POSTURE — what
+ * YouTube actually does with text past a limit, refuse it or accept and fold it. The
+ * shape has a `posture` field and a `postureSource` beside it, and no field here
+ * declares either, because the 2026-09-04 pass could not reach a first-party Google
+ * page that states it (`research/destination-caps-and-counting.md` records the block
+ * and the exact pages a later pass must fetch). An unstated posture is not "refuses";
+ * it is a fact we do not have, and no surface claims one.
+ *
  * Nothing here scores, grades or predicts. There is no "SEO score", no traffic
  * light, no click likelihood, and no verdict on the writer's sentence.
  *
@@ -33,24 +41,26 @@
  * Packaging action, the same "closer USAGE fit" the grounding pass weighed
  * (`reference/p5-grounding-2026-08-22.md` §1, Fork B).
  */
-import { type Format } from '@katib/core'
+import { type Format, type LengthCap } from '@katib/core'
 
 import { type BriefField } from './briefProfiles'
 
-/** A field the destination enforces a hard character limit on. */
-export interface PackagingFieldRule {
-  /** The destination's enforced maximum. Stating it is a fact, not a judgement. */
-  max: number
-  /**
-   * Roughly how much a viewer sees before it is cut off — an ESTIMATE, never a
-   * limit, and always presented as one. Omitted where there is nothing honest to say.
-   */
-  visibleEstimate?: number
-  /** Where the limit is written down, in plain words. */
-  limitSource: string
-  /** Where the estimate came from, and why it is only an estimate. Omitted with it. */
-  estimateSource?: string
-}
+/**
+ * A field the destination enforces a hard character limit on.
+ *
+ * As of ADR 0208 this IS core's `LengthCap` — the same shape a Format's `hardCap` and
+ * a `SectionSlot.cap` use, so one counter (`capCount`) reads all three and the studio
+ * stopped spelling "a maximum somebody else published" three different ways. The
+ * field names did not move: `max` and `limitSource` are what the shape already called
+ * them, which is why every reader of this record is unchanged.
+ *
+ * What it gained: `countedIn` (some destinations count bytes, not characters),
+ * `alsoCapped` (some state the SAME field's limit twice, in two units — see the
+ * description below), and `posture` with its own citation (what the destination does
+ * past the cap). All three are optional, and an undeclared one is not a default to be
+ * assumed — it is a fact this profile does not have.
+ */
+export type PackagingFieldRule = LengthCap
 
 /** The destination's rules for chapter timestamps written into the description. */
 export interface PackagingChapterRule {
@@ -200,6 +210,23 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
     limitSource: 'YouTube Help: video descriptions have a limit of 5,000 characters.',
     estimateSource:
       'An estimate from creator tooling, not a YouTube number. Where “Show more” falls depends on the screen, and a line break moves it.',
+    // The SECOND cap on the same field, and the reason `alsoCapped` exists (ADR 0208).
+    // ADR 0024's own research note recorded it in 2026-08-16 and nothing was done with
+    // it: "5,000 (stated as characters in the Help pages and as *bytes* in the Data API
+    // — very different numbers for Arabic)". The description panel has shown the byte
+    // count beside the character count ever since, as a footnote — while the COUNTER
+    // beside it counted characters only. So an Arabic writer at 2,700 characters read
+    // "2,300 characters remaining" of a field that YouTube's own API had already
+    // refused. Declaring the byte limit as a cap of its own is what makes the sentence
+    // under the field true in both languages.
+    alsoCapped: [
+      {
+        max: 5000,
+        countedIn: 'bytes',
+        limitSource:
+          'YouTube Data API: the same 5,000 limit, stated in bytes rather than characters. An Arabic letter is two bytes, so an Arabic description reaches it at about half the character count.',
+      },
+    ],
   },
   tags: {
     max: 500,

@@ -218,18 +218,25 @@ describe('the add-to-Names-and-terms control on a finding row', () => {
     expect(added).toEqual(['مدرسه'])
   })
 
-  it('sits BEFORE the fix, so the answer that says the check was wrong comes first', () => {
+  it('sits in the answers cell after the two scopes, not in the fix cell', () => {
     const host = render({
       findings: [unknown],
       onRun: () => undefined,
       onJump: () => undefined,
       onFix: () => {},
+      onIgnore: () => {},
       onAddOwnWord: () => {},
     })
+    // The line between the two cells is what each answer does to the manuscript: the fix
+    // rewrites words, and every control in the answers cell leaves them exactly as they
+    // are. Within the cell the order is scope — this finding, this document, then the
+    // project's standing list.
     const cell = host.querySelector('.ed-findings-actions')!
     expect([...cell.children].map((child) => child.className)).toEqual([
+      'ed-control ed-findings-ignore-btn',
+      'ed-control ed-findings-ignore-btn',
       'ed-control ed-findings-own-word',
-      'ed-control ed-findings-fix',
     ])
+    expect(host.querySelector('.ed-findings-fix')?.className).toBe('ed-control ed-findings-fix')
   })
 })

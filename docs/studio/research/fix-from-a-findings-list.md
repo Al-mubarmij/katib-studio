@@ -20,6 +20,8 @@ context, reused below, but it does not address the APPLY mechanic within the row
 and `keyboard-and-popover-contracts.md` were checked and hold nothing about list-row apply
 affordances. Everything below is new, gathered 2026-09-04.
 
+**Index summary (moved from INDEX.md on 2026-09-05, ADR 0154's one-line-per-entry rule; text unchanged):** Nine distinct shapes, from a row-level Accept/Ignore (Word's Editor pane, Google Docs, Grammarly) through the suggested text ITSELF as the click target (ProWritingAid) and a menu where several fixes are plausible (Word's Accessibility Checker, LibreOffice), to navigation-only (VS Code's Problems panel, on record as not even showing which rows have a Quick Fix), Figma's configure-each-then-one-bulk-button, GitHub's batch-and-commit, and Word's and Ulysses' accept-and-move-to-next. Two whole families ship NO apply affordance by declared design — InDesign Preflight and axe DevTools — each saying in its own docs that the fix needs judgement it does not have, which is the finding that explains the rest: a tool offers a button exactly where it trusts its own answer, and a menu where several answers are plausible. Also kept: dismiss vocabulary is not standardised even inside one vendor ("Ignore once" vs "Stop checking for this" vs "Dismiss"), applying scrolls the document in every product where it was confirmed, no proofing tool shows a diff inside a list row (they show the proposed RESULT), undo is the host editor's ordinary undo everywhere, and bulk "fix all" is more often per-category than whole-document. Search-aggregated where the proxy blocked a direct fetch, marked per claim. Checked 2026-09-04
+
 ---
 
 ## The landscape, in one paragraph
