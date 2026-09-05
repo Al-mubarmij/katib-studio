@@ -353,7 +353,7 @@ describe('the list of projects', () => {
     const type = listOfferedProjectTypes()[0]!
     expect(projectRows()).toHaveLength(2)
     for (const row of projectRows()) {
-      expect(row.querySelector('.tag')?.textContent).toBe(type.label)
+      expect(row.querySelector('.project-type')?.textContent).toBe(type.label)
       expect(row.querySelector('.project-count')?.textContent).toBe('1 document')
       // The way IN is the card itself (ADR 0138): the heading carries the one open
       // control with the old Open button's unique name, and no separate button exists.
@@ -384,8 +384,8 @@ describe('the list of projects', () => {
     const seeded = aStudioWithWork()
     await openTheFrontDoor(seeded.projects, seeded.documents)
     // heading-order override is gone (ADR 0123 addendum, 2026-08-26): ProjectRow.tsx's
-    // project-name is an `<h2>` (now holding the card's one open control, ADR 0138)
-    // directly under LibraryPage's `<h1>`, so this proves the fix with the real axe
+    // project-name is an `<h3>` under the Projects `<h2>` (ADR 0199)
+    // under LibraryPage's `<h1>`, so this proves the fix with the real axe
     // defaults — including nested-interactive over the press-anywhere card, the exact
     // failure mode Inclusive Components' pattern exists to avoid.
     await expectAxeClean(host!)

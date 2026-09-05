@@ -104,7 +104,7 @@ describe('what a project card says about itself', () => {
     renderRow(() => undefined, { model: { ...row, documentCount: 3 } })
     expect(host.querySelector('.project-name')?.textContent).toBe('Empty Series')
     // The type label is the pack's own word, passed in — never spelled by the card.
-    expect(host.querySelector('.tag')?.textContent).toBe('YouTube video')
+    expect(host.querySelector('.project-type')?.textContent).toBe('YouTube video')
     expect(host.querySelector('.project-count')?.textContent).toBe('3 documents')
     expect(host.querySelector('.project-updated')?.textContent).not.toBe('')
   })
