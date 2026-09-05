@@ -49,6 +49,8 @@ function message(): StudioDocument {
     title: 'Spring launch',
     formatId: MESSAGE_FORMAT.id,
     status: 'draft',
+    createdAt: '2026-09-05T00:00:00.000Z',
+    updatedAt: '2026-09-05T00:00:00.000Z',
     sections: [
       { id: 'm1', role: 'proposition', title: 'Proposition', body: 'Rent the tools, not the shed.' },
       { id: 'm2', role: 'pillar', title: 'Pillar', body: 'Nothing to store.' },
