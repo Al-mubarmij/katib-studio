@@ -5382,16 +5382,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             which is draw.io's at-the-decision-point precedent and the one place a
             writer can act on it. A permanent "Storage at risk" chip is the pattern
             Excalidraw shipped, was challenged on, and revised. */}
-        <span
-          className="ed-statusbar-item ed-statusbar-clocks"
-          title={
-            spokenSurface
-              ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
-              : readingClockMethod(twoClocks, pace)
-          }
-        >
-          {`Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
-        </span>
+        {/* NO CLOCK WHERE THE DESTINATION COUNTS CHARACTERS (ADR 0206), the same rule
+            the Inspector's own Time row follows one pane over. A search ad is met in a
+            result list, not read at a pace, and "Reading ≈ 0 min" under a thirty-character
+            headline is a figure for a delivery that never happens — one layer up from the
+            speaking pace ADR 0169 stopped quoting for a Format nobody speaks. The `length`
+            item beside this one still prints, and for a `chars` Format it prints the number
+            that Format is actually measured in. */}
+        {activeFormat?.lengthUnit === 'chars' ? null : (
+          <span
+            className="ed-statusbar-item ed-statusbar-clocks"
+            title={
+              spokenSurface
+                ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
+                : readingClockMethod(twoClocks, pace)
+            }
+          >
+            {`Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
+          </span>
+        )}
         {/* THE SPEAKING FIGURE'S OWN BASIS (ADR 0042 §1). On a run-minutes Format this
             ticker's "N min run" IS the speaking figure — the one §4 above stopped
             printing a second time — so it carries the same method sentence its

@@ -73,46 +73,9 @@ the picker. Also short of the destination: the UI chrome is English only (Arabic
 built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
 0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
 
-Arabic as a writer's language, not only as a script the app renders: the deterministic
-half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers check reads
-Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
-prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
-the matcher itself was blind — it mapped every Arabic character to a space — and now reads
-Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Cliché and Filter word are still
-honestly silent, and since 2026-09-04 Superlatives is the third of them, each because no
-Arabic authority publishes the enumeration; the panel names them. The word level followed the same day (ADR 0173): the
-claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
-studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
-loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
-on absence: over 184 million tokens that check flags one word in a hundred and is usually
-wrong, where the shipped one speaks about one word in three thousand and was not observed
-wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools"). Everything to that point
-was a READING instrument, which the owner named on 2026-09-04: the panel reported eleven stray
-tatweels and left the writer to delete eleven characters. The doing half followed the same day
-(ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
-named for the product that already ships it, with tafqit, diacritization and hamza seating
-refused because their result is a judgement. The toolbar half followed the same day (ADR
-0175): per-paragraph direction, the one Arabic control every shipping product puts on a
-toolbar and the one the studio had none of — every paragraph rendered `dir="auto"`, so an
-Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
-Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
-stored span, and every surface that lays the words out honouring it: the canvas, print,
-PDF, .docx, the hand-off page and the prompter. The last of the three followed (ADR 0176):
-a finding now carries where it is and, where there is exactly one correct answer, the
-correction itself, so the row that reports a stray tatweel also removes it. Six of the
-seven Arabic classes qualify; which digit family should win is the writer's decision, and
-so is whether a filler word should go, so those rows carry no button at all. And the panel
-stopped forgetting (ADR 0177): a finding a writer sets aside stays set aside, at either of
-two named scopes, keyed on the words and their surroundings rather than on an offset that
-any edit above it would shift — with an Ignored list that says what was set aside and takes
-it back. And the check was still speaking about words that were never wrong, because a
-name is exactly the shape it notices — a word no stem list holds — which ADR 0186 closed
-the same day: a project now keeps its own Names and terms, in either script, added from
-the tree, from the finding row's answers cell beside Ignore, or from `Edit` over a
-selection, the last being the route the English-only writer has since nothing
-is ever flagged for them. It silences the spelling check and nothing else, which is Word's
-own line about a custom dictionary, and the list heads the lists under the script at Hand
-off, the way a copyeditor's style sheet travels with the manuscript.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): Arabic as a writer's language, the units of 2026-09-03 and 2026-09-04 (ADRs 0163, 0171, 0173, 0174, 0176, 0177, 0186)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
 that had said "do not continue into these without adoption": "why you started" and the
@@ -183,26 +146,39 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**Destination profiles for copy — the search-ad set and the landing page as real
-assets.** The Campaign shipped without them on purpose (ADR 0158; part 4 §4): an ad set is
-only real once its slots carry the platform's published caps, and a landing page once its
-search-result row and its fold are, and both need two seams the studio does not have — the
-destination profile generalised past YouTube, and a `'chars'` length unit with a `hardCap`
-(`reference/copywriting-studio/02-feature-map.md` §5, seams 1 and 6). Naming them in
-`repurposeTargets` before those exist would be a menu row that opens onto nothing. The
-caps themselves are already researched (`research/copywriting-deliverables-and-tools.md`).
+**The landing page as a real asset — the ad set half of this entry is now built.** The
+Campaign shipped without either on purpose (ADR 0158; part 4 §4): an ad set is only real
+once its slots carry the platform's published caps, and a landing page once its
+search-result row and its fold are. The AD SET half landed 2026-09-05 (ADR 0206), on the
+counted slot ADR 0208 built: three Formats — Google and Microsoft search ads and Meta ad
+copy — cut from the Message through the same `repurposeTargets` seam a Newsletter uses, on
+the ADR 0014 canvas, every slot carrying its destination's own cited maximum, and the copy
+deck taking them with no recipe change. It needed no destination-profile generalisation
+after all: a Campaign declares no packaging destination, and the caps belong to the
+Format's own slots, which is the case `SectionSlot.cap` was written for. What is left is
+the LANDING PAGE, for its own unchanged reason — its search-result row and its fold are not
+drawn, so the id would open onto nothing.
+
+The evidence is uneven and the code says so: Microsoft's numbers are quoted from Microsoft's
+own documentation source, Google's rest on one transcription of a page these sessions cannot
+reach, and Meta ships with no cap because no first-party Meta limit was found
+(`research/ad-copy-published-limits.md`).
 
 Two defects were found by building the Campaign, and both are now answered. The **caption
 leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
 hits every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit.
 The **"from Script" literal**, which a campaign's writer reads while deriving an email from
 a Message, is ADR 0167's: the derive submenu reads the open document's own source role from
-the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
-**speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
-has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
-limits). Also unowned, named by ADR 0195: the deck's per-section **notes do not reach
-File ▸ Export ▸ Word or PDF**, which is what the trade actually hands over — the seam is
-`export.ts`'s shared block model, and it is its own unit.
+the pack. The third, found in the Campaign's browser walkthrough — the
+**speaking clock and Runtime target shown for a Format nobody speaks** — is narrowed but not
+closed: ADR 0206 removed the reading estimate from both the Inspector and the status bar for
+a Format measured in CHARACTERS, because "Reading ≈ 0 min" under a thirty-character headline
+is a figure for a delivery that never happens. A Newsletter, Thread or Article still shows a
+reading estimate, which is right for them; what the Article carries and nobody owns is the
+runtime TARGET, one layer up (ADR 0158's limits). Also unowned, named by ADR 0195: the
+deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is what the
+trade actually hands over — the seam is `export.ts`'s shared block model, and it is its
+own unit.
 
 All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
 first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
@@ -227,14 +203,9 @@ Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budg
 (ADR 0109): roadmap **M5**, the slot and its published cap (ADR 0208), shipped
 2026-09-04 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
-**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
-(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
-while their own records still said they were not accepted, and both fail the decision
-rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
-still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
-prose canvas, not a project type of its own with its own field editor. Its primary-source
-platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
-acceptance correction merged the same morning stands.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the two surfaces that came back off `main` (ADR 0201)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 **The Library card's rename gesture is fixed (ADR 0204).** Double-clicking a project's
 name had never renamed anything: the card opens on one press anywhere, so the first click

@@ -304,6 +304,11 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The Message declares the campaign's own set (ADR 0158), which names no file that
   // depends on words being spoken, so its surface withholds nothing.
   'format.message': [],
+  // The three ad Formats declare the same campaign set for the same reason (ADR 0206) —
+  // an ad is written, never spoken, and the copy deck names nothing that needs a voice.
+  'format.google-search-ad': [],
+  'format.microsoft-search-ad': [],
+  'format.meta-ad': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

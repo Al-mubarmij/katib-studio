@@ -180,7 +180,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 2007,
+    line: 2015,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
@@ -212,7 +212,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 2096,
+    line: 2104,
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',

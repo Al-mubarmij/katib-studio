@@ -9,6 +9,58 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the ADR 0206 entry
+
+Arabic as a writer's language, not only as a script the app renders: the deterministic
+half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers check reads
+Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
+prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
+the matcher itself was blind — it mapped every Arabic character to a space — and now reads
+Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Cliché and Filter word are still
+honestly silent, and since 2026-09-04 Superlatives is the third of them, each because no
+Arabic authority publishes the enumeration; the panel names them. The word level followed the same day (ADR 0173): the
+claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
+studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
+loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
+on absence: over 184 million tokens that check flags one word in a hundred and is usually
+wrong, where the shipped one speaks about one word in three thousand and was not observed
+wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools"). Everything to that point
+was a READING instrument, which the owner named on 2026-09-04: the panel reported eleven stray
+tatweels and left the writer to delete eleven characters. The doing half followed the same day
+(ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
+named for the product that already ships it, with tafqit, diacritization and hamza seating
+refused because their result is a judgement. The toolbar half followed the same day (ADR
+0175): per-paragraph direction, the one Arabic control every shipping product puts on a
+toolbar and the one the studio had none of — every paragraph rendered `dir="auto"`, so an
+Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
+Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
+stored span, and every surface that lays the words out honouring it: the canvas, print,
+PDF, .docx, the hand-off page and the prompter. The last of the three followed (ADR 0176):
+a finding now carries where it is and, where there is exactly one correct answer, the
+correction itself, so the row that reports a stray tatweel also removes it. Six of the
+seven Arabic classes qualify; which digit family should win is the writer's decision, and
+so is whether a filler word should go, so those rows carry no button at all. And the panel
+stopped forgetting (ADR 0177): a finding a writer sets aside stays set aside, at either of
+two named scopes, keyed on the words and their surroundings rather than on an offset that
+any edit above it would shift — with an Ignored list that says what was set aside and takes
+it back. And the check was still speaking about words that were never wrong, because a
+name is exactly the shape it notices — a word no stem list holds — which ADR 0186 closed
+the same day: a project now keeps its own Names and terms, in either script, added from
+the tree, from the finding row's answers cell beside Ignore, or from `Edit` over a
+selection, the last being the route the English-only writer has since nothing
+is ever flagged for them. It silences the spelling check and nothing else, which is Word's
+own line about a custom dictionary, and the list heads the lists under the script at Hand
+off, the way a copyeditor's style sheet travels with the manuscript.
+
+**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
+(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
+while their own records still said they were not accepted, and both fail the decision
+rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
+still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
+prose canvas, not a project type of its own with its own field editor. Its primary-source
+platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
+acceptance correction merged the same morning stands.
+
 ## Moved 2026-09-05, by the ADR 0202 entry
 
 **One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
@@ -17,5 +69,5 @@ cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.
 `LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
 which is what makes an Arabic description honest against YouTube's byte limit, where the
 panel had been reporting characters remaining of a field already refused. Live for
-YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
-is still the Campaign spec's, and nothing here answers part 1's four open calls.
+YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Formats
+then spent it (ADR 0206, part 3 above); nothing here answers part 1's four open calls.

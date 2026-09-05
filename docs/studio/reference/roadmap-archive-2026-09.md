@@ -239,17 +239,20 @@ the Campaign's spec is written from the rows the owner keeps.
   **To build:** nothing new in the mechanism — the pages call this the same mechanism doing a
   third job. What it needs is the material tags §2b names, and a Format that declares it.
 - [x] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
-  **The MECHANISM landed 2026-09-04 (ADR 0208); the ad set’s slot Format did not, and is the
-  Campaign spec’s.** One cited `LengthCap` and one counter replace the three spellings the studio
-  had; `SectionSlot.cap` and `LengthUnit 'chars'` are wired; a field carries every cap its
-  destination publishes and binds on the tightest, which is what makes an Arabic description
+  **The MECHANISM landed 2026-09-04 (ADR 0208) and the SLOT FORMAT landed 2026-09-05 (ADR 0206),
+  so this row is now whole.** One cited `LengthCap` and one counter replace the three spellings
+  the studio had; `SectionSlot.cap` and `LengthUnit 'chars'` are wired; a field carries every cap
+  its destination publishes and binds on the tightest, which is what makes an Arabic description
   honest against YouTube’s byte limit; YouTube’s three fields, X’s per-post 280 and the packet
-  index all read from it. What is NOT built is this row’s own first sentence — a Format whose
-  sections ARE the platform’s slots — because that is a project type and the owner’s type rulings
-  are open. The original scope, for the record:
-  A format whose sections are the platform's own slots as data, with the runtime readout saying
-  "six characters left of thirty" and the platform's posture in its own words (Google refuses
-  the thirty-first; Meta folds past 125).
+  index all read from it. Then the ad set spent them: three Formats whose sections ARE the
+  destination’s slots — Google and Microsoft search ads and Meta ad copy — cut from the Message as
+  Campaign assets, NOT a project type of their own. The row’s original scope said the readout
+  would say “six characters left of thirty” and it does, on a section of a real document.
+  **Two halves of that scope were refused rather than built, and the ADR says why:** no posture is
+  declared anywhere, because neither Google nor Microsoft publishes what it does to typed text past
+  the cap in anything this studio could reach; and “Meta folds past 125” is dropped outright — that
+  number traces to secondary blogs, Meta’s own SDK carries no limit, and the Meta Format therefore
+  ships with no cap at all.
   **Builds on:** `LengthUnit 'chars'` and `Format.hardCap`, both reserved
   (`packages/core/src/types.ts:20`, `:96`); the grapheme counter `packagingCount`
   (`packages/core/src/packaging.ts:521`, ADR 0024 §3); the counter's shipped surface

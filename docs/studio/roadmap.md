@@ -228,7 +228,7 @@ C1 to C5 are in the order [`02-feature-map.md`](reference/copywriting-studio/02-
 they are archive packs the feature map did not carry as rows of its own, which is stated per row
 rather than resolved here.
 
-- [ ] **C1 · The ad set — the Ad-Variant Matrix** (§2A:78: "A grid: rows = asset slots (15
+- [x] **C1 · The ad set — the Ad-Variant Matrix** (§2A:78: "A grid: rows = asset slots (15
   headline slots ≤30, 4 desc ≤90 for RSA; primary/headline/desc for Meta), **live char-count
   meters**, platform preview card"; why it differs: "Ads are *slot systems with hard caps and
   platform previews*, not prose"). First because §6 gives five reasons: the most published rules,
@@ -239,6 +239,12 @@ rather than resolved here.
   deliverable cut from the Message on the ADR 0014 canvas, not a project type with its own field
   editor. Its platform corpus is kept at `research/ad-variant-matrix-platforms.md`. This is the
   row `NOW.md` §3 carries as the next unit.
+  **Shipped 2026-09-05 (ADR 0206):** three Formats whose sections ARE the destination’s slots —
+  Google and Microsoft search ads and Meta ad copy — cut from the Message as Campaign assets, NOT
+  a project type of their own, every slot carrying its destination’s own cited maximum. No posture
+  is declared anywhere, because neither Google nor Microsoft publishes what it does to typed text
+  past the cap in anything this studio could reach; “Meta folds past 125” is dropped outright, and
+  the Meta Format ships with no cap at all.
 - [ ] **C2 · The web page — the Section-Stack** (§2A:81: "Vertical stack of typed section blocks
   (hero / about / feature / pricing / FAQ), each with headline+body+CTA slots; responsive
   preview"; "Web copy is *modular, scannable sections*, each with its own slots"). §6 puts it
