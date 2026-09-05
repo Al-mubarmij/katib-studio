@@ -106,6 +106,16 @@ export interface ProseCanvasWiring {
    */
   onActiveMarksChange?: (marks: readonly { kind: TextMarkKind; value?: string }[]) => void
   /**
+   * Which direction the caret's paragraph is set to, PUSHED the same way and for the
+   * same reason the active marks are (ADR 0175): the answer changes when the caret moves
+   * between paragraphs, which is not a document change, so nothing else would notice.
+   * `null` means the paragraph is on auto; `available` is false wherever there is no body
+   * paragraph to set — the title and a section heading carry no direction of their own.
+   */
+  onParagraphDirectionChange?: (
+    state: { dir: 'rtl' | 'ltr' | null; available: boolean },
+  ) => void
+  /**
    * How far the current selection REACHES, which is a different question from whether a
    * command may act on it. A selection that crosses a section boundary carries none of
    * the three anchored actions — but it is a real selection the writer made, and the
@@ -338,6 +348,15 @@ export interface ProseCanvasHandle {
    * keeps its own spans over its own string, so there is nothing for a boundary to break.
    */
   toggleMark: (kind: TextMarkKind, value?: string) => void
+  /**
+   * Set — or clear, with `null` — the text direction of every body paragraph the
+   * selection touches (ADR 0175).
+   *
+   * It lives on the engine rather than in the page for the reason `toggleMark` does:
+   * ProseMirror owns the paragraph nodes, so the direction is a node attribute it
+   * carries through a split, a join and a paste with nothing here having to track it.
+   */
+  setParagraphDirection: (dir: 'rtl' | 'ltr' | null) => void
   /**
    * The "@" menu was used (ADR 0145): take the typed `@` and its filter back out of the
    * writing, and close. True when there really was a menu open — the page runs the
@@ -573,6 +592,20 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     report(marks)
   }, [])
 
+  // What the studio was last told the two direction buttons should show. Same signature
+  // discipline as `publishActiveMarks` above, for the same reason.
+  const directionSignature = useRef<string | null>(null)
+  const publishParagraphDirection = useCallback(() => {
+    const report = wiringRef.current.onParagraphDirectionChange
+    if (!report) return
+    const view = viewRef.current
+    const state = view ? readParagraphDirectionState(view.state) : { dir: null, available: false }
+    const signature = `${state.dir ?? ''}:${state.available}`
+    if (signature === directionSignature.current) return
+    directionSignature.current = signature
+    report(state)
+  }, [])
+
   /**
    * The "@" menu's own push (ADR 0145). Same discipline as `publishActiveMarks` above —
    * a signature so ordinary typing outside a trigger costs no render — with the caret's
@@ -702,6 +735,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
         // caret now is. Every route that can change the answer lands here: typing, a
         // click, ⌘B, an undo, and the patch effect's own dispatch.
         publishActiveMarks()
+        publishParagraphDirection()
         // And the "@" menu, for exactly the same reason and by the same route: it is a
         // fact about the caret and the text just before it (ADR 0145).
         publishAtMenu()
@@ -719,6 +753,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     publishHistory()
     publishBodySelection()
     publishActiveMarks()
+    publishParagraphDirection()
 
     // THE CARET LANDS IN THE WRITING (QA 9). Opening a document left focus on `<body>`
     // with no caret anywhere, so every session began with a wasted click before a word
@@ -756,6 +791,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     publishHistory,
     publishBodySelection,
     publishActiveMarks,
+    publishParagraphDirection,
     publishAtMenu,
   ])
 
@@ -903,6 +939,22 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   }, [])
 
   /**
+   * Set the direction of every paragraph the selection touches (ADR 0175). A collapsed
+   * caret sets the one paragraph it sits in, which is how Word, Docs and Pages all
+   * behave: direction is a paragraph property, so a caret in the paragraph is enough to
+   * name it.
+   */
+  const setParagraphDirectionOnCanvas = useCallback((dir: 'rtl' | 'ltr' | null) => {
+    const view = viewRef.current
+    if (!view) return
+    const tr = paragraphDirectionTransaction(view.state, dir)
+    if (tr) view.dispatch(tr)
+    // The keyboard goes back to the writing either way: a mouse click on the button took
+    // it, and a paragraph already set to the pressed direction is still a press.
+    view.focus()
+  }, [])
+
+  /**
    * The two ways an open "@" menu ends (ADR 0145).
    *
    * `take` removes the typed `@` and its filter — the characters were a way of reaching
@@ -952,6 +1004,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     focusBodyRange,
     placeCaretNear,
     toggleMark,
+    setParagraphDirection: setParagraphDirectionOnCanvas,
     takeAtMenu,
     leaveAtMenu,
     enterAtEntry,
@@ -990,6 +1043,33 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
  *    EMPTY stored set (not null), so the next character is plain, and the character
  *    after that inherits from the plain one.
  */
+/**
+ * Set — or clear, with `null` — the direction of every paragraph the selection touches
+ * (ADR 0175), as a transaction the caller dispatches. Exported and pure for the same
+ * reason `markToggleTransaction` below is: the interesting behaviour is which nodes it
+ * touches and when it declines to make one, and that is testable without a view.
+ *
+ * A collapsed caret sets the one paragraph it sits in, which is how Word, Docs and Pages
+ * all behave: direction is a paragraph property, so a caret inside the paragraph is
+ * enough to name it. Null when nothing would change, so a press on a paragraph already
+ * set that way costs no history step.
+ */
+export function paragraphDirectionTransaction(
+  state: EditorState,
+  dir: 'rtl' | 'ltr' | null,
+): Transaction | null {
+  const { from, to } = state.selection
+  const tr = state.tr
+  let touched = false
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (node.type.name !== 'paragraph') return
+    if (node.attrs.dir === (dir ?? '')) return
+    tr.setNodeMarkup(pos, undefined, { ...node.attrs, dir: dir ?? '' })
+    touched = true
+  })
+  return touched ? tr : null
+}
+
 export function markToggleTransaction(
   state: EditorState,
   kind: TextMarkKind,
@@ -1037,6 +1117,34 @@ export function markToggleTransaction(
  * makes it impossible for the button to claim one thing and typing to do another — and
  * it is why there is no second pending-state store anywhere in this file.
  */
+/**
+ * WHAT THE TWO DIRECTION BUTTONS SHOULD SHOW (ADR 0175).
+ *
+ * `available` is false wherever there is no body paragraph in reach — the document
+ * title and a section heading are not paragraphs and carry no direction of their own, so
+ * the buttons grey there rather than acting on something out of view.
+ *
+ * Over a selection spanning paragraphs set differently, `dir` is null: no single value is
+ * true of all of them, so neither button draws as pressed, and pressing one sets them
+ * all — the same answer Word gives for a mixed selection.
+ */
+export function readParagraphDirectionState(
+  state: EditorState,
+): { dir: 'rtl' | 'ltr' | null; available: boolean } {
+  const { from, to } = state.selection
+  const values = new Set<string>()
+  let available = false
+  state.doc.nodesBetween(from, to, (node) => {
+    if (node.type.name !== 'paragraph') return
+    available = true
+    values.add(typeof node.attrs.dir === 'string' ? node.attrs.dir : '')
+  })
+  if (!available) return { dir: null, available: false }
+  if (values.size !== 1) return { dir: null, available: true }
+  const only = [...values][0]
+  return { dir: only === 'rtl' || only === 'ltr' ? only : null, available: true }
+}
+
 export function readActiveMarks(state: EditorState): { kind: TextMarkKind; value?: string }[] {
   const { from, to, empty } = state.selection
   if (empty) {

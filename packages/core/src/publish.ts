@@ -1501,7 +1501,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                   // unrelated leaf names is not a description of any one of them.
                   const described = file.note ?? item.note
                   // …and what it has to fit, where the destination publishes a cap for
-                  // it (ADR 0176). Every cap the field declares, so a description says
+                  // it (ADR 0208). Every cap the field declares, so a description says
                   // both its character and its byte limit — the pair that diverges in
                   // Arabic. The number is localized like every other digit in the page.
                   const fileCap = options.caps?.[file.artifactId]
@@ -1695,7 +1695,7 @@ export interface PublishArchiveOptions {
   /** The chrome catalog resolved for `language`. Absent means the English default. */
   chrome?: PublishChrome
   /**
-   * The published cap on each packaging file's field, by artifact id (ADR 0176).
+   * The published cap on each packaging file's field, by artifact id (ADR 0208).
    * Forwarded verbatim to the index page, which is the only thing that reads it.
    */
   caps?: Readonly<Record<string, LengthCap>>

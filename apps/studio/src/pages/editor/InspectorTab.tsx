@@ -1761,7 +1761,7 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
 
 /**
  * The published cap on THIS beat, where its Format declares one (`SectionSlot.cap`,
- * ADR 0176).
+ * ADR 0208).
  *
  * Precedent: the Inspector's own shipped `Row` — a label and a value, the same form
  * the Words and Runtime rows beside it already use — plus the packaging counter's

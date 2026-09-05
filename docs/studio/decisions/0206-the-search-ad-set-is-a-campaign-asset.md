@@ -17,7 +17,7 @@
   [`research/ad-variant-matrix-platforms.md`](../research/ad-variant-matrix-platforms.md)
   (2026-09-05, kept from the reverted work and reused rather than re-bought — ADR 0201's
   own instruction).
-- **Builds on:** ADR 0176's counted slot (`SectionSlot.cap`, `capCount`, `LengthUnit
+- **Builds on:** ADR 0208's counted slot (`SectionSlot.cap`, `capCount`, `LengthUnit
   'chars'`), which is where every number below is stated and counted. This unit declares
   no cap mechanism of its own; that was the reverted work's mistake and this ADR does not
   repeat it. It therefore lands on that unit's branch, not on `main`.
@@ -64,7 +64,7 @@ comment in `packages/packs/src/formats.ts` saying exactly what the fourth was wa
 > only real once its slots carry the platform's published caps … Naming them here before
 > those exist would be an id with nothing behind it.
 
-ADR 0176 then built the missing half. Its own `SectionSlot.cap` comment names this unit's
+ADR 0208 then built the missing half. Its own `SectionSlot.cap` comment names this unit's
 case in the abstract — "one slot's cap, where a Format's sections ARE the destination's
 slots (fifteen headlines at thirty characters)" — and `LengthUnit 'chars'` was reserved in
 core since the type was written and spent by no Format. So this unit adds no mechanism at
@@ -95,7 +95,7 @@ only be cut from a Message: an ad set cut from nothing is not an asset of a camp
 ### 2. Every slot carries the destination's cap, and nothing else does
 
 `GOOGLE_HEADLINE_CAP`, `GOOGLE_DESCRIPTION_CAP`, `GOOGLE_PATH_CAP` and their Microsoft
-counterparts are `LengthCap` records — the shape ADR 0176 made shared. The Inspector's
+counterparts are `LengthCap` records — the shape ADR 0208 made shared. The Inspector's
 `SectionCapRow` already prints them: "six characters left of thirty", the destination's
 sentence beneath, and over the cap a DIFFERENT SENTENCE — "nine characters too many of
 thirty" — never a colour and never a refused keystroke. That last point is the one the
@@ -104,7 +104,7 @@ so over the limit and under it looked identical.
 
 No `posture` is declared on any of them. Microsoft states what happens when DYNAMIC text
 substitution overruns, which is a different claim from what happens to typed text; Google
-states nothing reachable. An unstated posture is not "refuses" (ADR 0176 §4).
+states nothing reachable. An unstated posture is not "refuses" (ADR 0208 §4).
 
 ### 3. Meta ships with no cap, and that is the finding, not a gap
 
@@ -138,7 +138,7 @@ studio quoting a figure for a delivery that never happens — the same defect AD
 one layer down when it stopped quoting a speaking pace for a Format nobody speaks. So the
 row is HIDDEN, not shown as zero, for any Format whose `lengthUnit` is `'chars'`: the
 number that Format is measured in is its character count, which the length ticker already
-shows (ADR 0176 wired it) and each slot's cap row counts. Two lines in `InspectorTab.tsx`.
+shows (ADR 0208 wired it) and each slot's cap row counts. Two lines in `InspectorTab.tsx`.
 
 ### 6. What a hand-off does with an ad set, which is nothing new
 

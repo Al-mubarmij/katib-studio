@@ -10,7 +10,7 @@ import {
 
 /**
  * The character count that rides under a packaging field, and the line beside it that
- * says whose limit this is (ADR 0024; the cap made shared and cited, ADR 0176).
+ * says whose limit this is (ADR 0024; the cap made shared and cited, ADR 0208).
  *
  * Precedent: the GOV.UK Design System's character-count component, the most thoroughly
  * documented and user-tested one in public service, plus USWDS's correction of it —
@@ -38,7 +38,7 @@ import {
  * That is a defect worth fixing rather than inheriting when half the writing here is
  * Arabic, so the count arrives already measured in grapheme clusters (`capCount`).
  *
- * WHAT ADR 0176 CHANGED, and it is not cosmetic. A field can carry MORE THAN ONE cap,
+ * WHAT ADR 0208 CHANGED, and it is not cosmetic. A field can carry MORE THAN ONE cap,
  * because a destination can publish the same field's limit twice in two different
  * units — YouTube's description is 5,000 characters on the Help page and 5,000 BYTES
  * in the Data API. This counter now states whichever of them the writer is actually up
@@ -152,7 +152,7 @@ export function CharacterCount({ counts, cap, destination, id, threshold = 0.75 
  * `w-note pk-field__note` line under its control (ADR 0144). Same pattern, same
  * class, same posture — the destination's sentence, not ours.
  *
- * It exists because until ADR 0176 every `limitSource` in the profile was reachable
+ * It exists because until ADR 0208 every `limitSource` in the profile was reachable
  * only from the Help page. The writer met a number under their field and had to leave
  * the field to find out whose number it was, which is the same defect as a cap living
  * in a hint: the fact is written down and not where the work is.

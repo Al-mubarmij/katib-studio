@@ -617,7 +617,7 @@ describe('the Arabic rendering check (ROOM-007, P6, ADR 0082)', () => {
   })
 })
 
-describe('a counted slot and its published cap (ADR 0176)', () => {
+describe('a counted slot and its published cap (ADR 0208)', () => {
   it('prints whose limit it is under the field, not only on the Help page', async () => {
     await openPackaging()
     // The description states its 5,000 twice — YouTube's Help page in characters, its
@@ -638,7 +638,7 @@ describe('a counted slot and its published cap (ADR 0176)', () => {
   it('counts an Arabic description against the BYTE limit, which it reaches first', async () => {
     await openPackaging()
     // 2,600 Arabic letters: inside YouTube's 5,000-CHARACTER limit and already past its
-    // 5,000-BYTE one. Before ADR 0176 this field said "2,400 characters remaining".
+    // 5,000-BYTE one. Before ADR 0208 this field said "2,400 characters remaining".
     setValue(q<HTMLTextAreaElement>('.pk-textarea--tall'), 'م'.repeat(2600))
     const shown = all('.pk-count')
       .map((el) => el.textContent ?? '')

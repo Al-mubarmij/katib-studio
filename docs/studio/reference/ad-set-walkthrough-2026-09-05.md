@@ -33,7 +33,7 @@ Typing on to " from the oldest oven" — 41 characters — the same row reads:
 
 **Over the cap is a DIFFERENT SENTENCE, not a colour and not a red number.** No class
 changes on the row (checked in the DOM: the over-limit row carries the same class as the
-under-limit one), which is the whole of ADR 0176's rule and the opposite of what the
+under-limit one), which is the whole of ADR 0208's rule and the opposite of what the
 reverted work did, where "39 / 30" was drawn exactly like "23 / 30". Nothing was refused:
 the keystrokes past thirty all landed, because the page is always editable (ADR 0003).
 

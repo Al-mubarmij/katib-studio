@@ -21,7 +21,7 @@
  *    screen. So an estimate is always labelled as an estimate, is never coloured as
  *    an error, and never blocks anything.
  *
- * A THIRD fact this profile deliberately does NOT carry (ADR 0176): the POSTURE — what
+ * A THIRD fact this profile deliberately does NOT carry (ADR 0208): the POSTURE — what
  * YouTube actually does with text past a limit, refuse it or accept and fold it. The
  * shape has a `posture` field and a `postureSource` beside it, and no field here
  * declares either, because the 2026-09-04 pass could not reach a first-party Google
@@ -48,7 +48,7 @@ import { type BriefField } from './briefProfiles'
 /**
  * A field the destination enforces a hard character limit on.
  *
- * As of ADR 0176 this IS core's `LengthCap` — the same shape a Format's `hardCap` and
+ * As of ADR 0208 this IS core's `LengthCap` — the same shape a Format's `hardCap` and
  * a `SectionSlot.cap` use, so one counter (`capCount`) reads all three and the studio
  * stopped spelling "a maximum somebody else published" three different ways. The
  * field names did not move: `max` and `limitSource` are what the shape already called
@@ -210,7 +210,7 @@ export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {
     limitSource: 'YouTube Help: video descriptions have a limit of 5,000 characters.',
     estimateSource:
       'An estimate from creator tooling, not a YouTube number. Where “Show more” falls depends on the screen, and a line break moves it.',
-    // The SECOND cap on the same field, and the reason `alsoCapped` exists (ADR 0176).
+    // The SECOND cap on the same field, and the reason `alsoCapped` exists (ADR 0208).
     // ADR 0024's own research note recorded it in 2026-08-16 and nothing was done with
     // it: "5,000 (stated as characters in the Help pages and as *bytes* in the Data API
     // — very different numbers for Arabic)". The description panel has shown the byte

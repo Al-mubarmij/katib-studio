@@ -169,7 +169,7 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // script speaks at the same English-band clock the script it came from does.
   tempoSource: ENGLISH_SPEAKING_SOURCE,
   // 45 seconds is THIS STUDIO'S working target, not a number YouTube publishes, and
-  // ADR 0176 made it say so. `hardCap` carried `{ unit, value }` and no source until
+  // ADR 0208 made it say so. `hardCap` carried `{ unit, value }` and no source until
   // then, which is why no surface ever showed it: an uncited maximum cannot be stated
   // honestly to a writer, so it sat declared and unread. It is still not shown, and the
   // sentence below is why — the first Format to declare a cap with a real published
@@ -299,7 +299,7 @@ export const NEWSLETTER_FORMAT: Format = {
  * count here is a score (ADR 0004).
  */
 /**
- * X's own per-post cap, as DATA on every slot of the Thread (ADR 0176).
+ * X's own per-post cap, as DATA on every slot of the Thread (ADR 0208).
  *
  * It was prose until then. ADR 0038 wrote "About 280 characters" into the hook slot's
  * `hint` and said why it could not do better: `Format.hardCap` means the WHOLE
@@ -529,7 +529,7 @@ export const MESSAGE_FORMAT: Format = {
    * Formats joined them once the condition this comment used to state was met: "an ad set
    * is only real once its slots carry the platform's published caps". They do — every
    * slot below carries a `LengthCap` with the destination's own sentence on it (ADR 0206,
-   * on ADR 0176's counted slot). The LANDING PAGE is still absent for the reason that has
+   * on ADR 0208's counted slot). The LANDING PAGE is still absent for the reason that has
    * not changed: it needs its search-result row and its fold drawn, and an id here with
    * nothing behind it is a promise rendered as kept.
    */
@@ -563,7 +563,7 @@ export const MESSAGE_FORMAT: Format = {
  *
  * WHAT MAKES THEM REAL, and it is the one thing the Campaign shipped without (ADR 0158,
  * part 4 §4): every slot carries the destination's published cap as DATA — a `LengthCap`
- * with the sentence the destination itself publishes (ADR 0176's counted slot). That is
+ * with the sentence the destination itself publishes (ADR 0208's counted slot). That is
  * why they are three Formats and not one with a switch: 30 characters is Google's number
  * on Google's page and Microsoft's number on Microsoft's page, and a cap whose source
  * cannot be named is not a cap (`caps.ts`, rule 1). The Inspector's own `SectionCapRow`

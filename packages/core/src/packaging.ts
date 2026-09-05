@@ -491,7 +491,7 @@ export function remapPackaging(
 }
 
 /* ---- counting ------------------------------------------------------------
- * The counter itself moved to `caps.ts` (ADR 0176). It was never packaging-specific:
+ * The counter itself moved to `caps.ts` (ADR 0208). It was never packaging-specific:
  * the same "text against a maximum somebody else published" fact is a Format's hard
  * cap and a slot's own cap, and the studio was heading for three implementations of
  * it (ADR 0046 — one pattern, one implementation). `packagingCount` and

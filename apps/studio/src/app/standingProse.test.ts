@@ -194,14 +194,14 @@ const TABLE: StandingNoteRow[] = [
     line: 1787,
     classes: 'w-note ed-insp-note',
     reason:
-      'Whose limit the Length row above it counts against (ADR 0176) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
+      'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/CharacterCount.tsx',
     line: 163,
     classes: 'w-note pk-field__note',
     reason:
-      'CapSource — the destination’s own published limit sentence under the field it caps (ADR 0176). A value qualifier, not explanation: it names whose number the counter above it is counting to, and the description’s two sources are the only place the character/byte divergence is stated.',
+      'CapSource — the destination’s own published limit sentence under the field it caps (ADR 0208). A value qualifier, not explanation: it names whose number the counter above it is counting to, and the description’s two sources are the only place the character/byte divergence is stated.',
   },
   {
     file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
@@ -286,7 +286,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/PreviewLens.tsx',
-    line: 617,
+    line: 619,
     classes: 'w-note pv-estimate',
     reason:
       'The preview clock’s own method line — a value qualifier under a derived time (ADR 0051/0004), the same class-(a) shape as the teleprompter’s “an estimate” and the chapters’ proxy label. Everything longer moved to Help (id: preview) — the overlays’ own "never a file" captions were cut studio-wide (direction 16, register row 45).',

@@ -202,7 +202,7 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
   it('names the ad set now that its slots carry published caps, and still not the landing page', () => {
     // Part 1 names the search-ad set and the landing page as the campaign's first two
     // assets, and both were absent ON PURPOSE until an ad set's slots could carry the
-    // platform's published caps. They can (ADR 0206, on ADR 0176's counted slot), so the
+    // platform's published caps. They can (ADR 0206, on ADR 0208's counted slot), so the
     // three ad Formats are named and every slot of a search ad declares a cited cap.
     for (const id of ['format.google-search-ad', 'format.microsoft-search-ad', 'format.meta-ad']) {
       expect(MESSAGE_FORMAT.repurposeTargets).toContain(id)

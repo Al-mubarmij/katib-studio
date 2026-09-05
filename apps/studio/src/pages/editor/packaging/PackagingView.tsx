@@ -217,7 +217,7 @@ export function PackagingView({
   }
 
   // Every cap the destination declares on the field, not just the first — the
-  // description states its 5,000 twice, in characters and in bytes (ADR 0176).
+  // description states its 5,000 twice, in characters and in bytes (ADR 0208).
   const descriptionCounts = capCounts(packaging.description, profile.description)
   const tagsCounts = capCounts(packaging.tags, profile.tags)
   const foldIndex = descriptionFoldIndex(packaging.description, profile.description.foldEstimate)
@@ -291,7 +291,7 @@ export function PackagingView({
               destination={profile.label}
               id="pk-description-count"
             />
-            {/* The two sources, under the field they govern (ADR 0176). This replaced a
+            {/* The two sources, under the field they govern (ADR 0208). This replaced a
                 hand-written footnote that stated the byte count as a curiosity while the
                 counter above it counted characters only — true for English, and wrong by
                 half for Arabic. */}
@@ -752,7 +752,7 @@ function OptionsField({
           : `${profile.thumbnailTextWords.low}–${profile.thumbnailTextWords.high} words is the convention.`}
       </p>
       {/* Whose limit the counters below are counting against — once for the list, not
-          once per candidate row (ADR 0176). Thumbnail text has no cap to cite: nothing
+          once per candidate row (ADR 0208). Thumbnail text has no cap to cite: nothing
           publishes a maximum for words drawn on an image, and the convention line above
           already says whose convention the 3–5 is. */}
       {isTitle ? <CapSource caps={[profile.title]} /> : null}

@@ -142,7 +142,7 @@ describe('the candidate lists', () => {
 })
 
 describe('counting', () => {
-  // The counter itself moved to `caps.ts` (ADR 0176) and is tested there. What stays
+  // The counter itself moved to `caps.ts` (ADR 0208) and is tested there. What stays
   // here is the one count that is packaging's own and is a CONVENTION, not a limit.
   it('counts thumbnail words, the only count that is a convention not a limit', () => {
     expect(thumbnailWordCount('  I built   this  ')).toBe(3)

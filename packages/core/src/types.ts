@@ -50,7 +50,7 @@ export type TimelineLane =
   // that word is already the sections-linked-to-a-Material lens (`CoverageView.tsx`).
   | 'exposure'
 
-/* ---- the counted slot: a cap somebody else published (ADR 0176) ------------
+/* ---- the counted slot: a cap somebody else published (ADR 0208) ------------
  * The SHAPES live here, with the rest of the shared vocabulary; the counting and
  * the sentences live in `caps.ts`. They are here rather than there so `SectionSlot`
  * and `Format` below can name a cap without this file importing the module that
@@ -136,7 +136,7 @@ export interface SectionSlot {
   hint?: string
   /**
    * The published length cap on ONE section of this role, where the destination
-   * publishes one (ADR 0176).
+   * publishes one (ADR 0208).
    *
    * Not to be confused with `max` two lines up, which counts SECTIONS: `max: 1` means
    * "one hook post", and `cap: { max: 280, unit: 'chars', … }` means "that post may be
@@ -188,9 +188,9 @@ export interface Format {
   /**
    * The cap on the WHOLE document, where the destination publishes one — a Short's
    * 45 seconds, a single post's 280 characters (ADR 0038 fixed the "whole document"
-   * meaning; ADR 0176 gave it the shared `LengthCap` shape).
+   * meaning; ADR 0208 gave it the shared `LengthCap` shape).
    *
-   * It carried `{ unit, value }` and nothing else until ADR 0176, which is why no
+   * It carried `{ unit, value }` and nothing else until ADR 0208, which is why no
    * surface ever showed it: a bare number with no source and no posture cannot be
    * stated honestly to a writer, so it was declared and never read. `value` is now
    * `max`, the same word `SectionSlot.cap` and `PackagingFieldRule` use, because

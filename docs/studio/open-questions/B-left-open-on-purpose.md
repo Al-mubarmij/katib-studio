@@ -14,9 +14,9 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B26. Three facts a cap should carry and does not yet — ADR 0176 (NEW, 2026-09-04)
+### B28. Three facts a cap should carry and does not yet — ADR 0208 (NEW, 2026-09-04)
 
-ADR 0176 gave the studio one cited cap shape and one counter. Three things it declares
+ADR 0208 gave the studio one cited cap shape and one counter. Three things it declares
 the room for and deliberately does not fill, each because the source does not exist yet
 rather than because nobody got to it. All three are recorded in
 [`research/destination-caps-and-counting.md`](../research/destination-caps-and-counting.md)
@@ -38,7 +38,7 @@ rather than because nobody got to it. All three are recorded in
 - **`Format.hardCap` still shows on no surface.** It is now the shared cited shape, but
   the only one declared is the Short's 45 seconds, which is this studio's own working
   target rather than a published limit and now says so in the pack data. Showing an
-  invented wall to make the seam look wired is what ADR 0176 §4 refuses. **Closing it
+  invented wall to make the seam look wired is what ADR 0208 §4 refuses. **Closing it
   takes:** either a Format declaring a hard cap with a real published source (a single
   post at 280 characters is the obvious first), or a decision that a studio-set target is
   worth showing under its own honest label — which is a different fact from a cap and
@@ -98,8 +98,6 @@ into the records. Four things were left where they were, each for a stated reaso
   reconciliation changed no application code, one change per unit, so this was not done in
   it. **Closing it:** a one-line addition in `apps/web` plus the site deploy, in whatever
   unit next touches the site.
-- **The launch-runbook tasks stay in the 360 folder** — never a question (its own answer
-  was “nothing”); moved 2026-09-05 to `../reference/open-questions-archive-2026-09.md`.
 - **Two brand deliverables stay deferred.** The Arabic display face is D6, deferred by the
   owner to the Arabic build; the bilingual wordmark set is delivered as far as ADR 0152
   took it. **Closing them:** an owner decision in each case, then its own unit.
@@ -164,8 +162,8 @@ plus one named blind spot:
 Unit 1 of the inline-syntax design shipped (register row 67): the wrap rule, the
 double-tap literal, the scoped `/`. Three things it deliberately did not do.
 
-1. **The inline annotation ENTRY flow — CLOSED 2026-08-28 by ADR 0145 addendum 3**;
-   the item's text is in `../reference/open-questions-archive-2026-09.md`.
+1. **The inline annotation ENTRY flow — CLOSED 2026-08-28 by ADR 0145 addendum 3.**
+   The row's text is in `../reference/open-questions-archive-2026-09.md`.
 2. **A trigger character that arrives over a selection WITHOUT being a keystroke** — an
    IME commit, a paste — still replaces the words rather than holding them. The wrap is
    claimed on `handleKeyDown` because that is the last moment the browser's own
@@ -177,6 +175,8 @@ double-tap literal, the scoped `/`. Three things it deliberately did not do.
    at reduced ink opacity, or the accent?). Unit 1 invented no colour — the held range
    wears the tint `::selection` already paints and the trigger keeps its shipped quiet
    treatment. **To close it:** the owner picks, in a look pass.
+
+_(One item of this row is closed; its text is in the open-questions archive.)_
 
 ### B16. Three icon-control follow-ups named by the Held Beats build, not built there — ADR 0017 addendum (NEW, 2026-08-28)
 
