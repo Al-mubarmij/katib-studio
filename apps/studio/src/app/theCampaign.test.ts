@@ -145,7 +145,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the six lines the deck’s own front matter recaps', () => {
+  it('asks the seven lines the deck’s own front matter recaps', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -154,8 +154,15 @@ describe('the type declares a whole production out of pack data', () => {
       'audience',
       'call-to-action',
       'tone-of-voice',
+      // Six until ADR 0191 split the mandatories in two: one box asking both halves at
+      // once cannot be checked, because a check reading it would have to guess which half
+      // a line belongs to. The id of the must-say half does not move, so what a writer had
+      // already typed stays where it was.
       'mandatories',
+      'must-not-say',
     ])
+    expect(profile?.mustSayFieldId).toBe('mandatories')
+    expect(profile?.mustNotSayFieldId).toBe('must-not-say')
     // The three the video's brief left out on purpose are exactly the three that arrive
     // here (`briefProfiles.ts`'s own header) — and the video's four are untouched.
     const video = briefProfileFor('brief.long-video')
