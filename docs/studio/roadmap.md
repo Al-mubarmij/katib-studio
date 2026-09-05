@@ -244,13 +244,23 @@ the Campaign's spec is written from the rows the owner keeps.
   `runtime.ts:255`, and it is `pace.ts`; the fold estimate's shape (`visibleEstimate`).
   **To build:** the reading-pace clock over a page, and the five-second line. The
   five-second-test practice is not in the corpus yet and part 1 says to check it before drawing.
-- [ ] **M10 · Mandatories and disclosure as a plain check** (pain 10). Present, absent, where —
-  per asset, and a column on the campaign's coverage bar.
-  **Builds on:** the checks engine's finding shape and its closed `CheckId` set
-  (`packages/core/src/checks.ts:19`); the sponsor fields that compose a disclosure line
-  (`packages/core/src/packaging.ts:781`, ADR 0080).
-  **To build:** seam 2 below — checks declared per format, with a finder that reads a brief
-  field. Today `runChecks` runs one list for every document (`checks.ts:641`).
+- [x] **M10 · Mandatories as a plain check — PER ASSET, shipped 2026-09-04 (ADR 0191)**
+  (pain 10). Seam 2 landed with it: a Format declares which checks run over a document
+  written in it (`Format.checkIds`), and the two Arabic checks stay universal because their
+  condition is the text and not the kind of writing. The brief's Must say and Must not say
+  are two fields now (one box could not be checked without a syntax somebody invented), the
+  brief profile declares which field is which, and both checks read Arabic and English
+  through ADR 0171's matcher. Superlatives ships as the five terms the UK ASA publishes
+  guidance pages for — no authority anywhere enumerates, which the research says out loud —
+  and is honestly silent in Arabic. The seam's first act was to stop Coverage calling a
+  Message's one-sentence Proposition a stub.
+  **Left of the row, and why:** the **column on the campaign's coverage bar**, which reads a
+  whole JOB. No check in this studio has ever seen more than one document; that is M1's
+  cross-document seam (`02-feature-map.md` §5), and half of it built here would be built
+  wrong. Number consistency between the Message and its assets is cross-document too, and
+  its bilingual half is M11's. **Composing** a disclosure line from sponsor fields (ADR
+  0080) needs the destination profile of seam 1; a required disclosure is already servable
+  today as a must-say line, which is what the field's own placeholder asks for.
 - [ ] **M11 · The Arabic as its own write, both out** (pain 11). The Arabic sits beside the
   English section by section, both go out and both are in the deck, each counted against the
   same cap in its own script; the translator's note carries the transcreation decision; a
@@ -299,8 +309,8 @@ the Campaign's spec is written from the rows the owner keeps.
 **The seven seams the rows share** (part 2 §5), each data-declared so a type carries only what
 it declares (the feature-availability rule): **1.** a destination profile declaring its own
 fields, caps, postures and preview slots (today the fixed YouTube six, `packaging.ts:52`);
-**2.** checks declared per format with copy's own finders (today one list for every document,
-`checks.ts:641`); **3.** a craft catalogue declared per project type (today one list in core,
+**2.** checks declared per format with copy's own finders (SHIPPED 2026-09-04, ADR 0191:
+`Format.checkIds`, with Bidi and Arabic held out as universal); **3.** a craft catalogue declared per project type (today one list in core,
 `craft.ts:58`); **4.** a per-section note that goes out, in the deliverables seam ADR 0025
 built; **5.** a closed-choice brief field (`briefProfiles.ts:27`); **6.** character-unit slots —
 `'chars'`, `hardCap` per slot, grapheme counts, a labelled expansion estimate (all reserved,
@@ -409,6 +419,12 @@ _The evidence is four corpus entries; the seam map and the per-row blocker are i
 before it can be built, because ADR 0163's rule is that the studio does not guess at what a
 word decides._
 
+The three rows built on 2026-09-04 — **6** (lexical orthography help, ADR 0173), **8**
+(the Arabic tools a writer runs, ADR 0174) and **9** (per-paragraph text direction, ADR
+0175) — are shipped and moved verbatim to
+[`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md). Their
+numbers are kept where they stand so every citation of this list still reads true.
+
 1. [ ] **Arabic caption norms as pack data** — `captions.ts:33-40` names the gap in the file.
    Needs a published Arabic timed-text specification for characters per line, characters per
    second and the breaking rule; lands as `deliverableSpecs.ts` `CaptionNorms` data plus the
@@ -437,41 +453,8 @@ word decides._
    reading face already (`TeleprompterLens.tsx:108`); the Arabic one is separate and tracked
    nowhere. The standards entry's optical-size finding makes it a need rather than a
    preference, and the named-step table shape is already there.
-6. [x] **Lexical orthography help — final ى against ي and ة against ه** — built 2026-09-04
-   (ADR 0173). The blocker written here was wrong twice over. A lexicon does exist and can be
-   licensed: AyaSpell is GPL 2 / LGPL 2.1 / MPL 1.1 tri-licensed and the studio elects the MPL
-   arm. And the class list was wrong: **hamza seats are refused**, not for want of data but
-   because they were measured — a hamza check over the same lexicon flags one word in a
-   hundred of ordinary prose and its commonest fires are wrong, because the seat is a mid-word,
-   four-way, morphologically conditioned decision that a stem list cannot make. Word-final ة/ه
-   and ى/ي are single-position and binary: the shipped check speaks about one word in three
-   thousand with zero wrong answers across 954,264 gold pairs. It observes and never rewrites.
-   **Still open: ض against ظ**, which Ghalatawi enumerates 490,897 times and which has no
-   positional rule to hang a check on.
 7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
    until a bundled model is acceptable to the owner.
-8. [x] **The Arabic tools a writer RUNS** — built 2026-09-04 (ADR 0174). The row the 2026-09-03
-   pass never wrote, because the whole pass was framed as reading. Six operations at
-   `Edit ▸ Arabic`, applied to a selection or to the whole script and taken back with one ⌘Z:
-   remove diacritics, remove tatweel, restore ordinary letters, use Arabic punctuation, and the
-   two digit families. Each names the product that already ships it; tafqit, diacritization and
-   hamza seating are refused under the same rule, because their result is a judgement and not a
-   fact about the characters. Building them found two defects in the detectors: the check was
-   calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
-   from the teaching carrier `ـَ`.
-9. [x] **Per-paragraph text direction** — built 2026-09-04 (ADR 0175). The one Arabic control
-   every shipping product puts on a toolbar, and the studio had none: every paragraph rendered
-   `dir="auto"`, so an Arabic paragraph opening with a Latin brand name laid out left to right
-   with no override. Two buttons on the formatting toolbar, transcribed from Word's Home ▸
-   Paragraph pair, with the same two acts as rows in Edit; auto is the absence of a stored span,
-   so pressing the direction a paragraph already carries hands it back. Stored as an offset span
-   rather than a paragraph index, because three paragraph splitters in this repository disagree
-   about a blank line holding spaces. Honoured on every surface that lays the words out: the
-   canvas, print/PDF/.docx through `manuscriptBlocks`, the hand-off page, and the teleprompter
-   and preview, whose sentence-cut lines now carry the direction of the paragraph they came from.
-   No keyboard chord: two of the five products ship none, the pair Word and LibreOffice share is
-   a Windows-only Ctrl+Right/Left Shift with no macOS equivalent, and the only expressible pair
-   is LibreOffice's alone.
 10. [x] **The findings offer their fix** — built 2026-09-04 (ADR 0176). `CheckFinding` now carries
    its span and, where there is exactly one correct answer, the correction itself; the row draws a
    control showing the result, or "Remove" where the fix only takes characters out. Six of the

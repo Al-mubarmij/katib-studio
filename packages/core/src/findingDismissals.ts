@@ -51,8 +51,12 @@
  * anchor-based dismissal would leave every title, description and tag finding
  * undismissable. A content key works identically in both places.
  */
-import { findingPlaceText, type CheckFinding, type CheckId } from './checks'
+import { findingPlaceText, type CheckFinding } from './checks'
 import { type StudioDocument } from './document'
+// The id set lives in `types.ts`, beside `Format.checkIds` — a Format DECLARES which of
+// these run over it (ADR 0191), so the vocabulary has to be readable without importing
+// the engine that runs them.
+import { type CheckId } from './types'
 import { TEXT_RANGE_CONTEXT } from './textRange'
 
 /**
