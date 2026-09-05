@@ -529,6 +529,10 @@ it is built from this repo.
 
 ## How this stays honest
 
+PWA verification correction (2026-09-05, ADR 0126 addendum): the storage assertion
+follows ADR 0158's project chooser and ADR 0162's Backups placement. This repairs the
+existing acceptance check; it adds no capability and changes none of the sequence.
+
 Every good idea is **named** here or in the later bucket, and every complementary pair
 ships **together** or is cut by ADR (ADR 0008). The recovered 60+40 inventory is permanent
 in [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) (ADR 0018); run
