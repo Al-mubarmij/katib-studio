@@ -67,6 +67,10 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // The Message is written, not shot or spoken (ADR 0158), so inside a video project's
   // deliverables profile it carries what the other written Formats carry and nothing else.
   'format.message': ['deliverable.translations', 'deliverable.handoff'],
+  // The campaign's web page (ADR 0210). Written, not shot or spoken, so the same two —
+  // and the row is here rather than derived for the reason the header gives: when a
+  // Format's scope changes, a person should have to look.
+  'format.web-page': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {

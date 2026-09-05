@@ -280,6 +280,9 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The Message declares the campaign's own set (ADR 0158), which names no file that
   // depends on words being spoken, so its surface withholds nothing.
   'format.message': [],
+  // The web page declares the same campaign set for the same reason (ADR 0210) — a page
+  // is written, never spoken, and the copy deck names nothing that needs a voice.
+  'format.web-page': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

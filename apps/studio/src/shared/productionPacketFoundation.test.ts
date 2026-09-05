@@ -31,6 +31,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.thread': ['publish.long-video', 'publish.campaign'],
   'format.article': ['publish.long-video', 'publish.campaign'],
   'format.message': ['publish.campaign'],
+  // The campaign's web page (ADR 0210): the copy deck and nothing else. A video job has
+  // no web page in it, so unlike the three written Formats above it names one set.
+  'format.web-page': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

@@ -153,6 +153,18 @@ the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough
 has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
 limits).
 
+**The campaign's WEB PAGE landed on 2026-09-05 (ADR 0210)**, and it landed ahead of the two
+above because it needed none of their seams. It is the archive's Web Page Section-Stack as
+one Format record: five typed section roles — hero, about, feature, pricing, FAQ, in the
+archive's own order — cut from the Message on the ordinary canvas, printed in the copy
+deck, derive-only. Not one slot carries a cap, and that is the finding rather than an
+omission: nobody publishes a maximum for a hero headline, and the title-tag and
+meta-description figures that circulate belong to the search result row. The LANDING PAGE
+is still deferred and is a destination profile over this same stack, not a second stack
+(ADR 0210 §4). What ADR 0210 leaves open on purpose is §2A:81's per-section
+headline/body/CTA sub-slot, which the flat canvas cannot express and which is not invented
+there; M9, the five-second read the roadmap hangs on this row, is untouched.
+
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
 
