@@ -35,6 +35,7 @@ import {
   sourceLines,
 } from './packaging'
 import { briefOf, type Brief } from './brief'
+import { type LengthCap } from './types'
 import { type PaceDefaults } from './pace'
 // The honest clock (ADR 0042 §3): the SAME basis sentence every in-app surface
 // renders, so the handed-off chapters and shorts files can never disagree with the
@@ -1333,6 +1334,16 @@ export interface PublishIndexOptions {
   language?: PublishLanguage
   /** The chrome catalog resolved for `language`. Absent means the English default. */
   chrome?: PublishChrome
+  /**
+   * The published cap on the field each packaging file holds, by artifact id (ADR
+   * 0174) — pack DATA the caller resolves from the destination profile, passed in like
+   * `chrome` rather than looked up here, because core imports no pack.
+   *
+   * It is here because a hand-off is read by somebody who is about to paste these
+   * words into the destination, and until now the packet said what each file WAS and
+   * never what it had to fit. Absent leaves every row exactly as it was.
+   */
+  caps?: Readonly<Record<string, LengthCap>>
 }
 
 /**
@@ -1489,9 +1500,24 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                   // doc comment states: a group note repeated identically against six
                   // unrelated leaf names is not a description of any one of them.
                   const described = file.note ?? item.note
+                  // …and what it has to fit, where the destination publishes a cap for
+                  // it (ADR 0208). Every cap the field declares, so a description says
+                  // both its character and its byte limit — the pair that diverges in
+                  // Arabic. The number is localized like every other digit in the page.
+                  const fileCap = options.caps?.[file.artifactId]
+                  const capLine = fileCap
+                    ? [fileCap, ...(fileCap.alsoCapped ?? [])]
+                        .map((cap) =>
+                          formatChromeTemplate(chrome.index.capTemplate, {
+                            max: localizeDigits(cap.max.toLocaleString('en-US'), language),
+                            unit: chrome.index.capUnitWords[cap.countedIn ?? 'graphemes'],
+                          }),
+                        )
+                        .join(' ')
+                    : ''
                   const cells = [
                     `<td class="file"><code>${escapeHtml(shown)}</code></td>`,
-                    `<td>${escapeHtml(described)}</td>`,
+                    `<td>${escapeHtml(capLine ? `${described} ${capLine}` : described)}</td>`,
                     `<td class="sha"><code>${escapeHtml(entry?.digest ?? '')}</code></td>`,
                   ]
                   return `<tr>${reorder(cells).join('')}</tr>`
@@ -1668,6 +1694,11 @@ export interface PublishArchiveOptions {
   language?: PublishLanguage
   /** The chrome catalog resolved for `language`. Absent means the English default. */
   chrome?: PublishChrome
+  /**
+   * The published cap on each packaging file's field, by artifact id (ADR 0208).
+   * Forwarded verbatim to the index page, which is the only thing that reads it.
+   */
+  caps?: Readonly<Record<string, LengthCap>>
 }
 
 export interface PublishedArchive {
@@ -1831,6 +1862,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       parts: indexParts,
       language: options.language,
       chrome: options.chrome,
+      caps: options.caps,
     }),
   })
   return {

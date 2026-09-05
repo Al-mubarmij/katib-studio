@@ -190,7 +190,15 @@ the Campaign's spec is written from the rows the owner keeps.
   **Builds on:** the same seam as M3, plus Skim (`apps/studio/src/pages/editor/SkimView.tsx`).
   **To build:** nothing new in the mechanism — the pages call this the same mechanism doing a
   third job. What it needs is the material tags §2b names, and a Format that declares it.
-- [ ] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+- [x] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+  **The MECHANISM landed 2026-09-04 (ADR 0208); the ad set’s slot Format did not, and is the
+  Campaign spec’s.** One cited `LengthCap` and one counter replace the three spellings the studio
+  had; `SectionSlot.cap` and `LengthUnit 'chars'` are wired; a field carries every cap its
+  destination publishes and binds on the tightest, which is what makes an Arabic description
+  honest against YouTube’s byte limit; YouTube’s three fields, X’s per-post 280 and the packet
+  index all read from it. What is NOT built is this row’s own first sentence — a Format whose
+  sections ARE the platform’s slots — because that is a project type and the owner’s type rulings
+  are open. The original scope, for the record:
   A format whose sections are the platform's own slots as data, with the runtime readout saying
   "six characters left of thirty" and the platform's posture in its own words (Google refuses
   the thirty-first; Meta folds past 125).
