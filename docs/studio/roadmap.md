@@ -286,13 +286,20 @@ rather than resolved here.
   are marked BY HAND with the highlight marks; setting a candidate aside is cutting it. From-scratch
   creation became a project type's own declaration (`ProjectType.standaloneFormatIds`). M14's row
   is verbatim in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
-- [ ] **C6 · The load-bearing line — the Line/Fragment Bench** (§2A:77: "Value prop, positioning,
+- [x] **C6 · The load-bearing line — the Line/Fragment Bench** (§2A:77: "Value prop, positioning,
   boilerplate, bios — a few tightly-worked sentences with variant stacks and a 'canonical +
   length-variants' link"; "These are *load-bearing* single lines reused everywhere; needs variant
   + provenance"). §6 does not rank it: the feature map folds its content into the brand-voice row
   rather than giving it a surface. It is kept as its own row because §2A's reason for separating
   it from C5 is the canonical-plus-variants link, which no other surface has. This is also where
   the organic social caption would sit; nothing in the records gives that a surface today.
+  **Shipped 2026-09-05 (ADR 0214):** the campaign's load-bearing lines — the positioning line, the
+  bio, and the organic social caption, which had no surface anywhere before this — are one Format
+  cut from the Message onto the prose canvas. A line's shorter and longer versions are Takes with
+  ADR 0194's name and note, and where each line came from is the birth record. Its Caption states
+  NO character cap, on purpose: of ten platforms only X, Bluesky and Mastodon publish their counting
+  rule as inspectable source (`research/social-caption-published-limits.md`). Two readouts it shares
+  with the naming sheet are left open in ADR 0214 §5.
 - [ ] **C7 · The long sales page — the Long Sales-Page Editor** (§2A:82: "Long-form editor with
   **section blocks tagged to awareness stage**; a framework rail (AIDA/PAS/FAB) and an
   **awareness-ladder ribbon**; runtime/read-length meter"; "Long-form persuasion is

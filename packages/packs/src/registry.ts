@@ -7,6 +7,7 @@ import { sourceRoleLabelFor, type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
   GOOGLE_SEARCH_AD_FORMAT,
+  LINE_SHEET_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
   META_AD_FORMAT,
@@ -50,6 +51,10 @@ const FORMATS: Record<string, Format> = {
   // other; which project type OFFERS it from scratch is the type's own declaration
   // (`standaloneFormatIds`), never this registry's business.
   [NAMING_FORMAT.id]: NAMING_FORMAT,
+  // C6's Format (ADR 0214) — the campaign's load-bearing lines, and the first home the
+  // studio gives the organic social caption. Registered like any other; it is offered
+  // where the Message names it as a repurpose target, and nowhere else.
+  [LINE_SHEET_FORMAT.id]: LINE_SHEET_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

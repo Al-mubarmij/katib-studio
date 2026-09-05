@@ -76,6 +76,11 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // The naming sheet is written and never spoken (ADR 0207), so it carries the same two
   // the other written Formats do, for the same reason.
   'format.naming': ['deliverable.translations', 'deliverable.handoff'],
+  // The Line sheet is written, and its sections are single sentences (ADR 0214), so it
+  // carries the two the written Formats carry. Translations because a load-bearing line
+  // is one of the first things a campaign needs in a second language, and the Arabic is
+  // its own write beside the English (ADR 0064).
+  'format.lines': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {

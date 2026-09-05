@@ -213,6 +213,9 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
       'format.google-search-ad',
       'format.microsoft-search-ad',
       'format.meta-ad',
+      // C6's Line sheet (ADR 0214) — the fourth, and the first whose sections are single
+      // sentences rather than a piece of writing.
+      'format.lines',
     ])
     // Every one resolves: the Message promises no asset kind nobody registers.
     for (const target of MESSAGE_FORMAT.repurposeTargets) {

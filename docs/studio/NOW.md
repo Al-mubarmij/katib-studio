@@ -215,14 +215,9 @@ Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budg
 (ADR 0109): the two surfaces that came back off `main` (ADR 0201)
 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
-**The Library card's rename gesture is fixed (ADR 0204).** Double-clicking a project's
-name had never renamed anything: the card opens on one press anywhere, so the first click
-went into the project and the second landed on nothing, while the comment beside the two
-handlers said the gesture worked and a jsdom test that dispatched a bare `dblclick`
-agreed. Rename is now the ⋯ menu's row plus F2 on the card's own control, transcribed
-from VS Code's Explorer — the same single-click-opens surface — in a new corpus entry.
-The recurrence guard is `app/gestures.test.ts`: no element answers a double-click when
-its first click already acts.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the Library card's rename gesture, fixed 2026-09-05 (ADR 0204)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 **The email sequence shipped 2026-09-05 (M13, ADR 0205).** A campaign now carries the
 order its emails are read in — the project's own document order — with the days between
@@ -236,6 +231,16 @@ declares both job kinds' sets. Two things it deliberately left: subject and preh
 belong to ADR 0208's one cited `LengthCap`, never a second cap mechanism, and giving the
 Newsletter's two slots their published figures is now a small unit of its own on that
 mechanism; and the sequence does not reach the copy deck yet, which is M12's page.
+
+**C6 shipped 2026-09-05: the line sheet (ADR 0214).** The campaign's load-bearing lines —
+the positioning line, the bio, and the organic social caption, which had no surface anywhere
+before this — are one Format cut from the Message onto the prose canvas. A line's shorter and
+longer versions are Takes with ADR 0194's name and note, and where each line came from is the
+birth record; the whole unit is one pack record. Its Caption states NO character cap, on
+purpose: of ten platforms only X, Bluesky and Mastodon publish their counting rule as
+inspectable source from here, and the figures for Instagram, LinkedIn, Facebook and TikTok
+exist only as search summaries (`research/social-caption-published-limits.md`). Two readouts
+it shares with the naming sheet are left open in ADR 0214 §5.
 
 ## 4. Waiting on the owner
 
