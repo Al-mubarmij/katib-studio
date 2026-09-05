@@ -138,42 +138,6 @@ system BEFORE application and passed exactly
 `brand/identity/` with provenance; the owning record for the delivery and every
 application surface is **ADR 0152**. This row is done.
 
-## Answered §B rows, moved 2026-09-05
-
-_Verbatim as they stood in [`open-questions/B-left-open-on-purpose.md`](../open-questions/B-left-open-on-purpose.md).
-The row below left the live file when its last open item closed; its own opening paragraph
-still says "the second is still open", which was true when it was written and is kept as it
-stood rather than corrected — item (2) then records its own answer._
-
-### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
-
-ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
-anything, and measured everything it did not move. Three things were left, each
-deliberately. The first and the third are now closed; the second is still open.
-
-**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
-chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
-localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
-`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
-table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
-meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
-was.
-
-**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
-in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
-new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
-branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
-
-**(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
-2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
-the chunk is fetched on the press, Escape left the keyboard on `BODY`, because the shell
-goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
-before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
-named — the element to return to is captured when the window is REQUESTED, not when it
-mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
-can go back to being a chunk. What that row left is now ADR 0189's own.
-
-
 ## C. Answered — kept briefly so a closed question is not reopened
 
 - **A19 — the teaser in the hand-off packet** — DECIDED YES by the owner 2026-08-28
@@ -689,3 +653,100 @@ on purpose and stays live.
    from, so this is recorded as a live choice rather than a settled one. **To close it:**
    the owner says yes or no. If yes, it is a small unit — the same plugin, a second
    trigger character, and the command registry rather than the sources as its contents.
+
+## Answered §B rows and items, moved 2026-09-05
+
+_Moved here while merging PR #45, which added a §B row of its own and took the file past
+its 32,000-byte budget. The rule is to archive answered rows rather than thin the writing
+(CLAUDE.md, ADR 0168); the text below is verbatim._
+
+### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
+
+ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Three things were left, each
+deliberately. The first and the third are now closed; the second is still open.
+
+**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
+chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
+localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
+`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
+table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
+meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
+was.
+
+**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
+in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
+new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
+branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
+
+**(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
+2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
+the chunk is fetched on the press, Escape left the keyboard on `BODY`, because the shell
+goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
+before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
+named — the element to return to is captured when the window is REQUESTED, not when it
+mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
+can go back to being a chunk. What that row left is now ADR 0189's own.
+
+_(B25 — closed 2026-09-04: all three parts are answered on main. (1) by ADR 0190,
+(2) by ADR 0196, (3) by ADR 0189, each named inside the row itself. Its own last
+sentence, that Preferences can go back to being a chunk, is ADR 0197's unit and not
+this row's remainder.)_
+
+### From B17, item 1 (the inline layer's unit 1) — closed 2026-08-28
+
+1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
+   press Tab, type the comment's words right in the line, Enter lifts them out into the
+   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
+   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
+   its own honest limits recorded there; item 2 below still stands.
+
+_(Closed by ADR 0145 addendum 3, which built unit 2. Items 2 and 3 of B17 are still
+open and stay in the live file.)_
+
+### From B22 (the 360 reconciliation) — the launch-runbook bullet, closed 2026-09-04
+
+- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
+  username's suspected typo, founder amplification, the `/links` page and platform
+  verification spend are tasks rather than decisions about the studio, and that folder is
+  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
+  the line ADR 0181 draws, not an omission.
+
+_(Its own "Closing it" is "nothing": ADR 0181 drew the line deliberately, so the bullet
+records a decision rather than an open question. The other three bullets of B22 stay live.)_
+
+## Four closed-item pointers, moved 2026-09-05
+
+_Moved while merging the bilingual-pair unit (ADR 0203), which added an item to §B13 and
+took the live file past its 32,000-byte budget again. Nothing new is archived here: the
+four lines below are the POINTER stubs that stayed in the live file after each item's own
+text had already been moved, above and on 2026-09-04. The text they point at is in this
+same file — §B6's two bullets, §B13's item 3 and §B14's item 1 under "Answered §B text,
+moved 2026-09-04", §B17's item 1 under "Answered §B rows and items, moved 2026-09-05".
+Verbatim, and each survivor keeps the item number its citations elsewhere use._
+
+From §B6, the first bullet:
+
+- **Two of the three CLOSED 2026-08-26** (ADR 0123 + addendum, ADR 0125) — runtime
+  accessibility testing and CSS accessibility linting. Both bullets are in
+  `../reference/open-questions-archive-2026-09.md`.
+
+From §B13, item 3 — the one renumbering this move makes. §B13's heading says "Four
+things"; with item 3 gone it lists four again, so its two surviving items were renumbered
+4→3 and the new ADR 0203 item took 4. `NOW.md`'s citation moved with them.
+
+3. **DOCX import stayed its own roadmap row, and ANSWERED 2026-09-04 by ADR 0179** —
+   the row's text is in `../reference/open-questions-archive-2026-09.md`.
+
+From §B14, item 1:
+
+1. **The `/` trigger — CLOSED 2026-08-28**: the owner overruled the recommendation on the
+   corrected axis (register row 51) and the build SHIPPED (ADR 0145 addendum). The row's
+   original reasoning is in `../reference/open-questions-archive-2026-09.md`.
+
+From §B17, item 1 and the row's closing line:
+
+1. **The inline annotation ENTRY flow — CLOSED 2026-08-28 by ADR 0145 addendum 3.**
+   The row's text is in `../reference/open-questions-archive-2026-09.md`.
+
+_(One item of this row is closed; its text is in the open-questions archive.)_

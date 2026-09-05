@@ -14,6 +14,41 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
+### B28. Three facts a cap should carry and does not yet — ADR 0208 (NEW, 2026-09-04)
+
+ADR 0208 gave the studio one cited cap shape and one counter. Three things it declares
+the room for and deliberately does not fill, each because the source does not exist yet
+rather than because nobody got to it. All three are recorded in
+[`research/destination-caps-and-counting.md`](../research/destination-caps-and-counting.md)
+§4, which names the exact pages that would close them.
+
+- **YouTube declares no `posture`** — what it actually does past a limit, refuse or fold.
+  `LengthCap` carries the field and its own `postureSource`, and X's per-post limit fills
+  both from a checked corpus entry. Google's own pages (`support.google.com`,
+  `developers.google.com`) returned `EGRESS_BLOCKED` from every session tool on
+  2026-09-04, and the search tool's paraphrase of an API errors page was refused as a
+  source. An unstated posture is not "refuses". **Closing it takes:** one session with
+  working egress fetching `developers.google.com/youtube/v3/docs/errors`, and the
+  `posture`/`postureSource` pair on the three YouTube fields.
+- **The pinned comment has no counter**, because no publishable maximum for a YouTube
+  comment was found — secondary sources circulate ~10,000 characters and a
+  `commentTextTooLong` error, traced only to a community forum thread. The shipped code
+  has said so in a comment since ADR 0024. **Closing it takes:** a Help Center or API
+  page stating it, then one `PackagingFieldRule` on the profile.
+- **`Format.hardCap` still shows on no surface.** It is now the shared cited shape, but
+  the only one declared is the Short's 45 seconds, which is this studio's own working
+  target rather than a published limit and now says so in the pack data. Showing an
+  invented wall to make the seam look wired is what ADR 0208 §4 refuses. **Closing it
+  takes:** either a Format declaring a hard cap with a real published source (a single
+  post at 280 characters is the obvious first), or a decision that a studio-set target is
+  worth showing under its own honest label — which is a different fact from a cap and
+  would need its own shape.
+
+Also left, and not a gap: **X's own weighted counting method is approximated by grapheme
+clusters**, with the cap's own source sentence saying so. The method is not published in
+enough detail to implement, and an honest labelled proxy is the studio's standing answer
+to that (ADR 0042 §1). It closes only if X publishes the algorithm.
+
 ### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
 ADR 0165 recorded three areas its own research named and it deliberately did not build,
@@ -63,11 +98,6 @@ into the records. Four things were left where they were, each for a stated reaso
   reconciliation changed no application code, one change per unit, so this was not done in
   it. **Closing it:** a one-line addition in `apps/web` plus the site deploy, in whatever
   unit next touches the site.
-- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
-  username's suspected typo, founder amplification, the `/links` page and platform
-  verification spend are tasks rather than decisions about the studio, and that folder is
-  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
-  the line ADR 0181 draws, not an omission.
 - **Two brand deliverables stay deferred.** The Arabic display face is D6, deferred by the
   owner to the Arabic build; the bilingual wordmark set is delivered as far as ADR 0152
   took it. **Closing them:** an owner decision in each case, then its own unit.
@@ -132,11 +162,6 @@ plus one named blind spot:
 Unit 1 of the inline-syntax design shipped (register row 67): the wrap rule, the
 double-tap literal, the scoped `/`. Three things it deliberately did not do.
 
-1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
-   press Tab, type the comment's words right in the line, Enter lifts them out into the
-   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
-   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
-   its own honest limits recorded there; item 2 below still stands.
 2. **A trigger character that arrives over a selection WITHOUT being a keystroke** — an
    IME commit, a paste — still replaces the words rather than holding them. The wrap is
    claimed on `handleKeyDown` because that is the last moment the browser's own
@@ -214,9 +239,6 @@ by `patterns.test.ts`.
 **► The a11y-hardening phase (ADRs 0122–0126, 2026-08-26) closed this row's substance;
 what stays open is one deliberately-kept design decision, restated below.**
 
-- **Two of the three CLOSED 2026-08-26** (ADR 0123 + addendum, ADR 0125) — runtime
-  accessibility testing and CSS accessibility linting. Both bullets are in
-  `../reference/open-questions-archive-2026-09.md`.
 - **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
   live regions, because the census found several independent implementations of each and
   deciding which is canonical is a design decision rather than a guard one. **► PARTLY
@@ -285,9 +307,6 @@ The `@` menu shipped (register issue 18). Two neighbours did not, each for a sta
 reason rather than by omission — and one of them is genuinely an OWNER call, not a
 closed question.
 
-1. **The `/` trigger — CLOSED 2026-08-28**: the owner overruled the recommendation on the
-   corrected axis (register row 51) and the build SHIPPED (ADR 0145 addendum). The row's
-   original reasoning is in `../reference/open-questions-archive-2026-09.md`.
 2. **The silent input-rule half of the family** (`**bold**` becoming bold as you type,
    `--` becoming an em dash) is a structurally DIFFERENT mechanism —
    `prosemirror-inputrules`, first-party, no popup, nothing to navigate or dismiss — and
@@ -320,16 +339,14 @@ stated reason rather than by omission.
    because they should never have them but because "add it everywhere since the studio
    only really has one project type today" is the hardcoding ADR 0002 forbids. **To
    close it:** add the two ids to those Formats' `shipPresets`. One data edit, no code.
-3. **DOCX import stayed its own roadmap row, and ANSWERED 2026-09-04 by ADR 0179** —
-   the row's text is in `../reference/open-questions-archive-2026-09.md`.
-4. **Two human looks nothing automated can replace.** The print DIALOG belongs to the
+3. **Two human looks nothing automated can replace.** The print DIALOG belongs to the
    operating system — Playwright cannot open or read it, so everything up to the call is
    proven in three engines and the printed page itself is unproven. And no Arabic
    `.docx` has been opened in real Microsoft Word: the XML is asserted to carry exactly
    what Word writes for an RTL paragraph (`w:bidi` + `w:jc w:val="right"`, against the
    open upstream bug `dolanmiu/docx#3419`), which is a strong check but not the same as
    a person opening the file.
-5. **Neither destination carries the language pair — ADR 0203, 2026-09-05.** The Arabic
+4. **Neither destination carries the language pair — ADR 0203, 2026-09-05.** The Arabic
    now leaves the studio in the packet's markdown, under its section, with its
    transcreation note. It does NOT leave in the `.docx` or on the printed page, and both
    for the same reason: they render through `manuscriptBlocks`, whose block kinds

@@ -6,7 +6,7 @@
  * (ADR 0055). It always ran through the SAME state and the SAME registry commands the
  * bar used rather than a wiring seam of its own (ADR 0013), which is what let ADR 0055
  * remove that second surface with nothing to rewire underneath it. Order is
- * **B I U │ Highlight▾ Colour▾ │ Link · Comment │ the five action icons**, dividers
+ * **B I U │ Highlight▾ Colour▾ │ ⟵ ⟶ │ Link · Comment │ the five action icons**, dividers
  * between weakly-coupled groups — the first one comes from the marks row itself, which
  * knows where its plain toggles end and its two split buttons begin.
  *
@@ -14,7 +14,9 @@
  * (research/toolbars-and-formatting-controls.md, first and seventh passes); the five
  * action glyphs transcribed from Lucide and Fluent UI CommandBar's dynamic overflow +
  * PatternFly's Toolbar/Overflow-menu for the narrow-width kebab, both in
- * research/icon-systems.md (G12 section, 2026-08-27).
+ * research/icon-systems.md (G12 section, 2026-08-27); the paragraph-direction pair from
+ * Word's Home ▸ Paragraph buttons, Google Docs' Paragraph direction and LibreOffice's
+ * Formatting-bar pair (research/arabic-invocable-operations.md, 2026-09-04).
  *
  * ── THE FIVE ACTIONS ARE ICON BUTTONS; THE KEBAB IS THE COLLAPSE (ADR 0136 addendum) ─
  *
@@ -94,12 +96,14 @@ import {
   type ComponentType,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { type TextMarkKind } from '@katib/core'
+import { type ParagraphDirection, type TextMarkKind } from '@katib/core'
 import { ADD_COMMENT_SHORTCUT, type ControlAvailability } from '@/shared/commandFacts'
 import {
   CaptionsIcon,
   ClapperboardIcon,
   CommentIcon,
+  DirectionLtrIcon,
+  DirectionRtlIcon,
   LinkIcon,
   LockIcon,
   MoreIcon,
@@ -133,6 +137,23 @@ const ACTION_ICONS: Record<string, ComponentType<{ className?: string; size?: nu
   'edit.addPronunciation': VolumeIcon,
 }
 
+/**
+ * The paragraph-direction pair, in on-screen order (ADR 0175). Right-to-left first,
+ * which is Word's own order in Home ▸ Paragraph and LibreOffice's in its Formatting
+ * bar; Google Docs and Pages order theirs the same way. The labels are Word's words,
+ * not this studio's invention — "Right-to-Left Text Direction" and "Left-to-Right Text
+ * Direction", said the way the rest of this chrome says a label
+ * (research/arabic-invocable-operations.md).
+ */
+const DIRECTION_BUTTONS: readonly {
+  dir: ParagraphDirection
+  label: string
+  Glyph: ComponentType<{ className?: string; size?: number }>
+}[] = [
+  { dir: 'rtl', label: 'Right-to-left text direction', Glyph: DirectionRtlIcon },
+  { dir: 'ltr', label: 'Left-to-right text direction', Glyph: DirectionLtrIcon },
+]
+
 export interface FormattingToolbarProps {
   activeMarks: readonly { kind: TextMarkKind; value?: string }[]
   onToggleMark: (kind: TextMarkKind, value?: string) => void
@@ -149,6 +170,18 @@ export interface FormattingToolbarProps {
   onSwatchPicked?: (kind: TextMarkKind, id: string) => void
   /** Passed straight through to `FormatMarkControls` — see its own doc (ADR 0091). */
   emphasisAllowed?: boolean
+  /**
+   * The paragraph the caret sits in, and the way to set it (ADR 0175). `value` is the
+   * override that paragraph carries, or null for auto — the browser's own first-strong
+   * inference, which is what every paragraph had before this. `onSet(null)` returns it
+   * there. Absent — a bare mount with no canvas — the pair does not render, the same
+   * rule Link, Comment and the five actions follow.
+   */
+  direction?: {
+    value: ParagraphDirection | null
+    availability: ControlAvailability
+    onSet: (dir: ParagraphDirection | null) => void
+  }
   /**
    * The five selection-action rows (ADR 0136 + its addendum), resolved live by the
    * shell so a greyed row carries the registry's own reason. They render as the bar's
@@ -183,6 +216,7 @@ export function FormattingToolbar({
   lastSwatch,
   onSwatchPicked,
   emphasisAllowed,
+  direction,
   overflowMenu,
 }: FormattingToolbarProps) {
   const [tabStop, setTabStop] = useState(0)
@@ -287,6 +321,41 @@ export function FormattingToolbar({
         onSwatchPicked={onSwatchPicked}
         emphasisAllowed={emphasisAllowed}
       />
+      {direction && (
+        <>
+          <span className="pc-toolbar-sep" aria-hidden="true" />
+          {/* PARAGRAPH DIRECTION (ADR 0175) — the one Arabic control every shipping
+              product puts on a toolbar, and the only paragraph-level control on this
+              bar, which is why it takes a divider of its own between the character
+              marks and the two anchored acts. TWO buttons rather than one cycling
+              control: Word's Home ▸ Paragraph pair is the transcribed form, and Docs,
+              Pages, LibreOffice and InDesign all ship a control per direction too.
+              Pressing the one already pressed hands the paragraph back to auto — the
+              studio's own second-press-goes-home rule, which is also the only way to
+              reach auto again once a direction is set. */}
+          {DIRECTION_BUTTONS.map(({ dir, label, Glyph }) => (
+            <Tooltip
+              key={dir}
+              label={direction.availability.enabled ? label : direction.availability.whyDisabled}
+            >
+              <button
+                type="button"
+                className="pc-toolbar-btn"
+                aria-label={label}
+                aria-pressed={direction.value === dir}
+                aria-disabled={!direction.availability.enabled || undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  if (!direction.availability.enabled) return
+                  direction.onSet(direction.value === dir ? null : dir)
+                }}
+              >
+                <Glyph />
+              </button>
+            </Tooltip>
+          ))}
+        </>
+      )}
       <span className="pc-toolbar-sep" aria-hidden="true" />
       {onLinkSourcePassage && (
         <Tooltip label={anchored.enabled ? 'Link source passage' : anchored.whyDisabled}>

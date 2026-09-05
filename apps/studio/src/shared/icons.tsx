@@ -218,6 +218,37 @@ export function LinkIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
+/**
+ * The two paragraph-direction glyphs (ADR 0175) — a pilcrow with the arrow the text
+ * flows toward. Transcribed verbatim from lucide-static 1.40.0's `pilcrow-left.svg` and
+ * `pilcrow-right.svg` (ISC), the same source every other action glyph on the formatting
+ * toolbar comes from. Word draws its own pair the same way, a paragraph mark carrying a
+ * direction arrow.
+ */
+export function DirectionRtlIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M14 3v11" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14 9h-3a3 3 0 0 1 0-6h9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M18 3v11" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M22 18H2l4-4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m6 22-4-4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function DirectionLtrIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M10 3v11" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M10 9H7a1 1 0 0 1 0-6h8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14 3v11" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m18 14 4 4H2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m22 18-4 4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function PrompterIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
