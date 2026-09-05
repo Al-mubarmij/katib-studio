@@ -732,5 +732,32 @@ export const NAMING_FORMAT: Format = {
   standaloneCreation: true,
   // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): what a naming sheet
   // is packaged by is its own writing, and a campaign publishes to nowhere.
+  /**
+   * THE SHEET'S CHECKS (ADR 0191, and ADR 0207's addendum of 2026-09-05).
+   *
+   * The Message's list exactly, and for the Message's own stated reason: everything a
+   * written Format runs, EXCEPT Coverage. Coverage calls a section a stub when its body
+   * runs under a quarter of the piece's average section length, which is a comparison
+   * between comparable stretches of prose. A naming sheet has none: every section here is
+   * ONE LINE by construction, so the average it would be measured against is a line, and
+   * the check would report either nothing or noise depending on which candidate happened
+   * to be longest. The Message omits it because its slots are deliberately unequal; this
+   * Format omits it because its slots are deliberately equal and tiny. Same check, same
+   * reason it does not belong, opposite shape of writing.
+   *
+   * Everything else earns its place over one line of copy: filler and filter words, an
+   * echo between two candidates, a weak opener, a figure to eyeball, a cliché, the
+   * writer's own pulled constraints, the job's must-say and must-not-say terms, and the
+   * superlative check (ADR 0191), which is the one a tagline most needs — "the best",
+   * "the number one" is exactly what a line of naming copy reaches for and exactly what
+   * an advertising standards body asks a writer to substantiate.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'naming'],
 }

@@ -181,7 +181,9 @@ in part 4 §8. None blocks the next unit.
 **M14 shipped on 2026-09-05 (ADR 0207): the Naming sheet**, the campaign's names and
 taglines. It is the first proof of the archive's pack thesis — one Format record, two lines
 of core, and no naming-specific surface: the Skim lens is the side-by-side board, and the
-candidates keep every check because they never leave the canvas. It also closed the seam it
+candidates are read by the studio's own checks because they never leave the canvas — the
+Message's declared list, minus Coverage, which says nothing over slots that are one line
+each (ADR 0191's seam, reasoned in ADR 0207's addendum). It also closed the seam it
 needed, and that seam was already broken: `File ▸ Add document` read a Format's
 `standaloneCreation` alone, with no project type in the question, so a Campaign was offering
 "Add a Short". From-scratch creation is now declared per project type

@@ -8,6 +8,8 @@
   (a Format is pack data), ADR 0014 (one continuous canvas), ADR 0004 (nothing is scored).
 - **Answers:** roadmap M14, and the naming half of the archive's copywriting family.
 - **Heeds:** ADR 0201, which backed out a copywriting surface for leaving the canvas.
+- **Amended:** 2026-09-05, by the addendum at the foot of this file, after ADR 0191 made
+  `Format.checkIds` a required declaration.
 
 ## The three questions
 
@@ -163,3 +165,33 @@ job. If the answer to naming turns out to need a real instrument of its own, thi
 bought a Format and a length unit and nothing else, and the Format is one file to delete.
 The bet is the archived plan's: that the difference between one copywriting surface and the
 next is a manifest.
+
+## Addendum, 2026-09-05 — the checks this Format declares (ADR 0191)
+
+This unit was written against a `main` where `runChecks` ran one list over every document.
+ADR 0191 landed while it waited to merge and made `Format.checkIds` the declaration seam:
+a Format now names the checks that run over it, `formatChecks.test.ts` fails any Format
+that names none, and the two universal checks — bidi and Arabic — stay out of every list
+because they gate themselves on has-Arabic-content rather than on a kind of writing.
+
+**The naming sheet declares the Message's list exactly: every declarable check except
+Coverage.** The reason is the Message's own, arrived at from the opposite direction.
+Coverage calls a section a stub when its body runs under a quarter of the piece's average
+section length, a comparison that means something between comparable stretches of prose.
+The Message omits it because its slots are deliberately UNEQUAL — a one-sentence
+proposition standing over paragraph-length pillars, which Coverage reports as the one line
+the campaign hangs on being too short. A naming sheet omits it because its slots are
+deliberately EQUAL and tiny: every section is one line by construction, so the average a
+candidate would be measured against is itself a line, and the check would report nothing or
+noise depending on which candidate happened to run longest that morning. Same check, same
+absence of a comparison to make, opposite shape of writing. (ADR 0214 §2 reaches the same
+list for the C6 line sheet, whose sections are one-line for the same reason.)
+
+The other ten all earn their place over a line of copy, and one of them is why this
+addendum is more than bookkeeping: the **superlative** check is ADR 0191's own, and a
+tagline is the single place in a campaign where "the best" and "the number one" are most
+likely to be written and most likely to need substantiating. Before the seam existed this
+unit recorded that check as arriving later, as one data line. This is that line.
+
+Nothing else about the sheet changes. No check was written for it, and it still ships no
+naming-specific instrument.
