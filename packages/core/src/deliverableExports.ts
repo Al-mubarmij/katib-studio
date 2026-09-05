@@ -29,6 +29,7 @@ import { CSV_MIME, toCsv } from './csv'
 import {
   DEFAULT_PUBLISH_CHROME,
   DEFAULT_PUBLISH_LANGUAGE,
+  deliverySectionTitle,
   formatChromeTemplate,
   localizeDigits,
   type PublishChrome,
@@ -985,9 +986,14 @@ function handoffSectionHtml(
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
   spans?: HandoffSpans,
   sectionNote?: { label: string },
+  format: Format | null | undefined = null,
 ): string {
   const section = doc.sections[index]
   if (!section) return ''
+  // The heading follows the page's own language where the words are still the studio's
+  // seeded role label rather than the writer's (ADR 0219). `format` reaches here for
+  // exactly this; `editorHandoffHtml` has held it since ADR 0156.
+  const heading = deliverySectionTitle(section, format, language) || chrome.editorHandoff.untitledSection
   const deliverables = deliverablesOf(doc)
   const shots = shotListRows(doc, deliverables).filter((row) => row.sectionId === section.id)
   const lowerThirds = screenNotesOfKind(deliverables, 'lower-third').filter(
@@ -1006,7 +1012,7 @@ function handoffSectionHtml(
     // sense hiding in an export class name is exactly the collision that guard exists
     // to catch.
     `<section class="handoff-section">`,
-    `<h2${autoDirAttrs(section.title || chrome.editorHandoff.untitledSection, language)}><span class="num" dir="ltr">${localizeDigits(String(index + 1), language)}.</span> ${escapeHtml(section.title || chrome.editorHandoff.untitledSection)}</h2>`,
+    `<h2${autoDirAttrs(heading, language)}><span class="num" dir="ltr">${localizeDigits(String(index + 1), language)}.</span> ${escapeHtml(heading)}</h2>`,
   ]
   if (section.body.trim()) {
     // The writer's own formatting travels to the page they hand over (ADR 0035 §6). The
@@ -1173,7 +1179,7 @@ export function editorHandoffHtml(
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const sectionsHtml = doc.sections
-    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome, spans, sectionNote))
+    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome, spans, sectionNote, format))
     .join('\n')
   const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
   const shorts = shortRows(doc, deliverables)

@@ -193,6 +193,17 @@ panel had been reporting characters remaining of a field already refused. Live f
 YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
 is still the Campaign spec's, and nothing here answers part 1's four open calls.
 
+**An Arabic delivery's section headings are Arabic (ADR 0219, 2026-09-05).** The copy
+deck's Section column, `master.md`'s headings and the editor hand-off page all printed the
+studio's own seeded English role words — "Proposition", "Pillar" — inside otherwise-Arabic
+files. A seeded title is the studio's word, not the writer's, and it is now translated
+while it is still character-for-character the Format's English label, and never after the
+writer types anything. Eight of twenty role words ship an Arabic form, each transcribed
+from a named source in `research/arabic-section-role-words.md`; the other twelve ship their
+English label rather than an invented word, and ADR 0219 §4 says why for each. The pass
+also found that `slugify` keys every Arabic document and section as `untitled`, a larger
+defect in the same file with a different cause, unowned.
+
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
 while their own records still said they were not accepted, and both fail the decision
