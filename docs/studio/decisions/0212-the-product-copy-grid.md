@@ -6,11 +6,11 @@
   written (ADR 0185), so no other branch can hold it. 0210 and 0211 were not free to
   take: the ledger holds them for branches that had not pushed when this one claimed.
 - **Builds on:** ADR 0207 (a campaign's from-scratch documents, and `standaloneFormatIds`),
-  ADR 0158 (the Campaign and its copy deck), ADR 0195 (the deck's per-asset notes),
+  ADR 0158 (the Campaign and its copy deck), ADR 0195 (the deck's notes and its ONE
+  keyed-strings exporter, which this unit feeds rather than duplicates),
   ADR 0014 (one continuous canvas), ADR 0002 (a Format is pack data), ADR 0004 (nothing
   invented and nothing scored), ADR 0208 (a slot and its published cap).
-- **Answers:** roadmap C4, the archive's Microcopy Grid pack, and the second of the two
-  artifacts `publishRecipes.ts` has named as missing since ADR 0158.
+- **Answers:** roadmap C4 and the archive's Microcopy Grid pack.
 - **Heeds:** ADR 0201, which backed out a copywriting surface for leaving the canvas.
 
 ## The three questions
@@ -18,14 +18,16 @@
 **Does it augment the writer?** Yes. A campaign that launches a product writes the
 product's own text as well as the campaign's — the button, the label, the hint under the
 field, the sentence a screen shows when it is empty — and hands it to a developer rather
-than to a reader. The studio held none of it. A writer had a Message, assets cut from it,
-and nowhere to put forty strings; and the campaign's hand off had no file for the person
-who has to build the thing. Both halves are now there, and the strings are written where
-every other line in the studio is written, so Findings, the craft instruments, Names and
-terms, the copy checks and the Arabic checks reach them.
+than to a reader. The studio had the FILE and not the WRITING: ADR 0195 gave the copy deck
+`copy-strings.csv` and `copy-strings.json`, and a campaign could hand over keyed strings
+derived from whatever prose it happened to hold — but a writer had nowhere to write forty
+product strings on purpose, and no key of their own on any of them. Now they do, on the
+page they already write on, so Findings, the craft instruments, Names and terms, the copy
+checks and the Arabic checks reach every string.
 
 **Does it follow the studio's soul?** Yes, and the shape is the argument. It adds ONE
-record to a pack, one optional word to the `Format` type, and two pure serializers. The
+record to a pack, one optional word to the `Format` type, and NO new exporter — the deck's
+existing one reads that word and takes the writer's key instead of deriving one. The
 archive called this surface a spreadsheet; building a spreadsheet is what ADR 0201 backed
 out three weeks' work for, because a surface that leaves the ADR 0014 canvas leaves the
 studio's whole craft behind with it. What a writer sees instead is the page they already
@@ -56,13 +58,15 @@ Format's section titles are keys. It is what the serializers read, so core still
 list of Format ids and a second product-copy Format — a mobile app's strings, a device's
 on-screen text — gets the same hand off by declaring the same word.
 
-**The developer's two files** (`packages/core/src/deliverableExports.ts`,
-`keyedStringsCsv` and `keyedStringsJson`), registered as
-`publish.deliverables.strings-csv` / `-json` and named by one new item in the campaign
-recipe's copy deck. This closes the second half of what that recipe's own header has said
-since ADR 0158: the developer's turnover pack could not be offered because "two of those
-packs are made of artifacts that do not exist yet (the notes, the keyed strings)". ADR
-0195 built the notes.
+**No new exporter.** `copyStringRows` in `packages/core/src/publish.ts` — ADR 0195's, the
+one the copy deck's `copy-strings.csv` and `copy-strings.json` already come out of — now
+takes the document's Format. Where that Format declares `keyedStrings`, the key is the
+section title VERBATIM, not slugified and not prefixed with the document; and the column
+that carries a section's title for every other document carries the slot's label instead,
+because repeating the key there would say nothing. Every other Format's bytes are
+unchanged. ADR 0195's own clash rule still applies: a second section given the same key
+takes the `-2` suffix, so the flat JSON map cannot swallow one of two written strings and
+the CSV shows the writer the pair.
 
 **The campaign offers it from scratch** — `format.microcopy` joins `format.naming` in
 `CAMPAIGN_PROJECT_TYPE.standaloneFormatIds` (ADR 0207), so it cannot appear in a video's
@@ -75,8 +79,14 @@ agrees the key is the unit: Ditto's shipped product model is a reusable text com
 carrying a stable "Dev ID" (`research/copywriting-deliverables-and-tools.md` §2.3). What
 the archive did not settle is WHERE the key lives in a writing tool.
 
-Putting it in a field beside the string would mean a second store the writer keeps in step
-by hand, and a surface with a field in it, which is a form. A section already has a title,
+ADR 0195 answered it for prose, honestly, by DERIVING one: the document title and the
+section title, slugified, with a numeral on a clash, and its own note saying the key is
+stable exactly as long as those titles are. That is the right answer where the writer has
+minted nothing. It is the wrong one here — `cart.checkout` would reach the developer as
+`cart-and-upload.cart-checkout`, a name nobody typed and nobody is using.
+
+Putting the key in a field beside the string would mean a second store the writer keeps in
+step by hand, and a surface with a field in it, which is a form. A section already has a title,
 the writer already types in it, it already survives save, export, version restore and
 undo, and it is already what the Navigator and the Skim lens show. So the key is the
 title, and the Format says so once, in data. Nothing was built to hold it.
@@ -151,19 +161,20 @@ somebody else published it.
    and the condition that covers both is "a Format whose length unit is not a clock"
    (`'lines'` and `'chars'`). It is not fixed here because it is the same lines #78 is
    changing and because the naming sheet already ships with it.
-2. **Hand off pre-ticks "Strings" for every document in a campaign**, so a Message reports
-   "'Strings' is ticked but has nothing written in it". This is not new — a video job
-   handing off a Newsletter reports the same about its shot list — but this unit is the
-   first to make a campaign show it. Two seams: `PublishView.tsx`'s default `selection`
-   ticks every `out` item without consulting `availability`, though `applyPreset` two
-   functions below already filters by exactly that map; and `publishPreflight`'s
-   `empty-selected` finding does not distinguish "not written yet", which the writer can
-   act on, from "this Format can never fill it", which they cannot.
-3. **The Kind column's values stay English in an Arabic delivery.** The column HEADERS are
-   translated (ADR 0101's catalog), but the values are the Format's own slot labels and
-   every role label in the studio is English (FR-U216). Translating them needs a per-Format
-   term catalog nobody has written, and inventing Arabic UI terms is what
-   `publishChrome.ts`'s own header refuses to do.
+2. **Hand off pre-ticks every `out` item whether or not this document could fill it**, so
+   a campaign whose Message is still blank reports items "ticked but with nothing written
+   in it". Not introduced here — a video job handing off a Newsletter reports the same
+   about its shot list — and found again in this unit's walkthrough. Two seams:
+   `PublishView.tsx`'s default `selection` ticks every `out` item without consulting
+   `availability`, though `applyPreset` two functions below already filters by exactly that
+   map; and `publishPreflight`'s `empty-selected` finding does not distinguish "not written
+   yet", which the writer can act on, from "this document can never fill it", which they
+   cannot.
+3. **The Section column's values stay English in an Arabic delivery.** The column HEADERS
+   are translated (ADR 0101's catalog), but for a strings sheet that column carries the
+   Format's own slot labels, and every role label in the studio is English (FR-U216).
+   Translating them needs a per-Format term catalog nobody has written, and inventing
+   Arabic UI terms is what `publishChrome.ts`'s own header refuses to do.
 
 None of the three is recorded as an OPEN-QUESTIONS §B row: that file is 151 bytes under its
 budget and this unit found nothing it could honestly archive to make room (ADR 0109's rule
@@ -176,11 +187,9 @@ ADR that owns the unit, which is where per-unit state belongs.
   it stays on the prose canvas, it declares `keyedStrings` and is the only Format that
   does, no slot carries a cap, the checks read Arabic, nothing is dropped and no key is
   invented, and availability is per project type.
-- `formatDeliverableSets.test.ts` gained its second Format-level gate. Its twin document
-  now flips `keyedStrings` as well as `editorSurface`, so a file withheld because of what a
-  Format IS lands in `WITHHELD_BY_FORMAT` — renamed from `WITHHELD_BY_SURFACE`, because
-  the surface is no longer the only thing that withholds — rather than reading as
-  "producible by nothing". A third gate must be added there on the day it is written.
+- `formatDeliverableSets.test.ts` gained the new Format's row, and it is empty: the
+  keyed-strings files are ADR 0195's and are produced for every document in a campaign, so
+  declaring `keyedStrings` changes what the KEYS are and never whether a file exists.
 - `formatScope.test.ts`, `productionPacketFoundation.test.ts`, `oneScript.test.ts` and
   `theNamingSheet.test.ts` each gained the row or the id the new Format owes them.
 - `tools/check-adr-numbers.mjs` learned the difference between INHERITING an ADR and

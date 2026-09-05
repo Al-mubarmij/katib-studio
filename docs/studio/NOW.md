@@ -182,11 +182,11 @@ needed, and that seam was already broken: `File ▸ Add document` read a Format'
 One Format record again, one optional word on the `Format` type, and two pure serializers.
 A section IS a keyed string — the title is the key, the body is the string, the role is the
 kind of control — so the Skim lens reads as the archive's key → string table with nothing
-built for it, and the studio's checks reach every string. It closes the second of the two
-artifacts `publishRecipes.ts` has named as missing since ADR 0158: the developer's turnover
-pack waited on "the notes, the keyed strings", ADR 0195 built the notes, and the copy deck
-now carries `strings.csv` and `strings.json`. Its roadmap row is C4 in PR #76 and is not
-tickable from this branch; the merge ticks it. **No caps, and that is a finding:** neither
+built for it, and the studio's checks reach every string. It adds NO exporter: ADR 0195's
+`copy-strings.csv`/`.json` already leave the copy deck, and this unit makes that one
+exporter take the writer's OWN key — `cart.checkout` verbatim rather than
+`cart-and-upload.cart-checkout` — where the Format says the title is a key. Its roadmap row
+is C4 in PR #76 and is not tickable from this branch; the merge ticks it. **No caps, and that is a finding:** neither
 Shopify Polaris nor the GOV.UK Design System publishes a character limit for UI copy and
 both refuse to in writing (`research/ui-text-kinds-and-published-guidance.md`), so the
 archive's "per-key char limit" is a WRITER'S limit, not a destination's, and is not built.

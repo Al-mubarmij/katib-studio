@@ -86,79 +86,93 @@ because a key is an identifier; the chrome is English because chrome is English 
 `File ▸ Hand off…`, printed from the page:
 
 ```
-01-copy-deck/  The copy deck
-  The copy   The message and every asset cut from it, each as a document to read.
-             campaign-copy.md
-  Strings    Every product string in this campaign with the key it is looked up by,
-             as a spreadsheet and as JSON.
-             campaign-strings.csv · campaign-strings.json
-02-working-notes/  The writer's own material
+01-copy-deck/          The copy deck
+  The copy             campaign-copy.md
+02-for-the-developer/  The copy as keyed strings
+  The copy as keyed strings
+                       campaign-copy-strings.csv · campaign-copy-strings.json
+03-working-notes/      The writer's own material
   Brief · Research · Comments   (yours — off unless you say so)
 ```
 
-Both marked **Ready** for the strings sheet.
+This unit added no folder and no item. Those two files are ADR 0195's, and a campaign has
+handed them over since #64 merged; what changed is the KEY inside them. The item's own note
+changed with it, because it said "the keys come from the document and section titles" and
+that is no longer true of every document.
 
-**And the wart this pass found, recorded in ADR 0212 §5.2 rather than fixed here.** The
-same checklist, read for the campaign's MESSAGE, says:
-
-```
-Message — "Strings" is ticked but has nothing written in it, so no file will be made for it.
-```
-
-The default selection ticks every `out` item without asking whether this document could
-fill it. That is not new — a video job handing off a Newsletter says the same about its
-shot list — but a campaign never showed it before, because the copy deck had only one
-`out` item until now.
+**The wart this pass found, recorded in ADR 0212 §5.2 rather than fixed here.** With the
+campaign's Message still blank, the checklist says `"The copy" is ticked but has nothing
+written in it`. The default selection ticks every `out` item without asking whether this
+document could fill it. It is not new — a video job handing off a Newsletter says the same
+about its shot list — and it is not this unit's to redesign.
 
 ## 6. The two files, opened
 
-Produced through the shipped serializers, printed whole.
+Produced through the shipped serializer, printed whole.
 
-`campaign-strings.csv` — RFC 4180 quoted, BOM-led so a spreadsheet reads it as UTF-8:
+`campaign-copy-strings.csv` — RFC 4180 quoted, BOM-led so a spreadsheet reads it as UTF-8:
 
 ```
-"Key","Kind","String"
-"cart.title","Heading","Your cart"
-"upload.label","Label","Design file"
-"cart.checkout","Button","Check out"
-"upload.hint","Hint","Drag a file here, or choose one from your computer"
-"upload.error","Error message","That file could not be uploaded. Try again."
-"cart.empty","Empty state","Your cart is empty"
-"cart.empty.image","Alternative text","An empty shopping basket"
+"Key","Section","Copy","Note"
+"cart.title","Heading","Your cart",""
+"upload.label","Label","Design file",""
+"cart.checkout","Button","Check out",""
+"upload.hint","Hint","Drag a file here, or choose one from your computer",""
+"upload.error","Error message","That file could not be uploaded. Try again.",""
+"cart.empty","Empty state","Your cart is empty",""
+"cart.empty.image","Alternative text","An empty shopping basket",""
 ```
 
-`campaign-strings.json`, first entry:
+Every key is the one the writer typed. Not `cart-and-upload.cart-checkout`, which is what
+ADR 0195's derivation gives a document with no key of its own, and which is the whole
+difference this unit makes. The Section column carries the kind of control, because the
+title is the key and repeating it there would say nothing.
+
+`campaign-copy-strings.json` — a flat map, which is the shape a localization file has:
 
 ```json
-[
-  {
-    "key": "cart.title",
-    "kind": "Heading",
-    "string": "Your cart"
-  },
+{
+  "cart.title": "Your cart",
+  "upload.label": "Design file",
+  "cart.checkout": "Check out",
+  "upload.hint": "Drag a file here, or choose one from your computer",
+  "upload.error": "That file could not be uploaded. Try again.",
+  "cart.empty": "Your cart is empty",
+  "cart.empty.image": "An empty shopping basket"
+}
 ```
 
 The Arabic delivery's CSV, whose column headers come from the packet's Arabic catalog
 (ADR 0101):
 
 ```
-"المفتاح","النوع","النص"
-"cart.title","Heading","سلة التسوق"
-"upload.label","Label","ملف التصميم"
-"cart.checkout","Button","إتمام الشراء"
-"upload.hint","Hint","اسحب الملف إلى هنا أو اختره من جهازك"
-"upload.error","Error message","تعذّر رفع الملف. حاول مرة أخرى."
-"cart.empty","Empty state","سلة التسوق فارغة"
-"cart.empty.image","Alternative text","سلة تسوق فارغة"
+"المفتاح","القسم","النص","ملاحظة"
+"cart.title","Heading","سلة التسوق",""
+"upload.label","Label","ملف التصميم",""
+"cart.checkout","Button","إتمام الشراء",""
+"upload.hint","Hint","اسحب الملف إلى هنا أو اختره من جهازك",""
+"upload.error","Error message","تعذّر رفع الملف. حاول مرة أخرى.",""
+"cart.empty","Empty state","سلة التسوق فارغة",""
+"cart.empty.image","Alternative text","سلة تسوق فارغة",""
 ```
 
-The Arabic survives the round trip. The KIND column's values stay English, which is
+The Arabic survives the round trip. The Section column's values stay English, which is
 ADR 0212 §5.3: they are the Format's own role labels, and every role label in the studio
 is English.
+
+And the same file for the campaign's MESSAGE, to show that nothing changed for a Format
+whose titles are headings:
+
+```
+"Key","Section","Copy","Note"
+"cart-and-upload.proposition","Proposition","The proposition, in prose.",""
+"cart-and-upload.pillar","Pillar","The proposition, in prose.",""
+```
 
 ## 7. What was not walked
 
 The `Make the folder` button did not produce a download in this headless container, so the
-ZIP itself was not unpacked; the two files above were produced through the same serializers
-the packet engine calls, with the same document. The e2e suite was not run — memory records
-three of its specs still failing on Linux, which is #70's unit, not this one.
+ZIP itself was not unpacked; the files above were produced through the same
+`publishFileContent` call the packet engine makes, with the same artifact ids and the same
+document. The e2e suite was not run — memory records three of its specs still failing on
+Linux, which is #70's unit, not this one.

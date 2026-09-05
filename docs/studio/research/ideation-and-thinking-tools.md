@@ -2,6 +2,9 @@
 
 **Provenance:** Claude Opus 5 · subagent · 2026-09-03
 
+**Index summary (moved from `INDEX.md` 2026-09-05 to answer its byte budget, ADR 0154's
+one-line-per-entry rule; text unchanged):** a discovery pass over 18 areas: a whole product category now exists for creator idea work before writing (Spotter Studio, 1of10), and every one of them ships a save-it-for-later bin; the board of cards is the most common shape in real software; gentle resurfacing is a shipped pattern with four implementations, correcting this corpus's own earlier "ungrounded" verdict on the Memory tab; rhetorical invention (topoi, stasis, Burke's pentad) is procedural, public domain and shipped by nobody; Arabic balāgha has no invention branch at all, but the maʿānī anthology tradition is a topic-indexed idea corpus a thousand years old, converging with topoi, the swipe file and question mining on the same object; and NO mainstream writing editor ships a non-AI prompt deck, so the studio's own deck answers to Oblique Strategies rather than to any software.
+
 **Date checked: 2026-09-03.** Every URL below was fetched or search-confirmed on that date unless another date is given.
 
 **Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Checked 2026-09-03

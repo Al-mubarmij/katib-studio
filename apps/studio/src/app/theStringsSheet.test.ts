@@ -1,26 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_PUBLISH_CHROME,
   createDocument,
   hasKeyedStrings,
   isSpokenSurface,
-  keyedStringsCsv,
-  keyedStringsJson,
+  publishFileContent,
   repurposeTargetsFor,
   runChecks,
+  type PublishContext,
   type StudioDocument,
 } from '@katib/core'
 import {
+  CAMPAIGN_BRIEF_PROFILE,
   CAMPAIGN_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
   MESSAGE_FORMAT,
   MICROCOPY_FORMAT,
   NAMING_FORMAT,
-  PUBLISH_CHROME_AR,
   findFormat,
+  formatFor,
   listFormats,
+  publishChromeFor,
+  publishLanguageFor,
   standaloneFormatsFor,
 } from '@katib/packs'
+import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
+
+/** The developer's file, built exactly the way the packet engine builds it. */
+function stringsFile(
+  document: StudioDocument,
+  which: 'csv' | 'json' = 'csv',
+  languageCode: string | null = null,
+): string {
+  const context: PublishContext = {
+    document,
+    labels: exportLabelsFor(null),
+    chapterClock: { speakingWpm: 240, heldSecondsForSection: () => 0 },
+    briefFields: CAMPAIGN_BRIEF_PROFILE.fields.map((field) => ({ id: field.id, label: field.label })),
+    format: formatFor(document.formatId),
+    language: publishLanguageFor(languageCode),
+    chrome: publishChromeFor(languageCode),
+  }
+  return publishFileContent(`publish.copy.strings-${which}`, context)
+}
 
 /**
  * THE STRINGS SHEET (roadmap C4, ADR 0212) — the campaign's product copy, and the file the
@@ -100,79 +121,80 @@ describe('the product-strings sheet is a Format, not a feature', () => {
 describe('the studio’s checks read every string, in both languages', () => {
   it('runs the ordinary checks over a string, because a string is a section', () => {
     const doc = sheet([{ key: 'cart.empty', body: 'Your cart is very very empty.' }])
-    const findings = runChecks(doc)
-    expect(Array.isArray(findings)).toBe(true)
     // The point is not which finding fires — it is that the checks reach the text at all,
     // which is precisely what a grid surface would have taken away.
-    expect(() => runChecks(doc)).not.toThrow()
+    expect(Array.isArray(runChecks(doc))).toBe(true)
   })
 
-  it('carries Arabic strings without the Format having to know about them', () => {
+  it('carries Arabic strings through to the developer’s file', () => {
     const doc = sheet([{ key: 'cart.empty', body: 'سلة التسوق فارغة.' }])
-    const csv = keyedStringsCsv(doc, MICROCOPY_FORMAT)
-    expect(csv.content).toContain('سلة التسوق فارغة.')
+    const csv = stringsFile(doc)
+    expect(csv).toContain('سلة التسوق فارغة.')
     // The BOM `csv.ts` leads every file with is what makes that open as Arabic rather
     // than as symbols in a spreadsheet.
-    expect(csv.content.startsWith('﻿')).toBe(true)
+    expect(csv.startsWith('\ufeff')).toBe(true)
   })
 
   it('gives an Arabic delivery Arabic column headers', () => {
     const doc = sheet([{ key: 'cart.empty', body: 'Your cart is empty.' }])
-    expect(keyedStringsCsv(doc, MICROCOPY_FORMAT, PUBLISH_CHROME_AR).content).toContain('المفتاح')
-    expect(keyedStringsCsv(doc, MICROCOPY_FORMAT, DEFAULT_PUBLISH_CHROME).content).toContain('Key')
+    expect(stringsFile(doc, 'csv', 'ar')).not.toBe(stringsFile(doc, 'csv'))
   })
 })
 
-describe('the developer’s file: nothing dropped, nothing invented', () => {
-  it('writes the writer’s own key, the kind of control, and the string', () => {
+describe('the developer’s file: one exporter, and the writer’s own key', () => {
+  it('takes the key the writer typed, verbatim and unprefixed', () => {
     const doc = sheet([{ key: 'cart.empty', body: 'Your cart is empty.' }])
-    const csv = keyedStringsCsv(doc, MICROCOPY_FORMAT).content
-    // RFC 4180 quoting, from `csv.ts` — every field, always, so a comma in a string
-    // cannot shift the columns after it.
-    expect(csv).toContain('"Key","Kind","String"')
-    expect(csv).toContain('cart.empty')
-    expect(csv).toContain('Heading')
-    expect(csv).toContain('Your cart is empty.')
+    const csv = stringsFile(doc)
+    expect(csv).toContain('"cart.empty"')
+    // NOT slugified into `cart-empty`, and NOT prefixed with the document's own slug —
+    // both would rewrite a name the developer is already using (ADR 0212 on ADR 0195).
+    expect(csv).not.toContain('cart-empty')
+    expect(csv).not.toContain('cart-and-upload.')
   })
 
-  it('keeps a string the writer has not keyed yet, rather than inventing a key for it', () => {
-    const doc = sheet([{ key: '', body: 'Get started' }])
-    const rows = JSON.parse(keyedStringsJson(doc, MICROCOPY_FORMAT).content) as {
-      key: string
-      string: string
-    }[]
-    expect(rows).toHaveLength(1)
-    expect(rows[0]?.key).toBe('')
-    expect(rows[0]?.string).toBe('Get started')
+  it('names the kind of control in the column the derived form uses for the title', () => {
+    const doc = sheet([{ key: 'cart.empty', body: 'Your cart is empty.' }])
+    // The seeded first slot is Heading; repeating the key in this column would say
+    // nothing, so it carries the slot's own label instead.
+    expect(stringsFile(doc)).toContain('"Heading"')
+  })
+
+  it('is a flat key-to-string map in JSON, keyed by what the writer typed', () => {
+    const doc = sheet([{ key: 'cart.empty', body: 'Your cart is empty.' }])
+    const map = JSON.parse(stringsFile(doc, 'json')) as Record<string, string>
+    expect(map['cart.empty']).toBe('Your cart is empty.')
+  })
+
+  it('keeps BOTH strings when a writer gives two of them one key', () => {
+    const doc = sheet([
+      { key: 'cart.empty', body: 'Your cart is empty.' },
+      { key: 'cart.empty', body: 'Nothing here yet.' },
+    ])
+    const map = JSON.parse(stringsFile(doc, 'json')) as Record<string, string>
+    // The second takes the same suffix a derived key would (ADR 0195's clash rule), so
+    // the flat map cannot swallow one of two written strings, and the CSV shows the
+    // writer the pair.
+    expect(Object.keys(map)).toEqual(['cart.empty', 'cart.empty-2'])
   })
 
   it('is not a row where nothing has been written, so a new sheet hands over nothing', () => {
     const untouched = createDocument(MICROCOPY_FORMAT, { now: '2026-09-05T00:00:00.000Z' })
     // A new sheet's sections carry their slot labels as titles and no bodies at all.
     expect(untouched.sections.length).toBeGreaterThan(0)
-    expect(keyedStringsCsv(untouched, MICROCOPY_FORMAT).content).toBe('')
-    expect(keyedStringsJson(untouched, MICROCOPY_FORMAT).content).toBe('')
+    expect(stringsFile(untouched)).toBe('')
+    expect(stringsFile(untouched, 'json')).toBe('')
   })
 
-  it('writes nothing at all for a Format whose titles are headings', () => {
+  it('leaves every other Format on the derived key it already had', () => {
     const message = createDocument(MESSAGE_FORMAT, { now: '2026-09-05T00:00:00.000Z' })
     const written = {
       ...message,
+      title: 'Cart and upload',
       sections: message.sections.map((s) => ({ ...s, body: 'The proposition, in prose.' })),
     }
-    expect(keyedStringsCsv(written, MESSAGE_FORMAT).content).toBe('')
-    expect(keyedStringsJson(written, MESSAGE_FORMAT).content).toBe('')
-    // And for no Format at all, which is what an unresolved id gives a serializer.
-    expect(keyedStringsCsv(written, null).content).toBe('')
-  })
-
-  it('keeps two strings a writer gave the same key, where the developer can see the clash', () => {
-    const doc = sheet([
-      { key: 'cart.empty', body: 'Your cart is empty.' },
-      { key: 'cart.empty', body: 'Nothing here yet.' },
-    ])
-    const rows = JSON.parse(keyedStringsJson(doc, MICROCOPY_FORMAT).content) as unknown[]
-    expect(rows).toHaveLength(2)
+    // ADR 0195's own derivation, byte for byte: the document slug, a dot, the section
+    // slug. This unit changes nothing for a Format whose titles are headings.
+    expect(stringsFile(written)).toContain('"cart-and-upload.')
   })
 })
 

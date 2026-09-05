@@ -663,9 +663,9 @@ export const NAMING_FORMAT: Format = {
  * ("Spreadsheet-like **key → string** table … export CSV/JSON",
  * `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
  * §2A) and named why it must differ: microcopy is "closer to a localization file than a
- * document". The campaign's own hand off has been saying the same thing from the other
- * end since ADR 0158 — `publishRecipes.ts` records that the developer's turnover pack
- * cannot be offered because "the keyed strings" do not exist. They do now.
+ * document". The studio had the FILE from ADR 0195 and not the WRITING: a campaign could
+ * hand over keyed strings derived from whatever prose it happened to hold, and had
+ * nowhere to write forty product strings on purpose.
  *
  * WHAT MAKES IT KEYED, and it is one word of data. `keyedStrings: true` declares that a
  * section of this Format is a PAIR: the section title is the key somebody else looks the
@@ -674,6 +674,16 @@ export const NAMING_FORMAT: Format = {
  * craft instruments, Names and terms, the copy checks and the Arabic checks all reach
  * every string without one of them being wired again, and the hand-off file is built from
  * the sections themselves rather than from a second grid holding a private copy.
+ *
+ * NO SECOND EXPORTER, and the word is what makes that possible. The copy deck already
+ * hands a developer `copy-strings.csv` and `copy-strings.json` (ADR 0195), and it derives
+ * a key for every document by slugifying the document title and the section title —
+ * because ordinary prose has no key to read. A strings sheet does: the writer typed it.
+ * So this Format changes what the ONE exporter reads, not how many exporters there are —
+ * `cart.checkout` goes out verbatim rather than as `cart-and-upload.cart-checkout`, and
+ * the column that carries a section's title for every other document carries this one's
+ * slot label instead. A second serializer would have been a second answer to a question
+ * ADR 0195 had already answered.
  *
  * THE GRID IS THE SKIM LENS, the same answer the naming sheet gives (ADR 0207). Skim
  * collapses every section to its role label, its title and its opening line

@@ -48,7 +48,7 @@ import { type HandoffSpans } from './derivedSpans'
 import { formatFrontTime } from './packaging'
 import { paceBasis, spokenWpm } from './targets'
 import { type PaceDefaults } from './pace'
-import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
+import { isSpokenSurface, type Format } from './types'
 import {
   deliverablesOf,
   doNotTranslateForSection,
@@ -1326,123 +1326,5 @@ export function shortsHtml(
       ltrColumns: [0, 6, 7, 8],
       language,
     }),
-  }
-}
-
-/* ---- the developer's strings, as key and value (ADR 0212) ----------------------
- *
- * The one artifact the campaign's hand off named as missing and could not build.
- * `publishRecipes.ts`'s copy-deck header has said since ADR 0158 that the developer's
- * turnover pack waits on "two of those packs are made of artifacts that do not exist yet
- * (the notes, the keyed strings)". ADR 0195 built the notes. These two files are the
- * keyed strings.
- *
- * NOTHING HERE IS A SECOND STORE. A product-copy sheet's sections ARE the pairs: the
- * section title is the key, the section body is the string, the section role is the kind
- * of string it is (`Format.keyedStrings`, ADR 0212). So this is derived, not duplicated —
- * rule 2 of `documentDeliverables.ts` — and rewriting a string in the manuscript moves
- * the file. There is no grid holding a private copy of anything.
- *
- * BOTH FILES ARE EMPTY FOR EVERY OTHER DOCUMENT, and that is the whole gating mechanism:
- * `publishItemHasContent` (`publish.ts`) already refuses to offer an item that serializes
- * to nothing, so a Message, a Newsletter or a naming sheet never shows a strings row and
- * no new per-Format switch had to be built into the packet engine.
- *
- * NOTHING IS DROPPED AND NOTHING IS INVENTED. A string whose key the writer has not typed
- * yet is still written out, with an empty key — the studio will not manufacture
- * `section_4` and let it look like a decision somebody made (ADR 0004). Which is also why
- * the JSON is a LIST rather than the flat `{ key: value }` object an i18n resource file
- * is: a flat object cannot hold an unkeyed string at all, and it silently loses one of
- * two strings a writer has given the same key by mistake. A list keeps both, in the
- * writer's own order, where the developer can see the clash.
- */
-
-/** One section of a keyed-strings Format, as the pair somebody else reads. */
-interface KeyedStringRow {
-  /** The section title: the writer's own key. Empty where they have not typed one yet. */
-  key: string
-  /** The Format slot's writer-facing label — "Button", "Error message". */
-  kind: string
-  /** The section body: the string itself. */
-  string: string
-}
-
-/**
- * The rows, in the writer's own section order.
- *
- * A row exists where the STRING is written. A section holding only a key is a place the
- * writer has not written yet, not a string whose value is blank — and it is the ordinary
- * state of a brand-new sheet, whose sections are seeded with their slot labels as titles
- * (`document.ts`'s `newDocument`), so counting those would hand a developer seven empty
- * rows the moment anybody opened the Format.
- *
- * A string with no key IS a row, and deliberately: the writer has written real copy and
- * has not named it yet, and dropping it would hide the one thing the developer needs to
- * ask about. It goes out with an empty key rather than an invented one.
- */
-function keyedStringRows(
-  doc: StudioDocument,
-  format: Format | null | undefined,
-): KeyedStringRow[] {
-  if (!hasKeyedStrings(format)) return []
-  const rows: KeyedStringRow[] = []
-  for (const section of doc.sections) {
-    const key = section.title.trim()
-    const value = section.body.trim()
-    if (!value) continue
-    const slot = format?.structureTemplate.find((entry) => entry.role === section.role)
-    rows.push({ key, kind: slot?.label ?? '', string: value })
-  }
-  return rows
-}
-
-export function keyedStringsCsv(
-  doc: StudioDocument,
-  format: Format | null | undefined,
-  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
-): ExportedFile {
-  const rows = keyedStringRows(doc, format)
-  const table =
-    rows.length === 0
-      ? []
-      : [
-          [chrome.keyedStrings.keyHeader, chrome.keyedStrings.kindHeader, chrome.keyedStrings.stringHeader],
-          ...rows.map((row) => [row.key, row.kind, row.string]),
-        ]
-  return {
-    filename: `${slugify(doc.title)}-strings.csv`,
-    mime: CSV_MIME,
-    // An empty table serializes to the empty string rather than to a lone header row, so
-    // the packet engine's own empty-item rule does the gating (see this block's header).
-    content: table.length === 0 ? '' : toCsv(table),
-  }
-}
-
-/**
- * The same rows as JSON, for the person who reads them with a program rather than a
- * spreadsheet. Two spaces and a trailing newline: the shape `git diff` and every
- * formatter already agree on, so a re-delivered file's diff is the strings that changed.
- *
- * The field names are English and stay English in an Arabic delivery, exactly as
- * `index.sha256Header` and the shell commands in the packet's own footer do
- * (`packages/packs/src/publishChrome.ts`): a JSON key here is an identifier a program
- * reads, not prose a person reads, and translating one would break the file it is in.
- * The Arabic goes where a person reads it — the CSV's column headers.
- *
- * The KIND column's VALUES stay English in an Arabic delivery too, and that is stated
- * rather than hidden: they are the Format's own slot labels, and every role label in
- * this studio is English (FR-U216). Translating them needs a per-Format term catalog
- * nobody has written, and inventing Arabic UI terms here is exactly what
- * `publishChrome.ts`'s own header refuses to do. Recorded in ADR 0212.
- */
-export function keyedStringsJson(
-  doc: StudioDocument,
-  format: Format | null | undefined,
-): ExportedFile {
-  const rows = keyedStringRows(doc, format)
-  return {
-    filename: `${slugify(doc.title)}-strings.json`,
-    mime: 'application/json',
-    content: rows.length === 0 ? '' : `${JSON.stringify(rows, null, 2)}\n`,
   }
 }
