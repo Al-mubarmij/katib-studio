@@ -130,6 +130,7 @@ function renderJob(): { script: StudioDocument; short: StudioDocument } {
           deliverablesProfile={profile}
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
+          packagingProfile={null}
           dirty={false}
           versions={[]}
           now={() => NOW}
@@ -175,6 +176,7 @@ function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
           pace={pace}
+          packagingProfile={null}
           dirty={false}
           versions={[]}
           now={() => NOW}
@@ -638,6 +640,7 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
             deliverablesProfile={profile}
             briefProfile={LONG_VIDEO_BRIEF_PROFILE}
             chapterClock={{ speakingWpm: 150 }}
+            packagingProfile={null}
             dirty={false}
             versions={[]}
             now={() => NOW}
@@ -893,6 +896,7 @@ describe('the version this folder was handed off at', () => {
             deliverablesProfile={profile}
             briefProfile={LONG_VIDEO_BRIEF_PROFILE}
             chapterClock={{ speakingWpm: 150 }}
+            packagingProfile={null}
             dirty={dirty}
             versions={versions}
             now={() => NOW}

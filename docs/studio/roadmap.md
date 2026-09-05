@@ -190,7 +190,15 @@ the Campaign's spec is written from the rows the owner keeps.
   **Builds on:** the same seam as M3, plus Skim (`apps/studio/src/pages/editor/SkimView.tsx`).
   **To build:** nothing new in the mechanism — the pages call this the same mechanism doing a
   third job. What it needs is the material tags §2b names, and a Format that declares it.
-- [ ] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+- [x] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+  **The MECHANISM landed 2026-09-04 (ADR 0208); the ad set’s slot Format did not, and is the
+  Campaign spec’s.** One cited `LengthCap` and one counter replace the three spellings the studio
+  had; `SectionSlot.cap` and `LengthUnit 'chars'` are wired; a field carries every cap its
+  destination publishes and binds on the tightest, which is what makes an Arabic description
+  honest against YouTube’s byte limit; YouTube’s three fields, X’s per-post 280 and the packet
+  index all read from it. What is NOT built is this row’s own first sentence — a Format whose
+  sections ARE the platform’s slots — because that is a project type and the owner’s type rulings
+  are open. The original scope, for the record:
   A format whose sections are the platform's own slots as data, with the runtime readout saying
   "six characters left of thirty" and the platform's posture in its own words (Google refuses
   the thirty-first; Meta folds past 125).
@@ -454,16 +462,39 @@ word decides._
    fact about the characters. Building them found two defects in the detectors: the check was
    calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
    from the teaching carrier `ـَ`.
-9. [ ] **Per-paragraph text direction** — the one Arabic control every shipping product puts on
-   a toolbar (Word's Ctrl+Right Shift / Ctrl+Left Shift, Docs' Paragraph direction button, Pages,
-   LibreOffice, InDesign across four scopes), and the studio has none: every paragraph renders
-   `dir="auto"`, so an Arabic paragraph opening with a Latin word lays out left to right with no
-   override. Needs a per-paragraph document property, the ProseMirror node attribute, `w:bidi` in
-   the `.docx` and `dir` in the hand-off HTML. Next after row 8.
-10. [ ] **The findings offer their fix** — a space before a closing mark and a detached و are too
-   small to sweep and too mechanical to leave as homework; the spelling check already knows the
-   dictionary form. Needs `CheckFinding` to carry its span. Precedent is Word's editor pane and
-   Docs' suggestion chips, not invented.
+9. [x] **Per-paragraph text direction** — built 2026-09-04 (ADR 0175). The one Arabic control
+   every shipping product puts on a toolbar, and the studio had none: every paragraph rendered
+   `dir="auto"`, so an Arabic paragraph opening with a Latin brand name laid out left to right
+   with no override. Two buttons on the formatting toolbar, transcribed from Word's Home ▸
+   Paragraph pair, with the same two acts as rows in Edit; auto is the absence of a stored span,
+   so pressing the direction a paragraph already carries hands it back. Stored as an offset span
+   rather than a paragraph index, because three paragraph splitters in this repository disagree
+   about a blank line holding spaces. Honoured on every surface that lays the words out: the
+   canvas, print/PDF/.docx through `manuscriptBlocks`, the hand-off page, and the teleprompter
+   and preview, whose sentence-cut lines now carry the direction of the paragraph they came from.
+   No keyboard chord: two of the five products ship none, the pair Word and LibreOffice share is
+   a Windows-only Ctrl+Right/Left Shift with no macOS equivalent, and the only expressible pair
+   is LibreOffice's alone.
+10. [x] **The findings offer their fix** — built 2026-09-04 (ADR 0176). `CheckFinding` now carries
+   its span and, where there is exactly one correct answer, the correction itself; the row draws a
+   control showing the result, or "Remove" where the fix only takes characters out. Six of the
+   seven Arabic classes qualify and the seventh does not: which digit family should win is the
+   writer's decision, and so is whether a filler word should go, so no English check carries one
+   either. The three classes an ADR 0174 operation already transforms take their correction FROM
+   that operation, so the per-place fix and the whole-script sweep cannot disagree. Pressing it
+   rewrites through `updateSection`, re-runs the checks so the row leaves, and scrolls to the
+   place — each the convention the grounding pass found. A Packaging finding is fixable too. The
+   applier refuses, with a sentence, when the writing moved under the offsets since Run.
+11. [x] **A finding you have judged stays judged** — built 2026-09-04 (ADR 0177), the unit ADR
+   0176 named and left. The panel recomputed its whole list from nothing on every Run, so a
+   writer who had decided "this 'just' stays" was shown it again on every run for the life of
+   the piece. A judgement is now stored on the document, keyed on the check, the exact words and
+   the text either side of them — never on an offset, which shifts under any edit above it and
+   would move a judgement onto words nobody was ever shown. Two separately-labelled scopes,
+   Word's own **Ignore** / **Ignore all**; an **Ignored** chip listing what was set aside, each
+   row saying its scope in words and carrying a Restore, because every product where a dismissal
+   can be trusted also ships a place to go and look at it. Every span-bearing check now reports
+   its span, which is what tells one "just" from the other.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 

@@ -59,6 +59,11 @@ import {
 } from './documentDeliverables'
 import { escapeHtml, runsToHtml, slugify, type ExportedFile } from './export'
 import { marksOf, textRuns } from './textMarks'
+import {
+  bodyParagraphRanges,
+  paragraphDirectionAt,
+  paragraphDirectionsOf,
+} from './paragraphDirection'
 
 /** The pack-supplied words these files need. Passed in so core imports no pack. */
 export interface DeliverableExportLabels {
@@ -1005,9 +1010,37 @@ function handoffSectionHtml(
     // The writer's own formatting travels to the page they hand over (ADR 0035 §6). The
     // <pre> keeps every space, every soft line break and every blank line exactly as
     // typed; the runs add <strong>/<em>/<u>/<span> over it and nothing else.
-    parts.push(
-      `<pre class="script"${autoDirAttrs(section.body, language)}>${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
-    )
+    //
+    // ONE <pre> FOR THE SECTION, UNLESS THE WRITER SET A PARAGRAPH'S DIRECTION (ADR 0175).
+    // `dir="auto"` on the whole section reads its FIRST strong character and lays every
+    // paragraph out that way, so a direction set on the third paragraph would arrive at
+    // the recipient as nothing at all. A section carrying at least one override therefore
+    // emits one <pre> per paragraph, each with its own direction — set where the writer
+    // set one, `dir="auto"` where they did not, which is the same inference each of those
+    // paragraphs would have had on its own. A section with no override is byte-identical
+    // to what this function produced before the field existed.
+    const directions = paragraphDirectionsOf(section)
+    if (directions.length === 0) {
+      parts.push(
+        `<pre class="script"${autoDirAttrs(section.body, language)}>${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
+      )
+    } else {
+      const marks = marksOf(section)
+      for (const range of bodyParagraphRanges(section.body)) {
+        const text = section.body.slice(range.start, range.end)
+        if (!text.trim()) continue
+        const set = paragraphDirectionAt(directions, range.start)
+        const attrs = set ? ` dir="${set}"` : autoDirAttrs(text, language)
+        const local = marks
+          .filter((mark) => mark.end > range.start && mark.start < range.end)
+          .map((mark) => ({
+            ...mark,
+            start: Math.max(0, mark.start - range.start),
+            end: Math.min(text.length, mark.end - range.start),
+          }))
+        parts.push(`<pre class="script"${attrs}>${runsToHtml(textRuns(text, local))}</pre>`)
+      }
+    }
   }
   // The translator's note (LEX-036): guidance about this section's SOURCE — how a name
   // is said, a joke that will not survive translation — so it travels with the section

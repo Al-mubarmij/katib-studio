@@ -407,8 +407,10 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
                     </button>
                   </h2>
                 ) : null}
+                {/* The writer's own paragraph direction where they set one (ADR 0175),
+                    `dir="auto"` where they did not. */}
                 {block.lines.map((line, index) => (
-                  <p className="pv-line" key={index} dir="auto">
+                  <p className="pv-line" key={index} dir={line.dir ?? 'auto'}>
                     <Runs runs={line.runs} />
                   </p>
                 ))}

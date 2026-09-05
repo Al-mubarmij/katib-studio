@@ -22,7 +22,7 @@ const FORMAT: Format = {
   label: 'Test',
   lengthUnit: 'run-min',
   tempoWpm: 150,
-  hardCap: { unit: 'run-min', value: 12 },
+  hardCap: { unit: 'run-min', max: 12, limitSource: 'A test fixture, not a published limit.' },
   editorSurface: 'teleprompter',
   structureTemplate: [
     { role: 'hook', label: 'Hook', hint: 'Open.' },
