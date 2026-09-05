@@ -116,6 +116,12 @@ export interface PublishChrome {
     noteHeader: string
     stateHeader: string
   }
+  /** The developer's strings file — its column headers (ADR 0212). */
+  keyedStrings: {
+    keyHeader: string
+    kindHeader: string
+    stringHeader: string
+  }
   packaging: {
     chosenPrefix: string
     alsoConsideredPrefix: string
@@ -207,6 +213,11 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     quotedLineHeader: 'Quoted line',
     noteHeader: 'Note',
     stateHeader: 'State',
+  },
+  keyedStrings: {
+    keyHeader: 'Key',
+    kindHeader: 'Kind',
+    stringHeader: 'String',
   },
   packaging: {
     chosenPrefix: 'CHOSEN: ',

@@ -50,6 +50,8 @@ import {
   editorHandoffHtml,
   onScreenTextCsv,
   onScreenTextHtml,
+  keyedStringsCsv,
+  keyedStringsJson,
   pronunciationCsv,
   pronunciationHtml,
   quoteCardsHtml,
@@ -540,6 +542,13 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     hasShorts(document) ? shortsCsv(document, labels, format, pace, language).content : '',
   'publish.deliverables.shorts-html': ({ document, labels, format, pace, language, chrome }) =>
     hasShorts(document) ? shortsHtml(document, labels, format, pace, language, chrome).content : '',
+  // The developer's strings (ADR 0212). No `has…` gate beside them, unlike the four
+  // above: the serializers are already empty for a Format that does not declare
+  // `keyedStrings`, so the gate would be the same test written twice.
+  'publish.deliverables.strings-csv': ({ document, format, chrome }) =>
+    keyedStringsCsv(document, format, chrome).content,
+  'publish.deliverables.strings-json': ({ document, format }) =>
+    keyedStringsJson(document, format).content,
 
   // ---- the writer's own material. Only ever here because the writer said yes. ---
   'publish.internal.brief': ({ document, briefFields, brief: jobBrief }) => {
@@ -924,7 +933,12 @@ export function publishableItems(
 // list states where each Short ends as well as where it appears; and `editor-handoff.html`
 // carries the same stamps beside each shot, cue, card and Short. Chapters stay starts-only
 // and captions stay untimed, both on purpose.
-const PUBLISH_BUILDER_REVISION = '2026-09-03'
+// 2026-09-05: the developer's strings (ADR 0212). A campaign whose job includes a
+// product-copy sheet now hands over `strings.csv` and `strings.json` — the sheet's own
+// sections as key, kind and string. Every packet that has no keyed-strings document is
+// byte-for-byte unchanged: both serializers return the empty string for a Format that
+// does not declare `keyedStrings`, and `publishItemHasContent` drops an empty item.
+const PUBLISH_BUILDER_REVISION = '2026-09-05'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

@@ -298,11 +298,19 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'التعليقات',
       note: 'ملاحظاتك الهامشية على الملف، المفتوحة منها والمغلقة.',
     },
+    strings: {
+      label: 'النصوص المفتاحية',
+      note: 'كل نص واجهة في هذه الحملة مع المفتاح الذي يُستدعى به، كجدول وكملف JSON.',
+    },
   },
-  // Empty, and correctly so: every item in this recipe holds ONE file, so the item's own
-  // note already describes it and a per-file note would repeat the same sentence twice
-  // (the duplication ADR 0099 exists to remove, read from the other end).
-  fileNotes: {},
+  // One entry, for the one item in this recipe that holds TWO files (ADR 0212). Every
+  // other item holds one, so its own note already describes it and a per-file note would
+  // repeat the same sentence twice (the duplication ADR 0099 exists to remove, read from
+  // the other end).
+  fileNotes: {
+    'publish.deliverables.strings-csv': 'للفتح في برنامج جداول.',
+    'publish.deliverables.strings-json': 'للقراءة ببرنامج.',
+  },
   // Same order and length as the English recipe's own two — applied positionally.
   neverIncluded: [
     {
@@ -325,6 +333,12 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     files: {
       'publish.script.master': 'النصوص',
+      // ⚠ a literal composition, like the folder above: "the keyed texts". No MENA trade
+      // term for a developer's strings file was found by the pass this file's own header
+      // names, and a filename is the one place an invented idiom would be hardest to
+      // read past.
+      'publish.deliverables.strings-csv': 'النصوص-المفتاحية',
+      'publish.deliverables.strings-json': 'النصوص-المفتاحية',
     },
   },
 }

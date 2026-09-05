@@ -45,7 +45,7 @@ import { exportLabelsFor } from '../deliverables/exportLabels'
  *
  * · So an artifact lands in one of three states, and the guard has a rule for each:
  *   **produced** (fine), **withheld by the Format's own surface** (ADR 0081's stated
- *   exception — allowed, and listed in `WITHHELD_BY_SURFACE` below so it cannot change
+ *   exception — allowed, and listed in `WITHHELD_BY_FORMAT` below so it cannot change
  *   unseen), and **producible by nothing** (the gap row 5 names — a failure).
  *
  * · And the set as a whole must survive: a Format that can write NOT ONE file of a set
@@ -209,19 +209,31 @@ function producesContent(format: Format, document: StudioDocument, artifactId: s
 }
 
 /**
- * The same Format with a spoken surface. Reading one document twice — under the Format
- * and under this twin — is what separates "this Format withholds it" from "nobody could
- * write it", and it reuses ADR 0081's own discriminator rather than naming a second one.
+ * The same Format with every Format-level capability turned on. Reading one document
+ * twice — under the Format and under this twin — is what separates "this Format
+ * withholds it" from "nobody could write it".
+ *
+ * There are TWO such capabilities today and the twin flips both. `editorSurface` is
+ * ADR 0081's own discriminator: a teleprompter surface is what makes a teleprompter
+ * script, a spoken chapter clock, a shot list and a caption draft writable.
+ * `keyedStrings` is ADR 0212's: it is what makes the developer's strings files writable,
+ * and it is a fact about the Format in exactly the same sense — a Newsletter withholds
+ * `strings.csv` because a newsletter is not a set of product strings, not because its
+ * writer left a box empty.
+ *
+ * A THIRD Format-level gate must be added here on the day it is written, or the file it
+ * gates will read as "producible by nothing" and fail the middle test below rather than
+ * being recorded in the table.
  */
-function asSpokenSurface(format: Format): Format {
-  return { ...format, editorSurface: 'teleprompter' }
+function asDeclaringEveryCapability(format: Format): Format {
+  return { ...format, editorSurface: 'teleprompter', keyedStrings: true }
 }
 
 interface SetFit {
   /** Files this Format writes for the set. */
   produced: string[]
-  /** Files it withholds because of its own surface — ADR 0081's stated exception. */
-  withheldBySurface: string[]
+  /** Files it withholds because of its own declaration — ADR 0081/ADR 0212's exception. */
+  withheldByFormat: string[]
   /** Files nothing can write for it, however much the writer wrote. The row 5 gap. */
   producibleByNothing: string[]
 }
@@ -229,11 +241,11 @@ interface SetFit {
 /** THE GUARD. What a Format actually does with every file a declared set names. */
 function fitOfSetForFormat(format: Format, definition: DeliverableSetDefinition): SetFit {
   const document = fullyWrittenDocument(format)
-  const spoken = asSpokenSurface(format)
-  const fit: SetFit = { produced: [], withheldBySurface: [], producibleByNothing: [] }
+  const capable = asDeclaringEveryCapability(format)
+  const fit: SetFit = { produced: [], withheldByFormat: [], producibleByNothing: [] }
   for (const artifactId of definition.artifactIds) {
     if (producesContent(format, document, artifactId)) fit.produced.push(artifactId)
-    else if (producesContent(spoken, document, artifactId)) fit.withheldBySurface.push(artifactId)
+    else if (producesContent(capable, document, artifactId)) fit.withheldByFormat.push(artifactId)
     else fit.producibleByNothing.push(artifactId)
   }
   return fit
@@ -247,21 +259,32 @@ function fitOfSetForFormat(format: Format, definition: DeliverableSetDefinition)
  * describe a shoot that is not theirs. The two spoken Formats withhold nothing.
  *
  * A row that lists a file the Format actually writes, or omits one it withholds, fails
- * below — so ADR 0081's gate cannot be removed, and a sixth Format cannot arrive with
+ * below — so ADR 0081's gate cannot be removed, and a further Format cannot arrive with
  * its own silent exemption.
  */
 // `publish.deliverables.captions` joined the three text rows when ADR 0156 made the
 // caption draft format-true: a caption file is the script split for words that are
 // spoken, so a Format that is never read aloud withholds it like the teleprompter.
-const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
+//
+// The two `strings` files joined every campaign row but one when ADR 0212 added the
+// developer's keyed strings to the copy deck. They are the first files withheld by
+// something other than the surface: only a Format that declares `keyedStrings` has
+// section titles that are keys, so every other document in a campaign withholds them —
+// a Message and a naming sheet included — and the strings sheet itself is the one row
+// here that writes them.
+const WITHHELD_BY_FORMAT: Record<string, readonly string[]> = {
   'format.long-video': [],
   'format.short-video': [],
+  // The three text Formats declare BOTH sets (ADR 0169), so each row is the video set's
+  // four spoken files followed by the campaign set's two strings files.
   'format.newsletter': [
     'publish.script.teleprompter',
     'publish.packaging.chapters',
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
     'publish.deliverables.captions',
+    'publish.deliverables.strings-csv',
+    'publish.deliverables.strings-json',
   ],
   'format.thread': [
     'publish.script.teleprompter',
@@ -269,6 +292,8 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
     'publish.deliverables.captions',
+    'publish.deliverables.strings-csv',
+    'publish.deliverables.strings-json',
   ],
   'format.article': [
     'publish.script.teleprompter',
@@ -276,13 +301,27 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
     'publish.deliverables.shot-list-csv',
     'publish.deliverables.shot-list-html',
     'publish.deliverables.captions',
+    'publish.deliverables.strings-csv',
+    'publish.deliverables.strings-json',
   ],
   // The Message declares the campaign's own set (ADR 0158), which names no file that
-  // depends on words being spoken, so its surface withholds nothing.
-  'format.message': [],
-  // Same as the Message, and for the same reason: the campaign's set names no file that
-  // depends on words being spoken, so a naming sheet's surface withholds nothing.
-  'format.naming': [],
+  // depends on words being spoken — so it withholds nothing for ADR 0081's reason, and
+  // the developer's strings for ADR 0212's: a campaign's proposition is prose with
+  // headings, not a product's keyed strings.
+  'format.message': [
+    'publish.deliverables.strings-csv',
+    'publish.deliverables.strings-json',
+  ],
+  // Same as the Message, and for the same reason. A candidate name is not a product
+  // string: it has no key, and it is chosen from rather than shipped.
+  'format.naming': [
+    'publish.deliverables.strings-csv',
+    'publish.deliverables.strings-json',
+  ],
+  // The one Format the strings files are FOR (ADR 0212), so it withholds nothing: the
+  // campaign's set names no spoken file, and this is the Format that declares
+  // `keyedStrings`.
+  'format.microcopy': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {
@@ -313,10 +352,10 @@ describe('a Format may declare only a Deliverable Set whose deliverables it can 
   })
 
   it.each(listFormats())('$id withholds exactly what the table says, and no more', (format) => {
-    const declared = WITHHELD_BY_SURFACE[format.id]
-    expect(declared, `Format “${format.id}” has no row in WITHHELD_BY_SURFACE.`).toBeDefined()
+    const declared = WITHHELD_BY_FORMAT[format.id]
+    expect(declared, `Format “${format.id}” has no row in WITHHELD_BY_FORMAT.`).toBeDefined()
     const withheld = deliverableSetsForFormat(format).definitions.flatMap(
-      (definition) => fitOfSetForFormat(format, definition).withheldBySurface,
+      (definition) => fitOfSetForFormat(format, definition).withheldByFormat,
     )
     expect(withheld).toEqual(declared)
     // The reason, not only the list: the surface gate is the one thing withholding
@@ -338,12 +377,12 @@ describe('a Format may declare only a Deliverable Set whose deliverables it can 
     }
     const newsletter = fitOfSetForFormat(NEWSLETTER_FORMAT, shotListOnly)
     expect(newsletter.produced).toEqual([])
-    expect(newsletter.withheldBySurface).toEqual(shotListOnly.artifactIds)
+    expect(newsletter.withheldByFormat).toEqual(shotListOnly.artifactIds)
 
     // And the same set is honest for the Format that shoots: the guard refuses the
     // fiction, not the file.
     const script = fitOfSetForFormat(LONG_VIDEO_FORMAT, shotListOnly)
     expect(script.produced).toEqual(shotListOnly.artifactIds)
-    expect(script.withheldBySurface).toEqual([])
+    expect(script.withheldByFormat).toEqual([])
   })
 })

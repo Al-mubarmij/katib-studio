@@ -101,6 +101,11 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     noteHeader: 'ملاحظة',
     stateHeader: 'الحالة',
   },
+  keyedStrings: {
+    keyHeader: 'المفتاح',
+    kindHeader: 'النوع',
+    stringHeader: 'النص',
+  },
   packaging: {
     chosenPrefix: 'المختار: ',
     alsoConsideredPrefix: 'بدائل أخرى: ',

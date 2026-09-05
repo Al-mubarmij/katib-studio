@@ -153,7 +153,10 @@ the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough
 has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
 limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
 declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
-reading clock prints for every Format (ADR 0207's limits).
+reading clock prints for every Format (ADR 0207's limits). C4's walkthrough found the third
+on 2026-09-05, on the Strings sheet, and named the condition that covers all of them: a
+Format whose length unit is not a clock (ADR 0212 §5.1). PR #78 is changing the same lines
+for `'chars'`, so it lands there rather than in a fourth branch.
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
@@ -166,6 +169,19 @@ needed, and that seam was already broken: `File ▸ Add document` read a Format'
 `standaloneCreation` alone, with no project type in the question, so a Campaign was offering
 "Add a Short". From-scratch creation is now declared per project type
 (`ProjectType.standaloneFormatIds`).
+
+**C4 shipped on 2026-09-05 (ADR 0212): the Strings sheet**, the campaign's product copy.
+One Format record again, one optional word on the `Format` type, and two pure serializers.
+A section IS a keyed string — the title is the key, the body is the string, the role is the
+kind of control — so the Skim lens reads as the archive's key → string table with nothing
+built for it, and the studio's checks reach every string. It closes the second of the two
+artifacts `publishRecipes.ts` has named as missing since ADR 0158: the developer's turnover
+pack waited on "the notes, the keyed strings", ADR 0195 built the notes, and the copy deck
+now carries `strings.csv` and `strings.json`. Its roadmap row is C4 in PR #76 and is not
+tickable from this branch; the merge ticks it. **No caps, and that is a finding:** neither
+Shopify Polaris nor the GOV.UK Design System publishes a character limit for UI copy and
+both refuse to in writing (`research/ui-text-kinds-and-published-guidance.md`), so the
+archive's "per-key char limit" is a WRITER'S limit, not a destination's, and is not built.
 
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.

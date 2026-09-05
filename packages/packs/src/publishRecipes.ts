@@ -420,9 +420,13 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
  *    job today, so it is recorded in ADR 0158 with the seam it belongs at.
  *  · Turnover presets. The video's three exist because three different people receive
  *    different subsets of one cut. A campaign really does have three recipients — client,
- *    designer, developer (part 1 §12) — but two of those packs are made of artifacts that
- *    do not exist yet (the notes, the keyed strings), so a preset row now would offer a
- *    choice that is not one. It lands with them.
+ *    designer, developer (part 1 §12). Both artifacts those packs were waiting on now
+ *    exist — the designer's per-asset notes (ADR 0195) and the developer's keyed strings
+ *    (ADR 0212, the `strings` item below) — so the reason this line gave has run out and
+ *    the presets are the next unit rather than a permanent absence. They are still not
+ *    declared here, because which item belongs in which recipient's subset is a decision
+ *    about the trade's own hand-off practice and has to be checked before it is written
+ *    down, not derived from the fact that the files are now buildable.
  */
 export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   id: 'publish.campaign',
@@ -445,6 +449,28 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       // `toMarkdown`: format-neutral, already shipped, and not a video artifact, which is
       // why a campaign reuses it unchanged. Nothing spoken is named here at all.
       files: [{ artifactId: 'publish.script.master', filename: 'copy.md' }],
+    },
+    {
+      id: 'strings',
+      label: 'Strings',
+      note: 'Every product string in this campaign with the key it is looked up by, as a spreadsheet and as JSON.',
+      folder: '01-copy-deck',
+      nature: 'out',
+      // The developer's own file, and the second half of what this recipe's header has
+      // said was missing since ADR 0158 — "two of those packs are made of artifacts that
+      // do not exist yet (the notes, the keyed strings)". ADR 0195 built the notes; ADR
+      // 0212 builds these. Per DOCUMENT, not per job: only a product-copy sheet has
+      // strings, and both serializers are empty for every other Format, so the engine's
+      // own empty-item rule (`publishItemHasContent`) is what keeps this row off a
+      // Message's checklist. No new switch was added to the engine for it.
+      //
+      // Two files for one artifact, the same pairing every deliverable in the video
+      // recipe already uses: the CSV is for the person who opens it in a spreadsheet,
+      // the JSON for the person who reads it with a program.
+      files: [
+        { artifactId: 'publish.deliverables.strings-csv', filename: 'strings.csv' },
+        { artifactId: 'publish.deliverables.strings-json', filename: 'strings.json' },
+      ],
     },
     // ---- the writer's own material. Declared, named, and OFF. -----------------
     {

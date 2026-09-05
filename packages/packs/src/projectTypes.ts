@@ -332,11 +332,12 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // One Message per campaign, and no limit on the assets. A second message is a second
   // campaign; a fourth email is not.
   singleDocumentFormatIds: ['format.message'],
-  // The naming sheet is the campaign's one from-scratch document (ADR 0207): the names
-  // and taglines are written FOR the message rather than cut from its prose, which is
-  // the Short's relation to an episode one medium over. Uncapped, like every other asset
-  // — a campaign that names a product and its offer writes two sheets.
-  standaloneFormatIds: ['format.naming'],
+  // The campaign's from-scratch documents (ADR 0207, ADR 0212): a naming sheet and a
+  // product-strings sheet are both written FOR the message rather than cut from its
+  // prose, which is the Short's relation to an episode one medium over. Uncapped, like
+  // every other asset — a campaign that names a product and its offer writes two naming
+  // sheets, and one that launches two products writes two strings sheets.
+  standaloneFormatIds: ['format.naming', 'format.microcopy'],
   rootNodes: ['brief', 'documents', 'materials'],
   documentNodes: ['deliverables'],
   // Empty on purpose, exactly as the video type's is — see the field's own note. The set

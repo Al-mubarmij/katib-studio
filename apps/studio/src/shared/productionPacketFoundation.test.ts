@@ -34,6 +34,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   // One job kind only, like the Message: a naming sheet belongs to a campaign's hand off
   // and to no video's job (ADR 0207).
   'format.naming': ['publish.campaign'],
+  // Same again (ADR 0212). A product's strings are written beside a campaign's message,
+  // and no video job has anything to do with them.
+  'format.microcopy': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

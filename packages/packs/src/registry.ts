@@ -8,6 +8,7 @@ import {
   ARTICLE_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
+  MICROCOPY_FORMAT,
   NAMING_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
@@ -39,6 +40,9 @@ const FORMATS: Record<string, Format> = {
   // other; which project type OFFERS it from scratch is the type's own declaration
   // (`standaloneFormatIds`), never this registry's business.
   [NAMING_FORMAT.id]: NAMING_FORMAT,
+  // C4's Format (ADR 0212) — the campaign's product strings. Registered like any other;
+  // which project type OFFERS it from scratch is the type's own declaration.
+  [MICROCOPY_FORMAT.id]: MICROCOPY_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

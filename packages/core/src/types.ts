@@ -186,6 +186,25 @@ export interface Format {
    * purpose (formats.ts) and must not be resurrected there (the leakage audit's own note).
    */
   reelCapable?: boolean
+  /**
+   * Whether a section of this Format is a KEYED STRING — its title is the key somebody
+   * else looks the string up by, and its body is the string itself (ADR 0212).
+   *
+   * The one fact that separates a product-copy sheet from every other document in the
+   * studio. Elsewhere a section title is a heading a reader sees; here it is an
+   * identifier a developer types, and the file the campaign hands the developer is built
+   * out of those pairs. `keyedStringsCsv`/`keyedStringsJson` read this and nothing else,
+   * so core still holds no list of Format ids and a second product-copy Format — a
+   * mobile app's strings, a device's on-screen text — gets the same hand-off by
+   * declaring the same word (CLAUDE.md's availability-is-data rule).
+   *
+   * Optional, and absent means what every Format before this one meant: an ordinary
+   * document whose section titles are headings. It is deliberately NOT `editorSurface`:
+   * the writing surface is the same continuous prose canvas every other Format uses
+   * (ADR 0014), and the reserved `'grid'` member stays unspent — leaving the canvas is
+   * what ADR 0201 backed out.
+   */
+  keyedStrings?: boolean
   methodTags: string[]
 }
 
@@ -211,6 +230,20 @@ export interface Format {
  */
 export function isSpokenSurface(format: Format | null | undefined): boolean {
   return format?.editorSurface === 'teleprompter'
+}
+
+/**
+ * True when this document's Format keeps KEYED STRINGS rather than prose sections
+ * (ADR 0212) — the one fact that decides whether the campaign's developer file means
+ * anything for a document of this Format at all.
+ *
+ * Reads `Format.keyedStrings`, pack data like every other capability, and takes the same
+ * "when in doubt, no" posture `isSpokenSurface` above takes for the same reason: an
+ * absent or unresolved Format reads as ordinary prose, so a document nobody declared as
+ * strings is never handed over as a strings file with its headings mistaken for keys.
+ */
+export function hasKeyedStrings(format: Format | null | undefined): boolean {
+  return format?.keyedStrings === true
 }
 
 /**

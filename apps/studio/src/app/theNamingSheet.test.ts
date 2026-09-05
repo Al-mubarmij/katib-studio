@@ -112,7 +112,12 @@ describe('its length is a count of candidates, not a clock', () => {
 
 describe('availability is declared per project type (ADR 0207)', () => {
   it('is offered by the campaign and by nothing else', () => {
-    expect(standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats())).toEqual(['format.naming'])
+    // The campaign's own two from-scratch documents; the strings sheet joined it in
+    // ADR 0212, which is why this reads a list rather than one id.
+    expect(standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats())).toEqual([
+      'format.naming',
+      'format.microcopy',
+    ])
     expect(standaloneFormatsFor(LONG_VIDEO_PROJECT_TYPE, listFormats())).not.toContain(
       'format.naming',
     )

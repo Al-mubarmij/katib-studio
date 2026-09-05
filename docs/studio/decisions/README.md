@@ -203,3 +203,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0200](0200-ad-variant-matrix.md) — Ad-Variant Matrix across platforms (reverted by ADR 0201)
 - [0201](0201-back-out-the-unaccepted-codex-surfaces.md) — Two surfaces go back, and what a rebuild owes
 - [0207](0207-naming-and-taglines-as-a-campaign-deliverable.md) — Naming and taglines, as a Campaign deliverable
+- [0212](0212-the-product-copy-grid.md) — The product-copy grid, as keyed strings in a campaign
