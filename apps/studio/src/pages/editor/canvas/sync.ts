@@ -18,8 +18,11 @@
  */
 import {
   normaliseTextMarks,
+  paragraphDirectionAt,
+  readParagraphDirections,
   sameTextMarks,
   textRuns,
+  type ParagraphDirectionSpan,
   type TextMark,
   type TextMarkKind,
 } from '@katib/core'
@@ -34,6 +37,11 @@ export interface CanvasSectionInput {
   body: string
   /** The writer's formatting, as spans over `body` (ADR 0035). Absent means none. */
   marks?: readonly TextMark[]
+  /**
+   * The paragraphs the writer took off auto (ADR 0175), as spans over `body`. Absent
+   * means every paragraph infers its own direction.
+   */
+  paragraphDirections?: readonly ParagraphDirectionSpan[]
 }
 
 /** What a section looks like coming OUT — exactly the fields the provider can patch. */
@@ -49,6 +57,14 @@ export interface CanvasSection {
    * about.
    */
   marks: TextMark[]
+  /**
+   * The per-paragraph directions this section came back holding (ADR 0175). Always
+   * present, possibly empty, for the same reason `marks` is: the canvas is the one place
+   * that knows which paragraph each override ended up on after a split, a join or a
+   * paste, and a body pushed out without them would hand every set paragraph back to the
+   * browser's guess.
+   */
+  paragraphDirections: ParagraphDirectionSpan[]
 }
 
 export interface CanvasDoc {
@@ -149,14 +165,22 @@ export function paragraphContent(
 }
 
 /** The paragraph nodes one stored body becomes. Shared by the builder and the patcher. */
-export function bodyParagraphs(body: string, marks: readonly TextMark[] = []): PMNode[] {
+export function bodyParagraphs(
+  body: string,
+  marks: readonly TextMark[] = [],
+  directions: readonly ParagraphDirectionSpan[] = [],
+): PMNode[] {
   const { nodes } = canvasSchema
   const spans = normaliseTextMarks(marks, body)
+  const dirs = readParagraphDirections(directions, body)
   const paragraphs: PMNode[] = []
   let offset = 0
   for (const chunk of splitBody(body)) {
     paragraphs.push(
-      nodes.paragraph.create({ sep: chunk.sep }, paragraphContent(chunk.text, spans, offset)),
+      nodes.paragraph.create(
+        { sep: chunk.sep, dir: paragraphDirectionAt(dirs, offset) ?? '' },
+        paragraphContent(chunk.text, spans, offset),
+      ),
     )
     offset += chunk.text.length + chunk.sep.length
   }
@@ -170,7 +194,7 @@ export function sectionNode(section: CanvasSectionInput, opts: DocToProseOptions
   const heading = nodes.heading.create({ marker }, textOrNull(section.title))
   return nodes.section.create({ id: section.id, role: section.role ?? '' }, [
     heading,
-    ...bodyParagraphs(section.body, section.marks ?? []),
+    ...bodyParagraphs(section.body, section.marks ?? [], section.paragraphDirections ?? []),
   ])
 }
 
@@ -276,6 +300,7 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
     let marker = ''
     const chunks: BodyChunk[] = []
     const marks: TextMark[] = []
+    const directions: ParagraphDirectionSpan[] = []
     let offset = 0
     child.forEach((block) => {
       if (block.type.name === 'heading') {
@@ -288,6 +313,10 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
       const sep = attrString(block, 'sep') || PARAGRAPH_BREAK
       chunks.push({ text: read.text, sep })
       marks.push(...read.marks)
+      const dir = attrString(block, 'dir')
+      if (dir === 'rtl' || dir === 'ltr') {
+        directions.push({ start: offset, end: offset + read.text.length, dir })
+      }
       offset += read.text.length + sep.length
     })
 
@@ -302,6 +331,10 @@ export function snapshotProse(pmDoc: PMNode): CanvasSnapshot {
       // fingerprint the same and the echo guard below cannot be tripped by run
       // boundaries the engine happened to split differently.
       marks: normaliseTextMarks(marks, body),
+      // Snapped to this body's paragraphs the same way and for the same reason the marks
+      // above are normalised: two pages meaning the same directions must fingerprint the
+      // same, or the echo guard trips on a boundary the engine drew differently.
+      paragraphDirections: readParagraphDirections(directions, body),
     })
   })
 
@@ -336,6 +369,7 @@ export function canvasDocFromSnapshot(
       title: section.title,
       body: section.body,
       marks: section.marks,
+      paragraphDirections: section.paragraphDirections,
     })),
   }
 }
@@ -362,6 +396,7 @@ export function canvasSignature(doc: {
     body: string
     role?: string
     marks?: readonly TextMark[]
+    paragraphDirections?: readonly ParagraphDirectionSpan[]
   }[]
 }): string {
   return JSON.stringify([
@@ -376,6 +411,11 @@ export function canvasSignature(doc: {
       // would be skipped, and the page would keep the old emphasis. Exactly the defect
       // the role caused before ADR 0026 put it in here, one field along.
       normaliseTextMarks(s.marks ?? [], s.body),
+      // And the per-paragraph DIRECTION is a rendered field too (ADR 0175) — the same
+      // argument one line up: a paragraph flipped to rtl changes what the page draws, so
+      // a signature blind to it would match, the patch would be skipped, and the writer's
+      // press would appear to do nothing.
+      readParagraphDirections(s.paragraphDirections ?? [], s.body),
     ]),
   ])
 }
@@ -409,6 +449,7 @@ export function canvasSnapshotsMatch(
       body: string
       role?: string
       marks?: readonly TextMark[]
+      paragraphDirections?: readonly ParagraphDirectionSpan[]
     }[]
   },
 ): boolean {
@@ -421,6 +462,13 @@ export function canvasSnapshotsMatch(
     if (left.id !== right.id || left.title !== right.title || left.body !== right.body) return false
     if ((left.role ?? '') !== (right.role ?? '')) return false
     if (!sameTextMarks(left.marks, right.marks ?? [], left.body)) return false
+    // Kept in step with `canvasSignature`'s own field set, as the comment there insists.
+    if (
+      JSON.stringify(left.paragraphDirections) !==
+      JSON.stringify(readParagraphDirections(right.paragraphDirections ?? [], right.body))
+    ) {
+      return false
+    }
   }
   return true
 }

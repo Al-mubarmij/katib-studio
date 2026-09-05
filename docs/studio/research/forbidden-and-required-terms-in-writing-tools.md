@@ -2,6 +2,8 @@
 
 **Provenance:** claude-sonnet-5 · subagent · 2026-09-04
 
+**Index summary** (moved here verbatim from `INDEX.md` on 2026-09-05, the index's own one-line-per-entry rule, ADR 0154: the row had grown to a paragraph and the index has a byte budget it was about to fail): IMPLEMENTATION GROUNDING for the copy checks: memoQ, Trados, Xbench and Verifika all ship a forbidden-term pass SEPARATE from any required-term pass (two tests, not one bidirectional rule), matching literally rather than by stem; Grammarly Business's Style rules is the closest precedent for how a term list is entered; the trade's own mandatories is ONE bundled brief field, so splitting it in two is the studio's move and is labelled as such; adds CAN-SPAM's postal-address/ad-ID/opt-out trio and RFC 8058 beside the corpus's FTC 16 CFR 255.5 entry. Checked 2026-09-04
+
 **Index summary:** IMPLEMENTATION GROUNDING for the Campaign copy-checks unit
 (`packages/core/src/checks.ts`'s new must-say/must-not-say check). memoQ, Trados
 MultiTerm, Xbench and Verifika all ship a **Forbidden** flag on a term-base entry,

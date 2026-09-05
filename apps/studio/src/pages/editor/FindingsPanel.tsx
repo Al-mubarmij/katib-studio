@@ -9,6 +9,7 @@ import {
   type ShotListRow,
 } from '@katib/core'
 import { Bidi, cn } from '@katib/ui'
+import { findingFixLabel } from '@/shared/commandFacts'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -34,6 +35,53 @@ import { roleLabel } from './InspectorTab'
  * research/empty-states-and-honest-absence.md: an absence a surface can explain is stated,
  * never left to look like a clean pass (ADR 0163).
  */
+
+/**
+ * THE CONTROL THAT APPLIES A FINDING'S ONE CORRECTION (ADR 0176).
+ *
+ * Its FORM is Google Docs' and Word's, transcribed: the proposed result is shown, and a
+ * control beside the finding commits it — "choose a suggestion to incorporate it into
+ * your document" (Word's Editor pane), an **Accept** button on the card (Docs, and
+ * Grammarly). Those three, plus ProWritingAid, are the whole convention for a finding
+ * whose correction is not in doubt, and the corpus pass found the reason they agree:
+ * where exactly one fix is obviously correct every product ships a plain accept, and only
+ * where several are plausible does one ship a menu instead
+ * (`research/fix-from-a-findings-list.md`, boundary 1). This studio only ever puts a fix
+ * on a finding of the first kind, so the plain form is the right one.
+ *
+ * WHAT IT SAYS is `findingFixLabel`'s decision, in `commandFacts.ts` with the studio's
+ * other writer-facing strings — the result for a fix that changes words, and "Remove" for
+ * one that only takes characters out. Its own doc carries the reasoning.
+ *
+ * NO "IGNORE" BESIDE IT, and the reason is that this studio has nowhere to put one. Every
+ * product in the pass pairs accept with a dismiss, and none of them agrees on the word
+ * for it — "Ignore" (Docs), "Ignore once" AND "Stop checking for this" as two separate
+ * scopes (Word), "Dismiss" or a trash icon (Grammarly, in its own two guides). More to
+ * the point, a dismissal has to be REMEMBERED, and findings here are recomputed from
+ * nothing every time Run is pressed. Storing them is a unit of its own, recorded in
+ * OPEN-QUESTIONS §B rather than half-built here.
+ */
+function FixButton({
+  finding,
+  onFix,
+}: {
+  finding: CheckFinding
+  onFix: (finding: CheckFinding) => void
+}) {
+  const fix = finding.fix
+  if (!fix) return <span className="ed-findings-fix-slot" />
+  const { text, accessibleName } = findingFixLabel(fix)
+  return (
+    <button
+      type="button"
+      className="ed-control ed-findings-fix"
+      aria-label={accessibleName}
+      onClick={() => onFix(finding)}
+    >
+      <Bidi>{text}</Bidi>
+    </button>
+  )
+}
 
 /** One promise still waiting for its payoff — a row in the Promises category. */
 export interface OpenPromiseRow {
@@ -141,6 +189,13 @@ interface FindingsPanelProps {
   comments?: RangeComment[]
   onRun: () => void
   onJump: (sectionId: string) => void
+  /**
+   * Apply the ONE correction a finding knows (ADR 0176). Given only for findings that
+   * carry a `fix`, which is the small minority: most findings have no single correct
+   * answer, and a button offering one would be inventing it. Absent — a bare mount with
+   * no shell — no row shows the control, the same rule every other action here follows.
+   */
+  onFix?: (finding: CheckFinding) => void
   onJumpComment?: (comment: RangeComment) => void
   sourceLinks?: MaterialPassageLink[]
   onJumpSourceLink?: (link: MaterialPassageLink) => void
@@ -284,7 +339,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
+export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], onRun, onJump, onFix, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -456,7 +511,7 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
             </li>
           ))}
           {shownChecks.map((f, i) => (
-            <li key={`${f.check}-${f.sectionId}-${i}`}>
+            <li key={`${f.check}-${f.sectionId}-${i}`} className="ed-findings-item">
               <button
                 type="button"
                 className="ed-findings-row"
@@ -473,6 +528,19 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                   {f.sectionTitle || 'Untitled section'}
                 </Bidi>
               </button>
+              {/* THE ONE CORRECTION, WHERE THERE IS ONE (ADR 0176). A cell of its own on
+                  EVERY check row, empty where the finding knows no fix — so the control
+                  holds one place down the list the way the four columns beside it do,
+                  and a row without one is visibly a row without one. That distinction is
+                  Word's Accessibility Checker, which draws its Recommended Actions
+                  control only where an action really exists; VS Code's Problems panel is
+                  the negative precedent, on record as showing nothing at all about which
+                  rows have a Quick Fix (research/fix-from-a-findings-list.md). */}
+              {onFix && f.fix ? (
+                <FixButton finding={f} onFix={onFix} />
+              ) : (
+                <span className="ed-findings-fix-slot" />
+              )}
             </li>
           ))}
         </ul>
