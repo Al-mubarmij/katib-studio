@@ -213,7 +213,11 @@ preview, Mailchimp's inbox row). Nobody read it before building.
 
 So the seven rows go back to open, each carrying what is really on `main` and what its own
 words still owe. The ticks were this session's mistake, not the branches': a row is shipped
-when a writer meets the instrument, not when the data behind it exists. The showing half is
-one mechanism, not seven — the Preview lens the studio already has, drawing the frame a
-Format declares as data, on the rules ADR 0024's packaging frame set — and it is the next
-unit (ADR 0221).
+when a writer meets the instrument, not when the data behind it exists. And the deeper
+mistake, named by the owner the same day and older than this road: the video project type
+was treated as the studio, its features as universal, and copy was fitted into its shell. It
+is one type. What a copywriter gets is derived from what a copywriter does — the pains in
+`reference/copywriting-studio/01-pains-and-answers.md`, the instruments in §2A/§2B of the
+archive this ADR cites, and the corpus entry above — never from what the script has. The
+next unit is those instruments, surface by surface. (ADR 0221 was claimed for a preview
+lens alone and released the same hour; it is a hole.)

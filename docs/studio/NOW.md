@@ -90,21 +90,23 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**The next unit is the copywriter's kit: everything the video writer has, in copy's own
-instruments (owner, 2026-09-05).** The video writer has a teleprompter surface, six timeline
-lanes, a packaging page with the YouTube frame, five read lenses, a Deliverables page with a
-shot list, on-screen text, quote cards and captions, and an eighteen-item hand-off. The
-copywriter has titled sections, three lanes, one list lens, a Deliverables page with one node,
-and a deck. The kit is already written down and was not read before building: the instrument
-each C row names in [`roadmap.md`](roadmap.md) (a grid with live meters and a platform card, a
-key → string table, a gallery with a shortlist tray, a timeline shelf, a responsive page, an
-awareness ribbon with a framework rail, a bench); the preview per surface in the archive's
-§2B (SERP card, ad card, email client, responsive web, image frame); and the Derive, Show,
-Check, Preview, Structure, Reuse, Compare and Hand off instruments in
-[`research/copywriting-studio-features.md`](research/copywriting-studio-features.md). Build
-from those pages, surface by surface, never from a template; a row stays open until a writer
-meets the instrument (ADR 0202's 2026-09-05 addendum). ADR 0221 is a hole: claimed for a
-preview lens alone and released the same hour, because a preview alone is not the kit.
+**The next unit is the copywriter's own kit, measured by what a copywriter does, never by
+what the video type has (owner, 2026-09-05).** The video project type is one type. Its
+teleprompter, lanes, packaging page and shot list are what a SCRIPT needs, and none of it is
+a yardstick for anything else. Today every copy Format is a prose page with titled sections
+and a list view, because each branch built the data behind its row and then fitted the copy
+into the video's shell. The copywriter's kit is already written down and was not read: the
+instrument each C row names in [`roadmap.md`](roadmap.md) (a grid with live meters and a
+platform card, a key → string table, a gallery with a shortlist tray, a timeline shelf, a
+responsive page, an awareness ribbon with a framework rail, a bench); the preview per
+surface in the archive's §2B (SERP card, ad card, email client, responsive web, image
+frame); and the Derive, Show, Check, Preview, Structure, Reuse, Compare and Hand off
+instruments a copy studio really ships, in
+[`research/copywriting-studio-features.md`](research/copywriting-studio-features.md), each
+with the real tool behind it. Build from those pages, surface by surface, from the
+copywriter's pains in `reference/copywriting-studio/01-pains-and-answers.md` outward; a row
+stays open until a writer meets the instrument (ADR 0202's 2026-09-05 addendum). ADR 0221 is
+a hole: claimed for a preview lens alone and released the same hour.
 
 Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
 (ADR 0109): both languages leave the studio (M11, ADR 0203)
