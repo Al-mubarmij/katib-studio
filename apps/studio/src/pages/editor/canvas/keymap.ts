@@ -20,6 +20,20 @@
  *    would be the one place in the studio where something is genuinely lost. Removal is
  *    the explicit "×" in the tool row this stage.
  *
+ *    RE-EXAMINED AND KEPT, 2026-09-03 (ADR 0166 §8). The named acts these two refusals
+ *    were waiting on now exist — a section divides at the caret (⌥⌘K) and joins with the
+ *    one after it (⌥⇧⌘K) — so the obvious next move was to hand Enter and Backspace to
+ *    them, the way a block editor does. The corpus says otherwise, and it is unanimous:
+ *    of the tools that carry a unit like a section, NOT ONE binds the division to a bare
+ *    Enter or the join to a bare Backspace. Ulysses splits a sheet on ⇧⌘B, Scrivener on a
+ *    K chord, memoQ on Ctrl+T, Descript on a typed "/"; the joins are ⇧⌘M, Ctrl+J and a
+ *    right-click, and Final Draft's "new scene" is ⌘⇧Enter — Enter with a modifier, never
+ *    alone (`research/splitting-and-joining-text-units.md` §11). Enter belongs to the
+ *    paragraph in every one of them. And Backspace at a section's start is ambiguous in a
+ *    way the two chords are not: on a written section it would mean join, on an empty one
+ *    delete, and the writer holding the key cannot tell which they are about to get —
+ *    which is the very loss this refusal was written to prevent.
+ *
  *  · Delete at the end of a section refuses for the same reason, in the other direction.
  *
  *  · Alt-Arrow / Mod-[ (the base keymap's join and lift moves) are structural too, and

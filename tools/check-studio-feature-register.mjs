@@ -42,6 +42,13 @@ const cut = new Set([
   'FR-U033', 'FR-U258', 'FR-U267',
   // A4 (ADR 0077) — Direct quotation cut from Material, and rights-travel's premise gone
   'FR-U166', 'FR-U251',
+  // ADR 0170 (2026-09-03) — FR-U250 returns here, on the owner's own report that the
+  // Sourcing and Rights section is not needed. The six fields ADR 0080 re-scoped are
+  // retired from the panel, the model and the `.ktb` writer; the writer's own words in
+  // them are carried into the material's sources list rather than deleted. This is a
+  // genuine capability cut, the second for this row, and it is not a reversal of ADR
+  // 0080's reasoning — the capability simply stopped being wanted.
+  'FR-U250',
 ]);
 const current = {
   // ADR 0026 (Phase 4) is the first build phase to move recovered rows: five of the
@@ -63,14 +70,14 @@ const current = {
   // (ADR 0053 removed the transcript code, so its "shipped" had gone stale); and FR-U059,
   // which LEAVES `sequenced` — the writer-facing report before the hand off, built on
   // the packet engine's own preflight and never a score.
-  // ADR 0080 (2026-08-23, Phase 5's remaining items) adds FR-U250 back: re-scoped from
-  // scratch into three named fields (licenceSource/licenceNote/expiresOn), bounded to
-  // pull-only reference — see the `cut` set's own note above.
+  // ADR 0080 (2026-08-23, Phase 5's remaining items) added FR-U250 back, re-scoped into
+  // three named fields; ADR 0170 (2026-09-03) cut it again on the owner's report and it
+  // has moved to the `cut` set above.
   shipped: new Set([
     'FR-U039', 'FR-U170', 'FR-U177', 'FR-U128', 'FR-U261',
     'FR-U015', 'FR-U143', 'FR-U179',
     'FR-U008', 'FR-U066', 'FR-U229',
-    'FR-U059', 'FR-U264', 'FR-U250',
+    'FR-U059', 'FR-U264',
   ]),
   next: new Set(),
   sequenced: new Set(['FR-U184', 'FR-U185']),

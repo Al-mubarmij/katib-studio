@@ -111,7 +111,7 @@ describe('toPlainText', () => {
     const withMaterials = toPlainText(
       makeDoc({
         materials: [
-          { id: 'm1', title: 'Secret', source: '', body: 'private research: do not export this' },
+          { id: 'm1', title: 'Secret', sources: [], body: 'private research: do not export this' },
         ],
       }),
     )
@@ -199,7 +199,7 @@ describe('exportDocument', () => {
 
   it('returns .md / text/markdown content matching toScriptWithSources for "export.script-sources"', () => {
     const doc = makeDoc({
-      materials: [{ id: 'm1', title: 'Study', source: 'example.com', body: 'A finding.' }],
+      materials: [{ id: 'm1', title: 'Study', sources: [{ id: 's1', text: 'example.com' }], body: 'A finding.' }],
     })
     const file = exportDocument(doc, 'export.script-sources')
     expect(file.mime).toBe('text/markdown')
@@ -304,7 +304,7 @@ describe('toAutocue', () => {
   it('excludes materials (the spoken script is the manuscript only)', () => {
     const bare = toAutocue(makeDoc())
     const withMaterials = toAutocue(
-      makeDoc({ materials: [{ id: 'm1', title: 'Secret', source: '', body: 'private research' }] }),
+      makeDoc({ materials: [{ id: 'm1', title: 'Secret', sources: [], body: 'private research' }] }),
     )
     expect(withMaterials).toBe(bare)
     expect(withMaterials).not.toContain('private research')
@@ -347,6 +347,71 @@ describe('autocueBlocks surfaces inline pronunciation guides in the prompter (AD
     // The line text itself is unchanged — the word count and export cannot see the guide.
     const [block] = autocueBlocks(anchored())
     expect(block?.lines[1]?.text).toBe('Chernobyl was the site.')
+  })
+
+  // ---- where the pronouncer STANDS on the line (ADR 0161) --------------------------
+
+  it('stands in the gap right after its anchored word, not at the end of the line', () => {
+    const [block] = autocueBlocks(anchored())
+    const line = block?.lines[1]
+    const guide = line?.guides?.[0]
+    expect(guide?.at).toBe('Chernobyl'.length)
+    // Read the position back through the line's own text: everything before the guide is
+    // the anchored word itself, and the words after it are still to be read.
+    expect(line?.text.slice(0, guide?.at)).toBe('Chernobyl')
+    expect(line?.text.slice(guide?.at)).toBe(' was the site.')
+  })
+
+  it('stands after the word and BEFORE the sentence-ending punctuation', () => {
+    // "Chernobyl" is the last WORD of the line, at offsets 13–22, with the period after it.
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body: 'The site was Chernobyl.' }] })
+    doc = createPronunciationAnchor(doc, 's1', 13, 22, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', 'chur-NOH-bil'))
+    const line = autocueBlocks(doc)[0]?.lines[0]
+    expect(line?.guides?.[0]?.at).toBe('The site was Chernobyl'.length)
+    expect(line?.text.slice(line.guides![0]!.at)).toBe('.')
+  })
+
+  it('stands at the very end when its word ends the line', () => {
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body: 'The site was Chernobyl' }] })
+    doc = createPronunciationAnchor(doc, 's1', 13, 22, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', 'chur-NOH-bil'))
+    const line = autocueBlocks(doc)[0]?.lines[0]
+    expect(line?.guides?.[0]?.at).toBe(line?.text.length)
+  })
+
+  it('survives the whitespace collapse: a soft break after the word still places it after the word', () => {
+    // The writer's own ⇧⏎ inside the sentence collapses to one space (the line is one
+    // thought), and the guide has to land on the collapsed line, not the original offsets.
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body: 'The site was Chernobyl\n   in 1986.' }] })
+    doc = createPronunciationAnchor(doc, 's1', 13, 22, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', 'chur-NOH-bil'))
+    const line = autocueBlocks(doc)[0]?.lines[0]
+    expect(line?.text).toBe('The site was Chernobyl in 1986.')
+    expect(line?.text.slice(0, line?.guides?.[0]?.at)).toBe('The site was Chernobyl')
+  })
+
+  it('places an ARABIC term after its own word, in the line\'s own UTF-16 offsets', () => {
+    // "تشيرنوبل" (8 characters) sits at offsets 9–17 of an Arabic sentence.
+    const arabic = 'كان موقع تشيرنوبل هو المكان.'
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body: arabic }] })
+    doc = createPronunciationAnchor(doc, 's1', 9, 17, { termId: 'p', anchorId: 'pa', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p', 'respelling', 'chur-NOH-bil'))
+    const line = autocueBlocks(doc)[0]?.lines[0]
+    expect(line?.guides?.[0]?.at).toBe(17)
+    expect(line?.text.slice(0, line?.guides?.[0]?.at)).toBe('كان موقع تشيرنوبل')
+  })
+
+  it('puts two guides on one line in the order they stand, left to right through the text', () => {
+    const body = 'Chernobyl and Fukushima both.'
+    let doc = makeDoc({ sections: [{ id: 's1', title: 'Hook', body }] })
+    doc = createPronunciationAnchor(doc, 's1', 14, 23, { termId: 'p2', anchorId: 'pa2', now: NOW })
+    doc = createPronunciationAnchor(doc, 's1', 0, 9, { termId: 'p1', anchorId: 'pa1', now: NOW })
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p1', 'respelling', 'chur-NOH-bil'))
+    doc = withDeliverables(doc, setPronunciationField(deliverablesOf(doc), 'p2', 'respelling', 'foo-koo-SHEE-mah'))
+    const guides = autocueBlocks(doc)[0]?.lines[0]?.guides ?? []
+    expect(guides.map((guide) => guide.at)).toEqual(['Chernobyl'.length, 'Chernobyl and Fukushima'.length])
+    expect(guides.map((guide) => guide.term)).toEqual(['Chernobyl', 'Fukushima'])
   })
 })
 
@@ -436,7 +501,7 @@ describe('toEmailHtml', () => {
 
   it('excludes materials', () => {
     const html = toEmailHtml(
-      makeDoc({ materials: [{ id: 'm1', title: 'Secret', source: '', body: 'private research' }] }),
+      makeDoc({ materials: [{ id: 'm1', title: 'Secret', sources: [], body: 'private research' }] }),
     )
     expect(html).not.toContain('private research')
   })
@@ -444,8 +509,8 @@ describe('toEmailHtml', () => {
 
 describe('toScriptWithSources', () => {
   const materials: MaterialItem[] = [
-    { id: 'm1', title: 'The 2020 Report', source: 'https://example.com/report', body: 'Growth was 12%.' },
-    { id: 'm2', title: 'Interview', source: '', body: '' },
+    { id: 'm1', title: 'The 2020 Report', sources: [{ id: 's1', text: 'https://example.com/report' }], body: 'Growth was 12%.' },
+    { id: 'm2', title: 'Interview', sources: [], body: '' },
   ]
 
   it('is the manuscript markdown PLUS a trailing ## Sources list built from materials', () => {
@@ -460,8 +525,8 @@ describe('toScriptWithSources', () => {
   it('omits empty parts of a source line and drops a wholly-empty material', () => {
     const doc = makeDoc({
       materials: [
-        { id: 'm1', title: '', source: 'just-a-source.com', body: '' },
-        { id: 'm2', title: '', source: '', body: '' },
+        { id: 'm1', title: '', sources: [{ id: 's1', text: 'just-a-source.com' }], body: '' },
+        { id: 'm2', title: '', sources: [], body: '' },
       ],
     })
     const out = toScriptWithSources(doc)
@@ -472,7 +537,7 @@ describe('toScriptWithSources', () => {
 
   it('collapses newlines/whitespace inside a source body onto one bullet line', () => {
     const doc = makeDoc({
-      materials: [{ id: 'm1', title: 'Note', source: '', body: 'line one\n\nline   two' }],
+      materials: [{ id: 'm1', title: 'Note', sources: [], body: 'line one\n\nline   two' }],
     })
     expect(toScriptWithSources(doc)).toContain('- **Note** — line one line two')
   })

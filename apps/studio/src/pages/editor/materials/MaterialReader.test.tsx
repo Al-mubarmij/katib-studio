@@ -29,14 +29,14 @@ import {
 const MATERIAL: MaterialItem = {
   id: 'm1',
   title: 'INSAG-7 report',
-  source: 'IAEA, 1992',
+  sources: [{ id: 's1', text: 'IAEA, 1992' }],
   body: 'The commission found a positive void coefficient at low power.',
 }
 
 const MATERIAL_B: MaterialItem = {
   id: 'm2',
   title: 'Interview transcript',
-  source: '',
+  sources: [],
   body: 'Operators described a warning that came too late.',
 }
 
@@ -89,6 +89,10 @@ const shared = {
   onLinkPassage: () => null,
   onJumpPassage: NOOP,
   onUnlinkPassage: NOOP,
+  onAddSource: NOOP,
+  onEditSource: NOOP,
+  onRemoveSource: NOOP,
+  onMoveSource: NOOP,
 }
 
 const body = (): HTMLTextAreaElement => host.querySelector<HTMLTextAreaElement>('.mr-text')!
@@ -105,6 +109,10 @@ function paneProps(overrides: Partial<ReadBesidePaneProps> = {}): ReadBesidePane
     onLinkPassage: () => null,
     onJumpPassage: NOOP,
     onUnlinkPassage: NOOP,
+    onAddSource: NOOP,
+    onEditSource: NOOP,
+    onRemoveSource: NOOP,
+    onMoveSource: NOOP,
     onClose: NOOP,
     onOpenFull: NOOP,
     usage: { materials: [], used: 0, unused: 0 },
@@ -146,19 +154,12 @@ describe('a Material gets a real reading surface', () => {
     })
     expect(body().value).toContain('positive void coefficient')
     expect(body().readOnly).toBe(false)
+    // ONE labelled field left on the stack (ADR 0170): Title. The single Source line
+    // and P5's six Sourcing/Rights facts are gone — a material's sources are a list
+    // below the body now, with its own heading rather than a field label.
     const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    // Title · Source, then the Sourcing and Rights fact fields P5 added (ADR 0080)
-    // in the same slot A4 (ADR 0077) left empty.
-    expect(labels).toEqual([
-      'Title',
-      'Source',
-      'How you got this',
-      'Access limits',
-      'What you don’t know about this',
-      'Licence',
-      'Restrictions',
-      'Expires',
-    ])
+    expect(labels).toEqual(['Title'])
+    expect(host.querySelector('.mr-sources__title')?.textContent).toBe('Sources')
   })
 
   // The 2026-08-21 audit's (k): the full page used to carry its OWN "Read beside the
@@ -415,15 +416,8 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
     // accordion header's own name right below it. The header is now the one place the
     // pane reads AND renames the title, so the field stack omits its copy here.
     const labels = [...host.querySelectorAll('.mr-field__label')].map((el) => el.textContent)
-    expect(labels).toEqual([
-      'Source',
-      'How you got this',
-      'Access limits',
-      'What you don’t know about this',
-      'Licence',
-      'Restrictions',
-      'Expires',
-    ])
+    expect(labels).toEqual([])
+    expect(host.querySelector('.mr-sources__title')?.textContent).toBe('Sources')
     expect(host.querySelector('#mr-pane-m1-title')).toBeNull()
   })
 
@@ -485,51 +479,118 @@ describe('the pane is EDITABLE (ADR 0040 second addendum)', () => {
     expect(onEdit).toHaveBeenCalledWith('m1', { body: 'Updated reading' })
   })
 
-  it('types into Source, and it reaches onEdit', () => {
-    const onEdit = vi.fn()
-    renderPane({ expandedIds: new Set(['m1']), onEdit })
-    const inputDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+  // ADR 0170: a material's sources are a LIST, below the body, in the shape
+  // `research/many-sources-on-one-research-item.md` transcribes — GOV.UK's "Add
+  // another" stack with a per-row Remove, and Zotero's Move Up/Move Down rather than a
+  // drag handle. These pin the four acts and the ORDER, which is the whole point.
+  const MANY: MaterialItem = {
+    ...MATERIAL,
+    sources: [
+      { id: 's1', text: 'IAEA, INSAG-7, 1992' },
+      { id: 's2', text: 'https://example.org/report' },
+      { id: 's3', text: 'مقابلة، ١٢ مايو' },
+    ],
+  }
+  const sourceInputs = (): HTMLInputElement[] => [
+    ...host.querySelectorAll<HTMLInputElement>('.mr-source__input'),
+  ]
+  const act_ = (label: string): HTMLButtonElement =>
+    host.querySelector<HTMLButtonElement>(`.mr-source__actions [aria-label="${label}"]`)!
 
-    const source = host.querySelector<HTMLInputElement>('#mr-pane-m1-source')!
-    act(() => {
-      inputDescriptor.set?.call(source, 'A new citation')
-      source.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'A new citation' }))
-    })
-    expect(onEdit).toHaveBeenCalledWith('m1', { source: 'A new citation' })
+  it('renders every source a material records, in its own order', () => {
+    renderPane({ materials: [MANY], expandedIds: new Set(['m1']) })
+    expect(sourceInputs().map((input) => input.value)).toEqual([
+      'IAEA, INSAG-7, 1992',
+      'https://example.org/report',
+      'مقابلة، ١٢ مايو',
+    ])
   })
 
-  // P5 (ADR 0080): the Sourcing and Rights facts re-scoped from the cut `rights` field
-  // (A4, ADR 0077) — plain inputs, the same edit route every other field on this stack
-  // already uses.
-  it('types into each Sourcing and Rights field, and every one reaches onEdit by its own key', () => {
-    const onEdit = vi.fn()
-    renderPane({ expandedIds: new Set(['m1']), onEdit })
+  it('puts the sources BELOW the body, never above it (the reading-surface convention)', () => {
+    renderPane({ materials: [MANY], expandedIds: new Set(['m1']) })
+    const region = regionFor('m1')
+    const text = region.querySelector('.mr-text')!
+    const sources = region.querySelector('.mr-sources')!
+    expect(text.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('types into one source row, and only that row’s id reaches onEditSource', () => {
+    const onEditSource = vi.fn()
+    renderPane({ materials: [MANY], expandedIds: new Set(['m1']), onEditSource })
     const inputDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
-    // `expires-on` is a real `type="date"` input — jsdom (rightly) refuses a non-date
-    // string and leaves its value unchanged, so it gets its own valid ISO date rather
-    // than the plain fields' generic probe text.
-    const cases: [string, keyof MaterialItem, string][] = [
-      ['#mr-pane-m1-acquisition', 'acquisition', 'a value'],
-      ['#mr-pane-m1-access-limits', 'accessLimits', 'a value'],
-      ['#mr-pane-m1-unknowns', 'unknowns', 'a value'],
-      ['#mr-pane-m1-licence-source', 'licenceSource', 'a value'],
-      ['#mr-pane-m1-licence-note', 'licenceNote', 'a value'],
-      ['#mr-pane-m1-expires-on', 'expiresOn', '2026-09-01'],
-    ]
-    for (const [selector, field, value] of cases) {
-      const input = host.querySelector<HTMLInputElement>(selector)!
-      act(() => {
-        inputDescriptor.set?.call(input, value)
-        input.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }))
-      })
-      expect(onEdit).toHaveBeenCalledWith('m1', { [field]: value })
+    const second = sourceInputs()[1]!
+    act(() => {
+      inputDescriptor.set?.call(second, 'A new citation')
+      second.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'A new citation' }))
+    })
+    expect(onEditSource).toHaveBeenCalledWith('m1', 's2', 'A new citation')
+  })
+
+  it('adds another source from the one button after the last row', () => {
+    const onAddSource = vi.fn()
+    renderPane({ materials: [MANY], expandedIds: new Set(['m1']), onAddSource })
+    const add = host.querySelector<HTMLButtonElement>('.mr-sources__add')!
+    expect(add.textContent).toBe('Add another source')
+    act(() => add.click())
+    expect(onAddSource).toHaveBeenCalledWith('m1')
+  })
+
+  it('offers Add another source even when the material records none yet', () => {
+    renderPane({ materials: [MATERIAL_B], expandedIds: new Set(['m2']) })
+    expect(host.querySelector('.mr-sources__add')).not.toBeNull()
+    expect(sourceInputs()).toHaveLength(0)
+  })
+
+  it('removes one row by its own id', () => {
+    const onRemoveSource = vi.fn()
+    renderPane({ materials: [MANY], expandedIds: new Set(['m1']), onRemoveSource })
+    act(() => act_('Remove source 2 of 3').click())
+    expect(onRemoveSource).toHaveBeenCalledWith('m1', 's2')
+  })
+
+  it('moves a row up and down, and disables the move that would fall off the end', () => {
+    const onMoveSource = vi.fn()
+    renderPane({ materials: [MANY], expandedIds: new Set(['m1']), onMoveSource })
+    act(() => act_('Move source 2 of 3 up').click())
+    expect(onMoveSource).toHaveBeenCalledWith('m1', 's2', -1)
+    act(() => act_('Move source 2 of 3 down').click())
+    expect(onMoveSource).toHaveBeenCalledWith('m1', 's2', 1)
+    expect(act_('Move source 1 of 3 up').disabled).toBe(true)
+    expect(act_('Move source 3 of 3 down').disabled).toBe(true)
+    expect(act_('Move source 1 of 3 down').disabled).toBe(false)
+  })
+
+  it('names each row by its position, so a screen reader can tell one from the next', () => {
+    renderPane({ materials: [MANY], expandedIds: new Set(['m1']) })
+    expect(sourceInputs().map((input) => input.getAttribute('aria-label'))).toEqual([
+      'Source 1 of 3',
+      'Source 2 of 3',
+      'Source 3 of 3',
+    ])
+  })
+
+  // ADR 0170 retired ADR 0080's six Sourcing/Rights fields from this panel. Nothing a
+  // writer typed is lost — the migration carries each into the sources list — but the
+  // FIELDS are gone, and this is what says so.
+  it('no longer renders the Sourcing and Rights fields', () => {
+    renderPane({ materials: [MANY], expandedIds: new Set(['m1']) })
+    for (const id of [
+      '#mr-pane-m1-acquisition',
+      '#mr-pane-m1-access-limits',
+      '#mr-pane-m1-unknowns',
+      '#mr-pane-m1-licence-source',
+      '#mr-pane-m1-licence-note',
+      '#mr-pane-m1-expires-on',
+    ]) {
+      expect(host.querySelector(id)).toBeNull()
     }
+    expect(host.textContent).not.toContain('Rights')
   })
 
   it('keeps the full page and the pane\'s own DOM ids apart, so a global lookup cannot focus the wrong mount', () => {
     renderPane({ expandedIds: new Set(['m1']) })
-    expect(host.querySelector('#mr-pane-m1-source')).not.toBeNull()
-    expect(host.querySelector('#mv-m1-source')).toBeNull()
+    expect(host.querySelector('#mr-pane-m1-source-s1')).not.toBeNull()
+    expect(host.querySelector('#mv-m1-source-s1')).toBeNull()
   })
 
   it('says what it is, and offers the way out', () => {
@@ -571,16 +632,12 @@ describe('the pane\'s header: usage filter and Add material (ADR 0040 second add
     expect(headings[1]?.querySelector('.mr-pane-section__usage')?.textContent).toBe('Unused')
   })
 
-  // P5 (ADR 0080, element 3): a stated fact beside the row, the same posture as the
-  // used/unused mark — but only once the writer has actually set one, never "no expiry
-  // set" on every row that has never tracked rights.
-  it('shows an expiry stamp only for a material that has one set', () => {
-    renderPane({ materials: [{ ...MATERIAL, expiresOn: '2026-09-01' }, MATERIAL_B], usage })
-    const headings = [...host.querySelectorAll('.mr-pane-section__heading')]
-    expect(headings[0]?.querySelector('.mr-pane-section__expiry')?.textContent).toBe(
-      'Expires 2026-09-01',
-    )
-    expect(headings[1]?.querySelector('.mr-pane-section__expiry')).toBeNull()
+  // ADR 0080's expiry stamp beside a row went with the Rights fields it read (ADR
+  // 0166): a stamp for a field nothing writes any more would state a fact that can
+  // never change.
+  it('shows no expiry stamp, now that nothing records one', () => {
+    renderPane({ usage })
+    expect(host.querySelector('.mr-pane-section__expiry')).toBeNull()
   })
 
   it('filters which sections render, All · Used · Unused, with radio semantics', () => {

@@ -33,11 +33,10 @@
  * sentences. A prose copy would drift the first time a pack changed, and drift is the
  * exact failure N3 had to write a compiler-backed test to stop.
  */
-import { findSearchSpans, repurposeTargetsFor } from '@katib/core'
+import { findSearchSpans, repurposeTargetsFor, sourceRoleLabelFor } from '@katib/core'
 import {
   LONG_VIDEO_DELIVERABLES_PROFILE,
   YOUTUBE_PACKAGING_PROFILE,
-  findFormat,
   listFormats,
 } from '@katib/packs'
 
@@ -335,12 +334,11 @@ const RESEARCH: HelpPage = {
   section: 'Writing',
   keywords: [
     'materials', 'sources', 'notes', 'link', 'coverage', 'quote', 'used', 'unused',
-    'rights', 'licence', 'expiry', 'acquisition', 'unknowns',
   ],
   blocks: [
     {
       kind: 'para',
-      text: 'A source lives under Materials: a title, where it came from, and its body — paste in as much as you like, including a whole paper. Click its row in the tree to read it at full size in the middle of the screen.',
+      text: 'A source lives under Materials: a title, its body — paste in as much as you like, including a whole paper — and, below the text, every place it came from. Click its row in the tree to read it at full size in the middle of the screen.',
     },
     {
       kind: 'para',
@@ -366,8 +364,8 @@ const RESEARCH: HelpPage = {
           note: 'View > Coverage reads the whole page and says which parts rest on a source. It reports presence, never a score.',
         },
         {
-          term: 'Sourcing and Rights',
-          note: 'A source also holds how you got it, any access limits, and what you don’t know about it — plus a licence, a restriction note and an optional expiry date. All writer-typed, never checked, and never used to permit or block anything.',
+          term: 'Where a source came from',
+          note: 'Under the text is a list of the places the source came from — as many as it rests on. Add another with the button, move one up or down, or take it off. Nothing here is fetched or checked. A quote card credits the first of them, and the whole list goes into the exported sources block.',
         },
       ],
     },
@@ -380,7 +378,7 @@ const CRAFT: HelpPage = {
   summary: 'The optional tools you reach for between passes — every one of them pull-only.',
   section: 'Writing',
   keywords: [
-    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue',
+    'skim','rhythm','tension','promise','takes','cuts','held beats','silence','keywords','findings','review','comments','saved lines','lens','cue','spark','worry','constraints','obvious',
   ],
   blocks: [
     {
@@ -449,6 +447,22 @@ const CRAFT: HelpPage = {
         {
           term: 'Saved lines',
           note: 'Keep a line you like in the craft drawer’s memory; it resurfaces gently later.',
+        },
+        {
+          term: 'Why you started (Craft > Memory)',
+          note: 'The note you write at the beginning and read when the draft has wandered. It keeps the date it was first written, and says so if you rewrite it later.',
+        },
+        {
+          term: 'Parked worries (Craft > Memory, Edit > Park a worry)',
+          note: 'Put a worry down in one line and keep writing — the shortcut opens the field and takes you straight to it. Tick one when you have dealt with it, or let it go. Nothing is burned and nothing is read back to you.',
+        },
+        {
+          term: 'The obvious takes (Craft > Ideate)',
+          note: 'Five slots for the obvious versions of your subject, written by you, before the piece. Naming them is what stops you reaching for them.',
+        },
+        {
+          term: 'Constraints (Craft > Method)',
+          note: 'Rules you set yourself for this piece: a cap on the sentence, words you are avoiding, every sentence a question. Nothing is ever blocked as you type — where the writing crosses a rule you set, Findings says so under Constraints, and you decide.',
         },
       ],
     },
@@ -1066,11 +1080,15 @@ function formatsPage(): HelpPage {
     title: 'Formats and project types',
     summary: 'What a project starts with, and what a document is written in.',
     section: 'Keeping your work',
-    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'template', 'new project'],
+    keywords: ['youtube video', 'long video', 'short', 'newsletter', 'campaign', 'message', 'copy deck', 'template', 'new project'],
     blocks: [
       {
         kind: 'para',
         text: 'Two levels, and it is worth keeping them apart. A PROJECT TYPE is the kind of writing job you are starting — “YouTube video”, the one type built so far. A FORMAT is what one document inside it is written in — “Video script”. A YouTube video project contains a Script document in the Video script format.',
+      },
+      {
+        kind: 'para',
+        text: 'File > New project offers two productions today. A YouTube video is a script, its packaging, and what the edit needs. A Campaign is one message and every asset cut from it. It starts with a Message document, where you write the one thing the campaign promises and the few ideas it carries. From there you write the assets the same way you write a Short from a script: an email, a thread, an article, each derived from the Message. Hand off gives you the copy deck — every piece of copy in one folder, ready to approve and to build from. A Campaign has no Packaging, because copy is not published to a platform.',
       },
       {
         kind: 'facts',
@@ -1102,30 +1120,45 @@ function formatsPage(): HelpPage {
 }
 
 /**
- * NEW FROM SCRIPT (N9, ADR 0038). Built from the packs, so the list of what a Script
- * turns into is the same list the File menu offers and cannot fall behind it.
+ * ONE DOCUMENT, MANY OUTPUTS (N9, ADR 0038). Built from the packs, so the list of what a
+ * document turns into is the same list the File menu offers and cannot fall behind it.
  *
  * It carries the two sentences a writer would otherwise have to discover: the copy is
  * theirs the moment it exists, and the line at the top of it is about SAVES, not about
  * whether the words differ.
+ *
+ * **Every source Format, not the Script alone (ADR 0167).** The page used to read one id
+ * out of the registry by hand — `format.long-video` — so it described the video's row and
+ * only the video's targets, which is the same defect the menu label carried one level up.
+ * A Format that declares `repurposeTargets` is a document others are cut from, whatever
+ * project type it belongs to, so the page is now the list of those Formats and names each
+ * one's menu row in that Format's own source role.
  */
 function repurposingPage(): HelpPage {
-  const script = findFormat('format.long-video')
-  const targets = repurposeTargetsFor(script, listFormats())
+  const formats = listFormats()
+  const sources = formats.filter((format) => repurposeTargetsFor(format, formats).length > 0)
+  // Every Format any source turns into, deduped, in the order the sources declare them.
+  const targets = sources.flatMap((format) => repurposeTargetsFor(format, formats))
+    .filter((target, i, all) => all.findIndex((other) => other.id === target.id) === i)
+  // "Add document from Script", "Add document from Message" — the same rows the File menu
+  // draws, named by the same pack field (`sourceRoleLabel`).
+  const rows = sources
+    .map((format) => `Add document from ${sourceRoleLabelFor(format) ?? format.label}`)
+    .join(', ')
   return {
     id: 'new-from-script',
-    title: 'One script, many outputs',
-    summary: 'Start the newsletter, the thread or the article from the script you wrote.',
+    title: 'One document, many outputs',
+    summary: 'Start another document from the one your project is written from.',
     section: 'Keeping your work',
     keywords: ['repurpose', 'newsletter', 'thread', 'article', 'derive', 'stale', 'reuse'],
     blocks: [
       {
         kind: 'para',
-        text: 'File > Add document > Add document from Script — or right-click the Script in the project tree — makes a new document in the same project, already holding the script’s own sections. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.',
+        text: `File > Add document > ${rows} — or right-click that document in the project tree — makes a new document in the same project, already holding the first one’s own sections. The row names the document you are writing from, so it says Script in a video project and Message in a campaign. Nothing is written for you and nothing is rewritten: your sentences are copied across exactly as you wrote them, formatting and all, and from that moment the new document is yours. Rewriting it for the new medium is the work, and it is yours to do.`,
       },
       {
         kind: 'facts',
-        // Read from the Script Format's own `repurposeTargets`, so this page and the menu
+        // Read from each source Format's own `repurposeTargets`, so this page and the menu
         // are the same list. A pack that declares another target adds a row to both.
         items: targets.map((target) => ({
           term: target.label,
@@ -1140,11 +1173,11 @@ function repurposingPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'Sections land by ROLE where the two formats agree — a script’s hook becomes a thread’s hook, its CTA becomes the closing post — and everything else lands in the format’s own body slot, in the order you wrote it. Empty slots the script had nothing for stay empty, exactly as a blank document of that format would.',
+        text: 'Sections land by ROLE where the two formats agree — a script’s hook becomes a thread’s hook, its CTA becomes the closing post — and everything else lands in the format’s own body slot, in the order you wrote it. Empty slots the first document had nothing for stay empty, exactly as a blank document of that format would.',
       },
       {
         kind: 'para',
-        text: 'A derived document says at the top where it came from, and whether that document has been saved since. It says SAVED, not "out of date", because saves are what the studio actually knows — it has not compared a word of the two, and it never will: you have been rewriting this one on purpose. Nothing is ever updated for you. “See what changed there” opens the script’s own two-version comparison so you can decide what, if anything, to carry over by hand.',
+        text: 'A derived document says at the top where it came from, and whether that document has been saved since. It says SAVED, not "out of date", because saves are what the studio actually knows — it has not compared a word of the two, and it never will: you have been rewriting this one on purpose. Nothing is ever updated for you. “See what changed there” opens that document’s own two-version comparison so you can decide what, if anything, to carry over by hand.',
       },
       {
         kind: 'para',

@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   type DocStatus,
   type DocumentVersion,
@@ -7,13 +7,18 @@ import {
   type Section,
 } from '@katib/core'
 import { ChevronRightIcon } from '@/shared/icons'
-import { CraftTab } from './CraftTab'
 import { InspectorTab } from './InspectorTab'
 import { Resizer } from './Resizer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { VersionsTab } from './VersionsTab'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
 import './properties.css'
+
+// Craft, fetched when the writer opens the Craft tab (ADR 0188). The dock opens on the
+// Inspector; the craft instruments are a tab a writer chooses, and the ones who never
+// choose it never download it. Named export re-mapped to a default for `React.lazy`, the
+// shape the app shell already ships (research/code-splitting-and-bundle-budgets.md §2).
+const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.CraftTab })))
 
 /**
  * The right dock — PROPERTIES (ADR 0013, container 4): properties of what is selected,
@@ -78,6 +83,12 @@ interface PropertiesPanelProps {
    */
   revealHeldBeats?: { sectionId: string; token: number } | null
   onHeldBeatsRevealed?: () => void
+  /**
+   * Edit ▸ Park a worry was run (ADR 0187): show Craft's Memory tab and put the caret in
+   * the capture field. The same threaded-reveal shape as `revealHeldBeats` above.
+   */
+  revealWorries?: { token: number } | null
+  onWorriesRevealed?: () => void
   commentSelection: CanvasBodySelection | null
   onCommentSelectionChange: (selection: CanvasBodySelection | null) => void
   onJumpPassage?: (link: MaterialPassageLink) => void
@@ -129,6 +140,8 @@ export function PropertiesPanel({
   onRequestAddHeldBeat,
   revealHeldBeats,
   onHeldBeatsRevealed,
+  revealWorries,
+  onWorriesRevealed,
   commentSelection,
   onCommentSelectionChange,
   onJumpPassage,
@@ -208,7 +221,18 @@ export function PropertiesPanel({
         {/* Craft reads everything else it needs straight off `useStudio()` (the same
             shortcut the Inspector's Takes group takes), so the drawer can grow without
             threading new props through this dock. */}
-        {activeTab === 'craft' && <CraftTab section={section} />}
+        {activeTab === 'craft' && (
+          // Fallback null: the tab strip has already moved, which is the visible
+          // response, and the panel is small — the app shell's own bare `<Suspense>`
+          // for a near-instant resolve (research/code-splitting-and-bundle-budgets.md §2).
+          <Suspense fallback={null}>
+            <CraftTab
+              section={section}
+              revealWorries={revealWorries}
+              onWorriesRevealed={onWorriesRevealed}
+            />
+          </Suspense>
+        )}
       </TabPanel>
 
       <Resizer

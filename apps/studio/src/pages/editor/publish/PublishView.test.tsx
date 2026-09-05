@@ -57,7 +57,7 @@ function makeDocument(): StudioDocument {
       {
         id: 'm1',
         title: 'INSAG-7',
-        source: 'IAEA',
+        sources: [{ id: 's1', text: 'IAEA' }],
         body: 'MY PRIVATE RESEARCH NOTE',
       },
     ],

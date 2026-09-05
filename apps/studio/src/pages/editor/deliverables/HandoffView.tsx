@@ -3,6 +3,7 @@ import {
   derivedCaptions,
   isSpokenSurface,
   marksOf,
+  materialAttribution,
   screenNotesOfKind,
   screenNoteSource,
   shortRows,
@@ -89,15 +90,13 @@ export function HandoffView(props: HandoffViewProps) {
   const lowerThirdCue = screenNoteSpecFor(profile, 'lower-third')?.scriptCue ?? 'LOWER THIRD'
   const quoteCue = screenNoteSpecFor(profile, 'quote-card')?.scriptCue ?? 'FULLSCREEN'
 
+  // The one attribution rule, shared with Screen notes, the Preview lens and the
+  // exporter rather than restated here (`materialAttribution`, ADR 0170).
   const materialSource = useMemo(() => {
     const byId = new Map((doc.materials ?? []).map((material) => [material.id, material]))
     return (materialId: string): string => {
       const material = byId.get(materialId)
-      if (!material) return ''
-      const title = material.title.trim()
-      const source = material.source.trim()
-      if (title && source) return `${title} — ${source}`
-      return title || source
+      return material ? materialAttribution(material) : ''
     }
   }, [doc.materials])
 

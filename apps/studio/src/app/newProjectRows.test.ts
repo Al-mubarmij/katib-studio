@@ -20,19 +20,23 @@ import { buildMenus, type CommandContext } from './commands'
  *    stored type, and every project whose stored id belongs to a pack that is not
  *    installed, resolves to it. Deleting it would orphan them.
  *
- * Which leaves exactly one row today: **YouTube video**. That is a real state of the
- * product, not a placeholder, and it is pinned here in both directions — a type quietly
- * un-hidden turns up in the menu and fails, and a type quietly hidden disappears from it
- * and fails. The list will grow when the next production kind ships; growing it means
- * changing this one line ON PURPOSE, which is the whole point of pinning it.
+ * Which leaves two rows: **YouTube video** and **Campaign** (ADR 0158, roadmap row 0 —
+ * the first production kind that is not a video). That is a real state of the product,
+ * not a placeholder, and it is pinned here in both directions — a type quietly un-hidden
+ * turns up in the menu and fails, and a type quietly hidden disappears from it and fails.
+ * The list grows when the next production kind ships; growing it means changing this one
+ * line ON PURPOSE, which is the whole point of pinning it.
  *
  * The menu is checked through `buildMenus` rather than by reading the pack, because a row
  * a writer reads is built from the command registry — the pack list and the menu could in
  * principle disagree, and this is the test that says they may not.
  */
 
-/** The one type the studio offers today. Its stored id NEVER moves (ADR 0023 §2). */
-const OFFERED = [{ id: 'project.long-video', label: 'YouTube video' }]
+/** The types the studio offers today, in pack order. A stored id NEVER moves (ADR 0023 §2). */
+const OFFERED = [
+  { id: 'project.long-video', label: 'YouTube video' },
+  { id: 'project.campaign', label: 'Campaign' },
+]
 
 function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
   return {
@@ -41,6 +45,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     documentTitle: '',
     formatLabel: null,
     formatId: null,
+    sourceRoleLabel: 'Script',
     dirty: false,
     saving: false,
     canUndo: false,
@@ -105,7 +110,7 @@ function newProjectRows(context: CommandContext): string[] {
 }
 
 describe('File ▸ New project offers exactly the non-hidden types', () => {
-  it('offers one production kind today, and names it "YouTube video"', () => {
+  it('offers two production kinds today, and names them', () => {
     expect(listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label }))).toEqual(
       OFFERED,
     )
@@ -135,6 +140,27 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     // And it still resolves to a real, working type — two nodes and nothing behind
     // anything it does not have.
     expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials'])
+  })
+
+  it('offers a SECOND production kind that declares no video anything (ADR 0158)', () => {
+    // Roadmap row 0's whole point: a project type that is not a video, so every place
+    // that quietly assumed one has to show itself. What it declares, and what it
+    // deliberately does not, is the assertion — a Packaging node would mean YouTube's
+    // limits had leaked into a production nobody publishes to YouTube.
+    const campaign = projectTypeFor('project.campaign')
+    expect(campaign.label).toBe('Campaign')
+    expect(campaign.documents.map((seed) => seed.formatId)).toEqual(['format.message'])
+    expect(campaign.briefProfileId).toBe('brief.campaign')
+    expect(campaign.publishRecipeId).toBe('publish.campaign')
+    expect(campaign.packagingProfileId).toBeUndefined()
+    // A campaign declares no Deliverables profile either: the video's profile exists to
+    // carry a title, a description and a thumbnail to YouTube, and a campaign publishes
+    // to nowhere. Hand off no longer requires one (`EditorPage.tsx`), which is the seam
+    // this type's arrival exposed.
+    expect(campaign.deliverablesProfileId).toBeUndefined()
+    // One Message per campaign, the same rule that gives a video project one script.
+    // The ASSETS are uncapped — that is what makes it a campaign rather than a document.
+    expect(campaign.singleDocumentFormatIds).toEqual(['format.message'])
   })
 
   it('keeps the stored id of the renamed type, because every project on disk carries it', () => {

@@ -34,6 +34,7 @@ pnpm --filter @katib/studio test
 pnpm --filter @katib/studio lint
 pnpm --filter @katib/studio build
 pnpm run studio:feature-register
+pnpm run studio:adr-numbers
 pnpm run studio:a11y
 git diff --check
 ```

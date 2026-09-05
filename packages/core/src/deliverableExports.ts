@@ -35,6 +35,7 @@ import {
 } from './publishChrome'
 import {
   PREDOMINANTLY_ARABIC_SHARE,
+  materialAttribution,
   sectionFrontTimeSeconds,
   sectionPlayableRuntimeMinutes,
   type MaterialItem,
@@ -42,6 +43,7 @@ import {
 } from './document'
 import { arabicLetterCounts } from './searchNormalization'
 import { formatSeconds, spanEndSeconds, type TimeSpanSeconds } from './runtime'
+import { type HandoffSpans } from './derivedSpans'
 import { formatFrontTime } from './packaging'
 import { paceBasis, spokenWpm } from './targets'
 import { type PaceDefaults } from './pace'
@@ -85,6 +87,15 @@ export interface DeliverableExportLabels {
   deliveryMarkLabel: (id: string) => string
   /** True when this production declares no delivery vocabulary: the column disappears. */
   hasDeliveryMarks: boolean
+  /**
+   * How long an on-screen graphic is held by default, in seconds — pack DATA
+   * (`DeliverablesProfile.defaultGraphicHoldSeconds`, ADR 0078/ADR 0002), passed in like
+   * every other pack fact these files need because core imports no pack. It is what makes
+   * a lower third's and a quote card's END an AUTHORED out rather than a guess. Absent
+   * falls back to core's own last-resort constant, exactly as the same read in the preview
+   * lens always has, so a pure caller with no profile in scope still gets a real window.
+   */
+  defaultGraphicHoldSeconds?: number
   /** Turn a screen-note kind into its label and its two slot names. */
   screenNoteLabels: (kind: 'lower-third' | 'quote-card') => {
     label: string
@@ -105,6 +116,8 @@ export interface DeliverableExportLabels {
     /** When this short is estimated to appear on the video's own running clock
      *  (ADR 0051's deferred column, ADR 0093). */
     position: string
+    /** When it is estimated to be over — `position` plus the section's own runtime. */
+    end: string
     script: string
   }
 }
@@ -141,17 +154,67 @@ function isolateIfPresent(text: string): string {
   return text ? isolateAuto(text) : text
 }
 
-/** The materials lookup a quote card's derived source needs. */
+/**
+ * The materials lookup a quote card's derived source needs — `materialAttribution`
+ * (`document.ts`) with this file's own bidi isolation passed in. Before ADR 0170 the
+ * same six lines were written out here and in three app-layer files; the rule for what
+ * a material's one-line attribution READS now lives once, and this call site only says
+ * how it is wrapped for a right-to-left neighbour.
+ */
 function sourceLookup(materials: readonly MaterialItem[]): (materialId: string) => string {
   const byId = new Map(materials.map((material) => [material.id, material]))
   return (materialId) => {
     const material = byId.get(materialId)
-    if (!material) return ''
-    const title = material.title.trim()
-    const source = material.source.trim()
-    if (title && source) return `${isolateIfPresent(title)} — ${isolateIfPresent(source)}`
-    return isolateIfPresent(title || source)
+    return material ? materialAttribution(material, isolateIfPresent) : ''
   }
+}
+
+/* ---- the one place a span becomes two cells -------------------------------- */
+
+/**
+ * The Start and End cells for one record, as the hand-off files print them.
+ *
+ * ONE helper, because the whole point of ADR 0172 is that the shot list, the on-screen
+ * text, the quote cards and the marked Shorts state the same clock the same way. Both
+ * stamps carry `formatFrontTime`'s leading `~`: an estimate over an estimated pace, never
+ * a measured runtime (ADR 0004 / ADR 0051), the honesty label every other front-time stamp
+ * in this file already wears. The end is `spanEndSeconds` — `start + duration`, DERIVED and
+ * never stored, which is OTIO's own `end_time_exclusive`
+ * (`research/editorial-time-models-and-markers.md`).
+ *
+ * A record with NO span has no known position: its anchor no longer matches the writing,
+ * or it points at a section that is gone. Both cells then say `detached` — the same word
+ * the anchor column beside them already prints — rather than being left blank, because an
+ * empty cell in a timed table reads as "the time is zero" or as a bug, and the file should
+ * say what it does not know (`research/empty-states-and-honest-absence.md`).
+ */
+function spanCells(
+  span: TimeSpanSeconds | undefined,
+  language: PublishLanguage,
+  chrome: PublishChrome,
+): [start: string, end: string] {
+  if (!span) return [chrome.detached, chrome.detached]
+  return [
+    localizeDigits(formatFrontTime(span.start), language),
+    localizeDigits(formatFrontTime(spanEndSeconds(span)), language),
+  ]
+}
+
+/**
+ * The same two stamps as one inline `in → out` phrase, for the hand-off page's cue lines
+ * and quote blocks, where there is no table column to put them in. Empty when the page was
+ * built with no clock at all, so a caller with no Format in scope states nothing rather
+ * than stating "detached" about every record on the page.
+ */
+function windowStamp(
+  span: TimeSpanSeconds | undefined,
+  spans: HandoffSpans | undefined,
+  language: PublishLanguage,
+  chrome: PublishChrome,
+): string {
+  if (!spans) return ''
+  const [start, end] = spanCells(span, language, chrome)
+  return ` <span class="at" dir="ltr">${escapeHtml(start)} → ${escapeHtml(end)}</span>`
 }
 
 /* ---- the shot list --------------------------------------------------------- */
@@ -159,20 +222,20 @@ function sourceLookup(materials: readonly MaterialItem[]): (materialId: string) 
 /**
  * The shot list's rows as CSV values, header first. Shared by the CSV and HTML views.
  *
- * `coverage` is each shot row's own DERIVED `{start, duration}` span (`shotCoverage`,
- * `apps/studio/src/pages/editor/preview.ts`, ADR 0078), keyed by the row's own id —
- * passed IN rather than recomputed, because that deriver lives in the app layer (it
- * reads the Format's speaking clock) and core must not re-derive it (ADR 0051 — one
- * formula, one place) or import upward from `apps/studio`. A row with no entry (an
- * orphaned anchor, or no coverage supplied at all) prints blank Start/End cells rather
- * than a fabricated time.
+ * `spans` carries each shot row's own DERIVED `{start, duration}` span (`handoffSpans`,
+ * `derivedSpans.ts`, ADR 0078), keyed by the row's own id. It is passed IN rather than
+ * recomputed here because the caller already resolved the Format and the writer's pace,
+ * and one deriver serves every timed file (ADR 0051 — one formula, one place). Until
+ * ADR 0172 that deriver lived above core and the packet could not reach it, so the packet
+ * always passed nothing and always shipped blank cells; now the pipeline supplies it.
  */
 function shotTable(
   doc: StudioDocument,
   deliverables: Deliverables,
   labels: DeliverableExportLabels,
-  coverage?: ReadonlyMap<string, TimeSpanSeconds>,
+  spans?: HandoffSpans,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): string[][] {
   const columns = labels.shotColumns
   // Delivery sits FIRST among the shot columns, before what is seen over it: it is how
@@ -181,6 +244,12 @@ function shotTable(
   // marked passage stating its own mode; the column disappears entirely when the
   // production declares no vocabulary.
   const delivery = labels.hasDeliveryMarks
+  // No clock, no columns (ADR 0172). A Format whose words are never spoken has no running
+  // time to place a shot on, and a caller with no clock in scope would otherwise print two
+  // permanently empty cells — the exact shape the packet shipped for two weeks, and the
+  // one a reader cannot tell from a bug. The same "the column disappears" posture
+  // `hasDeliveryMarks` above already takes.
+  const timed = spans !== undefined
   const rows: string[][] = [
     [
       columns.ordinal,
@@ -188,8 +257,7 @@ function shotTable(
       columns.passage,
       // Start/End sit right beside the passage they time — the fact the reader wants
       // next after WHAT the shot is, before HOW it is delivered (ADR 0089).
-      columns.start,
-      columns.end,
+      ...(timed ? [columns.start, columns.end] : []),
       ...(delivery ? [columns.delivery] : []),
       columns.visual,
       columns.footageType,
@@ -199,16 +267,11 @@ function shotTable(
   ]
   for (const entry of shotListRows(doc, deliverables)) {
     const mark = entry.row.delivery ?? ''
-    const span = coverage?.get(entry.id)
     rows.push([
       localizeDigits(String(entry.ordinal), language),
       entry.sectionTitle,
       entry.passage,
-      // `formatFrontTime`'s own `~` — an estimate over an estimated pace, never a
-      // measured runtime (ADR 0004 / ADR 0051), the same honesty every other front-time
-      // stamp in the studio already carries.
-      span ? localizeDigits(formatFrontTime(span.start), language) : '',
-      span ? localizeDigits(formatFrontTime(spanEndSeconds(span)), language) : '',
+      ...(timed ? spanCells(spans.shots.get(entry.id), language, chrome) : []),
       ...(delivery ? [mark ? labels.deliveryMarkLabel(mark) : ''] : []),
       entry.row.visual,
       entry.row.footageType ? labels.footageTypeLabel(entry.row.footageType) : '',
@@ -222,13 +285,14 @@ function shotTable(
 export function shotListCsv(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
-  coverage?: ReadonlyMap<string, TimeSpanSeconds>,
+  spans?: HandoffSpans,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+  chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-shot-list.csv`,
     mime: CSV_MIME,
-    content: toCsv(shotTable(doc, deliverablesOf(doc), labels, coverage, language)),
+    content: toCsv(shotTable(doc, deliverablesOf(doc), labels, spans, language, chrome)),
   }
 }
 
@@ -386,11 +450,11 @@ export function tablePage(options: TablePageOptions): string {
 export function shotListHtml(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
-  coverage?: ReadonlyMap<string, TimeSpanSeconds>,
+  spans?: HandoffSpans,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
 ): ExportedFile {
-  const [header = [], ...rows] = shotTable(doc, deliverablesOf(doc), labels, coverage, language)
+  const [header = [], ...rows] = shotTable(doc, deliverablesOf(doc), labels, spans, language, chrome)
   return {
     filename: `${slugify(doc.title)}-shot-list.html`,
     mime: 'text/html',
@@ -400,11 +464,11 @@ export function shotListHtml(
       note: chrome.shotList.note,
       header,
       rows,
-      // Ordinal (0), then Start/End (3, 4) — both `~mm:ss` timecodes, typed LTR even in
-      // an Arabic table, the same reasoning the ordinal already carries. Indices 3/4
-      // hold whether or not Delivery is present, because Delivery is only ever
-      // APPENDED after them (`shotTable`, above).
-      ltrColumns: [0, 3, 4],
+      // Ordinal (0), then Start/End (3, 4) when the table is timed — both `~mm:ss`
+      // timecodes, typed LTR even in an Arabic table, the same reasoning the ordinal
+      // already carries. Indices 3/4 hold whether or not Delivery is present, because
+      // Delivery is only ever APPENDED after them (`shotTable`, above).
+      ltrColumns: spans ? [0, 3, 4] : [0],
       language,
     }),
   }
@@ -412,24 +476,48 @@ export function shotListHtml(
 
 /* ---- on-screen text -------------------------------------------------------- */
 
+/**
+ * On-screen text, one row per lower third.
+ *
+ * Start and End are the graphic's own display window (ADR 0172): the START is DERIVED —
+ * where its anchored line falls on the video's clock — and the END is AUTHORED, the
+ * writer's own hold or the pack's declared default, clamped to the section it sits in
+ * (ADR 0078). It is never a words-based duration: how long a name card stays up is a
+ * design choice, and the trade's own bounded CG window is 3–7 seconds
+ * (`research/on-screen-text-and-quote-graphics.md`). They use the SAME two column words
+ * the shot list uses, because they name the same one thing.
+ */
 function onScreenTextTable(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+  spans?: HandoffSpans,
 ): string[][] {
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('lower-third')
   // "Anchored line" — not "Script line" — because this column holds the ANCHORED
   // passage this one note is pinned to, not a claim about the script as a whole
   // (C-081 sub-defect 2: the old header read as if it meant the latter).
+  const timed = spans !== undefined
   const rows: string[][] = [
-    [chrome.hash, chrome.onScreenText.anchoredLineHeader, words.primaryLabel, words.secondaryLabel, chrome.anchorHeader],
+    [
+      chrome.hash,
+      chrome.onScreenText.anchoredLineHeader,
+      // Start/End sit right beside the line they time, before the words that go on
+      // screen — the same order the shot list already puts them in (ADR 0089). Present
+      // only when a clock was supplied, for the reason `shotTable` states.
+      ...(timed ? [labels.shotColumns.start, labels.shotColumns.end] : []),
+      words.primaryLabel,
+      words.secondaryLabel,
+      chrome.anchorHeader,
+    ],
   ]
   screenNotesOfKind(deliverables, 'lower-third').forEach((note, index) => {
     rows.push([
       localizeDigits(String(index + 1), language),
       note.anchor.quote,
+      ...(timed ? spanCells(spans.lowerThirds.get(note.id), language, chrome) : []),
       note.primary,
       note.secondary,
       // An anchor that no longer matches the writing says so, rather than shipping a
@@ -445,11 +533,12 @@ export function onScreenTextCsv(
   labels: DeliverableExportLabels,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+  spans?: HandoffSpans,
 ): ExportedFile {
   return {
     filename: `${slugify(doc.title)}-on-screen-text.csv`,
     mime: CSV_MIME,
-    content: toCsv(onScreenTextTable(doc, labels, language, chrome)),
+    content: toCsv(onScreenTextTable(doc, labels, language, chrome, spans)),
   }
 }
 
@@ -458,8 +547,9 @@ export function onScreenTextHtml(
   labels: DeliverableExportLabels,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+  spans?: HandoffSpans,
 ): ExportedFile {
-  const [header = [], ...rows] = onScreenTextTable(doc, labels, language, chrome)
+  const [header = [], ...rows] = onScreenTextTable(doc, labels, language, chrome, spans)
   return {
     filename: `${slugify(doc.title)}-on-screen-text.html`,
     mime: 'text/html',
@@ -469,7 +559,10 @@ export function onScreenTextHtml(
       note: chrome.onScreenText.note,
       header,
       rows,
-      ltrColumns: [0],
+      // Ordinal (0), then Start/End (2, 3) when the table is timed — both `~mm:ss`
+      // timecodes, typed LTR even in an Arabic table, the same reasoning the shot list's
+      // own stamps carry.
+      ltrColumns: spans ? [0, 2, 3] : [0],
       language,
     }),
   }
@@ -490,6 +583,7 @@ export function quoteCardsText(
   labels: DeliverableExportLabels,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+  spans?: HandoffSpans,
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('quote-card')
@@ -508,6 +602,14 @@ export function quoteCardsText(
       ? isolateIfPresent(quoteText.trim())
       : `“${isolateIfPresent(quoteText)}”`
     const lines = [`${localizeDigits(String(index + 1), language)}. ${quoted}`]
+    // The card's own display window, in the same labelled-line shape the speaker and the
+    // source below already use, and under the same two words the tables use (ADR 0172).
+    // Only when a clock was supplied, for the reason `shotTable` states.
+    if (spans) {
+      const [start, end] = spanCells(spans.quoteCards.get(note.id), language, chrome)
+      lines.push(`   ${labels.shotColumns.start}: ${start}`)
+      lines.push(`   ${labels.shotColumns.end}: ${end}`)
+    }
     if (note.primary.trim()) lines.push(`   ${words.primaryLabel}: ${isolateAuto(note.primary.trim())}`)
     if (source.text) lines.push(`   ${words.secondaryLabel}: ${isolateAuto(source.text)}`)
     if (note.anchor.state !== 'attached') {
@@ -534,14 +636,17 @@ export function quoteCardsHtml(
   labels: DeliverableExportLabels,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+  spans?: HandoffSpans,
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const words = labels.screenNoteLabels('quote-card')
   const lookup = sourceLookup(doc.materials ?? [])
+  const timed = spans !== undefined
   const rows = screenNotesOfKind(deliverables, 'quote-card').map((note, index) => {
     return [
       localizeDigits(String(index + 1), language),
       note.quoteText ?? '',
+      ...(timed ? spanCells(spans.quoteCards.get(note.id), language, chrome) : []),
       note.primary,
       screenNoteSource(note, doc.passageLinks ?? [], lookup).text,
       note.anchor.state === 'attached' ? chrome.attached : chrome.detached,
@@ -554,9 +659,16 @@ export function quoteCardsHtml(
       documentTitle: doc.title,
       pageTitle: chrome.quoteCards.pageTitle,
       note: chrome.quoteCards.note,
-      header: [chrome.hash, chrome.quoteCards.cardTextHeader, words.primaryLabel, words.secondaryLabel, chrome.anchorHeader],
+      header: [
+        chrome.hash,
+        chrome.quoteCards.cardTextHeader,
+        ...(timed ? [labels.shotColumns.start, labels.shotColumns.end] : []),
+        words.primaryLabel,
+        words.secondaryLabel,
+        chrome.anchorHeader,
+      ],
       rows,
-      ltrColumns: [0],
+      ltrColumns: timed ? [0, 2, 3] : [0],
       language,
     }),
   }
@@ -768,6 +880,32 @@ export function shortPosition(
   return formatFrontTime(seconds)
 }
 
+/**
+ * When one marked short is estimated to be OVER, on the video's own running clock — its
+ * `shortPosition` plus its own `shortDuration` (ADR 0172).
+ *
+ * The DERIVED out an interval standardly carries: a Short is one whole section, so its end
+ * is its start plus that section's own playable runtime, never an authored guess. It is the
+ * same two shipped functions read together rather than a third clock, which is why it
+ * cannot disagree with the position and duration printed beside it, or with
+ * `handoffSpans().sections` — that map is built from these same two derivations
+ * (`derivedSpans.ts`). Carries `formatFrontTime`'s `~`, because a sum of estimates is an
+ * estimate (ADR 0004 / ADR 0051).
+ */
+export function shortEnd(
+  doc: StudioDocument,
+  sectionId: string,
+  format: Format | null | undefined,
+  pace: PaceDefaults | undefined = undefined,
+): string {
+  const section = doc.sections.find((candidate) => candidate.id === sectionId)
+  if (!section) return formatFrontTime(0)
+  const wpm = spokenWpm(doc, format ?? null, pace)
+  const start = sectionFrontTimeSeconds(doc, section, wpm, format)
+  const played = sectionPlayableRuntimeMinutes(doc, section, wpm, format) * 60
+  return formatFrontTime(start + played)
+}
+
 function shortsTable(
   doc: StudioDocument,
   labels: DeliverableExportLabels,
@@ -790,6 +928,9 @@ function shortsTable(
       // facts about the short, the same grouping the Inspector's own card states them
       // in (Runtime, then "Appears at"), one row after the other.
       columns.position,
+      // And its out, straight after its in, so an editor cutting this Short off the
+      // master reads both ends of it rather than adding the duration by hand (ADR 0172).
+      columns.end,
       columns.script,
     ],
   ]
@@ -803,6 +944,7 @@ function shortsTable(
       short.plan.caption,
       localizeDigits(shortDuration(doc, short.sectionId, format, pace), language),
       localizeDigits(shortPosition(doc, short.sectionId, format, pace), language),
+      localizeDigits(shortEnd(doc, short.sectionId, format, pace), language),
       short.text,
     ])
   }
@@ -840,6 +982,7 @@ function handoffSectionHtml(
   index: number,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+  spans?: HandoffSpans,
 ): string {
   const section = doc.sections[index]
   if (!section) return ''
@@ -941,6 +1084,18 @@ function handoffSectionHtml(
       labels.shotColumns.passage,
       shot.detached ? `${shot.passage} (${chrome.detachedCheckLine})` : shot.passage,
     )
+    // Start/End right after the passage — the CSV's order, and the same spans the CSV
+    // prints (ADR 0172). Pushed directly rather than through `add`, which drops an empty
+    // value: given a clock, a shot with no known position must SAY so, not go quiet. Given
+    // no clock at all, the two rows are absent entirely, exactly as the CSV's two columns
+    // are.
+    if (spans) {
+      const [shotStart, shotEnd] = spanCells(spans.shots.get(shot.id), language, chrome)
+      rows.push(
+        `<tr><th scope="row">${escapeHtml(labels.shotColumns.start)}</th><td dir="ltr">${escapeHtml(shotStart)}</td></tr>`,
+        `<tr><th scope="row">${escapeHtml(labels.shotColumns.end)}</th><td dir="ltr">${escapeHtml(shotEnd)}</td></tr>`,
+      )
+    }
     // Delivery right after the passage, before what is seen over it — the CSV's order.
     add(
       labels.shotColumns.delivery,
@@ -957,8 +1112,10 @@ function handoffSectionHtml(
     // anyway reads as "LOWER THIRD —  — ", an empty cue with nothing to act on (C-081
     // sub-defect 1). The same gate the shot-facts table above already uses.
     if (!(note.primary.trim() || note.secondary.trim())) continue
+    // The cue carries its own window (ADR 0172) — a chyron operator reads when it comes
+    // up and when it goes down, and that is the one fact this line was missing.
     parts.push(
-      `<p class="cue"><strong>${escapeHtml(lowerWords.scriptCue)}</strong> <bdi${autoDirAttrs(note.primary, language)}>${escapeHtml(note.primary)}</bdi> — <bdi${autoDirAttrs(note.secondary, language)}>${escapeHtml(note.secondary)}</bdi>${
+      `<p class="cue"><strong>${escapeHtml(lowerWords.scriptCue)}</strong> <bdi${autoDirAttrs(note.primary, language)}>${escapeHtml(note.primary)}</bdi> — <bdi${autoDirAttrs(note.secondary, language)}>${escapeHtml(note.secondary)}</bdi>${windowStamp(spans?.lowerThirds.get(note.id), spans, language, chrome)}${
         note.anchor.state === 'attached' ? '' : ` <em>(${escapeHtml(chrome.detachedCheckLine)})</em>`
       }</p>`,
     )
@@ -970,7 +1127,7 @@ function handoffSectionHtml(
     parts.push(
       `<blockquote${autoDirAttrs(note.quoteText ?? '', language)}>${escapeHtml(note.quoteText ?? '')}<footer><bdi${autoDirAttrs(note.primary, language)}>${escapeHtml(note.primary)}</bdi>${
         source.text ? ` — <bdi${autoDirAttrs(source.text, language)}>${escapeHtml(source.text)}</bdi>` : ''
-      }</footer></blockquote>`,
+      }${windowStamp(spans?.quoteCards.get(note.id), spans, language, chrome)}</footer></blockquote>`,
     )
   }
   parts.push('</section>')
@@ -995,10 +1152,11 @@ export function editorHandoffHtml(
   format: Format | null | undefined = null,
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
+  spans?: HandoffSpans,
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const sectionsHtml = doc.sections
-    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome))
+    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome, spans))
     .join('\n')
   const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
   const shorts = shortRows(doc, deliverables)
@@ -1023,18 +1181,24 @@ export function editorHandoffHtml(
   if (shorts.length > 0) {
     extras.push(
       `<h2>${escapeHtml(chrome.editorHandoff.shortsHeading)}</h2>`,
-      // All four of the writer's own fields, in the order the export lists them. No
-      // duration here on purpose: this page is handed the labels, never a Format, so it
-      // has no pace to count at and would have to invent one (ADR 0030).
+      // All four of the writer's own fields, in the order the export lists them, and the
+      // section's own in and out when a clock was supplied (ADR 0172). No DURATION here
+      // still: this page is handed no Format, so it has no pace of its own to count at
+      // (ADR 0030) — the span it prints is the one the caller derived, never one invented
+      // here, and a page built without a clock prints no stamp at all rather than a zero.
       `<table class="facts">${shorts
-        .map(
-          (short) => {
-            const fields = [short.plan.title, short.plan.hook, short.plan.coverLine, short.plan.caption]
-              .filter((part) => part.trim())
-              .join('  ·  ')
-            return `<tr><th scope="row"${autoDirAttrs(short.sectionTitle, language)}>${escapeHtml(short.sectionTitle)}</th><td${autoDirAttrs(fields, language)}>${escapeHtml(fields)}</td></tr>`
-          },
-        )
+        .map((short) => {
+          const span = spans?.sections.get(short.sectionId)
+          const stamp = span
+            ? ` <span class="at" dir="ltr">${escapeHtml(
+                `${localizeDigits(formatFrontTime(span.start), language)} → ${localizeDigits(formatFrontTime(spanEndSeconds(span)), language)}`,
+              )}</span>`
+            : ''
+          const fields = [short.plan.title, short.plan.hook, short.plan.coverLine, short.plan.caption]
+            .filter((part) => part.trim())
+            .join('  ·  ')
+          return `<tr><th scope="row"${autoDirAttrs(short.sectionTitle, language)}>${escapeHtml(short.sectionTitle)}</th><td${autoDirAttrs(fields, language)}>${escapeHtml(fields)}${stamp}</td></tr>`
+        })
         .join('')}</table>`,
     )
   }
@@ -1096,6 +1260,10 @@ export function editorHandoffHtml(
     'table.facts{width:auto;margin:0 0 1rem}',
     'table.facts th{width:12rem;text-align:start}',
     'p.cue{margin:0 0 .5rem}',
+    // The clock stamps beside a cue, a card and a Short. Muted like the other derived
+    // values on this page (#555 measures 7.46:1 on #fff), and never wrapped, so a
+    // `~1:23 → ~1:28` pair cannot break across two lines.
+    'span.at{color:#555;white-space:nowrap}',
     'blockquote{margin:0 0 1rem;padding-inline-start:1rem;border-inline-start:3px solid #d0d0d0}',
     'blockquote footer{color:#555;font-size:.9rem;margin-top:.25rem}',
     '</style>',
@@ -1136,9 +1304,9 @@ export function shortsHtml(
       note: formatChromeTemplate(chrome.shorts.noteTemplate, { basis: paceBasis(doc, format, pace).sentence }),
       header,
       rows,
-      // The ordinal, the m:ss clock and the `~hh:mm:ss` position stamp are all numbers
-      // and read left-to-right even in an Arabic table.
-      ltrColumns: [0, 6, 7],
+      // The ordinal, the m:ss clock and both `~hh:mm:ss` stamps are all numbers and read
+      // left-to-right even in an Arabic table.
+      ltrColumns: [0, 6, 7, 8],
       language,
     }),
   }

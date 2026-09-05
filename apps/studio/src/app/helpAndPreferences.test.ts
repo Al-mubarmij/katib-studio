@@ -36,6 +36,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     documentTitle: 'Why Chernobyl Exploded',
     formatLabel: null,
     formatId: null,
+    sourceRoleLabel: 'Script',
     dirty: false,
     saving: false,
     canUndo: false,
@@ -202,12 +203,12 @@ describe('the tutorial project', () => {
     expect(TUTORIAL_PROJECT_TYPE.singleDocumentFormatIds).toEqual(['format.long-video'])
   })
 
-  it('seeds a REAL document — ordinary records, nothing that marks it as a tutorial', () => {
+  it('seeds a REAL document — ordinary records, nothing that marks it as a tutorial', async () => {
     const seed = TUTORIAL_PROJECT_TYPE.documents[0]!
     const doc = createDocument(formatFor(seed.formatId), {
       now: '2026-08-17T00:00:00.000Z',
       title: seed.title,
-      content: seed.content,
+      content: await seed.loadContent!(),
     })
     expect(doc.formatId).toBe('format.long-video')
     expect(doc.sections.length).toBeGreaterThan(3)
@@ -218,8 +219,8 @@ describe('the tutorial project', () => {
     expect(JSON.stringify(doc)).not.toMatch(/"tutorial"/i)
   })
 
-  it('teaches the two languages the studio is for', () => {
-    const bodies = (TUTORIAL_PROJECT_TYPE.documents[0]?.content?.sections ?? [])
+  it('teaches the two languages the studio is for', async () => {
+    const bodies = ((await TUTORIAL_PROJECT_TYPE.documents[0]?.loadContent?.())?.sections ?? [])
       .map((section) => `${section.title}\n${section.body}`)
       .join('\n')
     // At least one section is Arabic, so a writer meets a right-to-left paragraph on
@@ -227,17 +228,17 @@ describe('the tutorial project', () => {
     expect(bodies).toMatch(/[؀-ۿ]/)
   })
 
-  it('marks one section as a Short, so the lens and the export are not empty', () => {
-    const sections = TUTORIAL_PROJECT_TYPE.documents[0]?.content?.sections ?? []
+  it('marks one section as a Short, so the lens and the export are not empty', async () => {
+    const sections = (await TUTORIAL_PROJECT_TYPE.documents[0]?.loadContent?.())?.sections ?? []
     expect(sections.filter((section) => section.reel === true)).toHaveLength(1)
   })
 
-  it('widens no record through the SEED itself — the worked-example half is performed by the provider (ADR 0034 addendum 4)', () => {
+  it('widens no record through the SEED itself — the worked-example half is performed by the provider (ADR 0034 addendum 4)', async () => {
     const seed = TUTORIAL_PROJECT_TYPE.documents[0]!
     const doc = createDocument(formatFor(seed.formatId), {
       now: '2026-08-17T00:00:00.000Z',
       title: seed.title,
-      content: seed.content,
+      content: await seed.loadContent!(),
     })
     // The tutorial is a worked example, but the comments, packaging, deliverables and
     // links are performed AT BIRTH by the provider (`tutorialSeed.ts`), never by widening

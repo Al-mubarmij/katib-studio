@@ -14,10 +14,13 @@
  *
  * WHAT IS DELIBERATELY NOT HERE. The same canon has three more near-universal fields —
  * OBJECTIVE (the IPA reports it as the element most marketers and agencies rank
- * critical), TONE OF VOICE and MANDATORIES. They are left out on purpose: this phase
- * ships the four the build plan names, and a brief that asks for seven things is a form
- * to be cleared rather than a note to yourself. They are recorded here so the omission
- * is a decision on the record and not a gap — adding one later is a line in this file.
+ * critical), TONE OF VOICE and MANDATORIES. They are left out of the VIDEO brief on
+ * purpose: that phase ships the four the build plan names, and a brief that asks for
+ * seven things is a form to be cleared rather than a note to yourself. They are recorded
+ * here so the omission is a decision on the record and not a gap — adding one later is a
+ * line in this file. Roadmap row 0 is that line: the CAMPAIGN brief below asks objective,
+ * tone of voice and mandatories, because the deck a campaign hands over recaps exactly
+ * those three in its front matter (ADR 0158). The video's four are untouched.
  *
  * Nothing here is ever required, and nothing reads a brief back to judge the script
  * against it (ADR 0004; ADR 0024 refused the same thing for titles).
@@ -40,6 +43,19 @@ export interface BriefField {
   shape: BriefFieldShape
   /** The quiet example in an empty field. Never text that could be mistaken for theirs. */
   placeholder?: string
+  /**
+   * What a SENDER might head this section in a brief file, beyond this field's own
+   * label — the trade's own words, which are already named in each field's `help` and
+   * are repeated here as matchable data (ADR 0182). The importer matches a heading
+   * against these, folded through the studio's own Arabic-aware normaliser; it never
+   * places a passage by position or by elimination, so a name that is not here simply
+   * leaves that passage unplaced and shown, rather than guessed into a field.
+   *
+   * Every term here is one this file already cites a source for. An unsourced term —
+   * especially an unsourced ARABIC one — is not added: it would ship a word no
+   * practitioner uses into a bilingual product.
+   */
+  aliases?: readonly string[]
 }
 
 export interface BriefProfile {
@@ -91,6 +107,11 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       help:
         'One sentence: the single thing this video promises. Advertising calls it the single-minded proposition.',
       shape: 'block',
+      // The IPA's and Saatchi's own words, cited in `help` above. The two Arabic forms
+      // are the ones found in real Arabic marketing writing; NO Arabic term for
+      // "single-minded proposition" could be sourced, so none is invented here
+      // (`research/brief-fields-and-document-to-form-import.md`).
+      aliases: ['key message', 'single-minded proposition', 'proposition', 'الرسالة الرئيسية', 'الرسالة الأساسية'],
       placeholder: 'The one thing a viewer should come away with…',
     },
     {
@@ -98,6 +119,8 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       label: 'Who it’s for',
       help: 'The one person you are talking to. The trade calls this the target audience.',
       shape: 'block',
+      // Three real Arabic forms, all attested; a sender uses whichever their agency does.
+      aliases: ['audience', 'target audience', 'الجمهور', 'الجمهور المستهدف', 'الشريحة المستهدفة', 'الفئة المستهدفة'],
       placeholder: 'Who is watching, and what they already know…',
     },
     {
@@ -108,6 +131,9 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       // "Direction — ask them to take action".
       help: 'What you are asking of them by the end: the call to action.',
       shape: 'line',
+      // The IPA's "behavioural objective" is the same field under another name, cited
+      // above. The Arabic form is the one three independent first-party sources write.
+      aliases: ['call to action', 'cta', 'behavioural objective', 'الدعوة لاتخاذ إجراء'],
       placeholder: 'Subscribe, read the report, change their mind…',
     },
     {
@@ -120,6 +146,8 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
       help:
         'The way you come at the subject. The word is journalism’s.',
       shape: 'block',
+      // Poynter's own definition, cited above: the perspective or viewpoint chosen.
+      aliases: ['angle', 'perspective', 'viewpoint'],
       placeholder: 'The way in that makes this telling different…',
     },
   ],
@@ -127,8 +155,116 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
   storySpineFieldId: 'angle',
 }
 
+/**
+ * The campaign brief (roadmap row 0, ADR 0158). Six lines, and the two extra ones are
+ * exactly the omissions this file's own header recorded as decisions rather than gaps.
+ *
+ * The deck a campaign hands over opens on front matter recapping "the brief's objectives,
+ * tone of voice and brand personality" before a line of copy is read
+ * (`research/copywriting-deliverables-and-tools.md` §1, checked 2026-09-03). The header
+ * above names OBJECTIVE, TONE OF VOICE and MANDATORIES as the canon's near-universal
+ * fields the video brief left out — so the copywriting brief is where they arrive, from
+ * the same canon, for the production kind that genuinely asks for them. Nothing was
+ * invented to fill the gap and nothing about the video's four fields changes.
+ *
+ * MANDATORIES LIVE HERE AND NOWHERE ELSE. The campaign's Message could plausibly carry
+ * them too — part 1 lists them among what a Message holds — and it does not, because that
+ * would be two places to keep one fact in step (ADR 0013). The brief is a fact about the
+ * JOB, and every asset in the campaign reads the same one (ADR 0037 §1).
+ *
+ * NOT HERE YET: reader AWARENESS and market SOPHISTICATION, the two closed choices part 1
+ * §8 names as what decides where copy starts. `BriefFieldShape` is `line` or `block`
+ * today; a closed choice is a new shape and a new thing for the craft drawer to read, so
+ * it is its own unit rather than a field invented in passing.
+ *
+ * Three of the video's four are asked again in the same words, so a writer who has
+ * briefed a video reads the same questions here: `audience` and `call-to-action` carry
+ * the identical `help` text, and `key-message` differs by one noun ("copy" for "video").
+ * The ids are shared deliberately — a stored brief field is keyed by id, so a shared id
+ * is what lets the two briefs mean the same thing.
+ * `angle` is NOT here — the way you come at a subject is journalism's question, and a
+ * campaign's equivalent question is the tone the client's brand speaks in.
+ *
+ * Six is more than the four the header warns about ("a brief that asks for seven things
+ * is a form to be cleared"), and that is a judgement about this production kind rather
+ * than a drift: a copywriter's brief IS the client's brief, three of these lines are the
+ * deck's own front matter, and every field here stays optional and is never read back
+ * against the copy (ADR 0004).
+ */
+export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
+  id: 'brief.campaign',
+  label: 'Brief',
+  fields: [
+    {
+      id: 'objective',
+      label: 'What this copy must do',
+      // The IPA reports the objective as the element most marketers and agencies rank
+      // critical — the header above records it as the canon field the video left out.
+      help: 'The result the client wants from it. The trade calls this the objective.',
+      shape: 'line',
+      aliases: ['objective', 'objectives', 'الهدف', 'الأهداف'],
+      placeholder: 'Bookings, sign-ups, a change of mind…',
+    },
+    {
+      id: 'key-message',
+      label: 'The one idea',
+      // The video's own field, with "video" read as "campaign" — the same id, the same
+      // question and the same cited source (`LONG_VIDEO_BRIEF_PROFILE` above). It is also
+      // what the Message's own Proposition slot is written from, and what the promise
+      // strip pins above the work.
+      help:
+        'One sentence: the single thing this campaign promises. Advertising calls it the single-minded proposition.',
+      shape: 'block',
+      aliases: ['key message', 'single-minded proposition', 'proposition', 'الرسالة الرئيسية', 'الرسالة الأساسية'],
+      placeholder: 'The one thing a reader should come away with…',
+    },
+    {
+      id: 'audience',
+      label: 'Who it’s for',
+      help: 'The one person you are talking to. The trade calls this the target audience.',
+      shape: 'block',
+      aliases: ['audience', 'target audience', 'الجمهور', 'الجمهور المستهدف', 'الشريحة المستهدفة', 'الفئة المستهدفة'],
+      placeholder: 'Who is reading, and what they already know…',
+    },
+    {
+      id: 'call-to-action',
+      label: 'What they should do',
+      help: 'What you are asking of them by the end: the call to action.',
+      shape: 'line',
+      aliases: ['call to action', 'cta', 'behavioural objective', 'الدعوة لاتخاذ إجراء'],
+      placeholder: 'Book a call, start a trial, read the guide…',
+    },
+    {
+      id: 'tone-of-voice',
+      label: 'Tone of voice',
+      // A plain-language statement, never a scored dimension (ADR 0004). The example
+      // adjectives are the sources' own (research §1's tone-guidelines section).
+      help: 'A few plain words for how it should sound: chatty, authoritative, formal.',
+      shape: 'line',
+      aliases: ['tone of voice', 'tone', 'نبرة الصوت'],
+      placeholder: 'Chatty, authoritative, formal…',
+    },
+    {
+      id: 'mandatories',
+      label: 'Must say, must not say',
+      // The canon's own word for it, named so the borrowing is visible — the same
+      // posture every field in this file takes.
+      help: 'Words or claims that have to appear, and the ones that never may. Agencies call these the mandatories.',
+      shape: 'block',
+      // English only, on purpose: no Arabic trade term for the mandatories could be
+      // sourced, and an invented one would ship a word no practitioner uses.
+      aliases: ['mandatories', 'mandatory'],
+      placeholder: 'The legal line that must run; the claim you may not make…',
+    },
+  ],
+  promiseFieldId: 'key-message',
+  // No story spine: an angle is a story's way in, and a campaign tells no story
+  // (`storySpineFieldId`'s own note — a brief with no such field traces nothing).
+}
+
 const PROFILES: Record<string, BriefProfile> = {
   [LONG_VIDEO_BRIEF_PROFILE.id]: LONG_VIDEO_BRIEF_PROFILE,
+  [CAMPAIGN_BRIEF_PROFILE.id]: CAMPAIGN_BRIEF_PROFILE,
 }
 
 /** Every registered brief profile, in registration order. */
