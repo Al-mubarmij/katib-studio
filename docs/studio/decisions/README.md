@@ -198,7 +198,11 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0188](0188-what-the-studio-downloads-before-the-writer-chooses.md) — What the studio downloads before the writer chooses anything
 - [0189](0189-the-window-gives-the-keyboard-back-where-it-came-from.md) — The window gives the keyboard back where it came from, on the first open too
 - [0190](0190-the-project-file-arrives-when-a-file-is-made-or-read.md) — The project file arrives when a file is being made or read, not when the studio opens
+- [0191](0191-checks-declared-per-format.md) — Checks are declared per Format, and copy's own checks arrive
+- [0195](0195-copy-deck-missing-list-packs-and-notes.md) — The copy deck grows up: the note that goes out, the missing-list, and three packs
 - [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it
+- [0197](0197-preferences-arrives-when-a-writer-opens-it.md) — Preferences arrives when a writer opens it, now that the keyboard comes back
+- [0198](0198-the-version-panel-and-the-change-note.md) — The version panel and the change note
 - [0199](0199-library-workspace-redesign.md) — The Library belongs to the Studio workspace (reverted by ADR 0201)
 - [0200](0200-ad-variant-matrix.md) — Ad-Variant Matrix across platforms (reverted by ADR 0201)
 - [0201](0201-back-out-the-unaccepted-codex-surfaces.md) — Two surfaces go back, and what a rebuild owes

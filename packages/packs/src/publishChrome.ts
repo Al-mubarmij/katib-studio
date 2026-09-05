@@ -101,11 +101,30 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     noteHeader: 'ملاحظة',
     stateHeader: 'الحالة',
   },
+  // ADR 0195. "المفتاح" is the ordinary Arabic word for a key/identifier; the key VALUES
+  // themselves stay in Latin letters, because they are typed into code.
+  copyStrings: {
+    keyHeader: 'المفتاح',
+    sectionHeader: 'القسم',
+    copyHeader: 'النص',
+    noteHeader: 'ملاحظة',
+    note: 'صف واحد لكل قسم، ومفتاحه مبني من عنوان المستند وعنوان القسم. تبقى المفاتيح ثابتة ما دام العنوانان ثابتين.',
+  },
   packaging: {
     chosenPrefix: 'المختار: ',
     alsoConsideredPrefix: 'بدائل أخرى: ',
     chaptersTrailerTemplate:
       'هذه الأوقات هي زمن قراءة النص {basis} وتشمل أي صمت أدرجه الكاتب. لا يوجد تسجيل بعد؛ تحقق منها عند المونتاج.\n',
+  },
+  // First-pass MSA, NOT native-speaker-verified (the same flag as the rest of this
+  // catalog, ADR 0101; HANDOFF.md's standing note). ADR 0198.
+  version: {
+    heading: 'النسخة',
+    panelTemplate: '{label} — النسخة {number} من {total}، حُفظت بتاريخ {date}.',
+    unnamedTemplate: 'النسخة {number} من {total}، حُفظت بتاريخ {date}.',
+    sinceTemplate:
+      'منذ النسخة {number} — أقسام مضافة: {added}، محذوفة: {removed}، معدّلة: {changed}؛ الكلمات: من {before} إلى {after}.',
+    unsaved: 'يحتوي هذا المجلد أيضًا على كتابة جرت بعد حفظ تلك النسخة.',
   },
   index: {
     titleSuffix: ' — ابدأ من هنا',

@@ -49,7 +49,12 @@ since ADR 0158 those three Formats name TWO sets, `publish.long-video` and
 
 The Campaign is the studio's second production kind and the first that is not a video:
 unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
-first to belong to two job kinds. The rest of the Copywriting family (naming, ad
+first to belong to two job kinds. Its deck grew up on 2026-09-04 (roadmap M12, ADR 0195):
+the writer's **note for the next person** now travels inside the deck under its own
+section, the report before hand off says what the deck is **missing** — an empty section,
+a Format part with no section, a named brief line left empty, a promise never paid off,
+none of it refusing anything — and the folder goes out as one of three **packs**, the
+developer's carrying the copy as keyed strings. The rest of the Copywriting family (naming, ad
 variants, microcopy, sales page, email sequence, brand coherence) is researched and
 specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
 naming the units after this one. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
@@ -61,9 +66,9 @@ half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers c
 Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
 prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
 the matcher itself was blind — it mapped every Arabic character to a space — and now reads
-Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Two checks of the
-eight are still honestly silent, Cliché and Filter word, because no Arabic authority
-publishes the enumeration; the panel names those two. The word level followed the same day (ADR 0173): the
+Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Cliché and Filter word are still
+honestly silent, and since 2026-09-04 Superlatives is the third of them, each because no
+Arabic authority publishes the enumeration; the panel names them. The word level followed the same day (ADR 0173): the
 claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
 studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
 loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
@@ -106,6 +111,18 @@ assigns whole modules and this one joins its catalogues at module scope, so re-e
 from the barrel its credits rode in the first file every writer downloads. Measured both
 ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
 reaching the manuscript downloads less than before this unit, not more.
+The checks engine stopped running one list over every document on 2026-09-04 (ADR 0191).
+A Format now declares which checks run over a document written in it, and the two Arabic
+checks are held out of that as universal, because their condition is whether the paragraph
+is Arabic and not what kind of writing it is. Copy's own checks arrived on the seam: the
+campaign brief's must-say and must-not-say terms — two fields now, because one box holding
+both could not be checked without a syntax somebody invented — are reported per asset, in
+either script, through the matcher ADR 0171 taught to read Arabic. Superlatives ships as
+the five terms the UK ASA publishes guidance pages for, because the pass behind it
+established that no authority anywhere publishes a list. The seam's first act was to stop
+Coverage calling a Message's one-sentence Proposition too short. What is left of roadmap
+row M10 is the column on a coverage bar that reads a whole JOB, which needs the
+cross-document seam nothing in the studio has yet.
 
 The owner's launch rulings now live in the records rather than only in the 360 folder
 (2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
@@ -176,7 +193,10 @@ closed: ADR 0206 removed the reading estimate from both the Inspector and the st
 a Format measured in CHARACTERS, because "Reading ≈ 0 min" under a thirty-character headline
 is a figure for a delivery that never happens. A Newsletter, Thread or Article still shows a
 reading estimate, which is right for them; what the Article carries and nobody owns is the
-runtime TARGET, one layer up (ADR 0158's limits).
+runtime TARGET, one layer up (ADR 0158's limits). Also unowned, named by ADR 0195: the
+deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is what the
+trade actually hands over — the seam is `export.ts`'s shared block model, and it is its
+own unit.
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.

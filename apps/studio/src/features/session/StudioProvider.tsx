@@ -164,6 +164,7 @@ import {
   type BriefImportField,
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
+  setHandoffNote as setHandoffNotePure,
   toggleBeat as toggleBeatPure,
   parkWorry as parkWorryPure,
   removeWorry as removeWorryPure,
@@ -255,6 +256,7 @@ import {
   getVersion,
   listVersions,
   updateVersionLabel,
+  updateVersionNote,
 } from '@/shared/persistence/versionsStore'
 import {
   appendCutVerified,
@@ -929,6 +931,8 @@ export interface StudioValue {
   lockDraft: (label: string) => void
   /** Rename a stored version's label (naming a milestone). */
   renameVersion: (versionId: string, label: string) => void
+  /** Write (or clear) one version's own account of what changed (ADR 0198). */
+  describeVersion: (versionId: string, note: string) => void
 
   // Cuts tray (removed sections, kept so nothing is lost — the PERSISTENT layer
   // beyond the 6-second undo toast; the two coexist). Browse/search/restore from
@@ -965,6 +969,12 @@ export interface StudioValue {
   toggleBeat: (beatId: string) => void
   /** Write a section's scene card ("who wants what" / "what blocks it"). */
   setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
+  /**
+   * Write the note that goes out with a section — what the next person needs to build
+   * this piece of copy (ADR 0195). A document edit like any other: one ⌘Z step per
+   * phrase, dirty until saved. Blanking it deletes the record.
+   */
+  setHandoffNote: (sectionId: string, note: string) => void
   /**
    * The lines the writer has kept, newest first. LIBRARY-WIDE, not per document —
    * a line is only worth resurfacing once you are working on something else.
@@ -3217,6 +3227,17 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const setHandoffNote = useCallback(
+    (sectionId: string, note: string) => {
+      // Same coalescing rule as the scene card above: typing merges into one undo step,
+      // so ⌘Z takes back a phrase rather than a letter.
+      applyEdit((cur) => setHandoffNotePure(cur, sectionId, note), {
+        coalesceKey: `handoff-note:${sectionId}`,
+      })
+    },
+    [applyEdit],
+  )
+
   const setSceneCard = useCallback(
     (sectionId: string, patch: Partial<SceneCard>) => {
       // Typing in a card field merges into one undo step per field, the same way the
@@ -4743,6 +4764,18 @@ export function StudioProvider({
     [bumpVersions],
   )
 
+  // Write a version's change note (ADR 0198) — the writer's own account of what changed
+  // in it, which a copy deck's start-here page prints verbatim. Store-only, exactly like
+  // the rename above, so it bumps the same revision to re-render the tab. No notice: the
+  // sentence they typed is on screen, in the row, which is the whole of the feedback.
+  const describeVersion = useCallback(
+    (versionId: string, note: string) => {
+      updateVersionNote(versionId, note)
+      bumpVersions()
+    },
+    [bumpVersions],
+  )
+
   // The Cuts tray reader. Like `versions`, it re-reads the store whenever `cutsRev`
   // changes (a record/restore/clear), so the Cuts tab always shows the current tray.
   const cuts = useCallback(
@@ -5008,6 +5041,7 @@ export function StudioProvider({
       restoreVersion,
       lockDraft,
       renameVersion,
+      describeVersion,
       cuts,
       restoreCut,
       takes,
@@ -5018,6 +5052,7 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setHandoffNote,
       setSpark,
       parkWorry,
       setWorrySettled,
@@ -5170,6 +5205,7 @@ export function StudioProvider({
       restoreVersion,
       lockDraft,
       renameVersion,
+      describeVersion,
       cuts,
       restoreCut,
       takes,
@@ -5180,6 +5216,7 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setHandoffNote,
       setSpark,
       parkWorry,
       setWorrySettled,

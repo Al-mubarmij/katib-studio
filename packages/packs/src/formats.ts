@@ -156,6 +156,27 @@ export const LONG_VIDEO_FORMAT: Format = {
   // Format omits it — a Short is already a short, text formats have none — so the act
   // greys there rather than acting on a format it does not belong to.
   reelCapable: true,
+  /**
+   * WHICH CHECKS RUN over a Video script (ADR 0191). The six writing checks, Coverage,
+   * and the job's own must-say and must-not-say terms.
+   *
+   * The two copy checks are here and not only on the campaign's Formats because their
+   * real condition is not what kind of writing this is: it is whether the job's brief
+   * carries terms at all, and the brief profile says where those live
+   * (`mustSayFieldId`). The video brief declares no such field today, so both are
+   * silent in a video job — and the day a video brief asks for mandatories, a sponsor's
+   * required line is checked in the script without this file being touched.
+   *
+   * Superlative is NOT here: it is a check against advertising claim rules, and it is
+   * declared by the Formats a copy job hands off (see the Newsletter below).
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+  ],
   methodTags: ['long-video'],
 }
 
@@ -221,6 +242,14 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // the generic blank "Add document ▸ <any format>" list was cut with the owner's
   // 2026-08-27 ruling that a project holds the script and its RELATED documents only.
   standaloneCreation: true,
+  /** The Video script's list exactly — a Short is the same writing, shorter (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+  ],
   methodTags: ['short-video'],
 }
 
@@ -272,6 +301,23 @@ export const NEWSLETTER_FORMAT: Format = {
   // beside them would be one fact with two homes (ADR 0013), and the wrong fact: a
   // newsletter has no thumbnail, no tags and no pinned comment. Until this line existed,
   // a newsletter cut from a script showed the whole YouTube Packaging node.
+  /**
+   * The video script's list PLUS Superlative (ADR 0191).
+   *
+   * A Newsletter is one of the three written Formats that belong to two job kinds since
+   * ADR 0158 — a script's newsletter and a campaign's — and both of them are marketing
+   * writing that makes claims to a reader. That is the condition the check is about, so
+   * it is declared here rather than reserved for the campaign's own Format: a Format
+   * carries what its writing needs, not what the project it happens to sit in is called.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['newsletter'],
 }
 
@@ -384,6 +430,15 @@ export const THREAD_FORMAT: Format = {
   // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): a thread's advert
   // is its own hook post, which the structure above already names, and X has no thumbnail
   // words, no tag field and no pinned comment to write.
+  /** The Newsletter's list, and for the same reason (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['thread', 'social'],
 }
 
@@ -443,6 +498,15 @@ export const ARTICLE_FORMAT: Format = {
   deliverableSetIds: ['publish.long-video', 'publish.campaign'],
   // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): an article's
   // packaging is its `headline` and `dek`, both slots in the structure above.
+  /** The Newsletter's list, and for the same reason (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['article'],
 }
 
@@ -552,6 +616,31 @@ export const MESSAGE_FORMAT: Format = {
    */
   sourceRoleLabel: 'Message',
   deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE MESSAGE'S CHECKS, AND THE ONE IT DOES NOT DECLARE (ADR 0191).
+   *
+   * Everything a written Format runs, EXCEPT Coverage — and that omission is the seam
+   * doing its job the day it landed. Coverage calls a section a "stub" when its body is
+   * under a quarter of the piece's average section length (`STUB_FRACTION`, three real
+   * bodies needed). Every other Format this studio ships is made of comparable
+   * stretches of prose, so the comparison means something. A Message is not: its slots
+   * are deliberately unequal, a one-sentence Proposition standing above paragraph-length
+   * Pillars, and the moment the pillars average about four times the proposition — the
+   * ordinary shape of a message hierarchy, not an edge case — Coverage reports the one
+   * line the whole campaign hangs on as too short. `copyChecks.test.ts` writes that
+   * document out and shows it happening.
+   *
+   * The empty-section half of Coverage would still have been useful here, and losing it
+   * is the honest cost of the check being one check. Splitting it is not this unit's, and
+   * a Message's four slots are few enough to see empty at a glance.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'message'],
 }
 
@@ -683,6 +772,30 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
   previewLenses: ['preview.skim'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE AD SET'S CHECKS (ADR 0191, declared here by ADR 0206).
+   *
+   * The Message's own list, for the Message's own reason. Coverage calls a section a stub
+   * when its body is under a quarter of the piece's average section length, and a search
+   * ad is the shape that breaks hardest: a thirty-character headline standing beside a
+   * ninety-character description is not a short section, it is the destination's own slot
+   * at the destination's own size. Running Coverage here would report every headline in
+   * the ad as too short, every time, on a document that is correct.
+   *
+   * Everything else runs, and two of them are the reason an ad wants checking at all.
+   * `superlative` is a check against advertising claim rules — a Newsletter declares it
+   * because a copy job hands it off, and an ad IS the copy job. `must-say` and
+   * `must-not-say` read the campaign brief's mandatories, which for an ad are the lines
+   * legal put there. The rest are the ordinary prose checks, and they read a thirty-
+   * character line the same way they read a paragraph.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   // Nothing is cut FROM an ad set: it is the end of the line, so the derive menu is empty
   // and `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
   repurposeTargets: [],
@@ -770,6 +883,14 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   repurposeTargets: [],
+  /** The Google search ad's list, and for the same reasons (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'advertising'],
 }
 
@@ -841,6 +962,19 @@ export const META_AD_FORMAT: Format = {
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   repurposeTargets: [],
+  /**
+   * The Google search ad's list, and for the same reasons (ADR 0191). Coverage is left out
+   * here too, and on a Meta ad the reason is if anything plainer: its slots declare no
+   * maximum at all, so a one-line headline sits beside a primary text that can run for
+   * paragraphs, and the average those two produce describes neither.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'advertising'],
 }
 
@@ -982,6 +1116,31 @@ export const LANDING_PAGE_FORMAT: Format = {
   previewLenses: ['preview.skim'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE PAGE'S CHECKS, AND THE ONE IT DOES NOT DECLARE (ADR 0191).
+   *
+   * The ad set's list exactly, arrived at by the same seam and for the same reason.
+   * COVERAGE calls a section a stub when its body is under a quarter of the document's
+   * average section length, which means something only where a document is made of
+   * comparable stretches of prose. A landing page is deliberately not: its headline is a
+   * line, its subhead is a line, its call to action is two to five words, and they stand
+   * beside paragraph-length Sections and Proof. Coverage would report the page's
+   * highest-leverage line as too short, every time, on a page that is correct — the same
+   * failure the Message's own note describes for a one-sentence Proposition above
+   * paragraph-length Pillars.
+   *
+   * Everything else runs. `superlative` is a check against advertising claim rules and a
+   * landing page is where an ad's claim is repeated at length; `must-say` and
+   * `must-not-say` read the campaign brief's mandatories, which on a page are the lines
+   * legal put there. The rest are the ordinary prose checks, and a headline is prose.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   // Nothing is cut FROM a landing page, so the derive menu is empty and `sourceRoleLabel`
   // is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
   repurposeTargets: [],

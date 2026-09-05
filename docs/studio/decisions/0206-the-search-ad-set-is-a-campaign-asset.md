@@ -183,3 +183,33 @@ Full gate. Browser-verified in Chromium, in English and in Arabic, on a Campaign
 an ad set derived from the Message through the derive menu, a headline over and under its
 cap, and Arabic text rendering right-to-left in the same field. The walkthrough is
 [`reference/ad-set-walkthrough-2026-09-05.md`](../reference/ad-set-walkthrough-2026-09-05.md).
+
+## Addendum, 2026-09-05 — which checks run over an ad
+
+ADR 0191 landed on `main` while this unit was open and made `checkIds` a required field:
+a Format now declares which of the list-driven checks run over it, and
+`formatChecks.test.ts` fails a Format that declares none. So the three ad Formats needed a
+list, and the list is a decision rather than a formality.
+
+**They take the Message's list: everything declarable except Coverage.** Coverage calls a
+section a stub when its body is under a quarter of the piece's average section length, and
+a search ad is the shape that breaks it hardest. A thirty-character headline standing
+beside a ninety-character description is not a short section; it is the destination's own
+slot at the destination's own size. Coverage would report every headline in a correct ad
+as too short, every time. That is the same reason the Message omits it (ADR 0191's own
+worked case), reaching a Format whose slots are even more unequal. On a Meta ad the reason
+is plainer still: its slots declare no maximum at all, so a one-line headline sits beside
+a primary text that can run for paragraphs, and the average those two produce describes
+neither of them.
+
+**Two of the checks it keeps are why an ad wants checking at all.** `superlative` is a
+check against advertising claim rules; a Newsletter declares it because a copy job hands it
+off, and an ad IS the copy job. `must-say` and `must-not-say` read the campaign brief's
+mandatories, which for an ad are the lines legal put there. The rest are the ordinary prose
+checks, and they read a thirty-character line the same way they read a paragraph.
+
+**What this loses, said plainly:** Coverage's other half reports an EMPTY section, and that
+would have been useful on an ad set, where an unfilled headline slot is a real omission. It
+goes with the rest because Coverage is one check. Splitting it was not ADR 0191's unit and
+is not this one's; a search ad's slots are few enough, and captioned by their own cap rows,
+to see empty at a glance.

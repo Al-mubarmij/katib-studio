@@ -129,16 +129,7 @@ a second set (`packages/packs/src/formats.ts`, ADR 0158).
   against the platform's published limit, media slots, the thread as a numbered export.
 - [ ] **4 · Short as its own project type** — today a document inside a video project
   (ADR 0135); its own start and its own set.
-- [x] **5 · A guard that makes the gap impossible to hide** (SHIPPED, ADR 0157) — a format
-  may declare only a deliverable set whose deliverables it can produce; a Newsletter
-  pointed at a shot list fails the suite. Built ahead of rows 0–4 because it touches none
-  of their seams: `pages/editor/publish/formatDeliverableSets.test.ts` reads one maximal
-  document under each Format and under a teleprompter-surfaced twin of it, so what the
-  FORMAT withholds separates from what the writer simply did not write. Today's five all
-  pass — each writes real files of `publish.long-video`, so ADR 0037 §3's declaration is
-  honest — and the four files the three text Formats withhold (ADR 0081) are a table a
-  change has to come through. The rows above still have to give the written Formats their
-  own sets; this is what holds the line when they do.
+- [x] **5 · A guard that makes the gap impossible to hide** (SHIPPED, ADR 0157) — moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md) on 2026-09-05 when this file's byte guard bound (ADR 0109).
 
 ## Row 0's mechanisms, scoped (from [`reference/copywriting-studio/`](reference/copywriting-studio/INDEX.md))
 
@@ -232,12 +223,18 @@ the Campaign's spec is written from the rows the owner keeps.
   resurfacing (`packages/core/src/craft.ts:500`).
   **To build:** a label and a note on a take; resurfacing scoped to the slot in hand; the deck
   section that prints them. Across jobs is M15, out.
-- [ ] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
+- [x] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
   The deck's title page prints "V2 of 3, 4 September"; "Since V1" is derived from the compare
   as plain facts, and the red page stays in the compare lens.
   **Builds on:** named versions (`packages/core/src/version.ts:11`) and
   `packages/core/src/compareVersions.ts`; the hand-off index already states a version.
-  **To build:** the derived change note travelling into the deck, and the deck's title page.
+  **Landed (ADR 0198, 2026-09-04 and 2026-09-05):** round one gave the note on a version, the
+  counts derived from the compare, the chrome in both languages, the store write, and the
+  panel the start-here page renders when a recipe declares one. Round two closed the rest —
+  the field in History where the writer writes the note (`VersionsTab.tsx`, the Inspector's
+  comment-composer form) and the handed-off version travelling from `PublishView` through
+  `publishArchive` to the page, so a Campaign's folder now actually prints it. The Campaign
+  declares the panel; the video packet does not and its page is unchanged to the byte.
 - [ ] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
   writing at the wrong altitude). Two closed choices on the brief reorder the craft sheets;
   nothing detects a beat and nothing scores.
@@ -255,13 +252,23 @@ the Campaign's spec is written from the rows the owner keeps.
   `runtime.ts:255`, and it is `pace.ts`; the fold estimate's shape (`visibleEstimate`).
   **To build:** the reading-pace clock over a page, and the five-second line. The
   five-second-test practice is not in the corpus yet and part 1 says to check it before drawing.
-- [ ] **M10 · Mandatories and disclosure as a plain check** (pain 10). Present, absent, where —
-  per asset, and a column on the campaign's coverage bar.
-  **Builds on:** the checks engine's finding shape and its closed `CheckId` set
-  (`packages/core/src/checks.ts:19`); the sponsor fields that compose a disclosure line
-  (`packages/core/src/packaging.ts:781`, ADR 0080).
-  **To build:** seam 2 below — checks declared per format, with a finder that reads a brief
-  field. Today `runChecks` runs one list for every document (`checks.ts:641`).
+- [x] **M10 · Mandatories as a plain check — PER ASSET, shipped 2026-09-04 (ADR 0191)**
+  (pain 10). Seam 2 landed with it: a Format declares which checks run over a document
+  written in it (`Format.checkIds`), and the two Arabic checks stay universal because their
+  condition is the text and not the kind of writing. The brief's Must say and Must not say
+  are two fields now (one box could not be checked without a syntax somebody invented), the
+  brief profile declares which field is which, and both checks read Arabic and English
+  through ADR 0171's matcher. Superlatives ships as the five terms the UK ASA publishes
+  guidance pages for — no authority anywhere enumerates, which the research says out loud —
+  and is honestly silent in Arabic. The seam's first act was to stop Coverage calling a
+  Message's one-sentence Proposition a stub.
+  **Left of the row, and why:** the **column on the campaign's coverage bar**, which reads a
+  whole JOB. No check in this studio has ever seen more than one document; that is M1's
+  cross-document seam (`02-feature-map.md` §5), and half of it built here would be built
+  wrong. Number consistency between the Message and its assets is cross-document too, and
+  its bilingual half is M11's. **Composing** a disclosure line from sponsor fields (ADR
+  0080) needs the destination profile of seam 1; a required disclosure is already servable
+  today as a must-say line, which is what the field's own placeholder asks for.
 - [ ] **M11 · The Arabic as its own write, both out** (pain 11). The Arabic sits beside the
   English section by section, both go out and both are in the deck, each counted against the
   same cap in its own script; the translator's note carries the transcreation decision; a
@@ -272,19 +279,22 @@ the Campaign's spec is written from the rows the owner keeps.
   **To build:** seam 7 below — the "both out" posture through the packet, the three pair
   checks, and the bilingual deck page, whose Arabic-right convention part 1 holds back until it
   is confirmed first-party.
-- [ ] **M12 · The deck, its missing-list and its packs** (pain 12). The hand-off packet prints
-  the deck from the job — title page, front matter from the brief, style notes, common elements
-  once, one table per asset with the writer's notes for the designer — and the pre-hand-off list
-  grows the copywriter's items.
-  **Builds on:** the recipe as data (`packages/packs/src/publishRecipes.ts:60`, registered at
-  `:386`, ADR 0027); the manuscript and hand-off-page serializers
-  (`packages/core/src/publish.ts:346`, `:454`); the pre-hand-off checklist (ADR 0088); turnover
-  presets (ADR 0103); Word as an export route (`packages/core/src/export.ts:48`, `:68`, ADR
-  0143); the deliverable-set gate a format must declare (`packages/core/src/deliverables.ts:740`).
-  **To build:** seam 4 below — a per-section note that goes OUT, shaped like `ScreenNote`
-  (`packages/core/src/documentDeliverables.ts:141`) without the video's hold and position — plus
-  the copy deck's own recipe, its serializer, and the copywriter's pre-hand-off items. Part 3
-  holds the deck's unit-by-unit table.
+- [x] **M12 · The deck, its missing-list and its packs** (pain 12) — **ADR 0195**, 2026-09-04.
+  Three things landed. A per-section **note that goes out** (`Section.handoffNote`, declared by
+  `PublishRecipe.sectionNote`), authored in the Inspector and printed inside the deck under its
+  own section and on the hand-off page — inside the deck rather than beside it, because all
+  three sources say the same deck serves the client and the builder. The **missing-list**:
+  four checks declared on the recipe (`PublishRecipe.handoffChecks`) that the ADR 0088 report
+  runs and that refuse nothing — an empty section, a Format part the deck has no section for,
+  a named brief line left empty, a promise set up and not paid off. And **three packs** —
+  client, designer, developer — real because the developer's carries the copy as **keyed
+  strings** (CSV and JSON, keys derived from the document and section titles, transcribed from
+  Ditto's Dev IDs, research §2.3).
+  **Left out on purpose, with reasons in the ADR:** which assets a campaign INTENDED and has
+  not written (nothing on `main` records an asset plan; `repurposeTargets` is a different
+  claim), a per-claim proof record, a finding for a section with no note, and the notes in
+  File ▸ Export ▸ Word/PDF — that last one is a real gap with its seam named
+  (`export.ts`'s shared block model) and is its own unit.
 - [ ] **M13 · The sequence's send calendar** (pain 13). A job already holds several documents;
   the calendar is derived from their order and each one's declared day offset, in
   pre-production, never a send.
@@ -307,8 +317,8 @@ the Campaign's spec is written from the rows the owner keeps.
 **The seven seams the rows share** (part 2 §5), each data-declared so a type carries only what
 it declares (the feature-availability rule): **1.** a destination profile declaring its own
 fields, caps, postures and preview slots (today the fixed YouTube six, `packaging.ts:52`);
-**2.** checks declared per format with copy's own finders (today one list for every document,
-`checks.ts:641`); **3.** a craft catalogue declared per project type (today one list in core,
+**2.** checks declared per format with copy's own finders (SHIPPED 2026-09-04, ADR 0191:
+`Format.checkIds`, with Bidi and Arabic held out as universal); **3.** a craft catalogue declared per project type (today one list in core,
 `craft.ts:58`); **4.** a per-section note that goes out, in the deliverables seam ADR 0025
 built; **5.** a closed-choice brief field (`briefProfiles.ts:27`); **6.** character-unit slots —
 `'chars'`, `hardCap` per slot, grapheme counts, a labelled expansion estimate (all reserved,

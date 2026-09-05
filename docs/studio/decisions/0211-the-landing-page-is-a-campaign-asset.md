@@ -228,6 +228,28 @@ not a second stack. The two units also touch the same three files
 0210's branch still carries the `not.toContain('format.landing-page')` line this unit
 replaces), so whichever lands second keeps both Formats and this ADR's assertion.
 
+### 9. The checks it declares, and the one it does not (addendum, 2026-09-05)
+
+ADR 0191 landed on `main` while this unit was being built and made `checkIds` a Format's
+own declaration, so a landing page has to say which checks run over it. It declares the ad
+set's list exactly, reached by the same seam and for the same reason: everything except
+**Coverage**.
+
+Coverage calls a section a stub when its body is under a quarter of the document's average
+section length, which is a meaningful comparison only where a document is made of
+comparable stretches of prose. A landing page is deliberately not: a one-line headline, a
+one-line subhead and a two-to-five-word call to action stand beside paragraph-length
+Sections and Proof. Coverage would report the page's highest-leverage line as too short,
+every time, on a page that is correct — the same failure the Message's own note describes
+for a one-sentence Proposition above paragraph-length Pillars, and the same one ADR 0206
+records for a thirty-character ad headline.
+
+Everything else runs, and two of them are why a page wants checking at all. `superlative`
+is a check against advertising claim rules, and a landing page is where an ad's claim is
+repeated at length. `must-say` and `must-not-say` read the campaign brief's mandatories,
+which on a page are the lines legal put there. The rest are the ordinary prose checks, and
+a headline is prose.
+
 ## What this does not do
 
 - **No search-result row, no share card, and no title/slug/meta fields.** §3, and the
