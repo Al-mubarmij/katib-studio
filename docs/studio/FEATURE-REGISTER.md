@@ -155,6 +155,11 @@ Not touched by the sweep: `FR-U166` and `FR-U250` remain `shipped` — their fat
 - **`FR-U192` dialect lexicon and spelling-consistency ledger** — stays `candidate`, and its evidence now names the half that landed. The **per-project word list** the roadmap's Arabic-depth row called the "per-show lexicon" is built and the ADR 0173 check reads it. The row's other two parts are untouched: nothing here is a **dialect** profile — the list has no language field at all, because the script the word is written in already says which checks will see it — and there is no **consistency ledger**, which is the opposite direction (flag a place where the writing spells a listed name differently) and needs near-match detection this studio has not measured. That refusal is ADR 0173's own, restated, and it is stated in ADR 0186's Limits with what closing it would take.
 - **`FR-U246` deterministic spoken-form checks** — untouched, still `candidate`, and named here because the Pronunciation list sits next to this one. ADR 0186 deliberately does not merge them: how to SAY a name is Pronunciation's (ADR 0073), and Names and terms neither derives a pronunciation nor checks one.
 
+**Recorded 2026-09-05 (ADR 0205 — the email sequence). No `FR-U###` row moves, and that is the correct outcome rather than an omission.** The register was checked against everything this unit built and none of it is a row: a sequence — the order a job's emails are read in, the days between two of them, and the writer's reason for each — is not a recovered capability from the 2026-08-12 reconciliation, it is roadmap M13 out of the copywriting family's own archive plan, and no union row names it. Two standing rows sit close enough to be named so neither can drift:
+
+- **`FR-U011` Quick Capture into a Project inbox** — still `candidate`. A sequence orders documents that are already in the job; it captures nothing into it.
+- **`FR-U059` Export preflight report** — untouched, still `sequenced`. This unit adds nothing to Hand off and reads nothing back before it; the sequence deliberately does not reach the copy deck at all yet, which ADR 0205 records and M12 owns.
+
 ## Canonical rows
 
 <!-- REGISTER-ROWS-START -->

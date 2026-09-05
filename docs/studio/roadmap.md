@@ -136,16 +136,9 @@ a second set (`packages/packs/src/formats.ts`, ADR 0158).
   against the platform's published limit, media slots, the thread as a numbered export.
 - [ ] **4 · Short as its own project type** — today a document inside a video project
   (ADR 0135); its own start and its own set.
-- [x] **5 · A guard that makes the gap impossible to hide** (SHIPPED, ADR 0157) — a format
-  may declare only a deliverable set whose deliverables it can produce; a Newsletter
-  pointed at a shot list fails the suite. Built ahead of rows 0–4 because it touches none
-  of their seams: `pages/editor/publish/formatDeliverableSets.test.ts` reads one maximal
-  document under each Format and under a teleprompter-surfaced twin of it, so what the
-  FORMAT withholds separates from what the writer simply did not write. Today's five all
-  pass — each writes real files of `publish.long-video`, so ADR 0037 §3's declaration is
-  honest — and the four files the three text Formats withhold (ADR 0081) are a table a
-  change has to come through. The rows above still have to give the written Formats their
-  own sets; this is what holds the line when they do.
+- [x] **5 · A guard that makes the gap impossible to hide** — **shipped under ADR 0157**;
+  the row moved verbatim to
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 
 ## The copywriting family — the eight surfaces, and the mechanisms under them
 
@@ -254,7 +247,7 @@ rather than resolved here.
   drawn. §2A:85 makes the case study, the press release and the SEO page schema variants of this
   surface or of C7, so the **press release** §6 says "can land between" lands here as a schema,
   not as a ninth pack.
-- [ ] **C3 · The email and its sequence — the Email-Sequence Builder** (§2A:83: "**Multi-message
+- [x] **C3 · The email and its sequence — the Email-Sequence Builder** (§2A:83: "**Multi-message
   timeline/horizontal shelf**: each node = one email (subject+preview+body), cadence spacing
   between nodes, sequence-arc labels"; "A sequence is a *timeline of related messages*, not one
   document"). **This absorbs road row 1, Newsletter** — decided 2026-09-05, OPEN-QUESTIONS §A23,
@@ -263,6 +256,14 @@ rather than resolved here.
   `format.newsletter` is untouched and stays a Format a writer starts; what folds is the ROW.
   **Carries M13** (the sequence's send calendar), which is the cadence spacing; not started, no
   branch at 2026-09-05.
+  **Shipped 2026-09-05 (ADR 0205), as M13, the sequence:** the order the documents are read in is
+  the project's own document order, each step declares how many days it comes after the one
+  before it and why it is there, and the day ("Day 0, Day 3, Day 7") is derived and never stored.
+  Pre-production, never a send. Not called a calendar: `sequence` is the reserved word. A project
+  node of its own, not a lane. ADR 0205 answered the Newsletter question the other way from ADR
+  0202 — `NEWSLETTER_FORMAT` already is the email surface, so a sequence is several of them in an
+  order; the two agree the Format does not move, and the road as cut here stands. Left for its own
+  row: the sequence does not reach the copy deck yet, and the subject and preheader caps.
 - [ ] **C4 · The product-copy grid — the Microcopy Grid** (§2A:79: "Spreadsheet-like **key →
   string** table with per-key char limit, **state column** (default/empty/error/loading), context
   note, aria-label, short-variant column; export CSV/JSON"; "closer to a localization file than a

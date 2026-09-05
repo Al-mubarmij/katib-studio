@@ -27,6 +27,7 @@ export * from './handoffNotes'
 export * from './scaffoldSheets'
 export * from './ideaSets'
 export * from './craftInstruments'
+export * from './sequence'
 // NOT re-exported here on purpose: `./craftCatalogue` is a subpath export
 // (`@katib/core/craftCatalogue`). It builds its two catalogues by joining ids to prose
 // with `.map()` at module scope, and a bundler will not remove work like that from a

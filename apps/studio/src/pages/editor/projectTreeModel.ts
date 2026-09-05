@@ -112,6 +112,7 @@ export type TreeAction =
  */
 export type ProjectViewId =
   | 'brief'
+  | 'sequence'
   | 'packaging'
   | 'deliverables'
   | 'publish'
@@ -322,6 +323,7 @@ const GROUP_LABELS = {
 const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   brief: 'Brief',
   documents: 'Documents',
+  sequence: 'Sequence',
   materials: 'Materials',
   // Named for the two kinds of word it holds, which is how the trade names its own
   // version of this list too (a copyeditor's style sheet keeps a proper-noun section

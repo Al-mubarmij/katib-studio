@@ -62,6 +62,8 @@ import {
   type ScreenNoteKind,
   packagingOf,
   projectIdOf,
+  readSequence,
+  sequenceStepOf,
   projectIsNamed,
   projectTypeIdOf,
   replaceAll,
@@ -104,6 +106,7 @@ import {
   deliveryMarkLabel,
   formatFor,
   briefProfileFor,
+  sequenceProfileFor,
   packagingProfileFor,
   packagingProfileForDocument,
   findPublishRecipe,
@@ -174,6 +177,7 @@ import { spyTopmost, spyUpdate } from './scrollSpy'
 import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
 import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { BriefView } from './brief/BriefView'
+import { SequenceView } from './sequence/SequenceView'
 import { TermsView } from './terms/TermsView'
 import { roleLabel } from './InspectorTab'
 
@@ -206,6 +210,7 @@ import './terms/terms.css'
 import './packaging/packaging.css'
 import './deliverables/deliverables.css'
 import './publish/publish.css'
+import './sequence/sequence.css'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
 import { anchoredChooserRows } from './anchoredRecords'
@@ -902,6 +907,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     documents,
     openDocument,
     closeDocument,
+    setSequenceStep,
     dirty,
     saving,
     editSection,
@@ -1160,6 +1166,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // no fields behind it, exactly as an undeclared destination has no Packaging.
   const briefProfile = useMemo(
     () => briefProfileFor(activeProjectType.briefProfileId),
+    [activeProjectType],
+  )
+  // Which of this job's documents are read one after another, as DATA declared by the
+  // project type (ADR 0205). Null for a type that declares none — and then the Sequence
+  // node has nothing behind it, exactly as an undeclared destination has no Packaging.
+  const sequenceProfile = useMemo(
+    () => sequenceProfileFor(activeProjectType.sequenceProfileId),
     [activeProjectType],
   )
   // What a handoff folder for this production kind holds, as DATA declared by the
@@ -2568,6 +2581,40 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         formatLabel: formatFor(doc.formatId).label,
       }))
   }, [documents, activeDocument, activeProject])
+
+  /**
+   * The job's sequence, derived (ADR 0205): its steps in the project's own document
+   * order, each one's declared gap, and the day that follows from them. The OPEN
+   * document is read live rather than from its saved summary — `publishScopeDocuments`
+   * does the same for the title one memo down — so a gap the writer has just typed is
+   * the gap this reads.
+   */
+  const sequenceRows = useMemo(() => {
+    if (!sequenceProfile || !activeDocument) return []
+    const projectId = projectIdOf(activeDocument)
+    const order = activeProject?.documentIds ?? []
+    const members = documents
+      .filter((doc) => projectIdOf(doc) === projectId)
+      .sort((left, right) => {
+        const l = order.indexOf(left.id)
+        const r = order.indexOf(right.id)
+        if (l === -1 && r === -1) return 0
+        if (l === -1) return 1
+        if (r === -1) return -1
+        return l - r
+      })
+      .map((doc) =>
+        doc.id === activeDocument.id
+          ? {
+              id: doc.id,
+              title: activeDocument.title,
+              formatId: activeDocument.formatId,
+              step: sequenceStepOf(activeDocument),
+            }
+          : { id: doc.id, title: doc.title, formatId: doc.formatId, step: doc.sequenceStep },
+      )
+    return readSequence(members, sequenceProfile.stepFormatIds)
+  }, [sequenceProfile, documents, activeDocument, activeProject])
 
   /**
    * The job's documents as Hand off's scope list needs them (ADR 0037 §3) — the same
@@ -4976,6 +5023,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
                 activeDocId ? new Set(current).add(deliverablesNodeId(activeDocId)) : current,
               )
             }}
+          />
+        ) : projectView === 'sequence' && sequenceProfile ? (
+          <SequenceView
+            profile={sequenceProfile}
+            rows={sequenceRows}
+            onOpen={(id) => {
+              if (id !== activeDocId) void openDocument(id)
+            }}
+            onSetGap={(id, days) => void setSequenceStep(id, { gapDays: days })}
+            onSetReason={(id, reason) => void setSequenceStep(id, { reason })}
           />
         ) : projectView === 'material' && activeMaterial ? (
           <MaterialView

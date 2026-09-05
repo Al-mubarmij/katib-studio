@@ -185,6 +185,19 @@ Part 1 ends with four calls. One was answered by the owner; the other three were
    Roadmap row 1 folds into the family's C3, and `format.newsletter` does not move. Unit 1
    took no position and needs no change: the Newsletter Format reused as a campaign asset is
    what C3 is built on.
+   Answered a second time the same day, by the unit that built the sequence and before
+   ADR 0202 had landed (ADR 0205, roadmap M13): **No.** The Newsletter Format already IS the
+   studio's email surface — a `subject` slot, a `dek` its own comment names as the
+   preheader, `export.email-html` and `export.plaintext`, and `deliverableSetIds` naming
+   BOTH `publish.long-video` and `publish.campaign` (`formats.ts:216`) — so a second
+   "Email" Format would be the same slots and the same export under a second name, which
+   is one writer-facing word with two meanings and fails `vocabulary.test.ts` (ADR 0039).
+   A sequence is several Newsletters in an order, and the Newsletter row stays the row that
+   gives that one surface its own deliverable set and its paginated preview. Overturning it
+   costs one line in `sequenceProfiles.ts`.
+   The two agree that `format.newsletter` is the email surface and does not move; they
+   differ only on the road's ROW, and the road as ADR 0202 cut it stands (C3 carries the
+   sequence).
 4. **Whether cross-project reuse and review states are decided now** — DECIDED 2026-09-05:
    not now. Reuse becomes C5's own first question, because C5 is the only surface that reads
    it; review states and the pre-launch panel stay out. Unit 4 in §7 above is that question,

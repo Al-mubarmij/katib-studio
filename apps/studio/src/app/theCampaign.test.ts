@@ -191,7 +191,15 @@ describe('the type declares a whole production out of pack data', () => {
     // type, not to the video one: a campaign carries the brand's own names and the
     // spelling it has settled on. It is not a destination and carries no published
     // limits, so it takes nothing away from what this assertion is here to prove.
-    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials', 'terms'])
+    // `sequence` joined on 2026-09-05 (ADR 0205) and is the other way round: it belongs
+    // to this type alone, because only a type declaring a sequence profile has the node.
+    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual([
+      'brief',
+      'documents',
+      'sequence',
+      'materials',
+      'terms',
+    ])
   })
 })
 

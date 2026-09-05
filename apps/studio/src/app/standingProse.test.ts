@@ -226,14 +226,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
-    line: 97,
+    line: 107,
     classes: 'w-note ed-node-view__blurb',
     reason:
       'The whole component IS an honestly-empty state (its own file header: "for a project view whose DATA this project does not have") — a component-level empty state the JSX-local guard cannot see, only a caller\'s choice of WHICH view to mount.',
   },
   {
     file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
-    line: 98,
+    line: 108,
     classes: 'w-note ed-node-view__note',
     reason: 'Same component-level empty state as the row above — the reason a project type has nothing here.',
   },

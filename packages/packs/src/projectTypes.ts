@@ -36,6 +36,14 @@ export type ProjectRootNodeId =
    */
   | 'brief'
   | 'documents'
+  /**
+   * The order this job's steps are meant to be read in, the writer's spacing between
+   * them, and their reasons (ADR 0205). It sits at the ROOT for the Brief's own reason
+   * above: a sequence is a fact about the JOB, not about any one document in it. Only a
+   * type that also names a `sequenceProfileId` may list it — the profile is what says
+   * which of the job's documents are steps at all.
+   */
+  | 'sequence'
   | 'materials'
   /**
    * The words this project spells its own way — the people in it, the places, a coined
@@ -263,6 +271,14 @@ export interface ProjectType {
    */
   craftProfileId?: string
   /**
+   * Which of this type's documents are read one after another, and in the writer's
+   * word for them, by sequence-profile id (ADR 0205). It is what the Sequence node
+   * reads its steps from. Undefined means this type has no sequence — so it shows no
+   * Sequence node and no step fields, exactly as an undeclared destination shows no
+   * Packaging node.
+   */
+  sequenceProfileId?: string
+  /**
    * What a handoff folder for this production kind holds, by publish-recipe id (ADR
    * 0027) — which files, in which folders, and which of them are the writer's own
    * material that stays behind. Undefined means this type has nothing to publish, so
@@ -406,7 +422,7 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // spelling this campaign has settled on, and none of those is a word any dictionary
   // holds. The guard in `namesAndTerms.test.ts` makes a new type decide rather than
   // inherit; this type decides yes.
-  rootNodes: ['brief', 'documents', 'materials', 'terms'],
+  rootNodes: ['brief', 'documents', 'sequence', 'materials', 'terms'],
   documentNodes: ['deliverables'],
   // All three, because all three are the campaign's own pain (ADR 0193): the pillars the
   // Message declares and an asset does not carry, a promise made in one document that no
@@ -420,6 +436,11 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // ADR 0158): what the copy must do, the one idea, who it is for, what they should do,
   // the tone of voice, and what must and must not be said.
   briefProfileId: 'brief.campaign',
+  // A campaign's emails are written to be read one after another, so the job carries
+  // the order, the spacing and the reason for each step (ADR 0205). The video type
+  // declares none: a Short and a newsletter cut from one script are alternatives, not
+  // a series.
+  sequenceProfileId: 'sequence.email',
   // What a hand-off folder for a campaign holds: the deck — the Message and every asset,
   // each in its own folder — and the writer's own material named and left behind
   // (ADR 0027).

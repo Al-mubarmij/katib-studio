@@ -347,12 +347,27 @@ the Campaign's spec is written from the rows the owner keeps.
   **ADR 0209** (2026-09-05): a fifth manuscript block kind, turned on by the same
   `PublishRecipe.sectionNote` the deck reads, so the note prints after the copy it belongs
   to in both files and a type that declares none exports byte for byte what it always did.
-- [ ] **M13 · The sequence's send calendar** (pain 13). A job already holds several documents;
-  the calendar is derived from their order and each one's declared day offset, in
-  pre-production, never a send.
-  **Builds on:** several documents per project (ADRs 0029, 0037); the timeline lane that derives
-  chapters from sections at a clock (`apps/studio/src/pages/editor/TimelineLanes.tsx`).
-  **To build:** order and spacing across a job's documents, and the lane reading them.
+- [x] **M13 · The sequence** (pain 13; SHIPPED, ADR 0205). A job already holds several
+  documents; the order they are read in is the project's own document order, each step
+  declares how many days it comes after the one before it and why it is there, and the day
+  ("Day 0, Day 3, Day 7") is derived and never stored. Pre-production, never a send: no
+  date, no time, no recipient, nothing that sends.
+  **Built on:** several documents per project (ADRs 0029, 0037); `Project.documentIds` as
+  the one ordering (`packages/core/src/project.ts:25`); the Campaign type (ADR 0158).
+  **Not the row's original word:** it read "send calendar", and what shipped is deliberately
+  not called one — `vocabulary.test.ts`'s `campaign` row had already refused the studio
+  meaning a calendar, and `sequence` is now the reserved word with its own single meaning.
+  **Not a lane:** the timeline lane this row named derives chapters WITHIN one document,
+  and a sequence spans several, so it is a project node of its own (ADR 0013).
+  **Answers OPEN-QUESTIONS §A / part 1's third call with evidence:** the Email type does NOT
+  absorb the Newsletter row — `NEWSLETTER_FORMAT` already is the email surface and already
+  declares both job kinds' deliverable sets, so a sequence is several of them in an order
+  (ADR 0205).
+  **Left for its own row:** the sequence does not reach the copy deck yet; that page is
+  M12's (ADR 0195, shipped on `main` while this branch was open), which owns the deck's
+  serializer. Subject and preheader caps are ADR 0208's one
+  cited `LengthCap`, not a second mechanism (ADR 0201's lesson); giving the Newsletter's
+  two slots their published figures on it is a small unit of its own.
 - [x] **M14 · The naming and tagline surface** (pain 14) — **shipped 2026-09-05, ADR 0207**; the row moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 - [ ] **M15 · Past the edge, named so they are not lost** (part 1 §15, and part 2 §5's two).
   Cross-project reuse — the client's terms, boilerplate and swipe file following the writer into
@@ -402,3 +417,19 @@ swap of dynamic text, sending, scheduling, bidding and A/B measurement.
   clash is inherited rather than declared — the Campaign type carries a `terms` node and
   the editor passes the project's own words into every check run. ADR 0194's takes are on
   `main` too. Both notes are at the foot of ADR 0207.]_
+## From the copywriting road (ADR 0158), shipped rows
+
+_Moved 2026-09-05, verbatim, when the roadmap's byte guard bound after `main` took in
+the M6, M7 and M10 units. The unit's own record is
+[`../decisions/0157-a-format-may-declare-only-a-set-it-can-produce.md`](../decisions/0157-a-format-may-declare-only-a-set-it-can-produce.md)._
+
+- [x] **5 · A guard that makes the gap impossible to hide** (SHIPPED, ADR 0157) — a format
+  may declare only a deliverable set whose deliverables it can produce; a Newsletter
+  pointed at a shot list fails the suite. Built ahead of rows 0–4 because it touches none
+  of their seams: `pages/editor/publish/formatDeliverableSets.test.ts` reads one maximal
+  document under each Format and under a teleprompter-surfaced twin of it, so what the
+  FORMAT withholds separates from what the writer simply did not write. Today's five all
+  pass — each writes real files of `publish.long-video`, so ADR 0037 §3's declaration is
+  honest — and the four files the three text Formats withhold (ADR 0081) are a table a
+  change has to come through. The rows above still have to give the written Formats their
+  own sets; this is what holds the line when they do.
