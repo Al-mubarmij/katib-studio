@@ -100,7 +100,8 @@ function render(): void {
           document={doc}
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-          brief={briefOf(doc)}
+          takes={{ anchors: [], takes: [] }}
+      brief={briefOf(doc)}
           projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
           loadDocument={() => Promise.resolve(undefined)}
           formatOf={() => LONG_VIDEO_FORMAT}

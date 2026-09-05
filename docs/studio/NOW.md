@@ -57,7 +57,13 @@ none of it refusing anything — and the folder goes out as one of three **packs
 developer's carrying the copy as keyed strings. The rest of the Copywriting family (naming, ad
 variants, microcopy, sales page, email sequence, brand coherence) is researched and
 specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
-naming the units after this one. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
+naming the units after this one. The first mechanism of that family landed 2026-09-04
+(ADR 0194, roadmap M6): a version now carries the writer's own name for it and the reason
+it exists, the Memory panel draws from the slot in hand rather than only from other
+pieces, and the deck prints the options considered — the versions the writer explained,
+and only those. It also settled by evidence what the row had guessed: no tool in four
+families offers a closed list of headline "kinds", so the studio ships a name and refuses
+the picker. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
 built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
 0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
 

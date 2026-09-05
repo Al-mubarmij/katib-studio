@@ -4776,6 +4776,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             deliverablesProfile={deliverablesProfile}
             briefProfile={briefProfile}
             brief={brief}
+            takes={takes}
             projectDocuments={publishScopeDocuments}
             loadDocument={readDocument}
             formatOf={(formatId) => formatFor(formatId)}
