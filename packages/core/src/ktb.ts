@@ -809,6 +809,12 @@ function parseTakes(value: unknown): Record<string, DocTakes> {
         anchorId,
         text: requiredString(take.text, `${takePath}.text`),
         preview: requiredString(take.preview, `${takePath}.preview`),
+        // ADR 0194. Optional on the way in, and only on the way in: an archive written
+        // before a take could be named carries neither key, and reads as the empty
+        // string rather than as a corrupt file. Everything the studio writes from here
+        // on carries both, so a name and its reason survive export and re-import.
+        name: optionalString(take.name, `${takePath}.name`) ?? '',
+        note: optionalString(take.note, `${takePath}.note`) ?? '',
         createdAt: requiredString(take.createdAt, `${takePath}.createdAt`),
         state,
       }
