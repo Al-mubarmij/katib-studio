@@ -1734,11 +1734,8 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+F',
-    ...NEEDS_DECLARED_VIEW(
-      (c) => c.editor?.proseLensesAvailable !== false,
-      'This format uses ad fields.',
-    ),
-    checked: (c) => c.editor?.proseLensesAvailable !== false && c.editor?.manuscriptOnScreen !== false && (c.editor?.focusLens ?? false),
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.focusLens ?? false),
     run: (c) => c.editor?.toggleFocusLens(),
   },
   {
@@ -1747,11 +1744,8 @@ const REGISTRY: CommandEntry[] = [
     menu: ['View'],
     group: 'lenses',
     shortcut: 'Mod+Shift+K',
-    ...NEEDS_DECLARED_VIEW(
-      (c) => c.editor?.proseLensesAvailable !== false,
-      'This format uses ad fields.',
-    ),
-    checked: (c) => c.editor?.proseLensesAvailable !== false && c.editor?.manuscriptOnScreen !== false && (c.editor?.skimLens ?? false),
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.skimLens ?? false),
     run: (c) => c.editor?.toggleSkimLens(),
   },
   {
@@ -1786,11 +1780,8 @@ const REGISTRY: CommandEntry[] = [
     label: 'Coverage',
     menu: ['View'],
     group: 'lenses',
-    ...NEEDS_DECLARED_VIEW(
-      (c) => c.editor?.proseLensesAvailable !== false,
-      'This format uses ad fields.',
-    ),
-    checked: (c) => c.editor?.proseLensesAvailable !== false && c.editor?.manuscriptOnScreen !== false && (c.editor?.coverageLens ?? false),
+    ...NEEDS_PROJECT,
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.coverageLens ?? false),
     run: (c) => c.editor?.toggleCoverageLens(),
   },
   {

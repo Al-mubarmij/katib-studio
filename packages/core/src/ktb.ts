@@ -665,12 +665,6 @@ function parseSection(value: unknown, path: string): Section {
   }
   const role = optionalString(value.role, `${path}.role`)
   if (role !== undefined) section.role = role
-  if (value.adPin !== undefined) {
-    if (typeof value.adPin !== 'number' || ![1, 2, 3].includes(value.adPin)) {
-      invalidArchiveField(`${path}.adPin`)
-    }
-    section.adPin = value.adPin as number
-  }
   if (value.threads !== undefined) {
     if (!Array.isArray(value.threads) || !value.threads.every((thread) => typeof thread === 'string')) {
       invalidArchiveField(`${path}.threads`)

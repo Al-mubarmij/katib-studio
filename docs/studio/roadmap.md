@@ -527,12 +527,6 @@ velocity, prediction) is a separate product (ADR 0001, "Deewan"). **Owner decisi
 this monorepo; the archived text's `apps/deewan` framing predates that split). Nothing of
 it is built from this repo.
 
-## Owner-directed Library replacement (2026-09-05)
-
-ADR 0199 replaces the front-door card composition with the Studio panel/list form.
-Implementation is ready for review; browser visual acceptance is still pending.
-The owner sequences the Ad-Variant Matrix project type immediately after this unit.
-
 ## How this stays honest
 
 PWA verification correction (2026-09-05, ADR 0126 addendum): the storage assertion
@@ -546,10 +540,3 @@ in [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) (ADR 0018); run
 `shipped` only in the same commit as its ADR/NOW counterpart. Shipped sequence moves to
 the archive in the same commit that lands it; `records.test.ts` holds this file to its
 byte budget.
-
-## Owner-directed Ad-Variant Matrix, 2026-09-05
-
-ADR 0200 brings Google/Microsoft search ads and Meta draft copy into their own
-project type. It advances destination profiles; landing-page work remains separate.
-Primary source limits and browser acceptance bounds live in the ADR. No Feature
-Register row changes: this type has no recovered-capability identity.

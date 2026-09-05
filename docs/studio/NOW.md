@@ -119,14 +119,6 @@ chooser and checks Preferences ▸ Backups, as ADR 0162 requires. All nine PWA c
 across three browser engines; evidence and limits are in ADR 0126's dated addendum.
 The product sequence below is unchanged.
 
-Library replacement, 2026-09-05 (ADR 0199): the owner retired the stacked identity and
-card grid. A compact action rail and project list now use the Studio surfaces.
-Interaction checks pass; real-browser visual acceptance is pending a browser-policy
-check that is currently unavailable. This is not visually accepted yet.
-
-Ad-Variant Matrix (ADR 0200), owner-directed 2026-09-05: Google/Microsoft search ads
-and Meta copy are implemented as a separate type. Browser acceptance is pending.
-
 ## 3. The next unit
 
 **Destination profiles for copy — the search-ad set and the landing page as real
@@ -153,6 +145,15 @@ in part 4 §8. None blocks the next unit.
 
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
+
+**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
+(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
+while their own records still said they were not accepted, and both fail the decision
+rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
+still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
+prose canvas, not a project type of its own with its own field editor. Its primary-source
+platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
+acceptance correction merged the same morning stands.
 
 ## 4. Waiting on the owner
 

@@ -302,9 +302,8 @@ describe('making a project', () => {
       expect(projects.saved[0]?.title).toBe(type.label)
       // The kind's own seeds, created by the same route File ▸ New project uses.
       expect(documents.docs.size).toBe(type.documents.length)
-      // The landing seed is stored last so it opens; persistence insertion order is not pack order.
-      expect([...documents.docs.values()].map((doc) => doc.formatId).sort()).toEqual(
-        type.documents.map((seed) => seed.formatId).sort(),
+      expect([...documents.docs.values()].map((doc) => doc.formatId)).toEqual(
+        type.documents.map((seed) => seed.formatId),
       )
     },
   )
@@ -354,7 +353,7 @@ describe('the list of projects', () => {
     const type = listOfferedProjectTypes()[0]!
     expect(projectRows()).toHaveLength(2)
     for (const row of projectRows()) {
-      expect(row.querySelector('.project-type')?.textContent).toBe(type.label)
+      expect(row.querySelector('.tag')?.textContent).toBe(type.label)
       expect(row.querySelector('.project-count')?.textContent).toBe('1 document')
       // The way IN is the card itself (ADR 0138): the heading carries the one open
       // control with the old Open button's unique name, and no separate button exists.
@@ -385,8 +384,8 @@ describe('the list of projects', () => {
     const seeded = aStudioWithWork()
     await openTheFrontDoor(seeded.projects, seeded.documents)
     // heading-order override is gone (ADR 0123 addendum, 2026-08-26): ProjectRow.tsx's
-    // project-name is an `<h3>` under the Projects `<h2>` (ADR 0199)
-    // under LibraryPage's `<h1>`, so this proves the fix with the real axe
+    // project-name is an `<h2>` (now holding the card's one open control, ADR 0138)
+    // directly under LibraryPage's `<h1>`, so this proves the fix with the real axe
     // defaults — including nested-interactive over the press-anywhere card, the exact
     // failure mode Inclusive Components' pattern exists to avoid.
     await expectAxeClean(host!)

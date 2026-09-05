@@ -147,4 +147,4 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 - [What a web-app tab actually weighs — measured baselines](web-app-memory-footprints.md) — a MEASUREMENT pass answering "is ~300 MB while typing still a lot?" after ADR 0153
 - [React closure-scope retention — the mechanism, and the fix classes](react-closure-scope-retention.md) — grounds the memory-fix phase's Unit 2 (Root 1 of the verified memory investigation: ~6.5 KB retained per keystroke, forever)
 
-- [Ad-Variant Matrix platform contracts](ad-variant-matrix-platforms.md) — ADR 0200 implementers and reviewers: Google/Microsoft rules, Meta evidence limits, asset entry and bulk handoff precedents.
+- [Ad-Variant Matrix platform contracts](ad-variant-matrix-platforms.md) — whoever rebuilds the ad deliverables (ADR 0201): Google/Microsoft rules, Meta evidence limits, asset entry and bulk handoff precedents. Kept when ADR 0200 was reverted.

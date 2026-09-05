@@ -311,13 +311,3 @@ describe('Brief, Packaging and Deliverables are registry commands (ADR 0137)', (
     expect(showProjectView).toHaveBeenCalledWith('deliverables')
   })
 })
-
-// Ad fields are a separate declared surface; no inert prose-lens switches (ADR 0200).
-it('keeps prose-only lens commands grey for native ad fields', () => {
-  const ads = editorCtx({ proseLensesAvailable: false })
-  for (const id of ['view.lens.focus', 'view.lens.skim', 'view.lens.coverage']) {
-    const command = byId(ads, id)!
-    expect(command.enabled?.(ads)).toBe(false)
-    expect(command.whyDisabled?.(ads)).toBe('This format uses ad fields.')
-  }
-})
