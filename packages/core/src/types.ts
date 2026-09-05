@@ -65,6 +65,8 @@ export type CheckId =
   | 'pillar'
   | 'payoff'
   | 'proof'
+  // What one language's version of a section carries and the other lacks (ADR 0203).
+  | 'translation'
 
 export type TimelineLane =
   | 'sections'

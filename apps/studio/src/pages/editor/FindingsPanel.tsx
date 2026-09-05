@@ -248,6 +248,9 @@ const CHECK_LABELS: Record<CheckId, string> = {
   pillar: 'Lanes',
   payoff: 'Payoff',
   proof: 'Proof',
+  // What one language's version carries and the other lacks (ADR 0203). Named for the
+  // fact, not for the mechanism: a writer reads "Both languages", never "pair check".
+  translation: 'Both languages',
 }
 
 /** The three whose chip word comes from the pack, through the findings themselves. */

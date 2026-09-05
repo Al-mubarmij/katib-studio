@@ -9,6 +9,37 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the ADR 0203 entry
+
+The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
+that had said "do not continue into these without adoption": "why you started" and the
+parked worries under Memory, the obvious takes under Ideate, and the constraint family
+under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
+in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
+the exploratory record asked for are refused with their reasons written down: enforcement
+that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
+craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
+state). The constraint catalogue holds only rules that need no dictionary, so none of it is
+silently English-only. The drawer loads when it is opened (ADR 0188 made that the rule for
+every surface a writer opens), and its catalogue travels with it through
+`@katib/core/craftCatalogue` — the studio's first subpath export, made because a bundler
+assigns whole modules and this one joins its catalogues at module scope, so re-exported
+from the barrel its credits rode in the first file every writer downloads. Measured both
+ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
+reaching the manuscript downloads less than before this unit, not more.
+The checks engine stopped running one list over every document on 2026-09-04 (ADR 0191).
+A Format now declares which checks run over a document written in it, and the two Arabic
+checks are held out of that as universal, because their condition is whether the paragraph
+is Arabic and not what kind of writing it is. Copy's own checks arrived on the seam: the
+campaign brief's must-say and must-not-say terms — two fields now, because one box holding
+both could not be checked without a syntax somebody invented — are reported per asset, in
+either script, through the matcher ADR 0171 taught to read Arabic. Superlatives ships as
+the five terms the UK ASA publishes guidance pages for, because the pass behind it
+established that no authority anywhere publishes a list. The seam's first act was to stop
+Coverage calling a Message's one-sentence Proposition too short. What is left of roadmap
+row M10 is the column on a coverage bar that reads a whole JOB, which needs the
+cross-document seam nothing in the studio has yet.
+
 ## Moved 2026-09-05, by the ADR 0206 entry
 
 Arabic as a writer's language, not only as a script the app renders: the deterministic

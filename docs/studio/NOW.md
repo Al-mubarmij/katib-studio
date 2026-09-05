@@ -77,34 +77,9 @@ Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budg
 (ADR 0109): Arabic as a writer's language, the units of 2026-09-03 and 2026-09-04 (ADRs 0163, 0171, 0173, 0174, 0176, 0177, 0186)
 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
-The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
-that had said "do not continue into these without adoption": "why you started" and the
-parked worries under Memory, the obvious takes under Ideate, and the constraint family
-under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
-in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
-the exploratory record asked for are refused with their reasons written down: enforcement
-that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
-craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
-state). The constraint catalogue holds only rules that need no dictionary, so none of it is
-silently English-only. The drawer loads when it is opened (ADR 0188 made that the rule for
-every surface a writer opens), and its catalogue travels with it through
-`@katib/core/craftCatalogue` — the studio's first subpath export, made because a bundler
-assigns whole modules and this one joins its catalogues at module scope, so re-exported
-from the barrel its credits rode in the first file every writer downloads. Measured both
-ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
-reaching the manuscript downloads less than before this unit, not more.
-The checks engine stopped running one list over every document on 2026-09-04 (ADR 0191).
-A Format now declares which checks run over a document written in it, and the two Arabic
-checks are held out of that as universal, because their condition is whether the paragraph
-is Arabic and not what kind of writing it is. Copy's own checks arrived on the seam: the
-campaign brief's must-say and must-not-say terms — two fields now, because one box holding
-both could not be checked without a syntax somebody invented — are reported per asset, in
-either script, through the matcher ADR 0171 taught to read Arabic. Superlatives ships as
-the five terms the UK ASA publishes guidance pages for, because the pass behind it
-established that no authority anywhere publishes a list. The seam's first act was to stop
-Coverage calling a Message's one-sentence Proposition too short. What is left of roadmap
-row M10 is the column on a coverage bar that reads a whole JOB, which needs the
-cross-document seam nothing in the studio has yet.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the craft drawer's four instruments, landed 2026-09-04 (ADR 0187)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 The owner's launch rulings now live in the records rather than only in the 360 folder
 (2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
@@ -145,6 +120,26 @@ across three browser engines; evidence and limits are in ADR 0126's dated addend
 The product sequence below is unchanged.
 
 ## 3. The next unit
+
+**Landed 2026-09-05: both languages now leave the studio (M11, ADR 0203).** A campaign's
+whole hand off is one markdown file per document, and `toMarkdown` never read
+`translations` — so a copywriter paid for two writes handed over one, and the Arabic stayed
+in the app. It now goes out under its section, with a transcreation note that is a note per
+section PER LANGUAGE (`Translation.notes`, the target-scoped segment comment Trados and
+memoQ ship), and the engine gained the `translation` check — "Both languages" to a writer —
+for a figure, a link or a keep-as-is phrase that is in one language and in neither version
+of the other. Held back with reasons in ADR 0203: the bilingual deck page, the `.docx` and
+print sheet (§B13 item 4), and counting each language against the same cap.
+
+**And it found the copywriting road's real next blocker.** A **Campaign has no Deliverables
+view at all** — the type declares no `deliverablesProfileId`, so its rail button is greyed
+with "This kind of project has no deliverables to derive." ADR 0158 left it out on purpose
+while the designer's per-asset notes did not exist. The consequence is that a copywriter
+cannot write the Arabic in a Campaign at all, so M11's writer-facing half is reachable only
+on the YouTube type today. Closing it means making `DeliverablesProfile`'s video-shaped
+halves (shot columns, shorts columns, footage types, caption norms) optional so a campaign
+profile can declare only what a Message really carries — a pack-contract change with its own
+design, and the reason it is a unit rather than a line.
 
 **The landing page as a real asset — the ad set half of this entry is now built.** The
 Campaign shipped without either on purpose (ADR 0158; part 4 §4): an ad set is only real

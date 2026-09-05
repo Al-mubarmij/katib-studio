@@ -310,16 +310,25 @@ the Campaign's spec is written from the rows the owner keeps.
   its bilingual half is M11's. **Composing** a disclosure line from sponsor fields (ADR
   0080) needs the destination profile of seam 1; a required disclosure is already servable
   today as a must-say line, which is what the field's own placeholder asks for.
-- [ ] **M11 · The Arabic as its own write, both out** (pain 11). The Arabic sits beside the
-  English section by section, both go out and both are in the deck, each counted against the
-  same cap in its own script; the translator's note carries the transcreation decision; a
-  mechanical pair check joins the engine (numbers, mandatories, links present in both).
-  **Builds on:** the Translations node with language, Arabic register and numerals
-  (`packages/core/src/translations.ts:44`–`:61`, ADRs 0064–0070); the translator's note
-  (`packages/core/src/translatorNotes.ts`, ADR 0071); the grapheme counting above.
-  **To build:** seam 7 below — the "both out" posture through the packet, the three pair
-  checks, and the bilingual deck page, whose Arabic-right convention part 1 holds back until it
-  is confirmed first-party.
+- [x] **M11 · The Arabic as its own write, both out** (pain 11, **ADR 0203**). Three of the four
+  parts landed. The Arabic goes OUT: `toMarkdown` — the campaign's only hand-off file — emits
+  each language under its section, so a copywriter paid for two writes delivers two. The
+  transcreation decision has its own home: a note per section PER LANGUAGE
+  (`Translation.notes`), which is the target-scoped segment comment Trados and memoQ ship, NOT
+  a widening of ADR 0071's source-side note. And the pair check is in the engine as the
+  `translation` check — UNIVERSAL in M10's seam (ADR 0191), because its condition is that the
+  document carries another language with words in it, not what kind of writing it is —
+  "Both languages" to a writer: a figure, a link, or a keep-as-is phrase
+  that is in one language and in neither version of the other. Mandatories are NOT one of the
+  three — a must-say line is transcreated like everything else, so a literal match would fire on
+  every correct Arabic version; the keep-as-is mark is how a writer declares the string that
+  really must survive, and Weblate's `GlossaryCheck` was read first-party as the precedent for
+  verifying that it did.
+  **Still open, each for a stated reason** (ADR 0203 §"What this does NOT do"): the bilingual
+  deck page, whose Arabic-right convention is still not confirmed first-party; the `.docx` and
+  the print sheet, which share `manuscriptBlocks` and a round-trip contract with the importer
+  (OPEN-QUESTIONS §B13 item 4); and counting each language against the same cap, which needs seam 6's
+  grapheme slots and belongs to that row.
 - [x] **M12 · The deck, its missing-list and its packs** (pain 12) — **ADR 0195**, 2026-09-04.
   Three things landed. A per-section **note that goes out** (`Section.handoffNote`, declared by
   `PublishRecipe.sectionNote`), authored in the Inspector and printed inside the deck under its
