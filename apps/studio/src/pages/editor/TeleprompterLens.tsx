@@ -1080,8 +1080,15 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
                 // text — the one figure measure() adds up, so no piece of furniture
                 // rendered inside the line (a pronouncer, a breath mark) can ever reach
                 // the presenter's count (ADR 0161). It reads the stored text, so hiding
-                // diacritics cannot move it either (ADR 0163).
-                <p className="tp-line" dir="auto" key={index} data-tp-words={countWords(line.text)}>
+                // diacritics cannot move it either (ADR 0163). And the line carries the
+                // writer's own paragraph direction where they set one (ADR 0175), because
+                // a prompter line is a sentence out of that paragraph.
+                <p
+                  className="tp-line"
+                  dir={line.dir ?? 'auto'}
+                  key={index}
+                  data-tp-words={countWords(line.text)}
+                >
                   <Runs
                     runs={line.runs}
                     breaths={line.breaths}

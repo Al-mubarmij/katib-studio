@@ -2,6 +2,8 @@
 
 **Provenance:** claude-sonnet-5 · subagent · 2026-09-04
 
+**Index summary (moved from INDEX.md on 2026-09-05, ADR 0154’s one-line-per-entry rule; text unchanged):** a DISCOVERY pass over every persuasive-copy structure the record actually attests, plus a convergent pass on *Breakthrough Advertising*'s five stages of reader awareness and five of market sophistication and what the copy must do at each. Twenty-odd structures with their publishers, dates and how contested each attribution is: the oldest sequence's usual 1898 credit is disputed by a peer-reviewed history paper (anonymous first printing; a workplace-timeline contradiction), four of the widely taught formulas have no documented originator at all, Reeves' three conditions are recovered close to his own words (1961), and Minto's situation/complication/question/answer (1987, developed at McKinsey in the 1970s) is a well-documented lineage outside direct response. Names what would be wrong to ship: three live trademarks with certification businesses behind them, two acronyms traceable to nobody, and one 1975 sequence whose wording varies by edition. Honest limit: the 1966 book was not reachable, so the ladders are secondary-source report plus three passages quoted by its reprint publisher. Checked 2026-09-04
+
 ## What was asked
 
 Two questions. **Q1 (discovery, go wide):** what structures for writing persuasive

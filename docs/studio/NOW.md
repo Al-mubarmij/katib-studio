@@ -74,8 +74,17 @@ was a READING instrument, which the owner named on 2026-09-04: the panel reporte
 tatweels and left the writer to delete eleven characters. The doing half followed the same day
 (ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
 named for the product that already ships it, with tafqit, diacritization and hamza seating
-refused because their result is a judgement. Still missing, and next: per-paragraph text
-direction, the one Arabic control every shipping product puts on a toolbar.
+refused because their result is a judgement. The toolbar half followed the same day (ADR
+0175): per-paragraph direction, the one Arabic control every shipping product puts on a
+toolbar and the one the studio had none of — every paragraph rendered `dir="auto"`, so an
+Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
+Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
+stored span, and every surface that lays the words out honouring it: the canvas, print,
+PDF, .docx, the hand-off page and the prompter. The last of the three followed (ADR 0176):
+a finding now carries where it is and, where there is exactly one correct answer, the
+correction itself, so the row that reports a stray tatweel also removes it. Six of the
+seven Arabic classes qualify; which digit family should win is the writer's decision, and
+so is whether a filler word should go, so those rows carry no button at all.
 
 The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
 that had said "do not continue into these without adoption": "why you started" and the
@@ -127,6 +136,11 @@ the BRIEF takes a file too (ADR 0182): a brief mostly arrives written by somebod
 so the file it arrived as fills the fields it names, for every project type that declares
 a brief profile rather than for the video alone. Full gate green at HEAD; read HEAD from `git log`, never from here.
 
+Verification correction, 2026-09-05: the PWA storage test now follows the project-type
+chooser and checks Preferences ▸ Backups, as ADR 0162 requires. All nine PWA cases pass
+across three browser engines; evidence and limits are in ADR 0126's dated addendum.
+The product sequence below is unchanged.
+
 ## 3. The next unit
 
 **Destination profiles for copy — the search-ad set and the landing page as real
@@ -153,6 +167,15 @@ in part 4 §8. None blocks the next unit.
 
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
+
+**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
+(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
+while their own records still said they were not accepted, and both fail the decision
+rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
+still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
+prose canvas, not a project type of its own with its own field editor. Its primary-source
+platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
+acceptance correction merged the same morning stands.
 
 ## 4. Waiting on the owner
 
