@@ -35,3 +35,4 @@ number	slug	branch	claimed	status
 0217	handoff-says-which-documents-come-from-their-last-save	claude/katib-handoff-unsaved-message-q2l8g2	2026-09-05	claimed
 0218	handoff-ticks-only-what-is-there	claude/katib-handoff-availability-k6yqzt	2026-09-05	claimed
 0219	arabic-section-role-words-in-a-delivery	claude/katib-arabic-section-column-12c2k5	2026-09-05	claimed
+0220	the-working-repository-is-local-again-and-github-is-the-backup	claude/katib-working-repo-local-again	2026-09-05	claimed
