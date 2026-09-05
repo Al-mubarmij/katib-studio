@@ -174,5 +174,5 @@ build.
   budget stood at 29.99 kB of 30 kB with this sheet in it, so the container query the page
   started with went rather than the ceiling (ADR 0129); the row wraps unconditionally
   instead, which does the same job. ADR 0188 has since split the budgets and moved four
-  surfaces out, so the writer's CSS now reads 27.16 kB of 30 — the cut is no longer load
+  surfaces out, so the writer's CSS now reads 27.21 kB of 30 — the cut is no longer load
   bearing and is kept because the simpler rule is the better one, not because it has to be.

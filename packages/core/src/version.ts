@@ -23,6 +23,17 @@ export interface DocumentVersion {
    * — parentId simply reads as a root of the graph.
    */
   parentId?: string
+  /**
+   * The writer's own account of what changed in this version, in prose — `''` until
+   * they write one (ADR 0198). It is what the copy deck prints instead of a red page:
+   * past the first draft a deck states what changed in a few sentences rather than in
+   * inline track changes, because "tracking changes becomes distracting if there are
+   * more than a few small changes" — the practitioners' own words, given identically by
+   * two independent sources (`research/copywriting-deliverables-and-tools.md` §1).
+   * OPTIONAL on the way in, like `parentId`: a version stored before this existed reads
+   * as having no note rather than as a corrupt record.
+   */
+  note: string
   /** A structural clone of the document at save time — later edits to the live doc never touch this. */
   snapshot: StudioDocument
 }
@@ -44,10 +55,56 @@ export function makeVersion(
     label: label ?? createdAt,
     createdAt,
     wordCount: documentWordCount(doc),
+    note: '',
     snapshot: structuredClone(doc),
   }
   if (parentId !== undefined) version.parentId = parentId
   return version
+}
+
+/**
+ * WRITE THE CHANGE NOTE on one version (ADR 0198), or clear it. Trimmed on the way in.
+ * The same list back — so the caller writes nothing — when the id is unknown or the
+ * note is what it already was. Pure, like everything else here; the store commits it.
+ */
+export function describeVersion(
+  versions: readonly DocumentVersion[],
+  id: string,
+  note: string,
+): DocumentVersion[] {
+  const found = versions.find((v) => v.id === id)
+  const next = note.trim()
+  if (!found || (found.note ?? '') === next) return versions as DocumentVersion[]
+  return versions.map((v) => (v.id === id ? { ...v, note: next } : v))
+}
+
+/**
+ * WHERE A VERSION SITS IN THE SAVED RUN — "V2 of 3" (ADR 0198). Counted in creation
+ * order over the versions given, oldest first, so V1 is the first save this document
+ * ever had. That number is a plain fact about what is stored (ADR 0004): the copy
+ * deck's own convention writes a total of versions PLANNED, which the studio cannot
+ * know and therefore does not claim.
+ *
+ * Null when the id is not among them.
+ */
+export function versionPosition(
+  versions: readonly DocumentVersion[],
+  id: string,
+): { number: number; total: number } | null {
+  const oldestFirst = [...versions].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+  const index = oldestFirst.findIndex((v) => v.id === id)
+  if (index === -1) return null
+  return { number: index + 1, total: oldestFirst.length }
+}
+
+/** The version saved immediately before `id`, or null when it is the first. */
+export function versionBefore(
+  versions: readonly DocumentVersion[],
+  id: string,
+): DocumentVersion | null {
+  const oldestFirst = [...versions].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+  const index = oldestFirst.findIndex((v) => v.id === id)
+  return index > 0 ? (oldestFirst[index - 1] ?? null) : null
 }
 
 /** One node in the version graph — a version plus the versions saved on top of it. */

@@ -126,7 +126,7 @@ function counter(): () => string {
 const NOW = '2026-08-18T12:00:00.000Z'
 
 function version(id: string, createdAt: string, label = createdAt): DocumentVersion {
-  return { id, docId: 'doc-script', label, createdAt, wordCount: 10, snapshot: script() }
+  return { id, docId: 'doc-script', label, createdAt, wordCount: 10, note: '', snapshot: script() }
 }
 
 /* ---- what a Format declares it turns into ------------------------------------ */

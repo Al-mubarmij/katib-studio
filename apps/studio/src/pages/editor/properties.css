@@ -580,6 +580,32 @@
   flex-basis: 100%;
   margin: 0;
 }
+/* The change note (ADR 0198) — the writer's own account of what changed in this
+   version, which the copy deck's start-here page prints verbatim. Prose sits flat above
+   its own button; the editing form is the Inspector's comment composer, so the field
+   and its two buttons stack the same way there and here. */
+.ed-versions-note,
+.ed-versions-note-form {
+  display: grid;
+  gap: var(--w-space-2);
+  justify-items: start;
+  margin-block-start: var(--w-space-2);
+}
+.ed-versions-note-text {
+  margin: 0;
+}
+.ed-versions-note-field {
+  inline-size: 100%;
+  min-block-size: calc(var(--w-space-6) * 2);
+  font-family: inherit;
+  resize: vertical;
+}
+.ed-versions-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
 .ed-versions-empty {
   margin: 0;
 }

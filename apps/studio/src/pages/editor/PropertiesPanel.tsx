@@ -116,6 +116,8 @@ interface PropertiesPanelProps {
   onCompareVersions: () => void
   onRestore: (versionId: string) => void
   onRenameVersion: (versionId: string, label: string) => void
+  /** Write (or clear) one version's change note (ADR 0198). */
+  onDescribeVersion: (versionId: string, note: string) => void
   onLockDraft: (label: string) => void
 }
 
@@ -162,6 +164,7 @@ export function PropertiesPanel({
   onCompareVersions,
   onRestore,
   onRenameVersion,
+  onDescribeVersion,
   onLockDraft,
 }: PropertiesPanelProps) {
   return (
@@ -219,6 +222,7 @@ export function PropertiesPanel({
             onCompare={onCompareVersions}
             onRestore={onRestore}
             onRename={onRenameVersion}
+            onDescribe={onDescribeVersion}
             onLock={onLockDraft}
           />
         )}
