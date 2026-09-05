@@ -362,7 +362,7 @@ describe('one-Project aggregate validation', () => {
       materials: [],
       versions: { document: [{ ...makeVersion(document, NOW), id: 'version' }] },
       cuts: { document: [{ id: 'cut', docId: 'document', section: { id: 'cut-section', title: 'Cut', body: 'kept' }, title: 'Cut', preview: 'kept', cutAt: NOW }] },
-      takes: { document: { anchors: [{ id: 'anchor', sectionId: 'section', text: 'English وعربي', currentId: 'take' }], takes: [{ id: 'take', anchorId: 'anchor', text: 'بديل', preview: 'بديل', createdAt: NOW, state: 'kept' }] } },
+      takes: { document: { anchors: [{ id: 'anchor', sectionId: 'section', text: 'English وعربي', currentId: 'take' }], takes: [{ id: 'take', anchorId: 'anchor', text: 'بديل', preview: 'بديل', name: 'الأول', note: 'أقصر', createdAt: NOW, state: 'kept' }] } },
       savedLines: [{ id: 'line', text: 'سطر', docId: 'document', docTitle: document.title, sectionId: 'section', sectionTitle: 'بداية', savedAt: NOW }],
     }
   }

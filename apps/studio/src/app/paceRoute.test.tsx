@@ -149,6 +149,9 @@ describe('“set your own pace” really reaches the pace field (ADR 0042 §2)',
 
     act(() => button('Set your own pace').click())
 
+    // The window is fetched on the press (ADR 0197), so the field appears one dynamic
+    // import later — wait for the outcome rather than a fixed number of ticks.
+    await lazyViewReady(() => host, '#pw-pace-speaking')
     const field = paceField()
     expect(field).not.toBeNull()
     expect(document.activeElement).toBe(field)

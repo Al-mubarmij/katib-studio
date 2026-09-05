@@ -132,14 +132,20 @@ words ("the source has been saved since").
 
 ## The seam, and the two checks waiting on it
 
-PR #65 (ADR 0191) is building the sibling seam — which checks a FORMAT runs — and names two
-halves it left for this one, because nothing in the studio could see more than one document:
-number consistency between the Message and its assets, and a coverage column reading the whole
-job. Both are readers of `findJobObservations`'s input, which already hands a reader every
-document of the job. The two declarations answer different questions (which JOB reads the whole
-job, which FORMAT runs a check) and are complementary rather than duplicates; when both are on
-`main`, whether the three ids should also be routed through the per-format list is one small
-follow-up, not a rebuild.
+ADR 0191 built the sibling seam — which checks a FORMAT runs — and named two halves it left
+for this one, because nothing in the studio could see more than one document: number
+consistency between the Message and its assets, and a coverage column reading the whole job.
+Both are readers of `findJobObservations`'s input, which already hands a reader every document
+of the job.
+
+That ADR reached `main` on 2026-09-05, and the question it left — whether the three ids should
+also route through the per-format list — is **answered here: they should not.** ADR 0191's
+`DECLARABLE_CHECKS` is what a Format may name in `Format.checkIds`, and `UNIVERSAL_CHECKS` is
+what runs on a condition of the text itself. A job observation answers neither question. It is
+about the whole job, so what turns it on is `ProjectType.jobObservations`; `runChecks` never
+produces one; and a Format that named `pillar` would be demanding a reading it cannot supply
+the documents for. The three sit in `CheckId` and in NEITHER list, and
+`jobFindings.test.ts` pins that so a later reader sees a decision rather than an omission.
 
 ## Cost
 

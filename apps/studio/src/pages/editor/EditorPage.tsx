@@ -41,8 +41,10 @@ import {
   DOC_STATUSES,
   documentThreads,
   findMatches,
+  documentCharacterCount,
   formatTickerReadout,
   briefField,
+  briefTerms,
   materialUsageForDocument,
   clockTempos,
   formatMinutes,
@@ -98,6 +100,7 @@ import {
   deliveryMarkLabel,
   formatFor,
   briefProfileFor,
+  packagingProfileFor,
   packagingProfileForDocument,
   findPublishRecipe,
   projectTypeFor,
@@ -908,6 +911,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     crashRestore,
     lastSavedAt,
     versions,
+    describeVersion,
     restoreVersion,
     lockDraft,
     renameVersion,
@@ -2290,15 +2294,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
     // the other seven checks still run, because a missing word list is a reason to say
     // less, never a reason to say nothing.
+    // WHAT MAY BE LOOKED FOR, and what to look for with it (ADR 0191). The Format
+    // declares which checks run over a document written in it; the brief profile declares
+    // which of its own fields hold the job's must-say and must-not-say lines. Both are
+    // pack data, so no field id and no check id is written out here — a project type that
+    // declares neither simply gets neither, with nothing to change on this screen.
+    const inputs = {
+      format: formatFor(doc.formatId),
+      mustSay: briefProfile?.mustSayFieldId
+        ? briefTerms(briefField(brief, briefProfile.mustSayFieldId))
+        : [],
+      mustNotSay: briefProfile?.mustNotSayFieldId
+        ? briefTerms(briefField(brief, briefProfile.mustNotSayFieldId))
+        : [],
+    }
     if (!documentHasArabic(doc)) {
-      withJob(judged(runChecks(doc)))
+      withJob(judged(runChecks(doc, inputs)))
       return
     }
     void loadArabicStemLexicon().then(
-      (arabicStems) => withJob(judged(runChecks(doc, { arabicStems }))),
-      () => withJob(judged(runChecks(doc))),
+      (arabicStems) => withJob(judged(runChecks(doc, { ...inputs, arabicStems }))),
+      () => withJob(judged(runChecks(doc, inputs))),
     )
-  }, [jobObservationsFor])
+  }, [brief, briefProfile, jobObservationsFor])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
@@ -4420,6 +4438,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     runtimeMinutes,
     unit,
     activeDocument.sections.length,
+    // And the character count goes with it for the same reason (ADR 0208): a Format
+    // whose sections are a destination's capped slots is measured in characters, and
+    // no arithmetic over words and minutes produces that number. Every other unit
+    // ignores it. Counted only when the Format actually asks for it — segmenting the
+    // whole manuscript on every keystroke to feed a readout that will not print it
+    // is work nobody sees.
+    unit === 'chars' ? documentCharacterCount(activeDocument) : undefined,
   )
   const formatLabel = activeFormat?.label ?? 'Document'
   // The passive save-state readout for the status bar (the explicit-save model,
@@ -4880,12 +4905,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             deliverablesProfile={deliverablesProfile}
             briefProfile={briefProfile}
             brief={brief}
+            takes={takes}
             projectDocuments={publishScopeDocuments}
             loadDocument={readDocument}
             formatOf={(formatId) => formatFor(formatId)}
             chapterClock={chapterClock}
             pace={pace}
+            // The PROJECT's destination, not the open document's: the packet's caps
+            // belong to the place the job publishes to, and which document happens to
+            // be open when Hand off is chosen has nothing to do with it (ADR 0208).
+            packagingProfile={packagingProfileFor(activeProjectType.packagingProfileId)}
             dirty={dirty}
+            versions={historyVersions}
           />
         ) : (
           <ProjectNodeView view={projectView} />
@@ -4951,6 +4982,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onCommentRevealed={clearPropertiesReveal}
             revealSourceLink={revealSourceLink}
             onSourceLinkRevealed={clearPropertiesReveal}
+            // The per-section note the project's hand-off recipe declares (ADR 0195).
+            // Undefined for a production kind that declares none, and the dock then
+            // shows no such card — availability follows the pack, not this file.
+            sectionNote={publishRecipe?.sectionNote}
             versions={historyVersions}
             comparisonSelection={comparisonSelection}
             onComparisonSelectionChange={setComparisonSelection}
@@ -4959,6 +4994,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               restoreVersion(id)
             }}
             onRenameVersion={renameVersion}
+            onDescribeVersion={describeVersion}
             onLockDraft={lockDraft}
           />
         )}
@@ -4985,6 +5021,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
             // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
             onJump={(id) => {
+              // A must-say line that is MISSING has no place in the manuscript to jump to,
+              // so its finding points at the brief that asks for it (ADR 0191) — and this
+              // is where that pseudo-section id becomes the one move that helps: go and
+              // read the line. Every other finding is in the writing, and scrolls to it.
+              if (id.startsWith('brief:')) {
+                setProjectView('brief')
+                if (isCompact) setMobileArea('stage')
+                return
+              }
               scrollToSection(id)
               if (isCompact) setMobileArea('stage')
             }}

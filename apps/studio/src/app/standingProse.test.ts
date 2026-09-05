@@ -80,20 +80,20 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 228,
+    line: 235,
     classes: 'w-note ed-craft-pick-summary',
     reason: 'A template’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 240,
+    line: 247,
     classes: 'w-note ed-craft-pick-summary',
     reason:
       'The constraint rack’s own one-line summary, the same picker-caption shape as the three template rows above it (ADR 0187).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 374,
+    line: 381,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
@@ -112,7 +112,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 529,
+    line: 536,
     classes: 'w-note ed-craft-constraint-summary',
     reason:
       'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',
@@ -159,35 +159,56 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1809,
+    line: 1398,
+    classes: 'w-note ed-insp-note-blurb',
+    reason:
+      'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
+    line: 2007,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 387,
+    line: 392,
     classes: 'w-note pk-field__note',
     reason:
       'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 396,
+    line: 401,
     classes: 'w-note pk-field__note',
     reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 444,
+    line: 449,
     classes: 'w-note pk-field__note',
     reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 738,
+    line: 749,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
+    line: 2096,
+    classes: 'w-note ed-insp-note',
+    reason:
+      'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/packaging/CharacterCount.tsx',
+    line: 163,
+    classes: 'w-note pk-field__note',
+    reason:
+      'CapSource — the destination’s own published limit sentence under the field it caps (ADR 0208). A value qualifier, not explanation: it names whose number the counter above it is counting to, and the description’s two sources are the only place the character/byte divergence is stated.',
   },
   {
     file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
@@ -204,25 +225,25 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 717,
+    line: 820,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 736,
+    line: 839,
     classes: 'w-note pb-folder__label',
     reason: 'The scope choice named directly above the checkbox list it describes.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 776,
+    line: 879,
     classes: 'w-note pb-folder__label',
     reason: 'A folder group’s own one-line label, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 799,
+    line: 902,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },

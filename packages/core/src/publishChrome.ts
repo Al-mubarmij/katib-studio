@@ -116,6 +116,18 @@ export interface PublishChrome {
     noteHeader: string
     stateHeader: string
   }
+  /**
+   * The keyed-strings file's column headers (ADR 0195). The KEY itself is never
+   * translated — it is an identifier the person implementing the copy types into their
+   * own code, the same reason `index.sha256Header` stays as it is in every language.
+   */
+  copyStrings: {
+    keyHeader: string
+    sectionHeader: string
+    copyHeader: string
+    noteHeader: string
+    note: string
+  }
   packaging: {
     chosenPrefix: string
     alsoConsideredPrefix: string
@@ -129,6 +141,17 @@ export interface PublishChrome {
     /** `{count}`, `{names}`, `{date}`. */
     madeFromManyTemplate: string
     namingRule: string
+    /**
+     * The published cap on the field a packaging file holds, stated beside that file
+     * in the listing (ADR 0208). `{max}` is the number; `{unit}` is the word for what
+     * was counted, from `capUnitWords` below. The SOURCE sentence is deliberately not
+     * printed here: it is English prose owned by the destination profile, and an
+     * Arabic packet must not carry an English paragraph. The writer meets the source
+     * at the field itself, in the studio.
+     */
+    capTemplate: string
+    /** The word for what a cap counted, by `CountedIn`. Plural; a cap is never 1. */
+    capUnitWords: { graphemes: string; utf16: string; bytes: string }
     notInFolderHeading: string
     fileHeader: string
     whatItIsHeader: string
@@ -137,6 +160,27 @@ export interface PublishChrome {
     footer: string
     /** `{runtime}` — a spoken document's estimated runtime line (C-083, ADR 0105). */
     runtimeTemplate: string
+  }
+  /**
+   * THE VERSION PANEL (ADR 0198) — printed on the index page only by a recipe that
+   * declares one. A copy deck's title page carries the version it was handed off at;
+   * a video packet does not, and says none of this.
+   */
+  version: {
+    heading: string
+    /** `{label}`, `{number}`, `{total}`, `{date}` — a version the writer NAMED. */
+    panelTemplate: string
+    /**
+     * `{number}`, `{total}`, `{date}` — a version the writer never named, whose label
+     * is its own `createdAt` (`isMilestone` in `VersionsTab.tsx` draws the same line).
+     * Without this the panel printed a raw ISO timestamp at the head of the sentence
+     * and then the same moment again, humanised, three words later.
+     */
+    unnamedTemplate: string
+    /** `{number}`, `{added}`, `{removed}`, `{changed}`, `{before}`, `{after}`. */
+    sinceTemplate: string
+    /** Printed when the writing moved on after that version was saved. */
+    unsaved: string
   }
 }
 
@@ -208,11 +252,26 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     noteHeader: 'Note',
     stateHeader: 'State',
   },
+  copyStrings: {
+    keyHeader: 'Key',
+    sectionHeader: 'Section',
+    copyHeader: 'Copy',
+    noteHeader: 'Note',
+    note: 'One row per section, with a key built from the document and the section title. The keys are stable while those titles are.',
+  },
   packaging: {
     chosenPrefix: 'CHOSEN: ',
     alsoConsideredPrefix: 'also considered: ',
     chaptersTrailerTemplate:
       'These times are the script read {basis} They include any silence the writer wrote in. There is no recording yet; check them against the cut.\n',
+  },
+  version: {
+    heading: 'Version',
+    panelTemplate: '{label} — V{number} of {total}, saved {date}.',
+    unnamedTemplate: 'V{number} of {total}, saved {date}.',
+    sinceTemplate:
+      'Since V{number} — sections added: {added}, removed: {removed}, changed: {changed}; words: {before} to {after}.',
+    unsaved: 'This folder also carries writing done after that version was saved.',
   },
   index: {
     titleSuffix: ' — start here',
@@ -226,6 +285,8 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
       'The numbered folders are ordered the way you would use them: the script first, ' +
       'then the packaging, then what the edit needs, then your own working notes, if ' +
       'you chose to send them.',
+    capTemplate: 'Up to {max} {unit}.',
+    capUnitWords: { graphemes: 'characters', utf16: 'UTF-16 units', bytes: 'UTF-8 bytes' },
     notInFolderHeading: 'Not in this folder',
     fileHeader: 'File',
     whatItIsHeader: 'What it is',

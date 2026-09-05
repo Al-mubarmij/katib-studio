@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { findJobObservations, type JobFindingsInput, type JobWords } from './jobFindings'
+import { DECLARABLE_CHECKS, UNIVERSAL_CHECKS } from './checks'
+import { type CheckId } from './types'
 import {
   addPromiseSetup,
   dropKeptPromise,
@@ -348,5 +350,27 @@ describe('the kept-promise record itself', () => {
     expect(dropKeptPromise(once, 'k1')).toEqual(before)
     // An unknown id is a no-op, not a rewrite.
     expect(dropKeptPromise(once, 'nope')).toBe(once)
+  })
+})
+
+/**
+ * The three job ids belong to NEITHER of the two lists ADR 0191 introduced, and that is a
+ * decision rather than an omission — which is why it is pinned here.
+ *
+ * `DECLARABLE_CHECKS` is what a FORMAT may name in `Format.checkIds`, and `UNIVERSAL_CHECKS`
+ * is what runs on a condition of the text itself. A job observation answers neither
+ * question: it is about the whole job — the source document and every asset cut from it —
+ * so what turns it on is `ProjectType.jobObservations`, and `runChecks` never produces one.
+ * Adding any of the three to either list would make a Format able to demand a reading it
+ * cannot supply the documents for.
+ */
+describe('the job ids are declarable by no Format and universal to no text', () => {
+  const JOB_CHECKS: readonly CheckId[] = ['pillar', 'payoff', 'proof']
+
+  it('appears in neither list', () => {
+    for (const check of JOB_CHECKS) {
+      expect((DECLARABLE_CHECKS as readonly string[]).includes(check), check).toBe(false)
+      expect((UNIVERSAL_CHECKS as readonly string[]).includes(check), check).toBe(false)
+    }
   })
 })

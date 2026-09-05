@@ -195,6 +195,11 @@ const CHECK_LABELS: Record<CheckId, string> = {
   // pull a constraint on in Craft ▸ Method ▸ Constraints, so the chip appears only when
   // there is something under it — the same way every other chip does.
   constraint: 'Constraints',
+  // The copy checks (ADR 0191). They read the job's brief rather than a word list, so
+  // they are named for what the brief calls them and not for the trade's word.
+  'must-say': 'Must say',
+  'must-not-say': 'Must not say',
+  superlative: 'Superlatives',
   // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
   // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
   // the finding carries that word on its own `label`, so `categoryLabel` prefers it and
@@ -212,12 +217,20 @@ const PACK_NAMED_CHECKS: readonly CheckId[] = ['pillar', 'proof']
  * an Arabic writer is never shown their silence as a clean pass. Filler, Echoes and Weak
  * openings read Arabic as of ADR 0171; Clichés and Filter words stay English because no
  * Arabic authority publishes the list — the reason is written into `ARABIC_CLICHES` and
- * `ARABIC_FILTER_WORDS` in `checks.ts`. Built from the labels above rather than retyped,
- * so a rename cannot leave this sentence behind.
+ * `ARABIC_FILTER_WORDS` in `checks.ts`. Superlatives joins them for the same reason and
+ * on the same evidence: the pass behind it searched the Gulf and Egyptian regulators in
+ * Arabic and found the principle stated and no enumeration anywhere (ADR 0191). Must say
+ * and Must not say are NOT here — they read the writer's own terms, in whichever script
+ * those are written, through the matcher that reads both. Built from the labels above
+ * rather than retyped, so a rename cannot leave this sentence behind.
  */
-const ENGLISH_ONLY_CHECKS: readonly CheckId[] = ['cliche', 'filter-word']
+const ENGLISH_ONLY_CHECKS: readonly CheckId[] = ['cliche', 'filter-word', 'superlative']
 
-const ENGLISH_ONLY_NOTE = `${ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABELS[id]).join(' and ')} read English word lists, so they find nothing in Arabic. Every other check reads both.`
+/** "A and B" for two, "A, B and C" for three — the sentence has to read like a sentence. */
+const andList = (parts: readonly string[]): string =>
+  parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+
+const ENGLISH_ONLY_NOTE = `${andList(ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABELS[id]))} read English word lists, so they find nothing in Arabic. Every other check reads both.`
 
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
@@ -533,11 +546,11 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
         </div>
       )}
 
-      {/* The honest absence (ADR 0163). Five of the checks read English only: they are
-          word and phrase lists, and the shared matcher behind them turns every character
-          outside `a-z0-9` into a space, so an Arabic manuscript passes them by returning
-          nothing. Saying so is the difference between an empty list that means "clean"
-          and an empty list that means "not looked at". */}
+      {/* The honest absence (ADR 0163). Three of the checks read English only, and they
+          are the three whose subject is a published word list that only English has
+          (`ENGLISH_ONLY_CHECKS` above names each one's evidence). Saying so is the
+          difference between an empty list that means "clean" and an empty list that
+          means "not looked at". */}
       {arabicManuscript ? (
         <p className="w-note ed-findings-note">
           {ENGLISH_ONLY_NOTE}
