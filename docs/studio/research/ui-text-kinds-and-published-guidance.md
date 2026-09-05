@@ -2,6 +2,8 @@
 
 **Provenance:** Sonnet · subagent · 2026-09-05
 
+**Index summary** (moved here verbatim from `INDEX.md` on 2026-09-05, the index's own one-line-per-entry rule, ADR 0154: the index has a byte budget it was about to fail; the shorter row now in the index points here): grounds C4 (ADR 0212): four first-party carvings that do not match (Polaris by writing concern, GOV.UK by component then data format, Mailchimp and IBM Carbon by control), Polaris's three-part error anatomy, Carbon's one-meaning-per-verb action glossary, and the answer that decided the caps question — no source publishes a limit for UI copy, and two refuse to in writing
+
 **Date checked: 2026-09-05.** Discovery research. Open question: when a product's own
 published content/UX-writing guidance divides UI text into kinds, what kinds does it
 actually name, and what does it say about each field/limit/key/localization note. This

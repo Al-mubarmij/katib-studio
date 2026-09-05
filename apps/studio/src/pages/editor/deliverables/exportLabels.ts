@@ -4,6 +4,9 @@ import {
   deliveryMarkLabel,
   footageTypeLabel,
   screenNoteSpecFor,
+  NO_CAPTION_NORMS,
+  NO_SHORT_COLUMNS,
+  NO_SHOT_COLUMNS,
   type DeliverablesProfile,
 } from '@katib/packs'
 
@@ -31,11 +34,14 @@ export function exportLabelsFor(
 ): DeliverableExportLabels {
   if (profile === null) return NO_DELIVERABLE_VOCABULARY
   const overlay = deliverablesVocabOverlayFor(profile.id, language?.code)
+  // A profile declares the caption norms only if it hands captions over (ADR 0213); a
+  // recipe that names no caption artifact never reads one of these fields.
+  const captions = profile.captions ?? NO_CAPTION_NORMS
   return {
-    shotColumns: overlay?.shotColumns ?? profile.shotColumns,
+    shotColumns: overlay?.shotColumns ?? profile.shotColumns ?? NO_SHOT_COLUMNS,
     footageTypeLabel: (id) => overlay?.footageTypes[id] ?? footageTypeLabel(profile, id),
     deliveryMarkLabel: (id) => overlay?.deliveryMarks[id] ?? deliveryMarkLabel(profile, id),
-    hasDeliveryMarks: profile.deliveryMarks.length > 0,
+    hasDeliveryMarks: (profile.deliveryMarks ?? []).length > 0,
     // The pack's own graphic hold (ADR 0078) — what makes a lower third's and a quote
     // card's END an authored out in a handed-off file rather than a guess (ADR 0172). Not
     // a word, like `hasDeliveryMarks` above: this bridge carries every pack fact the core
@@ -52,12 +58,12 @@ export function exportLabelsFor(
       }
     },
     captions: {
-      charactersPerLine: profile.captions.charactersPerLine.value,
-      linesPerCaption: profile.captions.linesPerCaption.value,
-      untimedNote: overlay?.captions.untimedNote ?? profile.captions.untimedNote,
-      handoffNote: overlay?.captions.handoffNote ?? profile.captions.handoffNote,
+      charactersPerLine: captions.charactersPerLine.value,
+      linesPerCaption: captions.linesPerCaption.value,
+      untimedNote: overlay?.captions.untimedNote ?? captions.untimedNote,
+      handoffNote: overlay?.captions.handoffNote ?? captions.handoffNote,
     },
-    shortColumns: overlay?.shortColumns ?? profile.shortColumns,
+    shortColumns: overlay?.shortColumns ?? profile.shortColumns ?? NO_SHORT_COLUMNS,
   }
 }
 
@@ -82,17 +88,16 @@ export function exportLabelsFor(
  * for such a recipe asks for one.
  */
 const NO_DELIVERABLE_VOCABULARY: DeliverableExportLabels = {
-  shotColumns: {
-    ordinal: '', section: '', passage: '', start: '', end: '',
-    visual: '', footageType: '', source: '', notes: '', delivery: '',
-  },
+  shotColumns: NO_SHOT_COLUMNS,
   footageTypeLabel: (id) => id,
   deliveryMarkLabel: (id) => id,
   hasDeliveryMarks: false,
   screenNoteLabels: (kind) => ({ label: kind, primaryLabel: '', secondaryLabel: '', scriptCue: '' }),
-  captions: { charactersPerLine: 0, linesPerCaption: 0, untimedNote: '', handoffNote: '' },
-  shortColumns: {
-    ordinal: '', section: '', title: '', hook: '', coverLine: '',
-    caption: '', duration: '', position: '', end: '', script: '',
+  captions: {
+    charactersPerLine: NO_CAPTION_NORMS.charactersPerLine.value,
+    linesPerCaption: NO_CAPTION_NORMS.linesPerCaption.value,
+    untimedNote: NO_CAPTION_NORMS.untimedNote,
+    handoffNote: NO_CAPTION_NORMS.handoffNote,
   },
+  shortColumns: NO_SHORT_COLUMNS,
 }

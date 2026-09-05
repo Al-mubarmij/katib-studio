@@ -115,6 +115,7 @@ function rowsFor(editor: EditorCommandBridge | null) {
     openPromises: [],
     markPromiseSetup: () => {},
     markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
     materials: [],
     linkMaterial: () => {},
     removeMaterial: () => {},

@@ -304,9 +304,22 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The Message declares the campaign's own set (ADR 0158), which names no file that
   // depends on words being spoken, so its surface withholds nothing.
   'format.message': [],
+  // The three ad Formats declare the same campaign set for the same reason (ADR 0206) —
+  // an ad is written, never spoken, and the copy deck names nothing that needs a voice.
+  'format.google-search-ad': [],
+  'format.microsoft-search-ad': [],
+  'format.meta-ad': [],
   // Same as the Message, and for the same reason: the campaign's set names no file that
   // depends on words being spoken, so a naming sheet's surface withholds nothing.
   'format.naming': [],
+  // The Line sheet declares the same campaign set and is written rather than spoken
+  // (ADR 0214), so it withholds nothing for the Message's reason.
+  'format.lines': [],
+  // And the landing page (ADR 0211), for the same reason: a page is written, never spoken.
+  'format.landing-page': [],
+  // The web page declares the same campaign set for the same reason (ADR 0210) — a page
+  // is written, never spoken, and the copy deck names nothing that needs a voice.
+  'format.web-page': [],
   // Same again for the strings sheet (ADR 0212). The developer's keyed-strings files are
   // ADR 0195's, produced for every document in a campaign, so declaring `keyedStrings`
   // changes what the KEYS are and never whether the file exists — nothing is withheld.

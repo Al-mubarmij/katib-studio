@@ -21,7 +21,9 @@ import {
 /** The speaking clock these fixtures are timed at, passed to every within-section deriver. */
 const WPM = 120
 
-const profile = listDeliverablesProfiles().find((p) => p.deliveryMarks.length > 0)!
+// The one shipped profile that is SHOT (ADR 0213 — a campaign declares no delivery marks).
+const profile = listDeliverablesProfiles().find((p) => (p.deliveryMarks ?? []).length > 0)!
+const graphicHoldSeconds = profile.defaultGraphicHoldSeconds!
 
 /** A valid RangeAnchor literal — enough to survive `deliverablesOf`'s re-parse (`isAnchor`).
  *  `end` defaults to a one-char point; a shot passing a real `end` gets a real coverage span,
@@ -91,7 +93,7 @@ describe('graphic overlays — within-section start + an AUTHORED hold (ADR 0078
     const withinB = runtimeMinutesForText('And', WPM) * 60
     expect(lt.startSeconds).toBeGreaterThan(20)
     expect(lt.startSeconds).toBeCloseTo(20 + withinB, 5)
-    expect(lt.endSeconds).toBeCloseTo(20 + withinB + profile.defaultGraphicHoldSeconds, 5)
+    expect(lt.endSeconds).toBeCloseTo(20 + withinB + graphicHoldSeconds, 5)
     expect(isActiveAt(lt, lt.startSeconds)).toBe(true)
     expect(isActiveAt(lt, lt.endSeconds - 0.1)).toBe(true)
     expect(isActiveAt(lt, lt.endSeconds)).toBe(false) // the window is half-open
