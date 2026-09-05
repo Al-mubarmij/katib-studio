@@ -4892,6 +4892,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onCommentRevealed={clearPropertiesReveal}
             revealSourceLink={revealSourceLink}
             onSourceLinkRevealed={clearPropertiesReveal}
+            // The per-section note the project's hand-off recipe declares (ADR 0195).
+            // Undefined for a production kind that declares none, and the dock then
+            // shows no such card — availability follows the pack, not this file.
+            sectionNote={publishRecipe?.sectionNote}
             versions={historyVersions}
             comparisonSelection={comparisonSelection}
             onComparisonSelectionChange={setComparisonSelection}
