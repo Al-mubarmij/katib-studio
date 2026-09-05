@@ -134,23 +134,36 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**The landing page as a real asset — the ad set half of this entry is now built.** The
-Campaign shipped without either on purpose (ADR 0158; part 4 §4): an ad set is only real
-once its slots carry the platform's published caps, and a landing page once its
-search-result row and its fold are. The AD SET half landed 2026-09-05 (ADR 0206), on the
-counted slot ADR 0208 built: three Formats — Google and Microsoft search ads and Meta ad
-copy — cut from the Message through the same `repurposeTargets` seam a Newsletter uses, on
-the ADR 0014 canvas, every slot carrying its destination's own cited maximum, and the copy
-deck taking them with no recipe change. It needed no destination-profile generalisation
-after all: a Campaign declares no packaging destination, and the caps belong to the
-Format's own slots, which is the case `SectionSlot.cap` was written for. What is left is
-the LANDING PAGE, for its own unchanged reason — its search-result row and its fold are not
-drawn, so the id would open onto nothing.
+**Both assets the Campaign named are now built, and the copywriting family is next.** ADR
+0158 shipped the Campaign holding back its first two assets, each with a condition: an ad
+set until "its slots carry the platform's published caps and its card is drawn", a landing
+page until "its search-result row and its fold are". Both landed 2026-09-05, on ADR 0208's
+counted slot and ADR 0014's canvas, as assets cut from the Message through the same
+`repurposeTargets` seam a Newsletter uses — never project types of their own.
 
-The evidence is uneven and the code says so: Microsoft's numbers are quoted from Microsoft's
-own documentation source, Google's rest on one transcription of a page these sessions cannot
-reach, and Meta ships with no cap because no first-party Meta limit was found
-(`research/ad-copy-published-limits.md`).
+The AD SET is ADR 0206: three Formats, Google and Microsoft search ads and Meta ad copy,
+every slot of a search ad carrying its destination's own cited maximum, and the copy deck
+taking them with no recipe change. The LANDING PAGE is ADR 0211, and its finding is the
+mirror image — it carries NO cap on any slot, because a landing page is a page the writer
+controls end to end and nothing publishes a length for a headline, a subhead, body copy or
+a button. Its parts are the trade's own names, and only the ones every source agrees are
+always present are seeded.
+
+**Neither met the "drawn" half of its condition, and both refused it on evidence rather
+than deferring it.** An ad card would draw a rotation the destination does not publish. A
+search-result row would draw a title Google may replace with one it generated, beside a
+snippet it may not use, cut at a width nobody publishes — so the frames belong to the WEB
+PAGE type, where the feature map already puts them
+(`reference/copywriting-studio/02-feature-map.md` §4). The fold turned out to be an order
+rather than a drawing: the hero is the first three slots and a new page opens on them.
+
+The evidence is uneven and the code says so: Microsoft's ad numbers are quoted from
+Microsoft's own documentation source, Google's ad numbers rest on one transcription of an
+unreachable page, and everything quoted from Google about search results came through a
+search summary rather than the page (`research/ad-copy-published-limits.md`,
+`research/landing-page-copy-conventions.md`). Two things a session with working egress can
+close are named in ADR 0211's own "Left open" section: Open Graph lengths, and Google's
+title-link and snippet pages read first-hand.
 
 Two defects were found by building the Campaign, and both are now answered. The **caption
 leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
@@ -168,8 +181,10 @@ runtime TARGET, one layer up (ADR 0158's limits).
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
 
-Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
-and Thread as their own types, then Short as its own type.
+**What is next**, now that this entry is closed: the rest of the Copywriting family, in the
+order `roadmap.md` holds — the surfaces the archive's eight-pack plan names over the shared
+Campaign core, of which the ad set and the landing page were the first two. Then Newsletter,
+Article and Thread as their own types, then Short as its own type.
 
 **One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
 owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published

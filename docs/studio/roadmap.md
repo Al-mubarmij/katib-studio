@@ -205,6 +205,14 @@ the Campaign's spec is written from the rows the owner keeps.
   the cap in anything this studio could reach; and “Meta folds past 125” is dropped outright — that
   number traces to secondary blogs, Meta’s own SDK carries no limit, and the Meta Format therefore
   ships with no cap at all.
+  **The landing page landed beside it the same day (ADR 0211) and belongs to this row only as its
+  limit:** it is the campaign's other first asset, on the same seam and the same canvas, and it
+  declares NO cap on any slot — because a landing page is a page the writer controls end to end,
+  and nothing publishes a length for a headline, a subhead, body copy or a button. Google states
+  there is no fixed length for a search snippet, and that it may show a title it generated instead
+  of the one written, which is also why no search-result row is drawn. Where a destination owns the
+  field this row's mechanism states its number; where nobody owns it, the honest declaration is
+  silence.
   **Builds on:** `LengthUnit 'chars'` and `Format.hardCap`, both reserved
   (`packages/core/src/types.ts:20`, `:96`); the grapheme counter `packagingCount`
   (`packages/core/src/packaging.ts:521`, ADR 0024 §3); the counter's shipped surface

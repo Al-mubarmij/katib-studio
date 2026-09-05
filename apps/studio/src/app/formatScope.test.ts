@@ -73,6 +73,8 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.google-search-ad': ['deliverable.translations', 'deliverable.handoff'],
   'format.microsoft-search-ad': ['deliverable.translations', 'deliverable.handoff'],
   'format.meta-ad': ['deliverable.translations', 'deliverable.handoff'],
+  // The campaign's landing page (ADR 0211). Written, not shot or spoken, so the same two.
+  'format.landing-page': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {
