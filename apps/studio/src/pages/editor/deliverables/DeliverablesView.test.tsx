@@ -84,6 +84,7 @@ function render(document: StudioDocument, activeId: string | null, over: Partial
           onSetTranslationNumerals={() => {}}
           onSetTranslationSection={() => {}}
           onMarkTranslationReviewed={() => {}}
+          onSetTranslationNote={() => {}}
           onSetTranslatorNote={() => {}}
           onRemoveDoNotTranslate={() => {}}
           onOpenAnchoredRecords={() => {}}
@@ -1092,11 +1093,13 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(groups[0]?.textContent).not.toContain('Needs editing')
       // s2's source has not moved — no warning, no "Mark reviewed" button, on the same
       // page (positive control: proves the flag is section-specific, not a page-wide
-      // default). It still carries its own "Add a note" button (LEX-036) — a different
-      // feature, covered by its own describe block below.
+      // default). It still carries its two note buttons — the translator's note (LEX-036)
+      // and the note on this language (ADR 0203) — each a different feature with its own
+      // describe block below.
       expect(groups[1]?.textContent).not.toContain('Source changed')
       expect([...(groups[1]?.querySelectorAll('button') ?? [])].map((b) => b.textContent)).toEqual([
         'Add a note',
+        'Add a note on the Arabic',
       ])
     })
 
@@ -1369,6 +1372,78 @@ describe('translations of the script, aligned by section and paragraph', () => {
       expect(groups[1]?.querySelector('.dl-tr-note-field')).toBeNull()
       expect([...groups[1]!.querySelectorAll('button')].some((b) => b.textContent === 'Add a note')).toBe(
         true,
+      )
+    })
+  })
+
+  // The transcreation note (ADR 0203) — what THIS language's version carries differently,
+  // and why. The target-scoped segment comment Trados and memoQ both ship, drawn as the
+  // SAME revealed textarea the translator's note above uses, directly beneath it.
+  describe('a note on one language’s own version, beneath the note about the source', () => {
+    const langNote = (root: ParentNode) =>
+      root.querySelector<HTMLTextAreaElement>('.dl-tr-lang-note-field')
+
+    it('"Add a note on the Arabic" reveals a textarea labelled for that language', () => {
+      render(doc({ translations: [arabic] }), 'deliverable.translations')
+      const group = host.querySelector('.dl-tr-group')!
+      const add = [...group.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Add a note on the Arabic',
+      )
+      expect(add).not.toBeUndefined()
+      expect(langNote(group)).toBeNull()
+      act(() => add!.click())
+      expect(langNote(group)).not.toBeNull()
+      // Only THIS note opened — the one about the source is a separate reveal, so the
+      // writer is not handed two empty boxes for pressing one button.
+      expect(
+        [...group.querySelectorAll('.dl-tr-group__note-field .w-label')].map((l) => l.textContent),
+      ).toEqual(['Note on the Arabic'])
+      expect(langNote(group)?.getAttribute('dir')).toBe('auto')
+    })
+
+    it('a language that already carries a note shows it open, with no button', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'Black Friday starts now.' }],
+        translations: [{ ...arabic, notes: { s1: 'White Friday — the region’s own name.' } }],
+      })
+      render(document, 'deliverable.translations')
+      const group = host.querySelector('.dl-tr-group')!
+      expect(langNote(group)?.value).toBe('White Friday — the region’s own name.')
+      expect(
+        [...group.querySelectorAll('button')].some((b) => b.textContent?.startsWith('Add a note on')),
+      ).toBe(false)
+    })
+
+    it('typing calls onSetTranslationNote with the language, the section and the text', () => {
+      const onSetTranslationNote = vi.fn()
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'The hook.' }],
+        translations: [{ ...arabic, notes: { s1: 'A start.' } }],
+      })
+      render(document, 'deliverable.translations', { onSetTranslationNote })
+      setValue(langNote(host)!, 'A start. And why.')
+      expect(onSetTranslationNote).toHaveBeenCalledWith('t1', 's1', 'A start. And why.')
+    })
+
+    it('follows the selected language — unlike the note about the source above it', () => {
+      const document = doc({
+        sections: [{ id: 's1', title: 'Hook', body: 'The hook.' }],
+        translations: [
+          { ...arabic, notes: { s1: 'The Arabic leads on the offer.' } },
+          { ...french, notes: { s1: 'Le français garde le jeu de mots.' } },
+        ],
+        translatorNotes: { s1: 'Keep the brand name untranslated.' },
+      })
+      render(document, 'deliverable.translations')
+      expect(langNote(host)?.value).toBe('The Arabic leads on the offer.')
+      const frenchName = [...host.querySelectorAll<HTMLButtonElement>('.dl-tr-lang__name')].find(
+        (button) => button.textContent === 'French',
+      )!
+      act(() => frenchName.click())
+      expect(langNote(host)?.value).toBe('Le français garde le jeu de mots.')
+      // The note ABOUT THE SOURCE did not move — that is the whole difference between them.
+      expect(host.querySelector<HTMLTextAreaElement>('.dl-tr-note-field')?.value).toBe(
+        'Keep the brand name untranslated.',
       )
     })
   })
