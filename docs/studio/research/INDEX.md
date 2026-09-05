@@ -155,3 +155,4 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 
 - [Ad-Variant Matrix platform contracts](ad-variant-matrix-platforms.md) — whoever rebuilds the ad deliverables (ADR 0201): Google/Microsoft rules, Meta evidence limits, asset entry and bulk handoff precedents. Kept when ADR 0200 was reverted.
 - [A writer's own words — dictionaries, style sheets, termbases and glossaries](writers-own-words-dictionaries-and-glossaries.md) — a DISCOVERY pass on where a writer's own correct-but-unlisted names, terms and chosen spellings go, in both languages.
+- [Renaming a thing on a surface where ONE press already opens it](rename-on-a-single-click-opens-surface.md) — VS Code's Explorer, pinned at tag 1.108.0: a single-click-opens list binds rename to F2 and a context-menu row, never to a double-click, which already means open-pinned there (ADR 0204)
