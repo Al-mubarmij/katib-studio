@@ -44,6 +44,7 @@ import {
   documentCharacterCount,
   formatTickerReadout,
   briefField,
+  briefTerms,
   materialUsageForDocument,
   clockTempos,
   formatMinutes,
@@ -893,6 +894,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     crashRestore,
     lastSavedAt,
     versions,
+    describeVersion,
     restoreVersion,
     lockDraft,
     renameVersion,
@@ -2206,15 +2208,29 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
     // the other seven checks still run, because a missing word list is a reason to say
     // less, never a reason to say nothing.
+    // WHAT MAY BE LOOKED FOR, and what to look for with it (ADR 0191). The Format
+    // declares which checks run over a document written in it; the brief profile declares
+    // which of its own fields hold the job's must-say and must-not-say lines. Both are
+    // pack data, so no field id and no check id is written out here — a project type that
+    // declares neither simply gets neither, with nothing to change on this screen.
+    const inputs = {
+      format: formatFor(doc.formatId),
+      mustSay: briefProfile?.mustSayFieldId
+        ? briefTerms(briefField(brief, briefProfile.mustSayFieldId))
+        : [],
+      mustNotSay: briefProfile?.mustNotSayFieldId
+        ? briefTerms(briefField(brief, briefProfile.mustNotSayFieldId))
+        : [],
+    }
     if (!documentHasArabic(doc)) {
-      setChecks(judged(runChecks(doc)))
+      setChecks(judged(runChecks(doc, inputs)))
       return
     }
     void loadArabicStemLexicon().then(
-      (arabicStems) => setChecks(judged(runChecks(doc, { arabicStems }))),
-      () => setChecks(judged(runChecks(doc))),
+      (arabicStems) => setChecks(judged(runChecks(doc, { ...inputs, arabicStems }))),
+      () => setChecks(judged(runChecks(doc, inputs))),
     )
-  }, [])
+  }, [brief, briefProfile])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
@@ -4770,6 +4786,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // be open when Hand off is chosen has nothing to do with it (ADR 0208).
             packagingProfile={packagingProfileFor(activeProjectType.packagingProfileId)}
             dirty={dirty}
+            versions={historyVersions}
           />
         ) : (
           <ProjectNodeView view={projectView} />
@@ -4847,6 +4864,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               restoreVersion(id)
             }}
             onRenameVersion={renameVersion}
+            onDescribeVersion={describeVersion}
             onLockDraft={lockDraft}
           />
         )}
@@ -4872,6 +4890,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
             // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
             onJump={(id) => {
+              // A must-say line that is MISSING has no place in the manuscript to jump to,
+              // so its finding points at the brief that asks for it (ADR 0191) — and this
+              // is where that pseudo-section id becomes the one move that helps: go and
+              // read the line. Every other finding is in the writing, and scrolls to it.
+              if (id.startsWith('brief:')) {
+                setProjectView('brief')
+                if (isCompact) setMobileArea('stage')
+                return
+              }
               scrollToSection(id)
               if (isCompact) setMobileArea('stage')
             }}

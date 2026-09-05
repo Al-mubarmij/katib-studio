@@ -182,8 +182,13 @@ describe('the report before hand off says what the deck is missing', () => {
     const messages = report(message).findings.map((finding) => finding.message)
     expect(messages).not.toContain('The brief’s “What this copy must do” is empty.')
     expect(messages).toContain('The brief’s “Tone of voice” is empty.')
-    expect(messages).toContain('The brief’s “Must say, must not say” is empty.')
-    // The other three lines are the writer's own ground and are deliberately not named.
+    // ADR 0191 split that one brief line in two and the id stayed on this half, so the
+    // deck names the same field under its new label. Whether the deck should also name
+    // the forbidden half is a product decision neither unit made; the recipe's ids are
+    // unchanged, so it does not.
+    expect(messages).toContain('The brief’s “Must say” is empty.')
+    expect(messages).not.toContain('The brief’s “Must not say” is empty.')
+    // The other lines are the writer's own ground and are deliberately not named.
     expect(messages).not.toContain('The brief’s “Who it’s for” is empty.')
   })
 
