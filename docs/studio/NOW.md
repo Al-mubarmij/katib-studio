@@ -167,10 +167,13 @@ archive's own order — cut from the Message on the ordinary canvas, printed in 
 deck, derive-only. Not one slot carries a cap, and that is the finding rather than an
 omission: nobody publishes a maximum for a hero headline, and the title-tag and
 meta-description figures that circulate belong to the search result row. The LANDING PAGE
-is still deferred and is a destination profile over this same stack, not a second stack
-(ADR 0210 §4). What ADR 0210 leaves open on purpose is §2A:81's per-section
-headline/body/CTA sub-slot, which the flat canvas cannot express and which is not invented
-there; M9, the five-second read the roadmap hangs on this row, is untouched.
+is a SIBLING Format, not a profile over this stack: its own record in the same `web`
+family, with its own section vocabulary, built the same day (ADR 0211). ADR 0210 §4 carries the correction and
+the split: this unit owns the general web page and the Web page type's future seams (the
+search-result row, the share card, title/slug/meta, heading level on a section); ADR 0211
+owns the campaign's landing page. What ADR 0210 leaves open on purpose is §2A:81's
+per-section headline/body/CTA sub-slot, which the flat canvas cannot express and which is
+not invented there; M9, the five-second read the roadmap hangs on this row, is untouched.
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.

@@ -533,13 +533,18 @@ export const MESSAGE_FORMAT: Format = {
    * the two assets still absent.
    *
    * The SEARCH-AD SET and the LANDING PAGE — which part 1 names as the campaign's first
-   * two assets — are deliberately NOT here yet: an ad set is only real once its slots
-   * carry the platform's published caps and its card is drawn, and a landing page is only
-   * real once its search-result row and its fold are, and both need the destination-profile
-   * seam that part 2 §5 lists first. Naming them here before those exist would be an id
-   * with nothing behind it, and this file's own header rule is that a dangling id stays
-   * inert rather than being rendered as a promise kept. A landing page is a DESTINATION
-   * PROFILE over this same stack, not a second stack (ADR 0210 §4).
+   * two assets — are absent HERE and arrive on their own branches the same day: the ad set
+   * once its slots could carry the platform's published caps (ADR 0206), and the landing
+   * page as its own Format in this same `web` family (ADR 0211). Until each of those
+   * lands, naming its id here would be a dangling id rendered as a promise kept, which is
+   * this file's own header rule.
+   *
+   * THE LANDING PAGE AND THIS PAGE ARE SIBLINGS, not one stack with two profiles, and
+   * ADR 0210 §4 records why the first draft of that ADR said otherwise: section roles live
+   * in `structureTemplate`, which is per-Format, so two pages whose blocks are named
+   * differently are two Formats by construction. This one writes a site's own pages —
+   * hero, about, feature, pricing, FAQ. ADR 0211's writes one page for one offer —
+   * headline, subhead, call to action, problem, proof, objections, closing call to action.
    */
   repurposeTargets: [
     'format.newsletter',

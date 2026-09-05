@@ -129,18 +129,47 @@ So the file declares no `cap` and no `hardCap`, and `theCampaign.test.ts` assert
 absence rather than leaving it to be filled in later by somebody who reads an empty field
 as an oversight.
 
-## 4. The landing page is a profile over this stack, not a second stack
+## 4. The landing page is a SIBLING Format, not a profile over this stack
 
-Recorded here so the two units cannot drift. The general web page is the SECTION STACK —
-what the archive's §2A:81 describes, and what §2A:85 says the case study, the press
-release and the SEO page reuse as schema variants. A LANDING PAGE is that same stack with
-a destination profile over it: §1C:45 gives it as "Section stack, **single-goal** — one
-offer, one CTA; matched to ad/awareness stage", and the feature map's Web page row names
-its two frames (the search result row and the share card) and its fold. Those frames, the
-title/slug/meta fields behind them, the heading level on a section and the designer and
-developer notes are the destination-profile seam (feature map §5, seams 1 and 4) — not
-section roles, and not this unit. `MESSAGE_FORMAT.repurposeTargets` still does not name
-`format.landing-page`, for the reason that has not changed.
+This section said the opposite when it was written, and the correction is recorded here
+rather than quietly rewritten, because the reasoning is the useful part.
+
+**What it claimed.** That a landing page is this same section stack with a destination
+profile over it, on the strength of the archive's §1C:45 row — "Landing page | Section
+stack, single-goal | One offer, one CTA; matched to ad/awareness stage".
+
+**What is actually built.** ADR 0211 (PR #83, the same day) ships `format.landing-page` as
+its own Format in the same `family: 'web'`, with its own section vocabulary: Headline,
+Subhead, Call to action, Problem, Section, Proof, Objections, Closing call to action. Its
+grounding is `research/landing-page-copy-conventions.md`, a discovery pass written for that
+question.
+
+**ADR 0211 is right, and the reason is mechanical rather than a matter of whose research is
+newer.** A destination profile carries FIELDS and FRAMES — a title, a slug, a meta
+description, the row that draws them. Section ROLES do not live there. They live in
+`Format.structureTemplate`, which is per-Format by construction. So two pages whose blocks
+are named differently cannot be one Format with two profiles; they are two Formats. And the
+two vocabularies barely overlap: a landing page has no About and no FAQ block, this stack
+has no Problem, no Objections and no Closing call to action. The archive row that suggested
+otherwise is one table cell in a pass that was mapping the whole deliverable landscape, and
+it is superseded for this question by a pass that studied the page itself.
+
+**So the two units divide like this, and neither claims the other's roles.**
+
+| | This unit (ADR 0210) | ADR 0211 |
+|---|---|---|
+| Format | `format.web-page` | `format.landing-page` |
+| The page it writes | a marketing site's own pages — home, about, feature, pricing | one page written for one campaign, with one offer |
+| Section roles | hero, about, feature, pricing, FAQ | headline, subhead, cta, problem, section, proof, objection, closing-cta |
+| Governs | the general web page, and the Web page TYPE's future seams — the search-result row, the share card, the title/slug/meta fields, heading level on a section | the campaign's landing page |
+
+ADR 0211 §"Does not build" reserves those seams to this side in its own words, and its
+`LANDING_PAGE_FORMAT` comment names "the about, feature and pricing pages" as this unit's.
+The two agree; only this section's first draft did not.
+
+**What the original claim was right about, and what survives it:** the landing page must
+not be a project type of its own with its own field editor (ADR 0201), and it must not be a
+second general web-page stack. ADR 0211 is neither.
 
 ## 5. What is left open, on purpose
 
