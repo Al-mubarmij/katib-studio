@@ -35,6 +35,21 @@ export type ProjectRootNodeId =
   | 'brief'
   | 'documents'
   | 'materials'
+  /**
+   * The words this project spells its own way — the people in it, the places, a coined
+   * term, a product, a show's own chosen spelling of a foreign name (ADR 0186).
+   *
+   * It is DECLARED here rather than shown everywhere, because that is what CLAUDE.md's
+   * feature-availability rule asks of anything a project type might not want. Every type
+   * shipped today declares it, INCLUDING the plain project, and that is a judgement about
+   * writing rather than an oversight: the trade keeps this list for a book, a magazine
+   * piece, a translation, a television series and a subtitled film alike
+   * (research/writers-own-words-dictionaries-and-glossaries.md §§2-4), and a type that
+   * seeds nothing still holds a writer's own names. A later type that genuinely has no
+   * use for one leaves this out and shows no row, the way a type with no destination
+   * shows no Packaging.
+   */
+  | 'terms'
   // The as-recorded/translated TRANSCRIPT root node was CUT (de-personalization #6):
   // what was actually said is a post-production record. Translations of the script now
   // live per-document under Deliverables (`deliverable.translations`), not at the project.
@@ -243,7 +258,12 @@ export const BLANK_PROJECT_TYPE: ProjectType = {
   blurb: 'An empty project. Add documents as you go.',
   hidden: true,
   documents: [],
-  rootNodes: ['documents', 'materials'],
+  // 'terms' joins the two nodes every project really has (ADR 0186). It is not a node
+  // with nothing behind it — the thing behind it is the writer's own list, empty until
+  // they put a word in it and honest about being empty until then — so ADR 0023's
+  // lossless-migration rule is kept rather than bent: an existing project gains a place
+  // to keep its own names, and no project on disk is rewritten to give it one.
+  rootNodes: ['documents', 'materials', 'terms'],
   deliverableSetIds: [],
 }
 
@@ -274,7 +294,7 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   standaloneFormatIds: ['format.short-video'],
   // Packaging and Deliverables left this list in N8: they are per-DOCUMENT and now sit
   // under each document, so the target is never ambiguous (ADR 0029 → ADR 0037).
-  rootNodes: ['brief', 'documents', 'materials'],
+  rootNodes: ['brief', 'documents', 'materials', 'terms'],
   documentNodes: ['packaging', 'deliverables'],
   // Stays empty on purpose — see the field's own note. The set is declared by the
   // Video script Format, and the recipe is named by `publishRecipeId` below.
@@ -338,7 +358,12 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // every other asset — a campaign that names a product and its offer writes two naming
   // sheets, and one that launches two products writes two strings sheets.
   standaloneFormatIds: ['format.naming', 'format.microcopy'],
-  rootNodes: ['brief', 'documents', 'materials'],
+  // `terms` is declared here for the same reason every other shipped type declares it
+  // (ADR 0186): a campaign carries the brand's own names, a coined product name and the
+  // spelling this campaign has settled on, and none of those is a word any dictionary
+  // holds. The guard in `namesAndTerms.test.ts` makes a new type decide rather than
+  // inherit; this type decides yes.
+  rootNodes: ['brief', 'documents', 'materials', 'terms'],
   documentNodes: ['deliverables'],
   // Empty on purpose, exactly as the video type's is — see the field's own note. The set
   // is declared by each Format, and the recipe is named by `publishRecipeId` below.

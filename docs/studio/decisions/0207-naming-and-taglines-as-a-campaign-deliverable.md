@@ -195,3 +195,25 @@ unit recorded that check as arriving later, as one data line. This is that line.
 
 Nothing else about the sheet changes. No check was written for it, and it still ships no
 naming-specific instrument.
+
+### Second note, later the same day — ADR 0186 landed too
+
+The paragraph above under "No second copy of anything already in flight" named three
+mechanisms and said that until they landed this Format would run every check the studio
+runs. Two of the three have now landed on `main`, and neither needed a line of naming-aware
+code:
+
+- **ADR 0191**, the checks-per-format seam and the superlative check — the addendum above.
+- **ADR 0186**, a candidate clashing with a term the project spells its own way. It is
+  inherited rather than declared: the Campaign type carries a `terms` root node, the
+  editor passes the project's own words into `runChecks` for every document it opens, and
+  the checks stop speaking about a coined product name because it is a word no stem list
+  holds. A naming sheet is where coined words are written, so this is the Format that
+  needed it most, and it arrived without this Format being mentioned anywhere in it. That
+  is the manifest thesis holding: a naming sheet is a Format record, and the studio's
+  mechanisms find it on their own.
+
+ADR 0194's `Take.name`/`Take.note` — a candidate carrying the writer's written reason for
+keeping or setting it aside — is on `main` as well, and the Takes panel on this Format is
+already wired for it, so the sheet carries reasons with no second mechanism. Every
+mechanism M14 asked for is now present, and none of them is a copy.

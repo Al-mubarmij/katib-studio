@@ -57,7 +57,13 @@ none of it refusing anything — and the folder goes out as one of three **packs
 developer's carrying the copy as keyed strings. The rest of the Copywriting family (naming, ad
 variants, microcopy, sales page, email sequence, brand coherence) is researched and
 specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
-naming the units after this one. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
+naming the units after this one. The first mechanism of that family landed 2026-09-04
+(ADR 0194, roadmap M6): a version now carries the writer's own name for it and the reason
+it exists, the Memory panel draws from the slot in hand rather than only from other
+pieces, and the deck prints the options considered — the versions the writer explained,
+and only those. It also settled by evidence what the row had guessed: no tool in four
+families offers a closed list of headline "kinds", so the studio ships a name and refuses
+the picker. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
 built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
 0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
 
@@ -93,7 +99,14 @@ so is whether a filler word should go, so those rows carry no button at all. And
 stopped forgetting (ADR 0177): a finding a writer sets aside stays set aside, at either of
 two named scopes, keyed on the words and their surroundings rather than on an offset that
 any edit above it would shift — with an Ignored list that says what was set aside and takes
-it back.
+it back. And the check was still speaking about words that were never wrong, because a
+name is exactly the shape it notices — a word no stem list holds — which ADR 0186 closed
+the same day: a project now keeps its own Names and terms, in either script, added from
+the tree, from the finding row's answers cell beside Ignore, or from `Edit` over a
+selection, the last being the route the English-only writer has since nothing
+is ever flagged for them. It silences the spelling check and nothing else, which is Word's
+own line about a custom dictionary, and the list heads the lists under the script at Hand
+off, the way a copyeditor's style sheet travels with the manuscript.
 
 The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
 that had said "do not continue into these without adoption": "why you started" and the
@@ -193,7 +206,7 @@ needed, and that seam was already broken: `File ▸ Add document` read a Format'
 (`ProjectType.standaloneFormatIds`).
 
 **C4 shipped on 2026-09-05 (ADR 0212): the Strings sheet**, the campaign's product copy.
-One Format record again, one optional word on the `Format` type, and two pure serializers.
+One Format record again, one optional word on the `Format` type, and no new serializer.
 A section IS a keyed string — the title is the key, the body is the string, the role is the
 kind of control — so the Skim lens reads as the archive's key → string table with nothing
 built for it, and the studio's checks reach every string. It adds NO exporter: ADR 0195's
@@ -208,14 +221,9 @@ archive's "per-key char limit" is a WRITER'S limit, not a destination's, and is 
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
 
-**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
-owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
-cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
-`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
-which is what makes an Arabic description honest against YouTube's byte limit, where the
-panel had been reporting characters remaining of a field already refused. Live for
-YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
-is still the Campaign spec's, and nothing here answers part 1's four open calls.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): roadmap **M5**, the slot and its published cap (ADR 0208), shipped
+2026-09-04 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
