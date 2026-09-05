@@ -28,7 +28,9 @@ import {
   focusSectionOn,
   handleCanvasPaste,
   markToggleTransaction,
+  paragraphDirectionTransaction,
   readActiveMarks,
+  readParagraphDirectionState,
   readCanvasBodySelection,
   readCanvasSelectionSpan,
   routeNativeHistoryInput,
@@ -1020,7 +1022,13 @@ describe('typing, an outside change, and ⌘Z', () => {
     // Everything is back where it started, in one page.
     expect(proseToSections(editor.state.doc)).toEqual({
       title: PAGE.title,
-      sections: PAGE.sections.map((s) => ({ id: s.id, title: s.title, body: s.body, marks: [] })),
+      sections: PAGE.sections.map((s) => ({
+        id: s.id,
+        title: s.title,
+        body: s.body,
+        marks: [],
+        paragraphDirections: [],
+      })),
     })
   })
 })
@@ -1356,7 +1364,7 @@ describe('⌘A in the manuscript, end to end (C-013)', () => {
     expect(after.sections.find((s) => s.id === 'a')?.title).toBe('X')
     expect(after.sections.find((s) => s.id === 'a')?.body).toBe(PAGE.sections[0]?.body) // the body untouched
     expect(after.sections.find((s) => s.id === 'b')).toEqual({
-      id: 'b', title: 'Turn', body: PAGE.sections[1]?.body, marks: [],
+      id: 'b', title: 'Turn', body: PAGE.sections[1]?.body, marks: [], paragraphDirections: [],
     })
   })
 
@@ -1868,5 +1876,86 @@ describe('pending formatting at a collapsed caret (F5)', () => {
     expect(kinds(editor)).toEqual(['underline', 'strikethrough'])
     toggle(editor, 'strikethrough')
     expect(kinds(editor)).toEqual(['underline'])
+  })
+})
+
+/**
+ * PARAGRAPH DIRECTION, PRESSED ON A REAL PAGE (ADR 0175).
+ *
+ * The unit tests above prove the storage; this proves the press. Both the toolbar's two
+ * buttons and the Edit menu's two rows come through
+ * `paragraphDirectionTransaction`/`readParagraphDirectionState`, so what those two
+ * answer IS what the writer gets.
+ */
+describe('setting a paragraph’s direction on the page', () => {
+  const caretIn = (editor: EditorView, text: string) => {
+    let at = -1
+    editor.state.doc.descendants((node, pos) => {
+      if (at === -1 && node.isText && node.text === text) at = pos + 1
+    })
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, at)),
+    )
+  }
+
+  it('sets the paragraph the caret sits in, and leaves its neighbour on auto', () => {
+    const { view: editor } = mount(chromeWith())
+    caretIn(editor, 'and a hook echo')
+    editor.dispatch(paragraphDirectionTransaction(editor.state, 'rtl')!)
+
+    const section = proseToSections(editor.state.doc).sections.find((s) => s.id === 'a')!
+    expect(section.paragraphDirections).toEqual([{ start: 13, end: 28, dir: 'rtl' }])
+    expect(section.body.slice(13, 28)).toBe('and a hook echo')
+    // Not one character of the writing moved.
+    expect(section.body).toBe(PAGE.sections[0]!.body)
+  })
+
+  it('reports back what the caret’s paragraph carries, so the buttons can draw pressed', () => {
+    const { view: editor } = mount(chromeWith())
+    caretIn(editor, 'and a hook echo')
+    expect(readParagraphDirectionState(editor.state)).toEqual({ dir: null, available: true })
+    editor.dispatch(paragraphDirectionTransaction(editor.state, 'ltr')!)
+    expect(readParagraphDirectionState(editor.state)).toEqual({ dir: 'ltr', available: true })
+    caretIn(editor, 'a hook line')
+    expect(readParagraphDirectionState(editor.state)).toEqual({ dir: null, available: true })
+  })
+
+  it('clears back to auto, leaving the paragraph exactly as it started', () => {
+    const { view: editor } = mount(chromeWith())
+    caretIn(editor, 'third para')
+    editor.dispatch(paragraphDirectionTransaction(editor.state, 'rtl')!)
+    editor.dispatch(paragraphDirectionTransaction(editor.state, null)!)
+    expect(proseToSections(editor.state.doc).sections.find((s) => s.id === 'b')!
+      .paragraphDirections).toEqual([])
+  })
+
+  it('makes no transaction at all when the paragraph is already set that way', () => {
+    const { view: editor } = mount(chromeWith())
+    caretIn(editor, 'third para')
+    editor.dispatch(paragraphDirectionTransaction(editor.state, 'rtl')!)
+    expect(paragraphDirectionTransaction(editor.state, 'rtl')).toBeNull()
+  })
+
+  it('sets every paragraph a selection touches, the way Word does', () => {
+    const { view: editor } = mount(chromeWith())
+    editor.dispatch(editor.state.tr.setSelection(new AllSelection(editor.state.doc)))
+    editor.dispatch(paragraphDirectionTransaction(editor.state, 'rtl')!)
+    const sections = proseToSections(editor.state.doc).sections
+    expect(sections[0]!.paragraphDirections).toHaveLength(2)
+    expect(sections[1]!.paragraphDirections).toHaveLength(1)
+    // Mixed is no single answer, so neither button draws pressed — but they are set.
+    expect(readParagraphDirectionState(editor.state).dir).toBe('rtl')
+  })
+
+  it('greys where there is no paragraph in reach — a heading is not one', () => {
+    const { view: editor } = mount(chromeWith())
+    let heading = -1
+    editor.state.doc.descendants((node, pos) => {
+      if (heading === -1 && node.type.name === 'heading') heading = pos + 1
+    })
+    editor.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, heading)),
+    )
+    expect(readParagraphDirectionState(editor.state)).toEqual({ dir: null, available: false })
   })
 })
