@@ -79,6 +79,7 @@ import {
   type Sha256Digest,
 } from './deliverables'
 import { materialCredit, openPromises, type StudioDocument } from './document'
+import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
 import { isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { handoffNoteOf } from './handoffNotes'
@@ -251,6 +252,19 @@ export interface PublishRecipe {
    * the engine alone (ADR 0004; ADR 0088's own "never a score, never a gate").
    */
   handoffChecks?: readonly PublishCheckSpec[]
+  /**
+   * Whether this recipe's index page carries THE VERSION PANEL (ADR 0198) — the saved
+   * version the folder was handed off at, the writer's note on it, and the plain counts
+   * against the version before.
+   *
+   * DATA per project type, never a hardcoded surface (ADR 0002, CLAUDE.md's
+   * availability rule): the copy deck declares it because a client reads a deck as one
+   * of several rounds and asks which round this is; the video packet declares nothing,
+   * so every packet it has ever produced stays byte-identical.
+   *
+   * Absent means no panel.
+   */
+  versionPanel?: boolean
 }
 
 /**
@@ -323,6 +337,14 @@ export interface PublishContext {
    * all keeps getting the exact bytes it always has.
    */
   chrome?: PublishChrome
+  /**
+   * The document's own takes (ADR 0194), for the one file that prints the road not
+   * taken. Passed in like `labels` and `brief` rather than read off the document,
+   * because takes are filed beside a document rather than inside it. Absent means the
+   * caller has none to give, and the options file simply does not appear — which is
+   * exactly what every packet written before this field existed still gets.
+   */
+  takes?: DocTakes
   /**
    * The recipe's own `sectionNote` declaration, resolved for the packet's language and
    * passed in like `labels` and `chrome` (ADR 0195). Absent means this production kind
@@ -719,6 +741,53 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
       ])
     })
     return toCsv(rows)
+  },
+  /**
+   * OPTIONS CONSIDERED (ADR 0194) — per slot, the line that is in the deck and every
+   * other line written for it, each with the writer's own reason.
+   *
+   * The form is named trade practice, not taste: a copy deck that presents more than
+   * one headline or CTA states each option WITH a short prose rationale, so the client
+   * reads not only what the line says but why it was written
+   * (`research/copywriting-studio-features.md`, addendum §3, Belinda Weaver). The two
+   * prefixes are the studio's own already-shipped, already-localized pair from the
+   * packaging option lists (`candidateLines` above) rather than a second wording
+   * invented for this file (ADR 0046).
+   *
+   * WHAT DOES NOT GO OUT. Only a take the writer has NAMED or given a REASON appears.
+   * An unlabelled take is working history, and `CAMPAIGN_PUBLISH_RECIPE.neverIncluded`
+   * has always promised that history stays home; saying why is what makes a version an
+   * OPTION rather than a draft. A document where nobody said why writes no file at all.
+   */
+  'publish.campaign.options': ({ document, takes, chrome: chromeIn }) => {
+    if (!takes) return ''
+    const chrome = chromeIn ?? DEFAULT_PUBLISH_CHROME
+    const reason = (take: Take): string => {
+      const parts = [take.name, take.note].filter((part) => part.length > 0)
+      return parts.length === 0 ? '' : `    ${parts.join(' — ')}`
+    }
+    const blocks = sectionOptions(takes, document.sections)
+      .map((group) => {
+        const considered = group.alsoConsidered.filter(isLabelledTake)
+        if (considered.length === 0) return ''
+        const section = document.sections.find((s) => s.id === group.sectionId)
+        const live = (section?.body ?? group.current?.text ?? '').trim()
+        const lines: string[] = []
+        if (group.slot.length > 0) lines.push(group.slot)
+        if (live.length > 0) {
+          lines.push(`${chrome.packaging.chosenPrefix}${live}`)
+          const why = group.current ? reason(group.current) : ''
+          if (why) lines.push(why)
+        }
+        for (const take of considered) {
+          lines.push(`${chrome.packaging.alsoConsideredPrefix}${take.text.trim()}`)
+          const why = reason(take)
+          if (why) lines.push(why)
+        }
+        return lines.join('\n')
+      })
+      .filter((block) => block.length > 0)
+    return blocks.length > 0 ? `${blocks.join('\n\n')}\n` : ''
   },
 }
 
@@ -1449,6 +1518,44 @@ export interface PublishIndexPart {
   runtimeSeconds?: number
 }
 
+/**
+ * THE VERSION PANEL a deck's index page prints (ADR 0198) — the saved version this
+ * folder was handed off at, what the writer said changed in it, and the plain counts
+ * derived from the comparison with the version before.
+ *
+ * Everything here is a fact the studio actually holds. The copy deck's own convention
+ * writes "V1 (of 3)" where the total is the versions PLANNED
+ * (`research/copywriting-deliverables-and-tools.md` §1); the studio cannot know a plan,
+ * so `total` is the versions SAVED and the panel says so in the writer's own terms
+ * rather than claiming a number it does not have (ADR 0004).
+ */
+export interface PublishVersionPanel {
+  /**
+   * The version's own name, as the writer named it in History — ABSENT for a version
+   * they never named, whose stored `label` is its own ISO `createdAt` and would print
+   * a machine timestamp at the head of the sentence with the same moment, humanised,
+   * three words later. `versionPanelFrom` drops it; the renderer then uses the
+   * chrome's `unnamedTemplate`, which says the same thing without a name.
+   */
+  label?: string
+  number: number
+  total: number
+  savedAt: string // ISO
+  /** The writer's own account of what changed. Empty prints no line. */
+  note: string
+  /** What changed against the version before it. Absent when this is the first save. */
+  since?: {
+    number: number
+    addedSections: number
+    removedSections: number
+    changedSections: number
+    wordsBefore: number
+    wordsAfter: number
+  }
+  /** Whether the writing moved on after that version was saved. */
+  unsaved: boolean
+}
+
 export interface PublishIndexOptions {
   recipe: PublishRecipe
   /** The project's real name, exactly as the writer wrote it. */
@@ -1470,6 +1577,12 @@ export interface PublishIndexOptions {
    * never what it had to fit. Absent leaves every row exactly as it was.
    */
   caps?: Readonly<Record<string, LengthCap>>
+  /**
+   * The version this folder was handed off at (ADR 0198). Printed only when the recipe
+   * declares a panel AND this is given, so a packet from a recipe that declares none —
+   * every video packet — is byte-identical to what it always was.
+   */
+  version?: PublishVersionPanel
 }
 
 /**
@@ -1695,6 +1808,47 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     .filter((block) => block.length > 0)
     .join('\n')
 
+  // THE VERSION PANEL (ADR 0198). Printed only when the recipe declares one AND the
+  // caller passed a version, so a recipe that declares none renders the empty string
+  // and its page is unchanged to the byte. Every line is a fact the studio holds: the
+  // version's own name and place in the saved run, the writer's note in their own
+  // words, the counts derived from the comparison, and — when the live document has
+  // moved on since — one sentence saying so, because a recipient who is told which
+  // version this is would otherwise read the folder as that version exactly.
+  const version = options.recipe.versionPanel === true && options.version ? options.version : null
+  const versionBlock = version
+    ? [
+        `<h2>${escapeHtml(chrome.version.heading)}</h2>`,
+        `<p class="note" dir="auto">${escapeHtml(
+          formatChromeTemplate(
+            version.label ? chrome.version.panelTemplate : chrome.version.unnamedTemplate,
+            {
+              label: version.label ?? '',
+              number: localizeDigits(String(version.number), language),
+              total: localizeDigits(String(version.total), language),
+              date: publishGeneratedAtDisplay(version.savedAt, language),
+            },
+          ),
+        )}</p>`,
+        version.note ? `<p dir="auto">${escapeHtml(version.note)}</p>` : '',
+        version.since
+          ? `<p class="note">${escapeHtml(
+              formatChromeTemplate(chrome.version.sinceTemplate, {
+                number: localizeDigits(String(version.since.number), language),
+                added: localizeDigits(String(version.since.addedSections), language),
+                removed: localizeDigits(String(version.since.removedSections), language),
+                changed: localizeDigits(String(version.since.changedSections), language),
+                before: localizeDigits(String(version.since.wordsBefore), language),
+                after: localizeDigits(String(version.since.wordsAfter), language),
+              }),
+            )}</p>`
+          : '',
+        version.unsaved ? `<p class="note">${escapeHtml(chrome.version.unsaved)}</p>` : '',
+      ]
+        .filter((line) => line.length > 0)
+        .join('\n')
+    : ''
+
   // What was held back is a fact about the JOB, so an item counts as included only
   // when at least one document actually carried it.
   const includedIds = new Set(options.parts.flatMap((part) => part.items.map((item) => item.id)))
@@ -1750,6 +1904,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     // HMS's and SciLifeLab's README guidance — the owner ruled that an explanation
     // nobody asked for: the listing shows the names. Only the order remains.
     `<p class="note">${escapeHtml(chrome.index.namingRule)}</p>`,
+    versionBlock,
     sections,
     held.length > 0 ? `<h2>${escapeHtml(chrome.index.notInFolderHeading)}</h2>` : '',
     held.length > 0
@@ -1825,6 +1980,12 @@ export interface PublishArchiveOptions {
    * Forwarded verbatim to the index page, which is the only thing that reads it.
    */
   caps?: Readonly<Record<string, LengthCap>>
+  /**
+   * The version this folder was handed off at (ADR 0198), passed straight through to
+   * `00-START-HERE.html`. Absent — or a recipe that declares no panel — renders the
+   * page exactly as it has always been rendered, down to the byte.
+   */
+  version?: PublishVersionPanel
 }
 
 export interface PublishedArchive {
@@ -1989,6 +2150,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       language: options.language,
       chrome: options.chrome,
       caps: options.caps,
+      version: options.version,
     }),
   })
   return {

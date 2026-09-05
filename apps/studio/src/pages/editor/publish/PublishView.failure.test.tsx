@@ -100,7 +100,8 @@ function render(): void {
           document={doc}
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-          brief={briefOf(doc)}
+          takes={{ anchors: [], takes: [] }}
+      brief={briefOf(doc)}
           projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
           loadDocument={() => Promise.resolve(undefined)}
           formatOf={() => LONG_VIDEO_FORMAT}
@@ -109,7 +110,8 @@ function render(): void {
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
           packagingProfile={null}
-        dirty={false}
+          dirty={false}
+          versions={[]}
           now={() => NOW}
         />
       </HelpLinkProvider>,

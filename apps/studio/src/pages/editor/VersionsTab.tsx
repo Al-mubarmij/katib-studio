@@ -16,7 +16,14 @@ import { useInlineRename } from '@/shared/useInlineRename'
  * Precedent: research/trash-and-version-history-patterns.md — Google Docs' named-version
  * naming/restore convention, combined here with a Git-style commit graph; no single
  * surveyed writing tool ships both together, so the synthesis is worth a quick owner
- * look rather than treated as fully settled.
+ * look rather than treated as fully settled. The CHANGE NOTE on a row is
+ * research/copywriting-deliverables-and-tools.md §1: a copy deck past the first draft
+ * carries the writer's own prose notes on what changed instead of inline track changes,
+ * because "tracking changes becomes distracting if there are more than a few small
+ * changes" — the practitioners' own words, given identically by two independent sources.
+ * Its FORM is the Inspector's comment composer, unchanged (`InspectorTab.tsx`, the
+ * `.ed-comment-compose` form): a real `<form>`, one `<textarea class="ed-input"
+ * dir="auto">`, a submit and a Cancel. Prose about a thing, committed on purpose.
  */
 interface VersionsTabProps {
   versions: DocumentVersion[]
@@ -25,6 +32,8 @@ interface VersionsTabProps {
   onCompare: () => void
   onRestore: (versionId: string) => void
   onRename: (versionId: string, label: string) => void
+  /** Write (or clear) one version's change note — the writer's own account (ADR 0198). */
+  onDescribe: (versionId: string, note: string) => void
   onLock: (label: string) => void
 }
 
@@ -70,9 +79,97 @@ interface VersionRowProps {
   onComparisonToggle: (versionId: string) => void
   onRestore: (versionId: string) => void
   onRename: (versionId: string, label: string) => void
+  onDescribe: (versionId: string, note: string) => void
 }
 
-function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRename }: VersionRowProps) {
+/**
+ * WHAT CHANGED IN THIS VERSION, in the writer's own words (ADR 0198, roadmap M7).
+ *
+ * Written on purpose, never generated: the studio counts the sections and the words on
+ * its own and prints those beside this, but the sentence saying what the round was for
+ * is the writer's, in either script, and the copy deck's start-here page prints it
+ * verbatim. That is the whole of the trade's own convention — a deck past the first
+ * draft states what changed in prose (`research/copywriting-deliverables-and-tools.md`
+ * §1) — so a paraphrase written by the studio would be the one thing the convention is
+ * for, invented.
+ *
+ * Closed until asked for, because a textarea on every row of a long graph is a wall.
+ * Submitting an empty field CLEARS the note, which is the same gesture as writing one
+ * and needs no second control.
+ */
+function VersionNote({ version, onDescribe }: { version: DocumentVersion; onDescribe: (versionId: string, note: string) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(version.note ?? '')
+  const note = version.note ?? ''
+  // A named milestone is known by its name; an unnamed save by the same humanised
+  // moment the row already prints, so the field never announces a raw ISO string.
+  const subject = isMilestone(version) ? version.label : new Date(version.createdAt).toLocaleString()
+
+  if (editing) {
+    return (
+      <form
+        className="ed-versions-note-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onDescribe(version.id, draft)
+          setEditing(false)
+        }}
+      >
+        {/* The field IS what the writer just asked for; not focusing it drops a keyboard
+            user onto <body> (ADR 0044 finding 6), the same deliberate site the comment
+            composer already takes. The directive sits on the ATTRIBUTE, because that is
+            the line the rule reports — the composer's own one-line element hides that. */}
+        <textarea
+          className="ed-input ed-versions-note-field"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- the writer asked for this field; see above
+          autoFocus
+          dir="auto"
+          aria-label={`What changed in ${subject}`}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <div className="ed-versions-note-actions">
+          <button type="submit" className="ed-control ed-control--accent">
+            Save
+          </button>
+          <button
+            type="button"
+            className="ed-control"
+            onClick={() => {
+              setDraft(note)
+              setEditing(false)
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    )
+  }
+
+  return (
+    <div className="ed-versions-note">
+      {note ? (
+        <p className="w-prose ed-versions-note-text" dir="auto">
+          {note}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="ed-control ed-versions-note-btn"
+        aria-label={`${note ? 'Edit' : 'Say'} what changed in ${subject}`}
+        onClick={() => {
+          setDraft(note)
+          setEditing(true)
+        }}
+      >
+        {note ? 'Edit what changed' : 'Say what changed'}
+      </button>
+    </div>
+  )
+}
+
+function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRename, onDescribe }: VersionRowProps) {
   const v = node.version
   const milestone = isMilestone(v)
   // Restore fires immediately but is not itself undoable in the ordinary sense — it IS
@@ -129,6 +226,7 @@ function VersionRow({ node, comparisonIndex, onComparisonToggle, onRestore, onRe
         ))}
       <div className="w-value ed-versions-when">{new Date(v.createdAt).toLocaleString()}</div>
       <div className="w-meta ed-versions-meta">{v.wordCount.toLocaleString()} words</div>
+      <VersionNote version={v} onDescribe={onDescribe} />
       {restoreConfirm.isConfirming ? (
         <div className="ed-versions-restore-confirm">
           <p className="w-note ed-versions-restore-note">
@@ -198,6 +296,7 @@ export function VersionsTab({
   onCompare,
   onRestore,
   onRename,
+  onDescribe,
   onLock,
 }: VersionsTabProps) {
   const rows = flatten(buildVersionTree(versions))
@@ -240,6 +339,7 @@ export function VersionsTab({
               onComparisonToggle={toggleComparison}
               onRestore={onRestore}
               onRename={onRename}
+              onDescribe={onDescribe}
             />
           ))}
         </ul>

@@ -158,6 +158,7 @@ import {
   restoreRangeComments,
   restoreLinks,
   restorePassageLinks,
+  labelTake as labelTakePure,
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
@@ -257,6 +258,7 @@ import {
   getVersion,
   listVersions,
   updateVersionLabel,
+  updateVersionNote,
 } from '@/shared/persistence/versionsStore'
 import {
   appendCutVerified,
@@ -940,6 +942,8 @@ export interface StudioValue {
   lockDraft: (label: string) => void
   /** Rename a stored version's label (naming a milestone). */
   renameVersion: (versionId: string, label: string) => void
+  /** Write (or clear) one version's own account of what changed (ADR 0198). */
+  describeVersion: (versionId: string, note: string) => void
 
   // Cuts tray (removed sections, kept so nothing is lost — the PERSISTENT layer
   // beyond the 6-second undo toast; the two coexist). Browse/search/restore from
@@ -965,6 +969,12 @@ export interface StudioValue {
   removeTake: (takeId: string) => void
   /** Put a removed alternate back in its list. */
   restoreTake: (takeId: string) => void
+  /**
+   * Give an alternate the writer's own name, or the reason it exists (ADR 0194). Either
+   * half alone is a legitimate call; both are free text. A removed alternate can be
+   * named too — the killed line is the one whose reason goes missing.
+   */
+  labelTake: (takeId: string, patch: { name?: string; note?: string }) => void
 
   // The craft drawer (roadmap Phase 3) — optional, pull-only, post-hoc (Charter
   // principle 6). None of this leads: nothing below runs, appears or changes a word
@@ -4446,6 +4456,15 @@ export function StudioProvider({
     [applyTakes],
   )
 
+  // Name an alternate, or say why it exists (ADR 0194). One undo step, like every other
+  // take operation, and a no-op — no commit, no store write — when nothing changed.
+  const labelTake = useCallback(
+    (takeId: string, patch: { name?: string; note?: string }) => {
+      applyTakes((filed) => labelTakePure(filed, takeId, patch))
+    },
+    [applyTakes],
+  )
+
   // The alternates for one section, newest first — what the Takes group and the
   // section's "N takes" chip both read. A section nothing has been filed against
   // answers with an empty list, so the zero-state renders nothing at all.
@@ -4809,6 +4828,18 @@ export function StudioProvider({
     [bumpVersions],
   )
 
+  // Write a version's change note (ADR 0198) — the writer's own account of what changed
+  // in it, which a copy deck's start-here page prints verbatim. Store-only, exactly like
+  // the rename above, so it bumps the same revision to re-render the tab. No notice: the
+  // sentence they typed is on screen, in the row, which is the whole of the feedback.
+  const describeVersion = useCallback(
+    (versionId: string, note: string) => {
+      updateVersionNote(versionId, note)
+      bumpVersions()
+    },
+    [bumpVersions],
+  )
+
   // The Cuts tray reader. Like `versions`, it re-reads the store whenever `cutsRev`
   // changes (a record/restore/clear), so the Cuts tab always shows the current tray.
   const cuts = useCallback(
@@ -5075,6 +5106,7 @@ export function StudioProvider({
       restoreVersion,
       lockDraft,
       renameVersion,
+      describeVersion,
       cuts,
       restoreCut,
       takes,
@@ -5083,6 +5115,7 @@ export function StudioProvider({
       chooseTake,
       removeTake,
       restoreTake,
+      labelTake,
       toggleBeat,
       setSceneCard,
       setHandoffNote,
@@ -5239,6 +5272,7 @@ export function StudioProvider({
       restoreVersion,
       lockDraft,
       renameVersion,
+      describeVersion,
       cuts,
       restoreCut,
       takes,
@@ -5247,6 +5281,7 @@ export function StudioProvider({
       chooseTake,
       removeTake,
       restoreTake,
+      labelTake,
       toggleBeat,
       setSceneCard,
       setHandoffNote,
