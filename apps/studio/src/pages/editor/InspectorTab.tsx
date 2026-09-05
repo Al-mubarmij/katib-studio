@@ -10,6 +10,8 @@ import {
 } from 'react'
 import {
   anchorForSection,
+  capCount,
+  capSentence,
   clockTempos,
   countWords,
   cutTakesFor,
@@ -1813,6 +1815,36 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
 }
 
 /**
+ * The published cap on THIS beat, where its Format declares one (`SectionSlot.cap`,
+ * ADR 0208).
+ *
+ * Precedent: the Inspector's own shipped `Row` — a label and a value, the same form
+ * the Words and Runtime rows beside it already use — plus the packaging counter's
+ * count-down sentence (GOV.UK, ADR 0024), which is the studio's one way of saying
+ * "how much is left of somebody else's maximum".
+ *
+ * It exists because a Thread's posts have carried X's 280-character limit as PROSE
+ * since ADR 0038 — "About 280 characters" inside the slot's hint — with nothing
+ * counting it. The writer read the number and then counted by eye. A slot that
+ * declares no cap renders nothing at all, which is every beat of a script.
+ */
+function SectionCapRow({ section, format }: { section: Section; format: Format | null }) {
+  const cap = format?.structureTemplate.find((slot) => slot.role === section.role)?.cap
+  if (!cap) return null
+  const count = capCount(section.body, cap)
+  return (
+    <>
+      {/* No colour and no is-over class: the SENTENCE changes ("6 characters too many
+          of 280"), which is the studio's rule everywhere a count meets a cap and the
+          only version a screen-magnifier user can read (WCAG 1.4.1). */}
+      <Row label="Length">{capSentence(count, cap.unit)}</Row>
+      {/* Whose limit it is, under the number, exactly as the packaging fields do it. */}
+      <p className="w-note ed-insp-note">{cap.limitSource}</p>
+    </>
+  )
+}
+
+/**
  * The runtime GOAL and how far in the script is (`targets.ts`, ledger §4d).
  *
  * A goal is two numbers and it never gates anything: it is here to be glanced at, and
@@ -1995,6 +2027,7 @@ export function InspectorTab({
             </div>
             <SectionRoleRow section={section} format={format} />
             <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
+            <SectionCapRow section={section} format={format} />
             {/* "Runtime" is how long this beat PLAYS, counted at the speaking clock the
                 `tempo` prop carries. For a Newsletter, Thread or Article there is nothing
                 that plays, and `clockTempos` hands every Format a speaking clock anyway —

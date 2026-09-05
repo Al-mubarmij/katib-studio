@@ -141,6 +141,17 @@ export interface PublishChrome {
     /** `{count}`, `{names}`, `{date}`. */
     madeFromManyTemplate: string
     namingRule: string
+    /**
+     * The published cap on the field a packaging file holds, stated beside that file
+     * in the listing (ADR 0208). `{max}` is the number; `{unit}` is the word for what
+     * was counted, from `capUnitWords` below. The SOURCE sentence is deliberately not
+     * printed here: it is English prose owned by the destination profile, and an
+     * Arabic packet must not carry an English paragraph. The writer meets the source
+     * at the field itself, in the studio.
+     */
+    capTemplate: string
+    /** The word for what a cap counted, by `CountedIn`. Plural; a cap is never 1. */
+    capUnitWords: { graphemes: string; utf16: string; bytes: string }
     notInFolderHeading: string
     fileHeader: string
     whatItIsHeader: string
@@ -245,6 +256,8 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
       'The numbered folders are ordered the way you would use them: the script first, ' +
       'then the packaging, then what the edit needs, then your own working notes, if ' +
       'you chose to send them.',
+    capTemplate: 'Up to {max} {unit}.',
+    capUnitWords: { graphemes: 'characters', utf16: 'UTF-16 units', bytes: 'UTF-8 bytes' },
     notInFolderHeading: 'Not in this folder',
     fileHeader: 'File',
     whatItIsHeader: 'What it is',
