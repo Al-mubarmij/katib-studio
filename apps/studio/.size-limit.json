@@ -82,6 +82,12 @@
     "gzip": true
   },
   {
+    "name": "Preferences window chunk (gzip, on demand)",
+    "path": "dist/assets/PreferencesWindow-*.js",
+    "limit": "6 kB",
+    "gzip": true
+  },
+  {
     "name": "Shelf chunk (gzip, on demand)",
     "path": "dist/assets/Shelf-*.js",
     "limit": "8 kB",

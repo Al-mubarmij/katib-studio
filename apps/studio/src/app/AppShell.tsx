@@ -29,17 +29,6 @@ import { MobileMenu } from '@/pages/editor/MobileMenu'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
-/**
- * Preferences stays EAGER, and that is a finding rather than an oversight (ADR 0188).
- * It was moved behind `import()` with the rest and moved back: a real-browser probe
- * showed that on the FIRST open the window mounts after the shell has already gone
- * inert, so `StudioWindow` captures `document.body` as the element to give the keyboard
- * back to, and Escape strands the writer on the body instead of the menu they came from
- * (ADR 0124's contract). The second open, with the window already mounted, is correct.
- * Three and a half kilobytes is not worth that, and the same shape sits under Help —
- * recorded in open-questions §B25, archived 2026-09-05 to reference/open-questions-archive-2026-09.md, with the measurement.
- */
-import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
 import { AboutWindow } from '@/pages/about/AboutWindow'
 
 /**
@@ -64,6 +53,17 @@ const EditorPage = lazy(() =>
 )
 const HelpWindow = lazy(() =>
   import('@/pages/help/HelpWindow').then((m) => ({ default: m.HelpWindow })),
+)
+/**
+ * Preferences, on the same latch (ADR 0197). ADR 0188 moved it back to eager because a
+ * first open left the keyboard on `document.body` when Escape closed it — the window
+ * mounting after the shell had gone inert, so it captured the body as the place to give
+ * the keyboard back to. ADR 0189 fixed that at the cause: the shell now remembers where
+ * the keyboard was, so a window arriving on the press asks and gets the real control.
+ * With the reason gone, the chunk is worth having.
+ */
+const PreferencesWindow = lazy(() =>
+  import('@/pages/preferences/PreferencesWindow').then((m) => ({ default: m.PreferencesWindow })),
 )
 import { CommandPalette } from './CommandPalette'
 import {
@@ -271,6 +271,12 @@ export function AppShell() {
   useEffect(() => {
     if (helpOpen) setHelpEverOpened(true)
   }, [helpOpen])
+  // The same latch for Preferences (ADR 0197), for the same reason: mounted from the
+  // first open onward, never unmounted on close.
+  const [preferencesEverOpened, setPreferencesEverOpened] = useState(false)
+  useEffect(() => {
+    if (preferencesOpen) setPreferencesEverOpened(true)
+  }, [preferencesOpen])
   const windowOpenRef = useRef(false)
   useEffect(() => {
     windowOpenRef.current = preferencesOpen || helpOpen || aboutOpen
@@ -570,11 +576,17 @@ export function AppShell() {
           )}
         </div>
         <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />
-        <PreferencesWindow
-          open={preferencesOpen}
-          shortcuts={shortcuts}
-          onClose={() => setPreferencesOpen(false)}
-        />
+        {preferencesEverOpened && (
+          // Fallback null, like Help's: the window's own open transition is the visible
+          // response and the chunk is small.
+          <Suspense fallback={null}>
+            <PreferencesWindow
+              open={preferencesOpen}
+              shortcuts={shortcuts}
+              onClose={() => setPreferencesOpen(false)}
+            />
+          </Suspense>
+        )}
         {/* Eagerly imported, unlike Help: the About window carries no content module,
             only the names and the symbol, so there is no chunk worth splitting. */}
         <AboutWindow open={aboutOpen} onClose={() => setAboutOpen(false)} />
