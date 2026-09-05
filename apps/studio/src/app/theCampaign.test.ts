@@ -203,6 +203,7 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
       'format.google-search-ad',
       'format.microsoft-search-ad',
       'format.meta-ad',
+      'format.landing-page',
     ])
     // Every one resolves: the Message promises no asset kind nobody registers.
     for (const target of MESSAGE_FORMAT.repurposeTargets) {
@@ -210,7 +211,7 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
     }
   })
 
-  it('names the ad set now that its slots carry published caps, and still not the landing page', () => {
+  it('names both assets part 1 promised, and caps only what a destination publishes', () => {
     // Part 1 names the search-ad set and the landing page as the campaign's first two
     // assets, and both were absent ON PURPOSE until an ad set's slots could carry the
     // platform's published caps. They can (ADR 0206, on ADR 0208's counted slot), so the
@@ -231,26 +232,69 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
     for (const slot of findFormat('format.meta-ad')!.structureTemplate) {
       expect(slot.cap, `meta/${slot.role} invented a cap`).toBeUndefined()
     }
-    // The landing page is still absent, and for the reason that has not changed: its
-    // search-result row and its fold are not drawn, so the id would open onto nothing.
-    expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.landing-page')
+    // The landing page is named now too (ADR 0211), and it declares no cap on any slot
+    // for the reason that is the finding rather than a gap: a landing page is a page the
+    // writer controls end to end, so no destination publishes a length for a headline, a
+    // subhead, body copy or a button — and the two fields a search engine does touch have
+    // no published length either (`research/landing-page-copy-conventions.md`). A number
+    // we cannot cite is not a cap.
+    expect(MESSAGE_FORMAT.repurposeTargets).toContain('format.landing-page')
+    for (const slot of findFormat('format.landing-page')!.structureTemplate) {
+      expect(slot.cap, `landing-page/${slot.role} invented a cap`).toBeUndefined()
+    }
   })
 
-  it('puts an ad on the same canvas as every other document, so every instrument reaches it', () => {
+  it('puts every campaign asset on the same canvas, so every instrument reaches it', () => {
     // The failure this pins is a real one that reached `main` and came back off it
     // (ADR 0200, reverted by ADR 0201): ad formats declared `editorSurface: 'grid'`, which
     // took them off the single ProseMirror canvas ADR 0014 makes law and took Findings,
     // the craft instruments, Names and terms and the Arabic checks with them.
-    for (const id of ['format.google-search-ad', 'format.microsoft-search-ad', 'format.meta-ad']) {
+    // The landing page is in this list rather than in one of its own: it is the same
+    // kind of thing (ADR 0211), and the guard that would have caught the reverted work
+    // is the guard that has to cover every asset added after it.
+    for (const id of [
+      'format.google-search-ad',
+      'format.microsoft-search-ad',
+      'format.meta-ad',
+      'format.landing-page',
+    ]) {
       const format = findFormat(id)!
       expect(format.editorSurface, id).toBe('prose')
       // And none of the three empties the fields that make a document part of the studio.
       expect(format.previewLenses.length, id).toBeGreaterThan(0)
       expect(format.methodTags.length, id).toBeGreaterThan(0)
       expect(format.deliverableSetIds, id).toEqual(['publish.campaign'])
-      // Derive-only: an ad set cut from nothing is not an asset of a campaign.
+      // Derive-only: an asset cut from nothing is not an asset of a campaign.
       expect(format.standaloneCreation, id).toBeUndefined()
     }
+  })
+
+  it('puts the landing page’s hero first, and the Message’s words where they belong', () => {
+    const page = findFormat('format.landing-page')!
+    // THE HERO. The one arrangement every source in the pass agrees on: the headline, the
+    // subhead and the one action, together, before a visitor scrolls. It is the first
+    // three slots and all three are seeded, so a new page opens on them.
+    expect(page.structureTemplate.slice(0, 3).map((slot) => slot.role)).toEqual([
+      'headline',
+      'subhead',
+      'cta',
+    ])
+    for (const slot of page.structureTemplate.slice(0, 3)) {
+      expect(slot.seed, slot.role).not.toBe(false)
+      expect(slot.max, slot.role).toBe(1)
+    }
+    // WHERE A MESSAGE'S WORDS LAND. `deriveDocumentFromSource` pours everything it cannot
+    // match by role into the first slot with no maximum, so which slot that is decides
+    // whether a proposition arrives as the page's body or inside its button. Giving the
+    // call to action a maximum is what keeps it out of the way.
+    const unbounded = page.structureTemplate.filter((slot) => slot.max === undefined)
+    expect(unbounded[0]?.role, 'the body slot must be the first unbounded one').toBe('section')
+    // AND BY ROLE. The Message's own Proof sections land in the page's Proof slot rather
+    // than in its body, because both call the same thing by the same word (ADR 0039). A
+    // seeded slot is the only kind derive can match into, so this one is seeded.
+    const proof = page.structureTemplate.find((slot) => slot.role === 'proof')
+    expect(proof?.seed).not.toBe(false)
+    expect(MESSAGE_FORMAT.structureTemplate.some((slot) => slot.role === 'proof')).toBe(true)
   })
 
   it('gives the Message the lanes a campaign really reads, and none of a script’s', () => {

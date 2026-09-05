@@ -309,6 +309,8 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   'format.google-search-ad': [],
   'format.microsoft-search-ad': [],
   'format.meta-ad': [],
+  // And the landing page (ADR 0211), for the same reason: a page is written, never spoken.
+  'format.landing-page': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

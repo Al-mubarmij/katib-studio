@@ -36,6 +36,8 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.google-search-ad': ['publish.campaign'],
   'format.microsoft-search-ad': ['publish.campaign'],
   'format.meta-ad': ['publish.campaign'],
+  // The landing page (ADR 0211): the copy deck and nothing else, like the ads beside it.
+  'format.landing-page': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

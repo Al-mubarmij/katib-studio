@@ -7,6 +7,7 @@ import { sourceRoleLabelFor, type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
   GOOGLE_SEARCH_AD_FORMAT,
+  LANDING_PAGE_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
   META_AD_FORMAT,
@@ -45,6 +46,10 @@ const FORMATS: Record<string, Format> = {
   [GOOGLE_SEARCH_AD_FORMAT.id]: GOOGLE_SEARCH_AD_FORMAT,
   [MICROSOFT_SEARCH_AD_FORMAT.id]: MICROSOFT_SEARCH_AD_FORMAT,
   [META_AD_FORMAT.id]: META_AD_FORMAT,
+  // The page an ad sends people to (ADR 0211) — the other half of the campaign's first
+  // two assets, registered on the same terms: derive-only, because a landing page written
+  // for no campaign is a page with no offer on it.
+  [LANDING_PAGE_FORMAT.id]: LANDING_PAGE_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

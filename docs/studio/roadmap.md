@@ -129,16 +129,7 @@ a second set (`packages/packs/src/formats.ts`, ADR 0158).
   against the platform's published limit, media slots, the thread as a numbered export.
 - [ ] **4 · Short as its own project type** — today a document inside a video project
   (ADR 0135); its own start and its own set.
-- [x] **5 · A guard that makes the gap impossible to hide** (SHIPPED, ADR 0157) — a format
-  may declare only a deliverable set whose deliverables it can produce; a Newsletter
-  pointed at a shot list fails the suite. Built ahead of rows 0–4 because it touches none
-  of their seams: `pages/editor/publish/formatDeliverableSets.test.ts` reads one maximal
-  document under each Format and under a teleprompter-surfaced twin of it, so what the
-  FORMAT withholds separates from what the writer simply did not write. Today's five all
-  pass — each writes real files of `publish.long-video`, so ADR 0037 §3's declaration is
-  honest — and the four files the three text Formats withhold (ADR 0081) are a table a
-  change has to come through. The rows above still have to give the written Formats their
-  own sets; this is what holds the line when they do.
+- [x] **5 · A guard that makes the gap impossible to hide** (SHIPPED, ADR 0157) — moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md) on 2026-09-05 when this file's byte guard bound (ADR 0109).
 
 ## Row 0's mechanisms, scoped (from [`reference/copywriting-studio/`](reference/copywriting-studio/INDEX.md))
 
@@ -205,6 +196,14 @@ the Campaign's spec is written from the rows the owner keeps.
   the cap in anything this studio could reach; and “Meta folds past 125” is dropped outright — that
   number traces to secondary blogs, Meta’s own SDK carries no limit, and the Meta Format therefore
   ships with no cap at all.
+  **The landing page landed beside it the same day (ADR 0211) and belongs to this row only as its
+  limit:** it is the campaign's other first asset, on the same seam and the same canvas, and it
+  declares NO cap on any slot — because a landing page is a page the writer controls end to end,
+  and nothing publishes a length for a headline, a subhead, body copy or a button. Google states
+  there is no fixed length for a search snippet, and that it may show a title it generated instead
+  of the one written, which is also why no search-result row is drawn. Where a destination owns the
+  field this row's mechanism states its number; where nobody owns it, the honest declaration is
+  silence.
   **Builds on:** `LengthUnit 'chars'` and `Format.hardCap`, both reserved
   (`packages/core/src/types.ts:20`, `:96`); the grapheme counter `packagingCount`
   (`packages/core/src/packaging.ts:521`, ADR 0024 §3); the counter's shipped surface
