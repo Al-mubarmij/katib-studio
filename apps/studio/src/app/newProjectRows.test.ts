@@ -54,6 +54,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     // Exactly what `AppShell` hands the registry: the OFFERED types, in pack order.
     projectTypes: listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label })),
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'Writing',

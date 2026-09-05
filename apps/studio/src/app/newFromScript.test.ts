@@ -36,6 +36,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     formats: listFormats().map((format) => ({ id: format.id, label: format.label })),
     projectTypes: [],
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'Chernobyl',

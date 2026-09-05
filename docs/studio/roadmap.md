@@ -272,12 +272,24 @@ the Campaign's spec is written from the rows the owner keeps.
   **Builds on:** several documents per project (ADRs 0029, 0037); the timeline lane that derives
   chapters from sections at a clock (`apps/studio/src/pages/editor/TimelineLanes.tsx`).
   **To build:** order and spacing across a job's documents, and the lane reading them.
-- [ ] **M14 · The naming and tagline surface** (pain 14). Many one-liners side by side, length
-  beside each, sound devices marked BY HAND with the shipped highlight marks, a shortlist, and
-  clearance notes as linked materials. Never a scorer.
-  **Builds on:** the `oneliners` surface core reserves (`packages/core/src/types.ts:29`); Takes;
-  the packaging shortlist with one primary; the highlight marks (ADR 0035).
-  **To build:** the surface itself. The data seams are reserved and empty.
+- [x] **M14 · The naming and tagline surface** (pain 14) — **shipped 2026-09-05, ADR 0207.**
+  The `Naming sheet` Format, born blank inside a Campaign: a `name` and a `tagline` role, both
+  repeatable, on the ordinary prose canvas. "Many one-liners side by side, length beside each"
+  is the shipped **Skim lens** doing a second job — one row per candidate, its role at the
+  left and its length at the right — so no surface was built and the candidates keep Findings,
+  the craft instruments and the Arabic checks (the failure ADR 0201 backed out). Sound devices
+  are marked BY HAND with the highlight marks, as this row asked. Setting a candidate aside is
+  cutting it, and the Cuts tray keeps it. Clearance notes are Materials linked to a candidate.
+  **The `oneliners` surface was NOT used:** it is an unwired member of a type union, and
+  declaring one is exactly what ADR 0201 named as the Ad-Variant Matrix's error. The reserved
+  `'lines'` LENGTH unit WAS spent, the Thread's `'posts'` case one medium over — the ticker
+  reads how many candidates are on the table, and the Format declares no tempo.
+  **Not built, with the source that says why (ADR 0207 §5):** no pronounceability measure and
+  no trademark database — the trade's own answer to both is a person, not a score. The
+  packaging shortlist could not be the shortlist: a Campaign declares no packaging profile.
+  **Left to a named owner:** a per-candidate character count waits on the per-slot `'chars'`
+  seam; the superlative check, the checks-per-format seam and the own-words clash arrive as
+  one data line each when ADR 0191 and ADR 0186 land, never as a second implementation.
 - [ ] **M15 · Past the edge, named so they are not lost** (part 1 §15, and part 2 §5's two).
   Cross-project reuse — the client's terms, boilerplate and swipe file following the writer into
   the next job — sits outside the one-project model. Review states need a second person in the

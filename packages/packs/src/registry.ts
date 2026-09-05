@@ -8,6 +8,7 @@ import {
   ARTICLE_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
+  NAMING_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
@@ -34,6 +35,10 @@ const FORMATS: Record<string, Format> = {
   // here that belongs to no video's job. Registered like any other, so `formatFor`
   // resolves it and File ▸ New lists it with the rest.
   [MESSAGE_FORMAT.id]: MESSAGE_FORMAT,
+  // M14's Format (ADR 0207) — the campaign's names and taglines. Registered like any
+  // other; which project type OFFERS it from scratch is the type's own declaration
+  // (`standaloneFormatIds`), never this registry's business.
+  [NAMING_FORMAT.id]: NAMING_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

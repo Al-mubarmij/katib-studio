@@ -67,6 +67,9 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // The Message is written, not shot or spoken (ADR 0158), so inside a video project's
   // deliverables profile it carries what the other written Formats carry and nothing else.
   'format.message': ['deliverable.translations', 'deliverable.handoff'],
+  // The naming sheet is written and never spoken (ADR 0207), so it carries the same two
+  // the other written Formats do, for the same reason.
+  'format.naming': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {

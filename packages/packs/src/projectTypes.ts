@@ -142,6 +142,27 @@ export interface ProjectType {
    * working (ADR 0023's lossless-migration rule). Absent or empty means no limit.
    */
   singleDocumentFormatIds?: readonly string[]
+  /**
+   * The Formats this type offers FROM SCRATCH — a blank document, not derived from
+   * anything (ADR 0207, completing ADR 0135's seam).
+   *
+   * `Format.standaloneCreation` says a Format CAN be born blank. It never said WHICH
+   * kind of job offers it, because until now only one Format declared it and only one
+   * project type existed to be wrong about. `File ▸ Add document` read every registered
+   * Format that declared the capability, so a Campaign already offered "Add a Short" —
+   * a video's companion, in a job with no video in it — and the second Format to declare
+   * the capability would have put a campaign's row in a video's File menu. That is the
+   * leak CLAUDE.md's feature-availability rule names: work done for one project type
+   * inherited by another that should not have it.
+   *
+   * So the capability is DATA per project type, the way availability always is, and the
+   * two facts have one home each: the Format says it can be born blank, the type says it
+   * offers it. Absent or empty means this type offers no from-scratch creation at all,
+   * which is what the fallback and the tutorial types mean by saying nothing.
+   * `packs.test.ts` pins every id here to a Format that really declares the capability,
+   * so a list can never offer a row the Format refuses.
+   */
+  standaloneFormatIds?: readonly string[]
   /** The tree's root nodes for this type, in display order. */
   rootNodes: readonly ProjectRootNodeId[]
   /**
@@ -246,6 +267,11 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // what makes that intent enforceable rather than accidental. A follow-up video is a
   // new project, and everything cut FROM this script is still welcome here.
   singleDocumentFormatIds: ['format.long-video'],
+  // The Short, and only the Short: an original Short is planned alongside the episode
+  // and shot with it, so it is born blank rather than cut (ADR 0135). Naming this here
+  // is what keeps a campaign's own from-scratch document out of a video's File menu
+  // (ADR 0207) — before this line the row was every Format that declared the capability.
+  standaloneFormatIds: ['format.short-video'],
   // Packaging and Deliverables left this list in N8: they are per-DOCUMENT and now sit
   // under each document, so the target is never ambiguous (ADR 0029 → ADR 0037).
   rootNodes: ['brief', 'documents', 'materials'],
@@ -306,6 +332,11 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // One Message per campaign, and no limit on the assets. A second message is a second
   // campaign; a fourth email is not.
   singleDocumentFormatIds: ['format.message'],
+  // The naming sheet is the campaign's one from-scratch document (ADR 0207): the names
+  // and taglines are written FOR the message rather than cut from its prose, which is
+  // the Short's relation to an episode one medium over. Uncapped, like every other asset
+  // — a campaign that names a product and its offer writes two sheets.
+  standaloneFormatIds: ['format.naming'],
   rootNodes: ['brief', 'documents', 'materials'],
   documentNodes: ['deliverables'],
   // Empty on purpose, exactly as the video type's is — see the field's own note. The set
@@ -341,6 +372,23 @@ export function formatsAtDocumentLimit(
   const capped = type.singleDocumentFormatIds ?? []
   if (capped.length === 0) return []
   return capped.filter((formatId) => formatIdsInProject.includes(formatId))
+}
+
+/**
+ * Which Formats this type offers from scratch (ADR 0207). Pure: the type's own declared
+ * list, intersected with what the Formats themselves say they can do, so a list that
+ * names a Format which does not declare `standaloneCreation` offers nothing rather than
+ * a row the Format refuses. Absent or empty means this type offers none.
+ */
+export function standaloneFormatsFor(
+  type: ProjectType,
+  formats: readonly { id: string; standaloneCreation?: boolean }[],
+): string[] {
+  const offered = type.standaloneFormatIds ?? []
+  if (offered.length === 0) return []
+  return offered.filter((id) =>
+    formats.some((format) => format.id === id && format.standaloneCreation === true),
+  )
 }
 
 /** Does this type's tree show that root node? Pure lookup over the declared list. */

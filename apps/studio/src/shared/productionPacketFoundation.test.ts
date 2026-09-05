@@ -31,6 +31,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.thread': ['publish.long-video', 'publish.campaign'],
   'format.article': ['publish.long-video', 'publish.campaign'],
   'format.message': ['publish.campaign'],
+  // One job kind only, like the Message: a naming sheet belongs to a campaign's hand off
+  // and to no video's job (ADR 0207).
+  'format.naming': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

@@ -106,6 +106,9 @@ function fullCtx(): CommandContext {
     ],
     projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
+    // The type's half of the from-scratch declaration (ADR 0207). This file tests the
+    // menu's SHAPE, so it offers what its own `formats` list declares.
+    standaloneFormatIds: ['format.short-video'],
     repurposeTargets: [{ id: 'format.newsletter', label: 'Newsletter' }],
     newFromScript: () => {},
     projectTitle: 'Why Chernobyl Exploded',
@@ -337,7 +340,13 @@ describe('one leading word, one idea (C-049)', () => {
       rows: { id: string; label: string; standaloneCreation?: boolean }[],
     ): CommandContext => {
       const base = fullCtx()
-      return { ...base, formats: rows }
+      return {
+        ...base,
+        formats: rows,
+        // The type offers whatever these rows declare, so this helper keeps testing the
+        // menu's shape rather than ADR 0207's availability rule (`oneScript.test.ts`).
+        standaloneFormatIds: rows.filter((row) => row.standaloneCreation === true).map((row) => row.id),
+      }
     }
     const addDocumentChildren = (context: CommandContext): MenuBarItem[] => {
       const items = buildMenus(context).find((m) => m.label === 'File')?.items ?? []

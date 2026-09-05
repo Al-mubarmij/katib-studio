@@ -495,3 +495,104 @@ export const MESSAGE_FORMAT: Format = {
   deliverableSetIds: ['publish.campaign'],
   methodTags: ['campaign', 'message'],
 }
+
+/**
+ * NAMING SHEET (roadmap M14, ADR 0207) — the campaign's names and taglines, one
+ * candidate a line, and the studio's first Format whose length is a COUNT OF OPTIONS.
+ *
+ * THE PAIN IT ANSWERS. Naming is divergent then convergent: dozens of candidates
+ * written down, narrowed to a shortlist of three to five, and cleared for trademark as a
+ * separate LATER step (`reference/copywriting-studio/01-pains-and-answers.md` §14, whose
+ * evidence is the archived naming pass at
+ * `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * §2A). A paragraph editor cannot hold forty options where the writer can see them all;
+ * a naming tool that scores them decides for the writer. This Format is neither.
+ *
+ * THE SLOTS are the two deliverables that archived pass separates, and it separates them
+ * because their measurements differ: a brand name is one word, sometimes coined; a
+ * tagline is three to seven, and it is developed alongside the name rather than after it,
+ * which is why one sheet holds both.
+ *
+ * THE NUMBERS IN THE HINTS ARE THE TRADE'S, not this studio's, exactly as the Thread's
+ * 280 characters and 5–10 posts are. The shortlist of three to five finalists and the
+ * trademark-after-narrowing sequence are the naming pass's own
+ * (`research/naming-and-tagline-craft.md` §1). The two slogan word-counts are published
+ * measurements from the Journal of Business Research, and the corpus entry records the
+ * finding that sits under them: length pulls recall and liking in OPPOSITE directions,
+ * so no single number is a target and none of these is a cap. They are hints on a slot.
+ * The writer is never stopped and nothing here is scored (ADR 0004).
+ *
+ * THE LENGTH UNIT IS THE POINT, the same way it is the Thread's. `LengthUnit` has
+ * reserved `'lines'` since the type was written and no Format has ever spent it. A
+ * naming sheet has no clock — nobody performs a shortlist, so `tempoWpm` and
+ * `tempoSource` are omitted, which is the case the `Format` type itself names ("omitted
+ * where tempo is meaningless (a tagline)"). Its length is how many candidates are on the
+ * table, and one section is one candidate.
+ *
+ * THE BOARD IS THE SKIM LENS, not a new surface. Skim already collapses every section to
+ * its role label, its opening line and an honest word count
+ * (`apps/studio/src/pages/editor/SkimView.tsx`), which over one-line sections IS the
+ * side-by-side read of every candidate with its length beside it. Building a second
+ * gallery would be a hand-rolled copy of a shipped pattern (ADR 0046), and taking the
+ * candidates off the prose canvas would take the Findings, the craft instruments and the
+ * Arabic checks with them — the mistake ADR 0201 backed out.
+ *
+ * WHAT IS DELIBERATELY NOT HERE: `repurposeTargets` is empty, and this Format is
+ * `standaloneCreation` instead. A naming sheet is related to the Message by PRODUCTION,
+ * not by derivation — the Short's own reason (ADR 0135) — and the placement rule in
+ * `deriveDocumentFromSource` is the evidence: with no role id in common, every one of the
+ * Message's sections would land in this Format's first repeatable slot, so a campaign's
+ * Boilerplate paragraph would arrive as a name candidate. Nobody derives a brand name by
+ * copying a paragraph. What the sheet takes from the Message it takes by being in the
+ * same project: the proposition is pinned above the work by the promise strip, the
+ * pillars are on the same `threads` lane, and the clearance notes are Materials.
+ */
+export const NAMING_FORMAT: Format = {
+  id: 'format.naming',
+  family: 'campaign',
+  label: 'Naming sheet',
+  lengthUnit: 'lines',
+  // No `tempoWpm` and no `tempoSource`, and that is a decision rather than an omission:
+  // the `Format` type's own words for this field are "omitted where tempo is meaningless
+  // (a tagline)". This is the first Format to be the case it was written for.
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'name',
+      label: 'Name',
+      hint: 'One candidate a line. A naming round narrows to three to five before any trademark search.',
+    },
+    {
+      role: 'tagline',
+      label: 'Tagline',
+      hint: 'Three to seven words. Most-recalled slogans average 3.9 words, most-liked 4.9.',
+    },
+  ],
+  // A sheet has no clock and nothing is cut from it, so the two lanes it keeps are the
+  // Thread's two, for a campaign's reasons: `threads` because the campaign's pillars are
+  // declared in the Message and named on the sections of every asset that carries them,
+  // so a writer can read which candidates carry which pillar; `takes` because a candidate
+  // is one line the writer chose over others, which is what the alternates are for.
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.skim'],
+  // The deck the campaign hands over is a Word file in the trade
+  // (`research/copywriting-deliverables-and-tools.md` §1), and the shortlist is part of
+  // it — the same two presets the Message declares, for the same reason.
+  shipPresets: ['export.docx', 'export.pdf'],
+  // Nothing is cut from a naming sheet: the name goes on to be used everywhere, but it is
+  // not a document another document is derived FROM. Empty here means the derive submenu
+  // says so rather than opening onto nothing (this file's own header rule).
+  repurposeTargets: [],
+  // One job kind only, and that is the whole point of the field (ADR 0021): a naming
+  // sheet belongs to a campaign's hand off and to no video's job, so it declares
+  // `publish.campaign` and not `publish.long-video`.
+  deliverableSetIds: ['publish.campaign'],
+  // A naming sheet is born blank rather than derived — the Short's own declaration and
+  // the Short's own reason, related by production rather than by derivation (ADR 0135).
+  // WHICH project types offer it is a second fact with its own home: the type's
+  // `standaloneFormatIds` (ADR 0207), so this row cannot leak into a video's File menu.
+  standaloneCreation: true,
+  // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): what a naming sheet
+  // is packaged by is its own writing, and a campaign publishes to nowhere.
+  methodTags: ['campaign', 'naming'],
+}

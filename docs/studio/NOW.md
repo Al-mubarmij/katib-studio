@@ -138,10 +138,21 @@ a Message, is ADR 0167's: the derive submenu reads the open document's own sourc
 the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
 **speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
 has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
-limits).
+limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
+declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
+reading clock prints for every Format (ADR 0207's limits).
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
+
+**M14 shipped on 2026-09-05 (ADR 0207): the Naming sheet**, the campaign's names and
+taglines. It is the first proof of the archive's pack thesis — one Format record, two lines
+of core, and no naming-specific surface: the Skim lens is the side-by-side board, and the
+candidates keep every check because they never leave the canvas. It also closed the seam it
+needed, and that seam was already broken: `File ▸ Add document` read a Format's
+`standaloneCreation` alone, with no project type in the question, so a Campaign was offering
+"Add a Short". From-scratch creation is now declared per project type
+(`ProjectType.standaloneFormatIds`).
 
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
