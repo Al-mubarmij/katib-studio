@@ -115,6 +115,10 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     // two): only the folder order remains.
     namingRule:
       'المجلدات المرقّمة مرتّبة بالترتيب الذي ستستخدمها به: النص أولًا، ثم التغليف، ثم ما يحتاجه المونتاج، ثم ملاحظاتك الخاصة بالعمل إن اخترت إرسالها.',
+    // First-pass MSA, NOT native-speaker-verified (same flag as the rest of this
+    // catalog, ADR 0101). Arabic digits are localized by the caller, as elsewhere.
+    capTemplate: 'حتى {max} {unit}.',
+    capUnitWords: { graphemes: 'حرفًا', utf16: 'وحدة UTF-16', bytes: 'بايت UTF-8' },
     notInFolderHeading: 'ما لم يُدرج في هذا المجلد',
     fileHeader: 'الملف',
     whatItIsHeader: 'ما هو',
