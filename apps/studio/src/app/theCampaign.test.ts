@@ -294,7 +294,12 @@ describe('it hands off its own deck, not the video’s folder', () => {
     expect([...paths].sort()).toEqual([
       'acme-bakery-launch-2026-09-03/00-START-HERE.html',
       'acme-bakery-launch-2026-09-03/launch-email/01-copy-deck/acme-bakery-launch-launch-email-copy.md',
+      // The same words in the form the person implementing them consumes (ADR 0195).
+      'acme-bakery-launch-2026-09-03/launch-email/02-for-the-developer/acme-bakery-launch-launch-email-copy-strings.csv',
+      'acme-bakery-launch-2026-09-03/launch-email/02-for-the-developer/acme-bakery-launch-launch-email-copy-strings.json',
       'acme-bakery-launch-2026-09-03/message/01-copy-deck/acme-bakery-launch-message-copy.md',
+      'acme-bakery-launch-2026-09-03/message/02-for-the-developer/acme-bakery-launch-message-copy-strings.csv',
+      'acme-bakery-launch-2026-09-03/message/02-for-the-developer/acme-bakery-launch-message-copy-strings.json',
     ])
     // The writer's own material is DECLARED and OFF — named on the index page, absent from
     // the folder. That is the recipe's two words doing their job.
@@ -321,11 +326,23 @@ describe('it hands off its own deck, not the video’s folder', () => {
     }
   })
 
-  it('offers no per-recipient packs yet, because two of the three have nothing in them', () => {
-    // A campaign really does have three recipients (part 1 §12), and two of those packs
-    // are made of artifacts that do not exist yet. A preset row now would offer a choice
-    // that is not one.
-    expect(CAMPAIGN_PUBLISH_RECIPE.turnoverPresets).toBeUndefined()
+  it('offers three per-recipient packs, and no two of them are the same choice', () => {
+    // This test used to assert the OPPOSITE — that a campaign offers no packs, "because
+    // two of the three have nothing in them". That was true and is not any more: ADR 0195
+    // built the artifact the developer's pack was missing (the keyed strings) and gave
+    // the client's its own reason to differ (the brief it is approved against). A preset
+    // that ticks the same boxes as another preset is a choice that is not one, so the
+    // rule the old test protected is kept here as the real assertion.
+    const presets = CAMPAIGN_PUBLISH_RECIPE.turnoverPresets ?? []
+    expect(presets.map((preset) => preset.id)).toEqual(['client', 'designer', 'developer'])
+    const subsets = presets.map((preset) => [...preset.itemIds].sort().join('+'))
+    expect(new Set(subsets).size).toBe(presets.length)
+    // And every id a preset names is really an item of this recipe.
+    for (const preset of presets) {
+      for (const itemId of preset.itemIds) {
+        expect(CAMPAIGN_PUBLISH_RECIPE.items.some((item) => item.id === itemId), itemId).toBe(true)
+      }
+    }
   })
 
   it('has an Arabic overlay that translates the words and never the machinery', () => {
