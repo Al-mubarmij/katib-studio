@@ -768,6 +768,30 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
   previewLenses: ['preview.skim'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE AD SET'S CHECKS (ADR 0191, declared here by ADR 0206).
+   *
+   * The Message's own list, for the Message's own reason. Coverage calls a section a stub
+   * when its body is under a quarter of the piece's average section length, and a search
+   * ad is the shape that breaks hardest: a thirty-character headline standing beside a
+   * ninety-character description is not a short section, it is the destination's own slot
+   * at the destination's own size. Running Coverage here would report every headline in
+   * the ad as too short, every time, on a document that is correct.
+   *
+   * Everything else runs, and two of them are the reason an ad wants checking at all.
+   * `superlative` is a check against advertising claim rules — a Newsletter declares it
+   * because a copy job hands it off, and an ad IS the copy job. `must-say` and
+   * `must-not-say` read the campaign brief's mandatories, which for an ad are the lines
+   * legal put there. The rest are the ordinary prose checks, and they read a thirty-
+   * character line the same way they read a paragraph.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   // Nothing is cut FROM an ad set: it is the end of the line, so the derive menu is empty
   // and `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
   repurposeTargets: [],
@@ -855,6 +879,14 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   repurposeTargets: [],
+  /** The Google search ad's list, and for the same reasons (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'advertising'],
 }
 
@@ -926,5 +958,18 @@ export const META_AD_FORMAT: Format = {
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   repurposeTargets: [],
+  /**
+   * The Google search ad's list, and for the same reasons (ADR 0191). Coverage is left out
+   * here too, and on a Meta ad the reason is if anything plainer: its slots declare no
+   * maximum at all, so a one-line headline sits beside a primary text that can run for
+   * paragraphs, and the average those two produce describes neither.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'advertising'],
 }
