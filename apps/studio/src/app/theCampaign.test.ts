@@ -145,7 +145,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the seven lines the deck’s own front matter recaps', () => {
+  it('asks the seven lines the deck’s own front matter recaps, and the two rungs (ADR 0192)', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -160,6 +160,8 @@ describe('the type declares a whole production out of pack data', () => {
       // already typed stays where it was.
       'mandatories',
       'must-not-say',
+      'reader-awareness',
+      'market-sophistication',
     ])
     expect(profile?.mustSayFieldId).toBe('mandatories')
     expect(profile?.mustNotSayFieldId).toBe('must-not-say')

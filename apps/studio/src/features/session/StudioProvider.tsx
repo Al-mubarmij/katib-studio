@@ -169,6 +169,7 @@ import {
   setSceneCard as setSceneCardPure,
   setHandoffNote as setHandoffNotePure,
   toggleBeat as toggleBeatPure,
+  toggleScaffoldStep as toggleScaffoldStepPure,
   parkWorry as parkWorryPure,
   removeWorry as removeWorryPure,
   setConstraint as setConstraintPure,
@@ -987,6 +988,17 @@ export interface StudioValue {
    * one ⌘Z step, dirty until saved.
    */
   toggleBeat: (beatId: string) => void
+  /**
+   * Tick a step off one of the craft drawer's copy scaffolds, or untick it (ADR 0192).
+   * The same document edit `toggleBeat` is — one ⌘Z step, dirty until saved.
+   *
+   * It is handed the sheet's OWN step order because the catalogue those steps come from
+   * is deliberately not reachable from here: this provider is in the first file a
+   * writer downloads, and importing a lookup would bring every credit and step note
+   * with it (`scaffoldSheets.ts`'s own header states the measurement). The drawer that
+   * ticks a step already has the sheet in its hand.
+   */
+  toggleScaffoldStep: (scaffoldId: string, stepId: string, stepIds: readonly string[]) => void
   /** Write a section's scene card ("who wants what" / "what blocks it"). */
   setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
   /**
@@ -3293,6 +3305,13 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const toggleScaffoldStep = useCallback(
+    (scaffoldId: string, stepId: string, stepIds: readonly string[]) => {
+      applyEdit((cur) => toggleScaffoldStepPure(cur, scaffoldId, stepId, stepIds))
+    },
+    [applyEdit],
+  )
+
   const setHandoffNote = useCallback(
     (sectionId: string, note: string) => {
       // Same coalescing rule as the scene card above: typing merges into one undo step,
@@ -5129,6 +5148,7 @@ export function StudioProvider({
       restoreTake,
       labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       setHandoffNote,
       setSpark,
@@ -5296,6 +5316,7 @@ export function StudioProvider({
       restoreTake,
       labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       setHandoffNote,
       setSpark,

@@ -528,6 +528,21 @@ export interface StudioDocument {
    */
   beatSheet?: string[]
   /**
+   * The steps ticked off on the craft drawer's copy scaffolds (`copyScaffolds.ts`,
+   * ADR 0192), keyed by the scaffold's id and stored in that sheet's own order. A
+   * writer can keep more than one sheet on one piece, so this is a bag rather than a
+   * list — the same reason `Packaging.chapterLabels` is one.
+   *
+   * The same checklist `beatSheet` above is, for a catalogue with more than one sheet
+   * in it, and under the same rule: no score is derived from it and nothing is ever
+   * rewritten because of it (ADR 0004).
+   *
+   * Optional and residue-free in both directions: unticking a sheet's last step drops
+   * the sheet, and dropping the last sheet DELETES the key. Read a missing value as
+   * `{}` (`doc.scaffoldSheets ?? {}`).
+   */
+  scaffoldSheets?: Record<string, string[]>
+  /**
    * THE FOUR RECLAIMED CRAFT INSTRUMENTS (`craftInstruments.ts`, ADR 0187) — four small
    * records of the writer's OWN words, kept beside the piece and read back later: the
    * founding note, the worries parked while drafting, the obvious takes ruled out
@@ -889,6 +904,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
+  if (doc.scaffoldSheets !== undefined) copy.scaffoldSheets = structuredClone(doc.scaffoldSheets)
   // The four craft instruments travel with the copy (ADR 0187): a duplicate of a piece
   // was started by the same spark, under the same constraints, against the same obvious
   // takes, and carries the worries the writer had not settled yet. The worries own ids,

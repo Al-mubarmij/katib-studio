@@ -148,6 +148,19 @@ that word in `DEV-D-028`), and the name line now carries the Arabic mark است�
 (ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
 and no application code changed.
 
+The first of the copywriting family's own mechanisms landed 2026-09-04 (ADR 0192,
+roadmap row M8): a Campaign's brief now asks the two closed choices the trade decides
+altitude by — what the reader already knows, and how worn the market's claims are — as the
+third `BriefFieldShape`, and the Craft drawer's Method tab reads them. Which named methods
+a drawer offers is now DATA on the project type (`CraftProfile`), so a campaign is offered
+ten published copy structures and a YouTube video project the same three story ones it has
+always had. The chosen rung prints one line of what the source says the copy must do, with
+its credit under it, and the sheets a source claims for that rung come first — three claims
+declared, seven sheets claiming nothing, which is the honest state rather than a gap.
+Refused and recorded: three live trademarked frameworks, two acronyms traceable to nobody,
+one 1975 sequence with no stable wording, and pain 8's own "identity sheet", for which no
+published structure exists.
+
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
 katibstudio.com. Since 2026-09-04 a writer's existing Word draft comes IN as well as out

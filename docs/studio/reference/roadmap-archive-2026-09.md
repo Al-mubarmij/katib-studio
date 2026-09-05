@@ -91,6 +91,19 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
   responses), `_headers` with hashed `_astro/*` opted into `immutable`, sitemap, robots,
   `security.txt`.
 
+## The copywriting programme (ADR 0158's family), shipped rows
+
+- [x] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
+  writing at the wrong altitude) — **shipped 2026-09-04, ADR 0192**. The Campaign brief asks
+  two closed choices, the third `BriefFieldShape`; a `CraftProfile` on the project type says
+  which named methods the drawer offers, so a campaign gets ten published copy structures and
+  a video project the same three story ones it always had; the chosen rung prints what the
+  source says the copy must do, and the sheets a source claims for it come first. Three
+  claims are declared and seven sheets claim nothing, which is the honest state. Three live
+  trademarked frameworks, two untraceable acronyms, one sequence with no stable wording and
+  pain 8's own "identity sheet" were refused, each with its reason on the record. Grounded in
+  `research/copy-scaffolds-and-reader-awareness.md`. Nothing detects a step and nothing
+  scores.
 ## From "Phase 3/4 rows never built (live, unscheduled)"
 
 - [x] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
