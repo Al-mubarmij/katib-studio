@@ -113,6 +113,29 @@ text is what a developer pastes from; `repurposeTargets: []` and therefore no
 `sourceRoleLabel`, because nothing is cut from a page; and no `packagingProfileIds`, for
 the Newsletter's and the Article's reason (ADR 0169) — see §4.
 
+## 2b. The checks it declares, and the one it drops
+
+ADR 0191 landed on `main` while this unit was in flight: every Format now declares its own
+`checkIds`, and the guard `formatChecks.test.ts` refuses a Format that declares none. The
+web page takes the Newsletter's list — filler, echo, weak opening, number, cliché, filter
+word, constraint, must-say, must-not-say and superlative — including `superlative`, for the
+Newsletter's own reason: a marketing page is copy that goes out under advertising claim
+rules. The two Arabic checks are universal and are not declared by anybody
+(`UNIVERSAL_CHECKS`), because their condition is has-Arabic-content rather than a kind of
+writing.
+
+**It drops Coverage, and the reason is ADR 0158's, applied to a page.** Coverage calls a
+section a stub when its body falls under a quarter of the document's average section
+length, once three sections carry real bodies (`STUB_FRACTION`, `COVERAGE_MIN_BODIES` in
+`checks.ts`). That comparison means something where a Format's sections are comparable
+stretches of prose, which is why every video and every other written Format declares it. A
+web page's sections are not comparable by design: the Hero is a headline, the line under it
+and a button's words, while About, Feature and FAQ are paragraphs. On the ordinary shape of
+a page, the hero sits far under the average, and Coverage would report the one block a
+visitor actually reads as too short. The empty-section half of Coverage would still be
+useful; losing it is the honest cost of Coverage being one check, the same cost the Message
+already pays, and splitting it belongs to that unit rather than this one.
+
 ## 3. No cap on any slot, and why that is the finding
 
 ADR 0208 built `SectionSlot.cap` and its rule 1: a number whose source cannot be named is
@@ -210,6 +233,9 @@ anything is drawn, and that stands.
   surface is `prose`, the preview lenses and method tags are non-empty, the deliverable set
   is the copy deck alone, and there is no `standaloneCreation`, no `repurposeTargets` and
   no `sourceRoleLabel`.
+- `formatChecks.test.ts` (ADR 0191) — the Format declares a non-empty check list. It
+  caught this unit in CI: the guard landed on `main` after this branch was cut, so the
+  Format shipped with no `checkIds` at all until §2b answered it.
 - `formatScope.test.ts`, `formatDeliverableSets.test.ts`,
   `productionPacketFoundation.test.ts` — the three per-Format tables that must be told
   about a new Format by hand, on purpose: when a Format's scope changes, a person should

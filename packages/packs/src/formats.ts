@@ -780,5 +780,31 @@ export const WEB_PAGE_FORMAT: Format = {
   // a YouTube-shaped Packaging record beside a web page would be the wrong fact in a
   // second home (ADR 0013). The page's own packaging is the search result row and the
   // share card, and that is a destination profile nobody has built yet.
+  /**
+   * The Newsletter's list MINUS Coverage (ADR 0191), and the subtraction is the Message's
+   * own reason applied to a page (`MESSAGE_FORMAT` above).
+   *
+   * Coverage calls a section a stub when its body is under a quarter of the document's
+   * average section length, once three sections carry real bodies (`STUB_FRACTION`,
+   * `COVERAGE_MIN_BODIES`, `checks.ts`). That comparison means something where a Format's
+   * sections are comparable stretches of prose, which is why every video and every other
+   * written Format declares it. A web page's are NOT comparable by design: the Hero is a
+   * headline, the line under it and a button's words, while About, Feature and FAQ are
+   * paragraphs. On the ordinary shape of a page — not an edge case — the hero is a small
+   * fraction of the average, and Coverage would report the one block a visitor actually
+   * reads as too short. `superlative` IS declared, with the Newsletter's reason: a
+   * marketing page is copy that goes out under advertising claim rules.
+   *
+   * The empty-section half of Coverage would still be useful, and losing it is the honest
+   * cost of Coverage being one check — the same cost ADR 0158's Message pays, and
+   * splitting it is that unit's, not this one's.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'web-page'],
 }
