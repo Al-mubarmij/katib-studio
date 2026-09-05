@@ -45,6 +45,7 @@ import {
   HANDOFF_NO_RECIPE_WHY,
   LINK_SOURCE_PASSAGE_WHY,
   NO_ARABIC_TEXT_WHY,
+  PARAGRAPH_DIRECTION_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
   NO_PACKAGING_WHY,
@@ -1004,6 +1005,42 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.redo(),
   },
   ...FORMAT_COMMANDS,
+  /**
+   * PARAGRAPH DIRECTION (ADR 0175) — the two rows that sit beside the seven marks
+   * because they answer the same kind of question about the same writing, one level up:
+   * a mark is a property of characters, a direction is a property of the paragraph. Word
+   * puts its own pair in Home ▸ Paragraph, immediately beside the character formatting
+   * these rows follow (`research/arabic-invocable-operations.md`).
+   *
+   * NO SHORTCUT, and the reason is evidence rather than caution. Of the five products
+   * that ship the control, Google Docs and Apple Pages ship no chord at all; Word's and
+   * LibreOffice's shared pair is **Ctrl+Right Shift** / **Ctrl+Left Shift**, a Windows
+   * RichEdit-level behaviour with no macOS equivalent and no way to be written in a menu
+   * label this studio's `formatShortcut` can print; and LibreOffice's second, expressible
+   * pair — Ctrl+Shift+D / Ctrl+Shift+A — is one product's own, not a convention. A chord
+   * invented here would advertise a key with nothing behind it, which is exactly the lie
+   * `shortcuts.test.ts` exists to stop (A2d).
+   *
+   * The gate is a BODY paragraph in reach, not has-Arabic-content: a bilingual writer
+   * setting an English pull-quote left-to-right inside an Arabic script needs it as much
+   * as the reverse, and the two directions are equal in this studio by law.
+   */
+  ...([
+    { dir: 'rtl' as const, label: 'Right-to-left text direction' },
+    { dir: 'ltr' as const, label: 'Left-to-right text direction' },
+  ].map(({ dir, label }): Command => ({
+    id: `edit.paragraphDirection.${dir}`,
+    label,
+    menu: ['Edit'],
+    group: 'paragraph',
+    enabled: (c) => inEditor(c) && c.editor?.canSetParagraphDirection === true,
+    whyDisabled: (c) => (inEditor(c) ? PARAGRAPH_DIRECTION_WHY : 'Open a project first.'),
+    // Second press goes home: the row for the direction the paragraph already carries
+    // hands it back to auto, the same behaviour the two toolbar buttons have and the
+    // only way to reach auto again once a direction is set.
+    run: (c) =>
+      c.editor?.setParagraphDirection?.(c.editor.paragraphDirection === dir ? null : dir),
+  }))),
   {
     id: 'edit.findReplace',
     label: 'Find and replace',

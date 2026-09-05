@@ -65,6 +65,11 @@ import {
   replaceAll,
   documentIsPredominantlyArabic,
   runChecks,
+  applyFindingFix,
+  dismissFinding,
+  dismissalsOf,
+  partitionDismissedFindings,
+  removeDismissal,
   documentHasArabic,
   shotListRows,
   twoClocksMethod,
@@ -74,8 +79,10 @@ import {
   type ArabicOperationId,
   type ArabicOperationScope,
   type CheckFinding,
+  type FindingDismissalGrain,
   type DocumentVersion,
   type MaterialPassageLink,
+  type ParagraphDirection,
   type Section,
   type StudioDocument,
   type TextMarkKind,
@@ -103,6 +110,7 @@ import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import {
   arabicOperationDone,
   arabicOperationFoundNothing,
+  FINDING_MOVED_ON,
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
@@ -708,6 +716,17 @@ export interface EditorCommandBridge {
    * the conservative default — never as "every format may emphasise".
    */
   spokenSurface?: boolean
+  /**
+   * The two paragraph-direction rows (ADR 0175). `paragraphDirection` is what the
+   * caret's paragraph carries — null for auto, the browser's own first-strong inference,
+   * which is what every paragraph carried before this unit. `canSetParagraphDirection`
+   * is the real condition: a BODY paragraph in reach, since the document title and a
+   * section heading are not paragraphs and carry no direction of their own. Optional
+   * like `canFormat`: an absent value greys the rows.
+   */
+  paragraphDirection?: ParagraphDirection | null
+  canSetParagraphDirection?: boolean
+  setParagraphDirection?: (dir: ParagraphDirection | null) => void
   /** True when a valid selection exists AND this project declares deliverables. */
   canAddScreenNote?: boolean
   /**
@@ -881,7 +900,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     dismissNotice,
     showNotice,
     addRangeComment,
-    applyProseOperation,
+    applyDocumentOperation,
     addHeldBeat: addHeldBeatWithIntention,
     editPackaging,
     editDeliverables,
@@ -1170,6 +1189,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     formatting.current = toggle
   }, [])
   const [canFormatSelection, setCanFormatSelection] = useState(false)
+  /*
+   * PARAGRAPH DIRECTION (ADR 0175), on the same two-part seam formatting uses above and
+   * for the same reason: only the canvas can set it, and only the canvas knows what the
+   * caret's paragraph carries, but the Edit menu and the command palette have to reach
+   * both.
+   */
+  const paragraphDirectionSetter = useRef<((dir: ParagraphDirection | null) => void) | null>(null)
+  const registerParagraphDirection = useCallback(
+    (set: ((dir: ParagraphDirection | null) => void) | null) => {
+      paragraphDirectionSetter.current = set
+    },
+    [],
+  )
+  const [paragraphDirectionState, setParagraphDirectionState] = useState<{
+    dir: ParagraphDirection | null
+    available: boolean
+  }>({ dir: null, available: false })
   const [sourceJumpLinkId, setSourceJumpLinkId] = useState<string | null>(null)
   const registerRangeActions = useCallback((actions: typeof rangeActions.current) => { rangeActions.current = actions }, [])
 
@@ -2141,33 +2177,139 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // The document core already built is the one to keep — it walked `updateSection`
       // one small edit at a time so the writer's comments and links stayed attached.
       // The recompute is only for the case where the document moved underneath us.
-      applyProseOperation((cur) =>
+      applyDocumentOperation((cur) =>
         cur === doc ? result.doc : applyArabicOperation(cur, op, scope).doc,
       )
       showNotice({ kind: 'info', text: arabicOperationDone(op, result.count) })
     },
-    [applyProseOperation, showNotice],
+    [applyDocumentOperation, showNotice],
   )
+
+  /**
+   * Run the checks over one named document. Separate from `runChecksNow` below, and
+   * deliberately NOT the same function with an optional argument: `runChecksNow` is
+   * handed straight to a button's `onClick`, so a first parameter would arrive as a
+   * MouseEvent and the checks would run over an event object. (Found in a browser pass,
+   * not by a test — jsdom never wired the click.)
+   */
+  const runChecksOver = useCallback((doc: StudioDocument) => {
+    // Every judgement this writer has already made is applied HERE, against the very
+    // document the checks just read (ADR 0177). It cannot be done later, in a memo over
+    // the live document, and the reason is the findings' own offsets: they are a snapshot
+    // of the text at run time, so once the writer types again a span means something else,
+    // and a judgement re-derived from the current text would be re-derived from the wrong
+    // words. Running it here also costs nothing per keystroke, which the memo would.
+    const judged = (findings: CheckFinding[]) => partitionDismissedFindings(doc, findings).kept
+    // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
+    // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
+    // the other seven checks still run, because a missing word list is a reason to say
+    // less, never a reason to say nothing.
+    if (!documentHasArabic(doc)) {
+      setChecks(judged(runChecks(doc)))
+      return
+    }
+    void loadArabicStemLexicon().then(
+      (arabicStems) => setChecks(judged(runChecks(doc, { arabicStems }))),
+      () => setChecks(judged(runChecks(doc))),
+    )
+  }, [])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
     // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
     // it — every keystroke, for a read that only happens on an explicit run.
     const doc = activeDocumentRef.current
-    if (!doc) return
-    // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
-    // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
-    // the other seven checks still run, because a missing word list is a reason to say
-    // less, never a reason to say nothing.
-    if (!documentHasArabic(doc)) {
-      setChecks(runChecks(doc))
-      return
-    }
-    void loadArabicStemLexicon().then(
-      (arabicStems) => setChecks(runChecks(doc, { arabicStems })),
-      () => setChecks(runChecks(doc)),
-    )
-  }, [])
+    if (doc) runChecksOver(doc)
+  }, [runChecksOver])
+
+  /**
+   * APPLY A FINDING'S ONE CORRECTION (ADR 0176), from the row that reported it.
+   *
+   * Three things happen, and each is the convention the grounding pass found rather than
+   * a choice made here (`research/fix-from-a-findings-list.md`):
+   *
+   *  · The document is rewritten through `applyFindingFix`, which resolves the finding's
+   *    place — a real section, or one of the Packaging pseudo-sections the same checks
+   *    mint — and refuses outright if the writing moved under the offsets since the
+   *    checks ran. One `applyDocumentOperation`, so ⌘Z takes it back the way ⌘Z takes
+   *    back anything else; every product surveyed treats an applied fix as an ordinary
+   *    undoable edit rather than shipping a bespoke undo.
+   *  · The checks are RE-RUN, so the row that was just fixed leaves the list — Word's
+   *    Editor pane and Docs' sidebar both drop a row once it has been acted on, and a
+   *    list still offering a correction that has already been made is a list lying.
+   *  · The manuscript scrolls to the place, so the writer sees the change land. Applying
+   *    from a list moves the document to the location in every product where that was
+   *    confirmed (InDesign Preflight, Word's Editor pane, LibreOffice's Accessibility
+   *    Check), and it is the same gesture this panel's rows already make on a plain click.
+   *    A Packaging fix has no section to scroll to, so it simply does not.
+   */
+  const fixFinding = useCallback(
+    (finding: CheckFinding) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = applyFindingFix(before, finding)
+      // Nothing to do — no fix, or the words moved. Say so rather than looking broken:
+      // the writer pressed a button and has to be told why the text did not change.
+      if (after === before) {
+        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
+        return
+      }
+      applyDocumentOperation(() => after)
+      // Over `after`, never off the ref: React has not committed the edit yet, so the ref
+      // still holds the document from before and a re-run off it would put the row the
+      // writer just fixed straight back into the list.
+      runChecksOver(after)
+      if (!finding.sectionId.startsWith('packaging:')) {
+        scrollToSection(finding.sectionId)
+        if (isCompact) setMobileArea('stage')
+      }
+    },
+    [applyDocumentOperation, runChecksOver, scrollToSection, isCompact, showNotice],
+  )
+
+  /**
+   * SET A FINDING ASIDE, AT THE SCOPE THE WRITER PRESSED (ADR 0177).
+   *
+   * The same three beats as a fix one cell over, for the same reasons: the document is
+   * rewritten through core, in ONE `applyDocumentOperation` so ⌘Z takes the judgement
+   * back the way it takes back any edit; the checks are re-run over the result, so the
+   * row leaves the list at once rather than waiting for the next Run; and a press that
+   * changes nothing says so rather than looking broken.
+   *
+   * It does NOT scroll the manuscript. A fix changed words and the writer has to see
+   * where; ignoring changed none, and moving the page under someone who just said "leave
+   * this alone" would be answering a decision with a jump.
+   */
+  const ignoreFinding = useCallback(
+    (finding: CheckFinding, grain: FindingDismissalGrain) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = dismissFinding(before, finding, grain)
+      // Nothing to record — the words moved under the finding since the checks ran, or
+      // there was never a place to name. Same sentence the fix control uses for the same
+      // situation: the writer pressed something and is owed the reason it did nothing.
+      if (after === before) {
+        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
+        return
+      }
+      applyDocumentOperation(() => after)
+      runChecksOver(after)
+    },
+    [applyDocumentOperation, runChecksOver, showNotice],
+  )
+
+  /** Take one stored judgement back; the finding it covered returns at this very run. */
+  const restoreDismissal = useCallback(
+    (key: string) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = removeDismissal(before, key)
+      if (after === before) return
+      applyDocumentOperation(() => after)
+      runChecksOver(after)
+    },
+    [applyDocumentOperation, runChecksOver],
+  )
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
   const openReview = useCallback(() => {
@@ -3854,6 +3996,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // including one that crosses a section break.
       toggleFormatMark: (kind: TextMarkKind) => formatting.current?.(kind),
       canFormat: canFormatSelection,
+      paragraphDirection: paragraphDirectionState.dir,
+      canSetParagraphDirection: paragraphDirectionState.available,
+      setParagraphDirection: (dir: ParagraphDirection | null) =>
+        paragraphDirectionSetter.current?.(dir),
       spokenSurface,
       linkSourcePassage: openPassageTarget,
       canLinkSourcePassage: canAddComment,
@@ -3965,6 +4111,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openCommentComposer,
       canAddComment,
       canFormatSelection,
+      paragraphDirectionState,
       manuscriptOnScreen,
       backTarget,
       openPassageTarget,
@@ -4348,6 +4495,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           registerRangeActions={registerRangeActions}
           registerFormatting={registerFormatting}
           onCanFormatChange={setCanFormatSelection}
+          registerParagraphDirection={registerParagraphDirection}
+          onParagraphDirectionChange={setParagraphDirectionState}
           deliveryLabels={deliveryLabelFor}
           onOpenDelivery={openShotRow}
           onOpenPronunciation={openPronunciation}
@@ -4709,6 +4858,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               scrollToSection(id)
               if (isCompact) setMobileArea('stage')
             }}
+            onFixFinding={fixFinding}
+            onIgnoreFinding={ignoreFinding}
+            dismissals={dismissalsOf(activeDocument)}
+            onRestoreDismissal={restoreDismissal}
             promises={promiseRows}
             comments={(activeDocument.comments ?? []).filter((comment) => comment.state === 'open')}
             onJumpComment={(comment) => {
