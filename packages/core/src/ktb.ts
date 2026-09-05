@@ -809,6 +809,12 @@ function parseTakes(value: unknown): Record<string, DocTakes> {
         anchorId,
         text: requiredString(take.text, `${takePath}.text`),
         preview: requiredString(take.preview, `${takePath}.preview`),
+        // ADR 0194. Optional on the way in, and only on the way in: an archive written
+        // before a take could be named carries neither key, and reads as the empty
+        // string rather than as a corrupt file. Everything the studio writes from here
+        // on carries both, so a name and its reason survive export and re-import.
+        name: optionalString(take.name, `${takePath}.name`) ?? '',
+        note: optionalString(take.note, `${takePath}.note`) ?? '',
         createdAt: requiredString(take.createdAt, `${takePath}.createdAt`),
         state,
       }
@@ -1704,6 +1710,11 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>): Record
         label: requiredString(record.label, `${versionPath}.label`),
         createdAt: requiredString(record.createdAt, `${versionPath}.createdAt`),
         wordCount,
+        // ADR 0198. Optional on the way in, and only on the way in: an archive written
+        // before a version could carry a change note has no such key, and reads as no
+        // note rather than as a corrupt file. Everything the studio writes from here on
+        // carries it, so what changed survives export and re-import.
+        note: optionalString(record.note, `${versionPath}.note`) ?? '',
         ...(parentId === undefined ? {} : { parentId }),
         snapshot: parseVersionSnapshot(record.snapshot, `${versionPath}.snapshot`, docId),
       }

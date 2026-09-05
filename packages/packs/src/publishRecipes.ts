@@ -448,6 +448,20 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       files: [{ artifactId: 'publish.script.master', filename: 'copy.md' }],
     },
     {
+      id: 'options',
+      label: 'Options considered',
+      note: 'For every slot where you wrote more than one line and said why: the line in the deck, and the ones you set aside with your reason for each. Only the versions you named or gave a reason to.',
+      folder: '01-copy-deck',
+      nature: 'out',
+      // In the deck rather than in the working notes, and on by default, because a copy
+      // deck presenting more than one option states each one WITH its rationale, in the
+      // delivered document — named trade practice, not a preference
+      // (research/copywriting-studio-features.md, addendum §3). It writes nothing at all
+      // until a version carries a name or a reason (ADR 0194), so a campaign whose
+      // writer never said why hands off exactly the bytes it always did.
+      files: [{ artifactId: 'publish.campaign.options', filename: 'options-considered.txt' }],
+    },
+    {
       id: 'strings',
       label: 'The copy as keyed strings',
       note: 'The same copy with a key beside each piece, for whoever puts it into the page. The keys come from the document and section titles.',
@@ -545,14 +559,19 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     {
       label: 'Cuts',
       reason:
-        'Removed sections and takes are the document’s working history. They are kept so you can bring them back.',
+        'Removed sections and takes are the document’s working history. They are kept so you can bring them back. The one exception is a version you named or gave a reason to: that is an option rather than history, and it goes out under Options considered.',
     },
     {
       label: 'Versions',
       reason:
-        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them.',
+        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them. The start-here page names the one version this folder was handed off at, and what you wrote about it.',
     },
   ],
+  // THE VERSION PANEL (ADR 0198). Declared here and nowhere else: a client reads a copy
+  // deck as one of several rounds and asks which round this is; a video packet goes to a
+  // crew who shoot what is in front of them, so it declares none and its start-here page
+  // is byte-identical to every one it has ever produced.
+  versionPanel: true,
 }
 
 const RECIPES: Record<string, PublishRecipe> = {

@@ -580,6 +580,32 @@
   flex-basis: 100%;
   margin: 0;
 }
+/* The change note (ADR 0198) — the writer's own account of what changed in this
+   version, which the copy deck's start-here page prints verbatim. Prose sits flat above
+   its own button; the editing form is the Inspector's comment composer, so the field
+   and its two buttons stack the same way there and here. */
+.ed-versions-note,
+.ed-versions-note-form {
+  display: grid;
+  gap: var(--w-space-2);
+  justify-items: start;
+  margin-block-start: var(--w-space-2);
+}
+.ed-versions-note-text {
+  margin: 0;
+}
+.ed-versions-note-field {
+  inline-size: 100%;
+  min-block-size: calc(var(--w-space-6) * 2);
+  font-family: inherit;
+  resize: vertical;
+}
+.ed-versions-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
 .ed-versions-empty {
   margin: 0;
 }
@@ -868,12 +894,20 @@
   text-overflow: ellipsis;
 }
 
-/* THE IGNORE CELL (ADR 0177) — the third and last column of a check row, holding the
-   two scopes side by side. It keeps its width whether it draws one control or two, so
-   the Fix column beside it never shifts as the eye runs down the list, and so an
-   Ignored row's Restore lands in the same place a row's Ignore did. */
-.ed-findings-ignore {
+/* THE ANSWERS CELL (ADR 0177, widened by ADR 0186) — the third and last column of a
+   check row. It holds every answer that changes no words: the two scopes a finding can
+   be set aside at, and, on a spelling flag, adding the word to the project's own names
+   and terms. They sit together because Word holds them together — one right-click menu
+   on a flagged word carries Ignore and Add to Dictionary alongside the corrections
+   (research/writers-own-words-dictionaries-and-glossaries.md §1,
+   research/fix-from-a-findings-list.md) — and because the cell beside them is the one
+   answer that rewrites the manuscript, which is the real line between them.
+   It keeps its width whether it draws one control or three, so the Fix column beside it
+   never shifts as the eye runs down the list, and so an Ignored row's Restore lands in
+   the same place a row's Ignore did. */
+.ed-findings-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--w-space-1);
   inline-size: 100%;
 }
@@ -884,6 +918,15 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* Ordered last and given the whole width of the cell: it is the only answer here that
+   outlives the document, and it wraps rather than ellipsing because the whole point of
+   this label is that it names where the word is going. */
+.ed-findings-own-word {
+  flex: 1 0 100%;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.2;
 }
 /* An Ignored row reads with the others but does not jump: the words it names may no
    longer be anywhere in the piece, so it is a `span`, and it drops the pointer and the

@@ -88,6 +88,7 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
   editorHandoff: {
     titleSuffix: ' — تسليم لمحرر الفيديو',
     readOnlyNotice: 'النص وكل ما يُشتق منه، للقراءة فقط. لم يُتحقق من صحة أي شيء فيه.',
+    namesAndTermsHeading: 'الأسماء والمصطلحات',
     pronunciationHeading: 'النطق',
     shortsHeading: 'مقاطع قصيرة للقص',
     captionsHeading: 'الترجمة النصية',
@@ -115,6 +116,16 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
     alsoConsideredPrefix: 'بدائل أخرى: ',
     chaptersTrailerTemplate:
       'هذه الأوقات هي زمن قراءة النص {basis} وتشمل أي صمت أدرجه الكاتب. لا يوجد تسجيل بعد؛ تحقق منها عند المونتاج.\n',
+  },
+  // First-pass MSA, NOT native-speaker-verified (the same flag as the rest of this
+  // catalog, ADR 0101; HANDOFF.md's standing note). ADR 0198.
+  version: {
+    heading: 'النسخة',
+    panelTemplate: '{label} — النسخة {number} من {total}، حُفظت بتاريخ {date}.',
+    unnamedTemplate: 'النسخة {number} من {total}، حُفظت بتاريخ {date}.',
+    sinceTemplate:
+      'منذ النسخة {number} — أقسام مضافة: {added}، محذوفة: {removed}، معدّلة: {changed}؛ الكلمات: من {before} إلى {after}.',
+    unsaved: 'يحتوي هذا المجلد أيضًا على كتابة جرت بعد حفظ تلك النسخة.',
   },
   index: {
     titleSuffix: ' — ابدأ من هنا',
