@@ -686,12 +686,13 @@ export function escapeHtml(s: string): string {
 /* ---- The manuscript as blocks (export.pdf + export.docx) ----------------- */
 
 /**
- * What a manuscript block IS. Four kinds, which between them are the whole
+ * What a manuscript block IS. Five kinds, which between them are the whole
  * single-column script shape `toPlainText` has always printed — the document's title,
  * each section's title, each body paragraph, and the held-beat cues (ADR 0017) that
- * belong to a section.
+ * belong to a section — plus the note the writer wrote for the next person, which is
+ * printed only when the caller asks for it (`ManuscriptNoteOptions`, ADR 0209).
  */
-export type ManuscriptBlockKind = 'title' | 'section-title' | 'paragraph' | 'cue'
+export type ManuscriptBlockKind = 'title' | 'section-title' | 'paragraph' | 'cue' | 'note'
 
 /** ONE block of the manuscript, ready for a page or a `.docx` paragraph. */
 export interface ManuscriptBlock {
@@ -707,6 +708,22 @@ export interface ManuscriptBlock {
    * inherits the document's own direction rather than guessing.
    */
   rtl: boolean
+}
+
+/**
+ * The one thing a manuscript destination prints that is not the manuscript: the note the
+ * writer wrote for the next person, under the section it belongs to (ADR 0209).
+ *
+ * It is PASSED IN, never read off the document unasked — the same posture `toMarkdown`
+ * already takes for the deck (ADR 0195). The note exists FOR the hand-off, so its
+ * existence and its word are declared by the hand-off recipe (`PublishRecipe.sectionNote`),
+ * and a production kind whose recipe declares none exports exactly the bytes it always
+ * did: File ▸ Export ▸ Word and PDF from a video project are byte for byte unchanged,
+ * which `export.test.ts` and `exportCarriesTheNote.test.ts` both assert.
+ */
+export interface ManuscriptNoteOptions {
+  /** The recipe's own word for the note, printed in front of it. Absent: no note prints. */
+  sectionNote?: { label: string }
 }
 
 /**
@@ -728,7 +745,7 @@ export interface ManuscriptBlock {
  *
  * Materials are excluded, exactly as every other manuscript export excludes them.
  */
-export function manuscriptBlocks(doc: StudioDocument): ManuscriptBlock[] {
+export function manuscriptBlocks(doc: StudioDocument, options?: ManuscriptNoteOptions): ManuscriptBlock[] {
   // The fallback direction for a block that carries no letters of its own. One
   // detector, not two: this is the same Arabic-share reading `documentIsPredominantlyArabic`
   // and the Findings bidi check already use (`searchNormalization.ts`).
@@ -752,6 +769,32 @@ export function manuscriptBlocks(doc: StudioDocument): ManuscriptBlock[] {
     blocks.push({ kind, text, runs: runs ?? [{ text, marks: [] }], rtl })
   }
 
+  // THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0209). Same place the deck puts it —
+  // after the copy it belongs to, cues and all (`markdownSectionBlock`) — and the same
+  // words, `Notes: …`, so the Word file and the PDF read exactly as the deck does. The
+  // label wears a bold mark rather than a style of its own, which is how the hand-off
+  // page already keeps the recipe's word from being read as the writer's prose
+  // (`deliverableExports.ts`'s `<strong>`); both destinations render that mark already.
+  const noteLabel = options?.sectionNote?.label
+  const pushNote = (section: Section) => {
+    if (!noteLabel) return
+    const note = handoffNoteOf(section).trim()
+    if (!note) return
+    const label = `${noteLabel}: `
+    blocks.push({
+      kind: 'note',
+      text: `${label}${note}`,
+      runs: [
+        { text: label, marks: [{ kind: 'bold', start: 0, end: label.length }] },
+        { text: note, marks: [] },
+      ],
+      // The WRITER'S OWN WORDS decide this block's direction, not the English label in
+      // front of them (chrome is English, FR-U216): an Arabic note prints right-to-left
+      // in both files, and the label lands where a right-to-left paragraph starts.
+      rtl: blockRtl(note),
+    })
+  }
+
   push('title', doc.title.trim())
   for (const section of doc.sections) {
     push('section-title', section.title.trim())
@@ -765,6 +808,7 @@ export function manuscriptBlocks(doc: StudioDocument): ManuscriptBlock[] {
       )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) push('cue', cue)
+    pushNote(section)
   }
   return blocks
 }
@@ -780,6 +824,7 @@ const PRINT_BLOCK_HTML: Record<ManuscriptBlockKind, { tag: string; className: st
   'section-title': { tag: 'h2', className: 'pr-section' },
   paragraph: { tag: 'p', className: 'pr-line' },
   cue: { tag: 'p', className: 'pr-cue' },
+  note: { tag: 'p', className: 'pr-note' },
 }
 
 /**
@@ -801,8 +846,8 @@ const PRINT_BLOCK_HTML: Record<ManuscriptBlockKind, { tag: string; className: st
  * Text is escaped by `runsToHtml`/`escapeHtml`, exactly as in every other file this
  * studio hands somebody, so the caller may set it as `innerHTML` safely.
  */
-export function manuscriptPrintHtml(doc: StudioDocument): string {
-  return manuscriptBlocks(doc)
+export function manuscriptPrintHtml(doc: StudioDocument, options?: ManuscriptNoteOptions): string {
+  return manuscriptBlocks(doc, options)
     .map((block) => {
       const { tag, className } = PRINT_BLOCK_HTML[block.kind]
       const dir = block.rtl ? 'rtl' : 'ltr'

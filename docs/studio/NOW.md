@@ -152,9 +152,10 @@ a Message, is ADR 0167's: the derive submenu reads the open document's own sourc
 the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
 **speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
 has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
-limits). Also unowned, named by ADR 0195: the deck's per-section **notes do not reach
-File ▸ Export ▸ Word or PDF**, which is what the trade actually hands over — the seam is
-`export.ts`'s shared block model, and it is its own unit.
+limits). Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
+**notes now go out in File ▸ Export ▸ Word and PDF** too, through the block model both
+destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
+reads — so a project type that declares no note exports byte for byte what it always did.
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.

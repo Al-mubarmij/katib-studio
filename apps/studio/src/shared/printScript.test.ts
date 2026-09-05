@@ -57,7 +57,7 @@ afterEach(() => {
 describe('printScript puts the manuscript — not the screen — on the page', () => {
   it('appends ONE sheet as a direct child of <body>, which is what the stylesheet needs', () => {
     const { view, print } = fakeWindow()
-    printScript(makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Words.' }]), view)
+    printScript(makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Words.' }]), {}, view)
 
     const sheet = document.getElementById(PRINT_SHEET_ID)
     expect(sheet?.parentElement).toBe(document.body)
@@ -73,6 +73,7 @@ describe('printScript puts the manuscript — not the screen — on the page', (
       makeDoc('لماذا انفجرت بيروت', [
         { id: 's1', title: 'المقدمة', body: 'هذه هي القصة الكاملة لما حدث.\n\nAn English aside.' },
       ]),
+      {},
       view,
     )
     const sheet = document.getElementById(PRINT_SHEET_ID)
@@ -83,7 +84,7 @@ describe('printScript puts the manuscript — not the screen — on the page', (
   it('offers the script’s own name as the dialog’s filename, then puts the tab title back', () => {
     const { view } = fakeWindow()
     document.title = 'Katib Studio'
-    printScript(makeDoc('Why Beirut Exploded'), view)
+    printScript(makeDoc('Why Beirut Exploded'), {}, view)
 
     expect(document.title).toBe('why-beirut-exploded')
     view.dispatchEvent(new Event('afterprint'))
@@ -92,7 +93,7 @@ describe('printScript puts the manuscript — not the screen — on the page', (
 
   it('takes the sheet away again when printing is over', () => {
     const { view } = fakeWindow()
-    printScript(makeDoc('Beirut'), view)
+    printScript(makeDoc('Beirut'), {}, view)
     expect(document.getElementById(PRINT_SHEET_ID)).not.toBeNull()
 
     view.dispatchEvent(new Event('afterprint'))
@@ -106,8 +107,8 @@ describe('printScript puts the manuscript — not the screen — on the page', (
 
   it('never leaves two sheets behind, even if a previous print was never cleaned up', () => {
     const { view } = fakeWindow()
-    printScript(makeDoc('First'), view)
-    printScript(makeDoc('Second'), view)
+    printScript(makeDoc('First'), {}, view)
+    printScript(makeDoc('Second'), {}, view)
     expect(document.querySelectorAll(`.${PRINT_SHEET_CLASS}`)).toHaveLength(1)
     expect(document.getElementById(PRINT_SHEET_ID)?.textContent).toContain('Second')
   })
