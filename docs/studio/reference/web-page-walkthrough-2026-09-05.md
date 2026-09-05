@@ -87,21 +87,29 @@ label — correct here, and never read as an instruction because the row cannot 
 
 ## The copy deck
 
-`Hand off` on the campaign lists the page among the documents:
+Re-run after ADR 0195 landed on `main` (the deck's missing-list, its three packs and its
+per-section notes), because that is what a new asset has to survive. `Hand off` on the
+campaign, with the page's hero written and one Arabic section in it:
 
     Which documents — The whole job, or one document out of it.
     Message      · about 37 bytes
-    Web page     · about 137 bytes
+    Web page     · about 679 bytes
 
-and the folder is the campaign's own recipe unchanged:
+    What goes in — For the client | For the designer | For the developer
+    01-copy-deck/         The copy — "The message and every asset cut from it…"
+    02-for-the-developer/ The copy as keyed strings — Ready
+    03-working-notes/     Brief · Research · Comments (yours — off unless you say so)
 
-    01-copy-deck/  The copy deck — The copy
-                   "The message and every asset cut from it, each as a document to read."
-    02-working-notes/  Brief · Research · Comments (yours — off unless you say so)
+And the missing-list names the page's own sections by their own titles:
 
-So the page arrives in the deck by declaring `deliverableSetIds: ['publish.campaign']` and
-nothing else. The per-recipient packs (client, designer, developer) are a separate unit's
-and this Format needs no change there when they land.
+    Web page — "Pillar" has nothing written in it.
+    Web page — The brief's "What this copy must do" is empty.
+
+Every one of those reached the web page with nothing wired for it: the page arrives in the
+deck by declaring `deliverableSetIds: ['publish.campaign']`, the keyed strings build their
+keys from document and section titles, and the missing-list walks the document. That is the
+test of whether a Format is an asset of the Campaign or a special case, and it is not a
+special case.
 
 ## Console
 
