@@ -550,9 +550,14 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     {
       label: 'Versions',
       reason:
-        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them.',
+        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them. The start-here page names the one version this folder was handed off at, and what you wrote about it.',
     },
   ],
+  // THE VERSION PANEL (ADR 0198). Declared here and nowhere else: a client reads a copy
+  // deck as one of several rounds and asks which round this is; a video packet goes to a
+  // crew who shoot what is in front of them, so it declares none and its start-here page
+  // is byte-identical to every one it has ever produced.
+  versionPanel: true,
 }
 
 const RECIPES: Record<string, PublishRecipe> = {
