@@ -25,11 +25,21 @@ import {
   findSpaceBeforePunctuation,
   findTatweelRuns,
 } from './arabicText'
-import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
+import { PREDOMINANTLY_ARABIC_SHARE, updateSection, type StudioDocument } from './document'
 import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './numerals'
-import { type Packaging } from './packaging'
+import {
+  packagingOf,
+  setPackagingText,
+  updatePackagingOption,
+  type Packaging,
+} from './packaging'
 import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
 import { findArabicSpellingHits, type ArabicStemLexicon } from './arabicSpelling'
+import {
+  applyTextEdits,
+  arabicOperationEdits,
+  type ArabicOperationId,
+} from './arabicOperations'
 import { constraintsOf, type ActiveConstraint } from './craftInstruments'
 import { splitSentences } from './sentences'
 
@@ -46,6 +56,34 @@ export type CheckId =
   | 'arabic'
   | 'constraint'
 
+/**
+ * THE ONE CORRECTION A FINDING KNOWS (ADR 0176).
+ *
+ * Present only where the finding's own words have exactly ONE correct replacement,
+ * decidable from the characters, without a dictionary of meaning and without knowing what
+ * the sentence is trying to say — the same rule ADR 0174 wrote for the six operations, and
+ * the reason most findings do not carry one. A filler word's fix is a judgement; a space
+ * before a closing mark's is a fact.
+ */
+export interface CheckFindingFix {
+  /**
+   * The span's text EXACTLY as the check saw it. Carried on the fix rather than left to
+   * the caller, because it is what makes a stale fix refusable: findings are a snapshot,
+   * the writer keeps typing, and an offset that meant one thing when the checks ran can
+   * mean another by the time the button is pressed. A caller that had to supply this
+   * could supply the wrong thing; carrying it here means it cannot.
+   */
+  was: string
+  /** What the span becomes. Empty string is a legitimate value: it means "delete this". */
+  replacement: string
+  /**
+   * The result, for the writer to read BEFORE pressing — the whole span as it will stand,
+   * never a description of the change. A writer approving a rewrite of their own words has
+   * to be able to see the words.
+   */
+  preview: string
+}
+
 export interface CheckFinding {
   /** Which check produced this — one of the CheckId values. */
   check: CheckId
@@ -58,6 +96,19 @@ export interface CheckFinding {
   sectionTitle: string
   /** The offending text with a little surrounding context, for the writer to locate it. */
   snippet: string
+  /**
+   * WHERE the finding is, in the same UTF-16 offsets as everything else in the studio
+   * (ADR 0176) — into the SECTION BODY for a real section, and into that field's own text
+   * for a Packaging pseudo-section. Absent where a check has no one place to point at:
+   * Coverage speaks about the whole piece.
+   *
+   * A snippet was never enough for this. It is context-padded and trimmed for reading, so
+   * it cannot be searched back to an exact place, and two identical snippets in one
+   * paragraph are indistinguishable.
+   */
+  at?: { start: number; end: number }
+  /** The correction, where there is exactly one. See `CheckFindingFix`. */
+  fix?: CheckFindingFix
 }
 
 /* ------------------------------------------------------------------------- *
@@ -449,8 +500,16 @@ function makeFinding(
   sectionTitle: string,
   message: string,
   snippet: string,
+  // Both optional and both residue-free (ADR 0176): a check that knows neither produces
+  // exactly the object it produced before this ADR, so nothing downstream can tell a
+  // finding without a place from one written before places existed.
+  at?: { start: number; end: number },
+  fix?: CheckFindingFix,
 ): CheckFinding {
-  return { check, label, message, sectionId, sectionTitle, snippet }
+  const finding: CheckFinding = { check, label, message, sectionId, sectionTitle, snippet }
+  if (at) finding.at = at
+  if (fix) finding.fix = fix
+  return finding
 }
 
 /** Is the position the start of a sentence (start of text, or just after . ! ? ; :)? */
@@ -654,8 +713,41 @@ export function findArabicHygiene(
 ): CheckFinding[] {
   if (!text.trim()) return []
   const out: CheckFinding[] = []
-  const say = (message: string, start: number, end: number) =>
-    out.push(makeFinding('arabic', 'Arabic', sectionId, sectionTitle, message, contextSnippet(text, start, end)))
+  /**
+   * One finding. `replacement` is what the span BECOMES, and is given only where the
+   * answer is a fact about the characters (ADR 0176) — every caller below that omits it
+   * is a class whose correction would be a judgement, and each says so at its own site.
+   * An unchanged replacement is dropped rather than offered, so a "fix" can never be a
+   * button that does nothing.
+   */
+  const say = (message: string, start: number, end: number, replacement?: string) => {
+    const was = text.slice(start, end)
+    const fix =
+      replacement === undefined || replacement === was
+        ? undefined
+        : { was, replacement, preview: replacement }
+    out.push(
+      makeFinding(
+        'arabic',
+        'Arabic',
+        sectionId,
+        sectionTitle,
+        message,
+        contextSnippet(text, start, end),
+        { start, end },
+        fix,
+      ),
+    )
+  }
+
+  /**
+   * The correction for the three classes an ADR 0174 operation already transforms, taken
+   * FROM that operation rather than written a second time here. `arabicOperationEdits` is
+   * the one implementation of each rule; running it over just this span is what makes the
+   * per-place fix and the whole-script sweep incapable of disagreeing.
+   */
+  const byOperation = (op: ArabicOperationId, slice: string) =>
+    applyTextEdits(slice, arabicOperationEdits(op, slice))
 
   let paraStart = 0
   const parts = text.split(PARAGRAPH_SPLIT)
@@ -671,6 +763,7 @@ export function findArabicHygiene(
         `Shaped presentation-form characters (U+FE70–U+FEFC) stand in for ordinary Arabic letters in "${sectionTitle}".`,
         at + span.start,
         at + span.end,
+        byOperation('unshape-letters', para.slice(span.start, span.end)),
       )
     }
 
@@ -681,6 +774,7 @@ export function findArabicHygiene(
         `A tatweel (ـ U+0640) stretches a word in "${sectionTitle}".`,
         at + tatweel.start,
         at + tatweel.end,
+        byOperation('remove-tatweel', para.slice(tatweel.start, tatweel.end)),
       )
     }
 
@@ -693,26 +787,36 @@ export function findArabicHygiene(
         `A Latin "${hit.latin}" sits in an Arabic sentence in "${sectionTitle}"; Arabic writes ${hit.arabic} (${hit.name}).`,
         at + hit.start,
         at + hit.end,
+        byOperation('arabic-punctuation', para.slice(hit.start, hit.end)),
       )
     }
 
     // (iv) A space before a closing mark — one per paragraph.
     const spaced = findSpaceBeforePunctuation(para)[0]
     if (spaced) {
+      // The span is the whitespace AND the mark, so the correction is the mark standing
+      // alone. Not an ADR 0174 operation — none of the six deletes a space — and the one
+      // place this rule is written, beside the detector that found it. If the mark is
+      // also a Latin twin, the punctuation class above raises its own finding for that:
+      // one finding, one fix, never two changes behind one press.
       say(
         `A space sits before a closing mark in "${sectionTitle}".`,
         at + spaced.start,
         at + spaced.end,
+        para.slice(spaced.end - 1, spaced.end),
       )
     }
 
     // (v) A conjunction waw left standing alone — one per paragraph.
     const waw = findDetachedWaw(para)[0]
     if (waw) {
+      // The span is the waw and the whitespace that detached it; joining it back to the
+      // word it introduces is simply dropping that whitespace.
       say(
         `A conjunction و stands apart from its word in "${sectionTitle}".`,
         at + waw.start,
         at + waw.end,
+        para.slice(waw.start, waw.start + 1),
       )
     }
 
@@ -720,6 +824,9 @@ export function findArabicHygiene(
     const families = numeralFamiliesIn(para)
     if (families.length > 1) {
       const first = para.search(/[0-9\u0660-\u0669\u06F0-\u06F9]/)
+      // NO FIX, deliberately, and the only class here without one: which family should
+      // win is the writer's decision, not a fact about the characters. Both conversions
+      // exist as commands (ADR 0174) precisely because a person has to choose.
       say(
         `Two digit families appear in the same paragraph in "${sectionTitle}": ${families
           .map((family) => NUMERAL_FAMILY_LABELS[family])
@@ -1196,6 +1303,14 @@ export function findArabicSpelling(
       sectionTitle,
       `"${hit.written}" is not in the Arabic dictionary and "${hit.suggestion}" is — the difference is the last letter.`,
       contextSnippet(text, hit.start, hit.end),
+      { start: hit.start, end: hit.end },
+      // The one class here whose correction comes from a WORD LIST rather than from the
+      // characters, and it qualifies for the same reason ADR 0173 let it ship at all:
+      // `arabicSpellingSuggestion` returns a word only when the fold has exactly one
+      // known form and only the last letter differs, refusing everything else. So the
+      // suggestion the writer is offered is the one the check already staked its
+      // sentence on — never a second, looser guess made for the button's sake.
+      { was: text.slice(hit.start, hit.end), replacement: hit.suggestion, preview: hit.suggestion },
     ),
   )
 }
@@ -1233,4 +1348,83 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
     )
   }
   return findings
+}
+
+/* ------------------------------------------------------------------------- *
+ * Applying a finding's fix (ADR 0176)
+ * ------------------------------------------------------------------------- */
+
+/**
+ * WHERE A FINDING LIVES, AND HOW ITS FIX IS WRITTEN.
+ *
+ * A finding names its place with a `sectionId`, and that id is two different things: a
+ * real `Section`, or one of the PSEUDO-SECTIONS the Packaging checks mint
+ * (`packagingTextFields` above) so a finding in a title or a description can still say
+ * where it is. Both are writer-typed text this engine judges, so both have to be
+ * fixable — leaving Packaging out is the exact gap ROOM-007 found the first time these
+ * checks were pointed at it.
+ *
+ * That resolution belongs HERE, beside the function that mints the ids, and nowhere
+ * else. A caller that had to parse `packaging:title:<id>` for itself would be a second
+ * place the id format is known, and the next field added to Packaging would silently
+ * become unfixable in one of them.
+ *
+ * Returns the document unchanged when there is nothing to do: no fix on the finding, no
+ * place named, a span outside the text it points at, or text that has moved on since the
+ * checks ran. That last one is the real hazard and the reason `fix.was` exists —
+ * findings are a snapshot, the writer keeps typing, and an offset that meant one thing
+ * when the check ran can mean another by the time the button is pressed. So the span's
+ * CURRENT text is compared against what the check saw, and a fix over changed words is
+ * refused rather than applied to the wrong ones.
+ */
+export function applyFindingFix(doc: StudioDocument, finding: CheckFinding): StudioDocument {
+  const { at, fix, sectionId } = finding
+  if (!at || !fix) return doc
+  if (at.end < at.start) return doc
+
+  const rewritten = (text: string): string | null => {
+    if (at.end > text.length) return null
+    if (text.slice(at.start, at.end) !== fix.was) return null
+    return text.slice(0, at.start) + fix.replacement + text.slice(at.end)
+  }
+
+  if (!sectionId.startsWith(PACKAGING_ID_PREFIX)) {
+    const section = doc.sections.find((candidate) => candidate.id === sectionId)
+    if (!section) return doc
+    const body = rewritten(section.body)
+    // Through `updateSection`, never around it: it is the one funnel that re-anchors
+    // comments, source links, screen notes, shot rows, do-not-translate marks and
+    // pronunciation terms and remaps formatting, breath marks and paragraph directions
+    // (ADR 0139, ADR 0175). A fix is a small contiguous edit, which is exactly the shape
+    // it was built for.
+    return body === null ? doc : updateSection(doc, sectionId, { body })
+  }
+
+  const packaging = packagingOf(doc)
+  const field = packagingTextFields(packaging).find((candidate) => candidate.id === sectionId)
+  if (!field) return doc
+  const text = rewritten(field.text)
+  if (text === null) return doc
+  const next = writePackagingField(packaging, sectionId, text)
+  return next === packaging ? doc : { ...doc, packaging: next }
+}
+
+/** The prefix every Packaging pseudo-section id carries — see `packagingTextFields`. */
+const PACKAGING_ID_PREFIX = 'packaging:'
+
+/**
+ * Write one Packaging field back, by the same id `packagingTextFields` minted. The two
+ * plain fields go through `setPackagingText` and the two candidate lists through
+ * `updatePackagingOption`; an id naming neither is refused rather than guessed at.
+ */
+function writePackagingField(packaging: Packaging, id: string, text: string): Packaging {
+  if (id === 'packaging:description') return setPackagingText(packaging, 'description', text)
+  if (id === 'packaging:tags') return setPackagingText(packaging, 'tags', text)
+  const title = id.startsWith('packaging:title:') ? id.slice('packaging:title:'.length) : null
+  if (title !== null) return updatePackagingOption(packaging, 'title', title, text)
+  const thumbnail = id.startsWith('packaging:thumbnailText:')
+    ? id.slice('packaging:thumbnailText:'.length)
+    : null
+  if (thumbnail !== null) return updatePackagingOption(packaging, 'thumbnailText', thumbnail, text)
+  return packaging
 }

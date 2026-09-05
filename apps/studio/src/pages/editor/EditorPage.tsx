@@ -65,6 +65,7 @@ import {
   replaceAll,
   documentIsPredominantlyArabic,
   runChecks,
+  applyFindingFix,
   documentHasArabic,
   shotListRows,
   twoClocksMethod,
@@ -104,6 +105,7 @@ import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import {
   arabicOperationDone,
   arabicOperationFoundNothing,
+  FINDING_MOVED_ON,
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
@@ -893,7 +895,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     dismissNotice,
     showNotice,
     addRangeComment,
-    applyProseOperation,
+    applyDocumentOperation,
     addHeldBeat: addHeldBeatWithIntention,
     editPackaging,
     editDeliverables,
@@ -2170,20 +2172,22 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // The document core already built is the one to keep — it walked `updateSection`
       // one small edit at a time so the writer's comments and links stayed attached.
       // The recompute is only for the case where the document moved underneath us.
-      applyProseOperation((cur) =>
+      applyDocumentOperation((cur) =>
         cur === doc ? result.doc : applyArabicOperation(cur, op, scope).doc,
       )
       showNotice({ kind: 'info', text: arabicOperationDone(op, result.count) })
     },
-    [applyProseOperation, showNotice],
+    [applyDocumentOperation, showNotice],
   )
 
-  const runChecksNow = useCallback(() => {
-    // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
-    // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
-    // it — every keystroke, for a read that only happens on an explicit run.
-    const doc = activeDocumentRef.current
-    if (!doc) return
+  /**
+   * Run the checks over one named document. Separate from `runChecksNow` below, and
+   * deliberately NOT the same function with an optional argument: `runChecksNow` is
+   * handed straight to a button's `onClick`, so a first parameter would arrive as a
+   * MouseEvent and the checks would run over an event object. (Found in a browser pass,
+   * not by a test — jsdom never wired the click.)
+   */
+  const runChecksOver = useCallback((doc: StudioDocument) => {
     // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
     // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
     // the other seven checks still run, because a missing word list is a reason to say
@@ -2197,6 +2201,59 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       () => setChecks(runChecks(doc)),
     )
   }, [])
+
+  const runChecksNow = useCallback(() => {
+    // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
+    // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
+    // it — every keystroke, for a read that only happens on an explicit run.
+    const doc = activeDocumentRef.current
+    if (doc) runChecksOver(doc)
+  }, [runChecksOver])
+
+  /**
+   * APPLY A FINDING'S ONE CORRECTION (ADR 0176), from the row that reported it.
+   *
+   * Three things happen, and each is the convention the grounding pass found rather than
+   * a choice made here (`research/fix-from-a-findings-list.md`):
+   *
+   *  · The document is rewritten through `applyFindingFix`, which resolves the finding's
+   *    place — a real section, or one of the Packaging pseudo-sections the same checks
+   *    mint — and refuses outright if the writing moved under the offsets since the
+   *    checks ran. One `applyDocumentOperation`, so ⌘Z takes it back the way ⌘Z takes
+   *    back anything else; every product surveyed treats an applied fix as an ordinary
+   *    undoable edit rather than shipping a bespoke undo.
+   *  · The checks are RE-RUN, so the row that was just fixed leaves the list — Word's
+   *    Editor pane and Docs' sidebar both drop a row once it has been acted on, and a
+   *    list still offering a correction that has already been made is a list lying.
+   *  · The manuscript scrolls to the place, so the writer sees the change land. Applying
+   *    from a list moves the document to the location in every product where that was
+   *    confirmed (InDesign Preflight, Word's Editor pane, LibreOffice's Accessibility
+   *    Check), and it is the same gesture this panel's rows already make on a plain click.
+   *    A Packaging fix has no section to scroll to, so it simply does not.
+   */
+  const fixFinding = useCallback(
+    (finding: CheckFinding) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = applyFindingFix(before, finding)
+      // Nothing to do — no fix, or the words moved. Say so rather than looking broken:
+      // the writer pressed a button and has to be told why the text did not change.
+      if (after === before) {
+        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
+        return
+      }
+      applyDocumentOperation(() => after)
+      // Over `after`, never off the ref: React has not committed the edit yet, so the ref
+      // still holds the document from before and a re-run off it would put the row the
+      // writer just fixed straight back into the list.
+      runChecksOver(after)
+      if (!finding.sectionId.startsWith('packaging:')) {
+        scrollToSection(finding.sectionId)
+        if (isCompact) setMobileArea('stage')
+      }
+    },
+    [applyDocumentOperation, runChecksOver, scrollToSection, isCompact, showNotice],
+  )
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
   const openReview = useCallback(() => {
@@ -4745,6 +4802,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               scrollToSection(id)
               if (isCompact) setMobileArea('stage')
             }}
+            onFixFinding={fixFinding}
             promises={promiseRows}
             comments={(activeDocument.comments ?? []).filter((comment) => comment.state === 'open')}
             onJumpComment={(comment) => {

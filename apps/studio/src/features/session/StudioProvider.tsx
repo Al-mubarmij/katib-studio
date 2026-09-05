@@ -643,7 +643,12 @@ export interface StudioValue {
    * document is the one to keep. Marks dirty, records one ⌘Z step, and speaks up if
    * anything detached, exactly as `editSection` does.
    */
-  applyProseOperation: (run: (doc: StudioDocument) => StudioDocument) => void
+  // Named `applyProseOperation` when ADR 0174 added it, and renamed here (ADR 0176) by
+  // its second caller: a finding's fix can land in a Packaging title, which is
+  // writer-typed text the same checks judge but is not prose in the manuscript. The door
+  // was always about the whole DOCUMENT, and the narrower name would have misled the
+  // next reader.
+  applyDocumentOperation: (run: (doc: StudioDocument) => StudioDocument) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
   /** Say what a section IS, from the Format's own roles — or take the role off (`null`). */
@@ -3159,7 +3164,7 @@ export function StudioProvider({
    * a deliberate act, so ⌘Z takes the whole sweep back in one press and never merges
    * into the typing run that preceded it.
    */
-  const applyProseOperation = useCallback(
+  const applyDocumentOperation = useCallback(
     (run: (doc: StudioDocument) => StudioDocument) => {
       const before = activeDocRef.current
       applyEdit((cur) => run(cur))
@@ -4921,7 +4926,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
-      applyProseOperation,
+      applyDocumentOperation,
       setSectionThreads,
       setSectionRole,
       toggleReel,
@@ -5084,7 +5089,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
-      applyProseOperation,
+      applyDocumentOperation,
       setSectionThreads,
       setSectionRole,
       toggleReel,

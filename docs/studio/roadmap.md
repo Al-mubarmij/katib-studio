@@ -461,10 +461,16 @@ word decides._
    No keyboard chord: two of the five products ship none, the pair Word and LibreOffice share is
    a Windows-only Ctrl+Right/Left Shift with no macOS equivalent, and the only expressible pair
    is LibreOffice's alone.
-10. [ ] **The findings offer their fix** — a space before a closing mark and a detached و are too
-   small to sweep and too mechanical to leave as homework; the spelling check already knows the
-   dictionary form. Needs `CheckFinding` to carry its span. Precedent is Word's editor pane and
-   Docs' suggestion chips, not invented.
+10. [x] **The findings offer their fix** — built 2026-09-04 (ADR 0176). `CheckFinding` now carries
+   its span and, where there is exactly one correct answer, the correction itself; the row draws a
+   control showing the result, or "Remove" where the fix only takes characters out. Six of the
+   seven Arabic classes qualify and the seventh does not: which digit family should win is the
+   writer's decision, and so is whether a filler word should go, so no English check carries one
+   either. The three classes an ADR 0174 operation already transforms take their correction FROM
+   that operation, so the per-place fix and the whole-script sweep cannot disagree. Pressing it
+   rewrites through `updateSection`, re-runs the checks so the row leaves, and scrolls to the
+   place — each the convention the grounding pass found. A Packaging finding is fixable too. The
+   applier refuses, with a sentence, when the writing moved under the offsets since Run.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
