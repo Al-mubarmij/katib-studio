@@ -25,6 +25,7 @@ import {
   type PublishFinding,
   type PublishPart,
   type PublishRecipe,
+  type DocTakes,
   type StudioDocument,
   type DocumentVersion,
 } from '@katib/core'
@@ -43,6 +44,7 @@ import { withPathSeparators } from '@/shared/PathSeparator'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { Tooltip } from '@/shared/Tooltip'
+import { readTakes } from '@/shared/persistence/takesStore'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 
 /**
@@ -122,6 +124,13 @@ export interface PublishViewProps {
   briefProfile: BriefProfile | null
   /** The JOB's brief — one idea for every document in it (ADR 0037 §1). */
   brief: Brief
+  /**
+   * The versions filed against the OPEN document (ADR 0194), live, so the deck's
+   * options file reads what the writer has said so far rather than what was last
+   * written to the store — the same reason `document` itself is held live here. Any
+   * OTHER document in the job is read from the store beside its own text.
+   */
+  takes: DocTakes
   chapterClock: ChapterClock
   /**
    * The writer's studio-wide pace (ADR 0042 §3), so the handed-off chapters and shorts
@@ -183,6 +192,7 @@ export function PublishView(props: PublishViewProps) {
     deliverablesProfile,
     briefProfile,
     brief,
+    takes,
     chapterClock,
     pace,
     formatOf,
@@ -299,6 +309,11 @@ export function PublishView(props: PublishViewProps) {
       // does however the project came to have it — and says it once per job rather than
       // differently for each document in it (ADR 0037 §1).
       brief,
+      // The versions filed against this document, so the deck can print the options
+      // considered (ADR 0194). The open document's are the live ones the writer is
+      // still editing; another document in the same job is read from the store, the
+      // same way its own text is. A document with nothing filed writes no such file.
+      takes: target.id === doc.id ? takes : readTakes(target.id),
       format: formatOf(target.formatId),
       // The honest clock (ADR 0042 §3) — was never threaded through, so a shorts file
       // always counted at the Format's default clock even when the writer had set their
@@ -323,6 +338,8 @@ export function PublishView(props: PublishViewProps) {
       language,
       chrome,
       deliveryRecipe,
+      doc.id,
+      takes,
     ],
   )
 
