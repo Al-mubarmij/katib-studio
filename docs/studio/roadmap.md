@@ -289,7 +289,7 @@ rather than resolved here.
   NO character cap, on purpose: of ten platforms only X, Bluesky and Mastodon publish their counting
   rule as inspectable source (`research/social-caption-published-limits.md`). Two readouts it shares
   with the naming sheet are left open in ADR 0214 §5.
-- [ ] **C7 · The long sales page — the Long Sales-Page Editor** (§2A:82: "Long-form editor with
+- [x] **C7 · The long sales page — the Long Sales-Page Editor** (§2A:82: "Long-form editor with
   **section blocks tagged to awareness stage**; a framework rail (AIDA/PAS/FAB) and an
   **awareness-ladder ribbon**; runtime/read-length meter"; "Long-form persuasion is
   *stage-sequenced argument*"). §6 does not rank it either. **M8 is half built for it already**:
@@ -299,6 +299,13 @@ rather than resolved here.
   rail over the writing itself, which is unbuilt. §2A:85 makes the **spot** (radio, VO, VSL) a
   timed variant of this surface, so the spot §6 says "can land between" is a schema here, on the
   spoken instruments that already ship.
+  **Shipped 2026-09-05 (ADR 0216):** the trade's own thirteen blocks as one Format cut from the
+  Message, and the studio's first per-block mark saying WHO a block is written for, read by a new
+  Awareness lane that shows the page as the sequence of rungs it climbs; the rungs live once, in
+  `packages/packs/src/ladders.ts`, and the brief's choice reads the same ladder. No slot carries a
+  cap: nobody states a published length and the counts that circulate disagree. The framework rail
+  is ADR 0192's Craft drawer and is not built twice; the coverage meter is refused outright (ADR
+  0004).
 - [ ] **C8 · The design-copy canvas — the Thumbnail/Design-Copy Canvas** (§2A:80: "A few words
   placed on an **image frame** with safe-zones, contrast/legibility check, hierarchy"; "Copy here
   is *spatial*, evaluated against an image"). Last, and the one row that has to be checked

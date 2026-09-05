@@ -220,6 +220,9 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
       'format.lines',
       'format.landing-page',
       'format.web-page',
+      // The long sales page (ADR 0216), the fourth asset and the first that is a page
+      // rather than a piece of writing sent somewhere.
+      'format.sales-page',
     ])
     // Every one resolves: the Message promises no asset kind nobody registers.
     for (const target of MESSAGE_FORMAT.repurposeTargets) {

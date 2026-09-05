@@ -484,6 +484,60 @@ describe('grouping survives a .ktb round-trip', () => {
   })
 })
 
+describe('the rung a block is written for survives a .ktb round-trip (ADR 0216)', () => {
+  it('carries the mark on the live document, and writes no key for an unmarked block', () => {
+    const doc = createDocument(FORMAT, { now: NOW, id: 'page' })
+    doc.sections[0]!.stage = 'problem-aware'
+    const parsed = parseKtb(serializeKtb({ ...makeBundle(), documents: [doc], versions: {} }))
+    expect(parsed.documents[0]?.sections[0]?.stage).toBe('problem-aware')
+    expect('stage' in parsed.documents[0]!.sections[1]!).toBe(false)
+  })
+
+  it('carries it through a strict VERSION SNAPSHOT, where sections are validated', () => {
+    const doc = createDocument(FORMAT, { now: NOW, id: 'page' })
+    doc.sections[0]!.stage = 'most-aware'
+    const version = makeVersion(doc, NOW)
+    const parsed = parseKtb(
+      serializeKtb({ ...makeBundle(), documents: [doc], versions: { [doc.id]: [version] } }),
+    )
+    expect(parsed.versions[doc.id]?.[0]?.snapshot.sections[0]?.stage).toBe('most-aware')
+  })
+
+  it('keeps a rung id THIS build has never heard of exactly where it is', () => {
+    // An archive written by a later build carries marks this one does not know. Rewriting
+    // or dropping one would silently delete the writer's own decision, which is the rule
+    // `role` and the scaffold sheets already follow.
+    const doc = createDocument(FORMAT, { now: NOW, id: 'page' })
+    doc.sections[0]!.stage = 'a-rung-from-a-later-build'
+    const version = makeVersion(doc, NOW)
+    const parsed = parseKtb(
+      serializeKtb({ ...makeBundle(), documents: [doc], versions: { [doc.id]: [version] } }),
+    )
+    expect(parsed.versions[doc.id]?.[0]?.snapshot.sections[0]?.stage).toBe('a-rung-from-a-later-build')
+  })
+
+  it('refuses a mark that is not a string, rather than coercing it', () => {
+    const doc = createDocument(FORMAT, { now: NOW, id: 'page' })
+    const version = makeVersion(doc, NOW)
+    const raw = {
+      ...makeBundle(),
+      documents: [doc],
+      versions: {
+        [doc.id]: [
+          {
+            ...version,
+            snapshot: {
+              ...version.snapshot,
+              sections: [{ id: 's', title: 'T', body: 'B', stage: 7 }],
+            },
+          },
+        ],
+      },
+    }
+    expect(() => parseKtb(JSON.stringify(raw))).toThrow(KtbFormatError)
+  })
+})
+
 describe('packaging survives a .ktb round-trip (ADR 0024)', () => {
   /** A packaged document inside a valid one-Project aggregate. */
   function packagedBundle(packaging?: unknown): KtbBundle {

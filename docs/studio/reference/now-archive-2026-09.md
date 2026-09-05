@@ -9,6 +9,30 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the ADR 0216 entry
+
+Two defects were found by building the Campaign, and both are now answered. The **caption
+leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
+hits every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit.
+The **"from Script" literal**, which a campaign's writer reads while deriving an email from
+a Message, is ADR 0167's: the derive submenu reads the open document's own source role from
+the pack. The third, found in the Campaign's browser walkthrough — the
+**speaking clock and Runtime target shown for a Format nobody speaks** — is narrowed but not
+closed: ADR 0206 removed the reading estimate from both the Inspector and the status bar for
+a Format measured in CHARACTERS, because "Reading ≈ 0 min" under a thirty-character headline
+is a figure for a delivery that never happens. A Newsletter, Thread or Article still shows a
+reading estimate, which is right for them; what the Article carries and nobody owns is the
+runtime TARGET, one layer up (ADR 0158's limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
+declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
+reading clock prints for every Format (ADR 0207's limits). C4's walkthrough found the third
+on 2026-09-05, on the Strings sheet, and named the condition that covers all of them: a
+Format whose length unit is not a clock (ADR 0212 §5.1). That instance — found three times on
+2026-09-05 — is CLOSED by ADR 0215: the reading figure now follows the Format's own
+`tempoWpm`. Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
+**notes now go out in File ▸ Export ▸ Word and PDF** too, through the block model both
+destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
+reads — so a project type that declares no note exports byte for byte what it always did.
+
 ## Moved 2026-09-05, by the ADR 0212 entry
 
 **Both assets the Campaign named are now built, and the copywriting family is next.** ADR

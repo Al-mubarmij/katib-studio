@@ -186,6 +186,28 @@ export interface Section {
    */
   handoffNote?: string
   /**
+   * WHICH READER THIS BLOCK IS WRITTEN FOR — one rung of the ladder the Format declares
+   * (`Format.sectionLadderId`, ADR 0216), stored as the rung's own id.
+   *
+   * It is the mark a long persuasive page is ordered by: a page climbs from the reader
+   * who does not yet know they have the problem to the one who only wants the terms, and
+   * which block is written for which rung is the writer's decision and nobody else's.
+   * Sibling of `role` two fields up, and the difference is worth stating — `role` says
+   * what part of the page a block IS (its headline, its offer), `stage` says who it is
+   * addressed to. They answer different questions and a page needs both.
+   *
+   * A plain string, never an enum, for `role`'s own reason: core knows nothing about any
+   * pack's vocabulary, so a rung id it has never heard of is kept exactly where it is
+   * rather than being rewritten or dropped.
+   *
+   * Optional and residue-free, the posture `reel` and `handoffNote` already take:
+   * clearing the mark DELETES the key rather than storing an empty string, so a document
+   * marked and unmarked again is byte-identical to one that never was. Nothing reads it
+   * back against the writing, nothing counts which rungs are present, and no rung is
+   * inferred from a word (ADR 0004).
+   */
+  stage?: string
+  /**
    * The writer's own formatting — bold, italic, underline, highlight and text colour —
    * as SPANS over `body`, never as characters in it (ADR 0035).
    *
@@ -1921,19 +1943,58 @@ export function setSectionRole(
   sectionId: string,
   role: string | null,
 ): StudioDocument {
-  const next = role?.trim() ?? ''
+  return setOptionalSectionMark(doc, sectionId, 'role', role)
+}
+
+/**
+ * Mark one section with a rung of its Format's ladder — or take the mark off again
+ * (`Section.stage`, ADR 0216).
+ *
+ * The same setter as `setSectionRole` above, on the field beside it, and deliberately
+ * the same one line of code: the two marks answer different questions but they are
+ * stored, cleared and validated identically, and a second hand-written copy of the
+ * clear-deletes-the-key logic is how the two would eventually drift apart.
+ *
+ * The caller decides which rungs are on offer, exactly as it decides which roles are —
+ * core stays a pure setter and learns no vocabulary. Clearing DELETES the key rather
+ * than storing an empty string, and the SAME doc comes back on a no-op.
+ */
+export function setSectionStage(
+  doc: StudioDocument,
+  sectionId: string,
+  stage: string | null,
+): StudioDocument {
+  return setOptionalSectionMark(doc, sectionId, 'stage', stage)
+}
+
+/**
+ * Write one OPTIONAL STRING mark on one section, residue-free — the shared body of
+ * `setSectionRole` and `setSectionStage` above.
+ *
+ * The whole posture in one place: a blank, whitespace-only or `null` value DELETES the
+ * key rather than storing an empty string (the `Section.reel` rule), an unchanged value
+ * returns the SAME document so nothing downstream sees an edit that did not happen, and
+ * the input is never mutated.
+ */
+function setOptionalSectionMark(
+  doc: StudioDocument,
+  sectionId: string,
+  key: 'role' | 'stage',
+  value: string | null,
+): StudioDocument {
+  const next = value?.trim() ?? ''
   let changed = false
   const sections = doc.sections.map((section) => {
     if (section.id !== sectionId) return section
     if (next) {
-      if (section.role === next) return section
+      if (section[key] === next) return section
       changed = true
-      return { ...section, role: next }
+      return { ...section, [key]: next }
     }
-    if (section.role === undefined) return section
+    if (section[key] === undefined) return section
     changed = true
     const cleared = { ...section }
-    delete cleared.role
+    delete cleared[key]
     return cleared
   })
   return changed ? { ...doc, sections } : doc

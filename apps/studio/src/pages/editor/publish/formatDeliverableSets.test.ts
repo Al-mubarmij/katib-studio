@@ -324,6 +324,9 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // ADR 0195's, produced for every document in a campaign, so declaring `keyedStrings`
   // changes what the KEYS are and never whether the file exists — nothing is withheld.
   'format.microcopy': [],
+  // The long sales page declares the same campaign set (ADR 0216), and for the same
+  // reason withholds nothing: nothing in that set depends on words being spoken.
+  'format.sales-page': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

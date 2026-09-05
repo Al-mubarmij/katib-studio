@@ -16,6 +16,7 @@ import {
   MICROCOPY_FORMAT,
   NAMING_FORMAT,
   NEWSLETTER_FORMAT,
+  SALES_PAGE_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
   WEB_PAGE_FORMAT,
@@ -70,6 +71,12 @@ const FORMATS: Record<string, Format> = {
   // C4's Format (ADR 0212) — the campaign's product strings. Registered like any other;
   // which project type OFFERS it from scratch is the type's own declaration.
   [MICROCOPY_FORMAT.id]: MICROCOPY_FORMAT,
+  // The campaign's long sales page (ADR 0216), registered like every other Format so
+  // `formatFor` resolves it and a sales page is an ordinary document on the one canvas.
+  // Reachable only as a repurpose target — the Message's own `repurposeTargets` names it —
+  // because it declares no `standaloneCreation`: a page that sells nothing in particular
+  // is a page with nothing to say.
+  [SALES_PAGE_FORMAT.id]: SALES_PAGE_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

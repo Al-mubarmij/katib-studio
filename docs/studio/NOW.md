@@ -129,27 +129,9 @@ Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budg
 (ADR 0109): both assets the Campaign named, the ad set and the landing page, built
 2026-09-05 (ADRs 0206, 0211) — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
-Two defects were found by building the Campaign, and both are now answered. The **caption
-leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
-hits every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit.
-The **"from Script" literal**, which a campaign's writer reads while deriving an email from
-a Message, is ADR 0167's: the derive submenu reads the open document's own source role from
-the pack. The third, found in the Campaign's browser walkthrough — the
-**speaking clock and Runtime target shown for a Format nobody speaks** — is narrowed but not
-closed: ADR 0206 removed the reading estimate from both the Inspector and the status bar for
-a Format measured in CHARACTERS, because "Reading ≈ 0 min" under a thirty-character headline
-is a figure for a delivery that never happens. A Newsletter, Thread or Article still shows a
-reading estimate, which is right for them; what the Article carries and nobody owns is the
-runtime TARGET, one layer up (ADR 0158's limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
-declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
-reading clock prints for every Format (ADR 0207's limits). C4's walkthrough found the third
-on 2026-09-05, on the Strings sheet, and named the condition that covers all of them: a
-Format whose length unit is not a clock (ADR 0212 §5.1). That instance — found three times on
-2026-09-05 — is CLOSED by ADR 0215: the reading figure now follows the Format's own
-`tempoWpm`. Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
-**notes now go out in File ▸ Export ▸ Word and PDF** too, through the block model both
-destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
-reads — so a project type that declares no note exports byte for byte what it always did.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the three defects building the Campaign found and their answers (ADRs 0156,
+0167, 0206, 0209, 0215) — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 **Hand off no longer contradicts itself about unsaved work (ADR 0217).** Every document
 but the open one is assembled from its LAST SAVE, and the pane used to promise the folder
@@ -244,6 +226,16 @@ purpose: of ten platforms only X, Bluesky and Mastodon publish their counting ru
 inspectable source from here, and the figures for Instagram, LinkedIn, Facebook and TikTok
 exist only as search summaries (`research/social-caption-published-limits.md`). Two readouts
 it shares with the naming sheet are left open in ADR 0214 §5.
+
+**The copywriting road is being built in parallel** (2026-09-05, the owner's direction to
+keep going). Landed here: roadmap **C7**, the long sales page (ADR 0216) — the trade's own
+thirteen blocks as one Format cut from the Message, and the studio's first per-block mark
+saying WHO a block is written for, read by a new Awareness lane that shows the page as the
+sequence of rungs it climbs. No slot carries a cap: the research pass looked for a published
+length and found that nobody states one and the counts that circulate disagree. The
+framework rail the same archive line asks for is ADR 0192's Craft drawer and is not built
+twice; the coverage meter it ranks as an idea is refused outright (ADR 0004, and this
+corpus's own finding that no real tool scores a draft's structural coverage).
 
 ## 4. Waiting on the owner
 

@@ -50,6 +50,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   // Same again (ADR 0212). A product's strings are written beside a campaign's message,
   // and no video job has anything to do with them.
   'format.microcopy': ['publish.campaign'],
+  // The long sales page is a campaign asset and nothing else (ADR 0216): it belongs to no
+  // video's job, so it names the campaign's deck alone.
+  'format.sales-page': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

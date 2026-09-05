@@ -61,6 +61,7 @@ import {
   type StudioDocument,
   type Take,
 } from '@katib/core'
+import { ladderFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
@@ -2077,6 +2078,60 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
 }
 
 /**
+ * WHICH READER THIS BLOCK IS WRITTEN FOR — one rung of the ladder the Format declares
+ * (`Format.sectionLadderId`, ADR 0216).
+ *
+ * The control is the `<select>` the Role row above it already is, for the same reason:
+ * this is one-of-a-known-list, the list comes straight from the pack, and a second
+ * ladder brings its own rungs with no change here (ADR 0002, ADR 0046). The empty option
+ * is first and stays reachable, because the mark is optional and a writer must be able
+ * to take it back off.
+ *
+ * It renders for a Format that declares a ladder and for no other, which is what makes
+ * this a capability rather than a control wired to appear everywhere: a video script's
+ * beats have no reader-stage to be written for. A rung a section already carries but
+ * this build cannot resolve is kept as its own option rather than silently dropped —
+ * the Role row's rule, for the Role row's reason.
+ *
+ * Nothing here reads the writing. The rung is chosen, never detected, and no surface
+ * counts which rungs a page covers or which it lacks (ADR 0004).
+ */
+const NO_STAGE = ''
+
+export function SectionStageRow({ section, format }: { section: Section; format: Format | null }) {
+  const { setSectionStage } = useStudio()
+  const ladder = ladderFor(format?.sectionLadderId)
+  if (!ladder) return null
+  const known = ladder.rungs.some((rung) => rung.id === section.stage)
+  const id = `ed-insp-stage-${section.id}`
+  return (
+    <div className="ed-insp-row">
+      <label className="w-label ed-insp-key" htmlFor={id}>
+        Awareness
+      </label>
+      <select
+        id={id}
+        className="w-value ed-insp-select"
+        value={section.stage ?? NO_STAGE}
+        onChange={(event) =>
+          setSectionStage(section.id, event.target.value === NO_STAGE ? null : event.target.value)
+        }
+      >
+        <option value={NO_STAGE}>Not marked</option>
+        {ladder.rungs.map((rung) => (
+          <option key={rung.id} value={rung.id}>
+            {rung.label}
+          </option>
+        ))}
+        {section.stage && !known ? (
+          <option value={section.stage}>{titleCase(section.stage)}</option>
+        ) : null}
+      </select>
+    </div>
+  )
+}
+
+/**
  * The published cap on THIS beat, where its Format declares one (`SectionSlot.cap`,
  * ADR 0208).
  *
@@ -2288,6 +2343,7 @@ export function InspectorTab({
               <Bidi>{section.title || 'Untitled section'}</Bidi>
             </div>
             <SectionRoleRow section={section} format={format} />
+            <SectionStageRow section={section} format={format} />
             <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
             <SectionCapRow section={section} format={format} />
             {/* "Runtime" is how long this beat PLAYS, counted at the speaking clock the

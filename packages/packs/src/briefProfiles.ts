@@ -43,6 +43,8 @@
  * what the studio offers — the craft drawer puts the sheets that suit the chosen stage
  * first — which is a different act from scoring.
  */
+import { READER_AWARENESS_LADDER } from './ladders'
+
 export type BriefFieldShape = 'line' | 'block' | 'choice'
 
 /**
@@ -362,33 +364,9 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       // asks only where the reader is standing.
       help: 'Where the reader is standing before they read a word. Advertising calls these the stages of awareness.',
       shape: 'choice',
-      choices: [
-        {
-          id: 'unaware',
-          label: 'Nothing at all',
-          help: 'They do not know they have this problem.',
-        },
-        {
-          id: 'problem-aware',
-          label: 'That something is wrong',
-          help: 'They feel it, but do not know anything exists that would fix it.',
-        },
-        {
-          id: 'solution-aware',
-          label: 'That fixes like this exist',
-          help: 'They know the kind of thing that helps. They do not know yours.',
-        },
-        {
-          id: 'product-aware',
-          label: 'Yours, but not convinced',
-          help: 'They know exactly what you are offering and have not decided.',
-        },
-        {
-          id: 'most-aware',
-          label: 'Everything, and they want it',
-          help: 'All that is left is the terms and the ask.',
-        },
-      ],
+      // The rungs live in `ladders.ts` (ADR 0216) and are spread here rather than repeated,
+      // so the brief's choice and the section's mark read one ladder (ADR 0013).
+      choices: [...READER_AWARENESS_LADDER.rungs],
     },
     {
       id: 'market-sophistication',
