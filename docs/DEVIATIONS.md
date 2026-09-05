@@ -132,6 +132,15 @@ because the contract generator rejects empty ones; that is the parity gate being
 satisfied, not a translation, and it should not be mistaken for one.
 
 ### D-028 · Direction change: English-first is now the permanent stated priority (2026-08-09)
+
+> **Superseded in one word, 2026-09-04 (ADR 0183).** The owner's language-equality law of
+> 2026-08-28 rules that "Shipping English content first is a *sequence*, not a hierarchy;
+> the structure never records it," so this entry's **permanent** no longer stands. What
+> does stand is everything else below: the UI is built in English today, and the Arabic
+> interface is deferred until the owner asks for it (ruling D11, 2026-08-30; `FR-U216`),
+> not removed and not promised. `docs/studio/product/CHARTER.md` principle 7 was amended
+> the same day to read the seam rather than the priority.
+
 **Owner decision, binding on every spec/doc file.** The project was framed as
 "Arabic-first, bilingual" with hard constraints in several governing documents
 ("an English-only build is not a valid intermediate state"; "Arabic is a

@@ -82,9 +82,47 @@ Two buttons on the formatting bar, the same two acts in Edit, auto as the absenc
 stored span, and every surface that lays the words out honouring it: the canvas, print,
 PDF, .docx, the hand-off page and the prompter.
 
+The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
+that had said "do not continue into these without adoption": "why you started" and the
+parked worries under Memory, the obvious takes under Ideate, and the constraint family
+under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
+in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
+the exploratory record asked for are refused with their reasons written down: enforcement
+that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
+craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
+state). The constraint catalogue holds only rules that need no dictionary, so none of it is
+silently English-only. The drawer loads when it is opened (ADR 0188 made that the rule for
+every surface a writer opens), and its catalogue travels with it through
+`@katib/core/craftCatalogue` — the studio's first subpath export, made because a bundler
+assigns whole modules and this one joins its catalogues at module scope, so re-exported
+from the barrel its credits rode in the first file every writer downloads. Measured both
+ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
+reaching the manuscript downloads less than before this unit, not more.
+
+The owner's launch rulings now live in the records rather than only in the 360 folder
+(2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
+D4, D7, D10, D12 and D14, ADR 0150 the Arabic mark and the quiet-test-channel posture,
+ADR 0160 the repository, ADR 0117 the licence — so ADR 0181 is the ledger that says where
+each one lives and states the five that had no home at all. Two Charter lines changed with
+it: principle 7 no longer records English as the permanent priority, because the owner's
+equality law calls that a sequence and not a hierarchy (ADR 0183, which also supersedes
+that word in `DEV-D-028`), and the name line now carries the Arabic mark استديو الكاتب
+(ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
+and no application code changed.
+
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
-katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from here.
+katibstudio.com. Since 2026-09-04 a writer's existing Word draft comes IN as well as out
+(ADR 0179) — `File > Import older writing` takes `.docx`, which closes the round trip
+ADR 0143 opened and leaves cross-panel drag-to-link as that roadmap row's remainder. And
+the BRIEF takes a file too (ADR 0182): a brief mostly arrives written by somebody else,
+so the file it arrived as fills the fields it names, for every project type that declares
+a brief profile rather than for the video alone. Full gate green at HEAD; read HEAD from `git log`, never from here.
+
+Verification correction, 2026-09-05: the PWA storage test now follows the project-type
+chooser and checks Preferences ▸ Backups, as ADR 0162 requires. All nine PWA cases pass
+across three browser engines; evidence and limits are in ADR 0126's dated addendum.
+The product sequence below is unchanged.
 
 ## 3. The next unit
 
@@ -113,6 +151,15 @@ in part 4 §8. None blocks the next unit.
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
 
+**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
+(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
+while their own records still said they were not accepted, and both fail the decision
+rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
+still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
+prose canvas, not a project type of its own with its own field editor. Its primary-source
+platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
+acceptance correction merged the same morning stands.
+
 ## 4. Waiting on the owner
 
 The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),
@@ -131,7 +178,8 @@ reader and the moment they open it, and `records-reachability.test.ts` fails any
 ## 6. How to find anything else
 
 A decision: the ADR named in the code comment beside the thing you are changing, in
-[`decisions/`](decisions/). A recovered capability's identity and disposition, before
+[`decisions/`](decisions/). A number for a NEW decision: `pnpm run studio:adr-claim <slug>`,
+before writing it (ADR 0185); never by scanning for a free one. A recovered capability's identity and disposition, before
 touching one: [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md). Whether something was already researched:
 [`research/INDEX.md`](research/INDEX.md), before any web search. Constraints, the gate and
 run commands: [`HANDOFF.md`](HANDOFF.md). What shipped when: `git log`; the retired NOW

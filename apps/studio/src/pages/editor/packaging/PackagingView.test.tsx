@@ -12,6 +12,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from '../EditorPage'
 import { RUNTIME_TARGET_HOME, RUNTIME_TARGET_SHOW } from '../RuntimeTargetPointer'
 
@@ -153,6 +154,8 @@ async function openPackaging(sections?: { title: string; body: string }[]) {
     }
   }
   act(() => treeRow('Packaging').click())
+  // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
+  await lazyViewReady(() => host, '.pk-view')
 }
 
 /** Enough words that a section is comfortably longer than the 10-second minimum. */

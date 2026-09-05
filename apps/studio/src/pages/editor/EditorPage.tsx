@@ -18,6 +18,8 @@
  * overflow, shared via shared/overflowCollapse.ts; ADR 0137 addendum).
  */
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -151,11 +153,32 @@ import {
 import { spyTopmost, spyUpdate } from './scrollSpy'
 import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
 import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
-import { PublishView } from './publish/PublishView'
-import { DeliverablesView } from './deliverables/DeliverablesView'
 import { BriefView } from './brief/BriefView'
-import { PackagingView } from './packaging/PackagingView'
 import { roleLabel } from './InspectorTab'
+
+/**
+ * The surfaces a writer OPENS, fetched when they open them (ADR 0188).
+ *
+ * Packaging, the deliverable pages and Hand off share one module boundary
+ * (`handoffSurfaces.ts`) so the three neighbours and the hand-off engine under them
+ * arrive in one fetch; the Shelf is its own, because it opens from a different press.
+ * `React.lazy` needs a default export and every one of these is a named export, so each
+ * import re-maps — the shape the app shell already ships for `EditorPage` and
+ * `HelpWindow` (`research/code-splitting-and-bundle-budgets.md` §2).
+ *
+ * A Format that declares no packaging, no deliverables and no recipe never fetches any
+ * of it, and neither does a writer who opens a script and writes.
+ */
+const PackagingView = lazy(() =>
+  import('./handoffSurfaces').then((m) => ({ default: m.PackagingView })),
+)
+const DeliverablesView = lazy(() =>
+  import('./handoffSurfaces').then((m) => ({ default: m.DeliverablesView })),
+)
+const PublishView = lazy(() =>
+  import('./handoffSurfaces').then((m) => ({ default: m.PublishView })),
+)
+const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 import './projectTree.css'
 import './brief/brief.css'
 import './packaging/packaging.css'
@@ -171,7 +194,7 @@ import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
 import { VersionComparisonLens } from './VersionComparisonLens'
 import { LineageLine } from './LineageLine'
-import { Shelf, isShelfTab, type ShelfTab } from './Shelf'
+import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { MobileTabBar, type MobileArea } from './MobileTabBar'
 import './editor.css'
@@ -199,6 +222,11 @@ type PropertiesRevealTarget =
   // 'comment'/'source-link' do (the card is a `<details>` that may be collapsed, so
   // it has to open itself before anything can be scrolled into view or pulsed).
   | { kind: 'held-beats'; sectionId: string }
+  // Edit ▸ Park a worry (ADR 0187) — the EIGHTH caller of the one reveal seam, and the
+  // first that lands in Craft rather than Inspector. It self-lights like 'comment' and
+  // 'held-beats': the Craft drawer has to switch to its Memory tab before the capture
+  // field exists to focus.
+  | { kind: 'worries' }
 
 /** How long a removed section stays reversible before the removal simply stands. */
 const UNDO_WINDOW_MS = 6000
@@ -613,6 +641,12 @@ export interface EditorCommandBridge {
   restoreLayout: () => void
   /** Put the cursor in the document-title field (File ▸ Rename…). */
   rename: () => void
+  /**
+   * Open Craft ▸ Memory and put the caret in the worry-capture field (Edit ▸ Park a
+   * worry, ADR 0187). It lives on the bridge for `rename`'s reason one line up: only the
+   * editor screen has a dock to open and a field to focus.
+   */
+  parkWorry?: () => void
   /** Open the shelf on Findings and run the writing checks (Tools ▸ Review writing). */
   review: () => void
   /** Open the Properties dock on History (File ▸ Version history). */
@@ -864,6 +898,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editPackaging,
     editDeliverables,
     editProjectBrief,
+    importProjectBrief,
     projectBrief,
     readDocument,
     addTranslation,
@@ -1943,7 +1978,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       setPickedSectionId(target.sectionId)
     }
     setShowProperties(true)
-    setPropertiesTab(target.kind === 'lock-draft' ? 'history' : 'inspector')
+    setPropertiesTab(
+      target.kind === 'lock-draft' ? 'history' : target.kind === 'worries' ? 'craft' : 'inspector',
+    )
     revealToken.current += 1
     setPropertiesReveal({ target, token: revealToken.current })
   }, [])
@@ -1954,7 +1991,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // the reveal as a prop and report back through onRevealed below). HeldBeatsGroup
     // joins them here rather than below: its card is a `<details>` that may be
     // collapsed, so IT has to open itself before anything can be scrolled into view.
-    if (target.kind === 'comment' || target.kind === 'source-link' || target.kind === 'held-beats') return
+    if (
+      target.kind === 'comment' ||
+      target.kind === 'source-link' ||
+      target.kind === 'held-beats' ||
+      target.kind === 'worries'
+    )
+      return
     // The control exists only after the dock and tab have rendered — which is exactly
     // when an effect runs. A timer here would be a guess about how long React takes.
     if (target.kind === 'role') {
@@ -2009,6 +2052,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     propertiesReveal?.target.kind === 'held-beats'
       ? { sectionId: propertiesReveal.target.sectionId, token: propertiesReveal.token }
       : null
+  /** The Craft drawer's worry-capture field, asked for by Edit ▸ Park a worry. */
+  const revealWorries =
+    propertiesReveal?.target.kind === 'worries' ? { token: propertiesReveal.token } : null
+  const parkAWorry = useCallback(
+    () => revealInProperties({ kind: 'worries' }),
+    [revealInProperties],
+  )
 
   /**
    * The canvas's role MARKER, pressed (N1, GAP 18c). A role has one home — the
@@ -3809,6 +3859,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       saveLayout: saveCurrentLayout,
       restoreLayout: restoreSavedLayout,
       rename: focusTitle,
+      parkWorry: parkAWorry,
       review: openReview,
       versionHistory: openVersions,
       canCompareVersions,
@@ -3890,6 +3941,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       publish: handoff.onOpen,
     }),
     [
+      parkAWorry,
       selectedId,
       selectedTitle,
       selectedHasContent,
@@ -4471,12 +4523,18 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             mount shifted the whole chrome (C-021). One implementation, two render
             sites (ADR 0046). */}
         {crashBanner}
+        {/* One honest status line while a project-node surface is fetched, the same
+            shape and the same words the app shell uses for the editor itself — one
+            implementation, two render sites (ADR 0046). Nothing else moves: the view
+            occupies the same cell before and after. */}
+        <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
         {projectView === 'brief' && briefProfile ? (
           <BriefView
             profile={briefProfile}
             brief={brief}
             onEdit={editProjectBrief}
             onShowRuntimeTarget={showRuntimeTarget}
+            onImportFile={importProjectBrief}
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView
@@ -4590,6 +4648,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         ) : (
           <ProjectNodeView view={projectView} />
         )}
+        </Suspense>
         </div>
         )}
 
@@ -4616,6 +4675,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onHeldBeatComposerOpenChange={setHeldBeatComposerOpen}
             onRequestAddHeldBeat={openHeldBeatComposer}
             revealHeldBeats={revealHeldBeats}
+            revealWorries={revealWorries}
+            onWorriesRevealed={clearPropertiesReveal}
             onHeldBeatsRevealed={clearPropertiesReveal}
             commentSelection={commentSelection}
             onCommentSelectionChange={setCommentSelection}
@@ -4665,6 +4726,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             under it to be along, so it stands down rather than pointing at a page that
             is not showing. It returns, in the same state, when the script does. */}
         {(isCompact ? mobileArea === 'shelf' && projectView === null : shelfOnScreen) && (
+          <Suspense fallback={null}>
           <Shelf
             activeTab={shelfTab}
             onTabChange={setShelfTab}
@@ -4741,6 +4803,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             noMaterialSectionIds={noMaterialSectionIds}
             noTranslationSectionIds={noTranslationSectionIds}
           />
+          </Suspense>
         )}
       </div>
 

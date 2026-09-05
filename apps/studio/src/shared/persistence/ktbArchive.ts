@@ -77,7 +77,12 @@ import {
   replaceVersionsVerified,
   writeVersionsStateVerified,
 } from './versionsStore'
-import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
+import {
+  clearImportJournal,
+  readImportJournal,
+  writeImportJournal,
+  type ImportJournal,
+} from './ktbImportJournal'
 
 /** The Katib build that stamps `appVersion` into a written file — informational only. */
 export const KATIB_APP_VERSION = '0.0.0'
@@ -286,10 +291,7 @@ export async function exportLibraryToKtb(
 }
 
 /** Turn a project title into a safe `<name>.ktb` filename (keeps EN + AR letters/digits). */
-export function suggestedKtbFileName(projectTitle: string): string {
-  const base = projectTitle.trim().replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'katib-project'
-  return `${base}${KTB_EXTENSION}`
-}
+export { suggestedKtbFileName } from './ktbFileName'
 
 /**
  * Serialize a bundle and hand it to the browser to save. Uses the File System
@@ -789,29 +791,6 @@ export interface ImportKtbResult {
   projectsCreated: number
 }
 
-const IMPORT_JOURNAL_KEY = 'katib.ktb-import-journal.v1'
-
-interface ImportJournal {
-  documentIds: string[]
-  projectIds: string[]
-  versions: ReturnType<typeof readVersionsState>
-  cuts: ReturnType<typeof readCutsState>
-  takes: ReturnType<typeof readTakesState>
-  savedLines: SavedLine[]
-}
-
-function writeImportJournal(journal: ImportJournal): void {
-  writeJsonVerified(IMPORT_JOURNAL_KEY, journal)
-}
-
-function readImportJournal(): ImportJournal | null {
-  return readJsonStrict<ImportJournal | null>(IMPORT_JOURNAL_KEY, null)
-}
-
-function clearImportJournal(): void {
-  localStorage.removeItem(IMPORT_JOURNAL_KEY)
-  if (localStorage.getItem(IMPORT_JOURNAL_KEY) !== null) throw new Error('import journal remained')
-}
 
 async function rollbackJournal(
   journal: ImportJournal,
