@@ -225,7 +225,7 @@ export const COPY_SCAFFOLDS: readonly CopyScaffold[] = [
   {
     id: 'attention-interest-desire-action',
     name: 'Attention, interest, desire, action',
-    summary: 'The oldest of the advertising sequences: earn the look, hold it, make them want it, ask.',
+    summary: 'The oldest of the advertising formulas: earn the look, hold it, make them want it, ask.',
     attribution:
       'Known in the trade as AIDA. Commonly credited to E. St. Elmo Lewis in 1898, and advertising historians dispute it: the earliest dated printing, in Printers’ Ink of 9 February 1898, is anonymous, and Lewis did not join the company he is usually said to have coined it at until 1902. Generic; nobody owns it.',
     steps: [
@@ -240,7 +240,7 @@ export const COPY_SCAFFOLDS: readonly CopyScaffold[] = [
     name: 'Problem, agitate, solve',
     summary: 'Name what is wrong, stay with it long enough to be felt, then answer it.',
     attribution:
-      'A formula of the direct-response tradition with no documented first publisher; taught by many, Dan Kennedy among them. The sequence is real and everywhere; its origin is not on record.',
+      'A formula of the direct-response tradition with no documented first publisher; taught by many, Dan Kennedy among them. The formula is real and everywhere; its origin is not on record.',
     steps: [
       { id: 'problem', name: 'Problem', note: 'The thing that is wrong, in the reader’s own words.' },
       { id: 'agitate', name: 'Agitate', note: 'What it costs them, and what it keeps costing. Do not rush past it.' },
@@ -280,9 +280,9 @@ export const COPY_SCAFFOLDS: readonly CopyScaffold[] = [
   {
     id: 'awareness-comprehension-conviction-action',
     name: 'Awareness, comprehension, conviction, action',
-    summary: 'The same arc as the oldest sequence, weighted towards understanding and being convinced rather than wanting.',
+    summary: 'The same arc as the oldest formula, weighted towards understanding and being convinced rather than wanting.',
     attribution:
-      'Known in the trade as ACCA. A direct-response formula with no documented originator or date; it circulates as a named alternative to the older sequence, trading interest and desire for comprehension and conviction.',
+      'Known in the trade as ACCA. A direct-response formula with no documented originator or date; it circulates as a named alternative to the older formula, trading interest and desire for comprehension and conviction.',
     steps: [
       { id: 'awareness', name: 'Awareness', note: 'They learn the thing exists.' },
       { id: 'comprehension', name: 'Comprehension', note: 'They understand what it is and what it does.' },
