@@ -368,6 +368,27 @@ export function isSpokenSurface(format: Format | null | undefined): boolean {
 }
 
 /**
+ * Does this Format state a pace at all — the second of the two questions a clock surface
+ * has to ask, beside `isSpokenSurface`'s "is it said aloud" (ADR 0215).
+ *
+ * `tempoWpm` is optional, and its absence has always MEANT something: the field's own
+ * declaration above says it is "omitted where tempo is meaningless (a tagline)". A naming
+ * sheet, a strings sheet and a search ad each omit it for exactly that reason, and each
+ * says so where it is declared. Nothing read the omission, though, so `clockTempos`
+ * (`document.ts`) handed those Formats the core's fallback reading rate and every surface
+ * downstream printed "Reading ≈ 0 min" — the same shape ADR 0169 removed one layer up,
+ * where the fallback SPEAKING rate was being quoted for a Format nobody says out loud.
+ *
+ * A Format with no `tempoWpm` is not a Format whose pace is zero. It is a Format that has
+ * said the question does not apply. An absent or unresolved Format reads as stating no
+ * pace, the same "when in doubt, no" posture `isSpokenSurface` takes: a document whose
+ * Format nothing answers to is the last thing that should be handed a number.
+ */
+export function statesAPace(format: Format | null | undefined): boolean {
+  return format?.tempoWpm !== undefined
+}
+
+/**
  * A paragraph's kind, inferred deterministically. This drives the length proxy
  * only (dialogue reads faster, description slower). It is an honestly-labeled
  * proxy, never a quality score (ADR 0004).

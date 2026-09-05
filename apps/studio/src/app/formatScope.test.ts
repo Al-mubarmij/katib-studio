@@ -20,6 +20,7 @@ import {
   clockTempos,
   formatClockWpm,
   isSpokenSurface,
+  statesAPace,
   type Format,
 } from '@katib/core'
 import {
@@ -203,5 +204,16 @@ describe('the clocks and the surface cannot disagree (ADR 0169)', () => {
     const script = formatFor('format.long-video')
     expect(clockTempos(script).speakingWpm).toBe(script.tempoWpm)
     expect(formatClockWpm(script)).toBe(script.tempoWpm)
+  })
+
+  // A HALF-MADE DECLARATION IS THE ONE WAY ADR 0215's GATE COULD LIE. Every surface that
+  // shows a reading figure now asks `statesAPace`, which reads `tempoWpm` alone; the
+  // sentence saying where that number came from lives in a second field. A Format that
+  // declared a source and no number would state a pace nobody could see, and one that
+  // declared a number with no source would put an unlabelled figure on screen, which is
+  // exactly what ADR 0042 §1 exists to stop. They are one declaration, so they arrive
+  // together or not at all.
+  it.each(listFormats())('$id declares a pace and its source together, or neither', (format: Format) => {
+    expect(statesAPace(format)).toBe(format.tempoSource !== undefined)
   })
 })

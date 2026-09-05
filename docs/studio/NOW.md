@@ -168,9 +168,9 @@ a Message, is ADR 0167's: the derive submenu reads the open document's own sourc
 the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
 **speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
 has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
-limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
-declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
-reading clock prints for every Format (ADR 0207's limits). Also unowned, named by ADR 0195:
+limits). Its second instance — `Reading ≈ 0 min` on a Format that declares no
+tempo at all — was found three times on 2026-09-05 and is CLOSED by ADR 0215: the reading
+figure now follows the Format's own `tempoWpm`. Also unowned, named by ADR 0195:
 the deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is what the
 trade actually hands over — the seam is `export.ts`'s shared block model, and it is its own
 unit.

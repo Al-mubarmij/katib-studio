@@ -33,7 +33,7 @@
  * sentences. A prose copy would drift the first time a pack changed, and drift is the
  * exact failure N3 had to write a compiler-backed test to stop.
  */
-import { findSearchSpans, repurposeTargetsFor, sourceRoleLabelFor } from '@katib/core'
+import { findSearchSpans, repurposeTargetsFor, sourceRoleLabelFor, statesAPace } from '@katib/core'
 import {
   LONG_VIDEO_DELIVERABLES_PROFILE,
   YOUTUBE_PACKAGING_PROFILE,
@@ -1102,7 +1102,7 @@ function formatsPage(): HelpPage {
         items: listFormats().map((format) => ({
           term: format.label,
           note:
-            format.tempoWpm === undefined
+            !statesAPace(format)
               ? `Its structure starts from ${format.structureTemplate.length} section${format.structureTemplate.length === 1 ? '' : 's'}.`
               : `Counted at ${format.tempoWpm} words a minute, and measured in ${format.lengthUnit === 'run-min' ? 'running minutes' : format.lengthUnit === 'sec' ? 'seconds' : format.lengthUnit}.${format.tempoSource ? ` ${format.tempoSource}` : ''}`,
         })),
