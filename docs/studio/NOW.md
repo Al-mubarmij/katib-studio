@@ -155,6 +155,18 @@ prose canvas, not a project type of its own with its own field editor. Its prima
 platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
 acceptance correction merged the same morning stands.
 
+**The email sequence shipped 2026-09-05 (M13, ADR 0205).** A campaign now carries the
+order its emails are read in — the project's own document order — with the days between
+two of them and the writer's reason for each, and the day ("Day 0, Day 3") derived from
+those gaps and never stored. It plans and never sends: no date, no time, no recipient.
+The form is Kit's linear Sequences list, transcribed (`research/email-sequence-surfaces.md`);
+which documents are steps is pack data (`sequenceProfiles.ts`), so a video project grows
+nothing. It also answers part 1's third open call with evidence: the Email type does NOT
+absorb the Newsletter row — the Newsletter Format already IS the email surface and already
+declares both job kinds' sets. Two things it deliberately left: subject and preheader caps
+belong to the `'chars'` seam (PR #45), never a second cap mechanism; and the sequence does
+not reach the copy deck yet, which is M12's page.
+
 ## 4. Waiting on the owner
 
 The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),

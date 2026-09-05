@@ -112,6 +112,7 @@ export type TreeAction =
  */
 export type ProjectViewId =
   | 'brief'
+  | 'sequence'
   | 'packaging'
   | 'deliverables'
   | 'publish'
@@ -321,6 +322,7 @@ const GROUP_LABELS = {
 const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   brief: 'Brief',
   documents: 'Documents',
+  sequence: 'Sequence',
   materials: 'Materials',
 }
 

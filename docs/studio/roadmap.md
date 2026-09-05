@@ -266,12 +266,25 @@ the Campaign's spec is written from the rows the owner keeps.
   (`packages/core/src/documentDeliverables.ts:141`) without the video's hold and position — plus
   the copy deck's own recipe, its serializer, and the copywriter's pre-hand-off items. Part 3
   holds the deck's unit-by-unit table.
-- [ ] **M13 · The sequence's send calendar** (pain 13). A job already holds several documents;
-  the calendar is derived from their order and each one's declared day offset, in
-  pre-production, never a send.
-  **Builds on:** several documents per project (ADRs 0029, 0037); the timeline lane that derives
-  chapters from sections at a clock (`apps/studio/src/pages/editor/TimelineLanes.tsx`).
-  **To build:** order and spacing across a job's documents, and the lane reading them.
+- [x] **M13 · The sequence** (pain 13; SHIPPED, ADR 0205). A job already holds several
+  documents; the order they are read in is the project's own document order, each step
+  declares how many days it comes after the one before it and why it is there, and the day
+  ("Day 0, Day 3, Day 7") is derived and never stored. Pre-production, never a send: no
+  date, no time, no recipient, nothing that sends.
+  **Built on:** several documents per project (ADRs 0029, 0037); `Project.documentIds` as
+  the one ordering (`packages/core/src/project.ts:25`); the Campaign type (ADR 0158).
+  **Not the row's original word:** it read "send calendar", and what shipped is deliberately
+  not called one — `vocabulary.test.ts`'s `campaign` row had already refused the studio
+  meaning a calendar, and `sequence` is now the reserved word with its own single meaning.
+  **Not a lane:** the timeline lane this row named derives chapters WITHIN one document,
+  and a sequence spans several, so it is a project node of its own (ADR 0013).
+  **Answers OPEN-QUESTIONS §A / part 1's third call with evidence:** the Email type does NOT
+  absorb the Newsletter row — `NEWSLETTER_FORMAT` already is the email surface and already
+  declares both job kinds' deliverable sets, so a sequence is several of them in an order
+  (ADR 0205).
+  **Left for its own row:** the sequence does not reach the copy deck yet; that page is
+  M12's, which owns the deck's serializer. Subject and preheader caps are the `'chars'`
+  seam's, not this one's — no second cap mechanism (ADR 0201's lesson).
 - [ ] **M14 · The naming and tagline surface** (pain 14). Many one-liners side by side, length
   beside each, sound devices marked BY HAND with the shipped highlight marks, a shortlist, and
   clearance notes as linked materials. Never a scorer.

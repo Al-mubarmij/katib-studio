@@ -177,8 +177,15 @@ unit 1 ships.
 2. **Campaign first, or a different first type** — ANSWERED 2026-09-03. The owner asked for
    a recommendation and authorised building it; the recommendation is the Campaign, for
    §1's reason. Overturning it costs one pack file and one test file.
-3. **Whether the Email type absorbs the Newsletter row** — OPEN. Unit 1 takes no position:
-   the Newsletter Format is reused as a campaign asset, which is compatible with either
-   answer.
+3. **Whether the Email type absorbs the Newsletter row** — ANSWERED 2026-09-05 by the unit
+   that had to know (ADR 0205, roadmap M13). **No.** The Newsletter Format already IS the
+   studio's email surface — a `subject` slot, a `dek` its own comment names as the
+   preheader, `export.email-html` and `export.plaintext`, and `deliverableSetIds` naming
+   BOTH `publish.long-video` and `publish.campaign` (`formats.ts:216`) — so a second
+   "Email" Format would be the same slots and the same export under a second name, which
+   is one writer-facing word with two meanings and fails `vocabulary.test.ts` (ADR 0039).
+   A sequence is several Newsletters in an order, and the Newsletter row stays the row that
+   gives that one surface its own deliverable set and its paginated preview. Overturning it
+   costs one line in `sequenceProfiles.ts`.
 4. **Whether cross-project reuse and review states are decided now** — OPEN, and named as
    unit 4 above so it stays visible.

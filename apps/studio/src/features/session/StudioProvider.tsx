@@ -167,6 +167,7 @@ import {
   parkWorry as parkWorryPure,
   removeWorry as removeWorryPure,
   setConstraint as setConstraintPure,
+  setSequenceStep as setSequenceStepPure,
   setObviousTake as setObviousTakePure,
   setSpark as setSparkPure,
   setWorrySettled as setWorrySettledPure,
@@ -519,6 +520,15 @@ export interface StudioValue {
   /** Permanently erase a record that is already inside Trash. */
   eraseDocumentPermanently: (id: string) => void
   renameDocument: (id: string, title: string) => Promise<void>
+  /**
+   * Set part of one document's place in its job's sequence (ADR 0205) — the days after
+   * the step before it, and why it is there. Takes a document ID because the Sequence
+   * view edits a whole JOB, most of whose documents are not the one open.
+   */
+  setSequenceStep: (
+    id: string,
+    patch: { gapDays?: number | null; reason?: string | null },
+  ) => Promise<void>
   /** Search every document's text ("have I written this before?"). */
   searchLibrary: (query: string) => Promise<SearchHit[]>
   /** Save one selected Project and its related state as a portable `.ktb` copy. */
@@ -3261,6 +3271,44 @@ export function StudioProvider({
   )
 
   /**
+   * Set the gap or the reason on one of the job's steps (ADR 0205).
+   *
+   * TWO BRANCHES, and they are `renameDocument`'s own above rather than a second way of
+   * writing to a document that is not open: the OPEN document goes through the ordinary
+   * edit door, so Cmd-Z takes it back and the manuscript stays dirty until an explicit
+   * save; any OTHER document in the job is read, changed and saved through the
+   * repository, which is the only route a document nobody has open has.
+   */
+  const setSequenceStep = useCallback(
+    async (id: string, patch: { gapDays?: number | null; reason?: string | null }) => {
+      try {
+        const active = activeDocRef.current
+        if (active?.id === id) {
+          // Typing a reason merges into one undo step, the way a brief field does:
+          // Cmd-Z takes back a phrase, not a letter. The gap is its own step.
+          applyEdit((cur) => setSequenceStepPure(cur, patch), {
+            coalesceKey: 'reason' in patch ? `sequence:${id}:reason` : undefined,
+          })
+          return
+        }
+        const doc = await repository.get(id)
+        if (!doc) {
+          setNotice(errorNotice("Couldn't change that one — it may have been deleted"))
+          await refreshLibrary()
+          return
+        }
+        const next = setSequenceStepPure(doc, patch)
+        if (next === doc) return
+        await repository.save({ ...next, updatedAt: nowIso() })
+      } catch {
+        setNotice(errorNotice('Sorry, that could not be changed.'))
+      }
+      await refreshLibrary()
+    },
+    [repository, refreshLibrary, applyEdit],
+  )
+
+  /**
    * Keep a line. The memory is a side store like the Cuts tray — NOT part of the
    * document — so this writes through immediately and never marks the manuscript
    * dirty: keeping a copy of your own words should not put an "unsaved" badge on
@@ -4879,6 +4927,7 @@ export function StudioProvider({
       restoreDocument,
       eraseDocumentPermanently,
       renameDocument,
+      setSequenceStep,
       searchLibrary,
       exportProject,
       exportActiveDocument,
@@ -5043,6 +5092,7 @@ export function StudioProvider({
       restoreDocument,
       eraseDocumentPermanently,
       renameDocument,
+      setSequenceStep,
       searchLibrary,
       exportProject,
       exportActiveDocument,

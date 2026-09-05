@@ -5,6 +5,7 @@
  * (dependency inversion). Front-end-first, but real (not frozen mock) — ADR 0005.
  */
 import { type DocumentAncestry, type StudioDocument } from './document'
+import { type SequenceStep } from './sequence'
 import { type Project } from './project'
 
 /** A lightweight row for the library list — avoids loading every full body to draw the list. */
@@ -28,6 +29,13 @@ export interface DocumentSummary {
    * out. Absent for every document written before this and for every ordinary one.
    */
   ancestry?: DocumentAncestry
+  /**
+   * Where this document sits in its job's sequence (ADR 0205) — carried here for
+   * `projectId`'s and `ancestry`'s own reason two fields up: the Sequence view draws a
+   * whole job's steps, their spacing and their reasons, and it cannot load every body
+   * to do it. Absent on every document nobody has sequenced.
+   */
+  sequenceStep?: SequenceStep
 }
 
 /** The storage contract every adapter fulfils. */

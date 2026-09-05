@@ -141,6 +141,12 @@ const SCROLLPORTS: Scrollport[] = [
     sheet: 'src/pages/editor/materials/materials.css',
     gapRule: '.mr-view',
   },
+  {
+    listed: '.sq-view',
+    own: '.sq-view',
+    sheet: 'src/pages/editor/sequence/sequence.css',
+    gapRule: '.sq-list',
+  },
 ]
 
 /**

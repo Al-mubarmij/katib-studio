@@ -137,6 +137,11 @@ Not touched by the sweep: `FR-U166` and `FR-U250` remain `shipped` — their fat
 - **`FR-U010` Rough-draft stamp and export warning** — still `candidate`. The constraint family observes a piece against rules the writer declared; it stamps nothing on the writing and warns nothing on the way out, and none of the four instruments leaves the studio at all (ADR 0187 §7).
 - **`FR-U184`/`FR-U185` names-and-terms index and entity curation** — both still `sequenced`, and the avoid-list does NOT begin them. It is one piece's own list of words to steer around, matched where it appears; it holds no page per name, no agreed spelling, no mention index and no merge or redirect, which is the whole substance of those two rows.
 
+**Recorded 2026-09-05 (ADR 0205 — the email sequence). No `FR-U###` row moves, and that is the correct outcome rather than an omission.** The register was checked against everything this unit built and none of it is a row: a sequence — the order a job's emails are read in, the days between two of them, and the writer's reason for each — is not a recovered capability from the 2026-08-12 reconciliation, it is roadmap M13 out of the copywriting family's own archive plan, and no union row names it. Two standing rows sit close enough to be named so neither can drift:
+
+- **`FR-U011` Quick Capture into a Project inbox** — still `candidate`. A sequence orders documents that are already in the job; it captures nothing into it.
+- **`FR-U059` Export preflight report** — untouched, still `sequenced`. This unit adds nothing to Hand off and reads nothing back before it; the sequence deliberately does not reach the copy deck at all yet, which ADR 0205 records and M12 owns.
+
 ## Canonical rows
 
 <!-- REGISTER-ROWS-START -->

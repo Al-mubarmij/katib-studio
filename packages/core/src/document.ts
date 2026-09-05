@@ -65,6 +65,7 @@ import { type RuntimeTarget } from './targets'
 import { briefOf, type Brief } from './brief'
 // Types only, so the cycle disappears at compile time — the same edge as `packaging.ts`.
 import { type ActiveConstraint, type Spark, type Worry } from './craftInstruments'
+import { type SequenceStep } from './sequence'
 import { countWords, DEFAULT_WPM, frontTimes, runtimeMinutesForText, formatMinutes } from './runtime'
 // The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
 import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
@@ -490,6 +491,18 @@ export interface StudioDocument {
    * anything the next person needs, so no export, packet or hand-off carries them
    * (ADR 0187's own refusal).
    */
+  /**
+   * WHERE THIS DOCUMENT SITS IN ITS JOB'S SEQUENCE (ADR 0205) — how many days after the
+   * one before it, and why it is there, both in the writer's own hand. The ORDER is not
+   * here: it is the project's own document order (`project.ts`), so there is only ever
+   * one of it.
+   *
+   * Optional and residue-free like every optional record above: clearing the last of
+   * the two DELETES the key, so a document nobody sequenced is byte-identical to one
+   * written before this existed. Read it through `sequenceStepOf` (`sequence.ts`), never
+   * directly, so a damaged value can never be the reason a document will not open.
+   */
+  sequenceStep?: SequenceStep
   spark?: Spark
   worries?: Worry[]
   obviousTakes?: string[]

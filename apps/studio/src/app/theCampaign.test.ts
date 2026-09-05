@@ -178,7 +178,12 @@ describe('the type declares a whole production out of pack data', () => {
     // result row, the inbox row — are the next unit's, each a profile of its own.
     expect(CAMPAIGN_PROJECT_TYPE.packagingProfileId).toBeUndefined()
     expect(CAMPAIGN_PROJECT_TYPE.documentNodes).not.toContain('packaging')
-    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials'])
+    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual([
+      'brief',
+      'documents',
+      'sequence',
+      'materials',
+    ])
   })
 })
 
