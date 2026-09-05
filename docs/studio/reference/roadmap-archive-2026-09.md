@@ -496,3 +496,79 @@ the M6, M7 and M10 units. The unit's own record is
   Two defects found by building it are now closed, each as its own unit: the caption
   leak in `editorHandoffHtml`, which hit every non-spoken document in a VIDEO job too
   (ADR 0156), and the "from Script" menu literal a campaign's writer reads (ADR 0167).
+
+## The copywriting rows' landed halves, 2026-09-05 — moved out the same day
+
+> Moved VERBATIM from [`../roadmap.md`](../roadmap.md) when its byte guard bound after the seven
+> C rows went back to open (ADR 0202's 2026-09-05 addendum). Each note is what a branch landed
+> under its row, in that branch's own words; the row itself stays live because the instrument it
+> names is not built.
+
+**C1 (ADR 0206)**
+  **Shipped 2026-09-05 (ADR 0206):** three Formats whose sections ARE the destination’s slots —
+  Google and Microsoft search ads and Meta ad copy — cut from the Message as Campaign assets, NOT
+  a project type of their own, every slot carrying its destination’s own cited maximum. No posture
+  is declared anywhere, because neither Google nor Microsoft publishes what it does to typed text
+  past the cap in anything this studio could reach; “Meta folds past 125” is dropped outright, and
+  the Meta Format ships with no cap at all.
+  **The landing page landed beside it the same day (ADR 0211)** as the campaign's other first asset,
+  on the same seam and the same canvas, declaring NO cap on any slot — a landing page is a page the
+  writer controls end to end, and nothing publishes a length for a headline, a subhead, body copy or
+  a button; Google states there is no fixed length for a search snippet, which is also why no
+  search-result row is drawn.
+
+**C2 (ADR 0210)**
+  **Shipped 2026-09-05 (ADR 0210):** the archive's Web Page Section-Stack as one Format record — five
+  typed section roles, hero, about, feature, pricing, FAQ, in the archive's own order — cut from the
+  Message on the ordinary canvas, printed in the copy deck, derive-only. Not one slot carries a cap:
+  nobody publishes a maximum for a hero headline, and the title-tag and meta-description figures
+  belong to the search result row. The landing page is a SIBLING Format in the same `web` family
+  (ADR 0211). Left open on purpose: §2A:81's per-section headline/body/CTA sub-slot, which the flat
+  canvas cannot express; M9, the five-second read this row carries, is untouched.
+
+**C3 (ADR 0205)**
+  **Shipped 2026-09-05 (ADR 0205), as M13, the sequence:** the order the documents are read in is
+  the project's own document order, each step declares how many days it comes after the one
+  before it and why it is there, and the day ("Day 0, Day 3, Day 7") is derived and never stored.
+  Pre-production, never a send. Not called a calendar: `sequence` is the reserved word. A project
+  node of its own, not a lane. ADR 0205 answered the Newsletter question the other way from ADR
+  0202 — `NEWSLETTER_FORMAT` already is the email surface, so a sequence is several of them in an
+  order; the two agree the Format does not move, and the road as cut here stands. Left for its own
+  row: the sequence does not reach the copy deck yet, and the subject and preheader caps.
+
+**C4 (ADR 0212)**
+  **Shipped 2026-09-05 (ADR 0212):** the Strings sheet, the campaign's product copy — one Format
+  record, one optional word on the `Format` type, and no new serializer. A section IS a keyed string:
+  the title is the key, the body is the string, the role is the kind of control, so the Skim lens
+  reads as the archive's key → string table with nothing built for it. It adds NO exporter: ADR
+  0195's `copy-strings.csv`/`.json` already leave the copy deck, and now take the writer's OWN key
+  where the Format says the title is a key. No caps, and that is a finding: neither Shopify Polaris
+  nor the GOV.UK Design System publishes a character limit for UI copy
+  (`research/ui-text-kinds-and-published-guidance.md`).
+
+**C5 (ADR 0207)**
+  **Shipped 2026-09-05 (ADR 0207):** the `Naming sheet` Format, born blank inside a Campaign: a
+  `name` and a `tagline` role, both repeatable, on the ordinary prose canvas. "Many one-liners side
+  by side, length beside each" is the shipped **Skim lens** doing a second job, so no surface was
+  built and the candidates keep Findings, the craft instruments and the Arabic checks. Sound devices
+  are marked BY HAND with the highlight marks; setting a candidate aside is cutting it. From-scratch
+  creation became a project type's own declaration (`ProjectType.standaloneFormatIds`). M14's row
+  is verbatim in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+
+**C6 (ADR 0214)**
+  **Shipped 2026-09-05 (ADR 0214):** the campaign's load-bearing lines — the positioning line, the
+  bio, and the organic social caption, which had no surface anywhere before this — are one Format
+  cut from the Message onto the prose canvas. A line's shorter and longer versions are Takes with
+  ADR 0194's name and note, and where each line came from is the birth record. Its Caption states
+  NO character cap, on purpose: of ten platforms only X, Bluesky and Mastodon publish their counting
+  rule as inspectable source (`research/social-caption-published-limits.md`). Two readouts it shares
+  with the naming sheet are left open in ADR 0214 §5.
+
+**C7 (ADR 0216)**
+  **Shipped 2026-09-05 (ADR 0216):** the trade's own thirteen blocks as one Format cut from the
+  Message, and the studio's first per-block mark saying WHO a block is written for, read by a new
+  Awareness lane that shows the page as the sequence of rungs it climbs; the rungs live once, in
+  `packages/packs/src/ladders.ts`, and the brief's choice reads the same ladder. No slot carries a
+  cap: nobody states a published length and the counts that circulate disagree. The framework rail
+  is ADR 0192's Craft drawer and is not built twice; the coverage meter is refused outright (ADR
+  0004).

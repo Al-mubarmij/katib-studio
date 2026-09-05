@@ -190,7 +190,7 @@ C1 to C5 are in the order [`02-feature-map.md`](reference/copywriting-studio/02-
 they are archive packs the feature map did not carry as rows of its own, which is stated per row
 rather than resolved here.
 
-- [x] **C1 · The ad set — the Ad-Variant Matrix** (§2A:78: "A grid: rows = asset slots (15
+- [ ] **C1 · The ad set — the Ad-Variant Matrix** (§2A:78: "A grid: rows = asset slots (15
   headline slots ≤30, 4 desc ≤90 for RSA; primary/headline/desc for Meta), **live char-count
   meters**, platform preview card"; why it differs: "Ads are *slot systems with hard caps and
   platform previews*, not prose"). First because §6 gives five reasons: the most published rules,
@@ -201,18 +201,12 @@ rather than resolved here.
   deliverable cut from the Message on the ADR 0014 canvas, not a project type with its own field
   editor. Its platform corpus is kept at `research/ad-variant-matrix-platforms.md`. This is the
   row `NOW.md` §3 carries as the next unit.
-  **Shipped 2026-09-05 (ADR 0206):** three Formats whose sections ARE the destination’s slots —
-  Google and Microsoft search ads and Meta ad copy — cut from the Message as Campaign assets, NOT
-  a project type of their own, every slot carrying its destination’s own cited maximum. No posture
-  is declared anywhere, because neither Google nor Microsoft publishes what it does to typed text
-  past the cap in anything this studio could reach; “Meta folds past 125” is dropped outright, and
-  the Meta Format ships with no cap at all.
-  **The landing page landed beside it the same day (ADR 0211)** as the campaign's other first asset,
-  on the same seam and the same canvas, declaring NO cap on any slot — a landing page is a page the
-  writer controls end to end, and nothing publishes a length for a headline, a subhead, body copy or
-  a button; Google states there is no fixed length for a search snippet, which is also why no
-  search-result row is drawn.
-- [x] **C2 · The web page — the Section-Stack** (§2A:81: "Vertical stack of typed section blocks
+  **Landed 2026-09-05 (ADR 0206): the data half.** Its details are verbatim in
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+  **Re-read 2026-09-05 (ADR 0202 addendum): the data half shipped, the SURFACE did not.** What is on
+  `main` is the ad set's slots and caps, and NO result card or feed card. This row's own words above name the instrument; until it is built the row is
+  open, and its writing sits on the prose canvas as titled sections.
+- [ ] **C2 · The web page — the Section-Stack** (§2A:81: "Vertical stack of typed section blocks
   (hero / about / feature / pricing / FAQ), each with headline+body+CTA slots; responsive
   preview"; "Web copy is *modular, scannable sections*, each with its own slots"). §6 puts it
   second, for the two frames, the outline and the notes. **Carries M9** (the skim and the first
@@ -221,14 +215,12 @@ rather than resolved here.
   drawn. §2A:85 makes the case study, the press release and the SEO page schema variants of this
   surface or of C7, so the **press release** §6 says "can land between" lands here as a schema,
   not as a ninth pack.
-  **Shipped 2026-09-05 (ADR 0210):** the archive's Web Page Section-Stack as one Format record — five
-  typed section roles, hero, about, feature, pricing, FAQ, in the archive's own order — cut from the
-  Message on the ordinary canvas, printed in the copy deck, derive-only. Not one slot carries a cap:
-  nobody publishes a maximum for a hero headline, and the title-tag and meta-description figures
-  belong to the search result row. The landing page is a SIBLING Format in the same `web` family
-  (ADR 0211). Left open on purpose: §2A:81's per-section headline/body/CTA sub-slot, which the flat
-  canvas cannot express; M9, the five-second read this row carries, is untouched.
-- [x] **C3 · The email and its sequence — the Email-Sequence Builder** (§2A:83: "**Multi-message
+  **Landed 2026-09-05 (ADR 0210): the data half.** Its details are verbatim in
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+  **Re-read 2026-09-05 (ADR 0202 addendum): the data half shipped, the SURFACE did not.** What is on
+  `main` is the five typed sections and the paginated page, and NO responsive page frame. This row's own words above name the instrument; until it is built the row is
+  open, and its writing sits on the prose canvas as titled sections.
+- [ ] **C3 · The email and its sequence — the Email-Sequence Builder** (§2A:83: "**Multi-message
   timeline/horizontal shelf**: each node = one email (subject+preview+body), cadence spacing
   between nodes, sequence-arc labels"; "A sequence is a *timeline of related messages*, not one
   document"). **This absorbs road row 1, Newsletter** — decided 2026-09-05, OPEN-QUESTIONS §A23,
@@ -237,29 +229,23 @@ rather than resolved here.
   `format.newsletter` is untouched and stays a Format a writer starts; what folds is the ROW.
   **Carries M13** (the sequence's send calendar), which is the cadence spacing; not started, no
   branch at 2026-09-05.
-  **Shipped 2026-09-05 (ADR 0205), as M13, the sequence:** the order the documents are read in is
-  the project's own document order, each step declares how many days it comes after the one
-  before it and why it is there, and the day ("Day 0, Day 3, Day 7") is derived and never stored.
-  Pre-production, never a send. Not called a calendar: `sequence` is the reserved word. A project
-  node of its own, not a lane. ADR 0205 answered the Newsletter question the other way from ADR
-  0202 — `NEWSLETTER_FORMAT` already is the email surface, so a sequence is several of them in an
-  order; the two agree the Format does not move, and the road as cut here stands. Left for its own
-  row: the sequence does not reach the copy deck yet, and the subject and preheader caps.
-- [x] **C4 · The product-copy grid — the Microcopy Grid** (§2A:79: "Spreadsheet-like **key →
+  **Landed 2026-09-05 (ADR 0205): the data half.** Its details are verbatim in
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+  **Re-read 2026-09-05 (ADR 0202 addendum): the data half shipped, the SURFACE did not.** What is on
+  `main` is the sequence node with its derived days, and NO inbox row or timeline shelf. This row's own words above name the instrument; until it is built the row is
+  open, and its writing sits on the prose canvas as titled sections.
+- [ ] **C4 · The product-copy grid — the Microcopy Grid** (§2A:79: "Spreadsheet-like **key →
   string** table with per-key char limit, **state column** (default/empty/error/loading), context
   note, aria-label, short-variant column; export CSV/JSON"; "closer to a localization file than a
   document"). §6 puts it fourth. Its seam is the `grid` surface core reserves
   (`packages/core/src/types.ts:28`); no mechanism of the fourteen is its own, because part 1 was
   written from a campaign's difficulties and never reached product copy.
-  **Shipped 2026-09-05 (ADR 0212):** the Strings sheet, the campaign's product copy — one Format
-  record, one optional word on the `Format` type, and no new serializer. A section IS a keyed string:
-  the title is the key, the body is the string, the role is the kind of control, so the Skim lens
-  reads as the archive's key → string table with nothing built for it. It adds NO exporter: ADR
-  0195's `copy-strings.csv`/`.json` already leave the copy deck, and now take the writer's OWN key
-  where the Format says the title is a key. No caps, and that is a finding: neither Shopify Polaris
-  nor the GOV.UK Design System publishes a character limit for UI copy
-  (`research/ui-text-kinds-and-published-guidance.md`).
-- [x] **C5 · The name and the tagline — the Naming/Tagline Studio** (§2A:76: "Many one-liners
+  **Landed 2026-09-05 (ADR 0212): the data half.** Its details are verbatim in
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+  **Re-read 2026-09-05 (ADR 0202 addendum): the data half shipped, the SURFACE did not.** What is on
+  `main` is keyed sections and the keyed export, and NO key → string table. This row's own words above name the instrument; until it is built the row is
+  open, and its writing sits on the prose canvas as titled sections.
+- [ ] **C5 · The name and the tagline — the Naming/Tagline Studio** (§2A:76: "Many one-liners
   side by side in a gallery; per-candidate sound/meaning/recall notes; scoring columns;
   **shortlist tray**; clearance checklist per finalist"; "Naming is *divergent then convergent*
   over dozens of candidates"). §6 puts it fifth, and names the reuse decision as its gate.
@@ -268,28 +254,24 @@ rather than resolved here.
   columns", and that is a deliberate departure from §2A, not an oversight). Not started, no
   branch at 2026-09-05. **Cross-project reuse is this row's own first question**, decided
   2026-09-05 to be answered here rather than now (OPEN-QUESTIONS §A23, ADR 0202 §3.3).
-  **Shipped 2026-09-05 (ADR 0207):** the `Naming sheet` Format, born blank inside a Campaign: a
-  `name` and a `tagline` role, both repeatable, on the ordinary prose canvas. "Many one-liners side
-  by side, length beside each" is the shipped **Skim lens** doing a second job, so no surface was
-  built and the candidates keep Findings, the craft instruments and the Arabic checks. Sound devices
-  are marked BY HAND with the highlight marks; setting a candidate aside is cutting it. From-scratch
-  creation became a project type's own declaration (`ProjectType.standaloneFormatIds`). M14's row
-  is verbatim in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
-- [x] **C6 · The load-bearing line — the Line/Fragment Bench** (§2A:77: "Value prop, positioning,
+  **Landed 2026-09-05 (ADR 0207): the data half.** Its details are verbatim in
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+  **Re-read 2026-09-05 (ADR 0202 addendum): the data half shipped, the SURFACE did not.** What is on
+  `main` is one candidate per line on the canvas, and NO gallery with a shortlist tray. This row's own words above name the instrument; until it is built the row is
+  open, and its writing sits on the prose canvas as titled sections.
+- [ ] **C6 · The load-bearing line — the Line/Fragment Bench** (§2A:77: "Value prop, positioning,
   boilerplate, bios — a few tightly-worked sentences with variant stacks and a 'canonical +
   length-variants' link"; "These are *load-bearing* single lines reused everywhere; needs variant
   + provenance"). §6 does not rank it: the feature map folds its content into the brand-voice row
   rather than giving it a surface. It is kept as its own row because §2A's reason for separating
   it from C5 is the canonical-plus-variants link, which no other surface has. This is also where
   the organic social caption would sit; nothing in the records gives that a surface today.
-  **Shipped 2026-09-05 (ADR 0214):** the campaign's load-bearing lines — the positioning line, the
-  bio, and the organic social caption, which had no surface anywhere before this — are one Format
-  cut from the Message onto the prose canvas. A line's shorter and longer versions are Takes with
-  ADR 0194's name and note, and where each line came from is the birth record. Its Caption states
-  NO character cap, on purpose: of ten platforms only X, Bluesky and Mastodon publish their counting
-  rule as inspectable source (`research/social-caption-published-limits.md`). Two readouts it shares
-  with the naming sheet are left open in ADR 0214 §5.
-- [x] **C7 · The long sales page — the Long Sales-Page Editor** (§2A:82: "Long-form editor with
+  **Landed 2026-09-05 (ADR 0214): the data half.** Its details are verbatim in
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+  **Re-read 2026-09-05 (ADR 0202 addendum): the data half shipped, the SURFACE did not.** What is on
+  `main` is the lines and their takes, and NO bench with the canonical-plus-variants link. This row's own words above name the instrument; until it is built the row is
+  open, and its writing sits on the prose canvas as titled sections.
+- [ ] **C7 · The long sales page — the Long Sales-Page Editor** (§2A:82: "Long-form editor with
   **section blocks tagged to awareness stage**; a framework rail (AIDA/PAS/FAB) and an
   **awareness-ladder ribbon**; runtime/read-length meter"; "Long-form persuasion is
   *stage-sequenced argument*"). §6 does not rank it either. **M8 is half built for it already**:
@@ -299,13 +281,11 @@ rather than resolved here.
   rail over the writing itself, which is unbuilt. §2A:85 makes the **spot** (radio, VO, VSL) a
   timed variant of this surface, so the spot §6 says "can land between" is a schema here, on the
   spoken instruments that already ship.
-  **Shipped 2026-09-05 (ADR 0216):** the trade's own thirteen blocks as one Format cut from the
-  Message, and the studio's first per-block mark saying WHO a block is written for, read by a new
-  Awareness lane that shows the page as the sequence of rungs it climbs; the rungs live once, in
-  `packages/packs/src/ladders.ts`, and the brief's choice reads the same ladder. No slot carries a
-  cap: nobody states a published length and the counts that circulate disagree. The framework rail
-  is ADR 0192's Craft drawer and is not built twice; the coverage meter is refused outright (ADR
-  0004).
+  **Landed 2026-09-05 (ADR 0216): the data half.** Its details are verbatim in
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+  **Re-read 2026-09-05 (ADR 0202 addendum): the data half shipped, the SURFACE did not.** What is on
+  `main` is the thirteen blocks and the awareness lane, and NO ribbon, framework rail or page frame. This row's own words above name the instrument; until it is built the row is
+  open, and its writing sits on the prose canvas as titled sections.
 - [ ] **C8 · The design-copy canvas — the Thumbnail/Design-Copy Canvas** (§2A:80: "A few words
   placed on an **image frame** with safe-zones, contrast/legibility check, hierarchy"; "Copy here
   is *spatial*, evaluated against an image"). Last, and the one row that has to be checked

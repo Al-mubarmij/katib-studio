@@ -194,3 +194,26 @@ have. The organic social caption and the ATL/BTL vocabulary appear nowhere in th
 C6 is named as where a caption would sit, and that is a placement, not a spec. Whether
 `roadmap.md` should carry per-surface detail at all, rather than one line per row pointing
 at a spec page, is a question for the first C row that gets a spec page.
+
+## Addendum, 2026-09-05 — the owner read the landing and the rows were ticked falsely
+
+Seven of the eight rows were ticked on 2026-09-05 as the branches that carried them landed
+(ADR 0220). The owner's read of the app the same day: every one of them is a prose page with
+titled sections, previewed as a list — a text editor template. The code agrees: nine copy
+Formats declare `editorSurface: 'prose'` and `previewLenses: ['preview.skim']`, and the
+Preview lens is greyed on all of them with "This format has no video frame". Each row's own
+text names an instrument — a grid with live meters and a platform card, a key → string table,
+a gallery with a shortlist tray, a timeline shelf, a responsive page, an awareness ribbon —
+and §2B of the archive this ADR cites lists **Preview** as pack-specific data: SERP card, ad
+card, email client, responsive web, image frame. The branches built the length unit, the
+structure schema, the checks and the export, and none of the preview or the surface. The
+corpus had already grounded those previews on 2026-09-04
+(`research/copywriting-studio-features.md` §Preview: Google's own ad preview, Yoast's snippet
+preview, Mailchimp's inbox row). Nobody read it before building.
+
+So the seven rows go back to open, each carrying what is really on `main` and what its own
+words still owe. The ticks were this session's mistake, not the branches': a row is shipped
+when a writer meets the instrument, not when the data behind it exists. The showing half is
+one mechanism, not seven — the Preview lens the studio already has, drawing the frame a
+Format declares as data, on the rules ADR 0024's packaging frame set — and it is the next
+unit (ADR 0221).
