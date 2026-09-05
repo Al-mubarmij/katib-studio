@@ -1,14 +1,14 @@
 /**
  * The core flow, per engine: new project → a really-typed script → Hand off →
- * "Make the folder" → a REAL download → REAL extraction with macOS's own `ditto`.
+ * "Make the folder" → a REAL download → REAL extraction with an extractor that is not
+ * ours (`helpers.ts`'s `extractZip`, the platform's own).
  * The studio's zip writer is hand-rolled (packages/core/src/zip.ts) and nothing in the
  * app ever reads a packet back, so the only honest verification of the archive is an
  * independent, real-world extractor — exactly the check the browser-pane harness could
  * never perform (HANDOFF constraint 7; ADR 0126).
  */
 import { test, expect } from '@playwright/test'
-import { newProject, typeInCanvas } from './helpers'
-import { execFileSync } from 'node:child_process'
+import { extractZip, newProject, typeInCanvas } from './helpers'
 import { mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -29,7 +29,7 @@ test('idea to Hand off: a project, a script, a real ZIP that really extracts', a
   await download.saveAs(zipPath)
 
   const outDir = join(dir, 'out')
-  execFileSync('/usr/bin/ditto', ['-x', '-k', zipPath, outDir])
+  extractZip(zipPath, outDir)
   const walk = (d: string): string[] =>
     readdirSync(d, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? walk(join(d, entry.name)) : [join(d, entry.name)],

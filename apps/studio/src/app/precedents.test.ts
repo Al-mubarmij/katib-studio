@@ -152,6 +152,10 @@ const CENSUS: readonly string[] = [
   'pages/editor/VersionsTab.tsx',
   // ADR 0026's pack-declared optional-fields brief form:
   'pages/editor/brief/BriefView.tsx',
+  // Kit's linear Sequences list — the per-email "days between this email and the one
+  // before it" field, and the first email as the only one that starts at nothing
+  // (research/email-sequence-surfaces.md, ADR 0205).
+  'pages/editor/sequence/SequenceView.tsx',
   // No-per-panel-help-link convention (VS Code's Output/Problems/Terminal, Docs, Sheets,
   // Slides), plus the shot-list/on-screen-text entries covering the views it gathers:
   'pages/editor/deliverables/HandoffView.tsx',

@@ -13,6 +13,8 @@ import {
   findPackagingArabicHygiene,
   findPackagingBidiHazards,
   runChecks,
+  findLinks,
+  findTranslationPairs,
   type CheckFinding,
 } from './checks'
 import type { StudioDocument } from './document'
@@ -701,5 +703,155 @@ describe('constraints — the check the WRITER declares (ADR 0187)', () => {
     expect(runChecks(base).some((f) => f.check === 'constraint')).toBe(false)
     const declared = { ...base, constraints: [{ id: 'sentence-cap' as const, number: 4 }] }
     expect(runChecks(declared).some((f) => f.check === 'constraint')).toBe(true)
+  })
+})
+
+
+/* ------------------------------------------------------------------------- *
+ * The language pair (ADR 0203) — what one language carries and the other lacks.
+ * ------------------------------------------------------------------------- */
+
+const pairDoc = (
+  source: string,
+  arabic: string,
+  extra: Partial<StudioDocument> = {},
+): StudioDocument => ({
+  ...mkDoc([{ id: SID, title: TITLE, body: source }]),
+  translations: [{ id: 't1', code: 'ar', language: 'Arabic', sections: arabic ? { [SID]: arabic } : {} }],
+  ...extra,
+})
+
+const pairMessages = (doc: StudioDocument): string[] =>
+  findTranslationPairs(doc).map((finding) => finding.message)
+
+describe('findLinks — the studio’s one link matcher', () => {
+  it('reads http, https and a bare www host', () => {
+    expect(findLinks('See https://a.test/x, http://b.test and www.c.test now.').map((hit) => hit.raw)).toEqual([
+      'https://a.test/x',
+      'http://b.test',
+      'www.c.test',
+    ])
+  })
+
+  it('drops the punctuation a writer types after a link, in either script', () => {
+    expect(findLinks('اشترك من https://katib.test/ar، الآن.').map((hit) => hit.raw)).toEqual([
+      'https://katib.test/ar',
+    ])
+    expect(findLinks('Read https://katib.test/en.').map((hit) => hit.raw)).toEqual(['https://katib.test/en'])
+  })
+
+  it('finds nothing in prose that only mentions a domain-less word', () => {
+    expect(findLinks('Visit the site today.')).toEqual([])
+  })
+})
+
+describe('findTranslationPairs — figures', () => {
+  it('says nothing when the same figure is written in each script’s own digits', () => {
+    expect(pairMessages(pairDoc('Save 30% today.', 'وفّر ٣٠٪ اليوم.'))).toEqual([])
+  })
+
+  it('reports a figure the script has and the other language does not', () => {
+    const out = pairMessages(pairDoc('Save 30% before 5 June.', 'وفّر ٣٠٪ اليوم.'))
+    expect(out).toEqual(['The figure "5" is in the script of "Opening" but not in its Arabic.'])
+  })
+
+  it('reports a figure the other language has and the script does not — the same drift, found from the other end', () => {
+    const out = pairMessages(pairDoc('Save today.', 'وفّر ٤٠٪ اليوم.'))
+    expect(out).toEqual(['The figure "٤٠٪" is in the Arabic of "Opening" but not in the script.'])
+  })
+
+  it('reports one figure once, however many times it is written', () => {
+    expect(pairMessages(pairDoc('30% off, yes 30% off.', 'خصم اليوم.'))).toHaveLength(1)
+  })
+})
+
+describe('findTranslationPairs — links', () => {
+  it('says nothing when the same address stands in both, however it is cased or slashed', () => {
+    expect(pairMessages(pairDoc('Go to https://Katib.test/Ar/', 'اذهب إلى https://katib.test/Ar'))).toEqual([])
+  })
+
+  it('reports an address that never made it across', () => {
+    const out = pairMessages(pairDoc('Book at https://katib.test/book now.', 'احجز الآن.'))
+    expect(out).toEqual(['The link https://katib.test/book is in the script of "Opening" but not in its Arabic.'])
+  })
+})
+
+describe('findTranslationPairs — keep-as-is', () => {
+  const withMark = (source: string, arabic: string, quote: string): StudioDocument =>
+    pairDoc(source, arabic, {
+      deliverables: {
+        doNotTranslate: [
+          {
+            id: 'dnt1',
+            anchor: {
+              id: 'a1',
+              sectionId: SID,
+              state: 'attached',
+              quote,
+              start: source.indexOf(quote),
+              end: source.indexOf(quote) + quote.length,
+              prefix: '',
+              suffix: source.slice(source.indexOf(quote) + quote.length),
+            },
+            createdAt: '2026-09-05T00:00:00.000Z',
+          },
+        ],
+      },
+    } as Partial<StudioDocument>)
+
+  it('says nothing when the marked phrase survived verbatim', () => {
+    expect(pairMessages(withMark('Katib Studio is here.', 'Katib Studio وصل.', 'Katib Studio'))).toEqual([])
+  })
+
+  it('reports a marked phrase that did not survive', () => {
+    const out = pairMessages(withMark('Katib Studio is here.', 'استوديو كاتب وصل.', 'Katib Studio'))
+    expect(out).toEqual(['"Katib Studio" is marked keep-as-is and does not appear in the Arabic of "Opening".'])
+  })
+
+  it('ignores a mark whose passage was rewritten (detached)', () => {
+    const doc = pairDoc('Rewritten entirely.', 'أُعيدت كتابته.', {
+      deliverables: {
+        doNotTranslate: [
+          {
+            id: 'dnt1',
+            anchor: {
+              id: 'a1',
+              sectionId: SID,
+              state: 'detached',
+              quote: 'Katib Studio',
+              start: 0,
+              end: 12,
+              prefix: '',
+              suffix: '',
+            },
+            createdAt: '2026-09-05T00:00:00.000Z',
+          },
+        ],
+      },
+    } as Partial<StudioDocument>)
+    expect(pairMessages(doc)).toEqual([])
+  })
+})
+
+describe('findTranslationPairs — when it runs at all', () => {
+  it('produces nothing for a document with no languages', () => {
+    expect(findTranslationPairs(mkDoc([{ id: SID, title: TITLE, body: 'Save 30% today.' }]))).toEqual([])
+  })
+
+  it('never nags a section this language has no words for — that is coverage’s fact, not this one', () => {
+    expect(pairMessages(pairDoc('Save 30% today.', ''))).toEqual([])
+  })
+
+  it('reaches Findings through runChecks, carrying its section', () => {
+    const out = runChecks(pairDoc('Book at https://katib.test/book now.', 'احجز الآن.'))
+    const pairs = out.filter((finding) => finding.check === 'translation')
+    expect(pairs).toHaveLength(1)
+    expect(pairs[0]?.label).toBe('Both languages')
+    assertContext(pairs)
+  })
+
+  it('is deterministic', () => {
+    const doc = pairDoc('Save 30% at https://katib.test now.', 'وفّر اليوم.')
+    expect(findTranslationPairs(doc)).toEqual(findTranslationPairs(doc))
   })
 })

@@ -105,6 +105,7 @@ describe('the File menu really runs them', () => {
       openPromises: [],
       markPromiseSetup: () => {},
       markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
       materials: [],
       linkMaterial: () => {},
       removeMaterial: () => {},

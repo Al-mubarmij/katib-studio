@@ -587,6 +587,21 @@ export function joinSectionWithNext(doc: StudioDocument, sectionId: string): Stu
         if (Object.keys(map).length > 0) result.reviewedSource = map
         else delete result.reviewedSource
       }
+      // The transcreation notes join the way the translator's notes below do — both
+      // sentences kept, blank-line separated, because each was written about a decision
+      // that is still in the joined text (ADR 0203; "nothing is lost", the Charter).
+      const languageNotes = translation.notes
+      if (languageNotes !== undefined) {
+        const map = { ...languageNotes }
+        delete map[secondId]
+        const both = [languageNotes[sectionId], languageNotes[secondId]].filter(
+          (part): part is string => part !== undefined && part.trim() !== '',
+        )
+        if (both.length > 0) map[sectionId] = both.join('\n\n')
+        else delete map[sectionId]
+        if (Object.keys(map).length > 0) result.notes = map
+        else delete result.notes
+      }
       return result
     })
     next = withTranslations(next, joined)

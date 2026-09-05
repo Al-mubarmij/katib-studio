@@ -6,12 +6,19 @@
 import { sourceRoleLabelFor, type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
+  GOOGLE_SEARCH_AD_FORMAT,
+  LINE_SHEET_FORMAT,
+  LANDING_PAGE_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
+  META_AD_FORMAT,
+  MICROSOFT_SEARCH_AD_FORMAT,
+  MICROCOPY_FORMAT,
   NAMING_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
+  WEB_PAGE_FORMAT,
 } from './formats'
 import {
   BLANK_PROJECT_TYPE,
@@ -35,10 +42,34 @@ const FORMATS: Record<string, Format> = {
   // here that belongs to no video's job. Registered like any other, so `formatFor`
   // resolves it and File ▸ New lists it with the rest.
   [MESSAGE_FORMAT.id]: MESSAGE_FORMAT,
+  // The campaign's ad assets (ADR 0206), registered like every other Format so
+  // `formatFor` resolves them and a document written in one is an ordinary document.
+  // They are reachable only as a repurpose target — the Message's own
+  // `repurposeTargets` names them — because none of them declares `standaloneCreation`:
+  // an ad set that is not cut from a Message is an ad set cut from nothing.
+  [GOOGLE_SEARCH_AD_FORMAT.id]: GOOGLE_SEARCH_AD_FORMAT,
+  [MICROSOFT_SEARCH_AD_FORMAT.id]: MICROSOFT_SEARCH_AD_FORMAT,
+  [META_AD_FORMAT.id]: META_AD_FORMAT,
   // M14's Format (ADR 0207) — the campaign's names and taglines. Registered like any
   // other; which project type OFFERS it from scratch is the type's own declaration
   // (`standaloneFormatIds`), never this registry's business.
   [NAMING_FORMAT.id]: NAMING_FORMAT,
+  // C6's Format (ADR 0214) — the campaign's load-bearing lines, and the first home the
+  // studio gives the organic social caption. Registered like any other; it is offered
+  // where the Message names it as a repurpose target, and nowhere else.
+  [LINE_SHEET_FORMAT.id]: LINE_SHEET_FORMAT,
+  // The page an ad sends people to (ADR 0211) — the other half of the campaign's first
+  // two assets, registered on the same terms: derive-only, because a landing page written
+  // for no campaign is a page with no offer on it.
+  [LANDING_PAGE_FORMAT.id]: LANDING_PAGE_FORMAT,
+  // The campaign's web page (ADR 0210), registered like every other Format so `formatFor`
+  // resolves it and a page is an ordinary document. Reachable only as a repurpose target —
+  // the Message's own `repurposeTargets` names it — because it declares no
+  // `standaloneCreation`: a page cut from no message is a page with nothing to say.
+  [WEB_PAGE_FORMAT.id]: WEB_PAGE_FORMAT,
+  // C4's Format (ADR 0212) — the campaign's product strings. Registered like any other;
+  // which project type OFFERS it from scratch is the type's own declaration.
+  [MICROCOPY_FORMAT.id]: MICROCOPY_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

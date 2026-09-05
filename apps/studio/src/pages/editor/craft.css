@@ -501,3 +501,24 @@
 .ed-craft-pick:active {
   transform: translateY(var(--w-press-shift));
 }
+
+/* The two rungs from the brief, above the Method picker (ADR 0192). A restatement of a
+   published source with its credit under it — the same setting as a method's own name
+   and caption below, because it is the same kind of thing. Never a verdict, so it
+   carries no colour of its own. */
+.ed-craft-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-3);
+  margin-block-end: var(--w-space-4);
+}
+.ed-craft-ladder-rung {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ed-craft-ladder-move,
+.ed-craft-ladder-basis {
+  display: block;
+}

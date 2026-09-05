@@ -47,95 +47,17 @@ Format, so a capability is offered when what it needs and what the Format is mee
 since ADR 0158 those three Formats name TWO sets, `publish.long-video` and
 `publish.campaign`, so the same document hands off under whichever job it sits in.
 
-The Campaign is the studio's second production kind and the first that is not a video:
-unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
-first to belong to two job kinds. Its deck grew up on 2026-09-04 (roadmap M12, ADR 0195):
-the writer's **note for the next person** now travels inside the deck under its own
-section, the report before hand off says what the deck is **missing** — an empty section,
-a Format part with no section, a named brief line left empty, a promise never paid off,
-none of it refusing anything — and the folder goes out as one of three **packs**, the
-developer's carrying the copy as keyed strings. The rest of the Copywriting family (naming, ad
-variants, microcopy, sales page, email sequence, brand coherence) is researched and
-specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
-naming the units after this one. The first mechanism of that family landed 2026-09-04
-(ADR 0194, roadmap M6): a version now carries the writer's own name for it and the reason
-it exists, the Memory panel draws from the slot in hand rather than only from other
-pieces, and the deck prints the options considered — the versions the writer explained,
-and only those. It also settled by evidence what the row had guessed: no tool in four
-families offers a closed list of headline "kinds", so the studio ships a name and refuses
-the picker. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
-built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
-0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the Campaign as the second production kind and what landed on it 2026-09-03
+and 2026-09-04 (ADRs 0158, 0193, 0195) — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
-Arabic as a writer's language, not only as a script the app renders: the deterministic
-half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers check reads
-Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
-prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
-the matcher itself was blind — it mapped every Arabic character to a space — and now reads
-Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Cliché and Filter word are still
-honestly silent, and since 2026-09-04 Superlatives is the third of them, each because no
-Arabic authority publishes the enumeration; the panel names them. The word level followed the same day (ADR 0173): the
-claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
-studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
-loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
-on absence: over 184 million tokens that check flags one word in a hundred and is usually
-wrong, where the shipped one speaks about one word in three thousand and was not observed
-wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools"). Everything to that point
-was a READING instrument, which the owner named on 2026-09-04: the panel reported eleven stray
-tatweels and left the writer to delete eleven characters. The doing half followed the same day
-(ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
-named for the product that already ships it, with tafqit, diacritization and hamza seating
-refused because their result is a judgement. The toolbar half followed the same day (ADR
-0175): per-paragraph direction, the one Arabic control every shipping product puts on a
-toolbar and the one the studio had none of — every paragraph rendered `dir="auto"`, so an
-Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
-Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
-stored span, and every surface that lays the words out honouring it: the canvas, print,
-PDF, .docx, the hand-off page and the prompter. The last of the three followed (ADR 0176):
-a finding now carries where it is and, where there is exactly one correct answer, the
-correction itself, so the row that reports a stray tatweel also removes it. Six of the
-seven Arabic classes qualify; which digit family should win is the writer's decision, and
-so is whether a filler word should go, so those rows carry no button at all. And the panel
-stopped forgetting (ADR 0177): a finding a writer sets aside stays set aside, at either of
-two named scopes, keyed on the words and their surroundings rather than on an offset that
-any edit above it would shift — with an Ignored list that says what was set aside and takes
-it back. And the check was still speaking about words that were never wrong, because a
-name is exactly the shape it notices — a word no stem list holds — which ADR 0186 closed
-the same day: a project now keeps its own Names and terms, in either script, added from
-the tree, from the finding row's answers cell beside Ignore, or from `Edit` over a
-selection, the last being the route the English-only writer has since nothing
-is ever flagged for them. It silences the spelling check and nothing else, which is Word's
-own line about a custom dictionary, and the list heads the lists under the script at Hand
-off, the way a copyeditor's style sheet travels with the manuscript.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): Arabic as a writer's language, the units of 2026-09-03 and 2026-09-04 (ADRs 0163, 0171, 0173, 0174, 0176, 0177, 0186)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
-The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
-that had said "do not continue into these without adoption": "why you started" and the
-parked worries under Memory, the obvious takes under Ideate, and the constraint family
-under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
-in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
-the exploratory record asked for are refused with their reasons written down: enforcement
-that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
-craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
-state). The constraint catalogue holds only rules that need no dictionary, so none of it is
-silently English-only. The drawer loads when it is opened (ADR 0188 made that the rule for
-every surface a writer opens), and its catalogue travels with it through
-`@katib/core/craftCatalogue` — the studio's first subpath export, made because a bundler
-assigns whole modules and this one joins its catalogues at module scope, so re-exported
-from the barrel its credits rode in the first file every writer downloads. Measured both
-ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
-reaching the manuscript downloads less than before this unit, not more.
-The checks engine stopped running one list over every document on 2026-09-04 (ADR 0191).
-A Format now declares which checks run over a document written in it, and the two Arabic
-checks are held out of that as universal, because their condition is whether the paragraph
-is Arabic and not what kind of writing it is. Copy's own checks arrived on the seam: the
-campaign brief's must-say and must-not-say terms — two fields now, because one box holding
-both could not be checked without a syntax somebody invented — are reported per asset, in
-either script, through the matcher ADR 0171 taught to read Arabic. Superlatives ships as
-the five terms the UK ASA publishes guidance pages for, because the pass behind it
-established that no authority anywhere publishes a list. The seam's first act was to stop
-Coverage calling a Message's one-sentence Proposition too short. What is left of roadmap
-row M10 is the column on a coverage bar that reads a whole JOB, which needs the
-cross-document seam nothing in the studio has yet.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the craft drawer's four instruments, landed 2026-09-04 (ADR 0187)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 The owner's launch rulings now live in the records rather than only in the 360 folder
 (2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
@@ -147,6 +69,19 @@ equality law calls that a sequence and not a hierarchy (ADR 0183, which also sup
 that word in `DEV-D-028`), and the name line now carries the Arabic mark استديو الكاتب
 (ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
 and no application code changed.
+
+The first of the copywriting family's own mechanisms landed 2026-09-04 (ADR 0192,
+roadmap row M8): a Campaign's brief now asks the two closed choices the trade decides
+altitude by — what the reader already knows, and how worn the market's claims are — as the
+third `BriefFieldShape`, and the Craft drawer's Method tab reads them. Which named methods
+a drawer offers is now DATA on the project type (`CraftProfile`), so a campaign is offered
+ten published copy structures and a YouTube video project the same three story ones it has
+always had. The chosen rung prints one line of what the source says the copy must do, with
+its credit under it, and the sheets a source claims for that rung come first — three claims
+declared, seven sheets claiming nothing, which is the honest state rather than a gap.
+Refused and recorded: three live trademarked frameworks, two acronyms traceable to nobody,
+one 1975 sequence with no stable wording, and pain 8's own "identity sheet", for which no
+published structure exists.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
@@ -164,32 +99,84 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**Destination profiles for copy — the search-ad set and the landing page as real
-assets.** The Campaign shipped without them on purpose (ADR 0158; part 4 §4): an ad set is
-only real once its slots carry the platform's published caps, and a landing page once its
-search-result row and its fold are, and both need two seams the studio does not have — the
-destination profile generalised past YouTube, and a `'chars'` length unit with a `hardCap`
-(`reference/copywriting-studio/02-feature-map.md` §5, seams 1 and 6). Naming them in
-`repurposeTargets` before those exist would be a menu row that opens onto nothing. The
-caps themselves are already researched (`research/copywriting-deliverables-and-tools.md`).
+**Landed 2026-09-05: both languages now leave the studio (M11, ADR 0203).** A campaign's
+whole hand off is one markdown file per document, and `toMarkdown` never read
+`translations` — so a copywriter paid for two writes handed over one, and the Arabic stayed
+in the app. It now goes out under its section, with a transcreation note that is a note per
+section PER LANGUAGE (`Translation.notes`, the target-scoped segment comment Trados and
+memoQ ship), and the engine gained the `translation` check — "Both languages" to a writer —
+for a figure, a link or a keep-as-is phrase that is in one language and in neither version
+of the other. Held back with reasons in ADR 0203: the bilingual deck page, the `.docx` and
+print sheet (§B13 item 4), and counting each language against the same cap.
+
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the blocker ADR 0203 found, a Campaign with no Deliverables page, answered by
+ADR 0213 below — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+**Landed 2026-09-05: a campaign has a Deliverables page (ADR 0213).** The deliverables
+profile demanded shot columns, footage types, caption norms and a short frame of every
+production kind, so the Campaign declared none (ADR 0158) and its Deliverables button was
+greyed: the Arabic of a copy job could be written nowhere in the app, and the deck could
+only be handed over in English. Those fields are optional now and PAIRED with the nodes
+that read them, so a profile can never declare a shot list with no columns, and the
+Campaign declares its own — one node, Translations, offered to the Message and to every
+asset cut from it. A YouTube project's page is unchanged, node for node, and a test says
+so. What a campaign still does not derive is named in the ADR rather than left to be
+noticed: no editor-handoff page beside the deck, and no second copy of the designer's
+per-asset note, which lives on the section (ADR 0195).
+
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): both assets the Campaign named, the ad set and the landing page, built
+2026-09-05 (ADRs 0206, 0211) — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 Two defects were found by building the Campaign, and both are now answered. The **caption
 leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
 hits every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit.
 The **"from Script" literal**, which a campaign's writer reads while deriving an email from
 a Message, is ADR 0167's: the derive submenu reads the open document's own source role from
-the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
-**speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
-has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
-limits). Its second instance — `Reading ≈ 0 min` on a Format that declares no
-tempo at all — was found three times on 2026-09-05 and is CLOSED by ADR 0215: the reading
-figure now follows the Format's own `tempoWpm`. Also unowned, named by ADR 0195:
-the deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is what the
-trade actually hands over — the seam is `export.ts`'s shared block model, and it is its own
-unit.
+the pack. The third, found in the Campaign's browser walkthrough — the
+**speaking clock and Runtime target shown for a Format nobody speaks** — is narrowed but not
+closed: ADR 0206 removed the reading estimate from both the Inspector and the status bar for
+a Format measured in CHARACTERS, because "Reading ≈ 0 min" under a thirty-character headline
+is a figure for a delivery that never happens. A Newsletter, Thread or Article still shows a
+reading estimate, which is right for them; what the Article carries and nobody owns is the
+runtime TARGET, one layer up (ADR 0158's limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
+declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
+reading clock prints for every Format (ADR 0207's limits). C4's walkthrough found the third
+on 2026-09-05, on the Strings sheet, and named the condition that covers all of them: a
+Format whose length unit is not a clock (ADR 0212 §5.1). That instance — found three times on
+2026-09-05 — is CLOSED by ADR 0215: the reading figure now follows the Format's own
+`tempoWpm`. Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
+**notes now go out in File ▸ Export ▸ Word and PDF** too, through the block model both
+destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
+reads — so a project type that declares no note exports byte for byte what it always did.
 
-Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
-in part 4 §8. None blocks the next unit.
+**Hand off no longer contradicts itself about unsaved work (ADR 0217).** Every document
+but the open one is assembled from its LAST SAVE, and the pane used to promise the folder
+was made from what is on screen — so a Campaign whose Message had been typed into and
+never saved was refused with "The manuscript has no written body text" under that promise.
+The report now names each document it is about to take from its last save and names the
+three steps out, and the header claims only the document it is true of. ADR 0011 is
+untouched: the crash backup is read to say the fact, never applied to make the folder.
+
+**The campaign's WEB PAGE landed on 2026-09-05 (ADR 0210)**, and it landed ahead of the two
+above because it needed none of their seams. It is the archive's Web Page Section-Stack as
+one Format record: five typed section roles — hero, about, feature, pricing, FAQ, in the
+archive's own order — cut from the Message on the ordinary canvas, printed in the copy
+deck, derive-only. Not one slot carries a cap, and that is the finding rather than an
+omission: nobody publishes a maximum for a hero headline, and the title-tag and
+meta-description figures that circulate belong to the search result row. The LANDING PAGE
+is a SIBLING Format, not a profile over this stack: its own record in the same `web`
+family, with its own section vocabulary, built the same day (ADR 0211). ADR 0210 §4 carries the correction and
+the split: this unit owns the general web page and the Web page type's future seams (the
+search-result row, the share card, title/slug/meta, heading level on a section); ADR 0211
+owns the campaign's landing page. What ADR 0210 leaves open on purpose is §2A:81's
+per-section headline/body/CTA sub-slot, which the flat canvas cannot express and which is
+not invented there; M9, the five-second read the roadmap hangs on this row, is untouched.
+
+All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
+first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
+recommend and continue" (ADR 0202 §3). None blocked the next unit, and none is built on.
 
 **M14 shipped on 2026-09-05 (ADR 0207): the Naming sheet**, the campaign's names and
 taglines. It is the first proof of the archive's pack thesis — one Format record, two lines
@@ -202,26 +189,61 @@ needed, and that seam was already broken: `File ▸ Add document` read a Format'
 "Add a Short". From-scratch creation is now declared per project type
 (`ProjectType.standaloneFormatIds`).
 
-Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
-and Thread as their own types, then Short as its own type.
+**C4 shipped on 2026-09-05 (ADR 0212): the Strings sheet**, the campaign's product copy.
+One Format record again, one optional word on the `Format` type, and no new serializer.
+A section IS a keyed string — the title is the key, the body is the string, the role is the
+kind of control — so the Skim lens reads as the archive's key → string table with nothing
+built for it, and the studio's checks reach every string. It adds NO exporter: ADR 0195's
+`copy-strings.csv`/`.json` already leave the copy deck, and this unit makes that one
+exporter take the writer's OWN key — `cart.checkout` verbatim rather than
+`cart-and-upload.cart-checkout` — where the Format says the title is a key. Its roadmap row
+is C4 in PR #76 and is not tickable from this branch; the merge ticks it. **No caps, and that is a finding:** neither
+Shopify Polaris nor the GOV.UK Design System publishes a character limit for UI copy and
+both refuse to in writing (`research/ui-text-kinds-and-published-guidance.md`), so the
+archive's "per-key char limit" is a WRITER'S limit, not a destination's, and is not built.
 
-**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
-owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
-cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
-`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
-which is what makes an Arabic description honest against YouTube's byte limit, where the
-panel had been reporting characters remaining of a field already refused. Live for
-YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
-is still the Campaign spec's, and nothing here answers part 1's four open calls.
+Where the road goes after: the rest of the Copywriting family, then Article and Thread as
+their own types, then Short as its own type. The Newsletter row is no longer one of them —
+it folded into the family's email surface on 2026-09-05 (ADR 0202).
 
-**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
-(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
-while their own records still said they were not accepted, and both fail the decision
-rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
-still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
-prose canvas, not a project type of its own with its own field editor. Its primary-source
-platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
-acceptance correction merged the same morning stands.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the family's road re-cut as eight surfaces (ADR 0202)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): roadmap **M5**, the slot and its published cap (ADR 0208), shipped
+2026-09-04 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the two surfaces that came back off `main` (ADR 0201)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the Library card's rename gesture, fixed 2026-09-05 (ADR 0204)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+**The email sequence shipped 2026-09-05 (M13, ADR 0205).** A campaign now carries the
+order its emails are read in — the project's own document order — with the days between
+two of them and the writer's reason for each, and the day ("Day 0, Day 3") derived from
+those gaps and never stored. It plans and never sends: no date, no time, no recipient.
+The form is Kit's linear Sequences list, transcribed (`research/email-sequence-surfaces.md`);
+which documents are steps is pack data (`sequenceProfiles.ts`), so a video project grows
+nothing. It also answers part 1's third open call with evidence: the Email type does NOT
+absorb the Newsletter row — the Newsletter Format already IS the email surface and already
+declares both job kinds' sets. Two things it deliberately left: subject and preheader caps
+belong to ADR 0208's one cited `LengthCap`, never a second cap mechanism, and giving the
+Newsletter's two slots their published figures is now a small unit of its own on that
+mechanism; and the sequence does not reach the copy deck yet, which is M12's page.
+
+**C6 shipped 2026-09-05: the line sheet (ADR 0214).** The campaign's load-bearing lines —
+the positioning line, the bio, and the organic social caption, which had no surface anywhere
+before this — are one Format cut from the Message onto the prose canvas. A line's shorter and
+longer versions are Takes with ADR 0194's name and note, and where each line came from is the
+birth record; the whole unit is one pack record. Its Caption states NO character cap, on
+purpose: of ten platforms only X, Bluesky and Mastodon publish their counting rule as
+inspectable source from here, and the figures for Instagram, LinkedIn, Facebook and TikTok
+exist only as search summaries (`research/social-caption-published-limits.md`). Two readouts
+it shares with the naming sheet are left open in ADR 0214 §5.
 
 ## 4. Waiting on the owner
 
