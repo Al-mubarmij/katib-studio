@@ -44,6 +44,7 @@ import {
   documentCharacterCount,
   formatTickerReadout,
   briefField,
+  briefTerms,
   materialUsageForDocument,
   clockTempos,
   formatMinutes,
@@ -66,6 +67,10 @@ import {
   replaceAll,
   documentIsPredominantlyArabic,
   runChecks,
+  addLexiconEntry,
+  lexiconHasWord,
+  lexiconWords,
+  type LexiconEntry,
   applyFindingFix,
   dismissFinding,
   dismissalsOf,
@@ -110,6 +115,8 @@ import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import {
+  addedToTerms,
+  alreadyInTerms,
   arabicOperationDone,
   arabicOperationFoundNothing,
   FINDING_MOVED_ON,
@@ -163,6 +170,7 @@ import { spyTopmost, spyUpdate } from './scrollSpy'
 import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
 import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { BriefView } from './brief/BriefView'
+import { TermsView } from './terms/TermsView'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -190,6 +198,7 @@ const PublishView = lazy(() =>
 const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 import './projectTree.css'
 import './brief/brief.css'
+import './terms/terms.css'
 import './packaging/packaging.css'
 import './deliverables/deliverables.css'
 import './publish/publish.css'
@@ -758,6 +767,15 @@ export interface EditorCommandBridge {
    */
   hasArabic?: boolean
   /**
+   * Add the selected words to the project's own names and terms (ADR 0186).
+   * `canAddToTerms` is the real condition and it is deliberately the plainest one in this
+   * bridge: a run of words chosen in a section's body. It is not gated on a language, on
+   * a project type, or on anything having flagged the word — a writer's own name is a
+   * writer's own name in either language, and in English nothing ever flags it.
+   */
+  canAddToTerms?: boolean
+  addToTerms?: () => void
+  /**
    * Run one Arabic operation over the selection, or over the whole script when nothing
    * is selected. The page owns this rather than the registry because only the page can
    * read the live selection.
@@ -893,6 +911,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     crashRestore,
     lastSavedAt,
     versions,
+    describeVersion,
     restoreVersion,
     lockDraft,
     renameVersion,
@@ -909,6 +928,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editProjectBrief,
     importProjectBrief,
     projectBrief,
+    editProjectTerms,
+    projectTerms,
     readDocument,
     addTranslation,
     removeTranslation,
@@ -2118,6 +2139,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Deterministic writing checks — the Review tab's data. `null` until run at least
   // once for this view; the tab shows a Run/Refresh affordance either way.
   const [checks, setChecks] = useState<CheckFinding[] | null>(null)
+  // Whether the checks have been run at all, for the one reader that must not START them:
+  // adding a word must not turn "Not run yet" into a full list nobody asked for.
+  const checksRef = useRef<CheckFinding[] | null>(checks)
+  useEffect(() => {
+    checksRef.current = checks
+  }, [checks])
   /**
    * Whether this manuscript is predominantly Arabic — the same share and threshold the
    * speaking clock's Arabic caution already judges by (ADR 0042 §2), read here so
@@ -2138,6 +2165,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () => (activeDocument ? documentHasArabic(activeDocument) : false),
     [activeDocument],
   )
+
+  /** The project's own words, for the checks and for the two ways of adding one. */
+  const projectTermsRef = useRef<readonly LexiconEntry[]>(projectTerms)
+  useEffect(() => {
+    projectTermsRef.current = projectTerms
+  }, [projectTerms])
 
   /**
    * Run one Arabic operation over the writer's selection, or over the whole script when
@@ -2194,7 +2227,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * MouseEvent and the checks would run over an event object. (Found in a browser pass,
    * not by a test — jsdom never wired the click.)
    */
-  const runChecksOver = useCallback((doc: StudioDocument) => {
+  const runChecksOver = useCallback((doc: StudioDocument, words?: readonly string[]) => {
+    // The project's own names and terms (ADR 0186), read through a ref for the same
+    // reason the document is: this runs on an explicit press, and a dep on the list
+    // itself would re-mint the callback — and Tools ▸ Review's bridge row with it — on
+    // every keystroke in the Names and terms view. `words` is the one caller that cannot
+    // use the ref: adding a word re-runs the checks in the same turn, before React has
+    // committed the list the ref is fed from.
+    const ownWords = words ?? lexiconWords(projectTermsRef.current)
     // Every judgement this writer has already made is applied HERE, against the very
     // document the checks just read (ADR 0177). It cannot be done later, in a memo over
     // the live document, and the reason is the findings' own offsets: they are a snapshot
@@ -2206,15 +2246,33 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
     // the other seven checks still run, because a missing word list is a reason to say
     // less, never a reason to say nothing.
+    // WHAT MAY BE LOOKED FOR, and what to look for with it (ADR 0191). The Format
+    // declares which checks run over a document written in it; the brief profile declares
+    // which of its own fields hold the job's must-say and must-not-say lines. Both are
+    // pack data, so no field id and no check id is written out here — a project type that
+    // declares neither simply gets neither, with nothing to change on this screen.
+    const inputs = {
+      format: formatFor(doc.formatId),
+      mustSay: briefProfile?.mustSayFieldId
+        ? briefTerms(briefField(brief, briefProfile.mustSayFieldId))
+        : [],
+      mustNotSay: briefProfile?.mustNotSayFieldId
+        ? briefTerms(briefField(brief, briefProfile.mustNotSayFieldId))
+        : [],
+      // And the words this project has told the studio are its own (ADR 0186), which is a
+      // fact about the PROJECT rather than about the Format or the brief — so it joins the
+      // same object rather than getting a route of its own.
+      ownWords,
+    }
     if (!documentHasArabic(doc)) {
-      setChecks(judged(runChecks(doc)))
+      setChecks(judged(runChecks(doc, inputs)))
       return
     }
     void loadArabicStemLexicon().then(
-      (arabicStems) => setChecks(judged(runChecks(doc, { arabicStems }))),
-      () => setChecks(judged(runChecks(doc))),
+      (arabicStems) => setChecks(judged(runChecks(doc, { ...inputs, arabicStems }))),
+      () => setChecks(judged(runChecks(doc, inputs))),
     )
-  }, [])
+  }, [brief, briefProfile])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
@@ -2268,6 +2326,58 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     },
     [applyDocumentOperation, runChecksOver, scrollToSection, isCompact, showNotice],
   )
+
+  /**
+   * ADD ONE WORD TO THE PROJECT'S OWN NAMES AND TERMS (ADR 0186).
+   *
+   * The one place the act lives, because it has three ways in — a finding row, the Edit
+   * menu over a selection, and the list's own Add — and all three do the same thing to
+   * the same record. Two things happen beyond the write:
+   *
+   *  · The writer is TOLD, naming the word. Word and Docs both drop the flag instead,
+   *    which they can afford because the word was flagged in the text a moment ago; here
+   *    the word can come from a menu over a selection nothing had flagged, and a control
+   *    that appears to do nothing is the one thing a control must never do.
+   *  · The checks are re-run when they have been run at all, so a spelling row answered
+   *    by "this word is mine" leaves the list — the same convention the fix button
+   *    follows, and off the NEW list rather than the ref, which React has not committed.
+   */
+  const addWordToTerms = useCallback(
+    (word: string) => {
+      const trimmed = word.trim()
+      if (!trimmed) return
+      const current = projectTermsRef.current
+      if (lexiconHasWord(current, trimmed)) {
+        showNotice({ kind: 'info', text: alreadyInTerms(trimmed) })
+        return
+      }
+      const next = addLexiconEntry(current, crypto.randomUUID(), trimmed)
+      editProjectTerms(() => next)
+      showNotice({ kind: 'info', text: addedToTerms(trimmed) })
+      const doc = activeDocumentRef.current
+      if (doc && checksRef.current !== null) runChecksOver(doc, lexiconWords(next))
+    },
+    [editProjectTerms, runChecksOver, showNotice],
+  )
+
+  /**
+   * The Edit-menu route: the selected words, as they stand in the writing.
+   *
+   * A style sheet is built the moment a decision is made, while reading — the copyeditor
+   * adds the line there and then rather than going to a settings page
+   * (research/writers-own-words-dictionaries-and-glossaries.md §2). This studio ships no
+   * English spell check at all, so for a writer working in English NOTHING is ever
+   * flagged and the finding row is not a route they will ever have: without this one,
+   * half the studio's writers could only reach the list through its own page.
+   */
+  const addSelectionToTerms = useCallback(() => {
+    const doc = activeDocumentRef.current
+    const selection = rangeActions.current?.read() ?? null
+    if (!doc || !selection || selection.end <= selection.start) return
+    const section = doc.sections.find((candidate) => candidate.id === selection.sectionId)
+    if (!section) return
+    addWordToTerms(section.body.slice(selection.start, selection.end))
+  }, [addWordToTerms])
 
   /**
    * SET A FINDING ASIDE, AT THE SCOPE THE WRITER PRESSED (ADR 0177).
@@ -3992,6 +4102,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       canAddComment,
       hasArabic,
       runArabicOperation,
+      canAddToTerms: canAddComment,
+      addToTerms: addSelectionToTerms,
       // Formatting (ADR 0035). Its enabled test is deliberately NOT `canAddComment`:
       // that one is "a valid single-Section body range", which is what the three
       // ANCHORED kinds need. A mark is not anchored, so any real selection will do —
@@ -4064,6 +4176,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       selectedReel,
       hasArabic,
       runArabicOperation,
+      addSelectionToTerms,
       showNavigator,
       showProperties,
       showShelf,
@@ -4650,7 +4763,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             implementation, two render sites (ADR 0046). Nothing else moves: the view
             occupies the same cell before and after. */}
         <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
-        {projectView === 'brief' && briefProfile ? (
+        {projectView === 'terms' ? (
+          <TermsView
+            entries={projectTerms}
+            onEdit={editProjectTerms}
+            mintId={() => crypto.randomUUID()}
+          />
+        ) : projectView === 'brief' && briefProfile ? (
           <BriefView
             profile={briefProfile}
             brief={brief}
@@ -4685,6 +4804,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // built from the same array, so the page and the tree cannot disagree.
             nodes={documentDeliverableNodes}
             deliverables={deliverables}
+            // Read-only there too (ADR 0186): the Hand off page carries the project's own
+            // names and terms to whoever receives the script, and the Names and terms
+            // view is the only place they can be written.
+            ownWords={projectTerms}
             // Read-only there (ADR 0144): the teaser page says WHEN the video premieres,
             // and Packaging's own view is the only place that moment can be set.
             packaging={packaging}
@@ -4760,6 +4883,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             deliverablesProfile={deliverablesProfile}
             briefProfile={briefProfile}
             brief={brief}
+            takes={takes}
+            ownWords={projectTerms}
             projectDocuments={publishScopeDocuments}
             loadDocument={readDocument}
             formatOf={(formatId) => formatFor(formatId)}
@@ -4770,6 +4895,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // be open when Hand off is chosen has nothing to do with it (ADR 0208).
             packagingProfile={packagingProfileFor(activeProjectType.packagingProfileId)}
             dirty={dirty}
+            versions={historyVersions}
           />
         ) : (
           <ProjectNodeView view={projectView} />
@@ -4847,6 +4973,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               restoreVersion(id)
             }}
             onRenameVersion={renameVersion}
+            onDescribeVersion={describeVersion}
             onLockDraft={lockDraft}
           />
         )}
@@ -4872,10 +4999,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
             // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
             onJump={(id) => {
+              // A must-say line that is MISSING has no place in the manuscript to jump to,
+              // so its finding points at the brief that asks for it (ADR 0191) — and this
+              // is where that pseudo-section id becomes the one move that helps: go and
+              // read the line. Every other finding is in the writing, and scrolls to it.
+              if (id.startsWith('brief:')) {
+                setProjectView('brief')
+                if (isCompact) setMobileArea('stage')
+                return
+              }
               scrollToSection(id)
               if (isCompact) setMobileArea('stage')
             }}
             onFixFinding={fixFinding}
+            onAddOwnWord={addWordToTerms}
             onIgnoreFinding={ignoreFinding}
             dismissals={dismissalsOf(activeDocument)}
             onRestoreDismissal={restoreDismissal}

@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tooltipTextOf } from '@/testTooltip'
-import { briefOf, type StudioDocument } from '@katib/core'
+import { briefOf, type DocumentVersion, type StudioDocument } from '@katib/core'
 import {
   LONG_VIDEO_BRIEF_PROFILE,
   LONG_VIDEO_FORMAT,
@@ -119,7 +119,9 @@ function renderJob(): { script: StudioDocument; short: StudioDocument } {
           document={script}
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+          takes={{ anchors: [], takes: [] }}
           brief={briefOf(script)}
+          ownWords={[]}
           projectDocuments={[
             { id: script.id, title: script.title, formatId: script.formatId },
             { id: short.id, title: short.title, formatId: short.formatId },
@@ -131,7 +133,8 @@ function renderJob(): { script: StudioDocument; short: StudioDocument } {
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
           packagingProfile={null}
-        dirty={false}
+          dirty={false}
+          versions={[]}
           now={() => NOW}
         />
       </HelpLinkProvider>,
@@ -166,7 +169,9 @@ function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
           document={doc}
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+          takes={{ anchors: [], takes: [] }}
           brief={briefOf(doc)}
+          ownWords={[]}
           projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
           loadDocument={() => Promise.resolve(undefined)}
           formatOf={() => LONG_VIDEO_FORMAT}
@@ -176,7 +181,8 @@ function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
           chapterClock={{ speakingWpm: 150 }}
           pace={pace}
           packagingProfile={null}
-        dirty={false}
+          dirty={false}
+          versions={[]}
           now={() => NOW}
         />
       </HelpLinkProvider>,
@@ -630,7 +636,9 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
             document={doc}
             format={LONG_VIDEO_FORMAT}
             project={{ id: 'p1', title: doc.title }}
+            takes={{ anchors: [], takes: [] }}
             brief={briefOf(doc)}
+            ownWords={[]}
             projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
             loadDocument={() => Promise.resolve(undefined)}
             formatOf={() => LONG_VIDEO_FORMAT}
@@ -639,7 +647,8 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
             briefProfile={LONG_VIDEO_BRIEF_PROFILE}
             chapterClock={{ speakingWpm: 150 }}
             packagingProfile={null}
-        dirty={false}
+            dirty={false}
+            versions={[]}
             now={() => NOW}
           />
         </HelpLinkProvider>,
@@ -853,5 +862,84 @@ describe('the recipe’s own words, translated for the chosen language (ADR 0102
     if (!script) throw new Error('no “script” item')
     expect(script.files.every((file) => file.note !== undefined)).toBe(true)
     expect(new Set(script.files.map((file) => file.note)).size).toBe(script.files.length)
+  })
+})
+
+/**
+ * THE VERSION PANEL REACHES THE FOLDER (ADR 0198, roadmap M7).
+ *
+ * The renderer and the panel's own assembly are covered in core. What is covered HERE is
+ * the wiring this unit added: the view picks the writer's latest save, hands it to the
+ * archive, and a recipe that declares no panel still writes the same bytes it always did.
+ */
+describe('the version this folder was handed off at', () => {
+  function version(id: string, createdAt: string, label: string, note: string, body: string): DocumentVersion {
+    const snapshot = { ...makeDocument(), sections: [{ id: 's1', title: 'Cold open', body }] }
+    return { id, docId: 'doc-1', label, createdAt, wordCount: body.split(' ').length, note, snapshot }
+  }
+  const FIRST = version('v1', '2026-08-01T09:00:00.000Z', '2026-08-01T09:00:00.000Z', '', 'one two')
+  const SECOND = version('v2', '2026-08-14T09:00:00.000Z', 'Second round', 'Cut the discount from the open.', 'one two three')
+
+  function renderWithVersions(versions: readonly DocumentVersion[], panel: boolean, dirty = false): void {
+    const doc = makeDocument()
+    const profile = deliverablesProfileFor('deliverables.long-video')
+    if (!profile) throw new Error('the long-video deliverables profile is missing')
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    act(() => {
+      root?.render(
+        <HelpLinkProvider openHelp={() => {}}>
+          <PublishView
+            document={doc}
+            format={LONG_VIDEO_FORMAT}
+            project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+            brief={briefOf(doc)}
+            projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
+            loadDocument={() => Promise.resolve(undefined)}
+            formatOf={() => LONG_VIDEO_FORMAT}
+            recipe={panel ? { ...LONG_VIDEO_PUBLISH_RECIPE, versionPanel: true } : LONG_VIDEO_PUBLISH_RECIPE}
+            deliverablesProfile={profile}
+            briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+            ownWords={[]}
+            chapterClock={{ speakingWpm: 150 }}
+            packagingProfile={null}
+            takes={{ anchors: [], takes: [] }}
+            dirty={dirty}
+            versions={versions}
+            now={() => NOW}
+          />
+        </HelpLinkProvider>,
+      )
+    })
+  }
+
+  it('prints the LATEST save, the writer’s own note, and the counts since the save before it', async () => {
+    renderWithVersions([FIRST, SECOND], true)
+    await makeTheFolder()
+    const text = archiveText()
+    expect(text).toContain('Second round — V2 of 2, saved')
+    expect(text).toContain('Cut the discount from the open.')
+    expect(text).toContain('Since V1 —')
+    // Nothing was said about unsaved writing, because the view was handed `dirty={false}`.
+    expect(text).not.toContain('writing done after that version was saved')
+  })
+
+  it('says the writing moved on when the document is dirty', async () => {
+    renderWithVersions([FIRST, SECOND], true, true)
+    await makeTheFolder()
+    expect(archiveText()).toContain('This folder also carries writing done after that version was saved.')
+  })
+
+  it('says nothing when the project type declares no panel, versions or not', async () => {
+    renderWithVersions([FIRST, SECOND], false)
+    await makeTheFolder()
+    expect(archiveText()).not.toContain('Second round — V2 of 2')
+  })
+
+  it('says nothing when the writer has never saved a version — there is no round to name', async () => {
+    renderWithVersions([], true)
+    await makeTheFolder()
+    expect(archiveText()).not.toContain('<h2>Version</h2>')
   })
 })
