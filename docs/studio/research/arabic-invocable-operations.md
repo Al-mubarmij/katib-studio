@@ -2,6 +2,7 @@
 
 **Provenance:** claude-sonnet-5 · subagent · 2026-09-04
 
+
 **Kind:** a DISCOVERY pass on top of an AUDIT question. The open question is not "what does
 software do to Arabic text" (the corpus already has three wide passes on that) but the
 narrower cut: of everything those passes found, which items are things a WRITER RUNS — a
