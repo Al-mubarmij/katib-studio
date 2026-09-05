@@ -198,3 +198,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it
 - [0199](0199-library-workspace-redesign.md) — The Library belongs to the Studio workspace (reverted by ADR 0201)
 - [0200](0200-ad-variant-matrix.md) — Ad-Variant Matrix across platforms (reverted by ADR 0201)
+- [0201](0201-back-out-the-unaccepted-codex-surfaces.md) — Two surfaces go back, and what a rebuild owes

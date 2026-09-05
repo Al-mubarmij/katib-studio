@@ -146,6 +146,15 @@ in part 4 §8. None blocks the next unit.
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
 
+**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
+(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
+while their own records still said they were not accepted, and both fail the decision
+rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
+still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
+prose canvas, not a project type of its own with its own field editor. Its primary-source
+platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
+acceptance correction merged the same morning stands.
+
 ## 4. Waiting on the owner
 
 The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),
