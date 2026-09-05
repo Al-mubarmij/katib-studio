@@ -114,6 +114,11 @@ the BRIEF takes a file too (ADR 0182): a brief mostly arrives written by somebod
 so the file it arrived as fills the fields it names, for every project type that declares
 a brief profile rather than for the video alone. Full gate green at HEAD; read HEAD from `git log`, never from here.
 
+Library replacement, 2026-09-05 (ADR 0199): the owner retired the stacked identity and
+card grid. A compact action rail and project list now use the Studio surfaces.
+Interaction checks pass; real-browser visual acceptance is pending a browser-policy
+check that is currently unavailable. This is not visually accepted yet.
+
 ## 3. The next unit
 
 **Destination profiles for copy — the search-ad set and the landing page as real

@@ -527,6 +527,12 @@ velocity, prediction) is a separate product (ADR 0001, "Deewan"). **Owner decisi
 this monorepo; the archived text's `apps/deewan` framing predates that split). Nothing of
 it is built from this repo.
 
+## Owner-directed Library replacement (2026-09-05)
+
+ADR 0199 replaces the front-door card composition with the Studio panel/list form.
+Implementation is ready for review; browser visual acceptance is still pending.
+The owner sequences the Ad-Variant Matrix project type immediately after this unit.
+
 ## How this stays honest
 
 Every good idea is **named** here or in the later bucket, and every complementary pair
