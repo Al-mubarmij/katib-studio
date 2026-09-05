@@ -178,6 +178,14 @@ limits). Also unowned, named by ADR 0195: the deck's per-section **notes do not 
 File ▸ Export ▸ Word or PDF**, which is what the trade actually hands over — the seam is
 `export.ts`'s shared block model, and it is its own unit.
 
+**A defect in Hand off is answered (ADR 0218, 2026-09-05).** The pane opened on seven
+complaints that named checkboxes it had itself drawn unticked and greyed — it kept what
+was ticked in two places, a state seeded once and an expression that folded availability
+in, and the report read the state. What is ticked is now one derived value, so the boxes,
+the report and the bytes agree, and an item filled after the pane opens ticks itself. What
+the report still cannot tell apart is "not written yet" from "this kind of document can
+never have one"; the data seam for that is ADR 0213's, and it is its own unit.
+
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
 
