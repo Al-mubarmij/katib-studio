@@ -140,11 +140,24 @@ the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough
 has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
 limits).
 
-Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
-in part 4 §8. None blocks the next unit.
+All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
+first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
+recommend and continue" (ADR 0202 §3). None blocked the next unit, and none is built on.
 
-Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
-and Thread as their own types, then Short as its own type.
+Where the road goes after: the rest of the Copywriting family, then Article and Thread as
+their own types, then Short as its own type. The Newsletter row is no longer one of them —
+it folded into the family's email surface on 2026-09-05 (ADR 0202).
+
+**The family's road was re-cut on 2026-09-05 (ADR 0202).** It listed fourteen MECHANISMS,
+one per difficulty in part 1, so it said what the studio does about a copywriter's problems
+and never what a copywriter is hired to PRODUCE. The archived 2026-08-11 pass had that list
+already: eight surfaces over one shared core
+(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+§2A). `roadmap.md` now carries the eight as rows C1 to C8, with the same fourteen mechanisms
+under their same M ids, each under the core or the one surface it belongs to. The next unit
+is unchanged: C1 is the ad set above. Three of part 1's four owner calls were decided in the
+same unit and each takes one line to overturn (`open-questions/A-waiting-on-the-owner.md`
+§A23).
 
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
