@@ -197,4 +197,5 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0190](0190-the-project-file-arrives-when-a-file-is-made-or-read.md) — The project file arrives when a file is being made or read, not when the studio opens
 - [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it
 
+- [0199](0199-library-workspace-redesign.md) — The Library belongs to the Studio workspace
 | [0200](0200-ad-variant-matrix.md) | Ad-Variant Matrix across platforms | 2026-09-05 |

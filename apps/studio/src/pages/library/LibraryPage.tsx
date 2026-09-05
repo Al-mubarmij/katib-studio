@@ -1,5 +1,9 @@
 /**
- * The front door — the project cards a writer lands on (ADR 0049 §3, re-formed by
+ * ADR 0199 replaces the card-grid composition with the Studio's panel/list form.
+ * Precedent: research/startup-and-project-models.md (Resolve list view; Figma file
+ * browser; Craft sidebar creation). Surface and type values come from the shipped
+ * Navigator, project bar and manuscript. Existing project actions remain intact.
+ * The previous front door — the project cards a writer lands on (ADR 0049 §3, re-formed by
  * ADR 0138 on the owner's 2026-08-27 rulings).
  *
  * Precedent: the project-first launch surface of tools whose projects are database
@@ -324,25 +328,14 @@ export function LibraryPage() {
   if (showTrash) return <TrashPage onBack={() => setShowTrash(false)} />
 
   return (
-    <main className="library">
+    <main className="library library--workspace">
       <header className="library__header">
         <div className="library__heading">
-          {/*
-            The launch surface wears the lockup (owner direction 2026-08-31; ADR 0152
-            part d addendum). Grounding: the HIG's launch-screen rule carves out
-            branding that is "a fixed part of your app's first screen"
-            (research/in-app-identity-placement.md), and the FORM here is the owner's own,
-            ruled directly (2026-08-31): the name on top, the symbol below it at
-            the name's width — the launch surface is the first screen, and the
-            owner chose its composition; the cap-height horizontal lockup remains
-            the treatment everywhere else. The old "Your projects" h1
-            was cut by the owner's own no-redundant-explainers rule: the PROJECTS
-            section label right below it already names the list, and the rest of
-            the app has always called this surface Library.
-          */}
+          {/* ADR 0199: the compact horizontal identity belongs to the Library rail.
+              The owner retired the stacked launch composition with this redesign. */}
           <div className="library__brand">
-            <h1 className="w-stamp w-stamp--accent library__brand-name">Katib Studio</h1>
             <KatibSymbolIcon className="library__brand-symbol" />
+            <h1 className="w-card-title library__brand-name">Katib Studio</h1>
           </div>
           {/* The first-run lead sentence that used to sit here was removed on the
               owner's ruling (2026-08-31): the launch surface is the name, the mark,
@@ -359,16 +352,6 @@ export function LibraryPage() {
             menu registry ships (ADR 0138 gave them their on-page home when the menu
             bar left this screen). */}
         <div className="library__controls">
-          <button type="button" className="library__import" onClick={() => void importProject()}>
-            Add a Project Copy (.ktb)…
-          </button>
-          <button
-            type="button"
-            className="library__import"
-            onClick={openBackCatalogueImport}
-          >
-            Import older writing (.txt, .md, .docx)…
-          </button>
           <button
             type="button"
             className="library__new"
@@ -383,7 +366,38 @@ export function LibraryPage() {
             <PlusIcon size={14} />
             New project
           </button>
+          <button type="button" className="library__import" onClick={() => void importProject()}>
+            Add a Project Copy (.ktb)…
+          </button>
+          <button
+            type="button"
+            className="library__import"
+            onClick={openBackCatalogueImport}
+          >
+            Import older writing (.txt, .md, .docx)…
+          </button>
+
         </div>
+        {/* ADR 0199: Trash is a fixed rail action, including while searching. */}
+          {(rows.length > 0 || trashCount > 0) && (
+            <section className="library__section library__trash">
+              <button
+                type="button"
+                className="trash-card"
+                onClick={() => setShowTrash(true)}
+                aria-label={`Trash, ${trashCountLabel(trashCount)}`}
+              >
+                <span className="trash-card__glyph" aria-hidden="true">
+                  <TrashIcon size={18} />
+                </span>
+                <span className="w-subject trash-card__name">Trash</span>
+                {/* A plain counted fact, never a badge or a coloured dot (ADR 0004) —
+                    and it says "Empty" rather than "0", which is the honest reading
+                    of a bin with nothing in it. */}
+                <span className="w-meta trash-card__count">{trashCountLabel(trashCount)}</span>
+              </button>
+            </section>
+          )}
       </header>
 
       {/* The type-choice second step — rendered only when the packs offer more than
@@ -400,6 +414,7 @@ export function LibraryPage() {
         />
       )}
 
+      <div className="library__content">
       {hasWriting && (
         <div className="library-search" role="search">
           <span className="library-search__icon" aria-hidden="true">
@@ -446,7 +461,7 @@ export function LibraryPage() {
       {isSearchActive ? (
         <section className="library__section">
           <div className="library__section-head">
-            <span className="w-card-title library__section-label">Search results</span>
+            <h2 className="w-card-title library__section-label">Search results</h2>
           </div>
           <SearchResults
             query={trimmedQuery}
@@ -460,7 +475,7 @@ export function LibraryPage() {
         <>
           <section className="library__section">
             <div className="library__section-head">
-              <span className="w-card-title library__section-label">Projects</span>
+              <h2 className="w-card-title library__section-label">Projects</h2>
               {rows.length > 0 && (
                 <span className="w-meta library__section-count">{rows.length}</span>
               )}
@@ -490,40 +505,11 @@ export function LibraryPage() {
             )}
           </section>
 
-          {/* THE TRASH — ONE CARD, NOT A LIST OF DELETED THINGS (ADR 0141; owner
-              register row 34, "don't invent things"). Every trash surface checked —
-              Notion's sidebar Trash, Figma's Deleted files, Google Drive's Trash —
-              is ONE fixed, named entry that opens a page of its own; none of them
-              spills the deleted things onto the front door, which is what this
-              screen used to do. A card is what a sidebar row is on a card-grid
-              launcher (ADR 0138), so the entry takes the card's own clothes.
 
-              It is FIXED, not generated: it does not appear once per deleted thing,
-              and it holds its position under the grid whether it is empty or full.
-              It is left off only on the true first run — a studio with no projects
-              and nothing thrown away has nothing to say about a bin, and NN/g's
-              first-run rule says orient before you offer anything else. */}
-          {(rows.length > 0 || trashCount > 0) && (
-            <section className="library__section library__trash">
-              <button
-                type="button"
-                className="trash-card"
-                onClick={() => setShowTrash(true)}
-                aria-label={`Trash, ${trashCountLabel(trashCount)}`}
-              >
-                <span className="trash-card__glyph" aria-hidden="true">
-                  <TrashIcon size={18} />
-                </span>
-                <span className="w-subject trash-card__name">Trash</span>
-                {/* A plain counted fact, never a badge or a coloured dot (ADR 0004) —
-                    and it says "Empty" rather than "0", which is the honest reading
-                    of a bin with nothing in it. */}
-                <span className="w-meta trash-card__count">{trashCountLabel(trashCount)}</span>
-              </button>
-            </section>
-          )}
         </>
       )}
+
+      </div>
 
       <NoticeToast notice={notice} onDismiss={dismissNotice} />
     </main>

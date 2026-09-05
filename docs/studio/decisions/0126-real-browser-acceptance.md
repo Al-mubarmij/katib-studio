@@ -118,3 +118,29 @@ studio's own harness could never dispatch that; HANDOFF blindness 4).
 - The studio's harness-blindness list (HANDOFF constraint 7) still binds the BROWSER
   PANE — but timing/keys/focus claims now have a real home: this suite.
 - No `FR-U###` row moves (verification is not a capability).
+
+## 2026-09-05 — the PWA storage assertion follows the shipped flow and placement
+
+The storage test retained two retired assumptions: pressing New project opened the
+canvas immediately, and persistence appeared in the status bar. ADR 0158 introduced
+the project-type chooser; ADR 0162 deliberately moved the storage fact to Preferences
+▸ Backups. This is a test correction under those decisions, not a new product decision.
+
+Reproduced on `9e2aa37` in Chromium: the original test stopped waiting for the canvas;
+its page snapshot showed the open New project menu, YouTube video and Campaign, and
+no projects. The corrected test uses the existing `newProject` helper, confirms that
+the visible status bar carries neither retired storage label, opens Preferences ▸
+Backups through the menu, and checks that the named storage fact agrees with the real
+`navigator.storage.persisted()` answer. The assertion waits for the rendered sentence
+rather than sampling its text before the browser's answer has reached the UI.
+
+The complete `e2e/pwa.spec.ts` passed all nine cases in Chromium, Firefox and WebKit
+against a fresh production build on macOS, using Node 22.23.1 and pnpm 10.33.0.
+The original Chromium failure was reproduced with a 15-second test timeout; the fixed
+suite passed with the committed configuration's normal timeout. No persistence grant
+is forced, and WebKit's controller annotation remains as before. This does not prove
+physical-device persistence, branded Safari behavior, or the full browser suite.
+
+The change touches only the PWA spec and its records. PR #70 changes other browser
+specs and adds helpers; its shared `newProject` flow is unchanged. No Feature Register
+row moves and no application behavior changes.
