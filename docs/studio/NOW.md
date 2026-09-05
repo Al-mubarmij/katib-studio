@@ -134,6 +134,18 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
+**Landed 2026-09-05: a campaign has a Deliverables page (ADR 0213).** The deliverables
+profile demanded shot columns, footage types, caption norms and a short frame of every
+production kind, so the Campaign declared none (ADR 0158) and its Deliverables button was
+greyed: the Arabic of a copy job could be written nowhere in the app, and the deck could
+only be handed over in English. Those fields are optional now and PAIRED with the nodes
+that read them, so a profile can never declare a shot list with no columns, and the
+Campaign declares its own — one node, Translations, offered to the Message and to every
+asset cut from it. A YouTube project's page is unchanged, node for node, and a test says
+so. What a campaign still does not derive is named in the ADR rather than left to be
+noticed: no editor-handoff page beside the deck, and no second copy of the designer's
+per-asset note, which lives on the section (ADR 0195).
+
 **Destination profiles for copy — the search-ad set and the landing page as real
 assets.** The Campaign shipped without them on purpose (ADR 0158; part 4 §4): an ad set is
 only real once its slots carry the platform's published caps, and a landing page once its

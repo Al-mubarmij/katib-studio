@@ -11,7 +11,11 @@ declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
 }
 
-const profile = listDeliverablesProfiles().find((p) => p.deliveryMarks.length > 0)!
+// The one shipped profile that is SHOT — the campaign declares no delivery marks at all
+// (ADR 0213), which is what this finder has always meant.
+const profile = listDeliverablesProfiles().find((p) => (p.deliveryMarks ?? []).length > 0)!
+const captions = profile.captions!
+const footageTypes = profile.footageTypes!
 const TEMPO = 120
 
 const anchor = (sectionId: string, start: number, id: string) => ({
@@ -232,8 +236,8 @@ describe('PreviewLens — the fifth read lens (ADR 0074)', () => {
     // this proves the fix reaches the rendered `.pv-caption` box, not just the pure function.
     render()
     const rules = {
-      charactersPerLine: profile.captions.charactersPerLine.value,
-      linesPerCaption: profile.captions.linesPerCaption.value,
+      charactersPerLine: captions.charactersPerLine.value,
+      linesPerCaption: captions.linesPerCaption.value,
     }
     const allCues = captionsFromSections([{ id: 'a', body: doc.sections[0]!.body }], rules)
     expect(allCues.length).toBeGreaterThanOrEqual(2) // section a's one long sentence wraps to 2+ cues
@@ -331,7 +335,7 @@ describe('Preview lens UX v2 (ADR 0076)', () => {
     const values = [...frame!.options].map((o) => o.value)
     expect(values[0]).toBe('auto')
     // Every footage type the pack declares is an option (DATA, not a hardcoded array).
-    for (const option of profile.footageTypes) expect(values).toContain(option.id)
+    for (const option of footageTypes) expect(values).toContain(option.id)
 
     // Pinning to Stock overrides the Auto per-section read for the whole preview.
     act(() => {

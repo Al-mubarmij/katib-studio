@@ -117,6 +117,8 @@ import {
   type Translation,
 } from '@katib/core'
 import {
+  NO_CAPTION_NORMS,
+  NO_SHOT_COLUMNS,
   type DeliverableNodeSpec,
   type DeliverablesProfile,
   type PackagingProfile,
@@ -346,9 +348,12 @@ function ShotList({
   onNewShotRowRevealed,
 }: NodeProps) {
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
-  const columns = profile.shotColumns
+  // A profile declares these only if it is shot (ADR 0213), and the shot-list node is
+  // offered only by a profile that does — `profileDataGaps` fails the build otherwise.
+  const columns = profile.shotColumns ?? NO_SHOT_COLUMNS
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
-  const hasDelivery = profile.deliveryMarks.length > 0
+  const deliveryMarks = profile.deliveryMarks ?? []
+  const hasDelivery = deliveryMarks.length > 0
   // Each row's estimated Start/End (ADR 0089) is the same DERIVED coverage span the
   // Preview lens already computes (`shotCoverage`, ADR 0078) — never a second formula.
   // `spokenWpm` is the studio's own pace ladder (ADR 0042 §1: this script's own runtime
@@ -512,7 +517,7 @@ function ShotList({
                           onChange={(event) => onEditShotRow(entry.id, 'delivery', event.target.value)}
                         >
                           <option value="">—</option>
-                          {profile.deliveryMarks.map((option) => (
+                          {deliveryMarks.map((option) => (
                             <option key={option.id} value={option.id}>{option.label}</option>
                           ))}
                         </select>
@@ -535,7 +540,7 @@ function ShotList({
                         onChange={(event) => onEditShotRow(entry.id, 'footageType', event.target.value)}
                       >
                         <option value="">—</option>
-                        {profile.footageTypes.map((option) => (
+                        {(profile.footageTypes ?? []).map((option) => (
                           <option key={option.id} value={option.id}>{option.label}</option>
                         ))}
                       </select>
@@ -583,7 +588,7 @@ function ShotList({
 
 function Captions({ document: doc, format, profile, node }: NodeProps) {
   const { pace } = usePreferences()
-  const norms = profile.captions
+  const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(
     () => ({
       charactersPerLine: norms.charactersPerLine.value,
@@ -1483,6 +1488,7 @@ function Shorts({
               <p className="w-meta dl-preview__for">
                 <Bidi>{current.sectionTitle}</Bidi>
               </p>
+              {profile.shortFrame && (
               <ShortFrame
                 frame={profile.shortFrame}
                 title={current.plan.title}
@@ -1490,6 +1496,7 @@ function Shorts({
                 caption={current.plan.caption}
                 duration={shortDuration(doc, current.sectionId, format, pace)}
               />
+              )}
 
             </aside>
           )}

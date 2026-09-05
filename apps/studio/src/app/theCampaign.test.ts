@@ -73,8 +73,10 @@ function aMessage(): StudioDocument {
 function contextFor(document: StudioDocument): PublishContext {
   return {
     document,
-    // The Campaign declares NO deliverables profile, which is the case this bridge now
-    // answers rather than crashing on (ADR 0158).
+    // Null on purpose, and it is still a real case this bridge answers rather than
+    // crashing on (ADR 0158): a project type may declare no deliverables profile at all.
+    // The Campaign no longer is one (ADR 0213) — its own profile is pinned below — and
+    // its RECIPE names no deliverable artifact, so the deck reads none of these words.
     labels: exportLabelsFor(null),
     chapterClock: { speakingWpm: 240, heldSecondsForSection: () => 0 },
     briefFields: CAMPAIGN_BRIEF_PROFILE.fields.map((field) => ({ id: field.id, label: field.label })),

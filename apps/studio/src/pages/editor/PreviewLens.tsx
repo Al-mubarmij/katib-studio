@@ -238,8 +238,8 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
 
   const captionRules = useMemo(
     () => ({
-      charactersPerLine: profile?.captions.charactersPerLine.value ?? 42,
-      linesPerCaption: profile?.captions.linesPerCaption.value ?? 2,
+      charactersPerLine: profile?.captions?.charactersPerLine.value ?? 42,
+      linesPerCaption: profile?.captions?.linesPerCaption.value ?? 2,
     }),
     [profile],
   )
@@ -379,7 +379,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
   const aspectRatioCss = (format?.aspectRatio ?? '16:9').replace(':', ' / ')
   // The gear can offer the Frame row only where the pack declares a footage vocabulary — the
   // per-Format-data rule (ADR 0002), not a control wired to appear for every project.
-  const canPickFrame = Boolean(profile && profile.footageTypes.length > 0)
+  const canPickFrame = (profile?.footageTypes ?? []).length > 0
 
   return (
     <div className="pv-lens" ref={lensRef}>
@@ -560,7 +560,7 @@ export function PreviewLens({ document: doc, format, profile, tempo, onPick, pla
                     onChange={(event) => setFrameKind(event.target.value)}
                   >
                     <option value="auto">Auto (follow script)</option>
-                    {profile!.footageTypes.map((option) => (
+                    {(profile?.footageTypes ?? []).map((option) => (
                       <option key={option.id} value={option.id}>
                         {option.label}
                       </option>

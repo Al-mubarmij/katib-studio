@@ -261,6 +261,10 @@ the Campaign's spec is written from the rows the owner keeps.
   **To build:** seam 7 below — the "both out" posture through the packet, the three pair
   checks, and the bilingual deck page, whose Arabic-right convention part 1 holds back until it
   is confirmed first-party.
+  **Landed 2026-09-05 (ADR 0213):** a Campaign has a Deliverables view at all. The profile is
+  data per project type now — its shoot-shaped fields optional and paired with the nodes that
+  read them — so the Campaign declares one node, Translations, and this row's writer-facing
+  half is reachable on a copy job rather than only on a video.
 - [ ] **M12 · The deck, its missing-list and its packs** (pain 12). The hand-off packet prints
   the deck from the job — title page, front matter from the brief, style notes, common elements
   once, one table per asset with the writer's notes for the designer — and the pre-hand-off list

@@ -11,7 +11,13 @@ import {
   type ShotListRow,
   type StudioDocument,
 } from '@katib/core'
-import { deliveryMarkLabel, footageTypeLabel, screenNoteSpecFor } from '@katib/packs'
+import {
+  deliveryMarkLabel,
+  footageTypeLabel,
+  screenNoteSpecFor,
+  NO_CAPTION_NORMS,
+  NO_SHOT_COLUMNS,
+} from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { MarkedText } from '@/shared/MarkedText'
 import { type DeliverablesViewProps } from './DeliverablesView'
@@ -69,7 +75,11 @@ function useHandoff(doc: StudioDocument, props: HandoffViewProps) {
 export function HandoffView(props: HandoffViewProps) {
   const { document: doc, format, profile, deliverables, node } = props
   const rows = useHandoff(doc, props)
-  const norms = profile.captions
+  // Declared only by a profile that hands captions or a shot list over (ADR 0213); this
+  // page prints a row only where the writing carries one, so a kind with neither prints
+  // neither.
+  const norms = profile.captions ?? NO_CAPTION_NORMS
+  const shotColumns = profile.shotColumns ?? NO_SHOT_COLUMNS
   // This page previews `editor-handoff.html`, and that file drops its Captions block for
   // a Format whose words are never said out loud (ADR 0156). The block goes here for the
   // same reason and by the same read of pack data: a preview that disagreed with the file
@@ -136,7 +146,7 @@ export function HandoffView(props: HandoffViewProps) {
                 shot.row.visual || shot.row.footageType || shot.row.source || shot.row.notes || shot.row.delivery ? (
                   <dl className="w-meta dl-handoff__meta" key={shot.id}>
                     <div>
-                      <dt>{profile.shotColumns.passage}</dt>
+                      <dt>{shotColumns.passage}</dt>
                       <dd dir="auto">
                         <Bidi>{shot.passage.trim() ? `“${shot.passage}”` : '(empty passage)'}</Bidi>
                         {/* The same words as the packet's own `detachedCheckLine`
@@ -144,33 +154,33 @@ export function HandoffView(props: HandoffViewProps) {
                         {shot.detached ? ' (detached; check the line)' : ''}
                       </dd>
                     </div>
-                    {profile.deliveryMarks.length > 0 && shot.row.delivery && (
+                    {(profile.deliveryMarks ?? []).length > 0 && shot.row.delivery && (
                       <div>
-                        <dt>{profile.shotColumns.delivery}</dt>
+                        <dt>{shotColumns.delivery}</dt>
                         <dd>{deliveryMarkLabel(profile, shot.row.delivery)}</dd>
                       </div>
                     )}
                     {shot.row.visual && (
                       <div>
-                        <dt>{profile.shotColumns.visual}</dt>
+                        <dt>{shotColumns.visual}</dt>
                         <dd dir="auto">{shot.row.visual}</dd>
                       </div>
                     )}
                     {shot.row.footageType && (
                       <div>
-                        <dt>{profile.shotColumns.footageType}</dt>
+                        <dt>{shotColumns.footageType}</dt>
                         <dd>{footageTypeLabel(profile, shot.row.footageType)}</dd>
                       </div>
                     )}
                     {shot.row.source && (
                       <div>
-                        <dt>{profile.shotColumns.source}</dt>
+                        <dt>{shotColumns.source}</dt>
                         <dd dir="auto">{shot.row.source}</dd>
                       </div>
                     )}
                     {shot.row.notes && (
                       <div>
-                        <dt>{profile.shotColumns.notes}</dt>
+                        <dt>{shotColumns.notes}</dt>
                         <dd dir="auto">{shot.row.notes}</dd>
                       </div>
                     )}
