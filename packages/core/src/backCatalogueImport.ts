@@ -136,6 +136,32 @@ export function importedDocument(
   return document
 }
 
+/**
+ * A text file's own sections — the shared piece, so the two things that read a file
+ * agree about what its sections ARE.
+ *
+ * The document import below builds a `StudioDocument` from it. The BRIEF import
+ * (`briefImport.ts`, ADR 0182) builds passages from the very same sections, which is
+ * why this is exported rather than living inside the one caller: a client's brief and
+ * an old script are the same bytes read for two purposes, and a second splitter would
+ * be a second answer to "what are this file's sections".
+ *
+ * Returns null for a filename this route does not read, and for `.docx` — a Word file
+ * is not text and its sections come from `sectionsFromBlocks` above.
+ */
+export function sectionsFromTextFile(
+  file: BackCatalogueTextFile,
+  newId: () => string,
+): { title: string; sections: Section[] } | null {
+  const sourceFormat = sourceFormatFor(file.filename)
+  if (sourceFormat === null || sourceFormat === 'docx') return null
+  const fallbackTitle = backCatalogueTitleFromFilename(file.filename)
+  if (sourceFormat === 'txt') {
+    return { title: fallbackTitle, sections: [{ id: newId(), title: fallbackTitle, body: file.text }] }
+  }
+  return markdownSections(file.text, fallbackTitle, newId)
+}
+
 /** Prepare one already-read text file. This never performs I/O and never throws for a bad file. */
 export function prepareBackCatalogueFile(
   file: BackCatalogueTextFile,
@@ -150,10 +176,8 @@ export function prepareBackCatalogueFile(
   }
   if (file.text.trim().length === 0) return { kind: 'rejected', filename: file.filename, reason: 'empty-file' }
 
-  const fallbackTitle = backCatalogueTitleFromFilename(file.filename)
-  const content = sourceFormat === 'txt'
-    ? { title: fallbackTitle, sections: [{ id: options.newId(), title: fallbackTitle, body: file.text }] }
-    : markdownSections(file.text, fallbackTitle, options.newId)
+  const content = sectionsFromTextFile(file, options.newId)
+  if (!content) return { kind: 'rejected', filename: file.filename, reason: 'unsupported-file' }
   return {
     kind: 'prepared',
     filename: file.filename,

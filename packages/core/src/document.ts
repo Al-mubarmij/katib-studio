@@ -87,6 +87,12 @@ import {
   type TextMark,
 } from './textMarks'
 import {
+  paragraphDirectionsOf,
+  readParagraphDirections,
+  remapParagraphDirections,
+  type ParagraphDirectionSpan,
+} from './paragraphDirection'
+import {
   breathMarkPositionIssues,
   captureBreathMark,
   remapBreathMarks,
@@ -169,6 +175,18 @@ export interface Section {
    * damaged value as `[]`.
    */
   marks?: TextMark[]
+  /**
+   * The paragraphs whose text DIRECTION the writer set by hand, as spans over `body`
+   * (ADR 0175). Absent, and absent from a paragraph, means auto — the browser's
+   * first-strong-character rule, which is the right default and the wrong answer often
+   * enough to need an override.
+   *
+   * Optional and residue-free, the same posture as `marks` and `reel`: a document nobody
+   * has set a direction in carries no key, clearing the last one DELETES the array, and
+   * every reader goes through `paragraphDirectionsOf(section)`, which reads a missing or
+   * damaged value as `[]` and snaps every surviving span to a real paragraph.
+   */
+  paragraphDirections?: ParagraphDirectionSpan[]
 }
 
 /**
@@ -1386,7 +1404,18 @@ export function restorePassageLinks(
 export function updateSection(
   doc: StudioDocument,
   sectionId: string,
-  patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
+  patch: {
+    title?: string
+    body?: string
+    threads?: string[]
+    marks?: readonly TextMark[]
+    /**
+     * Given, this REPLACES the section's directions rather than remapping the old ones
+     * (ADR 0175) — the canvas passes it with every body it pushes out, because it is the
+     * one place that knows which paragraph each override landed on after the keystroke.
+     */
+    paragraphDirections?: readonly ParagraphDirectionSpan[]
+  },
 ): StudioDocument {
   let changed = false
   // Captured for the breath-mark remap below: by the time `sections` is built, `s.body`
@@ -1414,6 +1443,19 @@ export function updateSection(
     // that was formatted and then unformatted is byte-identical to one that never was.
     if (marks.length > 0) next.marks = marks
     else delete next.marks
+    // The writer's per-paragraph direction rides the same rule as the formatting spans
+    // above and for the same reason (ADR 0175): a body that changed under an override
+    // has to carry the override with it, or a Replace all would silently hand every set
+    // paragraph back to the browser's guess. Residue-free, like everything beside it.
+    if (patch.paragraphDirections !== undefined) {
+      const directions = readParagraphDirections(patch.paragraphDirections, body)
+      if (directions.length > 0) next.paragraphDirections = directions
+      else delete next.paragraphDirections
+    } else if (patch.body !== undefined && patch.body !== s.body) {
+      const directions = remapParagraphDirections(paragraphDirectionsOf(s), s.body, body)
+      if (directions.length > 0) next.paragraphDirections = directions
+      else delete next.paragraphDirections
+    }
     return next
   })
   if (!changed) return doc

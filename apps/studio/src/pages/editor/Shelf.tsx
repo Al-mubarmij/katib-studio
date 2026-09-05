@@ -47,6 +47,8 @@ interface ShelfProps {
   /** Whether this project type's Findings read the whole job (ADR 0193). */
   readsWholeJob?: boolean
   onJump: (sectionId: string) => void
+  /** Apply a finding's one correction (ADR 0176) — passed straight to `FindingsPanel`. */
+  onFixFinding?: (finding: CheckFinding) => void
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their
    * own category: an open promise is exactly a jumpable row — "you promised this
@@ -104,6 +106,7 @@ export function Shelf({
   arabicManuscript,
   readsWholeJob,
   onJump,
+  onFixFinding,
   promises,
   comments,
   sourceLinks,
@@ -162,6 +165,7 @@ export function Shelf({
             onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}
+            onFix={onFixFinding}
             arabicManuscript={arabicManuscript}
             readsWholeJob={readsWholeJob}
             structuralSearch={
