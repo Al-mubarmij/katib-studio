@@ -9,6 +9,30 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the owner's re-read of the road
+
+**Landed 2026-09-05: a campaign has a Deliverables page (ADR 0213).** The deliverables
+profile demanded shot columns, footage types, caption norms and a short frame of every
+production kind, so the Campaign declared none (ADR 0158) and its Deliverables button was
+greyed: the Arabic of a copy job could be written nowhere in the app, and the deck could
+only be handed over in English. Those fields are optional now and PAIRED with the nodes
+that read them, so a profile can never declare a shot list with no columns, and the
+Campaign declares its own — one node, Translations, offered to the Message and to every
+asset cut from it. A YouTube project's page is unchanged, node for node, and a test says
+so. What a campaign still does not derive is named in the ADR rather than left to be
+noticed: no editor-handoff page beside the deck, and no second copy of the designer's
+per-asset note, which lives on the section (ADR 0195).
+
+**Landed 2026-09-05: both languages now leave the studio (M11, ADR 0203).** A campaign's
+whole hand off is one markdown file per document, and `toMarkdown` never read
+`translations` — so a copywriter paid for two writes handed over one, and the Arabic stayed
+in the app. It now goes out under its section, with a transcreation note that is a note per
+section PER LANGUAGE (`Translation.notes`, the target-scoped segment comment Trados and
+memoQ ship), and the engine gained the `translation` check — "Both languages" to a writer —
+for a figure, a link or a keep-as-is phrase that is in one language and in neither version
+of the other. Held back with reasons in ADR 0203: the bilingual deck page, the `.docx` and
+print sheet (§B13 item 4), and counting each language against the same cap.
+
 ## Moved 2026-09-05, by the ADR 0219 entry
 
 The first of the copywriting family's own mechanisms landed 2026-09-04 (ADR 0192,

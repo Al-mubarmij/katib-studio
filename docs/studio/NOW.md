@@ -90,15 +90,25 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**Landed 2026-09-05: both languages now leave the studio (M11, ADR 0203).** A campaign's
-whole hand off is one markdown file per document, and `toMarkdown` never read
-`translations` — so a copywriter paid for two writes handed over one, and the Arabic stayed
-in the app. It now goes out under its section, with a transcreation note that is a note per
-section PER LANGUAGE (`Translation.notes`, the target-scoped segment comment Trados and
-memoQ ship), and the engine gained the `translation` check — "Both languages" to a writer —
-for a figure, a link or a keep-as-is phrase that is in one language and in neither version
-of the other. Held back with reasons in ADR 0203: the bilingual deck page, the `.docx` and
-print sheet (§B13 item 4), and counting each language against the same cap.
+**The next unit is the copywriter's kit: everything the video writer has, in copy's own
+instruments (owner, 2026-09-05).** The video writer has a teleprompter surface, six timeline
+lanes, a packaging page with the YouTube frame, five read lenses, a Deliverables page with a
+shot list, on-screen text, quote cards and captions, and an eighteen-item hand-off. The
+copywriter has titled sections, three lanes, one list lens, a Deliverables page with one node,
+and a deck. The kit is already written down and was not read before building: the instrument
+each C row names in [`roadmap.md`](roadmap.md) (a grid with live meters and a platform card, a
+key → string table, a gallery with a shortlist tray, a timeline shelf, a responsive page, an
+awareness ribbon with a framework rail, a bench); the preview per surface in the archive's
+§2B (SERP card, ad card, email client, responsive web, image frame); and the Derive, Show,
+Check, Preview, Structure, Reuse, Compare and Hand off instruments in
+[`research/copywriting-studio-features.md`](research/copywriting-studio-features.md). Build
+from those pages, surface by surface, never from a template; a row stays open until a writer
+meets the instrument (ADR 0202's 2026-09-05 addendum). ADR 0221 is a hole: claimed for a
+preview lens alone and released the same hour, because a preview alone is not the kit.
+
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): both languages leave the studio (M11, ADR 0203)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
 (ADR 0109): the blocker ADR 0203 found, a Campaign with no Deliverables page, answered by
@@ -112,17 +122,9 @@ the report and the bytes agree, and an item filled after the pane opens ticks it
 the report still cannot tell apart is "not written yet" from "this kind of document can
 never have one"; the data seam for that is ADR 0213's, and it is its own unit.
 
-**Landed 2026-09-05: a campaign has a Deliverables page (ADR 0213).** The deliverables
-profile demanded shot columns, footage types, caption norms and a short frame of every
-production kind, so the Campaign declared none (ADR 0158) and its Deliverables button was
-greyed: the Arabic of a copy job could be written nowhere in the app, and the deck could
-only be handed over in English. Those fields are optional now and PAIRED with the nodes
-that read them, so a profile can never declare a shot list with no columns, and the
-Campaign declares its own — one node, Translations, offered to the Message and to every
-asset cut from it. A YouTube project's page is unchanged, node for node, and a test says
-so. What a campaign still does not derive is named in the ADR rather than left to be
-noticed: no editor-handoff page beside the deck, and no second copy of the designer's
-per-asset note, which lives on the section (ADR 0195).
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): a campaign has a Deliverables page (ADR 0213)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
 (ADR 0109): both assets the Campaign named, the ad set and the landing page, built
