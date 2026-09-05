@@ -83,8 +83,14 @@ four:
 |---|---|---|
 | `empty-section` | “Pillar” has nothing written in it. | the sections, named by their own title or the Format's part |
 | `missing-part` (`proof`) | There is no “Proof” section. | `Format.structureTemplate` — skipped in silence for a Format with no such part |
-| `empty-brief-field` | The brief’s “Must say, must not say” is empty. | the job's brief and the brief profile |
+| `empty-brief-field` | The brief’s “Must say” is empty. | the job's brief and the brief profile |
 | `open-promise` | “Bread worth the walk.” is set up and not paid off. | `openPromises`, the studio's own shipped record |
+
+_(Merge note, 2026-09-05: the third row read “Must say, must not say” when this ADR was
+written. ADR 0191 then split that brief field in two, keeping the `mandatories` id on the
+Must say half, so the same check now names the field under its new label. The recipe's
+three field ids did not change; whether the deck should also name the Must not say half is
+a product decision neither unit made and is not taken here.)_
 
 None of them touches `wouldRefuse`. They are a new finding kind, `missing`, rendered by
 the list that was already there — no score, no bar, no badge, no gate (ADR 0004; ADR 0088's
