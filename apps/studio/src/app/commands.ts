@@ -38,6 +38,8 @@ import {
   BREATH_MARK_SURFACE_WHY,
   PRONUNCIATION_SURFACE_WHY,
   EMPHASIS_SURFACE_WHY,
+  ADD_TO_TERMS_LABEL,
+  ADD_TO_TERMS_WHY,
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
   FORMAT_MARK_WHY,
@@ -1088,6 +1090,35 @@ const REGISTRY: CommandEntry[] = [
       run: (c) => c.editor?.runArabicOperation?.(op),
     }),
   ),
+  /**
+   * ADD THE SELECTED WORDS TO THIS PROJECT'S OWN NAMES AND TERMS (ADR 0186).
+   *
+   * WHY IT IS A MENU ROW AND NOT ONLY A FINDING'S BUTTON. Every checker surveyed offers
+   * this from two places — the flag in the text, and a page of its own — and this studio
+   * has a third problem neither of them has: it ships no English spell check at all, so
+   * for a writer working in English NOTHING is ever flagged and the finding row is a
+   * route they will never see. Without this row, half the studio's writers could only
+   * reach the list through its own page
+   * (research/writers-own-words-dictionaries-and-glossaries.md §1; §2 for the practice it
+   * follows, a style sheet's line added the moment the decision is made, while reading).
+   *
+   * NO SHORTCUT, for the reason the paragraph-direction rows above have none: nothing in
+   * the trade ships a chord for it, and a chord invented here would advertise a key with
+   * nothing behind it (`shortcuts.test.ts`).
+   *
+   * GREYED ON A SELECTION, not on a language and not on a pack declaration. A writer's
+   * own name is a writer's own name in either script, which is the same distinction the
+   * Arabic operations below draw from the other side.
+   */
+  {
+    id: 'edit.addToTerms',
+    label: ADD_TO_TERMS_LABEL,
+    menu: ['Edit'],
+    group: 'links',
+    enabled: (c) => inEditor(c) && c.editor?.canAddToTerms === true,
+    whyDisabled: (c) => (inEditor(c) ? ADD_TO_TERMS_WHY : 'Open a project first.'),
+    run: (c) => c.editor?.addToTerms?.(),
+  },
   {
     id: 'edit.linkSourcePassage',
     // The EXACT-pointer link (ADR 0020), as distinct from the coarse

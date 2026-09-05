@@ -4,6 +4,7 @@ import {
   isSpokenSurface,
   publishFileContent,
   type DeliverableSetDefinition,
+  type DocTakes,
   type Format,
   type PublishContext,
   type StudioDocument,
@@ -192,9 +193,32 @@ function fullyWrittenDocument(format: Format): StudioDocument {
   }
 }
 
+/**
+ * Versions filed against the document's first section, one of them named and reasoned —
+ * part of "everything a writer can put in a document" since ADR 0194, and what the
+ * campaign deck's options file is written from. Without it that file is unwritable by
+ * anything, which is exactly what this guard is here to catch.
+ */
+const FULLY_WRITTEN_TAKES: DocTakes = {
+  anchors: [{ id: 'anchor-1', sectionId: 's1', text: 'Hook\n\nIt was not the reactor that failed first.', currentId: null }],
+  takes: [
+    {
+      id: 'take-1',
+      anchorId: 'anchor-1',
+      text: 'The reactor was the last thing to fail.',
+      preview: 'The reactor was the last thing to fail.',
+      name: 'The plain one',
+      note: 'Says the fact without the reversal.',
+      createdAt: NOW,
+      state: 'kept',
+    },
+  ],
+}
+
 function contextFor(format: Format, document: StudioDocument): PublishContext {
   return {
     document,
+    takes: FULLY_WRITTEN_TAKES,
     labels: LABELS,
     // The studio's own resolver, so the clock is the Format's real one and no number is
     // written here (`clockTempos`, ADR 0042).
