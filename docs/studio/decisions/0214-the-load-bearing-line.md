@@ -59,6 +59,15 @@ collapses every section to its role label, its opening line and a word count, wh
 one-line sections is the side-by-side read of every line with its length beside it. The
 walkthrough shows it in Arabic: `LINE · Proposition · استأجر الأدوات، لا المستودع. · 4 words`.
 
+**Its checks are the Message's list** (ADR 0191, which landed on `main` while this branch
+was open): the six writing checks, the writer's constraints, the brief's must-say and
+must-not-say terms, and Superlative. Coverage is omitted for a sharper version of the
+Message's reason — Coverage calls a section a stub against the document's average section
+length, and every section here is one line by design, so a two-word caption beside a bio
+would be reported as too short for being exactly what it is. Superlative is declared
+because a caption and a positioning line are the shortest and most exposed claims a
+campaign makes.
+
 ## 2. The canonical line and its lengths are Takes
 
 §2A of the archived pass separates this deliverable from the naming sheet for one stated

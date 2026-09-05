@@ -743,5 +743,27 @@ export const LINE_SHEET_FORMAT: Format = {
   deliverableSetIds: ['publish.campaign'],
   // Deliberately no `standaloneCreation`: a line sheet with nothing above it is a page of
   // sentences about nothing. It is cut from the Message, which is the paragraph above.
+  /**
+   * THE MESSAGE'S LIST, AND FOR A SHARPER VERSION OF ITS REASON (ADR 0191, ADR 0214).
+   *
+   * Coverage is omitted. It calls a section a stub when its body is under a quarter of
+   * the document's average section length, which needs sections that are comparable
+   * stretches of prose; the Message drops it because a one-sentence Proposition stands
+   * beside paragraph-length Pillars. A line sheet is that case taken to its end: every
+   * section is ONE LINE by design, so a two-word caption sitting beside a bio would be
+   * reported as too short for being exactly what it is. There is no length here for the
+   * comparison to mean anything about.
+   *
+   * Superlative IS declared, for the Newsletter's reason and more directly than any
+   * Format that has it: a caption and a positioning line are the shortest, most exposed
+   * marketing claims a campaign makes, which is the condition the check is about.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'line'],
 }
