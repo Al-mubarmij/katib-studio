@@ -160,8 +160,17 @@ import {
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
+  type BriefImportField,
+  type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
+  parkWorry as parkWorryPure,
+  removeWorry as removeWorryPure,
+  setConstraint as setConstraintPure,
+  setObviousTake as setObviousTakePure,
+  setSpark as setSparkPure,
+  setWorrySettled as setWorrySettledPure,
+  type ConstraintId,
   toggleSectionReel,
   unlinkFromDocument,
   reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
@@ -201,9 +210,10 @@ import {
   listFormats,
   projectTypeFor,
   TUTORIAL_PROJECT_TYPE,
+  type ProjectTypeDocumentSeed,
 } from '@katib/packs'
-import { performTutorialActs } from './tutorialSeed'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import type { readBriefFile } from '@/shared/fileImports'
 import {
   checkPersisted,
   requestPersistOnce,
@@ -232,15 +242,12 @@ import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { createProjectRepository } from '@/shared/persistence/projectsStore'
 import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
-import {
-  exportProjectToKtb,
-  importKtbIntoLibrary,
-  KATIB_APP_VERSION,
-  pickAndReadKtb,
-  saveKtb,
-  suggestedKtbFileName,
-  recoverPendingKtbImport,
-} from '@/shared/persistence/ktbArchive'
+// The `.ktb` archive arrives through `import()` at the moment a writer exports,
+// imports or backs up — never on open (ADR 0190). It is the studio's largest single
+// body of code, and nothing on the page needs it until a file is being written or
+// read. The one thing startup does need is the one-key question about an interrupted
+// Add-a-Copy, which is why that journal has its own module.
+import { hasPendingKtbImport } from '@/shared/persistence/ktbImportJournal'
 import {
   appendVersion,
   clearVersions,
@@ -314,7 +321,27 @@ export interface BackCatalogueFileResult {
   filename: string
   imported: boolean
   reason?: string
+  /**
+   * What a Word file brought no home for, in plain words (ADR 0174). Present only when
+   * something really was left behind, so an ordinary import says nothing extra — and
+   * NEVER silent when something was lost, which is the whole point of carrying it.
+   */
+  left?: readonly string[]
 }
+
+/**
+ * What one brief file did (ADR 0182). Never a boolean: the writer has to be able to see
+ * which of their fields the file filled and, just as importantly, which of its passages
+ * this studio's brief had no field for.
+ */
+export type BriefFileImportOutcome =
+  | {
+      ok: true
+      placed: readonly { fieldId: string; heading: string }[]
+      unplaced: readonly { heading: string; text: string; reason: 'no-matching-field' | 'field-already-written' }[]
+      left: readonly string[]
+    }
+  | { ok: false; reason: string }
 
 /** The small persistence seam is injectable so every failure point can be proved. */
 export interface BackCataloguePersistence {
@@ -596,6 +623,20 @@ export interface StudioValue {
     patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
     options?: EditOptions,
   ) => void
+  /**
+   * Run ONE operation over the whole open document, as one undo step (ADR 0174).
+   *
+   * `editSection` is the door for a patch to one section; this is the door for a change
+   * that computes the WHOLE next document in core and hands it back — an Arabic
+   * clean-up sweeping every section, and anything later of the same shape. It exists
+   * because the alternative, replaying the result section by section through
+   * `editSection`, would hand `updateSection` one enormous "everything between the first
+   * and last change" edit per section and detach the writer's comments and links; the
+   * core operation has already walked the funnel one small edit at a time and its
+   * document is the one to keep. Marks dirty, records one ⌘Z step, and speaks up if
+   * anything detached, exactly as `editSection` does.
+   */
+  applyProseOperation: (run: (doc: StudioDocument) => StudioDocument) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
   /** Say what a section IS, from the Format's own roles — or take the role off (`null`). */
@@ -692,6 +733,13 @@ export interface StudioValue {
    * from, and nothing writes to it any more.
    */
   editProjectBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
+  /**
+   * Fill this job's brief from a file it arrived as (ADR 0182). The FIELDS come from
+   * the caller, which reads them off the project type's own profile — so every project
+   * type that has a brief has this, in its own words, and none of them is named here.
+   * One undoable step, and it never overwrites a field the writer has written.
+   */
+  importProjectBrief: (file: File, fields: readonly BriefImportField[]) => Promise<BriefFileImportOutcome>
   /**
    * The resolved brief for the job the open document belongs to — the project's own, or
    * the one still on a document from before the move. Always a record, never null: a
@@ -918,6 +966,21 @@ export interface StudioValue {
   saveLine: (text: string, sectionId?: string | null) => void
   /** Take a line back out of the memory. Reversible from the notice it leaves. */
   forgetSavedLine: (id: string) => void
+
+  // The four reclaimed craft instruments (ADR 0187). Same door as the two above them:
+  // each is an ordinary document edit — one ⌘Z step, dirty until an explicit save.
+  /** Write "why you started", or blank it. The founding date is kept across a rewrite. */
+  setSpark: (text: string) => void
+  /** Park a worry in one line. Empty text is a no-op, so a mis-hit shortcut costs nothing. */
+  parkWorry: (text: string) => void
+  /** Tick a parked worry as settled, or un-tick it. */
+  setWorrySettled: (id: string, settled: boolean) => void
+  /** Let a parked worry go. */
+  removeWorry: (id: string) => void
+  /** Write one of the five obvious-take slots. */
+  setObviousTake: (index: number, text: string) => void
+  /** Pull a constraint on, change what it is set to, or let it go (`null`). */
+  setConstraint: (id: ConstraintId, value: { number?: number; words?: string[] } | null) => void
 
   // Crash recovery
   crashRestore: CrashRestore
@@ -1374,7 +1437,13 @@ export function StudioProvider({
   const lifecycleRecoveryRef = useRef<Promise<void> | null>(null)
   const recoverLifecycle = useCallback((): Promise<void> => {
     lifecycleRecoveryRef.current ??= (async () => {
-      await recoverPendingKtbImport(repository, projectsRepo)
+      // An interrupted Add-a-Copy is rare, and the code that rolls one back is the
+      // whole `.ktb` archive. So the journal answers first (one localStorage key) and
+      // the archive is fetched only when there is genuinely something to undo.
+      if (hasPendingKtbImport()) {
+        const { recoverPendingKtbImport } = await import('@/shared/persistence/ktbArchive')
+        await recoverPendingKtbImport(repository, projectsRepo)
+      }
       await recoverTrash(repository)
       // The project half of the same job (ADR 0141) — it finishes an interrupted
       // project delete forward, and does nothing at all when there is none.
@@ -1561,6 +1630,27 @@ export function StudioProvider({
       )
     },
     [commitSnapshot, projectOf],
+  )
+
+  /**
+   * Fill the brief from a file (ADR 0182). The reader is lazy for the same reason the
+   * Word one is, and the whole fill is ONE `editProjectBrief` call, so ⌘Z takes the
+   * import back in a single step exactly as it takes back a typed line.
+   */
+  const importProjectBrief = useCallback(
+    async (file: File, fields: readonly BriefImportField[]): Promise<BriefFileImportOutcome> => {
+      let reading: Awaited<ReturnType<typeof readBriefFile>>
+      try {
+        const { readBriefFile: read } = await import('@/shared/fileImports')
+        reading = await read(file, fields)
+      } catch {
+        return { ok: false, reason: 'That file could not be read. It takes .txt, Markdown and Word (.docx) files.' }
+      }
+      const result = reading.fill(projectBriefRef.current)
+      if (result.placed.length > 0) editProjectBrief(() => result.brief)
+      return { ok: true, placed: result.placed, unplaced: result.unplaced, left: reading.left }
+    },
+    [editProjectBrief],
   )
 
   // The version this document is currently sitting on — the parent for the NEXT saved
@@ -2370,6 +2460,8 @@ export function StudioProvider({
         return
       }
       const stamp = nowIso()
+      const { exportProjectToKtb, KATIB_APP_VERSION, saveKtb, suggestedKtbFileName } =
+        await import('@/shared/persistence/ktbArchive')
       const bundle = await exportProjectToKtb(repository, {
         now: stamp,
         appVersion: KATIB_APP_VERSION,
@@ -2504,6 +2596,8 @@ export function StudioProvider({
       const project = projectsRef.current.find((candidate) => candidate.id === projectIdOf(doc))
       if (!project) return
       try {
+        const { exportProjectToKtb, KATIB_APP_VERSION } =
+          await import('@/shared/persistence/ktbArchive')
         const bundle = await exportProjectToKtb(repository, {
           now: stamp,
           appVersion: KATIB_APP_VERSION,
@@ -2556,6 +2650,8 @@ export function StudioProvider({
     if (!handle || !project) return
     const stamp = nowIso()
     try {
+      const { exportProjectToKtb, KATIB_APP_VERSION } =
+        await import('@/shared/persistence/ktbArchive')
       const bundle = await exportProjectToKtb(repository, {
         now: stamp,
         appVersion: KATIB_APP_VERSION,
@@ -2578,6 +2674,8 @@ export function StudioProvider({
   const importProject = useCallback(async () => {
     if (!protectVisibleWork('add a Project copy')) return
     try {
+      const { importKtbIntoLibrary, pickAndReadKtb } =
+        await import('@/shared/persistence/ktbArchive')
       const text = await pickAndReadKtb()
       if (text === null) return // the user cancelled the picker
       const { imported, projectsCreated } = await importKtbIntoLibrary(text, repository, {
@@ -2622,18 +2720,35 @@ export function StudioProvider({
   ): Promise<BackCatalogueFileResult[]> => {
     const results: BackCatalogueFileResult[] = []
     for (const file of files) {
-      let text: string
-      try {
-        text = await file.text()
-      } catch {
-        results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
-        continue
+      const options = { ...choice, importedAt: nowIso(), newId: () => crypto.randomUUID() }
+      // A Word file is a ZIP of XML, so it is read as BYTES and parsed; everything else
+      // this route takes is text. One route, two readers (ADR 0174).
+      let prepared: BackCataloguePreparation
+      let left: readonly string[] = []
+      if (file.name.toLowerCase().endsWith('.docx')) {
+        try {
+          // Reached the same way the Word ENCODER is (ADR 0130's code-split seam, ADR
+          // 0143 §2): a writer who never opens a Word file never loads the reader, the
+          // OOXML walker, or the core function that turns its blocks into sections. The
+          // entry budget is this studio's tightest and none of that belongs in it.
+          const { importWordDocument } = await import('@/shared/fileImports')
+          const done = await importWordDocument(file, options)
+          left = done.left
+          prepared = done.prepared
+        } catch {
+          results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+          continue
+        }
+      } else {
+        let text: string
+        try {
+          text = await file.text()
+        } catch {
+          results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
+          continue
+        }
+        prepared = prepareBackCatalogueFile({ filename: file.name, text }, options)
       }
-      const prepared = prepareBackCatalogueFile({ filename: file.name, text }, {
-        ...choice,
-        importedAt: nowIso(),
-        newId: () => crypto.randomUUID(),
-      })
       if (prepared.kind === 'rejected') {
         results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage(prepared.reason) })
         continue
@@ -2648,7 +2763,7 @@ export function StudioProvider({
         listVersions,
         clearVersions,
       })
-      results.push({ filename: file.name, ...persisted })
+      results.push({ filename: file.name, ...persisted, ...(persisted.imported && left.length > 0 ? { left } : {}) })
     }
     await refreshLibrary()
     return results
@@ -2720,19 +2835,32 @@ export function StudioProvider({
       const seeds = type.documents
       if (seeds.length === 0) return
       const landing = landingSeed(type)
+      // A seed either carries its content or fetches it (ADR 0196). The tutorial's is the
+      // only one large enough to be worth fetching, and nobody who never opens Help pays
+      // for it.
+      const seedContent = async (seed: ProjectTypeDocumentSeed) =>
+        seed.content ?? (await seed.loadContent?.())
       for (const seed of seeds) {
         // The landing document is created LAST so it is the one left open — the writer
         // ends up in it, writing immediately, with no extra click.
         if (seed === landing) continue
-        await createDocumentAction(seed.formatId, projectId, seed.title, seed.content)
+        await createDocumentAction(seed.formatId, projectId, seed.title, await seedContent(seed))
       }
       if (landing) {
-        await createDocumentAction(landing.formatId, projectId, landing.title, landing.content)
+        await createDocumentAction(
+          landing.formatId,
+          projectId,
+          landing.title,
+          await seedContent(landing),
+        )
       }
       // The worked example, performed at birth on the now-open Script — then its
       // multi-format siblings (a promoted Short, a derived Newsletter), so Deliverables
       // and Packaging show real per-format differences (ADR 0034 addendum 4).
       if (type.id === TUTORIAL_PROJECT_TYPE.id && tutorialActionsRef.current) {
+        // The routine that performs every mark on the seeded Script — the tutorial's
+        // other half, and only ever run here (ADR 0196).
+        const { performTutorialActs } = await import('./tutorialSeed')
         performTutorialActs(tutorialActionsRef.current, () => activeDocRef.current)
         const script = activeDocRef.current
         if (script) {
@@ -3012,6 +3140,23 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  /**
+   * One operation over the whole document (ADR 0174) — see the interface for why this is
+   * its own door rather than a loop over `editSection`. No coalesce key: an operation is
+   * a deliberate act, so ⌘Z takes the whole sweep back in one press and never merges
+   * into the typing run that preceded it.
+   */
+  const applyProseOperation = useCallback(
+    (run: (doc: StudioDocument) => StudioDocument) => {
+      const before = activeDocRef.current
+      applyEdit((cur) => run(cur))
+      const after = activeDocRef.current
+      const message = before && after ? newlyDetachedMessage(before, after) : null
+      if (message) setNotice(infoNotice(message))
+    },
+    [applyEdit],
+  )
+
   // Tagging from the manuscript: replace a section's set of named threads. Marks dirty
   // and stamps updatedAt like every other section edit (reuses the pure updateSection).
   const setSectionThreads = useCallback(
@@ -3062,6 +3207,55 @@ export function StudioProvider({
       applyEdit((cur) => setSceneCardPure(cur, sectionId, patch), {
         coalesceKey: `scene:${sectionId}:${field}`,
       })
+    },
+    [applyEdit],
+  )
+
+  const setSpark = useCallback(
+    (text: string) => {
+      // Typing merges into one undo step, the same way a scene card's field does:
+      // ⌘Z takes back a phrase, not a letter.
+      applyEdit((cur) => setSparkPure(cur, text, new Date().toISOString()), {
+        coalesceKey: 'craft:spark',
+      })
+    },
+    [applyEdit],
+  )
+
+  const parkWorry = useCallback(
+    (text: string) => {
+      // NOT coalesced: each parked worry is its own act and its own ⌘Z step.
+      applyEdit((cur) => parkWorryPure(cur, text, new Date().toISOString()))
+    },
+    [applyEdit],
+  )
+
+  const setWorrySettled = useCallback(
+    (id: string, settled: boolean) => {
+      applyEdit((cur) => setWorrySettledPure(cur, id, settled))
+    },
+    [applyEdit],
+  )
+
+  const removeWorry = useCallback(
+    (id: string) => {
+      applyEdit((cur) => removeWorryPure(cur, id))
+    },
+    [applyEdit],
+  )
+
+  const setObviousTake = useCallback(
+    (index: number, text: string) => {
+      applyEdit((cur) => setObviousTakePure(cur, index, text), {
+        coalesceKey: `craft:obvious:${index}`,
+      })
+    },
+    [applyEdit],
+  )
+
+  const setConstraint = useCallback(
+    (id: ConstraintId, value: { number?: number; words?: string[] } | null) => {
+      applyEdit((cur) => setConstraintPure(cur, id, value), { coalesceKey: `craft:constraint:${id}` })
     },
     [applyEdit],
   )
@@ -4714,6 +4908,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
+      applyProseOperation,
       setSectionThreads,
       setSectionRole,
       toggleReel,
@@ -4743,6 +4938,7 @@ export function StudioProvider({
       editTarget,
       editBrief,
       editProjectBrief,
+      importProjectBrief,
       projectBrief,
       readDocument,
       addTranslation,
@@ -4804,6 +5000,12 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setSpark,
+      parkWorry,
+      setWorrySettled,
+      removeWorry,
+      setObviousTake,
+      setConstraint,
       savedLines,
       saveLine,
       forgetSavedLine,
@@ -4869,6 +5071,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
+      applyProseOperation,
       setSectionThreads,
       setSectionRole,
       toggleReel,
@@ -4898,6 +5101,7 @@ export function StudioProvider({
       editTarget,
       editBrief,
       editProjectBrief,
+      importProjectBrief,
       projectBrief,
       readDocument,
       addTranslation,
@@ -4958,6 +5162,12 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setSpark,
+      parkWorry,
+      setWorrySettled,
+      removeWorry,
+      setObviousTake,
+      setConstraint,
       savedLines,
       saveLine,
       forgetSavedLine,

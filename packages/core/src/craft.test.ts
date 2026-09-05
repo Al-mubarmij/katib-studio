@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   ACT_CHOICES,
-  BEAT_SHEET,
+  BEAT_IDS,
   COMBINATOR_FORMS,
   COMBINATOR_TONES,
-  CRAFT_TEMPLATES,
   IDEA_LENSES,
   IDEA_PROMPTS,
   IDEA_QUESTION_SETS,
@@ -13,13 +12,13 @@ import {
   actRuler,
   addSavedLine,
   beatMarked,
-  craftTemplate,
   drawCombination,
   drawLenses,
   drawPair,
   drawPrompt,
   hasSceneCard,
   ideaQuestionSet,
+  ideaSetsIn,
   makeSavedLine,
   markedBeatCount,
   removeSavedLine,
@@ -31,6 +30,7 @@ import {
   type SavedLine,
   type StudioDocument,
 } from './index'
+import { BEAT_SHEET, CRAFT_TEMPLATES, craftTemplate } from './craftCatalogue'
 
 const doc = (bodies: string[]): StudioDocument => ({
   id: 'doc-1',
@@ -73,6 +73,17 @@ describe('the template catalogue', () => {
       'the writer’s journey',
       'blake snyder beat sheet',
       'stc',
+      // Named by research/idea-generation-methods.md as live trademarks or as a
+      // maker's branded title, each one a set this catalogue draws its mechanism
+      // from and must therefore never print: de Bono's hats, Buzan's diagram,
+      // Gordon's consultancy name, Eberle's mnemonic, and the two card decks.
+      'six thinking hats',
+      'mind map',
+      'synectics',
+      'scamper',
+      'oblique strategies',
+      'whack pack',
+      'deck of brilliance',
     ]
     const readable = [
       ...CRAFT_TEMPLATES.flatMap((t) => [t.name, t.summary, t.attribution]),
@@ -158,6 +169,18 @@ describe('the 15-beat sheet', () => {
       expect(beat.at).toBeGreaterThanOrEqual(0)
       expect(beat.at).toBeLessThanOrEqual(100)
       if (beat.to !== undefined) expect(beat.to).toBeGreaterThan(beat.at)
+    }
+  })
+
+  it('reads its words from the same ids the document stores (ADR 0187 §9)', () => {
+    // The ids and the ops are in `craft.ts`, which the entry bundle reaches; the names,
+    // the notes and the positions are in `craftCatalogue.ts`, which travels with the
+    // drawer. The sheet is the join of the two, so a beat that loses either half — or a
+    // sheet that drifts out of stored order — fails here rather than rendering blank.
+    expect(BEAT_SHEET.map((b) => b.id)).toEqual([...BEAT_IDS])
+    for (const beat of BEAT_SHEET) {
+      expect(beat.name.trim().length).toBeGreaterThan(0)
+      expect(beat.note.trim().length).toBeGreaterThan(0)
     }
   })
 
@@ -411,6 +434,101 @@ describe('questions over a subject', () => {
     expect(ideaQuestionSet('where-the-disagreement-is')?.run).toBe('in-order')
     expect(ideaQuestionSet('already-failed')?.run).toBe('in-order')
     expect(ideaQuestionSet('five-terms')?.run).toBe('in-pairs')
+  })
+
+  /**
+   * The catalogue is TWO families under two headings (ADR 0180): sets that put
+   * questions to the subject, and sets that do something to it. The split is data
+   * because the panel reads it; these check it is real and total.
+   */
+  it('puts every set in a family, and keeps all three families populated', () => {
+    for (const set of IDEA_QUESTION_SETS) {
+      expect(['ask', 'do', 'work']).toContain(set.family)
+    }
+    for (const family of ['ask', 'do', 'work'] as const) {
+      expect(ideaSetsIn(family).length).toBeGreaterThan(0)
+    }
+    // The three families are the whole catalogue and never overlap.
+    const counted = ideaSetsIn('ask').length + ideaSetsIn('do').length + ideaSetsIn('work').length
+    expect(counted).toBe(IDEA_QUESTION_SETS.length)
+  })
+
+  it('keeps a family in catalogue order, so the panel never sorts it itself', () => {
+    const asked = IDEA_QUESTION_SETS.filter((s) => s.family === 'ask').map((s) => s.id)
+    expect(ideaSetsIn('ask').map((s) => s.id)).toEqual(asked)
+  })
+
+  /**
+   * The six sets ADR 0180 added, each held to the shape its own source has: the
+   * checklist is nine changes, the figures are four, the analogies are four, and the
+   * three whose order IS the method are ordered.
+   */
+  it('holds the added sets to the counts and orders their sources give them', () => {
+    // The widened catalogue (ADR 0180): each set carries the shape its own source has.
+    expect(ideaQuestionSet('the-fourteen-exercises')?.steps).toHaveLength(14)
+    expect(ideaQuestionSet('the-nine-cells')?.steps).toHaveLength(9)
+    expect(ideaQuestionSet('six-stages')?.steps).toHaveLength(6)
+    expect(ideaQuestionSet('trade-devices')?.steps).toHaveLength(4)
+    expect(ideaQuestionSet('three-passes')?.steps).toHaveLength(3)
+    expect(ideaQuestionSet('eight-in-eight-minutes')?.steps).toHaveLength(3)
+    expect(ideaQuestionSet('one-unrelated-thing')?.steps).toHaveLength(3)
+    expect(ideaQuestionSet('say-something-impossible')?.steps).toHaveLength(3)
+    // The figures grew by the two the Rhetorica ad Herennium adds to the four.
+    expect(ideaQuestionSet('old-figures')?.steps).toHaveLength(6)
+    // Ordered where the order is the method, a menu where it is not.
+    for (const id of ['one-unrelated-thing', 'say-something-impossible', 'six-stages', 'three-passes', 'eight-in-eight-minutes']) {
+      expect(ideaQuestionSet(id)?.run).toBe('in-order')
+    }
+    for (const id of ['the-fourteen-exercises', 'the-nine-cells', 'trade-devices']) {
+      expect(ideaQuestionSet(id)?.run).toBe('any-order')
+    }
+  })
+
+  it('holds the six first-pass sets to the counts and orders their sources give them', () => {
+    expect(ideaQuestionSet('nine-alterations')?.steps).toHaveLength(9)
+    expect(ideaQuestionSet('four-analogies')?.steps).toHaveLength(4)
+    expect(ideaQuestionSet('five-steps')?.steps).toHaveLength(5)
+    expect(ideaQuestionSet('the-one-claim')?.steps).toHaveLength(3)
+    // Ordered where the order carries the method, a menu where it does not.
+    expect(ideaQuestionSet('what-it-is-made-of')?.run).toBe('in-order')
+    expect(ideaQuestionSet('five-steps')?.run).toBe('in-order')
+    expect(ideaQuestionSet('the-one-claim')?.run).toBe('in-order')
+    expect(ideaQuestionSet('nine-alterations')?.run).toBe('any-order')
+    expect(ideaQuestionSet('old-figures')?.run).toBe('any-order')
+    expect(ideaQuestionSet('four-analogies')?.run).toBe('any-order')
+  })
+
+  /**
+   * Every set carries a real source in its caption; a set whose credit does not say
+   * where it came from is exactly the anonymous card ADR 0165 rejected. The six sets
+   * ADR 0180 added all come from a dated book, so their captions are held to naming
+   * the year — the five older sets name a tradition or a person the corpus could not
+   * pin to one year, and are held only to carrying a real credit.
+   */
+  it('credits every set to a source, and dates the six whose source has a date', () => {
+    for (const set of IDEA_QUESTION_SETS) {
+      expect(set.attribution.length).toBeGreaterThan(20)
+      expect(set.attribution).not.toBe(set.name)
+    }
+    const dated = [
+      'nine-alterations',
+      'four-analogies',
+      'what-it-is-made-of',
+      'five-steps',
+      'the-one-claim',
+      'the-nine-cells',
+      'one-unrelated-thing',
+      'say-something-impossible',
+      'six-stages',
+      'three-passes',
+      'eight-in-eight-minutes',
+      'trade-devices',
+    ]
+    for (const id of dated) {
+      expect(ideaQuestionSet(id)?.attribution).toMatch(/\b(19|20)\d{2}\b/)
+    }
+    // The figures have no single year; their caption names the two authors instead.
+    expect(ideaQuestionSet('old-figures')?.attribution).toContain('Aristotle')
   })
 
   describe('the same-deck combinator', () => {

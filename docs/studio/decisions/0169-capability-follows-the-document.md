@@ -248,6 +248,8 @@ control proves the live case.
 
 The one thing genuinely left — `deliverableSetIds`, which PR #3 rewrites — has a row in
 [`open-questions/B-left-open-on-purpose.md`](../open-questions/B-left-open-on-purpose.md) §B21 with its dependency named, so it is found
+(answered 2026-09-04 when PR #3 landed; the row is now in
+[`reference/open-questions-archive-2026-09.md`](../reference/open-questions-archive-2026-09.md))
 by someone reading the open list rather than only by someone reading this ADR. That row
 also records the three things this unit first parked and then closed on a second pass.
 

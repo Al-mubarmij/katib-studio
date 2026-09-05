@@ -15,6 +15,10 @@
  * Core owns them; nothing here depends on @katib/packs.
  */
 import {
+  arabicTokenKey,
+  ARABIC_BOUNDARY_SOURCE,
+  ARABIC_PROCLITIC_SOURCE,
+  ARABIC_SKIPPABLE_SOURCE,
   findDetachedWaw,
   findLatinPunctuation,
   findPresentationForms,
@@ -24,7 +28,10 @@ import {
 import { PREDOMINANTLY_ARABIC_SHARE, type StudioDocument } from './document'
 import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './numerals'
 import { type Packaging } from './packaging'
-import { arabicScriptShare, BIDI_CONTROL } from './searchNormalization'
+import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
+import { findArabicSpellingHits, type ArabicStemLexicon } from './arabicSpelling'
+import { constraintsOf, type ActiveConstraint } from './craftInstruments'
+import { splitSentences } from './sentences'
 
 /** The closed set of checks this engine runs. Adding a check adds a member here. */
 export type CheckId =
@@ -37,6 +44,7 @@ export type CheckId =
   | 'coverage'
   | 'bidi'
   | 'arabic'
+  | 'constraint'
 
 export interface CheckFinding {
   /** Which check produced this — one of the CheckId values. */
@@ -137,6 +145,161 @@ const STOPWORDS = new Set<string>([
   'most', 'said', 'like', 'them', 'each', 'because',
 ])
 
+/* ------------------------------------------------------------------------- *
+ * The Arabic halves of the same lists — authored from published Arabic authorities,
+ * never translated from the English ones above.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * WHY THESE LISTS ARE NOT TRANSLATIONS, and why two of the five are empty.
+ *
+ * ADR 0163 shipped an honest note in the Findings panel saying five checks read English
+ * word lists and so find nothing in Arabic. Naming the absence was the instance fix. The
+ * cause fix is an Arabic list per check — but only where an Arabic authority actually
+ * publishes one. A calque of an English filler list is an English list in Arabic
+ * letters: جداً is not "very" and ببساطة is not "simply", and nothing published treats
+ * them as crutches. So each list below is transcribed from a named source, and where no
+ * source exists the list is EMPTY with the reason written beside it. An empty list here
+ * is a finding, not a gap waiting to be filled by feel.
+ *
+ * The sources, all read 2026-09-04 and recorded in
+ * `docs/studio/research/arabic-editorial-style-and-language-technology.md`:
+ *
+ *  · Saudi Aramco, دليل التحرير العربي, 2nd ed. May 2019, ISBN 978-1-64316-653-7.
+ *  · Baianat, دليل كتابة المحتوى باللغة العربية, chapter «ممارسات خاطئة», whose section
+ *    «كلمات الحشو المطلوب تجنبها» is the one published Arabic padding list found.
+ *  · عارف حجاوي، «أساليب الحذف والاختصار، وأدوات البلاغة الصحفية»، معهد الجزيرة للإعلام,
+ *    31 January 2023 — the broadcaster's own training arm, and the same practitioner the
+ *    corpus already cites twice.
+ *
+ * THE SHAPE IS DIFFERENT FROM THE ENGLISH ONE, and that is the substantive finding.
+ * Arabic authorities do not publish crutch-word lists; they publish PLEONASMS — fixed
+ * noun-plus-adjective pairs where the adjective repeats what the noun already means. The
+ * classical definition says why: «الحشو ما يتعين أنه الزائد» makes حشو a judgement about
+ * one word in one sentence, not a property of a word class. Which is also the cleanest
+ * Arabic-side argument for ADR 0004: a finding says "worth a second look", never "wrong".
+ */
+
+/**
+ * Arabic stopwords for the echo check. Jacques Savoy's Arabic stopword list
+ * (University of Neuchâtel CLEF resources, <http://members.unine.ch/jacques.savoy/clef/>),
+ * as it ships in Apache Lucene at
+ * `lucene/analysis/common/src/resources/org/apache/lucene/analysis/ar/stopwords.txt`
+ * — 119 forms, fetched and transcribed 2026-09-04. Its own header states the terms:
+ * "This file was created by Jacques Savoy and is distributed under the BSD license."
+ * The BSD notice is retained here; that is the whole obligation, and it is why this list
+ * and not a larger one is in the app. Taha Zerrouki's `linuxscout/arabicstopwords` ships
+ * 24,850 inflected forms and would be the better data, but it is GPL and this app is
+ * closed-source and statically bundled (root LICENSE, "All Rights Reserved"), so shipping
+ * it would relicense the bundle. Licence, not quality, decided this. The permissive
+ * alternatives were audited too and fail on fitness: spaCy's 386-form MIT list is an
+ * information-retrieval stoplist, so it drops content words (قال، قالت، يوم، مساء، أبو،
+ * ابن، أقل، أكثر) that an echo check exists to show; `stopwords-iso` merges some 35
+ * untraceable upstreams; NLTK's Arabic data states no licence at all.
+ *
+ * The list is deliberately not normalised — Savoy's header says so — and carries both
+ * spellings where Arabic has two (أن and ان, إلى and الى, في and فى) and the common
+ * clitic-attached forms (ومن، وفي، فيها، بها). That is what makes a 119-row list usable
+ * against a matcher that does no morphology.
+ *
+ * Stated limit: 119 forms is a fraction of Arabic's function-word surface, so an unusual
+ * clitic stack (بأنكما) repeating inside the window will surface as a finding. That is the
+ * safe direction to be wrong in — the finding says the word repeats, never that it is
+ * wrong (ADR 0004), and repetition is a named Arabic device (التكرار under الإطناب), not
+ * an error.
+ */
+const ARABIC_STOPWORDS = new Set<string>([
+  'من', 'ومن', 'منها', 'منه', 'في', 'وفي', 'فيها', 'فيه',
+  'و', 'ف', 'ثم', 'او', 'أو', 'ب', 'بها', 'به',
+  'ا', 'أ', 'اى', 'اي', 'أي', 'أى', 'لا', 'ولا',
+  'الا', 'ألا', 'إلا', 'لكن', 'ما', 'وما', 'كما', 'فما',
+  'عن', 'مع', 'اذا', 'إذا', 'ان', 'أن', 'إن', 'انها',
+  'أنها', 'إنها', 'انه', 'أنه', 'إنه', 'بان', 'بأن', 'فان',
+  'فأن', 'وان', 'وأن', 'وإن', 'التى', 'التي', 'الذى', 'الذي',
+  'الذين', 'الى', 'الي', 'إلى', 'إلي', 'على', 'عليها', 'عليه',
+  'اما', 'أما', 'إما', 'ايضا', 'أيضا', 'كل', 'وكل', 'لم',
+  'ولم', 'لن', 'ولن', 'هى', 'هي', 'هو', 'وهى', 'وهي',
+  'وهو', 'فهى', 'فهي', 'فهو', 'انت', 'أنت', 'لك', 'لها',
+  'له', 'هذه', 'هذا', 'تلك', 'ذلك', 'هناك', 'كانت', 'كان',
+  'يكون', 'تكون', 'وكانت', 'وكان', 'غير', 'بعض', 'قد', 'نحو',
+  'بين', 'بينما', 'منذ', 'ضمن', 'حيث', 'الان', 'الآن', 'خلال',
+  'بعد', 'قبل', 'حتى', 'عند', 'عندما', 'لدى', 'جميع',
+])
+
+/**
+ * Arabic padding — fixed redundant phrases. Every entry is a multi-word phrase on
+ * purpose: the three single-word candidates the sources offer (وغيرهم، جميع، الوحيد) are
+ * struck in one sentence being edited rather than declared bad everywhere, and جميع is
+ * an ordinary Arabic word that would fire constantly. Phrases also very largely sidestep
+ * Arabic morphology, since only the first word of a fixed phrase can take a proclitic.
+ */
+const ARABIC_FILLER_PHRASES = [
+  // Baianat, «كلمات الحشو المطلوب تجنبها». The first, third and fifth are also in Hijawi,
+  // independently — three items two unrelated Arabic sources arrived at separately.
+  'الضروريات الأساسية', // "basic necessities" — ضروريات already means what is necessary
+  'المبالغ المالية', // "financial sums" — a مبلغ is already a sum of money
+  'القصيدة الشعرية', // "poetic poem"
+  'الأبيات الشعرية', // "poetic verses"
+  'لغز محير', // "puzzling riddle"
+  'ورشة العمل', // "work workshop" — the guide's correction is ورشة alone
+  'سوف لن', // "will will-not" — لن already carries future and negation
+  // Hijawi, معهد الجزيرة للإعلام.
+  'تراجع إلى الخلف', // "retreated backwards" — تراجع is already backwards
+  'ما زلنا نواصل', // "we still continue to continue"
+  'مفاجأة غير متوقعة', // "unexpected surprise"
+  'واحد ووحيد', // "one and only"
+  'وما إلى ذلك', // a closing tic; he names it a fear of leaving something out
+  'وغير ذلك', // the same tic
+] as const
+
+/**
+ * Arabic openings, each with the rule its own authority states — so the finding can name
+ * the reason instead of asserting "throat-clearing", which is an English judgement.
+ *
+ * ONE ENTRY IS DELIBERATELY ABSENT AND MUST STAY ABSENT: a sentence-initial و. Opening an
+ * Arabic sentence with و is normal and correct — واو الاستئناف is a standard connective
+ * and Arabic prose chains sentences with it as a matter of course. The English instinct
+ * that a leading conjunction is throat-clearing is simply false here, and porting "so"
+ * and "well" across would produce a wrong finding on almost every Arabic paragraph.
+ *
+ * Also absent: any Arabic counterpart to "in this video" or "today I want to". Nothing
+ * published was found on worn openings of an Arabic script or broadcast item, and the
+ * spoken half of the English list (um, uh, you know) has no Arabic source either.
+ */
+const ARABIC_OPENERS: readonly { readonly opener: string; readonly why: string }[] = [
+  {
+    opener: 'إن',
+    why: 'Saudi Aramco’s Arabic style guide rules against opening a sentence with the intensifying إنّ where nothing is being intensified',
+  },
+  {
+    opener: 'هناك',
+    why: 'the existential هناك displaces the real subject; the Baianat guide rewrites «هناك خطأ في الجملة» as «في الجملة خطأ»',
+  },
+  {
+    opener: 'هي',
+    why: 'a copular هي between subject and predicate is padding in Arabic; Hijawi strikes it in «مكافحة الفساد هي إحدى الخطوات»',
+  },
+]
+
+/**
+ * EMPTY ON PURPOSE — Arabic clichés. Three independent Arabic authorities name the
+ * category and not one publishes an enumeration: Hijawi's «الرواسم والكليشيهات», which he
+ * puts at 95% of the criticism levelled at journalists; Aramco's النزعة الخطابية; and the
+ * classical الحشو / الإطناب / الركاكة. A named disease with no published list of symptoms
+ * is not a check. Fill this only from a real Arabic source, never by translating CLICHES.
+ */
+const ARABIC_CLICHES: readonly string[] = []
+
+/**
+ * EMPTY ON PURPOSE, and this one should probably stay empty forever. No Arabic authority
+ * names the filter-word concept, and the words that would go in the list are أفعال القلوب
+ * — a named grammatical class (علم، وجد، رأى، ظنَّ، حسب، خال، زعم، عدَّ) that governs two
+ * objects. Flagging them flags Arabic syntax. They are also the hardest thing here to
+ * match: verbs inflect for person, number, gender, tense and mood, and unlike every other
+ * list on this page they have no fixed phrase form to hide the morphology behind.
+ */
+const ARABIC_FILTER_WORDS: readonly string[] = []
+
 /** How close (in words) two uses of the same word must be to read as an echo. */
 const ECHO_WINDOW = 40
 
@@ -189,25 +352,60 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/** A letter, a mark or a digit — what stays a word character in `normalize` below. */
+const WORD_CHARACTER = /[\p{L}\p{M}\p{N}]/u
+
 /**
- * A length-preserving, lowercased copy of the text where every non-alphanumeric
- * character becomes a space. Because it is the SAME length as the original,
- * match indices found here map straight back onto the original for snippets, and
+ * A length-preserving, lowercased copy of the text where every character that is not
+ * part of a word becomes a space. Because it is the SAME length as the original, match
+ * indices found here map straight back onto the original for snippets, and
  * hyphens/apostrophes/punctuation collapse to word boundaries for phrase search.
+ *
+ * UNTIL 2026-09-04 THIS KEPT `[a-z0-9]` AND NOTHING ELSE, which meant every Arabic
+ * letter became a space and the five list-driven checks below saw an Arabic manuscript
+ * as one long run of whitespace. They did not report Arabic badly; they had no tokens at
+ * all. ADR 0163 stated that absence honestly in the Findings panel and left the cause;
+ * this is the cause. Arabic letters, Arabic marks and Arabic-Indic digits now survive
+ * the fold, and Arabic punctuation (، ؛ ؟) becomes a boundary the same way a Latin comma
+ * does. For text that is entirely ASCII the output is byte-identical to before.
  */
 function normalize(text: string): string {
   let out = ''
   for (let i = 0; i < text.length; i++) {
-    const lower = text.charAt(i).toLowerCase()
-    out += lower.length === 1 && /[a-z0-9]/.test(lower) ? lower : ' '
+    const character = text.charAt(i)
+    const lower = character.toLowerCase()
+    if (lower.length === 1 && /[a-z0-9]/.test(lower)) {
+      out += lower
+      continue
+    }
+    out += ARABIC_SCRIPT.test(character) && WORD_CHARACTER.test(character) ? character : ' '
   }
   return out
 }
 
-/** A word-bounded RegExp for a single word or a multi-word phrase, run over normalise() output. */
+/**
+ * A word-bounded RegExp for a single word or a multi-word phrase, run over normalise()
+ * output. Two shapes, because the two scripts need different boundaries and Arabic needs
+ * to be matched through its marks and its attached prefixes (`arabicText.ts` §8 holds the
+ * character facts and the source that each piece is transcribed from).
+ */
 function phraseRegex(phrase: string): RegExp {
-  const parts = phrase.trim().split(/\s+/).map(escapeRegExp).join('\\s+')
-  return new RegExp(`(?<![a-z0-9])${parts}(?![a-z0-9])`, 'g')
+  const words = phrase.trim().split(/\s+/)
+  if (!ARABIC_SCRIPT.test(phrase)) {
+    const parts = words.map(escapeRegExp).join('\\s+')
+    return new RegExp(`(?<![a-z0-9])${parts}(?![a-z0-9])`, 'g')
+  }
+  const throughMarks = (word: string) =>
+    [...word].map(escapeRegExp).join(ARABIC_SKIPPABLE_SOURCE)
+  const body = words
+    .map((word, index) =>
+      index === 0 ? `${ARABIC_PROCLITIC_SOURCE}${throughMarks(word)}` : throughMarks(word),
+    )
+    .join('\\s+')
+  return new RegExp(
+    `(?<!${ARABIC_BOUNDARY_SOURCE})${body}(?!${ARABIC_BOUNDARY_SOURCE})`,
+    'gu',
+  )
 }
 
 interface Span {
@@ -554,7 +752,7 @@ export function findFiller(sectionId: string, sectionTitle: string, text: string
     if (!isSentenceInitial(text, s.start)) spans.push(s)
   }
   spans.sort((a, b) => a.start - b.start)
-  return spans.map((s) => {
+  const findings = spans.map((s) => {
     const word = text.slice(s.start, s.end).toLowerCase()
     return makeFinding(
       'filler',
@@ -565,6 +763,22 @@ export function findFiller(sectionId: string, sectionTitle: string, text: string
       contextSnippet(text, s.start, s.end),
     )
   })
+  // The Arabic half is a separate pass because it is a different KIND of thing and has
+  // to say so: these are pleonasms (حشو), not crutch words, and calling one a "filler
+  // word" would misname it. Same check, same posture, its own sentence.
+  for (const s of phraseSpans(norm, ARABIC_FILLER_PHRASES)) {
+    findings.push(
+      makeFinding(
+        'filler',
+        'Filler word',
+        sectionId,
+        sectionTitle,
+        `The phrase "${text.slice(s.start, s.end)}" repeats itself in "${sectionTitle}" — Arabic style guides list it as حشو.`,
+        contextSnippet(text, s.start, s.end),
+      ),
+    )
+  }
+  return findings
 }
 
 /** A distinctive word (4+ letters, not a stopword) used again within a short window. */
@@ -572,7 +786,10 @@ export function findEchoes(sectionId: string, sectionTitle: string, text: string
   if (!text.trim()) return []
   const norm = normalize(text)
   const tokens: { word: string; start: number }[] = []
-  for (const m of norm.matchAll(/[a-z0-9]+/g)) {
+  // `\S+` and not `[a-z0-9]+`: `normalize` emits `[a-z0-9]`, Arabic word characters and
+  // spaces and nothing else, so this is byte-identical on English and is the only shape
+  // that sees an Arabic word at all.
+  for (const m of norm.matchAll(/\S+/g)) {
     tokens.push({ word: m[0], start: m.index })
   }
   const out: CheckFinding[] = []
@@ -581,8 +798,18 @@ export function findEchoes(sectionId: string, sectionTitle: string, text: string
     const tok = tokens[i]
     if (!tok) continue
     const w = tok.word
-    if (w.length < 4 || STOPWORDS.has(w)) continue
-    const prev = lastAt.get(w)
+    // The 4-letter floor is an English rule and is NOT ported: Arabic content words are
+    // routinely three letters (بيت، علم، كتب) while function words carrying clitics run to
+    // five or six (بأنكما), so length is not a proxy for distinctiveness. ARABIC_STOPWORDS
+    // does the whole job the floor and the list share in English.
+    const arabic = ARABIC_SCRIPT.test(w)
+    const key = arabic ? arabicTokenKey(w) : w
+    if (arabic) {
+      if (key.length < 2 || ARABIC_STOPWORDS.has(key)) continue
+    } else if (w.length < 4 || STOPWORDS.has(w)) {
+      continue
+    }
+    const prev = lastAt.get(key)
     if (prev !== undefined && i - prev <= ECHO_WINDOW) {
       out.push(
         makeFinding(
@@ -595,7 +822,7 @@ export function findEchoes(sectionId: string, sectionTitle: string, text: string
         ),
       )
     }
-    lastAt.set(w, i)
+    lastAt.set(key, i)
   }
   return out
 }
@@ -624,6 +851,26 @@ export function findWeakOpening(
           sectionId,
           sectionTitle,
           `"${sectionTitle}" opens with "${opening}", which reads as throat-clearing.`,
+          contextSnippet(text, start, end),
+        ),
+      ]
+    }
+  }
+  // The Arabic openings each carry the rule their own authority states, because
+  // "throat-clearing" is an English judgement and these are not the same fault.
+  for (const entry of ARABIC_OPENERS) {
+    const word = [...entry.opener].map(escapeRegExp).join(ARABIC_SKIPPABLE_SOURCE)
+    const m = new RegExp(`^(\\s*)(${word})(?!${ARABIC_BOUNDARY_SOURCE})`, 'u').exec(norm)
+    if (m) {
+      const start = (m[1] ?? '').length
+      const end = start + (m[2] ?? '').length
+      return [
+        makeFinding(
+          'weak-opening',
+          'Weak opening',
+          sectionId,
+          sectionTitle,
+          `"${sectionTitle}" opens with "${text.slice(start, end)}" — ${entry.why}.`,
           contextSnippet(text, start, end),
         ),
       ]
@@ -708,7 +955,9 @@ export function findNumbers(sectionId: string, sectionTitle: string, text: strin
 export function findCliches(sectionId: string, sectionTitle: string, text: string): CheckFinding[] {
   if (!text.trim()) return []
   const norm = normalize(text)
-  return phraseSpans(norm, CLICHES).map((s) => {
+  // ARABIC_CLICHES is empty on purpose and spread here anyway, so the wiring exists and
+  // the day a sourced Arabic list lands it is one line of data, not a code change.
+  return phraseSpans(norm, [...CLICHES, ...ARABIC_CLICHES]).map((s) => {
     const phrase = text.slice(s.start, s.end)
     return makeFinding(
       'cliche',
@@ -729,7 +978,9 @@ export function findFilterWords(
 ): CheckFinding[] {
   if (!text.trim()) return []
   const norm = normalize(text)
-  return phraseSpans(norm, FILTER_WORDS).map((s) => {
+  // ARABIC_FILTER_WORDS is empty on purpose — see its declaration for why it should
+  // most likely stay that way.
+  return phraseSpans(norm, [...FILTER_WORDS, ...ARABIC_FILTER_WORDS]).map((s) => {
     const word = text.slice(s.start, s.end).toLowerCase()
     return makeFinding(
       'filter-word',
@@ -808,6 +1059,110 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
 }
 
 /* ------------------------------------------------------------------------- *
+ * Constraints — the rules the WRITER declared, and where the writing crosses them.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * The one check in this file that runs on nothing until the writer asks for it
+ * (`craftInstruments.ts` §4, ADR 0187). Every other check here reads the text against
+ * something the studio believes; this one reads it against something the WRITER
+ * declared, so a document with no constraints declared produces no findings at all —
+ * which is the pull-only posture made structural rather than promised.
+ *
+ * It never blocks a keystroke. A constraint is DECLARED and the crossing is STATED, in
+ * the same flat, jumpable list every other observation lives in (ADR 0013); the seventh
+ * word of a six-word line still types, because that word is what working under a
+ * constraint is for. The reasoning is written out in `craftInstruments.ts` §4.
+ *
+ * BOTH LANGUAGES: the three shipped constraints count words (`\S+` runs, the same
+ * count `wordCount` above uses), split sentences with the bilingual `splitSentences`,
+ * and match the writer's own avoid-list through `phraseSpans` over `normalize` — which
+ * reads Arabic through its marks and its attached prefixes. None of them needs a
+ * dictionary, which is why none of them is silent in Arabic.
+ */
+export function findConstraintBreaks(
+  sectionId: string,
+  sectionTitle: string,
+  text: string,
+  constraints: readonly ActiveConstraint[],
+): CheckFinding[] {
+  if (constraints.length === 0 || !text.trim()) return []
+  const out: CheckFinding[] = []
+  const say = (message: string, snippet: string) =>
+    out.push(makeFinding('constraint', 'Constraints', sectionId, sectionTitle, message, snippet))
+
+  for (const constraint of constraints) {
+    if (constraint.id === 'sentence-cap') {
+      const cap = constraint.number ?? 0
+      if (cap <= 0) continue
+      for (const sentence of splitSentences(text)) {
+        const words = wordCount(sentence)
+        if (words <= cap) continue
+        say(
+          `A sentence runs to ${words} words, past the ${cap} you set.`,
+          takeSnippet(sentence),
+        )
+      }
+      continue
+    }
+
+    if (constraint.id === 'every-sentence-a-question') {
+      for (const sentence of splitSentences(text)) {
+        if (/[?؟]$/.test(sentence)) continue
+        say('A sentence does not ask anything.', takeSnippet(sentence))
+      }
+      continue
+    }
+
+    if (constraint.id === 'avoid') {
+      const words = (constraint.words ?? []).filter((w) => w.trim() !== '')
+      if (words.length === 0) continue
+      const norm = normalize(text)
+      for (const span of phraseSpans(norm, withArabicArticle(words))) {
+        say(
+          `"${text.slice(span.start, span.end)}" is on the list you are avoiding.`,
+          contextSnippet(text, span.start, span.end),
+        )
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * An avoid-list, plus the definite-article forms of its Arabic words.
+ *
+ * The shared matcher already reads an Arabic word through its marks and through the
+ * و/ف and ب/ك/ل/س proclitics (`arabicText.ts` §8), but NOT through the definite article
+ * — and it should not learn to, because the lists it was built for are function words
+ * that never take one. A writer's own avoid-list is the opposite case: ban رحلة and you
+ * mean الرحلة too, which is the commonest form the word appears in. So the article is
+ * added HERE, to the writer's words only, and the proclitics then compose on top of it
+ * (وبالرحلة matches as و+ب then الرحلة).
+ *
+ * STATED LIMIT: ل + ال contracts to لل in writing, which no composition of the two
+ * patterns produces, so للرحلة is added as its own form. Nothing else is inflected —
+ * this is not a morphological analyser and does not pretend to be one; a writer who
+ * wants a plural banned adds the plural.
+ */
+function withArabicArticle(words: readonly string[]): string[] {
+  const out: string[] = []
+  for (const word of words) {
+    const trimmed = word.trim()
+    out.push(trimmed)
+    if (!ARABIC_SCRIPT.test(trimmed) || trimmed.startsWith('ال')) continue
+    out.push(`ال${trimmed}`, `لل${trimmed}`)
+  }
+  return out
+}
+
+/** A sentence, shortened for a finding row the same way `contextSnippet` shortens a span. */
+function takeSnippet(sentence: string): string {
+  const one = sentence.replace(/\s+/g, ' ').trim()
+  return one.length <= 72 ? one : `${one.slice(0, 71)}…`
+}
+
+/* ------------------------------------------------------------------------- *
  * The whole engine.
  * ------------------------------------------------------------------------- */
 
@@ -821,9 +1176,46 @@ export function findCoverage(doc: StudioDocument): CheckFinding[] {
  * block by id — keeping every finding grouped with its section and section 1's
  * findings before section 2's.
  */
-export function runChecks(doc: StudioDocument): CheckFinding[] {
+/**
+ * The ة/ه and ى/ي spelling observation. The judgement is `arabicSpelling.ts`'s — that
+ * file carries the measurements and every refusal — and this is where it becomes a
+ * finding, so the id and the label stay in one place with the other seven checks. It
+ * runs only when the studio has loaded the stem list.
+ */
+export function findArabicSpelling(
+  sectionId: string,
+  sectionTitle: string,
+  text: string,
+  lexicon: ArabicStemLexicon,
+): CheckFinding[] {
+  return findArabicSpellingHits(text, lexicon).map((hit) =>
+    makeFinding(
+      'arabic',
+      'Arabic',
+      sectionId,
+      sectionTitle,
+      `"${hit.written}" is not in the Arabic dictionary and "${hit.suggestion}" is — the difference is the last letter.`,
+      contextSnippet(text, hit.start, hit.end),
+    ),
+  )
+}
+
+/**
+ * What `runChecks` needs that the document does not carry. The Arabic stem list is the
+ * one member because it is 48 kB the studio loads on demand — core never owns the data
+ * (the same contract `CaptionRules` states in `captions.ts`), and with no list the
+ * spelling check simply does not run rather than running badly.
+ */
+export interface CheckInputs {
+  readonly arabicStems?: ArabicStemLexicon
+}
+
+export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckFinding[] {
   const findings: CheckFinding[] = []
   const coverage = findCoverage(doc)
+  // Read once for the whole document: the writer's constraints are the document's, not
+  // a section's, and they produce nothing at all until the writer has declared one.
+  const constraints = constraintsOf(doc)
   for (const section of doc.sections) {
     const { id, title, body } = section
     findings.push(
@@ -836,6 +1228,8 @@ export function runChecks(doc: StudioDocument): CheckFinding[] {
       ...coverage.filter((f) => f.sectionId === id),
       ...findBidiHazards(id, title, body),
       ...findArabicHygiene(id, title, body),
+      ...(inputs.arabicStems ? findArabicSpelling(id, title, body, inputs.arabicStems) : []),
+      ...findConstraintBreaks(id, title, body, constraints),
     )
   }
   return findings

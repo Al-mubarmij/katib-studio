@@ -68,16 +68,23 @@ const CHECK_LABELS: Record<CheckId, string> = {
   coverage: 'Coverage',
   bidi: 'Bidi',
   arabic: 'Arabic',
+  // The one category the writer themselves declared (ADR 0187). It is empty until they
+  // pull a constraint on in Craft ▸ Method ▸ Constraints, so the chip appears only when
+  // there is something under it — the same way every other chip does.
+  constraint: 'Constraints',
 }
 
 /**
- * The five checks that are English word and phrase lists, named in the standing line so
- * an Arabic writer is never shown their silence as a clean pass. Built from the labels
- * above rather than retyped, so a rename cannot leave this sentence behind.
+ * The checks that are still English word and phrase lists, named in the standing line so
+ * an Arabic writer is never shown their silence as a clean pass. Filler, Echoes and Weak
+ * openings read Arabic as of ADR 0171; Clichés and Filter words stay English because no
+ * Arabic authority publishes the list — the reason is written into `ARABIC_CLICHES` and
+ * `ARABIC_FILTER_WORDS` in `checks.ts`. Built from the labels above rather than retyped,
+ * so a rename cannot leave this sentence behind.
  */
-const ENGLISH_ONLY_CHECKS: readonly CheckId[] = ['filler', 'echo', 'cliche', 'filter-word', 'weak-opening']
+const ENGLISH_ONLY_CHECKS: readonly CheckId[] = ['cliche', 'filter-word']
 
-const ENGLISH_ONLY_NOTE = `${ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABELS[id]).join(', ')} read English word lists, so they find nothing in Arabic. Numbers, Coverage, Bidi and Arabic read both.`
+const ENGLISH_ONLY_NOTE = `${ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABELS[id]).join(' and ')} read English word lists, so they find nothing in Arabic. Every other check reads both.`
 
 /** The chip order — declaration order of the labels above, promises first. */
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]

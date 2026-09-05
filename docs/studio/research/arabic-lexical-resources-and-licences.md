@@ -91,3 +91,114 @@ the owner already has open (OPEN-QUESTIONS §A15) and should be read alongside i
   "not a licence this app can assume", not a licence that was read.
 - Browser-specific load timing was not measured; the figures are Node.
 - Sources named, read on disk, 2026-09-04.
+
+---
+
+## Addendum, measured 2026-09-04 — the number that decided it
+
+The audit above ends by saying the go/no-go is the false-positive rate over ordinary correct
+prose, and that nothing should be built on the 100 % precision figure. It was measured. Two
+things came back, and the second one changed the design.
+
+### A correction to the audit's own headline
+
+The **100.000 % precision, 0 wrong in 13,318** was measured on a **filtered** slice of
+Ghalatawi: only the 15,255 pairs whose gold answer was already a stem in the lexicon — 1.60 %
+of the corpus. That filter selects for the cases the index can get right. Measured over all
+**954,264** single-class pairs, the same check scores **recall 1.40 %, precision 92.69 %,
+1,052 wrong**. The claim should have carried its denominator.
+
+### The check as proposed flags about one word in a hundred
+
+Token-weighted over five corpora already on disk (184 M tokens of Arabic Wikipedia frequency
+data, 66 M of Tashkeela, and three Al Jazeera samples):
+
+| corpus | tokens | flagged |
+|---|---:|---:|
+| Arabic Wikipedia | 184,267,139 | **1.03 %** |
+| Tashkeela | 65,965,271 | **2.82 %** |
+| Al Jazeera news, 10k lines | 119,106 | **1.09 %** |
+| Al Jazeera vocalized | 34,309 | **0.72 %** |
+| mixed corpus | 5,825,764 | **1.13 %** |
+
+Of the top twenty fires on Wikipedia, **sixteen are plainly wrong and none is right** — and
+several are backwards, proposing the wrong spelling for a correct word: `العامة→ألعامة`,
+`البعض→ألبعض`, `قدره→قدرة`, `كتابه→كتابة`. Tashkeela's single biggest is `قوله→قولة` at
+585,013 tokens.
+
+### Three named mechanisms, all of them the hamza class
+
+1. **The definite ال collides with the rare stem أل.** `العامة` is `ال` + `عامة` and is
+   therefore not itself a stem, so the index only knows the obscure `ألعامة` and proposes it
+   confidently. This hits the commonest construction in the language.
+2. **The enclitic ه collides with ة.** `قوله`, `كتابه`, `عمله`, `بلاده`, `قدره` — stem plus
+   pronoun, none of them stems, all folding onto a real ة-final stem.
+3. **Accusative tanwin written as bare alef collides with hamza-on-alef.** `يوما`, `تماما`,
+   `مرات` fold onto `يومأ`, `تمأمأ`, `مرأت`. The ـًا ending is grammatical, not orthographic.
+
+These are structural: the list holds stems and writers write words.
+
+### Seven variants measured; what works is dropping hamza
+
+Clitic stripping alone (the obvious mitigation) cuts the rate about 3× to 0.37 % — still one
+flag per 270 words, still 922 wrong on the gold set. Correcting the clitic-stripped base and
+re-attaching (the greedier variant) is **worse**: nine times the recall at 89.0 % precision,
+13,574 wrong corrections. Recall bought with wrong answers is not a trade this studio makes.
+
+Restricting to **ة/ه and ى/ي, word-final, single-position**, with clitic-stripped silence, a
+minimum of three letters and a guard that stays quiet whenever reseating a bare alef makes
+the word known:
+
+| | Arabic Wikipedia | Tashkeela | AJ news | mixed |
+|---|---:|---:|---:|---:|
+| as proposed | 1.0300 % | 2.8167 % | 1.0931 % | 1.1285 % |
+| **shipped** | **0.0321 %** | **0.0356 %** | **0.0118 %** | **0.0122 %** |
+
+Against the full 954,264-pair gold set the shipped shape is **12,046 right, 0 wrong, 373
+refused as ambiguous, recall 1.26 %** — 11,131 of the catches are ى/ي and 915 are ة/ه.
+
+### The artefact
+
+50,563 of AyaSpell's 294,164 Arabic-letter stems — those a word-final ة/ه or ى/ي decision can
+reach under any clitic — front-coded and gzipped to **48,420 bytes**, 61 ms to load and 5.2 MB
+of heap in Node. Proven equivalent to the full 147,695-byte index by comparing both over
+**3,629,246 distinct words**: zero differences. Two wrong turns are recorded rather than
+tidied away: splitting the artefact into a fold map plus a membership remainder is *larger*
+(153,547 bytes) because it breaks shared prefixes at the seam; and a first prune seeded only
+from stems ending in ة or ى silently dropped 11,457 cases by forgetting that `هذه` ends in ه.
+
+**A Bloom filter is the wrong tool here, and not for the obvious reason.** Membership is only
+ever used to stay silent, so a Bloom false positive costs recall and can never produce a wrong
+suggestion — the usual objection does not apply. It loses on size anyway: exact front-coded
+gzip is 48,420 bytes at a 0 % false-positive rate, where Bloom needs 50,563 bytes for 2.16 %,
+63,204 for 0.82 % and 101,126 for 0.05 %. Bloom bits do not compress; Arabic stems do.
+
+### Hunspell, finished rather than left open
+
+The audit could not finish this. It is finished: AF aliasing can be stripped offline once (and
+AyaSpell already ships both forms), but `nspell` and `typo-js` both **eagerly materialise
+every affixed form** — **65,958,294** of them, counted from the 243 affix flags, 141.6 per
+stem. Measured: 20,000 stems → 5.3 s and 180 MB; 30,000 → 20.9 s and 638 MB; 40,000 crashed at
+8 GB in 600 s. WASM fails on payload instead: `hunspell-asm`'s browser glue alone is 303,414
+bytes gzipped, 79 % of the whole app budget, before the `.wasm` or the 1.73 MB dictionary.
+
+### MPL 1.1, section by section
+
+The derived list **is a Modification** under §1.9's second bullet ("any new file that contains
+any part of the Original Code"). §3.1 ship the licence with the source; **§3.2 the Source Code
+form must stay available for at least twelve months, and hosting it on someone else's platform
+does not transfer that responsibility**; §3.3 a changes file with dates plus a statement
+naming the original author; §3.5 Exhibit A per file, or in the directory where a word list
+cannot carry one; **§3.6 the executable may ship under the studio's own proprietary terms**
+given a conspicuous notice saying where §3.2 is met; §3.7 leaves the rest untouched. §13
+imposes no duty to announce which arm was elected — but AyaSpell's README says "GPL" where its
+`COPYING` says tri-licence, so saying "MPL 1.1 arm" out loud is the difference between a
+defensible position and an argument. Licence text read from SPDX's mirror; `mozilla.org` is
+403 through this proxy, which is named rather than passed off.
+
+### Honest limits of this measurement
+
+None of the corpora is certified clean: Wikipedia contains real misspellings, Tashkeela is
+classical and uses Egyptian typography (bare ى for final ي) that a modern checker would
+correctly flag, and the Al Jazeera samples are wire copy. The counts are exact; the verdicts
+beside them are one reader's judgement. All timings are Node, not a browser.

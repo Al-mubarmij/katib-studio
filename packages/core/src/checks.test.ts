@@ -8,6 +8,7 @@ import {
   findFilterWords,
   findCoverage,
   findArabicHygiene,
+  findConstraintBreaks,
   findBidiHazards,
   findPackagingArabicHygiene,
   findPackagingBidiHazards,
@@ -512,5 +513,193 @@ describe('runChecks — every check over every section, in document order', () =
     const firstS2Index = out.findIndex((f) => f.sectionId === 's2')
     const lastS1Index = out.map((f) => f.sectionId).lastIndexOf('s1')
     expect(lastS1Index).toBeLessThan(firstS2Index)
+  })
+})
+
+/**
+ * ADR 0171 — the five list-driven checks read Arabic. Before it, `normalize` turned every
+ * Arabic character into a space, so these checks did not fail on Arabic, they were blind
+ * to it. Every string below is real Arabic prose, not transliteration.
+ */
+describe('the list-driven checks on Arabic', () => {
+  describe('findEchoes', () => {
+    it('names a content word repeated close together', () => {
+      const out = findEchoes(SID, TITLE, 'المدينة كبيرة. تحتاج المدينة إلى خطة، وتبقى المدينة بلا حل.')
+      expect(out.length).toBe(2)
+      expect(out[0]?.message).toContain('المدينة')
+      expect(out[0]?.message).toContain('repeats close together')
+    })
+
+    it('folds diacritics and tatweel, so one word spelled three ways is one word', () => {
+      const out = findEchoes(SID, TITLE, 'الكِتَاب مفيد، والكتاب على الطاولة، الكـ__TATWEEL__تاب هنا.'.replace('__TATWEEL__', ''))
+      expect(out.length).toBe(1)
+    })
+
+    it('does not apply the four-letter floor, which is an English rule', () => {
+      // بيت is three letters and is a content word; the English floor would hide it.
+      const out = findEchoes(SID, TITLE, 'زرع بيت ثم بيت آخر خلف السور.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('بيت')
+    })
+
+    it('says nothing about repeated function words', () => {
+      expect(findEchoes(SID, TITLE, 'في البيت وفي الحديقة، في المدرسة وفي السوق.')).toEqual([])
+    })
+  })
+
+  describe('findFiller', () => {
+    it('names a pleonasm as حشو, not as a crutch word', () => {
+      const out = findFiller(SID, TITLE, 'حضرنا ورشة العمل أمس.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('ورشة العمل')
+      expect(out[0]?.message).toContain('حشو')
+    })
+
+    it('reads through a proclitic on the first word', () => {
+      const out = findFiller(SID, TITLE, 'اهتم الفريق بالضروريات الأساسية للمشروع.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('بالضروريات الأساسية')
+    })
+
+    it('reads through diacritics written inside the word', () => {
+      expect(findFiller(SID, TITLE, 'حضرنا وَرْشَة العمل أمس.').length).toBe(1)
+    })
+
+    it('says nothing about ordinary Arabic prose', () => {
+      expect(findFiller(SID, TITLE, 'لم يتوقف المطر منذ أيام، وظل الشارع فارغًا.')).toEqual([])
+    })
+  })
+
+  describe('findWeakOpening', () => {
+    it('carries the authority that names the fault, not the English word for it', () => {
+      const out = findWeakOpening(SID, TITLE, 'هناك خطأ في الجملة.')
+      expect(out.length).toBe(1)
+      expect(out[0]?.message).toContain('هناك')
+      expect(out[0]?.message).toContain('displaces the real subject')
+      expect(out[0]?.message).not.toContain('throat-clearing')
+    })
+
+    it('reads the intensifying إن at the head of a sentence', () => {
+      expect(findWeakOpening(SID, TITLE, 'إن الأمر جلل.').length).toBe(1)
+    })
+
+    it('stops at a word boundary, so إنسان is not إن', () => {
+      expect(findWeakOpening(SID, TITLE, 'إنسان يكتب كل يوم.')).toEqual([])
+    })
+
+    it('says nothing about a sentence that opens on its subject', () => {
+      expect(findWeakOpening(SID, TITLE, 'المطر لم يتوقف منذ أيام.')).toEqual([])
+    })
+  })
+
+  describe('the two lists that are empty on purpose', () => {
+    it('finds no Arabic cliché, because no Arabic authority publishes the list', () => {
+      expect(findCliches(SID, TITLE, 'في نهاية المطاف، الأمر يستحق العناء.')).toEqual([])
+    })
+
+    it('finds no Arabic filter word, because those words are أفعال القلوب', () => {
+      expect(findFilterWords(SID, TITLE, 'رأيت أن الطريق طويل، وظننت أنه أقصر.')).toEqual([])
+    })
+  })
+})
+
+
+describe('constraints — the check the WRITER declares (ADR 0187)', () => {
+  it('says nothing at all until a constraint is pulled on', () => {
+    expect(findConstraintBreaks(SID, TITLE, 'A long sentence that would cross any cap.', [])).toEqual([])
+  })
+
+  describe('a cap on the sentence, counted the same way in both scripts', () => {
+    const cap = [{ id: 'sentence-cap' as const, number: 5 }]
+
+    it('names an English sentence that runs past it, and leaves one that does not', () => {
+      const found = findConstraintBreaks(
+        SID,
+        TITLE,
+        'Short enough here. This one runs on and on well past the cap you set.',
+        cap,
+      )
+      expect(found).toHaveLength(1)
+      expect(found[0]!.check).toBe('constraint')
+      expect(found[0]!.label).toBe('Constraints')
+      expect(found[0]!.message).toContain('past the 5 you set')
+    })
+
+    it('reads Arabic sentences, including the Arabic full stop and question mark', () => {
+      const found = findConstraintBreaks(
+        SID,
+        TITLE,
+        'جملة قصيرة۔ هذه الجملة الطويلة تتجاوز الحد الذي وضعته لنفسك بكثير؟',
+        cap,
+      )
+      expect(found).toHaveLength(1)
+      expect(found[0]!.message).toContain('past the 5 you set')
+    })
+
+    it('ignores a cap of zero rather than flagging every sentence', () => {
+      expect(findConstraintBreaks(SID, TITLE, 'Anything at all.', [{ id: 'sentence-cap', number: 0 }])).toEqual([])
+    })
+  })
+
+  describe('the words the writer is avoiding', () => {
+    it('names an English word wherever it appears', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'A journey, and then another journey.', [
+        { id: 'avoid', words: ['journey'] },
+      ])
+      expect(found).toHaveLength(2)
+      expect(found[0]!.message).toContain('journey')
+    })
+
+    it('finds an Arabic word bare, with the article, and through an attached prefix', () => {
+      const found = findConstraintBreaks(
+        SID,
+        TITLE,
+        'رحلة طويلة. بدأت الرحلة ثم انتهت، وبالرحلة تعلمنا، وللرحلة ثمن.',
+        [{ id: 'avoid', words: ['رحلة'] }],
+      )
+      expect(found).toHaveLength(4)
+      expect(found[0]!.message).toContain('avoiding')
+    })
+
+    it('does not inflect further — a plural the writer did not name is not banned', () => {
+      expect(
+        findConstraintBreaks(SID, TITLE, 'الرحلات كثيرة.', [{ id: 'avoid', words: ['رحلة'] }]),
+      ).toEqual([])
+    })
+
+    it('says nothing for an empty list', () => {
+      expect(findConstraintBreaks(SID, TITLE, 'Anything.', [{ id: 'avoid', words: [] }])).toEqual([])
+    })
+  })
+
+  describe('every sentence a question', () => {
+    const rule = [{ id: 'every-sentence-a-question' as const }]
+
+    it('leaves a question and names a statement, in English', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'Is this a question? This is not.', rule)
+      expect(found).toHaveLength(1)
+      expect(found[0]!.snippet).toBe('This is not.')
+    })
+
+    it('accepts the Arabic question mark, and names the Arabic statement', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'هل هذا سؤال؟ هذا ليس سؤالًا.', rule)
+      expect(found).toHaveLength(1)
+      expect(found[0]!.snippet).toBe('هذا ليس سؤالًا.')
+    })
+  })
+
+  it('reaches the writer through runChecks, and only when the document declares one', () => {
+    const base: StudioDocument = {
+      id: 'd1',
+      title: 'A piece',
+      formatId: 'essay',
+      status: 'draft',
+      sections: [{ id: SID, title: TITLE, body: 'A sentence that is far too long for the cap.' }],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    }
+    expect(runChecks(base).some((f) => f.check === 'constraint')).toBe(false)
+    const declared = { ...base, constraints: [{ id: 'sentence-cap' as const, number: 4 }] }
+    expect(runChecks(declared).some((f) => f.check === 'constraint')).toBe(true)
   })
 })

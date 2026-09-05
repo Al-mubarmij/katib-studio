@@ -19,6 +19,8 @@
  *    the lens chips above the canvas are literally the same component (ManuscriptMasthead).
  */
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -50,12 +52,25 @@ import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { type BuiltContextMenu } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
-import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
-import { ReelsLens } from '../ReelsLens'
-import { SkimView } from '../SkimView'
-import { TeleprompterLens } from '../TeleprompterLens'
-import { PreviewLens } from '../PreviewLens'
+
+/**
+ * The read lenses, fetched on the first press of one (ADR 0188).
+ *
+ * They are a way of READING what is written — Skim, Coverage, Reels, the teleprompter
+ * and Preview — and only one can be up at a time, so a writer who stays on the canvas
+ * never downloads any of them. One module boundary (`readLenses.ts`) for the whole
+ * family, because pressing one lens after another is one piece of work. Each named
+ * export re-maps to a default for `React.lazy`, the shape the app shell already ships
+ * (`research/code-splitting-and-bundle-budgets.md` §2).
+ */
+const SkimView = lazy(() => import('../readLenses').then((m) => ({ default: m.SkimView })))
+const CoverageView = lazy(() => import('../readLenses').then((m) => ({ default: m.CoverageView })))
+const ReelsLens = lazy(() => import('../readLenses').then((m) => ({ default: m.ReelsLens })))
+const TeleprompterLens = lazy(() =>
+  import('../readLenses').then((m) => ({ default: m.TeleprompterLens })),
+)
+const PreviewLens = lazy(() => import('../readLenses').then((m) => ({ default: m.PreviewLens })))
 import {
   useProseCanvas,
   type AtMenuOpen,
@@ -960,19 +975,25 @@ export function ProseCanvas({
             )
           )}
 
-          {skim && <SkimView sections={sections} format={activeFormat} onPick={pickSection} />}
-          {reels && <ReelsLens onPick={pickSection} />}
-          {coverage && <CoverageView onPick={pickSection} />}
-          {prompter && <TeleprompterLens onPick={pickSection} />}
-          {preview && activeDocument && (
-            <PreviewLens
-              document={activeDocument}
-              format={activeFormat}
-              profile={deliverableProfile}
-              tempo={tempo}
-              onPick={pickSection}
-            />
-          )}
+          {/* The manuscript is HIDDEN rather than unmounted behind a lens (above), so
+              the page keeps its height while a lens is fetched and one honest line
+              stands where the lens will be — the app shell's own wording for the same
+              wait (ADR 0046, one implementation, two render sites). */}
+          <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
+            {skim && <SkimView sections={sections} format={activeFormat} onPick={pickSection} />}
+            {reels && <ReelsLens onPick={pickSection} />}
+            {coverage && <CoverageView onPick={pickSection} />}
+            {prompter && <TeleprompterLens onPick={pickSection} />}
+            {preview && activeDocument && (
+              <PreviewLens
+                document={activeDocument}
+                format={activeFormat}
+                profile={deliverableProfile}
+                tempo={tempo}
+                onPick={pickSection}
+              />
+            )}
+          </Suspense>
           {comparisonLens}
 
           {!lensOn && (

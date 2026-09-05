@@ -3,6 +3,7 @@
 _This file owns SEQUENCE: what is adopted to build, in what order, and what is named so it
 cannot be lost. It is a WINDOW like `NOW.md` (ADR 0109 + addendum): shipped sequence moves
 verbatim to [`reference/roadmap-archive-2026-08.md`](reference/roadmap-archive-2026-08.md)
+and [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md)
 — each unit's authoritative record is its ADR — and this file holds only what is LIVE.
 The founding rule stands unchanged (2026-08-12): a capability ships with its complement,
 or gets cut on purpose in an ADR (ADR 0008) — never by leaving it off a list._
@@ -310,6 +311,8 @@ swap of dynamic text, sending, scheduling, bidding and A/B measurement.
 
 ## Adopted and in build — the native mobile shell (ADR 0110)
 
+The shipped rows (1, 2, 3, 5 and 7) are in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+
 **Goal:** make the phone experience feel NATIVE and touch-first while staying recognizably
 the same studio, WITHOUT changing or breaking the desktop version. Grounded first in three
 research passes (SHELL · TOUCH · EDITING, `research/` INDEX) and a written acceptance-criteria
@@ -319,46 +322,6 @@ units, each citing its precedent; broad features decompose (the infra-stall rule
 version is untouched as a property of the branching mechanism (touch behind `pointer: coarse`,
 layout behind a width breakpoint — neither can match a full-width mouse desktop).
 
-- [x] **1 · Foundation seam** (SHIPPED `eb8f5c6`) — `viewport-fit=cover` + safe-area protection,
-  the `--w-touch-target` token, `overscroll-behavior` guards behind `@media (pointer: coarse)`.
-  No visible restructure; desktop untouched by the mechanism (AC-0.1, AC-1.x, AC-5.1, AC-6.1).
-- [x] **2 · Front door** (SHIPPED `126ddb7`) — the library cards stack title-over-actions at
-  compact width, actions reachable without hover, 44px targets on coarse pointer (AC-5.1/5.2).
-- [x] **3 · The shell** (SHIPPED `cdf5653`) — single-surface Canvas + a fixed bottom nav
-  (Write/Navigator/Inspector/Shelf) replacing the naive vertical stack (AC-2.1/2.2, AC-8.1). The
-  mobile TOP bar (menu → overflow) is folded into Phase 5, not built here.
-- [~] **4 · Summonable panels** — split. **4a (SHIPPED)**: the cross-area jump gap Phase 3
-  left is closed — every Shelf and Inspector jump (findings, comments, source links, screen
-  notes, keyword locate) now brings the stage back on a phone, so a jump from a full-surface
-  panel lands the writer on the manuscript where it went. **4b (DEFERRED, reasoned)**: the
-  non-modal peek SHEET treatment for Inspector/Shelf (AC-2.3/2.4). Kept full-surface for now —
-  it works and reads native — while a true drag-detent sheet has real integration friction (the
-  dock components carry their own header/collapse chrome a sheet header would duplicate) and its
-  drag physics are not verifiable in this harness. Revisit as polish; not dropped (ADR 0008).
-  Status-bar readouts still need a mobile home (folds into P5).
-- [x] **5 · Top chrome + commands** (SHIPPED `0975627` + this commit). **5a**: the project-bar
-  title truncates instead of running off the edge, Hand off reachable. **5b**: the desktop menu
-  bar collapses to a single "Menu" overflow — a scrimmed bottom sheet of the SAME commands, still
-  grouped by their original category (Apple's grouping rule + Google Docs mobile), run from the
-  same `commands.ts` registry (`MobileMenu`), the desktop `MenuBar` untouched (AC-3.x). The
-  command palette stays the supplementary route. Deferred: the status-bar readouts still lack a
-  mobile home (fold into a later polish pass with 4b).
-- [~] **6 · Editing** — split. **6a (SHIPPED)**: prose virtual-keyboard input hints
-  (`autocapitalize`/`inputmode`/`enterkeyhint`) — the manuscript root carries
-  `autocapitalize="sentences"` + `enterkeyhint="enter"`, the library search field
-  `inputmode="search"` + `enterkeyhint="search"` (AC-4.5). Mobile-only effect (per MDN these shape
-  only on-screen keyboards/voice input); desktop physical typing unchanged, `spellcheck`/
-  `autocorrect` deliberately left untouched. **6b (REMAINING, real-device)**: the keyboard
-  accessory bar (reposition `FormattingToolbar` above the keyboard) + Visual-Viewport keyboard
-  avoidance + the real Android marks/IME test — cannot be built or verified without a real mobile
-  keyboard/device, so deferred (ADR 0008); fully specified in AC-4.1/4.3/4.4/4.6 (the Android test
-  is a standing obligation, HANDOFF).
-- [x] **7 · RTL pass** (VERIFIED live, no code) — at 375px with `dir=rtl` every mobile surface
-  mirrors correctly because all were built with LOGICAL properties (inset-inline, padding-inline,
-  flex): the bottom nav reverses order (Write becomes rightmost), the top bar mirrors, the Menu
-  button moves to the right, the formatting toolbar mirrors (AC-7.x). No code was needed. The
-  studio's own Arabic UI-chrome (bilingual chrome, `FR-U216`) remains a later-bucket item, so
-  there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
 
@@ -373,6 +336,8 @@ Not built — captured here so it is not lost (also in Claude's memory). Owner d
 narrow the scope to any single example when it is grounded.
 
 ## Adopted and in build — the public website (ADR 0151)
+
+The shipped rows (0, 1, 2, 3 and 5) are in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 
 **Goal:** a bilingual public marketing site at `katibstudio.com`, a NEW surface separate from
 the app, under the language-equality standard (English content first; the structure
@@ -391,41 +356,9 @@ re-research it, and do not improvise past it — a value the plan does not carry
 a judgement call. Every string additionally passes the plan's Part 1 claim ledger and the
 60-sign catalog [`ai-writing-signs.md`](reference/ai-writing-signs.md).
 
-- [x] **0 · The improvised skeleton, discarded** (SHIPPED, `7f18692`) — `apps/web` removed
-  wholesale, source and lockfile entry together, on the owner's directive. The first build was
-  code-first: a generic layout with precedent names attached afterwards, then patched. Patching
-  it would have kept the invented spine, so it goes and the rebuild starts from the plan
-  (ADR 0045's record-the-false-start precedent; ADR 0151 addendum 2). Nothing is lost — the
-  grounding corpus stays, and the fonts re-derive from the product, which is where the plan
-  says they come from.
-- [x] **1 · Foundation** (SHIPPED, this commit — with rows 2 and 3; see below) — the `apps/web` package; Astro i18n (`/en/` + `/ar/` prefixed, no
-  bare-root language, `/` = the language gate); the grounded design tokens (plan Part 2);
-  fonts (per-script conditional load + metric-matched fallbacks); the site's own first-paint
-  theme script and light/dark toggle; the parity gate; the logical-CSS, a11y, link-check and
-  Lighthouse-budget gate scaffolding; the precedents census.
-- [x] **2 · Chrome** (SHIPPED, this commit) — Base layout (head: lang/dir/canonical/staged hreflang/OG/
-  `WebApplication` + `Organization` with **no** `founder`/`Person`/theme-color/favicon), the
-  nav (iA Writer's no-hamburger shape first, Linear's CTA-persistent collapse as the fallback),
-  the footer, the language switcher in its own slot, the skip link.
-- [x] **3 · Pages** (SHIPPED, this commit) — Home, Product (**non-alternating** — the zigzag was invented and none of
-  the three precedents alternates), Handoff (browsable + provenance line), Standard (single
-  column + print styles), About (product-led, least visual weight), Help, Accessibility
-  Statement, Privacy/Terms/Licenses, bilingual 404 — from plan Part 4, with the copy deck's
-  scaffold copy for the owner's rewrite.
-**Rows 1–3 are one commit, and that is stated rather than hidden.** They were built in
-order, but they cannot be gated in order: the chrome's job is to link the whole information
-architecture, so the moment the nav and footer exist the link checker fails a build whose pages
-do not; and the parity gate deliberately fails a build with zero content pages, because a gate
-that passes on an empty build is not a gate. Splitting the commit meant weakening a guard or
-shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
-
 - [ ] **4 · Assets** — the Playwright screenshot pipeline (a seeded neutral non-identifying
   project, English and Arabic states, a dated re-capture policy) and Satori OG generation with
   a bilingual RTL template.
-- [x] **5 · Deploy surface** (SHIPPED, this commit) — the `katib-web` Worker + the edge language-gate Worker sharing
-  ONE header helper (the load-bearing seam: `_headers` does not cover the Worker's own
-  responses), `_headers` with hashed `_astro/*` opted into `immutable`, sitemap, robots,
-  `security.txt`.
 - [ ] **6 · The owner's copy pass + the real sample** — the owner rewrites every page; D14's
   neutral non-identifying sample lands and the Handoff page's labelled-list placeholder is
   replaced by the real browsable instance.
@@ -477,12 +410,19 @@ word decides._
    Needs a published Arabic timed-text specification for characters per line, characters per
    second and the breaking rule; lands as `deliverableSpecs.ts` `CaptionNorms` data plus the
    breaking logic. Depends on nothing else.
-2. [ ] **Arabic word lists for the five English-only checks** — Filler, Echo, Cliché, Filter
-   word and Weak opening read English lists, so they find nothing in Arabic; the panel now
-   says so honestly (ADR 0163). The fix is a per-language list behind each check, declared as
-   data the way the register and numeral options already are. Blocked on a machine-readable
-   Arabic filler and cliché list, which the editorial corpus entry says the style authorities
-   describe but nobody has published as a corpus. Largest win, largest sourcing cost.
+2. [x] **Arabic word lists for the five English-only checks** — three of the five, built
+   2026-09-04 (ADR 0171). The blocker written here was the wrong one: the lists were the
+   second half. `normalize()` mapped every Arabic character to a space, so `findEchoes`
+   produced zero tokens and no phrase could ever match — perfect lists would have changed
+   nothing. The matcher now reads Arabic (marks skipped inside a word, one proclitic on word
+   one, Arabic-script lookarounds instead of `\b`), and **Filler**, **Weak opening** and
+   **Echo** carry sourced Arabic lists: thirteen pleonasms from Baianat and Hijawi under the
+   classical الحشو, three openers each carrying its own authority's reason, and Jacques
+   Savoy's 119-form BSD stopword list (Zerrouki's far better 24,850-form list is GPL and
+   would relicense a closed-source bundle). **Cliché and Filter word stay empty on purpose**
+   and the panel now names those two: three Arabic authorities name the cliché category and
+   none publishes an enumeration, and the filter-word list would be أفعال القلوب, a named
+   grammatical class. Both reasons live in the code.
 3. [ ] **The Arabic sentence abbreviation list** — `sentences.ts:26-32` names the gap. Same
    shape as row 2 and much smaller.
 4. [ ] **ʿarūḍ as a craft method** — `craft.ts:54` already invites it by name, and the meters
@@ -494,10 +434,38 @@ word decides._
    reading face already (`TeleprompterLens.tsx:108`); the Arabic one is separate and tracked
    nowhere. The standards entry's optical-size finding makes it a need rather than a
    preference, and the named-step table shape is already there.
-6. [ ] **Lexical orthography help — hamza seats, final ى against ي, ة against ه** — blocked on
-   a lexicon, recorded so it is never attempted by pattern-matching (ADR 0163 §1).
+6. [x] **Lexical orthography help — final ى against ي and ة against ه** — built 2026-09-04
+   (ADR 0173). The blocker written here was wrong twice over. A lexicon does exist and can be
+   licensed: AyaSpell is GPL 2 / LGPL 2.1 / MPL 1.1 tri-licensed and the studio elects the MPL
+   arm. And the class list was wrong: **hamza seats are refused**, not for want of data but
+   because they were measured — a hamza check over the same lexicon flags one word in a
+   hundred of ordinary prose and its commonest fires are wrong, because the seat is a mid-word,
+   four-way, morphologically conditioned decision that a stem list cannot make. Word-final ة/ه
+   and ى/ي are single-position and binary: the shipped check speaks about one word in three
+   thousand with zero wrong answers across 954,264 gold pairs. It observes and never rewrites.
+   **Still open: ض against ظ**, which Ghalatawi enumerates 490,897 times and which has no
+   positional rule to hang a check on.
 7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
    until a bundled model is acceptable to the owner.
+8. [x] **The Arabic tools a writer RUNS** — built 2026-09-04 (ADR 0174). The row the 2026-09-03
+   pass never wrote, because the whole pass was framed as reading. Six operations at
+   `Edit ▸ Arabic`, applied to a selection or to the whole script and taken back with one ⌘Z:
+   remove diacritics, remove tatweel, restore ordinary letters, use Arabic punctuation, and the
+   two digit families. Each names the product that already ships it; tafqit, diacritization and
+   hamza seating are refused under the same rule, because their result is a judgement and not a
+   fact about the characters. Building them found two defects in the detectors: the check was
+   calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
+   from the teaching carrier `ـَ`.
+9. [ ] **Per-paragraph text direction** — the one Arabic control every shipping product puts on
+   a toolbar (Word's Ctrl+Right Shift / Ctrl+Left Shift, Docs' Paragraph direction button, Pages,
+   LibreOffice, InDesign across four scopes), and the studio has none: every paragraph renders
+   `dir="auto"`, so an Arabic paragraph opening with a Latin word lays out left to right with no
+   override. Needs a per-paragraph document property, the ProseMirror node attribute, `w:bidi` in
+   the `.docx` and `dir` in the hand-off HTML. Next after row 8.
+10. [ ] **The findings offer their fix** — a space before a closing mark and a detached و are too
+   small to sweep and too mechanical to leave as homework; the spelling check already knows the
+   dictionary form. Needs `CheckFinding` to carry its span. Precedent is Word's editor pane and
+   Docs' suggestion chips, not invented.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
@@ -505,13 +473,16 @@ word decides._
   timing/pronunciation/captions **+ ↩ recovered — typeset lenses** (paperback/phone
   previews) — hearing it *and* seeing it as a stranger are the two halves of the same
   instrument.
-- [ ] **DOCX round-trip — the EXPORT half SHIPPED 2026-08-27 (ADR 0143); the IMPORT
-  half stays live and unscheduled.** `File > Export` now offers **PDF (.pdf)** and
-  **Microsoft Word (.docx)** on the two video Formats, as pack data. Reading an
-  arbitrary incoming `.docx` back into editable structure is the other, materially
-  larger half: every source the corpus found addresses generating OOXML and none
-  addresses parsing it, so it stays a separate row rather than being folded into a
-  shipped export. **+ cross-panel drag-to-link** (drag a source onto a line to link it,
+- [ ] **DOCX round-trip — BOTH HALVES SHIPPED** (export 2026-08-27, ADR 0143; import
+  2026-09-04, ADR 0179). `File > Export` offers **PDF (.pdf)** and **Microsoft Word
+  (.docx)** on the two video Formats, as pack data; `File > Import older writing` now
+  takes `.docx` beside `.txt` and `.md` and lands it as a DOCUMENT in the project and
+  Format the writer picks — headings become sections, all six marks come across, and
+  whatever had no home is named on the file's own line rather than lost. The import
+  needed no library: `DecompressionStream` and `DOMParser` are already in the browser.
+  A test packs a real file with the shipped encoder and reads it back, so "round trip"
+  is a fact about the manuscript rather than a hope. **What remains on this row: +
+  cross-panel drag-to-link** (drag a source onto a line to link it,
   no mode switch — the still-open half of the where-each-fact-came-from row).
 - [ ] **↩ reclaimed craft/reference (ADR 0009):** a **piece-prep brief** · a **title/hook +
   thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide
@@ -519,10 +490,8 @@ word decides._
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
 - [ ] **Names/terms for your own work** (`FR-U184`, `FR-U185`) — one page per
   person/place/thing, agreed spelling, and mentions.
-- [ ] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
-  constraint/corset family + the Obvious List (Held Beats and Tension/Spine Drift
-  shipped; the rest stays deliberately unstarted — CLAUDE.md says do not continue into
-  these without adoption).
+- [x] **The remaining craft instruments** — **shipped 2026-09-04 under ADR 0187**; the row
+  moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 - [ ] **Arabic depth** — exact-quote protection · per-show word list (lexicon,
   `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).
@@ -567,6 +536,10 @@ this monorepo; the archived text's `apps/deewan` framing predates that split). N
 it is built from this repo.
 
 ## How this stays honest
+
+PWA verification correction (2026-09-05, ADR 0126 addendum): the storage assertion
+follows ADR 0158's project chooser and ADR 0162's Backups placement. This repairs the
+existing acceptance check; it adds no capability and changes none of the sequence.
 
 Every good idea is **named** here or in the later bucket, and every complementary pair
 ships **together** or is cut by ADR (ADR 0008). The recovered 60+40 inventory is permanent

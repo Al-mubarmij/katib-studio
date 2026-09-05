@@ -74,34 +74,48 @@ interface StandingNoteRow {
 const TABLE: StandingNoteRow[] = [
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 85,
+    line: 102,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 172,
+    line: 228,
     classes: 'w-note ed-craft-pick-summary',
     reason: 'A template’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 305,
+    line: 240,
+    classes: 'w-note ed-craft-pick-summary',
+    reason:
+      'The constraint rack’s own one-line summary, the same picker-caption shape as the three template rows above it (ADR 0187).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 374,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
   {
-    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 419,
+    file: 'apps/studio/src/pages/editor/IdeatePanel.tsx',
+    line: 70,
     classes: 'w-note ed-craft-pick-summary',
     reason:
-      'A question set’s own one-line summary, the same template-picker-caption shape as the row above it.',
+      'A way-in’s own one-line summary, the same template-picker-caption shape as the row above it.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/IdeatePanel.tsx',
+    line: 281,
+    classes: 'w-note ed-craft-note',
+    reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 581,
-    classes: 'w-note ed-craft-note',
-    reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
+    line: 529,
+    classes: 'w-note ed-craft-constraint-summary',
+    reason:
+      'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
