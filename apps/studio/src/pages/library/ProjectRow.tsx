@@ -145,7 +145,7 @@ export function ProjectRow({
             aria-label="Project name"
           />
         ) : (
-          <h3 className="w-subject project-name">
+          <h2 className="w-subject project-name">
             {/* The one real "open" control, on the heading (Inclusive Components) —
                 Tab lands here, the name is unique, and the stretched ::after makes the
                 whole card its pointer target. Double-click keeps the rename gesture. */}
@@ -158,7 +158,7 @@ export function ProjectRow({
             >
               <Bidi>{project.title}</Bidi>
             </button>
-          </h3>
+          </h2>
         )}
 
         {del.isConfirming ? (
@@ -223,7 +223,7 @@ export function ProjectRow({
           it already says the whole state. The model keeps the fallback because it is
           still needed as a SORT KEY. */}
       <span className="w-meta project-meta">
-        <span className="project-type">{typeLabel}</span>
+        <span className="w-stamp w-stamp--accent tag">{typeLabel}</span>
         <span className="project-count">{projectCountLabel(documentCount)}</span>
         {documentCount > 0 && (
           <>

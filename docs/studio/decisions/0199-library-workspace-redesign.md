@@ -1,6 +1,7 @@
 # ADR 0199 — The Library belongs to the Studio workspace
 
-- **Status:** Implemented; visual acceptance pending the browser policy check.
+- **Status:** Reverted by ADR 0201 (2026-09-05), never visually accepted. The decision
+  is kept here as the record of a turn taken and reversed; the code is off `main`.
 - **Date:** 2026-09-05
 - **Numbering:** 0199, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185).
 - **Authority:** the owner explicitly rejected the current Library design and requested its replacement before the Ad-Variant Matrix project type.
@@ -23,3 +24,19 @@ The Library's 107 focused interaction/accessibility/guard cases pass, including 
 Two attempts to open the local preview through the browser tool were refused because its admin-enforced policy check was unavailable. No alternative browser-control path was used to bypass that refusal. Desktop/mobile, both themes, long Arabic names, overflow and actual hit-target placement still require the real-browser look-pass before this redesign is accepted. The PR must remain a draft while that check is unavailable.
 
 The next reader is the owner or reviewer opening the Library redesign PR. The working preview is the Studio dev server at port 5175. No Feature Register capability changes: this unit replaces presentation only.
+
+## 2026-09-05 — reverted by ADR 0201
+
+This redesign was merged to `main` and served from app.katibstudio.com while this record
+still said its pull request had to stay a draft until the real-browser look-pass. It was
+backed out the same day. ADR 0201 gives the reasons; two bind any rebuild:
+
+- ADR 0138, ADR 0141 and ADR 0152 were declared superseded here but were never touched,
+  so three live records described a front door the app no longer had. A supersession is
+  written into the superseded ADR, in the same commit.
+- The stacked identity this ADR replaced was the owner's OWN composition, ruled directly
+  on 2026-08-31 and recorded as such in `LibraryPage.tsx`. "The owner retired the stacked
+  launch composition with this redesign" was written with no date, no message and no
+  evidence. Under CLAUDE.md an owner decision reaches the records as a dated
+  owner-decision note carrying what was said; nothing may be asserted on the owner's
+  behalf.
