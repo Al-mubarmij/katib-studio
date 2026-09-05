@@ -176,6 +176,58 @@ and the same citation the Article carries (ADR 0042 §1) — and the feature map
 time among the web page's own instruments. `preview.paginated` is deliberately absent: a
 landing page is one continuous page a visitor scrolls, not a thing cut into pages.
 
+### 8. Where this disagrees with ADR 0210, and exactly what the disagreement is
+
+ADR 0210 (PR #85) ships `format.web-page`, the general section stack — Hero, About,
+Feature, Pricing, FAQ — and its §4 says that a landing page is that same stack "with a
+destination profile over it", and that `MESSAGE_FORMAT.repurposeTargets` should still not
+name `format.landing-page`. Both units were built the same day and neither read the other
+first, so the record has to say plainly where they agree and where they do not.
+
+**They agree on the half that matters most, and reached it independently.** No frame is
+drawn by either. The search-result row, the share card and the title/slug/meta fields
+behind them are a destination-profile seam nobody has built, and neither unit builds one.
+ADR 0210 says a static frame of a designed page would be a finished visual; §3 above says
+a search-result row would draw a title Google may replace. Same conclusion, two roads.
+
+**They disagree on one thing: whether a landing page is the web page's stack plus
+something, or a stack of its own.** It is a stack of its own, and three pieces of evidence
+say so.
+
+1. **The archive lists them as two rows, not one row and a modifier.** §1C gives "About /
+   feature / pricing pages | Section stack | Modular, scannable, action-oriented sections"
+   and, separately, "Landing page | Section stack, single-goal | One offer, one CTA;
+   matched to ad/awareness stage". The shared words are the length unit; the conventions
+   column is different in each.
+2. **The trade's own definition is a distinction, not a degree.** Unbounce's glossary
+   defines a landing page as a page with "just one single call to action and no website
+   navigation", against an ordinary web page which "typically [has] many goals and
+   encourage[s] exploration" (`research/landing-page-copy-conventions.md` §1). A profile
+   cannot take the navigation off a page or replace About, Feature and Pricing with a
+   problem and an objection block. Doing that means replacing the structure schema, and the
+   structure schema is the record.
+3. **A destination profile carries the DESTINATION's facts, and none of these are.**
+   A profile holds frames, fields and published caps — what somebody else's surface does
+   with the writing. Problem, Proof, Objections and the closing ask are the writer's own
+   argument. A profile laid over Hero/About/Feature/Pricing/FAQ would hand a landing page a
+   search-result row it cannot honestly draw and still leave it nowhere to put an objection.
+
+**And one structural consequence, because it costs the writer something real.** ADR 0210's
+Hero is ONE section holding "a headline, the line under it, and the button's words" in its
+body. A section is what carries Takes — the alternates a line was chosen over — and
+headline alternates are the landing-page copywriter's whole working method. Three lines in
+one section share one list of alternates. Here they are three sections, and each keeps its
+own.
+
+**What is not in dispute, and what a later unit inherits.** The Web page type still owns
+the two frames, the title/slug/meta fields, heading level on a section, and the designer
+and developer notes, exactly as ADR 0210 §4 and the feature map §4 place them. When that
+profile is built it is DATA, and this Format declares it like any other — one more record,
+not a second stack. The two units also touch the same three files
+(`MESSAGE_FORMAT.repurposeTargets`, `registry.ts` and `theCampaign.test.ts`, where ADR
+0210's branch still carries the `not.toContain('format.landing-page')` line this unit
+replaces), so whichever lands second keeps both Formats and this ADR's assertion.
+
 ## What this does not do
 
 - **No search-result row, no share card, and no title/slug/meta fields.** §3, and the
