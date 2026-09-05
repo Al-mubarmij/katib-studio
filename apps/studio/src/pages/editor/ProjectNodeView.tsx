@@ -30,6 +30,12 @@ interface ProjectNodeViewProps {
  * when a project view is what the middle is showing (ADR 0013: one fact, one home).
  */
 const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string }> = {
+  terms: {
+    title: 'Names and terms',
+    blurb:
+      'The words this project spells its own way: the people in it, the places, and any term it coined.',
+    note: 'This kind of project keeps no list of its own names, so there is nothing to add here.',
+  },
   brief: {
     title: 'Brief',
     blurb:
@@ -62,6 +68,16 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
     blurb:
       'The project’s finished material as one folder to hand to somebody else: the script, the packaging text and what the edit needs, with your own working notes held back.',
     note: 'This kind of project declares no handoff recipe, so there is no folder to make.',
+  },
+  // LAST on purpose: the two integration walks that open every declared view in turn
+  // (`wayBackAndMarking`, `handoffHasAHome`) read this object's own key order, and this
+  // is the one view that lives in a different KIND of project — so it comes after the
+  // views a video project has, and the walk switches projects once, at the end.
+  sequence: {
+    title: 'Sequence',
+    blurb:
+      'The order these are meant to be read in, how far apart they go, and why each one is there.',
+    note: 'This kind of project declares no sequence, so there is nothing to put in order here.',
   },
 }
 

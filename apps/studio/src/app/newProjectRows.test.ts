@@ -54,6 +54,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     // Exactly what `AppShell` hands the registry: the OFFERED types, in pack order.
     projectTypes: listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label })),
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'Writing',
@@ -79,6 +80,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     openPromises: [],
     markPromiseSetup: () => {},
     markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
     materials: [],
     linkMaterial: () => {},
     removeMaterial: () => {},
@@ -139,7 +141,7 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     expect(projectTypeFor('project.from-a-pack-nobody-installed').id).toBe(BLANK_PROJECT_TYPE.id)
     // And it still resolves to a real, working type — two nodes and nothing behind
     // anything it does not have.
-    expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials'])
+    expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials', 'terms'])
   })
 
   it('offers a SECOND production kind that declares no video anything (ADR 0158)', () => {
@@ -153,11 +155,12 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     expect(campaign.briefProfileId).toBe('brief.campaign')
     expect(campaign.publishRecipeId).toBe('publish.campaign')
     expect(campaign.packagingProfileId).toBeUndefined()
-    // A campaign declares no Deliverables profile either: the video's profile exists to
-    // carry a title, a description and a thumbnail to YouTube, and a campaign publishes
-    // to nowhere. Hand off no longer requires one (`EditorPage.tsx`), which is the seam
-    // this type's arrival exposed.
-    expect(campaign.deliverablesProfileId).toBeUndefined()
+    // It DOES declare a deliverables profile, and its own (ADR 0213): a campaign hands
+    // over the languages it runs in, and none of the video's shoot paperwork. ADR 0158
+    // left this undeclared, which meant a Campaign had no Deliverables view at all and
+    // the Arabic of a copy job could be written nowhere. The profile's own contents are
+    // pinned in `deliverablesProfileData.test.ts`.
+    expect(campaign.deliverablesProfileId).toBe('deliverables.campaign')
     // One Message per campaign, the same rule that gives a video project one script.
     // The ASSETS are uncapped — that is what makes it a campaign rather than a document.
     expect(campaign.singleDocumentFormatIds).toEqual(['format.message'])

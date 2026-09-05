@@ -334,6 +334,7 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
         profile={LONG_VIDEO_DELIVERABLES_PROFILE}
         nodes={LONG_VIDEO_DELIVERABLES_PROFILE.nodes}
         deliverables={deliverablesOf(document)}
+        ownWords={[]}
         packaging={null}
         packagingProfile={null}
         activeId="deliverable.shorts"
@@ -354,6 +355,7 @@ describe('the Shorts export fields (F5, C-076\'s own example)', () => {
         onSetTranslationNumerals={() => undefined}
         onSetTranslationSection={() => undefined}
         onMarkTranslationReviewed={() => undefined}
+        onSetTranslationNote={() => undefined}
         onSetTranslatorNote={() => undefined}
         onRemoveDoNotTranslate={() => undefined}
         onOpenAnchoredRecords={() => undefined}

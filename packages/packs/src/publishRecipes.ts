@@ -464,7 +464,10 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     {
       id: 'strings',
       label: 'The copy as keyed strings',
-      note: 'The same copy with a key beside each piece, for whoever puts it into the page. The keys come from the document and section titles.',
+      // The second sentence changed with ADR 0212: a strings sheet's writer types the key
+      // themselves, so "the keys come from the document and section titles" was true of
+      // every document until one of them keyed its own.
+      note: 'The same copy with a key beside each piece, for whoever puts it into the page. On a strings sheet the keys are the ones you typed; everywhere else they come from the document and section titles.',
       folder: '02-for-the-developer',
       nature: 'out',
       // A DIFFERENT FORM of the same words, not a second version of them (ADR 0195). It

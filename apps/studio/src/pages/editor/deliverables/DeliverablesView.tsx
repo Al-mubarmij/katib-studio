@@ -1,6 +1,14 @@
 /**
  * The deliverable views — what the edit needs, one node at a time (ADR 0025, ADR 0037).
  *
+ * Precedent: the note about ONE language's own version (the transcreation note, ADR 0203)
+ * is the target-scoped segment comment Trados and memoQ both ship — "a reviewer note on
+ * the French translation only … an additional, optional layer on top of the same
+ * segment-level note, not a replacement for it"
+ * (research/translator-notes-and-non-translatables.md, "Found along the way"). It is drawn
+ * as the SAME revealed textarea the translator's note beside it already uses, and sits
+ * directly under it, so the pair reads as what it is: one note about the source, one about
+ * this language.
  * Precedent: the shot list is the trade's numbered, scene-grouped table
  * (research/shot-lists-av-scripts-and-paper-edits.md — StudioBinder, Boords, the
  * film-school templates; one row per writer-marked passage per its 2026-08-20 pass).
@@ -88,6 +96,7 @@ import {
   translationStaleness,
   translationsOf,
   translatorNoteFor,
+  translationNoteFor,
   translatorNotesOf,
   type NumeralSystem,
   removePronunciationTerm,
@@ -112,11 +121,14 @@ import {
   type ScreenNote,
   type ShotRowField,
   type SourceMarkRef,
+  type LexiconEntry,
   type Packaging,
   type StudioDocument,
   type Translation,
 } from '@katib/core'
 import {
+  NO_CAPTION_NORMS,
+  NO_SHOT_COLUMNS,
   type DeliverableNodeSpec,
   type DeliverablesProfile,
   type PackagingProfile,
@@ -176,6 +188,13 @@ export interface DeliverablesViewProps {
    */
   packaging: Packaging | null
   packagingProfile: PackagingProfile | null
+  /**
+   * The PROJECT's own names and terms (ADR 0186) — read-only here, exactly as `packaging`
+   * above is: the record belongs to the project and its own view is the one place it can
+   * be edited (ADR 0013). The Hand off page is the one reader, because the list exists to
+   * reach whoever receives the script.
+   */
+  ownWords: readonly LexiconEntry[]
   /** Which child node is showing; null for the overview. */
   activeId: string | null
   onEdit: (updater: (deliverables: Deliverables) => Deliverables, coalesceKey?: string) => void
@@ -229,6 +248,7 @@ export interface DeliverablesViewProps {
   /** A note for the translator, one per section (LEX-036) — document-owned, so it shows
    *  beside the pair for every language, not only the selected one. A blank note clears
    *  it (residue-free). */
+  onSetTranslationNote: (translationId: string, sectionId: string, text: string) => void
   onSetTranslatorNote: (sectionId: string, text: string) => void
   /** Remove one do-not-translate mark (LEX-037, ADR 0072) — the grid is the mark's one
    *  home, so it is where a "keep verbatim" phrase is un-kept. */
@@ -346,9 +366,12 @@ function ShotList({
   onNewShotRowRevealed,
 }: NodeProps) {
   const rows = useMemo(() => shotListRows(doc, deliverables), [doc, deliverables])
-  const columns = profile.shotColumns
+  // A profile declares these only if it is shot (ADR 0213), and the shot-list node is
+  // offered only by a profile that does — `profileDataGaps` fails the build otherwise.
+  const columns = profile.shotColumns ?? NO_SHOT_COLUMNS
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
-  const hasDelivery = profile.deliveryMarks.length > 0
+  const deliveryMarks = profile.deliveryMarks ?? []
+  const hasDelivery = deliveryMarks.length > 0
   // Each row's estimated Start/End (ADR 0089) is the same DERIVED coverage span the
   // Preview lens already computes (`shotCoverage`, ADR 0078) — never a second formula.
   // `spokenWpm` is the studio's own pace ladder (ADR 0042 §1: this script's own runtime
@@ -512,7 +535,7 @@ function ShotList({
                           onChange={(event) => onEditShotRow(entry.id, 'delivery', event.target.value)}
                         >
                           <option value="">—</option>
-                          {profile.deliveryMarks.map((option) => (
+                          {deliveryMarks.map((option) => (
                             <option key={option.id} value={option.id}>{option.label}</option>
                           ))}
                         </select>
@@ -535,7 +558,7 @@ function ShotList({
                         onChange={(event) => onEditShotRow(entry.id, 'footageType', event.target.value)}
                       >
                         <option value="">—</option>
-                        {profile.footageTypes.map((option) => (
+                        {(profile.footageTypes ?? []).map((option) => (
                           <option key={option.id} value={option.id}>{option.label}</option>
                         ))}
                       </select>
@@ -583,7 +606,7 @@ function ShotList({
 
 function Captions({ document: doc, format, profile, node }: NodeProps) {
   const { pace } = usePreferences()
-  const norms = profile.captions
+  const norms = profile.captions ?? NO_CAPTION_NORMS
   const rules = useMemo(
     () => ({
       charactersPerLine: norms.charactersPerLine.value,
@@ -918,6 +941,7 @@ function Translations({
   onSetTranslationNumerals,
   onSetTranslationSection,
   onMarkTranslationReviewed,
+  onSetTranslationNote,
   onSetTranslatorNote,
   onRemoveDoNotTranslate,
   onOpenAnchoredRecords,
@@ -930,6 +954,9 @@ function Translations({
   // write; typing into it is what actually stores anything (the empty-state translation
   // field just above follows the same "revealed but not yet written" shape).
   const [revealedNotes, setRevealedNotes] = useState<ReadonlySet<string>>(new Set())
+  // The same reveal, for the note about ONE language's version (ADR 0203). Keyed by
+  // language AND section, because the same section carries a different note per language.
+  const [revealedLanguageNotes, setRevealedLanguageNotes] = useState<ReadonlySet<string>>(new Set())
   // A translation's BCP 47 code decides whether the register + numeral choices show — the
   // gate is the language, never typed text (the "gate on the real condition" rule). A
   // pre-picker translation carries no code; map its stored name to a pack language so it
@@ -1137,6 +1164,13 @@ function Translations({
               // "Add a note" opens the same field, Pronunciation's "Add a term" shape.
               const note = translatorNoteFor(translatorNotes, section.id)
               const noteOpen = revealedNotes.has(section.id) || note.trim() !== ''
+              // The transcreation note (ADR 0203): what THIS language's version carries
+              // differently, and why. Unlike the note above it, it changes with the
+              // language switcher, because it is about that one language's own words.
+              const languageName = selected.language.trim() || 'this language'
+              const languageNote = translationNoteFor(selected, section.id)
+              const languageNoteOpen =
+                revealedLanguageNotes.has(`${selected.id}:${section.id}`) || languageNote.trim() !== ''
               const label = section.title || 'Untitled section'
               return (
                 <Fragment key={section.id}>
@@ -1180,6 +1214,35 @@ function Translations({
                           }
                         >
                           Add a note
+                        </button>
+                      )}
+                    </div>
+                    <div className="dl-tr-group__note">
+                      {languageNoteOpen ? (
+                        <label className="dl-tr-group__note-field">
+                          <span className="w-label">Note on the {languageName}</span>
+                          <textarea
+                            className="ed-input ed-input--well dl-input dl-tr-note-field dl-tr-lang-note-field"
+                            dir="auto"
+                            rows={2}
+                            aria-label={`Note on the ${languageName}, ${label}`}
+                            value={languageNote}
+                            onChange={(event) =>
+                              onSetTranslationNote(selected.id, section.id, event.target.value)
+                            }
+                          />
+                        </label>
+                      ) : (
+                        <button
+                          type="button"
+                          className="ed-control dl-btn dl-btn--quiet"
+                          onClick={() =>
+                            setRevealedLanguageNotes((current) =>
+                              new Set(current).add(`${selected.id}:${section.id}`),
+                            )
+                          }
+                        >
+                          Add a note on the {languageName}
                         </button>
                       )}
                     </div>
@@ -1483,6 +1546,7 @@ function Shorts({
               <p className="w-meta dl-preview__for">
                 <Bidi>{current.sectionTitle}</Bidi>
               </p>
+              {profile.shortFrame && (
               <ShortFrame
                 frame={profile.shortFrame}
                 title={current.plan.title}
@@ -1490,6 +1554,7 @@ function Shorts({
                 caption={current.plan.caption}
                 duration={shortDuration(doc, current.sectionId, format, pace)}
               />
+              )}
 
             </aside>
           )}

@@ -101,8 +101,11 @@ function render(): void {
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
           takes={{ anchors: [], takes: [] }}
-      brief={briefOf(doc)}
-          projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
+          brief={briefOf(doc)}
+          ownWords={[]}
+          projectDocuments={[
+            { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
+          ]}
           loadDocument={() => Promise.resolve(undefined)}
           formatOf={() => LONG_VIDEO_FORMAT}
           recipe={LONG_VIDEO_PUBLISH_RECIPE}

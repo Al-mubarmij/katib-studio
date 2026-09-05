@@ -167,3 +167,76 @@ describe('pressing it', () => {
     expect(onJump).not.toHaveBeenCalled()
   })
 })
+
+/**
+ * "THIS WORD IS MINE" — the second answer a spelling row can be given (ADR 0186).
+ *
+ * The claim worth guarding is WHICH rows get it, for the same reason the fix control's
+ * is: every product that ships this route puts it on a spelling flag and on no other
+ * kind, because a style flag is not answered by teaching a checker a word
+ * (research/writers-own-words-dictionaries-and-glossaries.md §1).
+ */
+describe('the add-to-Names-and-terms control on a finding row', () => {
+  const unknown: CheckFinding = {
+    ...spelling,
+    unknownWord: 'مدرسه',
+  }
+
+  const ownWordButtons = (host: HTMLElement) =>
+    [...host.querySelectorAll<HTMLButtonElement>('.ed-findings-own-word')]
+
+  it('appears on a row whose word a list could know, and nowhere else', () => {
+    const host = render({
+      findings: [unknown, spelling, judgement],
+      onRun: () => undefined,
+      onJump: () => undefined,
+      onAddOwnWord: () => {},
+    })
+    const buttons = ownWordButtons(host)
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]?.textContent).toBe('Add to Names and terms')
+    // The accessible name names the word, so the control is unambiguous read aloud.
+    expect(buttons[0]?.getAttribute('aria-label')).toBe('Add to Names and terms: مدرسه')
+  })
+
+  it('is absent when the panel is given no way to add a word', () => {
+    const host = render({ findings: [unknown], onRun: () => undefined, onJump: () => undefined })
+    expect(ownWordButtons(host)).toHaveLength(0)
+  })
+
+  it('hands the word up, not the finding — the caller stores words', () => {
+    const added: string[] = []
+    const host = render({
+      findings: [unknown],
+      onRun: () => undefined,
+      onJump: () => undefined,
+      onAddOwnWord: (word) => {
+        added.push(word)
+      },
+    })
+    act(() => ownWordButtons(host)[0]?.click())
+    expect(added).toEqual(['مدرسه'])
+  })
+
+  it('sits in the answers cell after the two scopes, not in the fix cell', () => {
+    const host = render({
+      findings: [unknown],
+      onRun: () => undefined,
+      onJump: () => undefined,
+      onFix: () => {},
+      onIgnore: () => {},
+      onAddOwnWord: () => {},
+    })
+    // The line between the two cells is what each answer does to the manuscript: the fix
+    // rewrites words, and every control in the answers cell leaves them exactly as they
+    // are. Within the cell the order is scope — this finding, this document, then the
+    // project's standing list.
+    const cell = host.querySelector('.ed-findings-actions')!
+    expect([...cell.children].map((child) => child.className)).toEqual([
+      'ed-control ed-findings-ignore-btn',
+      'ed-control ed-findings-ignore-btn',
+      'ed-control ed-findings-own-word',
+    ])
+    expect(host.querySelector('.ed-findings-fix')?.className).toBe('ed-control ed-findings-fix')
+  })
+})

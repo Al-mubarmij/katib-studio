@@ -134,7 +134,7 @@ export function cameraCutList(
   profile: DeliverablesProfile | null,
   wpm: number,
 ): CameraCut[] {
-  if (!profile || profile.deliveryMarks.length === 0) return []
+  if (!profile || (profile.deliveryMarks ?? []).length === 0) return []
   const windows = sectionWindows(chapters)
   const bodyOf = new Map(doc.sections.map((section) => [section.id, section.body]))
   const rows = (deliverablesOf(doc).shots ?? [])
@@ -206,7 +206,7 @@ export function frameCutList(
   profile: DeliverablesProfile | null,
   wpm: number,
 ): FrameCut[] {
-  if (!profile || profile.footageTypes.length === 0) return []
+  if (!profile || (profile.footageTypes ?? []).length === 0) return []
   const windows = sectionWindows(chapters)
   const bodyOf = new Map(doc.sections.map((section) => [section.id, section.body]))
   const rows = (deliverablesOf(doc).shots ?? [])

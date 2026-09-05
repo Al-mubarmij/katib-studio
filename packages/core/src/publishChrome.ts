@@ -40,6 +40,8 @@
  * needing owner verification before relying on it for real delivery.
  */
 import { toNumerals } from './numerals'
+import type { Section } from './document'
+import type { Format } from './types'
 
 /** The packet's own chrome language — separate from any writer content's direction. */
 export interface PublishLanguage {
@@ -103,6 +105,8 @@ export interface PublishChrome {
   editorHandoff: {
     titleSuffix: string
     readOnlyNotice: string
+    /** The heading over the project's own names and terms (ADR 0186). */
+    namesAndTermsHeading: string
     pronunciationHeading: string
     shortsHeading: string
     captionsHeading: string
@@ -239,6 +243,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     titleSuffix: ' — editor handoff',
     readOnlyNotice:
       'The script and everything derived from it, read-only. Nothing in it has been fact checked.',
+    namesAndTermsHeading: 'Names and terms',
     pronunciationHeading: 'Pronunciation',
     shortsHeading: 'Shorts to cut',
     captionsHeading: 'Captions',
@@ -319,4 +324,38 @@ export function formatChromeTemplate(template: string, vars: Readonly<Record<str
  */
 export function localizeDigits(text: string, language: PublishLanguage): string {
   return language.code === 'ar' ? toNumerals(text, 'arab') : text
+}
+
+/**
+ * The title a section is DELIVERED under, in the packet's own language (ADR 0219).
+ *
+ * The packet has always split its words two ways: the WRITER's own, printed exactly as
+ * typed, and the studio's own CHROME, which this file translates. A seeded section title
+ * sat in neither pile and was treated as the writer's, so a campaign written and handed
+ * off in Arabic delivered a copy deck whose Section column read "Proposition" and
+ * "Pillar" — words the studio typed into `packs/formats.ts`, not words the writer wrote.
+ *
+ * THE RULE, and it is the whole mechanism: a section title is the studio's own word only
+ * while it is still, character for character, the Format's English label for that
+ * section's role. The moment the writer types anything else it is theirs, in any
+ * language, and no delivery ever touches it again. So this reads a translation only when
+ * all four hold — the section carries a role, the Format declares that role, the title is
+ * still that slot's English label, and the slot declares a form for this language — and
+ * returns the writer's own title in every other case, which includes every document
+ * written before this existed and every English packet.
+ *
+ * A role word with no attested Arabic form declares none, and its section is delivered
+ * under its English label: an untranslated label is honest, an invented one is not
+ * (ADR 0219 §4).
+ */
+export function deliverySectionTitle(
+  section: Section,
+  format: Format | null | undefined,
+  language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
+): string {
+  const title = section.title
+  if (!format || !section.role || language.code === DEFAULT_PUBLISH_LANGUAGE.code) return title
+  const slot = format.structureTemplate.find((candidate) => candidate.role === section.role)
+  if (!slot || title.trim() !== slot.label) return title
+  return slot.labels?.[language.code] ?? title
 }

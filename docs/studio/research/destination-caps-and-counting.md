@@ -5,6 +5,8 @@
 _A Sonnet subagent made the fetch attempt reported in §0; every finding kept here was
 written by the main session from the corpus and from ADR 0024._
 
+**Index summary (moved from INDEX.md on 2026-09-05, ADR 0154's one-line-per-entry rule; text unchanged):** What a character IS (grapheme clusters, and Bluesky/Threads say so in those words while X counts by its own weighted method); the field YouTube caps TWICE, 5,000 characters on its Help page and 5,000 bytes in its Data API, which for Arabic is half the character count and was making the description panel report room it did not have; and the question that came back EMPTY — what YouTube does past a limit, because every Google page returned `EGRESS_BLOCKED` on 2026-09-04, so no posture is declared and §4 names the pages a later session must fetch. Checked 2026-09-04.
+
 _Checked 2026-09-04, for ADR 0208 (the counted slot). It answers three questions the
 studio had to settle before it could show a writer a cap: what a character IS, whether
 a destination publishes its limit in one unit or two, and what a destination does when

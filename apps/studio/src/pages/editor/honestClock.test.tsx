@@ -11,7 +11,10 @@ import {
   type Project,
   type ProjectRepository,
   type StudioDocument,
+  type Format,
+  statesAPace,
 } from '@katib/core'
+import { listFormats } from '@katib/packs'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider, usePreferences } from '@/features/preferences/PreferencesProvider'
 import { lazyViewReady } from '@/testLazyReady'
@@ -171,6 +174,13 @@ function button(label: string): HTMLButtonElement {
   const found = buttons(label)[0]
   if (!found) throw new Error(`no button "${label}"`)
   return found
+}
+
+/** The Inspector's Time row, if the open Format has a clock at all (ADR 0215). */
+function timeRow(): HTMLElement | undefined {
+  return all<HTMLElement>('.ed-insp-row').find(
+    (row) => row.querySelector('.ed-insp-key')?.textContent === 'Time',
+  )
 }
 
 /** The Inspector note that states what the two clocks counted. */
@@ -426,5 +436,48 @@ describe('no surface resolves a pace of its own (ADR 0042 §1)', () => {
     }
     walk(__dirname)
     expect(offenders).toEqual([])
+  })
+})
+
+/**
+ * A FORMAT THAT STATES NO PACE STATES NO READING FIGURE (ADR 0215).
+ *
+ * `Format.tempoWpm` is optional and its omission means something \u2014 "omitted where
+ * tempo is meaningless (a tagline)", in the field's own words, which is the sentence the
+ * Naming sheet's own declaration quotes back. `clockTempos` hands a Format that omits it
+ * the core's fallback reading rate anyway, and until this the two clock surfaces printed
+ * the result: "Reading \u2248 0 min" on a sheet of single lines.
+ *
+ * The sweep below reads the REGISTRY rather than a list written here, so a Format that
+ * lands later is covered the day it lands rather than the day somebody remembers to add a
+ * case. That is the point of the change: ADR 0206 asked the length UNIT and so reached
+ * the ad Formats alone, and two later units arrived with the same defect and recorded it
+ * rather than being covered by it (ADR 0207's limits, ADR 0212 \u00a75).
+ */
+describe('the reading figure follows the Format\u2019s own declaration (ADR 0215)', () => {
+  it.each(listFormats())('$id shows a clock only if it states a pace', async (format: Format) => {
+    await openScript(format.id, 'Katib\nDeewan\nMirqam')
+    expect(all('.ed-statusbar-clocks')).toHaveLength(statesAPace(format) ? 1 : 0)
+    expect(timeRow() !== undefined).toBe(statesAPace(format))
+  })
+
+  it('leaves a clockless Format the number it IS measured in', async () => {
+    // The clocks item goes; the ticker beside it stays, because a naming sheet really is
+    // measured in lines and that figure is the Format's own.
+    await openScript('format.naming', 'Katib\nDeewan\nMirqam')
+    expect(all('.ed-statusbar-clocks')).toHaveLength(0)
+    expect(q('.ed-statusbar-length').textContent).toBeTruthy()
+    // And nothing else in the bar quotes a pace at it.
+    expect(q('.ed-statusbar-length').getAttribute('title')).toBeNull()
+  })
+
+  it('keeps both where a pace is stated, spoken and read alike', async () => {
+    await openScript('format.long-video', ENGLISH)
+    expect(q('.ed-statusbar-clocks').textContent).toMatch(/^Reading \u2248/)
+    expect(timeRow()?.textContent).toContain('\u2248')
+
+    await openScript('format.newsletter', ENGLISH)
+    expect(q('.ed-statusbar-clocks').textContent).toMatch(/^Reading \u2248/)
+    expect(timeRow()?.textContent).toContain('Reading \u2248')
   })
 })
