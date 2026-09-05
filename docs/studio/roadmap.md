@@ -213,14 +213,15 @@ the Campaign's spec is written from the rows the owner keeps.
   **To build:** seam 1 below — a destination profile that declares its own fields, caps,
   postures and slots. Today the packaging record is the fixed YouTube six
   (`packages/core/src/packaging.ts:52`).
-- [ ] **M6 · Options with their reasons, and the writer's own swipe file** (pain 6). Takes per
-  slot carry the headline's kind and a note; Cuts keep the killed lines; saved lines resurface
-  on the slot they belong to; the deck prints "options considered".
-  **Builds on:** Takes and their kept/cut states (`packages/core/src/takes.ts:49`); packaging
-  options with a primary (`packages/core/src/packaging.ts:294`); `SavedLine` and its gentle
-  resurfacing (`packages/core/src/craft.ts:500`).
-  **To build:** a label and a note on a take; resurfacing scoped to the slot in hand; the deck
-  section that prints them. Across jobs is M15, out.
+- [x] **M6 · Options with their reasons, and the lines you kept** (pain 6) — **shipped
+  2026-09-04, ADR 0194.** A version carries the writer's own NAME for it and a NOTE saying
+  why, both free text, a removed one included; the Memory panel draws from the slot in hand
+  (lines kept from a slot of that name in any piece, plus this slot's own set-aside and
+  killed versions); the Campaign's deck prints "Options considered", and only the versions
+  the writer named or explained. The row said the label was "the headline's kind, after
+  Caples": it is not, and the picker was refused — four tool families ship a NAME and none
+  ships a closed kind list, and the eight-item list traces to no source (ADR 0194, and
+  `research/copywriting-studio-features.md`'s 2026-09-04 addendum). Across jobs is M15, out.
 - [x] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
   The deck's title page prints "V2 of 3, 4 September"; "Since V1" is derived from the compare
   as plain facts, and the red page stays in the compare lens.
@@ -425,6 +426,12 @@ _The evidence is four corpus entries; the seam map and the per-row blocker are i
 before it can be built, because ADR 0163's rule is that the studio does not guess at what a
 word decides._
 
+The three rows built on 2026-09-04 — **6** (lexical orthography help, ADR 0173), **8**
+(the Arabic tools a writer runs, ADR 0174) and **9** (per-paragraph text direction, ADR
+0175) — are shipped and moved verbatim to
+[`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md). Their
+numbers are kept where they stand so every citation of this list still reads true.
+
 1. [ ] **Arabic caption norms as pack data** — `captions.ts:33-40` names the gap in the file.
    Needs a published Arabic timed-text specification for characters per line, characters per
    second and the breaking rule; lands as `deliverableSpecs.ts` `CaptionNorms` data plus the
@@ -453,41 +460,8 @@ word decides._
    reading face already (`TeleprompterLens.tsx:108`); the Arabic one is separate and tracked
    nowhere. The standards entry's optical-size finding makes it a need rather than a
    preference, and the named-step table shape is already there.
-6. [x] **Lexical orthography help — final ى against ي and ة against ه** — built 2026-09-04
-   (ADR 0173). The blocker written here was wrong twice over. A lexicon does exist and can be
-   licensed: AyaSpell is GPL 2 / LGPL 2.1 / MPL 1.1 tri-licensed and the studio elects the MPL
-   arm. And the class list was wrong: **hamza seats are refused**, not for want of data but
-   because they were measured — a hamza check over the same lexicon flags one word in a
-   hundred of ordinary prose and its commonest fires are wrong, because the seat is a mid-word,
-   four-way, morphologically conditioned decision that a stem list cannot make. Word-final ة/ه
-   and ى/ي are single-position and binary: the shipped check speaks about one word in three
-   thousand with zero wrong answers across 954,264 gold pairs. It observes and never rewrites.
-   **Still open: ض against ظ**, which Ghalatawi enumerates 490,897 times and which has no
-   positional rule to hang a check on.
 7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
    until a bundled model is acceptable to the owner.
-8. [x] **The Arabic tools a writer RUNS** — built 2026-09-04 (ADR 0174). The row the 2026-09-03
-   pass never wrote, because the whole pass was framed as reading. Six operations at
-   `Edit ▸ Arabic`, applied to a selection or to the whole script and taken back with one ⌘Z:
-   remove diacritics, remove tatweel, restore ordinary letters, use Arabic punctuation, and the
-   two digit families. Each names the product that already ships it; tafqit, diacritization and
-   hamza seating are refused under the same rule, because their result is a judgement and not a
-   fact about the characters. Building them found two defects in the detectors: the check was
-   calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
-   from the teaching carrier `ـَ`.
-9. [x] **Per-paragraph text direction** — built 2026-09-04 (ADR 0175). The one Arabic control
-   every shipping product puts on a toolbar, and the studio had none: every paragraph rendered
-   `dir="auto"`, so an Arabic paragraph opening with a Latin brand name laid out left to right
-   with no override. Two buttons on the formatting toolbar, transcribed from Word's Home ▸
-   Paragraph pair, with the same two acts as rows in Edit; auto is the absence of a stored span,
-   so pressing the direction a paragraph already carries hands it back. Stored as an offset span
-   rather than a paragraph index, because three paragraph splitters in this repository disagree
-   about a blank line holding spaces. Honoured on every surface that lays the words out: the
-   canvas, print/PDF/.docx through `manuscriptBlocks`, the hand-off page, and the teleprompter
-   and preview, whose sentence-cut lines now carry the direction of the paragraph they came from.
-   No keyboard chord: two of the five products ship none, the pair Word and LibreOffice share is
-   a Windows-only Ctrl+Right/Left Shift with no macOS equivalent, and the only expressible pair
-   is LibreOffice's alone.
 10. [x] **The findings offer their fix** — built 2026-09-04 (ADR 0176). `CheckFinding` now carries
    its span and, where there is exactly one correct answer, the correction itself; the row draws a
    control showing the result, or "Remove" where the fix only takes characters out. Six of the
@@ -508,6 +482,25 @@ word decides._
    row saying its scope in words and carrying a Restore, because every product where a dismissal
    can be trusted also ships a place to go and look at it. Every span-bearing check now reports
    its span, which is what tells one "just" from the other.
+12. [x] **The words this project spells its own way** — built 2026-09-04 (ADR 0186). The
+   check the row above learned to fix was still speaking about words that were never wrong: a
+   name is exactly the shape ADR 0173 is built to notice, a word no stem list holds. A project
+   now keeps its own list of names and terms, in one place, in either script. Three ways in —
+   the Names and terms node in the project tree, an "Add to Names and terms" control in the
+   finding row's answers cell beside Ignore (Word carries all three on one menu over a flagged
+   word; the cell holds every answer that changes no words, and the fix cell beside it holds the
+   one that rewrites them), and `Edit ▸ Add to Names and terms` over a selection, which
+   is the route an English-only writer has, because the studio ships no English spell check and
+   nothing is ever flagged for them. The Arabic spelling check is the only thing it silences:
+   Word's own documentation states a custom dictionary "plays no role in grammar/style
+   checking", so a listed name that repeats close together is still an echo. And it leaves the
+   studio at Hand off — a Names and terms block heads the lists under the script, on the page
+   and in the exported packet, the way a copyeditor's style sheet travels with the manuscript.
+   **Still open: the mention index** (where each name appears) and a
+   **term-consistency check** (the writing spells a listed name a second way), both recorded in
+   ADR 0186's Limits rather than half-built — §B was at 31,849 of its 32,000 bytes with nothing
+   this unit could honestly close, and the mention half is already open on the Feature
+   Register's FR-U184/FR-U185.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
@@ -530,12 +523,19 @@ word decides._
   thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide
   check** (against your own banned-terms/tone list) · a **motif/callback tracker** with
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
-- [ ] **Names/terms for your own work** (`FR-U184`, `FR-U185`) — one page per
-  person/place/thing, agreed spelling, and mentions.
+- [ ] **Names/terms for your own work — the agreed-spelling half SHIPPED 2026-09-04
+  (ADR 0186); the INDEX half stays live and unscheduled** (`FR-U184`, `FR-U185`). A project
+  keeps its own list of names and terms, the Arabic spelling check respects it, and it goes
+  out with the hand off. What is left is the row's other two thirds: one page per
+  person/place/thing with its **mentions** — which needs every document in the project
+  loaded, the machinery `resolveProjectBrief` already has — and the **curation** half,
+  merging and splitting and redirecting two entries that turn out to be one person.
 - [x] **The remaining craft instruments** — **shipped 2026-09-04 under ADR 0187**; the row
   moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
-- [ ] **Arabic depth** — exact-quote protection · per-show word list (lexicon,
-  `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
+- [ ] **Arabic depth** — exact-quote protection · ~~per-show word list~~ (the word-list
+  half of the lexicon, `FR-U192`, SHIPPED 2026-09-04 under ADR 0186; the consistency ledger
+  and the dialect half are still here) · dialect/register profiles with a validation gate ·
+  the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).
   (The archived "accessibility" bullet closed at the rule: audit ADR 0044, enforcement
   ADR 0046; the named residue is §B6.) **The deterministic half of this row shipped

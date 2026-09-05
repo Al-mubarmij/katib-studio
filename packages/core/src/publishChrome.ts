@@ -103,6 +103,8 @@ export interface PublishChrome {
   editorHandoff: {
     titleSuffix: string
     readOnlyNotice: string
+    /** The heading over the project's own names and terms (ADR 0186). */
+    namesAndTermsHeading: string
     pronunciationHeading: string
     shortsHeading: string
     captionsHeading: string
@@ -239,6 +241,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     titleSuffix: ' — editor handoff',
     readOnlyNotice:
       'The script and everything derived from it, read-only. Nothing in it has been fact checked.',
+    namesAndTermsHeading: 'Names and terms',
     pronunciationHeading: 'Pronunciation',
     shortsHeading: 'Shorts to cut',
     captionsHeading: 'Captions',

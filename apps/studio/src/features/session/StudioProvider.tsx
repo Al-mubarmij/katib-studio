@@ -97,8 +97,10 @@ import {
   emptyBrief,
   isBriefEmpty,
   projectBriefOf,
+  projectLexiconOf,
   resolveProjectBrief,
   withProjectBrief,
+  withProjectLexicon,
   packagingOf,
   runtimeTargetOf,
   setPronunciationField,
@@ -159,6 +161,7 @@ import {
   restoreRangeComments,
   restoreLinks,
   restorePassageLinks,
+  labelTake as labelTakePure,
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
@@ -196,6 +199,7 @@ import {
   type RuntimeTarget,
   type ScreenNoteKind,
   type ShotRowField,
+  type LexiconEntry,
   type Project,
   type ProjectRepository,
   type SavedLine,
@@ -762,11 +766,21 @@ export interface StudioValue {
    */
   importProjectBrief: (file: File, fields: readonly BriefImportField[]) => Promise<BriefFileImportOutcome>
   /**
+   * Change this project's own names and terms (ADR 0186). Rides the same edit ledger the
+   * brief does, so ⌘Z in one of its fields undoes THAT field.
+   */
+  editProjectTerms: (
+    updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
+    coalesceKey?: string,
+  ) => void
+  /**
    * The resolved brief for the job the open document belongs to — the project's own, or
    * the one still on a document from before the move. Always a record, never null: a
    * job always has a brief, even when every line of it is blank.
    */
   projectBrief: Brief
+  /** This project's own names and terms. Empty for a project that has never had any. */
+  projectTerms: readonly LexiconEntry[]
   /**
    * Read one stored document in full, by id. Used where a surface genuinely needs the
    * BODY of a document that is not open — Hand off's chosen scope (ADR 0037 §3), which
@@ -965,6 +979,12 @@ export interface StudioValue {
   removeTake: (takeId: string) => void
   /** Put a removed alternate back in its list. */
   restoreTake: (takeId: string) => void
+  /**
+   * Give an alternate the writer's own name, or the reason it exists (ADR 0194). Either
+   * half alone is a legitimate call; both are free text. A removed alternate can be
+   * named too — the killed line is the one whose reason goes missing.
+   */
+  labelTake: (takeId: string, patch: { name?: string; note?: string }) => void
 
   // The craft drawer (roadmap Phase 3) — optional, pull-only, post-hoc (Charter
   // principle 6). None of this leads: nothing below runs, appears or changes a word
@@ -1399,6 +1419,21 @@ export function StudioProvider({
     // the answer. Depending on the project OBJECT would re-run this on every keystroke.
   }, [activeProjectId, projectMemberKey, hasStoredProjectBrief, repository])
 
+  /**
+   * This project's own names and terms (ADR 0186). Read straight off the project record —
+   * there is no read-forward here and no migration, because unlike the brief this record
+   * never lived anywhere else: a project with no stored list has no words of its own,
+   * which is the true answer for every project on disk.
+   */
+  const projectTerms = useMemo(
+    () => (activeProjectRecord ? projectLexiconOf(activeProjectRecord) : []),
+    [activeProjectRecord],
+  )
+  const projectTermsRef = useRef<readonly LexiconEntry[]>(projectTerms)
+  useEffect(() => {
+    projectTermsRef.current = projectTerms
+  }, [projectTerms])
+
   /** The one brief the whole job is decided by — what every reader here is handed. */
   const projectBrief = useMemo(
     () => storedProjectBrief ?? inheritedBrief ?? emptyBrief(),
@@ -1680,6 +1715,37 @@ export function StudioProvider({
       return { ok: true, placed: result.placed, unplaced: result.unplaced, left: reading.left }
     },
     [editProjectBrief],
+  )
+
+  /**
+   * Change this project's own names and terms (ADR 0186) — `editProjectBrief`'s twin, and
+   * deliberately the same three lines: read the project the open document belongs to, run
+   * the updater, and commit the changed PROJECT beside the document on one undo step. The
+   * list is a fact about the project, so it is written through exactly as a rename and a
+   * reorder already are.
+   */
+  const editProjectTerms = useCallback(
+    (
+      updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
+      coalesceKey?: string,
+    ) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const current = projectTermsRef.current
+      const next = updater(current)
+      if (next === current) return
+      const nextProject = withProjectLexicon(project, next)
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc, takes: filed, project },
+        { doc, takes: filed, project: nextProject },
+        { coalesceKey },
+      )
+    },
+    [commitSnapshot, projectOf],
   )
 
   // The version this document is currently sitting on — the parent for the NEXT saved
@@ -4419,6 +4485,15 @@ export function StudioProvider({
     [applyTakes],
   )
 
+  // Name an alternate, or say why it exists (ADR 0194). One undo step, like every other
+  // take operation, and a no-op — no commit, no store write — when nothing changed.
+  const labelTake = useCallback(
+    (takeId: string, patch: { name?: string; note?: string }) => {
+      applyTakes((filed) => labelTakePure(filed, takeId, patch))
+    },
+    [applyTakes],
+  )
+
   // The alternates for one section, newest first — what the Takes group and the
   // section's "N takes" chip both read. A section nothing has been filed against
   // answers with an empty list, so the zero-state renders nothing at all.
@@ -5010,6 +5085,8 @@ export function StudioProvider({
       editProjectBrief,
       importProjectBrief,
       projectBrief,
+      editProjectTerms,
+      projectTerms,
       readDocument,
       addTranslation,
       removeTranslation,
@@ -5069,6 +5146,7 @@ export function StudioProvider({
       chooseTake,
       removeTake,
       restoreTake,
+      labelTake,
       toggleBeat,
       setSceneCard,
       setHandoffNote,
@@ -5176,6 +5254,8 @@ export function StudioProvider({
       editProjectBrief,
       importProjectBrief,
       projectBrief,
+      editProjectTerms,
+      projectTerms,
       readDocument,
       addTranslation,
       removeTranslation,
@@ -5234,6 +5314,7 @@ export function StudioProvider({
       chooseTake,
       removeTake,
       restoreTake,
+      labelTake,
       toggleBeat,
       setSceneCard,
       setHandoffNote,
