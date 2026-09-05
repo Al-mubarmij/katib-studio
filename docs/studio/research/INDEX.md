@@ -148,3 +148,4 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 - [React closure-scope retention — the mechanism, and the fix classes](react-closure-scope-retention.md) — grounds the memory-fix phase's Unit 2 (Root 1 of the verified memory investigation: ~6.5 KB retained per keystroke, forever)
 
 - [Ad-Variant Matrix platform contracts](ad-variant-matrix-platforms.md) — whoever rebuilds the ad deliverables (ADR 0201): Google/Microsoft rules, Meta evidence limits, asset entry and bulk handoff precedents. Kept when ADR 0200 was reverted.
+- [Renaming a thing on a surface where ONE press already opens it](rename-on-a-single-click-opens-surface.md) — VS Code's Explorer, pinned at tag 1.108.0: a single-click-opens list binds rename to F2 and a context-menu row, never to a double-click, which already means open-pinned there (ADR 0204)

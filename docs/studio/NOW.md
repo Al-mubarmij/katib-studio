@@ -155,6 +155,15 @@ prose canvas, not a project type of its own with its own field editor. Its prima
 platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
 acceptance correction merged the same morning stands.
 
+**The Library card's rename gesture is fixed (ADR 0204).** Double-clicking a project's
+name had never renamed anything: the card opens on one press anywhere, so the first click
+went into the project and the second landed on nothing, while the comment beside the two
+handlers said the gesture worked and a jsdom test that dispatched a bare `dblclick`
+agreed. Rename is now the ⋯ menu's row plus F2 on the card's own control, transcribed
+from VS Code's Explorer — the same single-click-opens surface — in a new corpus entry.
+The recurrence guard is `app/gestures.test.ts`: no element answers a double-click when
+its first click already acts.
+
 ## 4. Waiting on the owner
 
 The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),
