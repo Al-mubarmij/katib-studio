@@ -49,7 +49,12 @@ since ADR 0158 those three Formats name TWO sets, `publish.long-video` and
 
 The Campaign is the studio's second production kind and the first that is not a video:
 unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
-first to belong to two job kinds. The rest of the Copywriting family (naming, ad
+first to belong to two job kinds. Its deck grew up on 2026-09-04 (roadmap M12, ADR 0195):
+the writer's **note for the next person** now travels inside the deck under its own
+section, the report before hand off says what the deck is **missing** — an empty section,
+a Format part with no section, a named brief line left empty, a promise never paid off,
+none of it refusing anything — and the folder goes out as one of three **packs**, the
+developer's carrying the copy as keyed strings. The rest of the Copywriting family (naming, ad
 variants, microcopy, sales page, email sequence, brand coherence) is researched and
 specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
 naming the units after this one. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
@@ -156,7 +161,10 @@ declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, bec
 reading clock prints for every Format (ADR 0207's limits). C4's walkthrough found the third
 on 2026-09-05, on the Strings sheet, and named the condition that covers all of them: a
 Format whose length unit is not a clock (ADR 0212 §5.1). PR #78 is changing the same lines
-for `'chars'`, so it lands there rather than in a fourth branch.
+for `'chars'`, so it lands there rather than in a fourth branch. Also unowned, named by ADR
+0195: the deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is
+what the trade actually hands over — the seam is `export.ts`'s shared block model, and it is
+its own unit.
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
@@ -185,6 +193,15 @@ archive's "per-key char limit" is a WRITER'S limit, not a destination's, and is 
 
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
+
+**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
+owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
+cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
+`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
+which is what makes an Arabic description honest against YouTube's byte limit, where the
+panel had been reporting characters remaining of a field already refused. Live for
+YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
+is still the Campaign spec's, and nothing here answers part 1's four open calls.
 
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live

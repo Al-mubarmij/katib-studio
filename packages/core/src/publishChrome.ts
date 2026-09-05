@@ -116,11 +116,17 @@ export interface PublishChrome {
     noteHeader: string
     stateHeader: string
   }
-  /** The developer's strings file — its column headers (ADR 0212). */
-  keyedStrings: {
+  /**
+   * The keyed-strings file's column headers (ADR 0195). The KEY itself is never
+   * translated — it is an identifier the person implementing the copy types into their
+   * own code, the same reason `index.sha256Header` stays as it is in every language.
+   */
+  copyStrings: {
     keyHeader: string
-    kindHeader: string
-    stringHeader: string
+    sectionHeader: string
+    copyHeader: string
+    noteHeader: string
+    note: string
   }
   packaging: {
     chosenPrefix: string
@@ -135,6 +141,17 @@ export interface PublishChrome {
     /** `{count}`, `{names}`, `{date}`. */
     madeFromManyTemplate: string
     namingRule: string
+    /**
+     * The published cap on the field a packaging file holds, stated beside that file
+     * in the listing (ADR 0208). `{max}` is the number; `{unit}` is the word for what
+     * was counted, from `capUnitWords` below. The SOURCE sentence is deliberately not
+     * printed here: it is English prose owned by the destination profile, and an
+     * Arabic packet must not carry an English paragraph. The writer meets the source
+     * at the field itself, in the studio.
+     */
+    capTemplate: string
+    /** The word for what a cap counted, by `CountedIn`. Plural; a cap is never 1. */
+    capUnitWords: { graphemes: string; utf16: string; bytes: string }
     notInFolderHeading: string
     fileHeader: string
     whatItIsHeader: string
@@ -214,10 +231,12 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     noteHeader: 'Note',
     stateHeader: 'State',
   },
-  keyedStrings: {
+  copyStrings: {
     keyHeader: 'Key',
-    kindHeader: 'Kind',
-    stringHeader: 'String',
+    sectionHeader: 'Section',
+    copyHeader: 'Copy',
+    noteHeader: 'Note',
+    note: 'One row per section, with a key built from the document and the section title. The keys are stable while those titles are.',
   },
   packaging: {
     chosenPrefix: 'CHOSEN: ',
@@ -237,6 +256,8 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
       'The numbered folders are ordered the way you would use them: the script first, ' +
       'then the packaging, then what the edit needs, then your own working notes, if ' +
       'you chose to send them.',
+    capTemplate: 'Up to {max} {unit}.',
+    capUnitWords: { graphemes: 'characters', utf16: 'UTF-16 units', bytes: 'UTF-8 bytes' },
     notInFolderHeading: 'Not in this folder',
     fileHeader: 'File',
     whatItIsHeader: 'What it is',

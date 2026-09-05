@@ -50,6 +50,14 @@ export interface PublishRecipeVocabOverlay {
   /** Same order and length as `recipe.neverIncluded` — applied positionally. */
   neverIncluded: readonly { label: string; reason: string }[]
   /**
+   * The per-section note's own words (ADR 0195). Absent when the recipe declares no
+   * note, and absent for a language nobody has written it in — in which case the note
+   * keeps the recipe's English, exactly as an uncatalogued item label does.
+   */
+  sectionNote?: { label: string; blurb: string; hint: string }
+  /** `PublishRecipe.turnoverPresets` id → translated `label`. */
+  turnoverPresets?: Readonly<Record<string, string>>
+  /**
    * The BILINGUAL entry-name terms (ADR 0107, owner directive) — separate from
    * `folders`/`items`/`fileNotes` above, which translate what a WRITER reads on the
    * Hand-off checklist. This is what a RECIPIENT reads in the ZIP's own folder and file
@@ -276,13 +284,19 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     // ⚠ no settled MENA trade term found for the copy deck as an artifact — a literal
     // composition ("the project's texts file"), not a transcribed idiom.
     '01-copy-deck': 'ملف النصوص',
+    // ⚠ a literal composition again: "the texts with their keys", for the developer.
+    '02-for-the-developer': 'النصوص بمفاتيحها',
     // The same words the video recipe's own working-notes folder uses.
-    '02-working-notes': 'مواد الكاتب الخاصة',
+    '03-working-notes': 'مواد الكاتب الخاصة',
   },
   items: {
     copy: {
       label: 'النصوص',
       note: 'الرسالة وكل عنصر مشتق منها، كل واحد كمستند للقراءة.',
+    },
+    strings: {
+      label: 'النصوص بمفاتيحها',
+      note: 'النصوص نفسها ومع كل نص مفتاحه، لمن سيضعها في الصفحة. المفاتيح مبنية من عناوين المستندات والأقسام.',
     },
     brief: {
       label: 'الموجز',
@@ -298,19 +312,11 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
       label: 'التعليقات',
       note: 'ملاحظاتك الهامشية على الملف، المفتوحة منها والمغلقة.',
     },
-    strings: {
-      label: 'النصوص المفتاحية',
-      note: 'كل نص واجهة في هذه الحملة مع المفتاح الذي يُستدعى به، كجدول وكملف JSON.',
-    },
   },
-  // One entry, for the one item in this recipe that holds TWO files (ADR 0212). Every
-  // other item holds one, so its own note already describes it and a per-file note would
-  // repeat the same sentence twice (the duplication ADR 0099 exists to remove, read from
-  // the other end).
-  fileNotes: {
-    'publish.deliverables.strings-csv': 'للفتح في برنامج جداول.',
-    'publish.deliverables.strings-json': 'للقراءة ببرنامج.',
-  },
+  // Empty, and correctly so: every item in this recipe holds ONE file, so the item's own
+  // note already describes it and a per-file note would repeat the same sentence twice
+  // (the duplication ADR 0099 exists to remove, read from the other end).
+  fileNotes: {},
   // Same order and length as the English recipe's own two — applied positionally.
   neverIncluded: [
     {
@@ -324,7 +330,19 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
         'الإصدارات المحفوظة هي السجل التاريخي الخاص بالمستند. نسخة المشروع كاملًا (ملف > نسخ هذا المشروع إلى ملف) هي ما يحمل هذه الإصدارات.',
     },
   ],
-  // Only what a plain term really covers. The `02-working-notes` folder and its three
+  // ⚠ literal compositions again, in the same register as the rest of this overlay; the
+  // corpus found no settled MENA trade term for any of them (ADR 0195).
+  sectionNote: {
+    label: 'ملاحظات',
+    blurb: 'ما يحتاجه من سيبني هذا العنصر. يخرج مع ملف النصوص.',
+    hint: 'موضع النص، ووجهة الرابط، وما تعرضه الصورة',
+  },
+  turnoverPresets: {
+    client: 'للعميل',
+    designer: 'للمصمّم',
+    developer: 'للمطوّر',
+  },
+  // Only what a plain term really covers. The `03-working-notes` folder and its three
   // internal files stay English in an Arabic packet too — exactly as they do in the video
   // recipe above, where the corpus found no settled trade term for any of them.
   filenameTerms: {
@@ -333,12 +351,6 @@ export const CAMPAIGN_PUBLISH_RECIPE_VOCAB_AR: PublishRecipeVocabOverlay = {
     },
     files: {
       'publish.script.master': 'النصوص',
-      // ⚠ a literal composition, like the folder above: "the keyed texts". No MENA trade
-      // term for a developer's strings file was found by the pass this file's own header
-      // names, and a filename is the one place an invented idiom would be hardest to
-      // read past.
-      'publish.deliverables.strings-csv': 'النصوص-المفتاحية',
-      'publish.deliverables.strings-json': 'النصوص-المفتاحية',
     },
   },
 }
@@ -423,5 +435,16 @@ export function publishRecipeFor(
       overlay.neverIncluded.length === recipe.neverIncluded.length
         ? overlay.neverIncluded
         : recipe.neverIncluded,
+    // The per-section note and the preset names (ADR 0195). Same posture as every
+    // string above: an overlay that does not carry them leaves the recipe's own English
+    // in place rather than dropping the field, and a recipe that declares no note keeps
+    // declaring none however much an overlay says.
+    sectionNote: recipe.sectionNote
+      ? overlay.sectionNote ?? recipe.sectionNote
+      : recipe.sectionNote,
+    turnoverPresets: recipe.turnoverPresets?.map((preset) => ({
+      ...preset,
+      label: overlay.turnoverPresets?.[preset.id] ?? preset.label,
+    })),
   }
 }

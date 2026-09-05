@@ -420,13 +420,9 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
  *    job today, so it is recorded in ADR 0158 with the seam it belongs at.
  *  · Turnover presets. The video's three exist because three different people receive
  *    different subsets of one cut. A campaign really does have three recipients — client,
- *    designer, developer (part 1 §12). Both artifacts those packs were waiting on now
- *    exist — the designer's per-asset notes (ADR 0195) and the developer's keyed strings
- *    (ADR 0212, the `strings` item below) — so the reason this line gave has run out and
- *    the presets are the next unit rather than a permanent absence. They are still not
- *    declared here, because which item belongs in which recipient's subset is a decision
- *    about the trade's own hand-off practice and has to be checked before it is written
- *    down, not derived from the fact that the files are now buildable.
+ *    designer, developer (part 1 §12) — but two of those packs are made of artifacts that
+ *    do not exist yet (the notes, the keyed strings), so a preset row now would offer a
+ *    choice that is not one. It lands with them.
  */
 export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   id: 'publish.campaign',
@@ -434,7 +430,8 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   blurb: 'Every piece of copy for this campaign, ready to approve and to build from.',
   folders: [
     { name: '01-copy-deck', label: 'The copy deck' },
-    { name: '02-working-notes', label: 'The writer’s own material' },
+    { name: '02-for-the-developer', label: 'The copy as keyed strings' },
+    { name: '03-working-notes', label: 'The writer’s own material' },
   ],
   items: [
     {
@@ -452,24 +449,19 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
     },
     {
       id: 'strings',
-      label: 'Strings',
-      note: 'Every product string in this campaign with the key it is looked up by, as a spreadsheet and as JSON.',
-      folder: '01-copy-deck',
+      label: 'The copy as keyed strings',
+      note: 'The same copy with a key beside each piece, for whoever puts it into the page. The keys come from the document and section titles.',
+      folder: '02-for-the-developer',
       nature: 'out',
-      // The developer's own file, and the second half of what this recipe's header has
-      // said was missing since ADR 0158 — "two of those packs are made of artifacts that
-      // do not exist yet (the notes, the keyed strings)". ADR 0195 built the notes; ADR
-      // 0212 builds these. Per DOCUMENT, not per job: only a product-copy sheet has
-      // strings, and both serializers are empty for every other Format, so the engine's
-      // own empty-item rule (`publishItemHasContent`) is what keeps this row off a
-      // Message's checklist. No new switch was added to the engine for it.
-      //
-      // Two files for one artifact, the same pairing every deliverable in the video
-      // recipe already uses: the CSV is for the person who opens it in a spreadsheet,
-      // the JSON for the person who reads it with a program.
+      // A DIFFERENT FORM of the same words, not a second version of them (ADR 0195). It
+      // is what a developer's turnover package holds that a designer's does not, and it
+      // is transcribed from Ditto's shipped Dev IDs — a stable key per string, exported
+      // for engineering (`research/copywriting-deliverables-and-tools.md` §2.3). CSV for
+      // the person reading it and JSON for the file they paste into; one row builder, so
+      // the two can never disagree.
       files: [
-        { artifactId: 'publish.deliverables.strings-csv', filename: 'strings.csv' },
-        { artifactId: 'publish.deliverables.strings-json', filename: 'strings.json' },
+        { artifactId: 'publish.copy.strings-csv', filename: 'copy-strings.csv' },
+        { artifactId: 'publish.copy.strings-json', filename: 'copy-strings.json' },
       ],
     },
     // ---- the writer's own material. Declared, named, and OFF. -----------------
@@ -477,7 +469,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       id: 'brief',
       label: 'Brief',
       note: 'What the copy must do, the one idea, who it is for, what they should do, the tone of voice, and what must and must not be said. Yours. Send it only if you want the recipient reading the copy against it.',
-      folder: '02-working-notes',
+      folder: '03-working-notes',
       nature: 'internal',
       // The JOB'S brief, exactly as the video's is (ADR 0037 §1): one brief for the
       // campaign, not one per asset — which is the whole point of a campaign.
@@ -488,7 +480,7 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       id: 'research',
       label: 'Research',
       note: 'Your sources and the working notes you kept about them.',
-      folder: '02-working-notes',
+      folder: '03-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
     },
@@ -496,10 +488,56 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
       id: 'comments',
       label: 'Comments',
       note: 'Your margin notes on the copy, open and resolved.',
-      folder: '02-working-notes',
+      folder: '03-working-notes',
       nature: 'internal',
       files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
     },
+  ],
+  /**
+   * THE NOTE THAT GOES OUT WITH EACH SECTION (ADR 0195) — the copy deck's own notes
+   * column, which all three practitioner sources call the deck's most load-bearing
+   * convention and none of them puts in a document of its own: the SAME deck serves the
+   * client approving the words and the person building from them
+   * (`research/copywriting-deliverables-and-tools.md` §1). So it travels inside
+   * `copy.md`, under the section it belongs to, and never as a file beside it.
+   */
+  sectionNote: {
+    label: 'Notes',
+    blurb: 'What the next person needs to build this. It goes out with the deck.',
+    hint: 'Where this sits, what the link points at, what the picture shows',
+  },
+  /**
+   * WHAT A DECK ASKS TO BE LOOKED AT BEFORE IT GOES (ADR 0195, roadmap M12, pain 12).
+   * Four plain facts, each read off something the writer already made. None of them
+   * blocks anything, and a missing NOTE is deliberately not among them: the note is
+   * optional by design, and a line for every section without one would bury the four
+   * that mean something.
+   */
+  handoffChecks: [
+    { id: 'empty-section' },
+    // "Which claims lack proof", said the only way the studio honestly can: the Message
+    // declares a Proof part, and this deck has no section for it. Nothing here reads a
+    // sentence and decides it is a claim.
+    { id: 'missing-part', roleIds: ['proof'] },
+    // The three lines the deck's front matter recaps (research §1). The other three
+    // brief lines are the writer's own working ground and are not named here.
+    { id: 'empty-brief-field', fieldIds: ['objective', 'tone-of-voice', 'mandatories'] },
+    { id: 'open-promise' },
+  ],
+  /**
+   * PER-RECIPIENT PACKAGES (ADR 0103, FILM-009) — the same deck, three named subsets.
+   * A copy deck goes to a client to approve, to a designer to lay out and to a developer
+   * to implement (research §1), and each preset is what that person needs and nothing
+   * else. They differ in FILES, never in words: the notes are inside the deck for all
+   * three, because that is where the trade keeps them.
+   */
+  turnoverPresets: [
+    // The words, and the brief they were written against, which is what an approval is
+    // measured by. The item's own note already says that is the reason to send it.
+    { id: 'client', label: 'For the client', itemIds: ['copy', 'brief'] },
+    // The words with their notes. Nothing of the writer's own.
+    { id: 'designer', label: 'For the designer', itemIds: ['copy'] },
+    { id: 'developer', label: 'For the developer', itemIds: ['copy', 'strings'] },
   ],
   // The same two the video states, for the same two reasons — a campaign's cuts and saved
   // versions are its own working history, and a copy of the project is what carries them.
