@@ -200,6 +200,24 @@ export interface SectionSlot {
    */
   cap?: LengthCap
   /**
+   * `label` in a language other than English, by BCP 47 code — the SAME "English
+   * default, language overlay" posture `publishChrome.ts` and `packs/deliverablesVocab.ts`
+   * already take, and the shape ADR 0101's own remaining-work list named for exactly this
+   * class of English-only pack data (ADR 0219).
+   *
+   * It exists because `label` is the word a new document's section is SEEDED with, and a
+   * seeded title travels verbatim into every handed-off file. A writer who wrote a whole
+   * campaign in Arabic and handed it off in Arabic still delivered a copy deck whose
+   * Section column read "Proposition" and "Pillar" in Latin letters. This is the second
+   * value that column needs.
+   *
+   * Absent is the normal case and means English, unchanged — and it is also the honest
+   * answer for a role word with no attested Arabic form. A form is transcribed from a
+   * named source or it is not declared; nothing here is composed to fill the table
+   * (ADR 0219 §4 lists what came back with no source).
+   */
+  labels?: Readonly<Record<string, string>>
+  /**
    * Does a NEW document of this Format start with one of these? Missing means yes,
    * which is what every slot written before this field meant.
    *

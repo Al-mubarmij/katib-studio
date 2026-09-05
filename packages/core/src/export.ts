@@ -145,16 +145,24 @@ function plainTextSectionBlock(doc: StudioDocument, section: Section): string | 
  * belongs to (ADR 0195). It is passed in — never read off the document unasked — so
  * File ▸ Export ▸ Markdown and every video packet produce exactly the bytes they always
  * have, and only a hand-off whose recipe DECLARES the note carries it.
+ *
+ * `options.sectionTitle` is passed in for the same reason and reads the same way: a
+ * hand-off in a language other than English hands in a resolver, and a heading whose
+ * words are still the studio's own seeded label comes back in that language
+ * (`publishChrome.ts`'s `deliverySectionTitle`, ADR 0219). Absent — File ▸ Export and
+ * every English packet — is the section's own title, exactly as before. The resolver is
+ * a function rather than a Format and a language because core's Formats know nothing
+ * about who is reading them, which is the same seam `DeliverableExportLabels` uses.
  */
 export function toMarkdown(
   doc: StudioDocument,
-  options?: { sectionNote?: { label: string } },
+  options?: { sectionNote?: { label: string }; sectionTitle?: (section: Section) => string },
 ): string {
   const translations = translationsOf(doc)
   const blocks = [
     `# ${doc.title}`,
     ...doc.sections
-      .map((section) => markdownSectionBlock(doc, section, translations, options?.sectionNote))
+      .map((section) => markdownSectionBlock(doc, section, translations, options?.sectionNote, options?.sectionTitle))
       .filter(isNonEmpty),
   ]
   return `${blocks.join('\n\n')}\n`
@@ -181,8 +189,9 @@ function markdownSectionBlock(
   section: Section,
   translations: readonly Translation[],
   sectionNote?: { label: string },
+  sectionTitle?: (section: Section) => string,
 ): string | null {
-  const title = section.title.trim()
+  const title = (sectionTitle ? sectionTitle(section) : section.title).trim()
   const body = section.body.trim()
   const cues = sectionHeldBeatCues(doc, section)
   const pairs = translations

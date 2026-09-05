@@ -65,6 +65,7 @@ import {
 import {
   DEFAULT_PUBLISH_CHROME,
   DEFAULT_PUBLISH_LANGUAGE,
+  deliverySectionTitle,
   formatChromeTemplate,
   localizeDigits,
   type PublishChrome,
@@ -79,7 +80,7 @@ import {
   type ProductionPacketRegistry,
   type Sha256Digest,
 } from './deliverables'
-import { materialCredit, openPromises, type StudioDocument } from './document'
+import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
 import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
@@ -396,9 +397,19 @@ function spansFor(context: PublishContext): HandoffSpans | undefined {
  * A section with nothing written in it is not a row: an empty string with a key is
  * something to implement, and there is nothing there to implement.
  */
+/**
+ * `sectionTitle` is the delivery's own reading of a section's title (ADR 0219): a title
+ * still carrying the studio's seeded English label comes back in the packet's language,
+ * and a title the writer typed comes back untouched. The KEY is built from the ENGLISH
+ * title regardless — a key is an identifier somebody types into their own code, and the
+ * chrome catalog already says the key is never translated, so an Arabic delivery and an
+ * English one of the same document carry the same keys and differ only in the column a
+ * person reads.
+ */
 function copyStringRows(
   document: StudioDocument,
   format?: Format | null,
+  sectionTitle: (section: Section) => string = (section) => section.title,
 ): readonly { key: string; section: string; copy: string; note: string }[] {
   // A Format whose titles ARE keys (ADR 0212) takes each one verbatim, and its SECTION
   // column carries the slot's label — the kind of control this string lives in — because
@@ -431,7 +442,7 @@ function copyStringRows(
       // lives in — because the title is the key and repeating it here says nothing.
       section: keyed
         ? (format?.structureTemplate.find((entry) => entry.role === section.role)?.label ?? '')
-        : title,
+        : sectionTitle(section).trim(),
       copy,
       note: handoffNoteOf(section),
     })
@@ -502,7 +513,14 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     isSpokenSurface(format) ? toAutocue(document) : '',
   // Format-neutral, and correctly universal (confirmed by the C-082 grounding pass):
   // every Format gets its own manuscript back as plain Markdown, unchanged.
-  'publish.script.master': ({ document, sectionNote }) => toMarkdown(document, { sectionNote }),
+  // The section HEADINGS follow the packet's language too (ADR 0219) — `master.md` is
+  // the whole hand-off for a campaign document, and it printed the same seeded English
+  // role words the copy deck's Section column did.
+  'publish.script.master': ({ document, sectionNote, format, language }) =>
+    toMarkdown(document, {
+      sectionNote,
+      sectionTitle: (section) => deliverySectionTitle(section, format, language),
+    }),
   // NOT `toScriptWithSources` — and this is a decision, not an oversight.
   //
   // That export appends each material's TITLE, SOURCE **and BODY**, and the body is
@@ -544,7 +562,9 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // studio's own is the worse answer, and this is the same file's own rule about never
   // inventing what the writing already says.
   'publish.copy.strings-csv': (context) => {
-    const rows = copyStringRows(context.document, context.format)
+    const rows = copyStringRows(context.document, context.format, (section) =>
+      deliverySectionTitle(section, context.format, context.language),
+    )
     if (rows.length === 0) return ''
     const chrome = context.chrome ?? DEFAULT_PUBLISH_CHROME
     const words = chrome.copyStrings
@@ -1158,6 +1178,17 @@ export function publishableItems(
 // list states where each Short ends as well as where it appears; and `editor-handoff.html`
 // carries the same stamps beside each shot, cue, card and Short. Chapters stay starts-only
 // and captions stay untimed, both on purpose.
+// 2026-09-05: a delivery's section headings are in the delivery's language (ADR 0219).
+// `copy-strings.csv`'s Section column, `master.md`'s `##` headings and
+// `editor-handoff.html`'s `<h2>` printed the studio's OWN seeded English role words
+// ("Proposition", "Pillar") inside an otherwise-Arabic packet. A section title is now
+// read through `deliverySectionTitle`, which returns the slot's declared form for the
+// packet's language only while the title is still, character for character, the Format's
+// English label — the writer's own words, once typed, are never touched. Eight role words
+// declare an Arabic form, each transcribed from a named source; the rest keep their
+// English label rather than an invented one. AN ENGLISH PACKET IS BYTE-FOR-BYTE
+// UNCHANGED: the function returns early on `'en'`, and the whole pre-existing core suite
+// passed with zero modified assertions before a single new test was written.
 const PUBLISH_BUILDER_REVISION = '2026-09-05'
 
 /**

@@ -9,6 +9,21 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the ADR 0219 entry
+
+The first of the copywriting family's own mechanisms landed 2026-09-04 (ADR 0192,
+roadmap row M8): a Campaign's brief now asks the two closed choices the trade decides
+altitude by — what the reader already knows, and how worn the market's claims are — as the
+third `BriefFieldShape`, and the Craft drawer's Method tab reads them. Which named methods
+a drawer offers is now DATA on the project type (`CraftProfile`), so a campaign is offered
+ten published copy structures and a YouTube video project the same three story ones it has
+always had. The chosen rung prints one line of what the source says the copy must do, with
+its credit under it, and the sheets a source claims for that rung come first — three claims
+declared, seven sheets claiming nothing, which is the honest state rather than a gap.
+Refused and recorded: three live trademarked frameworks, two acronyms traceable to nobody,
+one 1975 sequence with no stable wording, and pain 8's own "identity sheet", for which no
+published structure exists.
+
 ## Moved 2026-09-05, by the ADR 0216 entry
 
 Two defects were found by building the Campaign, and both are now answered. The **caption

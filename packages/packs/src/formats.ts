@@ -6,6 +6,16 @@
  * script is repurposed INTO rather than started as: Thread and Article (ADR 0038).
  * They are peers too — File ▸ New offers every Format, as it always has.
  *
+ * `SectionSlot.labels` (ADR 0219) is the slot's own label in a delivery's language. A
+ * section still carrying the seeded English label below is delivered under the form
+ * declared here; a title the writer typed is never touched. Every form is transcribed
+ * from `research/arabic-section-role-words.md` and `arabicSectionRoleWords.test.ts`
+ * fails the build if one is not in that entry. Most slots declare NONE, which is the
+ * honest answer rather than an omission: that pass found no attested Arabic for Cold
+ * open, Point, Proof or an article's Dek, and only a mixed or composed one for Context,
+ * Payoff beat, Sponsor read, P.S., Closing post and Closing ask — those ship under their
+ * English label, and ADR 0219 §4 says what closing each would take.
+ *
  * Roadmap row 0 adds the sixth, and the first that belongs to no video's job at all: the
  * Message, the source document of the Campaign project type (ADR 0158). It is where this
  * file's video assumption first shows itself — every Format above it points
@@ -55,7 +65,7 @@ export const LONG_VIDEO_FORMAT: Format = {
     // use the identical role for the identical generic-content meaning, just extended to
     // a third Format. `seed: false` for the same reason `sponsor` below has it: this is a
     // role the writer can GIVE a section, not one every new script starts with.
-    { role: 'section', label: 'Section', seed: false, hint: 'An ordinary part of the script.' },
+    { role: 'section', label: 'Section', labels: { ar: 'القسم' }, seed: false, hint: 'An ordinary part of the script.' },
     // A sponsor read is a real kind of beat in a video script and is marked as one in
     // trade practice, so it is a ROLE here rather than a section the writer has to
     // remember to label by hand. `seed: false` keeps it out of a new script: most
@@ -71,7 +81,7 @@ export const LONG_VIDEO_FORMAT: Format = {
       seed: false,
       hint: 'A paid read. Say it in the video itself, not only in the description.',
     },
-    { role: 'cta', label: 'CTA', max: 1 },
+    { role: 'cta', label: 'CTA', labels: { ar: 'دعوة لاتخاذ إجراء' }, max: 1 },
   ],
   /**
    * THE SHELF'S LANES — what the bottom dock shows that nothing else does (revised N5,
@@ -208,8 +218,8 @@ export const SHORT_VIDEO_FORMAT: Format = {
   editorSurface: 'teleprompter',
   structureTemplate: [
     { role: 'cold-open', label: 'Cold open', max: 1, hint: 'Earn the scroll in the first second.' },
-    { role: 'turn', label: 'Turn' },
-    { role: 'cta', label: 'CTA', max: 1 },
+    { role: 'turn', label: 'Turn', labels: { ar: 'نقطة التحول' } },
+    { role: 'cta', label: 'CTA', labels: { ar: 'دعوة لاتخاذ إجراء' }, max: 1 },
   ],
   // Same de-duplication as the Video script above (DA-C): the tree and the Shorts lens
   // already carry `sections` and `reels`. A Short is one cut, so its whole shelf is the
@@ -269,9 +279,9 @@ export const NEWSLETTER_FORMAT: Format = {
   // phone shows; the dek is the preheader, which every email client treats as its own
   // field beside the subject rather than as the body's first line.
   structureTemplate: [
-    { role: 'subject', label: 'Subject', max: 1, hint: 'A phone shows about 30–40 characters.' },
+    { role: 'subject', label: 'Subject', labels: { ar: 'سطر الموضوع' }, max: 1, hint: 'A phone shows about 30–40 characters.' },
     { role: 'dek', label: 'Dek', max: 1, hint: 'The preheader. It sits beside the subject, not inside the body.' },
-    { role: 'section', label: 'Section', hint: 'Short paragraphs read better here than dense blocks.' },
+    { role: 'section', label: 'Section', labels: { ar: 'القسم' }, hint: 'Short paragraphs read better here than dense blocks.' },
     { role: 'ps', label: 'P.S.', max: 1 },
   ],
   // The same de-duplication as the two video Formats (DA-C): the tree and the Skim lens
@@ -469,7 +479,7 @@ export const ARTICLE_FORMAT: Format = {
   tempoSource: READING_PACE_SOURCE, // ADR 0042 §1 — same citation as the Newsletter
   editorSurface: 'prose',
   structureTemplate: [
-    { role: 'headline', label: 'Headline', max: 1, hint: 'What the piece is, in one line.' },
+    { role: 'headline', label: 'Headline', labels: { ar: 'عنوان المقال' }, max: 1, hint: 'What the piece is, in one line.' },
     {
       role: 'dek',
       label: 'Dek',
@@ -479,6 +489,7 @@ export const ARTICLE_FORMAT: Format = {
     {
       role: 'section',
       label: 'Section',
+      labels: { ar: 'القسم' },
       hint: 'One idea under its own heading. Current guidance runs 1,500–2,500 words in all.',
     },
     { role: 'cta', label: 'Closing ask', max: 1, hint: 'What the reader should do next.' },
@@ -556,12 +567,14 @@ export const MESSAGE_FORMAT: Format = {
     {
       role: 'proposition',
       label: 'Proposition',
+      labels: { ar: 'عرض البيع الفريد' },
       max: 1,
       hint: 'The one thing this campaign promises. Every asset is cut from it.',
     },
     {
       role: 'pillar',
       label: 'Pillar',
+      labels: { ar: 'ركيزة' },
       hint: 'One of the three to five ideas the campaign carries.',
     },
     {
@@ -573,6 +586,7 @@ export const MESSAGE_FORMAT: Format = {
     {
       role: 'boilerplate',
       label: 'Boilerplate',
+      labels: { ar: 'نبذة عن الشركة' },
       max: 1,
       seed: false,
       hint: 'The standing paragraph about the client. Written once here, not in every asset.',

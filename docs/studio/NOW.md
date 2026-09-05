@@ -70,18 +70,9 @@ that word in `DEV-D-028`), and the name line now carries the Arabic mark است�
 (ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
 and no application code changed.
 
-The first of the copywriting family's own mechanisms landed 2026-09-04 (ADR 0192,
-roadmap row M8): a Campaign's brief now asks the two closed choices the trade decides
-altitude by — what the reader already knows, and how worn the market's claims are — as the
-third `BriefFieldShape`, and the Craft drawer's Method tab reads them. Which named methods
-a drawer offers is now DATA on the project type (`CraftProfile`), so a campaign is offered
-ten published copy structures and a YouTube video project the same three story ones it has
-always had. The chosen rung prints one line of what the source says the copy must do, with
-its credit under it, and the sheets a source claims for that rung come first — three claims
-declared, seven sheets claiming nothing, which is the honest state rather than a gap.
-Refused and recorded: three live trademarked frameworks, two acronyms traceable to nobody,
-one 1975 sequence with no stable wording, and pain 8's own "identity sheet", for which no
-published structure exists.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the first of the family's own mechanisms, landed 2026-09-04 (ADR 0192)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
@@ -132,6 +123,17 @@ Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budg
 Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
 (ADR 0109): the three defects building the Campaign found and their answers (ADRs 0156,
 0167, 0206, 0209, 0215) — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+**An Arabic delivery's section headings are Arabic (ADR 0219, 2026-09-05).** The copy
+deck's Section column, `master.md`'s headings and the editor hand-off page all printed the
+studio's own seeded English role words — "Proposition", "Pillar" — inside otherwise-Arabic
+files. A seeded title is the studio's word, not the writer's, and it is now translated
+while it is still character-for-character the Format's English label, and never after the
+writer types anything. Eight of twenty role words ship an Arabic form, each transcribed
+from a named source in `research/arabic-section-role-words.md`; the other twelve ship their
+English label rather than an invented word, and ADR 0219 §4 says why for each. The pass
+also found that `slugify` keys every Arabic document and section as `untitled`, a larger
+defect in the same file with a different cause, unowned.
 
 **Hand off no longer contradicts itself about unsaved work (ADR 0217).** Every document
 but the open one is assembled from its LAST SAVE, and the pane used to promise the folder
