@@ -831,7 +831,7 @@
    action exists — research/fix-from-a-findings-list.md). */
 .ed-findings-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem;
+  grid-template-columns: minmax(0, 1fr) 7rem 10.5rem;
   align-items: center;
   gap: var(--w-space-2);
 }
@@ -849,4 +849,31 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* THE IGNORE CELL (ADR 0177) — the third and last column of a check row, holding the
+   two scopes side by side. It keeps its width whether it draws one control or two, so
+   the Fix column beside it never shifts as the eye runs down the list, and so an
+   Ignored row's Restore lands in the same place a row's Ignore did. */
+.ed-findings-ignore {
+  display: flex;
+  gap: var(--w-space-1);
+  inline-size: 100%;
+}
+.ed-findings-ignore-btn {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* An Ignored row reads with the others but does not jump: the words it names may no
+   longer be anywhere in the piece, so it is a `span`, and it drops the pointer and the
+   hover a real row carries rather than promising a destination it does not have. */
+.ed-findings-row--static {
+  cursor: default;
+}
+.ed-findings-row--static:hover {
+  background-color: transparent;
 }

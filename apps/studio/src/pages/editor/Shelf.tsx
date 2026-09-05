@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type ShotListRow, type StudioDocument } from '@katib/core'
+import { type CheckFinding, type DocTakes, type FindingDismissal, type FindingDismissalGrain, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type ShotListRow, type StudioDocument } from '@katib/core'
 import { ChevronDownIcon } from '@/shared/icons'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { Resizer } from './Resizer'
@@ -49,6 +49,10 @@ interface ShelfProps {
   onJump: (sectionId: string) => void
   /** Apply a finding's one correction (ADR 0176) — passed straight to `FindingsPanel`. */
   onFixFinding?: (finding: CheckFinding) => void
+  /** Set a finding aside at one of its two scopes, and take one back (ADR 0177). */
+  onIgnoreFinding?: (finding: CheckFinding, grain: FindingDismissalGrain) => void
+  dismissals?: readonly FindingDismissal[]
+  onRestoreDismissal?: (key: string) => void
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their
    * own category: an open promise is exactly a jumpable row — "you promised this
@@ -107,6 +111,9 @@ export function Shelf({
   readsWholeJob,
   onJump,
   onFixFinding,
+  onIgnoreFinding,
+  dismissals,
+  onRestoreDismissal,
   promises,
   comments,
   sourceLinks,
@@ -166,6 +173,9 @@ export function Shelf({
             onRun={onRunChecks}
             onJump={onJump}
             onFix={onFixFinding}
+            onIgnore={onIgnoreFinding}
+            dismissals={dismissals}
+            onRestoreDismissal={onRestoreDismissal}
             arabicManuscript={arabicManuscript}
             readsWholeJob={readsWholeJob}
             structuralSearch={

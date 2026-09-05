@@ -481,6 +481,16 @@ word decides._
    rewrites through `updateSection`, re-runs the checks so the row leaves, and scrolls to the
    place — each the convention the grounding pass found. A Packaging finding is fixable too. The
    applier refuses, with a sentence, when the writing moved under the offsets since Run.
+11. [x] **A finding you have judged stays judged** — built 2026-09-04 (ADR 0177), the unit ADR
+   0176 named and left. The panel recomputed its whole list from nothing on every Run, so a
+   writer who had decided "this 'just' stays" was shown it again on every run for the life of
+   the piece. A judgement is now stored on the document, keyed on the check, the exact words and
+   the text either side of them — never on an offset, which shifts under any edit above it and
+   would move a judgement onto words nobody was ever shown. Two separately-labelled scopes,
+   Word's own **Ignore** / **Ignore all**; an **Ignored** chip listing what was set aside, each
+   row saying its scope in words and carrying a Restore, because every product where a dismissal
+   can be trusted also ships a place to go and look at it. Every span-bearing check now reports
+   its span, which is what tells one "just" from the other.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 

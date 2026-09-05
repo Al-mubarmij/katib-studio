@@ -46,6 +46,7 @@ import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
+import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
 import { readParagraphDirections } from './paragraphDirection'
@@ -908,6 +909,38 @@ function parseSectionLinks(
   return Object.keys(out).length > 0 ? out : undefined
 }
 
+/**
+ * The findings a writer had already judged when the snapshot was taken (ADR 0177).
+ *
+ * Rebuilt field by field like everything else in a version snapshot, because this
+ * function builds `snapshot` from scratch — a document that merely passes through
+ * `parseKtb` keeps the key by being spread whole, but a snapshot only keeps what is
+ * copied here. Every field is checked: a judgement is the one record that makes a
+ * finding NOT appear, so a malformed one must be refused loudly rather than silently
+ * hiding something nobody set aside.
+ */
+function parseDismissedFindings(value: unknown, path: string): FindingDismissal[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  if (value.length === 0) return undefined
+  return value.map((record, index) => {
+    const recordPath = `${path}[${index}]`
+    if (!isPlainObject(record)) invalidArchiveField(recordPath)
+    if (record.grain !== 'instance' && record.grain !== 'class') invalidArchiveField(`${recordPath}.grain`)
+    const dismissal: FindingDismissal = {
+      grain: record.grain,
+      check: requiredString(record.check, `${recordPath}.check`) as FindingDismissal['check'],
+      // '' is legitimate — a whole-section finding names no words (see `FindingDismissal`).
+      text: typeof record.text === 'string' ? record.text : invalidArchiveField(`${recordPath}.text`),
+    }
+    if (record.grain === 'class') return dismissal
+    dismissal.sectionId = requiredString(record.sectionId, `${recordPath}.sectionId`)
+    dismissal.before = typeof record.before === 'string' ? record.before : invalidArchiveField(`${recordPath}.before`)
+    dismissal.after = typeof record.after === 'string' ? record.after : invalidArchiveField(`${recordPath}.after`)
+    return dismissal
+  })
+}
+
 function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: string): StudioDocument {
   if (!isPlainObject(value)) invalidArchiveField(path)
   const id = requiredString(value.id, `${path}.id`)
@@ -947,6 +980,8 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     }
     snapshot.beatSheet = [...value.beatSheet]
   }
+  const dismissedFindings = parseDismissedFindings(value.dismissedFindings, `${path}.dismissedFindings`)
+  if (dismissedFindings !== undefined) snapshot.dismissedFindings = dismissedFindings
   // The four craft instruments (ADR 0187). Each is read through its own tolerant reader
   // in `craftInstruments.ts` rather than validated field by field here: those readers
   // already drop a damaged row and keep the rest, which is the behaviour an archive
