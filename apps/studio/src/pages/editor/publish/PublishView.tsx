@@ -15,7 +15,9 @@ import {
   publishItemsForArchive,
   isJobScoped,
   selectedPublishItems,
+  versionPanelFrom,
   type Brief,
+  type LexiconEntry,
   type ChapterClock,
   type Format,
   type LengthCap,
@@ -24,7 +26,9 @@ import {
   type PublishFinding,
   type PublishPart,
   type PublishRecipe,
+  type DocTakes,
   type StudioDocument,
+  type DocumentVersion,
 } from '@katib/core'
 import {
   isPublishLanguageCatalogued,
@@ -41,6 +45,7 @@ import { withPathSeparators } from '@/shared/PathSeparator'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { Tooltip } from '@/shared/Tooltip'
+import { readTakes } from '@/shared/persistence/takesStore'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 
 /**
@@ -120,6 +125,15 @@ export interface PublishViewProps {
   briefProfile: BriefProfile | null
   /** The JOB's brief — one idea for every document in it (ADR 0037 §1). */
   brief: Brief
+  /**
+   * The versions filed against the OPEN document (ADR 0194), live, so the deck's
+   * options file reads what the writer has said so far rather than what was last
+   * written to the store — the same reason `document` itself is held live here. Any
+   * OTHER document in the job is read from the store beside its own text.
+   */
+  takes: DocTakes
+  /** The JOB's own names and terms — the same scope, for the same reason (ADR 0186). */
+  ownWords: readonly LexiconEntry[]
   chapterClock: ChapterClock
   /**
    * The writer's studio-wide pace (ADR 0042 §3), so the handed-off chapters and shorts
@@ -136,6 +150,12 @@ export interface PublishViewProps {
   packagingProfile: PackagingProfile | null
   /** True when the document has unsaved edits, so the view can say what it will use. */
   dirty: boolean
+  /**
+   * The OPEN document's saved versions, newest or oldest first — order does not matter,
+   * `versionPanelFrom` sorts by `createdAt` itself. Only a recipe that declares a version
+   * panel reads them (ADR 0198); every other project type ignores them entirely.
+   */
+  versions: readonly DocumentVersion[]
   /** Injected only so a test can publish without a clock. */
   now?: () => string
 }
@@ -175,10 +195,14 @@ export function PublishView(props: PublishViewProps) {
     deliverablesProfile,
     briefProfile,
     brief,
+    takes,
+    ownWords,
     chapterClock,
     pace,
     formatOf,
     packagingProfile,
+    versions,
+    dirty,
     now: nowFn,
   } = props
   const projectTitle = project?.title ?? doc.title
@@ -289,6 +313,14 @@ export function PublishView(props: PublishViewProps) {
       // does however the project came to have it — and says it once per job rather than
       // differently for each document in it (ADR 0037 §1).
       brief,
+      // The versions filed against this document, so the deck can print the options
+      // considered (ADR 0194). The open document's are the live ones the writer is
+      // still editing; another document in the same job is read from the store, the
+      // same way its own text is. A document with nothing filed writes no such file.
+      takes: target.id === doc.id ? takes : readTakes(target.id),
+      // The project's own names and terms, threaded exactly like the brief above so the
+      // handed-off page carries them to whoever receives the script (ADR 0186).
+      ownWords,
       format: formatOf(target.formatId),
       // The honest clock (ADR 0042 §3) — was never threaded through, so a shorts file
       // always counted at the Format's default clock even when the writer had set their
@@ -307,12 +339,15 @@ export function PublishView(props: PublishViewProps) {
       deliverablesProfile,
       briefProfile,
       brief,
+      ownWords,
       chapterClock,
       formatOf,
       pace,
       language,
       chrome,
       deliveryRecipe,
+      doc.id,
+      takes,
     ],
   )
 
@@ -516,6 +551,30 @@ export function PublishView(props: PublishViewProps) {
           ? 'Tick at least one thing to put in the folder first.'
           : undefined
 
+  /**
+   * THE VERSION THIS FOLDER IS BEING HANDED OFF AT (ADR 0198, roadmap M7).
+   *
+   * The writer's LATEST save of the open document, because that is the writing the packet
+   * is assembled from — every earlier version is a round already handed over. `dirty` is
+   * the honest half: when the live document has moved on since that save, the page says
+   * so rather than letting a recipient read the folder as that version exactly.
+   *
+   * Computed only for a recipe that declares a panel, so a video packet does not pay for
+   * a section comparison it will never print, and `undefined` when the document has no
+   * saved version at all — there is no round to name, and no panel is the right answer
+   * (`publishIndexHtml` renders the empty string for it).
+   *
+   * A job that hands off SEVERAL documents still prints one panel, for the document Hand
+   * off was opened from: the panel names the round, and the round is the job's, not one
+   * file's. Stated in ADR 0198 rather than left as a silent choice.
+   */
+  const versionPanel = useMemo(() => {
+    if (recipe.versionPanel !== true || versions.length === 0) return undefined
+    const latest = [...versions].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))[0]
+    if (!latest) return undefined
+    return versionPanelFrom(versions, latest.id, dirty) ?? undefined
+  }, [recipe, versions, dirty])
+
   const run = useCallback(async () => {
     setOutcome({ kind: 'working' })
     // ADR 0128 — this whole body used to have no catch of its own: an unexpected
@@ -589,6 +648,7 @@ export function PublishView(props: PublishViewProps) {
         // destination: the only files with caps are the packaging ones, and only a
         // Format that declares that destination writes them (ADR 0169).
         caps: packagingCapsByArtifact(packagingProfile),
+        version: versionPanel,
       })
       const handoff = downloadBytes(archive)
       setOutcome({ kind: 'done', handoff, paths: archive.paths })
@@ -607,6 +667,7 @@ export function PublishView(props: PublishViewProps) {
     projectTitle,
     nowFn,
     formatOf,
+    versionPanel,
     pace,
     language,
     chrome,
@@ -660,7 +721,7 @@ export function PublishView(props: PublishViewProps) {
             already named the project once, with no generated "For {project}" sentence,
             which is why it needed no change there. The fact is asserted against the
             "handoff" Help page in helpContent.test.ts. */}
-        {props.dirty ? (
+        {dirty ? (
           <p className="w-note pb-head__note">
             This document has edits you have not saved. The folder is made from what is on
             screen now, so those edits are in it.

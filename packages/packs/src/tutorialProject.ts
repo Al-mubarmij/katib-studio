@@ -74,11 +74,14 @@ export const TUTORIAL_PROJECT_TYPE: ProjectType = {
   singleDocumentFormatIds: ['format.long-video'],
   // The same shape as a real YouTube video project: Packaging and Deliverables hang under
   // the DOCUMENT they act on, not under the project (ADR 0037).
-  rootNodes: ['brief', 'documents', 'materials'],
+  rootNodes: ['brief', 'documents', 'materials', 'terms'],
   documentNodes: ['packaging', 'deliverables'],
   deliverableSetIds: [],
   packagingProfileId: 'packaging.youtube',
   briefProfileId: 'brief.long-video',
   deliverablesProfileId: 'deliverables.long-video',
+  // The same methods as a real YouTube video project — the tutorial is an ordinary
+  // project in every respect (ADR 0192).
+  craftProfileId: 'craft.story-structure',
   publishRecipeId: 'publish.long-video',
 }

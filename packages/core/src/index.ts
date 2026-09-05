@@ -20,8 +20,14 @@ export * from './checks'
 export * from './findingDismissals'
 export * from './craft'
 export * from './handoffNotes'
+// `scaffoldSheets` only — the copy-scaffold CATALOGUE is reached at
+// `@katib/core/copyScaffolds`, deliberately NOT from this barrel, so its credits and
+// step notes travel with the drawer that shows them rather than with the entry chunk
+// (the measurement is ADR 0188's; the shape is ADR 0187 §9's).
+export * from './scaffoldSheets'
 export * from './ideaSets'
 export * from './craftInstruments'
+export * from './sequence'
 // NOT re-exported here on purpose: `./craftCatalogue` is a subpath export
 // (`@katib/core/craftCatalogue`). It builds its two catalogues by joining ids to prose
 // with `.map()` at module scope, and a bundler will not remove work like that from a
@@ -46,6 +52,7 @@ export * from './packaging'
 export * from './targets'
 export * from './brief'
 export * from './briefImport'
+export * from './lexicon'
 export * from './documentDeliverables'
 export * from './sentences'
 export * from './captions'
@@ -61,4 +68,5 @@ export * from './zip'
 export * from './publish'
 export * from './shortDocument'
 export * from './derivedDocument'
+export * from './jobFindings'
 export * from './sectionSplit'

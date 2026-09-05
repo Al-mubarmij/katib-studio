@@ -44,6 +44,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     formats: [{ id: 'format.long-video', label: 'Video script' }],
     projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'A project',
@@ -69,6 +70,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     openPromises: [],
     markPromiseSetup: noop,
     markPromisePayoff: noop,
+    keepPromiseFromElsewhere: noop,
     materials: [],
     linkMaterial: noop,
     removeMaterial: noop,
@@ -192,7 +194,7 @@ describe('the tutorial project', () => {
   })
 
   it('is a YouTube video project in every other respect, so it teaches the real studio', () => {
-    expect(TUTORIAL_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials'])
+    expect(TUTORIAL_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials', 'terms'])
     // Packaging and Deliverables hang under each DOCUMENT (ADR 0037 §2), so the
     // tutorial teaches the shape a real job has.
     expect(TUTORIAL_PROJECT_TYPE.documentNodes).toEqual(['packaging', 'deliverables'])

@@ -53,7 +53,7 @@ test('open File menu is axe-clean (scrollable-region-focusable excepted)', async
 
 test('command palette is axe-clean, results and empty states both', async ({ page }) => {
   await newProject(page)
-  await page.keyboard.press('Meta+k')
+  await page.keyboard.press('ControlOrMeta+k')
   await expect(page.locator('.cmdk-input')).toBeVisible()
   await expectClean(page, 'palette with results')
   await page.keyboard.type('zzzz-no-such-command')
@@ -81,7 +81,7 @@ test('Hand off surface is axe-clean', async ({ page }) => {
 // CONTEXTUAL (a lens already open changes which rows exist), so each starts clean.
 test('Preview lens is axe-clean (deferred here by unit 1)', async ({ page }) => {
   await newProject(page)
-  await page.keyboard.press('Meta+k')
+  await page.keyboard.press('ControlOrMeta+k')
   await expect(page.locator('.cmdk-input')).toBeVisible()
   await page.keyboard.type('Preview')
   await page.getByRole('option', { name: 'Preview', exact: true }).click()
@@ -91,7 +91,7 @@ test('Preview lens is axe-clean (deferred here by unit 1)', async ({ page }) => 
 
 test('Teleprompter lens is axe-clean (deferred here by unit 1)', async ({ page }) => {
   await newProject(page)
-  await page.keyboard.press('Meta+k')
+  await page.keyboard.press('ControlOrMeta+k')
   await expect(page.locator('.cmdk-input')).toBeVisible()
   await page.keyboard.type('Teleprompter')
   // Two palette rows match ("Teleprompter script (.txt)" first); pick the lens row.

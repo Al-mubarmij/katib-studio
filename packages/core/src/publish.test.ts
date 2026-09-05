@@ -12,6 +12,7 @@ import {
   publishArchive,
   publishArchiveFilename,
   publishEntryFilename,
+  publishFileContent,
   publishFolderName,
   publishIndexHtml,
   publishItemHasContent,
@@ -21,8 +22,10 @@ import {
   type PublishContext,
   type PublishItem,
   type PublishRecipe,
+  type PublishVersionPanel,
 } from './publish'
 import { type StudioDocument } from './document'
+import { type DocTakes, type Take } from './takes'
 import { appendToDescription, chapterLines, derivedChapters, packagingOf, premiereTimeText } from './packaging'
 import { paceBasis } from './targets'
 import { formatSeconds } from './runtime'
@@ -1720,5 +1723,169 @@ describe('per-language caption files in the Hand-off packet', () => {
       translations: [{ id: 't-fr', language: 'French', sections: { s1: 'Bonjour.' } }],
     }
     expect(publishItemHasContent(CAPTIONS_ITEM, CONTEXT(withTranslation))).toBe(true)
+  })
+})
+
+describe('the deck prints the options considered, and only the ones a writer explained (ADR 0194)', () => {
+  const doc = (): StudioDocument =>
+    makeDocument({
+      sections: [
+        { id: 's1', title: 'Proposition', body: 'The line that ships.' },
+        { id: 's2', title: 'Proof', body: 'The number nobody disputes.' },
+      ],
+    })
+
+  const take = (over: Partial<Take> & Pick<Take, 'id' | 'anchorId' | 'text'>): Take => ({
+    preview: over.text,
+    name: '',
+    note: '',
+    createdAt: NOW,
+    state: 'kept',
+    ...over,
+  })
+
+  const filed: DocTakes = {
+    anchors: [
+      { id: 'anc-1', sectionId: 's1', text: 'Proposition\n\nThe line that ships.', currentId: null },
+      { id: 'anc-2', sectionId: 's2', text: 'Proof\n\nThe number nobody disputes.', currentId: null },
+    ],
+    takes: [
+      take({ id: 't1', anchorId: 'anc-1', text: 'A longer swing at the same idea.', name: 'The long one', note: 'Says it twice.' }),
+      take({ id: 't2', anchorId: 'anc-1', text: 'A version nobody explained.' }),
+      take({ id: 't3', anchorId: 'anc-1', text: 'A killed line, with its reason.', note: 'Too close to theirs.', state: 'cut' }),
+      // A whole slot where nothing was explained: it writes no block at all.
+      take({ id: 't4', anchorId: 'anc-2', text: 'Another proof.' }),
+    ],
+  }
+
+  it('writes the line in the deck and each explained option beneath it, cuts included', () => {
+    const text = publishFileContent('publish.campaign.options', { ...CONTEXT(doc()), takes: filed })
+    expect(text).toBe(
+      [
+        'Proposition',
+        'CHOSEN: The line that ships.',
+        'also considered: A longer swing at the same idea.',
+        '    The long one — Says it twice.',
+        'also considered: A killed line, with its reason.',
+        '    Too close to theirs.',
+        '',
+      ].join('\n'),
+    )
+    // A version nobody said anything about is working history and stays home.
+    expect(text).not.toContain('A version nobody explained.')
+    // And a slot where nothing was explained writes no block at all.
+    expect(text).not.toContain('Proof')
+  })
+
+  it('writes nothing at all when no version carries a name or a reason', () => {
+    const nothingSaid: DocTakes = { anchors: filed.anchors, takes: [take({ id: 't4', anchorId: 'anc-2', text: 'Another proof.' })] }
+    expect(publishFileContent('publish.campaign.options', { ...CONTEXT(doc()), takes: nothingSaid })).toBe('')
+  })
+
+  it('writes nothing when the caller has no takes to give — every packet before this one', () => {
+    expect(publishFileContent('publish.campaign.options', CONTEXT(doc()))).toBe('')
+  })
+})
+
+describe('the version panel on a deck index page (ADR 0198)', () => {
+  const PANEL: PublishVersionPanel = {
+    label: 'Second round',
+    number: 2,
+    total: 3,
+    savedAt: NOW,
+    note: 'Shortened the proposition and cut the second proof.',
+    since: {
+      number: 1,
+      addedSections: 0,
+      removedSections: 1,
+      changedSections: 2,
+      wordsBefore: 410,
+      wordsAfter: 366,
+    },
+    unsaved: true,
+  }
+
+  const page = async (recipe: PublishRecipe, version?: PublishVersionPanel): Promise<string> => {
+    const { items } = await publish()
+    return publishIndexHtml({
+      recipe,
+      projectTitle: 'Launch the studio',
+      generatedAt: NOW,
+      parts: [{ documentTitle: 'Message', folder: '', items, manifest: [] }],
+      ...(version ? { version } : {}),
+    })
+  }
+
+  it('prints the version, the writer’s note and the plain counts when the recipe declares a panel', async () => {
+    const html = await page({ ...RECIPE, versionPanel: true }, PANEL)
+    expect(html).toContain('<h2>Version</h2>')
+    expect(html).toContain('Second round — V2 of 3, saved')
+    expect(html).toContain('Shortened the proposition and cut the second proof.')
+    expect(html).toContain(
+      'Since V1 — sections added: 0, removed: 1, changed: 2; words: 410 to 366.',
+    )
+    expect(html).toContain('This folder also carries writing done after that version was saved.')
+  })
+
+  it('says nothing at all when the recipe declares no panel, whatever the caller passes', async () => {
+    const withoutDeclaration = await page(RECIPE, PANEL)
+    const bare = await page(RECIPE)
+    expect(withoutDeclaration).toBe(bare)
+    expect(bare).not.toContain('<h2>Version</h2>')
+  })
+
+  it('drops each line the studio does not actually hold', async () => {
+    const html = await page(
+      { ...RECIPE, versionPanel: true },
+      { ...PANEL, note: '', since: undefined, unsaved: false },
+    )
+    expect(html).toContain('Second round — V2 of 3, saved')
+    expect(html).not.toContain('Since V')
+    expect(html).not.toContain('writing done after that version was saved')
+  })
+
+  it('names an UNNAMED version by its place and date alone, never by a raw timestamp', async () => {
+    const { label: _dropped, ...unnamed } = PANEL
+    const html = await page({ ...RECIPE, versionPanel: true }, unnamed)
+    expect(html).toContain('V2 of 3, saved')
+    expect(html).not.toContain('—  — V2')
+    expect(html).not.toContain(NOW)
+  })
+
+  /**
+   * THE PASS-THROUGH, END TO END (ADR 0198, roadmap M7). Until this landed the panel was
+   * reachable only by `publishIndexHtml`'s own tests: nothing carried a version from the
+   * view into the archive, so no folder a writer actually downloaded ever printed one.
+   * The ZIP is STORED, not deflated (`zip.ts`), so the page's own text is literally in
+   * the bytes and can be read back without a decompressor.
+   */
+  it('reaches the folder a writer downloads, and leaves every other recipe’s bytes alone', async () => {
+    const { packet, items } = await publish()
+    const build = async (recipe: PublishRecipe, version?: PublishVersionPanel) =>
+      publishArchive({
+        recipe,
+        parts: [{ documentTitle: 'Why Chernobyl Exploded', packet, items }],
+        projectTitle: 'Why Chernobyl Exploded',
+        generatedAt: NOW,
+        sha256,
+        ...(version ? { version } : {}),
+      })
+
+    const text = new TextDecoder().decode((await build({ ...RECIPE, versionPanel: true }, PANEL)).bytes)
+    expect(text).toContain('Shortened the proposition and cut the second proof.')
+    expect(text).toContain('Second round — V2 of 3, saved')
+
+    // A recipe that declares no panel is unchanged to the byte, whatever is passed.
+    const bare = await build(RECIPE)
+    expect((await build(RECIPE, PANEL)).bytes).toEqual(bare.bytes)
+  })
+
+  it('escapes a note that contains markup', async () => {
+    const html = await page(
+      { ...RECIPE, versionPanel: true },
+      { ...PANEL, note: '<script>alert(1)</script>' },
+    )
+    expect(html).not.toContain('<script>alert(1)</script>')
+    expect(html).toContain('&lt;script&gt;')
   })
 })

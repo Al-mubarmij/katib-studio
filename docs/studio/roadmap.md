@@ -98,9 +98,12 @@ a second set (`packages/packs/src/formats.ts`, ADR 0158).
   three written formats the first to declare TWO deliverable sets, and it exposed the two
   places that assumed a video — Hand off requiring a deliverables profile it never used,
   and `exportLabelsFor` unable to be handed "no deliverables" — both fixed at the seam.
-  **The family is not finished:** part 4 §7 names the units after this one (destination
-  profiles for copy, the designer's per-page notes, the version panel, cross-project
-  reuse), and three of the owner's four calls in part 1 are still open (part 4 §8).
+  **The family is not finished:** the Campaign is its shared CORE, and the eight surfaces a
+  copywriter is hired to produce are the section below. Part 4 §7's four named units
+  (destination profiles for copy, the designer's per-page notes, the version panel,
+  cross-project reuse) each sit under a row there. Part 1's three remaining owner calls were
+  decided 2026-09-05 under "you recommend and continue", each overturnable in one line
+  (OPEN-QUESTIONS §A23, [ADR 0202](decisions/0202-the-copywriting-surfaces-road.md) §3).
   Two defects found by building it are now closed, each as its own unit: the caption
   leak in `editorHandoffHtml`, which hit every non-spoken document in a VIDEO job too
   (ADR 0156), and the "from Script" menu literal a campaign's writer reads (ADR 0167).
@@ -119,204 +122,201 @@ a second set (`packages/packs/src/formats.ts`, ADR 0158).
   Its ADR lands with unit 1, after the owner rules (OPEN-QUESTIONS §A21). **Explicitly not sync,
   not backup and not co-editing** — off-device backup is the separate decision that does need a
   ruling on `NOW.md` §1, and the persistence-store unification is ITS first unit, not this one's.
-- [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
-  preview is declared, not built; verified 2026-09-03); the bridge
-  is small and standards-backed (subject/preheader lengths, plain-text part, links list,
-  image slots, send-ready export). Spec page first.
+- [ ] **1 · Newsletter — ABSORBED into the copywriting family's C3, 2026-09-05** (ADR 0202,
+  OPEN-QUESTIONS §A23). The format, the email export and the repurposing target exist (the
+  paginated preview is declared, not built; verified 2026-09-03), and the bridge is small and
+  standards-backed (subject/preheader lengths, plain-text part, links list, image slots,
+  send-ready export). None of that changed. What changed is that it is one row with the email
+  sequence rather than a row of its own, on the feature map's own words (part 2 §4: "the two
+  should be one decision, not two"). `format.newsletter` is untouched and a writer still starts
+  a newsletter. The spec page is C3's.
 - [ ] **2 · Article** — headline, dek, sections, closing ask exist; bridge: description/SEO
   fields, pull quotes, image slots, CMS-ready export. Spec page first.
 - [ ] **3 · Social thread** — hook, points, closing post exist; bridge: per-post length
   against the platform's published limit, media slots, the thread as a numbered export.
 - [ ] **4 · Short as its own project type** — today a document inside a video project
   (ADR 0135); its own start and its own set.
-- [x] **5 · A guard that makes the gap impossible to hide** (SHIPPED, ADR 0157) — a format
-  may declare only a deliverable set whose deliverables it can produce; a Newsletter
-  pointed at a shot list fails the suite. Built ahead of rows 0–4 because it touches none
-  of their seams: `pages/editor/publish/formatDeliverableSets.test.ts` reads one maximal
-  document under each Format and under a teleprompter-surfaced twin of it, so what the
-  FORMAT withholds separates from what the writer simply did not write. Today's five all
-  pass — each writes real files of `publish.long-video`, so ADR 0037 §3's declaration is
-  honest — and the four files the three text Formats withhold (ADR 0081) are a table a
-  change has to come through. The rows above still have to give the written Formats their
-  own sets; this is what holds the line when they do.
+- [x] **5 · A guard that makes the gap impossible to hide** — **shipped under ADR 0157**;
+  the row moved verbatim to
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 
-## Row 0's mechanisms, scoped (from [`reference/copywriting-studio/`](reference/copywriting-studio/INDEX.md))
+## The copywriting family — the eight surfaces, and the mechanisms under them
 
-_Added 2026-09-04. The one solution in parts names fourteen pains and answers each with a
-mechanism ([`01-pains-and-answers.md`](reference/copywriting-studio/01-pains-and-answers.md)),
-and inventories the features and the new seams behind them
-([`02-feature-map.md`](reference/copywriting-studio/02-feature-map.md)). Neither page carried a
-line here, so the road's row 0 pointed at the pages without saying what building them costs.
-Each row below is one mechanism AS THE PAGES WRITE IT — nothing is added, renamed or merged —
-with the shipped code it stands on and what is missing, every citation checked at `16300bd`._
+_Rewritten 2026-09-05 ([ADR 0202](decisions/0202-the-copywriting-surfaces-road.md)). It replaces
+"Row 0's mechanisms, scoped" (2026-09-04), which is now verbatim in
+[`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md). That section
+listed fourteen MECHANISMS, one per difficulty in
+[`01-pains-and-answers.md`](reference/copywriting-studio/01-pains-and-answers.md), so the road
+after the Campaign was a list of answers to problems and never a list of what a copywriter is
+HIRED to produce. That list was already written, in the archived 2026-08-11 pass: eight surface
+archetypes over one shared core
+(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+§2A, the table at lines 74–83; the shared-versus-pack split is §2B at lines 87–100). The rows
+below are those eight. The fourteen mechanisms are all still here, under their own M ids so the
+ADRs and pull requests citing them stay true, each sitting under the core or the one surface it
+belongs to._
 
-**This section SCHEDULES NOTHING** (ADR 0006). Part 1's four calls are unanswered: which
-pains and answers are in, out or later; the first type; whether Email absorbs the Newsletter
-row; whether cross-project reuse and review states are decided now. A row here is a scope
-estimate for the owner to rule on, not an adopted unit. Row 0 stays the live sequence, and
-the Campaign's spec is written from the rows the owner keeps.
+**Why a surface is a row and a mechanism is not.** §2A's claim is that "the difference between
+'a naming studio' and 'a microcopy grid' is a manifest, not a codebase" (:102): one authoring
+core, and a pack declaring **length unit · structure schema · applicable craft lenses · preview
+mode · export target** (:70). A mechanism is therefore either part of the core, built once and
+had by every surface, or one of a pack's five declarations. Neither of those is something a
+writer starts, and ADR 0154's rule for the road above is that a row is something a writer starts.
 
-- [ ] **M1 · The campaign that knows itself** (pain 1: one idea, thirty assets, they drift).
-  Every asset is cut from one **Message** document — the idea, the proposition, the pillars,
-  the proof, the mandatories, the boilerplate — and keeps its birth record; the pillars are
-  the studio's threads, and the coverage bar reads which pillar each asset carries.
-  **Builds on:** `deriveDocumentFromSource` (`packages/core/src/derivedDocument.ts:138`, ADR
-  0038) and the birth record with its three states (ADR 0149 phases 1–2b, shipped);
-  `Section.threads` (`packages/core/src/document.ts:132`); the masthead's keyword filter
-  (`apps/studio/src/pages/editor/ManuscriptMasthead.tsx`); the exposure lane
-  (`apps/studio/src/pages/editor/TimelineLanes.tsx:169`, ADR 0095).
-  **To build:** the Message as a Format whose roles are the message hierarchy's parts;
-  derivation into several documents of several formats (one target per call today); ADR 0149
-  **phases 3 and 4** — the marker at the changed sentence, and "used in 14 assets" — designed
-  and not built; the coverage bar reading across a job's documents instead of one.
-- [ ] **M2 · Promise pairs across documents** (pain 2: the ad's promise the page does not keep).
-  The ad's promise is a setup, the page's opening its payoff; the promises lane lists every
-  open pair in the campaign.
-  **Builds on:** the promise marks, `StoryPromise` (`packages/core/src/document.ts:238`, ADR
-  0133); the cross-document passage links ADR 0149 phase 5 names.
-  **To build:** a promise pair whose setup and payoff sit in two documents. Today both ends
-  are section ids inside one document, and phase 5's links are named, not built.
-- [ ] **M3 · Claims carried by their proof** (pain 3). Proof is material, a claim links to the
-  exact passage it rests on, and the deck prints each claim with its source line. The studio
-  never says a claim is true (ADR 0004; the sourcing posture is ADR 0080).
-  **Builds on:** Materials and exact passage links (`packages/core/src/document.ts:388`, ADR
-  0020), the Coverage view (`apps/studio/src/pages/editor/CoverageView.tsx`), and the
-  script-with-sources serializer (`publish.script.sources`).
-  **To build:** the deck's own claim-with-source layout. The link model and the unused-material
-  read are shipped as they stand.
-- [ ] **M4 · The reader's own words** (pain 4). Reviews and interview notes are materials; a
-  swiped line is linked; Skim shows the grounded lines, Coverage the voice-of-customer material
-  never used.
-  **Builds on:** the same seam as M3, plus Skim (`apps/studio/src/pages/editor/SkimView.tsx`).
-  **To build:** nothing new in the mechanism — the pages call this the same mechanism doing a
-  third job. What it needs is the material tags §2b names, and a Format that declares it.
-- [x] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
-  **The MECHANISM landed 2026-09-04 (ADR 0208); the ad set’s slot Format did not, and is the
-  Campaign spec’s.** One cited `LengthCap` and one counter replace the three spellings the studio
-  had; `SectionSlot.cap` and `LengthUnit 'chars'` are wired; a field carries every cap its
-  destination publishes and binds on the tightest, which is what makes an Arabic description
-  honest against YouTube’s byte limit; YouTube’s three fields, X’s per-post 280 and the packet
-  index all read from it. What is NOT built is this row’s own first sentence — a Format whose
-  sections ARE the platform’s slots — because that is a project type and the owner’s type rulings
-  are open. The original scope, for the record:
-  A format whose sections are the platform's own slots as data, with the runtime readout saying
-  "six characters left of thirty" and the platform's posture in its own words (Google refuses
-  the thirty-first; Meta folds past 125).
-  **Builds on:** `LengthUnit 'chars'` and `Format.hardCap`, both reserved
-  (`packages/core/src/types.ts:20`, `:96`); the grapheme counter `packagingCount`
-  (`packages/core/src/packaging.ts:521`, ADR 0024 §3); the counter's shipped surface
-  (`apps/studio/src/pages/editor/packaging/CharacterCount.tsx`); `PackagingFieldRule` with its
-  `limitSource` (`packages/packs/src/packagingProfiles.ts:39`, `:48`); the preview's four rules
-  (`apps/studio/src/pages/editor/packaging/PackagingPreview.tsx`); opening likeness for
-  headlines that repeat each other (`packages/core/src/tension.ts:91`); the labelled estimate
-  shape `visibleEstimate` (`packagingProfiles.ts:46`).
-  **To build:** seam 1 below — a destination profile that declares its own fields, caps,
-  postures and slots. Today the packaging record is the fixed YouTube six
-  (`packages/core/src/packaging.ts:52`).
-- [ ] **M6 · Options with their reasons, and the writer's own swipe file** (pain 6). Takes per
-  slot carry the headline's kind and a note; Cuts keep the killed lines; saved lines resurface
-  on the slot they belong to; the deck prints "options considered".
-  **Builds on:** Takes and their kept/cut states (`packages/core/src/takes.ts:49`); packaging
-  options with a primary (`packages/core/src/packaging.ts:294`); `SavedLine` and its gentle
-  resurfacing (`packages/core/src/craft.ts:500`).
-  **To build:** a label and a note on a take; resurfacing scoped to the slot in hand; the deck
-  section that prints them. Across jobs is M15, out.
-- [ ] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
-  The deck's title page prints "V2 of 3, 4 September"; "Since V1" is derived from the compare
-  as plain facts, and the red page stays in the compare lens.
-  **Builds on:** named versions (`packages/core/src/version.ts:11`) and
-  `packages/core/src/compareVersions.ts`; the hand-off index already states a version.
-  **To build:** the derived change note travelling into the deck, and the deck's title page.
-- [ ] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
-  writing at the wrong altitude). Two closed choices on the brief reorder the craft sheets;
-  nothing detects a beat and nothing scores.
-  **Builds on:** the brief profile as data (`packages/packs/src/briefProfiles.ts:73`); the
-  checklist shape the beat sheet already has (`packages/core/src/craft.ts:189`,
-  `CRAFT_TEMPLATES` at `:58`).
-  **To build:** seams 3 and 5 below — a closed-choice brief field (`BriefFieldShape` is `line`
-  or `block` today, `briefProfiles.ts:27`) and a craft catalogue declared per project type,
-  with the reorder rule as data.
-- [ ] **M9 · The skim and the first five seconds** (pain 9). Skim is the skimmer's read as it
-  stands; the preview clock draws, at the reading pace, where a reader is at five seconds and
-  where the phone's first screen ends, as an estimate with its source stated.
-  **Builds on:** Skim (`SkimView.tsx`); the reading pace and its citation
-  (`packages/core/src/pace.ts:101`, `READING_PACE_SOURCE`) — note the feature map cites this as
-  `runtime.ts:255`, and it is `pace.ts`; the fold estimate's shape (`visibleEstimate`).
-  **To build:** the reading-pace clock over a page, and the five-second line. The
-  five-second-test practice is not in the corpus yet and part 1 says to check it before drawing.
-- [x] **M10 · Mandatories as a plain check — PER ASSET, shipped 2026-09-04 (ADR 0191)**
-  (pain 10). Seam 2 landed with it: a Format declares which checks run over a document
-  written in it (`Format.checkIds`), and the two Arabic checks stay universal because their
-  condition is the text and not the kind of writing. The brief's Must say and Must not say
-  are two fields now (one box could not be checked without a syntax somebody invented), the
-  brief profile declares which field is which, and both checks read Arabic and English
-  through ADR 0171's matcher. Superlatives ships as the five terms the UK ASA publishes
-  guidance pages for — no authority anywhere enumerates, which the research says out loud —
-  and is honestly silent in Arabic. The seam's first act was to stop Coverage calling a
-  Message's one-sentence Proposition a stub.
-  **Left of the row, and why:** the **column on the campaign's coverage bar**, which reads a
-  whole JOB. No check in this studio has ever seen more than one document; that is M1's
-  cross-document seam (`02-feature-map.md` §5), and half of it built here would be built
-  wrong. Number consistency between the Message and its assets is cross-document too, and
-  its bilingual half is M11's. **Composing** a disclosure line from sponsor fields (ADR
-  0080) needs the destination profile of seam 1; a required disclosure is already servable
-  today as a must-say line, which is what the field's own placeholder asks for.
-- [ ] **M11 · The Arabic as its own write, both out** (pain 11). The Arabic sits beside the
-  English section by section, both go out and both are in the deck, each counted against the
-  same cap in its own script; the translator's note carries the transcreation decision; a
-  mechanical pair check joins the engine (numbers, mandatories, links present in both).
-  **Builds on:** the Translations node with language, Arabic register and numerals
-  (`packages/core/src/translations.ts:44`–`:61`, ADRs 0064–0070); the translator's note
-  (`packages/core/src/translatorNotes.ts`, ADR 0071); the grapheme counting above.
-  **To build:** seam 7 below — the "both out" posture through the packet, the three pair
-  checks, and the bilingual deck page, whose Arabic-right convention part 1 holds back until it
-  is confirmed first-party.
-- [x] **M12 · The deck, its missing-list and its packs** (pain 12) — **ADR 0195**, 2026-09-04.
-  Three things landed. A per-section **note that goes out** (`Section.handoffNote`, declared by
-  `PublishRecipe.sectionNote`), authored in the Inspector and printed inside the deck under its
-  own section and on the hand-off page — inside the deck rather than beside it, because all
-  three sources say the same deck serves the client and the builder. The **missing-list**:
-  four checks declared on the recipe (`PublishRecipe.handoffChecks`) that the ADR 0088 report
-  runs and that refuse nothing — an empty section, a Format part the deck has no section for,
-  a named brief line left empty, a promise set up and not paid off. And **three packs** —
-  client, designer, developer — real because the developer's carries the copy as **keyed
-  strings** (CSV and JSON, keys derived from the document and section titles, transcribed from
-  Ditto's Dev IDs, research §2.3).
-  **Left out on purpose, with reasons in the ADR:** which assets a campaign INTENDED and has
-  not written (nothing on `main` records an asset plan; `repurposeTargets` is a different
-  claim), a per-claim proof record, a finding for a section with no note, and the notes in
-  File ▸ Export ▸ Word/PDF — that last one is a real gap with its seam named
-  (`export.ts`'s shared block model) and is its own unit.
-- [ ] **M13 · The sequence's send calendar** (pain 13). A job already holds several documents;
-  the calendar is derived from their order and each one's declared day offset, in
-  pre-production, never a send.
-  **Builds on:** several documents per project (ADRs 0029, 0037); the timeline lane that derives
-  chapters from sections at a clock (`apps/studio/src/pages/editor/TimelineLanes.tsx`).
-  **To build:** order and spacing across a job's documents, and the lane reading them.
-- [ ] **M14 · The naming and tagline surface** (pain 14). Many one-liners side by side, length
-  beside each, sound devices marked BY HAND with the shipped highlight marks, a shortlist, and
-  clearance notes as linked materials. Never a scorer.
-  **Builds on:** the `oneliners` surface core reserves (`packages/core/src/types.ts:29`); Takes;
-  the packaging shortlist with one primary; the highlight marks (ADR 0035).
-  **To build:** the surface itself. The data seams are reserved and empty.
-- [ ] **M15 · Past the edge, named so they are not lost** (part 1 §15, and part 2 §5's two).
-  Cross-project reuse — the client's terms, boilerplate and swipe file following the writer into
-  the next job — sits outside the one-project model. Review states need a second person in the
-  studio. Pre-launch panel feedback needs a paid outside panel and is at most a hand-off target.
-  **Builds on / to build:** each needs its own decision before any type relies on it. Named
-  here, out of scope, scheduled nowhere.
+**Where a surface lives is that surface's own question, and C1's is answered.** The feature map
+writes these as project types with their own hand-offs
+([`02-feature-map.md`](reference/copywriting-studio/02-feature-map.md) §4); ADR 0201 ruled the
+ad matrix is a Campaign DELIVERABLE cut from the Message on the prose canvas, not a project type
+beside it. Both hold, because a surface is pack data either way (ADR 0002, and the
+feature-availability rule): what its spec decides is whether a writer reaches it by starting a
+project or by deriving a document from a Message. ADR 0201 has decided that for C1. Each other
+row decides it in its own spec page, before code, as row 0 did.
 
-**The seven seams the rows share** (part 2 §5), each data-declared so a type carries only what
-it declares (the feature-availability rule): **1.** a destination profile declaring its own
-fields, caps, postures and preview slots (today the fixed YouTube six, `packaging.ts:52`);
-**2.** checks declared per format with copy's own finders (SHIPPED 2026-09-04, ADR 0191:
-`Format.checkIds`, with Bidi and Arabic held out as universal); **3.** a craft catalogue declared per project type (today one list in core,
-`craft.ts:58`); **4.** a per-section note that goes out, in the deliverables seam ADR 0025
-built; **5.** a closed-choice brief field (`briefProfiles.ts:27`); **6.** character-unit slots —
-`'chars'`, `hardCap` per slot, grapheme counts, a labelled expansion estimate (all reserved,
-none wired); **7.** the two-language pair as two writes, both out, with the mechanical pair
-checks. Three of these cross documents for the first time: derivation into many assets (M1),
-promise pairs (M2), and the coverage bar over a job (M1, M10).
+**This section schedules ONE row** (ADR 0006): C1, which `NOW.md` §3 already carries as the next
+unit. C2 to C8 are named and ordered so nothing is lost by omission, and each still needs its own
+spec page the owner sees before any code.
+
+### The shared core, and what is already on it
+
+§2B's core list (:89–93) is the editor engine and its op-log, versions and the Take/variant
+primitive, the Client/Brand object copy is written against, the craft-lens engine with its lenses
+declared per pack, and the preview, export, shortlist and annotation frameworks. In this studio
+that core is the **Campaign** (row 0 above, ADR 0158) and the mechanisms below. Two of them, M2
+and M11, are the studio's own additions to §2B rather than anything the archive named: the
+promise pair is ADR 0133's mark, and the two-language pair is ADR 0183's language-equality law,
+which the 2026-08-11 pass predates.
+
+| Mechanism (part 1's pain) | Its place in §2B | State on 2026-09-05 |
+|---|---|---|
+| **M1** the campaign that knows itself | the Client/Brand object and the editor engine (:90–91) | in PR [#68](https://github.com/Al-mubarmij/katib-studio/pull/68), ADR 0193, with M2 and M3 |
+| **M2** promise pairs across documents | the studio's own (ADR 0133), not §2B's | in PR #68 |
+| **M3** claims carried by their proof | the Client/Brand object's material half (§3) | in PR #68 |
+| **M4** the reader's own words | the same material seam, doing a third job (part 1 §4) | not started; no branch at 2026-09-05 |
+| **M6** options with their reasons | "the **Take/variant** primitive (every deliverable needs 'keep alternate versions')" (:91) | in PR [#66](https://github.com/Al-mubarmij/katib-studio/pull/66), ADR 0194 |
+| **M7** the version panel and the change note | "versions" (:91) | in draft PR [#71](https://github.com/Al-mubarmij/katib-studio/pull/71), ADR 0198, landed in part: the History field and the hand-off pass-through are the next M7 unit |
+| **M10** mandatories and disclosure | the craft-lens ENGINE is core, "lenses are *declared per pack*" (:92) | in PR [#65](https://github.com/Al-mubarmij/katib-studio/pull/65), ADR 0191 |
+| **M11** the Arabic as its own write | the studio's own (ADR 0183), not §2B's | shipped in part 2026-09-05, ADR 0203: the Arabic goes out, a note per language, the `translation` check; the bilingual deck page, `.docx`/print and the per-language cap stay open |
+| **M12** the deck, its missing-list and its packs | "export framework" is core, the export ITSELF is per pack (:93, :100) | in PR [#64](https://github.com/Al-mubarmij/katib-studio/pull/64), ADR 0195; the notes reach File ▸ Export ▸ Word and PDF since 2026-09-05 (ADR 0209) |
+
+**M15 stays out** (part 1 §15, part 2 §5): cross-project reuse, review states and a paid
+pre-launch panel each need a decision before any surface relies on them. Reuse is decided at C5
+below; the other two are named and scheduled nowhere.
+
+**The seven seams the surfaces share** (part 2 §5), each data-declared so a surface carries only
+what it declares: **1.** a destination profile declaring its own fields, caps, postures and
+preview slots (today the fixed YouTube six, `packaging.ts:52`); **2.** checks declared per format
+with copy's own finders (today one list for every document, `checks.ts:641`); **3.** a craft
+catalogue declared per project type (today one list in core, `craft.ts:58`); **4.** a per-section
+note that goes out, in the deliverables seam ADR 0025 built; **5.** a closed-choice brief field
+(`briefProfiles.ts:27`); **6.** character-unit slots — `'chars'`, `hardCap` per slot, grapheme
+counts, a labelled expansion estimate (all reserved, none wired); **7.** the two-language pair as
+two writes, both out, with the mechanical pair checks. Three of them cross documents for the
+first time: derivation into many assets (M1), promise pairs (M2), and the coverage bar over a job
+(M1, M10).
+
+### The eight surfaces
+
+C1 to C5 are in the order [`02-feature-map.md`](reference/copywriting-studio/02-feature-map.md)
+§6 recommends and for the reasons it gives. C6, C7 and C8 come after because §6 ranks only five;
+they are archive packs the feature map did not carry as rows of its own, which is stated per row
+rather than resolved here.
+
+- [x] **C1 · The ad set — the Ad-Variant Matrix** (§2A:78: "A grid: rows = asset slots (15
+  headline slots ≤30, 4 desc ≤90 for RSA; primary/headline/desc for Meta), **live char-count
+  meters**, platform preview card"; why it differs: "Ads are *slot systems with hard caps and
+  platform previews*, not prose"). First because §6 gives five reasons: the most published rules,
+  the clearest real structure, the truest previews, the sharpest bilingual question, and six of
+  the seven seams exercised. **Carries M5** (the slot and its published cap), whose seam is in PR
+  [#45](https://github.com/Al-mubarmij/katib-studio/pull/45) — the destination profile
+  past YouTube and the `'chars'`/`hardCap` unit. **Shape settled by ADR 0201:** a Campaign
+  deliverable cut from the Message on the ADR 0014 canvas, not a project type with its own field
+  editor. Its platform corpus is kept at `research/ad-variant-matrix-platforms.md`. This is the
+  row `NOW.md` §3 carries as the next unit.
+  **Shipped 2026-09-05 (ADR 0206):** three Formats whose sections ARE the destination’s slots —
+  Google and Microsoft search ads and Meta ad copy — cut from the Message as Campaign assets, NOT
+  a project type of their own, every slot carrying its destination’s own cited maximum. No posture
+  is declared anywhere, because neither Google nor Microsoft publishes what it does to typed text
+  past the cap in anything this studio could reach; “Meta folds past 125” is dropped outright, and
+  the Meta Format ships with no cap at all.
+- [ ] **C2 · The web page — the Section-Stack** (§2A:81: "Vertical stack of typed section blocks
+  (hero / about / feature / pricing / FAQ), each with headline+body+CTA slots; responsive
+  preview"; "Web copy is *modular, scannable sections*, each with its own slots"). §6 puts it
+  second, for the two frames, the outline and the notes. **Carries M9** (the skim and the first
+  five seconds), which is this surface's preview declaration; not started, and part 1 §9 says the
+  five-second-test practice is not in the corpus yet and must be checked before anything is
+  drawn. §2A:85 makes the case study, the press release and the SEO page schema variants of this
+  surface or of C7, so the **press release** §6 says "can land between" lands here as a schema,
+  not as a ninth pack.
+- [x] **C3 · The email and its sequence — the Email-Sequence Builder** (§2A:83: "**Multi-message
+  timeline/horizontal shelf**: each node = one email (subject+preview+body), cadence spacing
+  between nodes, sequence-arc labels"; "A sequence is a *timeline of related messages*, not one
+  document"). **This absorbs road row 1, Newsletter** — decided 2026-09-05, OPEN-QUESTIONS §A23,
+  evidence in ADR 0202 §3.2, on the feature map's own words: "The Newsletter row already on the
+  road (row 1) is the Email type's first member; the two should be one decision, not two" (§4).
+  `format.newsletter` is untouched and stays a Format a writer starts; what folds is the ROW.
+  **Carries M13** (the sequence's send calendar), which is the cadence spacing; not started, no
+  branch at 2026-09-05.
+  **Shipped 2026-09-05 (ADR 0205), as M13, the sequence:** the order the documents are read in is
+  the project's own document order, each step declares how many days it comes after the one
+  before it and why it is there, and the day ("Day 0, Day 3, Day 7") is derived and never stored.
+  Pre-production, never a send. Not called a calendar: `sequence` is the reserved word. A project
+  node of its own, not a lane. ADR 0205 answered the Newsletter question the other way from ADR
+  0202 — `NEWSLETTER_FORMAT` already is the email surface, so a sequence is several of them in an
+  order; the two agree the Format does not move, and the road as cut here stands. Left for its own
+  row: the sequence does not reach the copy deck yet, and the subject and preheader caps.
+- [ ] **C4 · The product-copy grid — the Microcopy Grid** (§2A:79: "Spreadsheet-like **key →
+  string** table with per-key char limit, **state column** (default/empty/error/loading), context
+  note, aria-label, short-variant column; export CSV/JSON"; "closer to a localization file than a
+  document"). §6 puts it fourth. Its seam is the `grid` surface core reserves
+  (`packages/core/src/types.ts:28`); no mechanism of the fourteen is its own, because part 1 was
+  written from a campaign's difficulties and never reached product copy.
+- [x] **C5 · The name and the tagline — the Naming/Tagline Studio** (§2A:76: "Many one-liners
+  side by side in a gallery; per-candidate sound/meaning/recall notes; scoring columns;
+  **shortlist tray**; clearance checklist per finalist"; "Naming is *divergent then convergent*
+  over dozens of candidates"). §6 puts it fifth, and names the reuse decision as its gate.
+  **Carries M14**, which is this surface written the studio's way: sound devices marked BY HAND
+  with the shipped highlight marks and never a scorer (ADR 0004 forbids the archive's "scoring
+  columns", and that is a deliberate departure from §2A, not an oversight). Not started, no
+  branch at 2026-09-05. **Cross-project reuse is this row's own first question**, decided
+  2026-09-05 to be answered here rather than now (OPEN-QUESTIONS §A23, ADR 0202 §3.3).
+  **Shipped 2026-09-05 (ADR 0207):** the `Naming sheet` Format, born blank inside a Campaign: a
+  `name` and a `tagline` role, both repeatable, on the ordinary prose canvas. "Many one-liners side
+  by side, length beside each" is the shipped **Skim lens** doing a second job, so no surface was
+  built and the candidates keep Findings, the craft instruments and the Arabic checks. Sound devices
+  are marked BY HAND with the highlight marks; setting a candidate aside is cutting it. From-scratch
+  creation became a project type's own declaration (`ProjectType.standaloneFormatIds`). M14's row
+  is verbatim in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+- [x] **C6 · The load-bearing line — the Line/Fragment Bench** (§2A:77: "Value prop, positioning,
+  boilerplate, bios — a few tightly-worked sentences with variant stacks and a 'canonical +
+  length-variants' link"; "These are *load-bearing* single lines reused everywhere; needs variant
+  + provenance"). §6 does not rank it: the feature map folds its content into the brand-voice row
+  rather than giving it a surface. It is kept as its own row because §2A's reason for separating
+  it from C5 is the canonical-plus-variants link, which no other surface has. This is also where
+  the organic social caption would sit; nothing in the records gives that a surface today.
+  **Shipped 2026-09-05 (ADR 0214):** the campaign's load-bearing lines — the positioning line, the
+  bio, and the organic social caption, which had no surface anywhere before this — are one Format
+  cut from the Message onto the prose canvas. A line's shorter and longer versions are Takes with
+  ADR 0194's name and note, and where each line came from is the birth record. Its Caption states
+  NO character cap, on purpose: of ten platforms only X, Bluesky and Mastodon publish their counting
+  rule as inspectable source (`research/social-caption-published-limits.md`). Two readouts it shares
+  with the naming sheet are left open in ADR 0214 §5.
+- [ ] **C7 · The long sales page — the Long Sales-Page Editor** (§2A:82: "Long-form editor with
+  **section blocks tagged to awareness stage**; a framework rail (AIDA/PAS/FAB) and an
+  **awareness-ladder ribbon**; runtime/read-length meter"; "Long-form persuasion is
+  *stage-sequenced argument*"). §6 does not rank it either. **M8 is half built for it already**:
+  the reader's rungs on the brief and the ten copy structures are in PR
+  [#67](https://github.com/Al-mubarmij/katib-studio/pull/67), ADR 0192, as a brief field and a
+  craft-drawer reorder that any surface can read; what §2A:82 puts HERE is the ribbon and the
+  rail over the writing itself, which is unbuilt. §2A:85 makes the **spot** (radio, VO, VSL) a
+  timed variant of this surface, so the spot §6 says "can land between" is a schema here, on the
+  spoken instruments that already ship.
+- [ ] **C8 · The design-copy canvas — the Thumbnail/Design-Copy Canvas** (§2A:80: "A few words
+  placed on an **image frame** with safe-zones, contrast/legibility check, hierarchy"; "Copy here
+  is *spatial*, evaluated against an image"). Last, and the one row that has to be checked
+  against a standing prohibition before it is specified: visuals are static template FRAMES that
+  show how content will appear, never a finished or invented visual and never a file (CLAUDE.md,
+  refining ADR 0025). A safe-zone frame with a copy slot is inside that rule; a contrast check
+  against a real uploaded image is a different claim and is not adopted here.
 
 **Out, and said once** (part 2 §3): scores and grades of any kind, text generation, live search
 research and competitor scraping, rendering a sent email across real clients, the publish-time
@@ -419,6 +419,12 @@ _The evidence is four corpus entries; the seam map and the per-row blocker are i
 before it can be built, because ADR 0163's rule is that the studio does not guess at what a
 word decides._
 
+The three rows built on 2026-09-04 — **6** (lexical orthography help, ADR 0173), **8**
+(the Arabic tools a writer runs, ADR 0174) and **9** (per-paragraph text direction, ADR
+0175) — are shipped and moved verbatim to
+[`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md). Their
+numbers are kept where they stand so every citation of this list still reads true.
+
 1. [ ] **Arabic caption norms as pack data** — `captions.ts:33-40` names the gap in the file.
    Needs a published Arabic timed-text specification for characters per line, characters per
    second and the breaking rule; lands as `deliverableSpecs.ts` `CaptionNorms` data plus the
@@ -447,41 +453,8 @@ word decides._
    reading face already (`TeleprompterLens.tsx:108`); the Arabic one is separate and tracked
    nowhere. The standards entry's optical-size finding makes it a need rather than a
    preference, and the named-step table shape is already there.
-6. [x] **Lexical orthography help — final ى against ي and ة against ه** — built 2026-09-04
-   (ADR 0173). The blocker written here was wrong twice over. A lexicon does exist and can be
-   licensed: AyaSpell is GPL 2 / LGPL 2.1 / MPL 1.1 tri-licensed and the studio elects the MPL
-   arm. And the class list was wrong: **hamza seats are refused**, not for want of data but
-   because they were measured — a hamza check over the same lexicon flags one word in a
-   hundred of ordinary prose and its commonest fires are wrong, because the seat is a mid-word,
-   four-way, morphologically conditioned decision that a stem list cannot make. Word-final ة/ه
-   and ى/ي are single-position and binary: the shipped check speaks about one word in three
-   thousand with zero wrong answers across 954,264 gold pairs. It observes and never rewrites.
-   **Still open: ض against ظ**, which Ghalatawi enumerates 490,897 times and which has no
-   positional rule to hang a check on.
 7. [ ] **Automatic diacritization** — a model, not a rule. Blocked on the local-first law
    until a bundled model is acceptable to the owner.
-8. [x] **The Arabic tools a writer RUNS** — built 2026-09-04 (ADR 0174). The row the 2026-09-03
-   pass never wrote, because the whole pass was framed as reading. Six operations at
-   `Edit ▸ Arabic`, applied to a selection or to the whole script and taken back with one ⌘Z:
-   remove diacritics, remove tatweel, restore ordinary letters, use Arabic punctuation, and the
-   two digit families. Each names the product that already ships it; tafqit, diacritization and
-   hamza seating are refused under the same rule, because their result is a judgement and not a
-   fact about the characters. Building them found two defects in the detectors: the check was
-   calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
-   from the teaching carrier `ـَ`.
-9. [x] **Per-paragraph text direction** — built 2026-09-04 (ADR 0175). The one Arabic control
-   every shipping product puts on a toolbar, and the studio had none: every paragraph rendered
-   `dir="auto"`, so an Arabic paragraph opening with a Latin brand name laid out left to right
-   with no override. Two buttons on the formatting toolbar, transcribed from Word's Home ▸
-   Paragraph pair, with the same two acts as rows in Edit; auto is the absence of a stored span,
-   so pressing the direction a paragraph already carries hands it back. Stored as an offset span
-   rather than a paragraph index, because three paragraph splitters in this repository disagree
-   about a blank line holding spaces. Honoured on every surface that lays the words out: the
-   canvas, print/PDF/.docx through `manuscriptBlocks`, the hand-off page, and the teleprompter
-   and preview, whose sentence-cut lines now carry the direction of the paragraph they came from.
-   No keyboard chord: two of the five products ship none, the pair Word and LibreOffice share is
-   a Windows-only Ctrl+Right/Left Shift with no macOS equivalent, and the only expressible pair
-   is LibreOffice's alone.
 10. [x] **The findings offer their fix** — built 2026-09-04 (ADR 0176). `CheckFinding` now carries
    its span and, where there is exactly one correct answer, the correction itself; the row draws a
    control showing the result, or "Remove" where the fix only takes characters out. Six of the
@@ -502,6 +475,25 @@ word decides._
    row saying its scope in words and carrying a Restore, because every product where a dismissal
    can be trusted also ships a place to go and look at it. Every span-bearing check now reports
    its span, which is what tells one "just" from the other.
+12. [x] **The words this project spells its own way** — built 2026-09-04 (ADR 0186). The
+   check the row above learned to fix was still speaking about words that were never wrong: a
+   name is exactly the shape ADR 0173 is built to notice, a word no stem list holds. A project
+   now keeps its own list of names and terms, in one place, in either script. Three ways in —
+   the Names and terms node in the project tree, an "Add to Names and terms" control in the
+   finding row's answers cell beside Ignore (Word carries all three on one menu over a flagged
+   word; the cell holds every answer that changes no words, and the fix cell beside it holds the
+   one that rewrites them), and `Edit ▸ Add to Names and terms` over a selection, which
+   is the route an English-only writer has, because the studio ships no English spell check and
+   nothing is ever flagged for them. The Arabic spelling check is the only thing it silences:
+   Word's own documentation states a custom dictionary "plays no role in grammar/style
+   checking", so a listed name that repeats close together is still an echo. And it leaves the
+   studio at Hand off — a Names and terms block heads the lists under the script, on the page
+   and in the exported packet, the way a copyeditor's style sheet travels with the manuscript.
+   **Still open: the mention index** (where each name appears) and a
+   **term-consistency check** (the writing spells a listed name a second way), both recorded in
+   ADR 0186's Limits rather than half-built — §B was at 31,849 of its 32,000 bytes with nothing
+   this unit could honestly close, and the mention half is already open on the Feature
+   Register's FR-U184/FR-U185.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
@@ -524,12 +516,19 @@ word decides._
   thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide
   check** (against your own banned-terms/tone list) · a **motif/callback tracker** with
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
-- [ ] **Names/terms for your own work** (`FR-U184`, `FR-U185`) — one page per
-  person/place/thing, agreed spelling, and mentions.
+- [ ] **Names/terms for your own work — the agreed-spelling half SHIPPED 2026-09-04
+  (ADR 0186); the INDEX half stays live and unscheduled** (`FR-U184`, `FR-U185`). A project
+  keeps its own list of names and terms, the Arabic spelling check respects it, and it goes
+  out with the hand off. What is left is the row's other two thirds: one page per
+  person/place/thing with its **mentions** — which needs every document in the project
+  loaded, the machinery `resolveProjectBrief` already has — and the **curation** half,
+  merging and splitting and redirecting two entries that turn out to be one person.
 - [x] **The remaining craft instruments** — **shipped 2026-09-04 under ADR 0187**; the row
   moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
-- [ ] **Arabic depth** — exact-quote protection · per-show word list (lexicon,
-  `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
+- [ ] **Arabic depth** — exact-quote protection · ~~per-show word list~~ (the word-list
+  half of the lexicon, `FR-U192`, SHIPPED 2026-09-04 under ADR 0186; the consistency ledger
+  and the dialect half are still here) · dialect/register profiles with a validation gate ·
+  the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).
   (The archived "accessibility" bullet closed at the rule: audit ADR 0044, enforcement
   ADR 0046; the named residue is §B6.) **The deterministic half of this row shipped
@@ -558,7 +557,8 @@ zip" delta · the invisible-character inspector (`FR-U272`, the honest tool for 
 no-break-space finding) · the idea inbox (`FR-U011`) · **other project types beyond the five the Charter names**
 (the five are the road above, not the later bucket) · multi-destination packaging · bilingual chrome (`FR-U216`) · replacing the
 fiction-ported runtime multipliers · the copywriting coherence graph, after the family's
-first types (the family itself is row 0 of the road; the
+first surfaces (row 0 of the road is the CAMPAIGN, the family's shared core; the family itself is
+the eight surfaces above it, "The copywriting family" section; the
 cluster map is `the-studio-tomorrow/writer-clusters-mapped-and-unmapped.md`; the archived
 taxonomy is `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`;
 the owner's 2026-09-03 ruling is OPEN-QUESTIONS §A20).

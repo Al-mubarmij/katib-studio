@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   BLANK_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
+  CAMPAIGN_PROJECT_TYPE,
   formatsAtDocumentLimit,
   listFormats,
+  standaloneFormatsFor,
 } from '@katib/packs'
 import {
   commandEnabled,
@@ -33,6 +35,7 @@ import {
 
 const SCRIPT = 'format.long-video'
 const SHORT = 'format.short-video'
+const NAMING = 'format.naming'
 // The Short Format's real label, so these tests mirror production: the collapsed row's
 // label is built from the pack's own label ("Add a Short"), and hardcoding it here
 // would let the two drift apart in the test but not in the app.
@@ -57,6 +60,9 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     })),
     projectTypes: [],
     formatsAtLimit: [],
+    // Read from the pack exactly as the shell reads it (ADR 0207), so these rows are the
+    // real ones a YouTube video project offers rather than a list written here.
+    standaloneFormatIds: standaloneFormatsFor(LONG_VIDEO_PROJECT_TYPE, listFormats()),
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'Why Chernobyl Exploded',
@@ -82,6 +88,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     openPromises: [],
     markPromiseSetup: () => {},
     markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
     materials: [],
     linkMaterial: () => {},
     removeMaterial: () => {},
@@ -131,18 +138,45 @@ describe('the limit is pack DATA, not a rule in the code', () => {
 })
 
 describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
-  it('offers ONLY the Formats whose pack declares standaloneCreation — the Short, today', () => {
-    // The pack is the source of truth: the row list is the declaration, resolved.
-    const declared = listFormats()
+  it('offers a row only where BOTH halves declare it — the Format and the type (ADR 0207)', () => {
+    // The Format's half: which Formats can be born blank at all.
+    const canBeBornBlank = listFormats()
       .filter((format) => format.standaloneCreation === true)
       .map((format) => format.id)
-    expect(declared).toEqual([SHORT])
+    expect(canBeBornBlank).toEqual([SHORT, NAMING])
+    // The type's half: which of them THIS job offers. A video project offers the Short
+    // and not the campaign's naming sheet; a campaign offers the reverse. Before ADR 0207
+    // the generator read the Format's half alone, so a Campaign showed "Add a Short".
+    expect(standaloneFormatsFor(LONG_VIDEO_PROJECT_TYPE, listFormats())).toEqual([SHORT])
+    expect(standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats())).toEqual([NAMING])
+    // A type that declares nothing offers nothing, rather than inheriting every Format
+    // that declares the capability.
+    expect(standaloneFormatsFor(BLANK_PROJECT_TYPE, listFormats())).toEqual([])
+
     const rows = addDocumentRows(ctx())
-    expect(rows.map((row) => row.id)).toEqual(declared)
+    expect(rows.map((row) => row.id)).toEqual([SHORT])
     expect(rows.every((row) => row.enabled)).toBe(true)
     // The Script (and every other derive-only Format) has NO blank-add row at all —
     // that is a data fact of the pack, not a greyed state (ADR 0135).
     expect(rows.some((row) => row.id === SCRIPT)).toBe(false)
+    // And the campaign's own from-scratch document does not leak into a video's menu.
+    expect(rows.some((row) => row.id === NAMING)).toBe(false)
+  })
+
+  it('offers the campaign its naming sheet, and the video none of it', () => {
+    const rows = addDocumentRows(
+      ctx({ standaloneFormatIds: standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats()) }),
+    )
+    expect(rows.map((row) => row.id)).toEqual([NAMING])
+    expect(rows.every((row) => row.enabled)).toBe(true)
+  })
+
+  it('offers nothing where the type names a Format that does not declare the capability', () => {
+    // The two halves must AGREE. A type naming the Script — which is derive-only — buys
+    // no row, so a pack cannot offer a creation route the Format itself refuses.
+    expect(
+      standaloneFormatsFor({ ...LONG_VIDEO_PROJECT_TYPE, standaloneFormatIds: [SCRIPT] }, listFormats()),
+    ).toEqual([])
   })
 
   it('names the leaf row for the thing it makes, from the pack\'s own label', () => {

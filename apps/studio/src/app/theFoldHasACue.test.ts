@@ -121,6 +121,12 @@ const SCROLLPORTS: Scrollport[] = [
     gapRule: '.br-fields',
   },
   {
+    listed: '.tm-view',
+    own: '.tm-view',
+    sheet: 'src/pages/editor/terms/terms.css',
+    gapRule: '.tm-list',
+  },
+  {
     listed: '.pk-view',
     own: '.pk-view',
     sheet: 'src/pages/editor/packaging/packaging.css',
@@ -140,6 +146,12 @@ const SCROLLPORTS: Scrollport[] = [
     own: '.mr-view',
     sheet: 'src/pages/editor/materials/materials.css',
     gapRule: '.mr-view',
+  },
+  {
+    listed: '.sq-view',
+    own: '.sq-view',
+    sheet: 'src/pages/editor/sequence/sequence.css',
+    gapRule: '.sq-list',
   },
 ]
 

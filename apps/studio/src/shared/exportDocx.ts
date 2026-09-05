@@ -16,6 +16,7 @@ import {
   manuscriptBlocks,
   type ManuscriptBlock,
   type ManuscriptBlockKind,
+  type ManuscriptNoteOptions,
   type StudioDocument,
   type TextMark,
   type TextRun as MarkedRun,
@@ -57,6 +58,7 @@ const BLOCK_HEADING: Record<ManuscriptBlockKind, IParagraphOptions['heading']> =
   'section-title': HeadingLevel.HEADING_1,
   paragraph: undefined,
   cue: undefined,
+  note: undefined,
 }
 
 /**
@@ -188,12 +190,19 @@ export function blockParagraph(block: ManuscriptBlock): Paragraph {
   return new Paragraph(options)
 }
 
-/** The whole script as a `docx` document. Exported so the test can pack it itself. */
-export function scriptDocument(doc: StudioDocument): Document {
+/**
+ * The whole script as a `docx` document. Exported so the test can pack it itself.
+ *
+ * `options` carries the ONE thing this file writes that is not the manuscript: the note
+ * the writer left for the next person, when the project's hand-off recipe declares one
+ * (ADR 0209). Omitted — which is every production kind that declares no note — the
+ * paragraphs are byte for byte the ones this encoder has always written.
+ */
+export function scriptDocument(doc: StudioDocument, options?: ManuscriptNoteOptions): Document {
   return new Document({
     title: doc.title,
     styles: DOCUMENT_STYLES,
-    sections: [{ children: manuscriptBlocks(doc).map(blockParagraph) }],
+    sections: [{ children: manuscriptBlocks(doc, options).map(blockParagraph) }],
   })
 }
 
@@ -204,8 +213,11 @@ export function scriptDocument(doc: StudioDocument): Document {
  * in a browser and in the test runner, so the bytes the test unzips are the bytes a
  * writer receives — not a near-enough substitute.
  */
-export async function scriptDocxBytes(doc: StudioDocument): Promise<Uint8Array> {
-  return base64Bytes(await Packer.toBase64String(scriptDocument(doc)))
+export async function scriptDocxBytes(
+  doc: StudioDocument,
+  options?: ManuscriptNoteOptions,
+): Promise<Uint8Array> {
+  return base64Bytes(await Packer.toBase64String(scriptDocument(doc, options)))
 }
 
 function base64Bytes(base64: string): Uint8Array {
