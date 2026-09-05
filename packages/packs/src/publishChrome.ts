@@ -112,6 +112,7 @@ export const PUBLISH_CHROME_AR: PublishChrome = {
   version: {
     heading: 'النسخة',
     panelTemplate: '{label} — النسخة {number} من {total}، حُفظت بتاريخ {date}.',
+    unnamedTemplate: 'النسخة {number} من {total}، حُفظت بتاريخ {date}.',
     sinceTemplate:
       'منذ النسخة {number} — أقسام مضافة: {added}، محذوفة: {removed}، معدّلة: {changed}؛ الكلمات: من {before} إلى {after}.',
     unsaved: 'يحتوي هذا المجلد أيضًا على كتابة جرت بعد حفظ تلك النسخة.',

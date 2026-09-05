@@ -872,6 +872,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     crashRestore,
     lastSavedAt,
     versions,
+    describeVersion,
     restoreVersion,
     lockDraft,
     renameVersion,
@@ -4608,6 +4609,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             chapterClock={chapterClock}
             pace={pace}
             dirty={dirty}
+            versions={historyVersions}
           />
         ) : (
           <ProjectNodeView view={projectView} />
@@ -4681,6 +4683,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               restoreVersion(id)
             }}
             onRenameVersion={renameVersion}
+            onDescribeVersion={describeVersion}
             onLockDraft={lockDraft}
           />
         )}

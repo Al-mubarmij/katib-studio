@@ -1347,8 +1347,14 @@ export interface PublishIndexPart {
  * rather than claiming a number it does not have (ADR 0004).
  */
 export interface PublishVersionPanel {
-  /** The version's own name, as the writer named it in History. */
-  label: string
+  /**
+   * The version's own name, as the writer named it in History — ABSENT for a version
+   * they never named, whose stored `label` is its own ISO `createdAt` and would print
+   * a machine timestamp at the head of the sentence with the same moment, humanised,
+   * three words later. `versionPanelFrom` drops it; the renderer then uses the
+   * chrome's `unnamedTemplate`, which says the same thing without a name.
+   */
+  label?: string
   number: number
   total: number
   savedAt: string // ISO
@@ -1606,12 +1612,15 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     ? [
         `<h2>${escapeHtml(chrome.version.heading)}</h2>`,
         `<p class="note" dir="auto">${escapeHtml(
-          formatChromeTemplate(chrome.version.panelTemplate, {
-            label: version.label,
-            number: localizeDigits(String(version.number), language),
-            total: localizeDigits(String(version.total), language),
-            date: publishGeneratedAtDisplay(version.savedAt, language),
-          }),
+          formatChromeTemplate(
+            version.label ? chrome.version.panelTemplate : chrome.version.unnamedTemplate,
+            {
+              label: version.label ?? '',
+              number: localizeDigits(String(version.number), language),
+              total: localizeDigits(String(version.total), language),
+              date: publishGeneratedAtDisplay(version.savedAt, language),
+            },
+          ),
         )}</p>`,
         version.note ? `<p dir="auto">${escapeHtml(version.note)}</p>` : '',
         version.since
@@ -1758,6 +1767,12 @@ export interface PublishArchiveOptions {
   language?: PublishLanguage
   /** The chrome catalog resolved for `language`. Absent means the English default. */
   chrome?: PublishChrome
+  /**
+   * The version this folder was handed off at (ADR 0198), passed straight through to
+   * `00-START-HERE.html`. Absent — or a recipe that declares no panel — renders the
+   * page exactly as it has always been rendered, down to the byte.
+   */
+  version?: PublishVersionPanel
 }
 
 export interface PublishedArchive {
@@ -1921,6 +1936,7 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       parts: indexParts,
       language: options.language,
       chrome: options.chrome,
+      version: options.version,
     }),
   })
   return {

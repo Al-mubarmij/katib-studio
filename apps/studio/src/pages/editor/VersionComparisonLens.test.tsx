@@ -75,7 +75,7 @@ describe('read-only History comparison', () => {
     const b = version('b', 'B', 'two')
     let selection: string[] = []
     const onCompare = vi.fn()
-    const render = () => root?.render(<VersionsTab versions={[b, a]} comparisonSelection={selection} onComparisonSelectionChange={(next) => { selection = next; render() }} onCompare={onCompare} onRestore={() => undefined} onRename={() => undefined} onLock={() => undefined} />)
+    const render = () => root?.render(<VersionsTab versions={[b, a]} comparisonSelection={selection} onComparisonSelectionChange={(next) => { selection = next; render() }} onCompare={onCompare} onRestore={() => undefined} onRename={() => undefined} onDescribe={() => undefined} onLock={() => undefined} />)
     root = createRoot(host)
     act(render)
     const compare = () => host?.querySelector<HTMLButtonElement>('.ed-versions-compare-btn')

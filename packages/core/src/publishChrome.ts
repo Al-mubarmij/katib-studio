@@ -145,8 +145,15 @@ export interface PublishChrome {
    */
   version: {
     heading: string
-    /** `{label}`, `{number}`, `{total}`, `{date}`. */
+    /** `{label}`, `{number}`, `{total}`, `{date}` — a version the writer NAMED. */
     panelTemplate: string
+    /**
+     * `{number}`, `{total}`, `{date}` — a version the writer never named, whose label
+     * is its own `createdAt` (`isMilestone` in `VersionsTab.tsx` draws the same line).
+     * Without this the panel printed a raw ISO timestamp at the head of the sentence
+     * and then the same moment again, humanised, three words later.
+     */
+    unnamedTemplate: string
     /** `{number}`, `{added}`, `{removed}`, `{changed}`, `{before}`, `{after}`. */
     sinceTemplate: string
     /** Printed when the writing moved on after that version was saved. */
@@ -231,6 +238,7 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
   version: {
     heading: 'Version',
     panelTemplate: '{label} — V{number} of {total}, saved {date}.',
+    unnamedTemplate: 'V{number} of {total}, saved {date}.',
     sinceTemplate:
       'Since V{number} — sections added: {added}, removed: {removed}, changed: {changed}; words: {before} to {after}.',
     unsaved: 'This folder also carries writing done after that version was saved.',

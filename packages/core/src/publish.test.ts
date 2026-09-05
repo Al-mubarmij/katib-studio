@@ -1781,6 +1781,42 @@ describe('the version panel on a deck index page (ADR 0198)', () => {
     expect(html).not.toContain('writing done after that version was saved')
   })
 
+  it('names an UNNAMED version by its place and date alone, never by a raw timestamp', async () => {
+    const { label: _dropped, ...unnamed } = PANEL
+    const html = await page({ ...RECIPE, versionPanel: true }, unnamed)
+    expect(html).toContain('V2 of 3, saved')
+    expect(html).not.toContain('—  — V2')
+    expect(html).not.toContain(NOW)
+  })
+
+  /**
+   * THE PASS-THROUGH, END TO END (ADR 0198, roadmap M7). Until this landed the panel was
+   * reachable only by `publishIndexHtml`'s own tests: nothing carried a version from the
+   * view into the archive, so no folder a writer actually downloaded ever printed one.
+   * The ZIP is STORED, not deflated (`zip.ts`), so the page's own text is literally in
+   * the bytes and can be read back without a decompressor.
+   */
+  it('reaches the folder a writer downloads, and leaves every other recipe’s bytes alone', async () => {
+    const { packet, items } = await publish()
+    const build = async (recipe: PublishRecipe, version?: PublishVersionPanel) =>
+      publishArchive({
+        recipe,
+        parts: [{ documentTitle: 'Why Chernobyl Exploded', packet, items }],
+        projectTitle: 'Why Chernobyl Exploded',
+        generatedAt: NOW,
+        sha256,
+        ...(version ? { version } : {}),
+      })
+
+    const text = new TextDecoder().decode((await build({ ...RECIPE, versionPanel: true }, PANEL)).bytes)
+    expect(text).toContain('Shortened the proposition and cut the second proof.')
+    expect(text).toContain('Second round — V2 of 3, saved')
+
+    // A recipe that declares no panel is unchanged to the byte, whatever is passed.
+    const bare = await build(RECIPE)
+    expect((await build(RECIPE, PANEL)).bytes).toEqual(bare.bytes)
+  })
+
   it('escapes a note that contains markup', async () => {
     const html = await page(
       { ...RECIPE, versionPanel: true },
