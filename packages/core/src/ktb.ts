@@ -1704,6 +1704,11 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>): Record
         label: requiredString(record.label, `${versionPath}.label`),
         createdAt: requiredString(record.createdAt, `${versionPath}.createdAt`),
         wordCount,
+        // ADR 0198. Optional on the way in, and only on the way in: an archive written
+        // before a version could carry a change note has no such key, and reads as no
+        // note rather than as a corrupt file. Everything the studio writes from here on
+        // carries it, so what changed survives export and re-import.
+        note: optionalString(record.note, `${versionPath}.note`) ?? '',
         ...(parentId === undefined ? {} : { parentId }),
         snapshot: parseVersionSnapshot(record.snapshot, `${versionPath}.snapshot`, docId),
       }

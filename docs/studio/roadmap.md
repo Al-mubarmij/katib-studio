@@ -221,12 +221,18 @@ the Campaign's spec is written from the rows the owner keeps.
   resurfacing (`packages/core/src/craft.ts:500`).
   **To build:** a label and a note on a take; resurfacing scoped to the slot in hand; the deck
   section that prints them. Across jobs is M15, out.
-- [ ] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
+- [x] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
   The deck's title page prints "V2 of 3, 4 September"; "Since V1" is derived from the compare
   as plain facts, and the red page stays in the compare lens.
   **Builds on:** named versions (`packages/core/src/version.ts:11`) and
   `packages/core/src/compareVersions.ts`; the hand-off index already states a version.
-  **To build:** the derived change note travelling into the deck, and the deck's title page.
+  **Landed (ADR 0198, 2026-09-04 and 2026-09-05):** round one gave the note on a version, the
+  counts derived from the compare, the chrome in both languages, the store write, and the
+  panel the start-here page renders when a recipe declares one. Round two closed the rest —
+  the field in History where the writer writes the note (`VersionsTab.tsx`, the Inspector's
+  comment-composer form) and the handed-off version travelling from `PublishView` through
+  `publishArchive` to the page, so a Campaign's folder now actually prints it. The Campaign
+  declares the panel; the video packet does not and its page is unchanged to the byte.
 - [ ] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
   writing at the wrong altitude). Two closed choices on the brief reorder the craft sheets;
   nothing detects a beat and nothing scores.
