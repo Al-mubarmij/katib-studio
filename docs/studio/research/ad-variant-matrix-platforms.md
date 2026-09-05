@@ -2,6 +2,8 @@
 
 **Provenance:** GPT-6 Astra · subagent · 2026-09-05
 
+**Addendum, 2026-09-05 (a later pass, a different model).** The findings below were re-checked for ADR 0206 and the result is in [What an ad platform actually publishes about the length of a line](ad-copy-published-limits.md): Microsoft's numbers are now quoted from Microsoft's own documentation source and are the strongest citation the studio has; Google's could not be re-verified, because its Help page is unreachable from these sessions and its own API definitions do not restate them; Meta's field names are confirmed from Meta's SDK and no limit was found to cite. Nothing here is withdrawn.
+
 The owner selected several platforms. This implementation grounding recommends Google responsive search ads, Microsoft responsive search ads, and Meta ads. This is a bounded implementation-grounding pass. Existing corpus checked first: `INDEX.md`, `copywriting-deliverables-and-tools.md`, and the copywriting-studio reference parts 1–4. Findings below distinguish primary evidence from unresolved details. No browser was used.
 
 ## Findings as checked

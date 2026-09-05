@@ -14,9 +14,7 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
-
-### B24. Three facts a cap should carry and does not yet — ADR 0176 (NEW, 2026-09-04)
+### B26. Three facts a cap should carry and does not yet — ADR 0176 (NEW, 2026-09-04)
 
 ADR 0176 gave the studio one cited cap shape and one counter. Three things it declares
 the room for and deliberately does not fill, each because the source does not exist yet
@@ -50,34 +48,6 @@ Also left, and not a gap: **X's own weighted counting method is approximated by 
 clusters**, with the cap's own source sentence saying so. The method is not published in
 enough detail to implement, and an honest labelled proxy is the studio's standing answer
 to that (ADR 0042 §1). It closes only if X publishes the algorithm.
-
-### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
-
-ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
-anything, and measured everything it did not move. Three things were left, each
-deliberately. The first and the third are now closed; the second is still open.
-
-**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
-chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
-localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
-`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
-table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
-meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
-was.
-
-**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
-in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
-new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
-branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
-
-**(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
-2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
-the chunk is fetched on the press, Escape left the keyboard on `BODY`, because the shell
-goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
-before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
-named — the element to return to is captured when the window is REQUESTED, not when it
-mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
-can go back to being a chunk. What that row left is now ADR 0189's own.
 
 ### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
@@ -128,11 +98,8 @@ into the records. Four things were left where they were, each for a stated reaso
   reconciliation changed no application code, one change per unit, so this was not done in
   it. **Closing it:** a one-line addition in `apps/web` plus the site deploy, in whatever
   unit next touches the site.
-- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
-  username's suspected typo, founder amplification, the `/links` page and platform
-  verification spend are tasks rather than decisions about the studio, and that folder is
-  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
-  the line ADR 0181 draws, not an omission.
+- **The launch-runbook tasks stay in the 360 folder** — never a question (its own answer
+  was “nothing”); moved 2026-09-05 to `../reference/open-questions-archive-2026-09.md`.
 - **Two brand deliverables stay deferred.** The Arabic display face is D6, deferred by the
   owner to the Arabic build; the bilingual wordmark set is delivered as far as ADR 0152
   took it. **Closing them:** an owner decision in each case, then its own unit.
@@ -197,11 +164,8 @@ plus one named blind spot:
 Unit 1 of the inline-syntax design shipped (register row 67): the wrap rule, the
 double-tap literal, the scoped `/`. Three things it deliberately did not do.
 
-1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
-   press Tab, type the comment's words right in the line, Enter lifts them out into the
-   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
-   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
-   its own honest limits recorded there; item 2 below still stands.
+1. **The inline annotation ENTRY flow — CLOSED 2026-08-28 by ADR 0145 addendum 3**;
+   the item's text is in `../reference/open-questions-archive-2026-09.md`.
 2. **A trigger character that arrives over a selection WITHOUT being a keystroke** — an
    IME commit, a paste — still replaces the words rather than holding them. The wrap is
    claimed on `handleKeyDown` because that is the last moment the browser's own

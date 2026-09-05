@@ -653,3 +653,54 @@ on purpose and stays live.
    from, so this is recorded as a live choice rather than a settled one. **To close it:**
    the owner says yes or no. If yes, it is a small unit — the same plugin, a second
    trigger character, and the command registry rather than the sources as its contents.
+
+## Answered §B rows, moved 2026-09-05
+
+### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
+
+ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Three things were left, each
+deliberately. The first and the third are now closed; the second is still open.
+
+**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
+chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
+localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
+`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
+table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
+meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
+was.
+
+**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
+in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
+new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
+branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
+
+**(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
+2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
+the chunk is fetched on the press, Escape left the keyboard on `BODY`, because the shell
+goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
+before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
+named — the element to return to is captured when the window is REQUESTED, not when it
+mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
+can go back to being a chunk. What that row left is now ADR 0189's own.
+
+## Answered §B text, moved 2026-09-05
+
+### From B17 (What the inline layer's unit 1 left for later — ADR 0145 addendum 2), item 1
+
+1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
+   press Tab, type the comment's words right in the line, Enter lifts them out into the
+   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
+   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
+   its own honest limits recorded there; item 2 below still stands.
+
+### From B22 (What the 360 reconciliation deliberately did not touch — ADR 0181), the launch-runbook bullet
+
+_Moved 2026-09-05, not because it was answered but because it was never a question: the bullet's own
+closing condition is “nothing”, and §B holds what is still open._
+
+- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
+  username's suspected typo, founder amplification, the `/links` page and platform
+  verification spend are tasks rather than decisions about the studio, and that folder is
+  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
+  the line ADR 0181 draws, not an omission.

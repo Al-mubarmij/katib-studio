@@ -121,24 +121,36 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**Destination profiles for copy — the search-ad set and the landing page as real
-assets.** The Campaign shipped without them on purpose (ADR 0158; part 4 §4): an ad set is
-only real once its slots carry the platform's published caps, and a landing page once its
-search-result row and its fold are, and both need two seams the studio does not have — the
-destination profile generalised past YouTube, and a `'chars'` length unit with a `hardCap`
-(`reference/copywriting-studio/02-feature-map.md` §5, seams 1 and 6). Naming them in
-`repurposeTargets` before those exist would be a menu row that opens onto nothing. The
-caps themselves are already researched (`research/copywriting-deliverables-and-tools.md`).
+**The landing page as a real asset — the ad set half of this entry is now built.** The
+Campaign shipped without either on purpose (ADR 0158; part 4 §4): an ad set is only real
+once its slots carry the platform's published caps, and a landing page once its
+search-result row and its fold are. The AD SET half landed 2026-09-05 (ADR 0206), on the
+counted slot ADR 0176 built: three Formats — Google and Microsoft search ads and Meta ad
+copy — cut from the Message through the same `repurposeTargets` seam a Newsletter uses, on
+the ADR 0014 canvas, every slot carrying its destination's own cited maximum, and the copy
+deck taking them with no recipe change. It needed no destination-profile generalisation
+after all: a Campaign declares no packaging destination, and the caps belong to the
+Format's own slots, which is the case `SectionSlot.cap` was written for. What is left is
+the LANDING PAGE, for its own unchanged reason — its search-result row and its fold are not
+drawn, so the id would open onto nothing.
+
+The evidence is uneven and the code says so: Microsoft's numbers are quoted from Microsoft's
+own documentation source, Google's rest on one transcription of a page these sessions cannot
+reach, and Meta ships with no cap because no first-party Meta limit was found
+(`research/ad-copy-published-limits.md`).
 
 Two defects were found by building the Campaign, and both are now answered. The **caption
 leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
 hits every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit.
 The **"from Script" literal**, which a campaign's writer reads while deriving an email from
 a Message, is ADR 0167's: the derive submenu reads the open document's own source role from
-the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
-**speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
-has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
-limits).
+the pack. The third, found in the Campaign's browser walkthrough — the
+**speaking clock and Runtime target shown for a Format nobody speaks** — is narrowed but not
+closed: ADR 0206 removed the reading estimate from both the Inspector and the status bar for
+a Format measured in CHARACTERS, because "Reading ≈ 0 min" under a thirty-character headline
+is a figure for a delivery that never happens. A Newsletter, Thread or Article still shows a
+reading estimate, which is right for them; what the Article carries and nobody owns is the
+runtime TARGET, one layer up (ADR 0158's limits).
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
