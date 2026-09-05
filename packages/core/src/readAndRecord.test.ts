@@ -803,6 +803,42 @@ describe('the Hand off preflight report (FR-U059, ADR 0036 §5)', () => {
     expect(out.findings.some((finding) => finding.kind === 'refusal')).toBe(true)
   })
 
+  it('says a document is being taken from its last save, first and without refusing (ADR 0217)', () => {
+    // A campaign whose Message had been typed into and never saved read "The manuscript
+    // has no written body text" while the pane's own header said the folder was made
+    // from what is on screen. Only the OPEN document reaches the packet live, so this
+    // sentence is what makes the refusal under it answerable.
+    const out = publishPreflight({
+      recipe: RECIPE,
+      context: CONTEXT(doc('')),
+      selection: new Set(['script']),
+      document: doc(''),
+      format: FORMAT,
+      editsNotSaved: true,
+    })
+    expect(out.findings[0]?.kind).toBe('unsaved')
+    expect(out.findings[0]?.message).toBe(
+      'This document has edits you have not saved, so the folder holds its last save. Open it, choose Restore, and save.',
+    )
+    // The refusal it explains is still there, and this sentence did not cause one.
+    expect(out.findings.some((finding) => finding.kind === 'refusal')).toBe(true)
+    const clean = publishPreflight({
+      recipe: RECIPE,
+      context: CONTEXT(doc('Words.')),
+      selection: new Set(['script']),
+      document: doc('Words.'),
+      format: FORMAT,
+      editsNotSaved: true,
+    })
+    expect(clean.wouldRefuse).toBe(false)
+    expect(clean.findings.map((finding) => finding.kind)).toEqual(['unsaved'])
+  })
+
+  it('says nothing about saving when the caller does not say there is anything to say', () => {
+    const out = report(doc('Words.'), ['script'])
+    expect(out.findings.some((finding) => finding.kind === 'unsaved')).toBe(false)
+  })
+
   it('reports the Format-does-not-declare-the-set refusal BEFORE the button', () => {
     // The one refusal the report could not see until N8. It never mattered while a job
     // handed off one document written in the Format its recipe was named for; it matters

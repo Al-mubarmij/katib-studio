@@ -99,7 +99,9 @@ vi.mock('@/shared/download', async (importOriginal) => {
  * The chosen scope (ADR 0037 §3). `render` hands the view a job of ONE document, which
  * is the whole of ADR 0027's behaviour; this renders a job of two so the choice exists.
  */
-function renderJob(): { script: StudioDocument; short: StudioDocument } {
+function renderJob(
+  options: { shortEditsNotSaved?: boolean; dirty?: boolean } = {},
+): { script: StudioDocument; short: StudioDocument } {
   const script = makeDocument()
   const short: StudioDocument = {
     ...makeDocument(),
@@ -121,8 +123,13 @@ function renderJob(): { script: StudioDocument; short: StudioDocument } {
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
           brief={briefOf(script)}
           projectDocuments={[
-            { id: script.id, title: script.title, formatId: script.formatId },
-            { id: short.id, title: short.title, formatId: short.formatId },
+            { id: script.id, title: script.title, formatId: script.formatId, editsNotSaved: false },
+            {
+              id: short.id,
+              title: short.title,
+              formatId: short.formatId,
+              editsNotSaved: options.shortEditsNotSaved === true,
+            },
           ]}
           loadDocument={(id) => Promise.resolve(id === short.id ? short : undefined)}
           formatOf={() => LONG_VIDEO_FORMAT}
@@ -131,7 +138,7 @@ function renderJob(): { script: StudioDocument; short: StudioDocument } {
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
           packagingProfile={null}
-        dirty={false}
+        dirty={options.dirty === true}
           now={() => NOW}
         />
       </HelpLinkProvider>,
@@ -149,7 +156,10 @@ async function settle(): Promise<void> {
   }
 }
 
-function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
+function render(
+  pace?: { speakingWpm?: number; readingWpm?: number },
+  options: { dirty?: boolean } = {},
+): void {
   const doc = makeDocument()
   const profile = deliverablesProfileFor('deliverables.long-video')
   if (!profile) throw new Error('the long-video deliverables profile is missing')
@@ -167,7 +177,7 @@ function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
           format={LONG_VIDEO_FORMAT}
           project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
           brief={briefOf(doc)}
-          projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
+          projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false }]}
           loadDocument={() => Promise.resolve(undefined)}
           formatOf={() => LONG_VIDEO_FORMAT}
           recipe={LONG_VIDEO_PUBLISH_RECIPE}
@@ -176,7 +186,7 @@ function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
           chapterClock={{ speakingWpm: 150 }}
           pace={pace}
           packagingProfile={null}
-        dirty={false}
+          dirty={options.dirty === true}
           now={() => NOW}
         />
       </HelpLinkProvider>,
@@ -502,6 +512,57 @@ describe('choosing what to hand off', () => {
     )
     expect(notes.some((note) => note.includes('every document you hand off'))).toBe(true)
   })
+
+  /**
+   * THE PANE AND THE FOLDER AGREE ABOUT UNSAVED WORK (ADR 0217). The header used to
+   * promise the whole folder was made from what is on screen; only the open document
+   * is. These two say what is actually true, in the two places a writer reads.
+   */
+  it('names the document the folder will take from its last save, and does not refuse over it', async () => {
+    const { script, short } = renderJob({ shortEditsNotSaved: true })
+    await settle()
+    const findings = [...(host?.querySelectorAll('.pb-finding') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
+    const said = findings.find((text) => text.includes('you have not saved'))
+    expect(said).toBeDefined()
+    // It names WHICH document, because a job's report cannot be acted on otherwise, and
+    // it names the way out rather than leaving the writer to guess at one.
+    expect(said).toContain(short.title)
+    expect(said).toContain('Open it, choose Restore, and save.')
+    expect(said).not.toContain(script.title)
+    // A statement, never a gate: the folder can still be written.
+    expect(
+      host?.querySelector('.pb-finding[data-kind="unsaved"]')?.getAttribute('data-kind'),
+    ).toBe('unsaved')
+    expect(host?.querySelector('.pb-preflight__lead')?.textContent).toContain(
+      'The folder can be written',
+    )
+  })
+
+  it('says nothing about a document whose last save is what the writer is looking at', async () => {
+    renderJob()
+    await settle()
+    const findings = [...(host?.querySelectorAll('.pb-finding') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
+    expect(findings.some((text) => text.includes('you have not saved'))).toBe(false)
+  })
+
+  it('tells the open document’s note the truth about the documents beside it', async () => {
+    renderJob({ dirty: true })
+    await settle()
+    const note = host?.querySelector('.pb-head__note')?.textContent ?? ''
+    expect(note).toContain('The folder takes it as it is on screen')
+    expect(note).toContain('Every other document comes from its last save.')
+  })
+
+  it('leaves the rule out of a job that has no other document to state it for', () => {
+    render(undefined, { dirty: true })
+    const note = host?.querySelector('.pb-head__note')?.textContent ?? ''
+    expect(note).toContain('The folder takes it as it is on screen')
+    expect(note).not.toContain('Every other document')
+  })
 })
 
 /**
@@ -631,7 +692,7 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
             format={LONG_VIDEO_FORMAT}
             project={{ id: 'p1', title: doc.title }}
             brief={briefOf(doc)}
-            projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId }]}
+            projectDocuments={[{ id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false }]}
             loadDocument={() => Promise.resolve(undefined)}
             formatOf={() => LONG_VIDEO_FORMAT}
             recipe={LONG_VIDEO_PUBLISH_RECIPE}

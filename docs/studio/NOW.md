@@ -160,6 +160,14 @@ limits). Also unowned, named by ADR 0195: the deck's per-section **notes do not 
 File ▸ Export ▸ Word or PDF**, which is what the trade actually hands over — the seam is
 `export.ts`'s shared block model, and it is its own unit.
 
+**Hand off no longer contradicts itself about unsaved work (ADR 0217).** Every document
+but the open one is assembled from its LAST SAVE, and the pane used to promise the folder
+was made from what is on screen — so a Campaign whose Message had been typed into and
+never saved was refused with "The manuscript has no written body text" under that promise.
+The report now names each document it is about to take from its last save and names the
+three steps out, and the header claims only the document it is true of. ADR 0011 is
+untouched: the crash backup is read to say the fact, never applied to make the folder.
+
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
 

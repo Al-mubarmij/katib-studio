@@ -93,6 +93,16 @@ export interface PublishScopeDocument {
   id: string
   title: string
   formatId: string
+  /**
+   * True when this document holds work newer than its last save — so the folder will
+   * be made from the save and not from that work (ADR 0217). Never true of the OPEN
+   * document, whose edits props hold live.
+   *
+   * The caller reads it from the crash backup with the SAME test the open path uses to
+   * offer a restore (`backedUpAt > updatedAt`, `StudioProvider.openDocument`), so the
+   * two can never disagree about which documents have unsaved work.
+   */
+  editsNotSaved: boolean
 }
 
 export interface PublishViewProps {
@@ -406,6 +416,11 @@ export function PublishView(props: PublishViewProps) {
         selection,
         document: target,
         format: formatOf(target.formatId) ?? format,
+        // The open document is handed over live, so it is never the one with work the
+        // folder cannot see (ADR 0217).
+        editsNotSaved:
+          target.id !== doc.id &&
+          projectDocuments.some((entry) => entry.id === target.id && entry.editsNotSaved),
       })
       wouldRefuse = wouldRefuse || report.wouldRefuse
       for (const finding of report.findings) {
@@ -431,7 +446,17 @@ export function PublishView(props: PublishViewProps) {
       }
     }
     return { wouldRefuse, findings }
-  }, [deliveryRecipe, contextFor, selection, chosenDocuments, doc, format, formatOf, jobItemIds])
+  }, [
+    deliveryRecipe,
+    contextFor,
+    selection,
+    chosenDocuments,
+    projectDocuments,
+    doc,
+    format,
+    formatOf,
+    jobItemIds,
+  ])
 
   // The size, as Premiere's Project Manager shows it beside its own checkboxes: what
   // ticking this costs, before you commit to it. Serialized text only — the archive
@@ -660,10 +685,24 @@ export function PublishView(props: PublishViewProps) {
             already named the project once, with no generated "For {project}" sentence,
             which is why it needed no change there. The fact is asserted against the
             "handoff" Help page in helpContent.test.ts. */}
+        {/* WHAT THE FOLDER IS MADE FROM, said only about the document it is true of
+            (ADR 0217). It used to end "the folder is made from what is on screen now",
+            which is the whole folder's worth of promise for one document's worth of
+            fact: only the OPEN document reaches the packet live, and every other one
+            comes from its last save. A campaign whose Message had been typed into and
+            never saved read "Message — The manuscript has no written body text" under
+            a header claiming those very edits were in the folder. The second sentence
+            now says what the folder takes from THIS document, and the third states the
+            rule for the rest — shown only where there is a rest to state it for. Which
+            of them actually has unsaved work is said per document in the report below,
+            never guessed at here. */}
         {props.dirty ? (
           <p className="w-note pb-head__note">
-            This document has edits you have not saved. The folder is made from what is on
-            screen now, so those edits are in it.
+            This document has edits you have not saved. The folder takes it as it is on
+            screen, so those edits are in it.
+            {projectDocuments.length > 1
+              ? ' Every other document comes from its last save.'
+              : ''}
           </p>
         ) : null}
       </header>

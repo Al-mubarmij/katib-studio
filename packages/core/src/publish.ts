@@ -2034,6 +2034,13 @@ export type PublishFindingKind =
    * with these showing, exactly as it is with a held-back item showing.
    */
   | 'missing'
+  /**
+   * This document has edits that were never saved, and the folder is being made from
+   * its last save rather than from them (ADR 0217). A statement, never a gate: the
+   * caller supplies the fact, because whether a document has work newer than its last
+   * save is a question about the studio's storage, not about the packet.
+   */
+  | 'unsaved'
 
 export interface PublishFinding {
   /** Stable identity, so a list can be keyed and a test can name one. */
@@ -2052,6 +2059,15 @@ export interface PublishPreflightReport {
 export interface PublishPreflightOptions extends PublishRegistryOptions {
   document: StudioDocument
   format: Format
+  /**
+   * True when this document holds edits that were never saved and the packet is being
+   * assembled from its last save instead (ADR 0217). Only ever true of a document the
+   * writer is NOT looking at: the open one is handed to the packet live, edits and all.
+   *
+   * The caller decides it, because the fact lives in the studio's crash backup and not
+   * in the document — core stays pure and simply says the sentence.
+   */
+  editsNotSaved?: boolean
 }
 
 /**
@@ -2063,6 +2079,27 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
   const findings: PublishFinding[] = []
   const registry = buildPublishRegistry(options)
   const chosen = selectedPublishItems(options)
+
+  // FIRST, BECAUSE IT EXPLAINS WHAT FOLLOWS (ADR 0217). A document that is not on
+  // screen reaches the packet from its last save, so a writer who typed into it and
+  // never saved is reading a report about text they cannot see. Said before the
+  // refusals rather than after them, because "the manuscript has no written body text"
+  // about a document you just wrote in is only answerable once this sentence is there.
+  //
+  // THE WAY OUT NAMES ALL THREE STEPS, and that is not padding. Leaving a dirty
+  // document puts its edits in the crash backup, so simply opening it and saving would
+  // write the EMPTY last save over them — the opposite of what the sentence promises.
+  // The studio offers them back on open (`StudioProvider.openDocument`'s restore
+  // banner) under exactly the condition that produces this finding, so Restore is
+  // always really on screen when a writer follows this line.
+  if (options.editsNotSaved) {
+    findings.push({
+      id: 'unsaved:document',
+      kind: 'unsaved',
+      message:
+        'This document has edits you have not saved, so the folder holds its last save. Open it, choose Restore, and save.',
+    })
+  }
 
   // The engine's own checks, in its own words, in its own stable order.
   const declared = registry.artifacts.flatMap((artifact) => artifact.inputs)
