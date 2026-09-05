@@ -4,11 +4,9 @@ import {
   KTB_FORMAT_VERSION,
   KTB_MIME,
   KtbFormatError,
-  parseKtb,
-  serializeKtb,
-  validateKtbAggregate,
   type KtbBundle,
-} from './ktb'
+} from './ktbFormat'
+import { parseKtb, serializeKtb, validateKtbAggregate } from './ktb'
 import {
   addRangeComment,
   createDocument,
@@ -44,6 +42,16 @@ import { marksOf } from './textMarks'
 import { translationsOf } from './translations'
 import { translatorNotesOf } from './translatorNotes'
 import { runtimeTargetOf } from './targets'
+import {
+  constraintsOf,
+  obviousTakesOf,
+  parkWorry,
+  setConstraint,
+  setObviousTake,
+  setSpark,
+  sparkOf,
+  worriesOf,
+} from './craftInstruments'
 import {
   createProject,
   DEFAULT_PROJECT_ID,
@@ -82,7 +90,7 @@ const NOW = '2026-08-12T00:00:00.000Z'
 function makeBundle(): KtbBundle {
   const doc = createDocument(FORMAT, { now: NOW, id: 'doc-1', title: 'Episode 1' })
   const sharedMaterials: MaterialItem[] = [
-    { id: 'sm1', title: 'Recurring source', source: 'https://ref', body: 'shared note' },
+    { id: 'sm1', title: 'Recurring source', sources: [{ id: 's1', text: 'https://ref' }], body: 'shared note' },
   ]
   const project: Project = {
     ...createProject({ id: 'proj-1', now: NOW, title: 'My Series' }),
@@ -91,7 +99,7 @@ function makeBundle(): KtbBundle {
     metadata: { note: 'a forward-compat bag' },
   }
   const topLevelMaterials: MaterialItem[] = [
-    { id: 'm1', title: 'Project material', source: 'https://x', body: 'body' },
+    { id: 'm1', title: 'Project material', sources: [{ id: 's1', text: 'https://x' }], body: 'body' },
   ]
   const version = makeVersion(doc, NOW, 'first save')
   return {
@@ -196,7 +204,29 @@ describe('serializeKtb → parseKtb round-trip', () => {
     historicalCollision.versions[commented.id]![0]!.snapshot.comments![0]!.id = 'sm1'
     expect(() => validateKtbAggregate(historicalCollision)).toThrow(KtbFormatError)
   })
+
+  it('carries the four craft instruments through, and writes no key for a document without them (ADR 0187)', () => {
+    const bundle = makeBundle()
+    const plain = parseKtb(serializeKtb(bundle))
+    expect('spark' in plain.documents[0]!).toBe(false)
+    expect('worries' in plain.documents[0]!).toBe(false)
+    expect('obviousTakes' in plain.documents[0]!).toBe(false)
+    expect('constraints' in plain.documents[0]!).toBe(false)
+
+    let doc = setSpark(bundle.documents[0]!, 'لأن أحدًا لم يقلها.', NOW)
+    doc = parkWorry(doc, 'This is derivative.', NOW)
+    doc = setObviousTake(doc, 0, 'It is about the money.')
+    doc = setConstraint(doc, 'avoid', { words: ['رحلة'] })
+    bundle.documents[0] = doc
+
+    const parsed = parseKtb(serializeKtb(bundle))
+    expect(sparkOf(parsed.documents[0]!)?.text).toBe('لأن أحدًا لم يقلها.')
+    expect(worriesOf(parsed.documents[0]!)[0]!.text).toBe('This is derivative.')
+    expect(obviousTakesOf(parsed.documents[0]!)).toEqual(['It is about the money.'])
+    expect(constraintsOf(parsed.documents[0]!)).toEqual([{ id: 'avoid', words: ['رحلة'] }])
+  })
 })
+
 
 describe('parseKtb validation', () => {
   it('rejects a Held Beat owned by a Section in another document', () => {
@@ -319,7 +349,7 @@ describe('one-Project aggregate validation', () => {
     const document = createDocument(FORMAT, { now: NOW, id: 'document' })
     document.projectId = 'project'
     document.sections = [{ id: 'section', title: 'بداية', body: 'English وعربي' }]
-    document.materials = [{ id: 'material', title: 'Source', source: '', body: 'context' }]
+    document.materials = [{ id: 'material', title: 'Source', sources: [], body: 'context' }]
     document.links = [{ id: 'link', materialId: 'material', sectionId: 'section', createdAt: NOW }]
     document.promises = [{ id: 'promise', setupSectionId: 'section', setupText: 'setup', createdAt: NOW }]
     return {
@@ -851,7 +881,7 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
     // `quoteFrom -> quoteText`): nothing on disk is rewritten, and nothing here is
     // fabricated for a material that never had them.
     const document = scripted()
-    document.materials = [{ id: 'm1', title: 'The report', source: 'example.org', body: 'My own note' }]
+    document.materials = [{ id: 'm1', title: 'The report', sources: [{ id: 's1', text: 'example.org' }], body: 'My own note' }]
     ;(document.materials[0] as unknown as { quotation?: string; rights?: string }).quotation = 'قالوا ذلك بالضبط'
     ;(document.materials[0] as unknown as { quotation?: string; rights?: string }).rights =
       'CC BY 4.0 — credit the author'
@@ -859,7 +889,7 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
     expect(parsed.documents[0]?.materials?.[0]).toMatchObject({
       id: 'm1',
       title: 'The report',
-      source: 'example.org',
+      sources: [{ id: 's1', text: 'example.org' }],
       body: 'My own note',
     })
     expect(parsed.documents[0]?.materials?.[0]).not.toHaveProperty('quotation')
@@ -868,38 +898,80 @@ describe('the brief, the target and a source’s two new fields survive a .ktb r
 
   it('leaves a source that has neither field byte-identical to one written before them', () => {
     const document = scripted()
-    document.materials = [{ id: 'm1', title: 'Plain', source: '', body: 'note' }]
+    document.materials = [{ id: 'm1', title: 'Plain', sources: [], body: 'note' }]
     const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
     expect(Object.keys(parsed.documents[0]!.materials![0]!).sort()).toEqual([
-      'body', 'id', 'source', 'title',
+      'body', 'id', 'sources', 'title',
     ])
   })
 
-  it('round-trips the six P5 Sourcing/Rights facts (ADR 0080)', () => {
+  it('reads a pre-0166 material forward: the old source line and all six retired facts become source rows', () => {
+    // The archive on disk still carries the ADR 0080 shape; the reader folds it through
+    // the one shared `migrateLegacyMaterial`, so nothing a writer typed is dropped and
+    // nothing about the file itself is rewritten.
     const document = scripted()
-    document.materials = [
-      {
-        id: 'm1',
-        title: 'The report',
-        source: 'example.org',
-        body: 'My own note',
-        acquisition: 'Gift of Jane Doe, 2026',
-        accessLimits: 'Source has since deleted this',
-        unknowns: 'Can’t confirm the original date',
-        licenceSource: 'Purchased from Shutterstock, 2026',
-        licenceNote: 'Web use only, no broadcast',
-        expiresOn: '2026-09-01',
-      },
-    ]
-    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
-    expect(parsed.documents[0]?.materials?.[0]).toMatchObject({
+    const legacy = {
+      id: 'm1',
+      title: 'The report',
+      source: 'example.org',
+      body: 'My own note',
       acquisition: 'Gift of Jane Doe, 2026',
       accessLimits: 'Source has since deleted this',
       unknowns: 'Can’t confirm the original date',
       licenceSource: 'Purchased from Shutterstock, 2026',
       licenceNote: 'Web use only, no broadcast',
       expiresOn: '2026-09-01',
-    })
+    }
+    document.materials = [legacy as unknown as MaterialItem]
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
+    const material = parsed.documents[0]?.materials?.[0]
+    expect(material?.sources.map((source) => source.text)).toEqual([
+      'example.org',
+      'How you got this: Gift of Jane Doe, 2026',
+      'Access limits: Source has since deleted this',
+      'What you don’t know about this: Can’t confirm the original date',
+      'Licence: Purchased from Shutterstock, 2026',
+      'Restrictions: Web use only, no broadcast',
+      'Expires: 2026-09-01',
+    ])
+    expect(material && 'source' in material).toBe(false)
+  })
+
+  it('round-trips a material carrying several sources, in the writer’s own order (ADR 0170)', () => {
+    const document = scripted()
+    document.materials = [
+      {
+        id: 'm1',
+        title: 'The report',
+        sources: [
+          { id: 's1', text: 'IAEA, INSAG-7, 1992' },
+          { id: 's2', text: 'https://example.org/report' },
+          { id: 's3', text: 'مقابلة، ١٢ مايو' },
+        ],
+        body: 'My own note',
+      },
+    ]
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundleWith(document))))
+    expect(parsed.documents[0]?.materials?.[0]?.sources).toEqual([
+      { id: 's1', text: 'IAEA, INSAG-7, 1992' },
+      { id: 's2', text: 'https://example.org/report' },
+      { id: 's3', text: 'مقابلة، ١٢ مايو' },
+    ])
+  })
+
+  it('rejects a hand-edited archive whose sources array is damaged, rather than reading past it', () => {
+    const bad = (sources: unknown): string => {
+      const document = scripted()
+      document.materials = [
+        { id: 'm1', title: 'T', sources: sources as [], body: 'B' },
+      ]
+      return JSON.stringify(JSON.parse(serializeKtb(bundleWith(document))))
+    }
+    const read = (json: string) => validateKtbAggregate(parseKtb(json))
+    expect(() => read(bad('not an array'))).toThrow()
+    expect(() => read(bad([{ id: 's1' }]))).toThrow()
+    expect(() => read(bad([{ text: 'no id' }]))).toThrow()
+    expect(() => read(bad([{ id: 's1', text: 'a' }, { id: 's1', text: 'b' }]))).toThrow()
   })
 })
 

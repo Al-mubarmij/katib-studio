@@ -46,7 +46,7 @@ function makeDocument(overrides: Partial<StudioDocument> = {}): StudioDocument {
       { id: 's1', role: 'hook', title: 'البداية', body: 'مرحبا بالعالم' },
       { id: 's2', role: 'body', title: 'Body', body: 'Cafe\u0301 😀', reel: true },
     ],
-    materials: [{ id: 'm1', title: 'مصدر', source: 'https://example.test', body: 'Evidence' }],
+    materials: [{ id: 'm1', title: 'مصدر', sources: [{ id: 's1', text: 'https://example.test' }], body: 'Evidence' }],
     links: [{ id: 'l1', materialId: 'm1', sectionId: 's1', createdAt: NOW }],
     heldBeats: [{ id: 'b1', sectionId: 's1', durationSeconds: 2, intention: 'تنفّس', createdAt: NOW }],
     createdAt: NOW,
@@ -513,9 +513,9 @@ describe('Production Packet validation and fail-closed assembly', () => {
         { id: 's1', title: 'Two', body: 'two' },
       ],
       materials: [
-        { id: '', title: 'Blank', source: '', body: 'blank' },
-        { id: 'm1', title: 'One', source: '', body: 'one' },
-        { id: 'm1', title: 'Two', source: '', body: 'two' },
+        { id: '', title: 'Blank', sources: [], body: 'blank' },
+        { id: 'm1', title: 'One', sources: [], body: 'one' },
+        { id: 'm1', title: 'Two', sources: [], body: 'two' },
       ],
       links: [
         { id: '', materialId: 'm1', sectionId: 's1', createdAt: 'not-iso' },

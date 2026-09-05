@@ -1,0 +1,345 @@
+import { describe, expect, it } from 'vitest'
+import {
+  assembleProductionPacket,
+  buildPublishRegistry,
+  createDocument,
+  isSpokenSurface,
+  publishArchive,
+  repurposeTargetsFor,
+  selectedPublishItems,
+  type ProductionPacket,
+  type PublishContext,
+  type Sha256Digest,
+  type StudioDocument,
+} from '@katib/core'
+import {
+  CAMPAIGN_BRIEF_PROFILE,
+  CAMPAIGN_PROJECT_TYPE,
+  CAMPAIGN_PUBLISH_RECIPE,
+  MESSAGE_FORMAT,
+  briefProfileFor,
+  defaultPublishSelection,
+  deliverableSetsForFormat,
+  findFormat,
+  findProjectType,
+  findPublishRecipe,
+  formatFor,
+  landingSeed,
+  listFormats,
+  publishRecipeFor,
+} from '@katib/packs'
+import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
+
+/**
+ * THE CAMPAIGN — the studio's second production kind, and its first that is not a video
+ * (roadmap row 0, ADR 0158; the direction is
+ * `reference/copywriting-studio/01-pains-and-answers.md`).
+ *
+ * The studio had one project type, so nothing ever proved that "project type" was a real
+ * seam rather than a word wrapped around the YouTube video. This is that proof, and it is
+ * written as four questions:
+ *
+ *  1. Does the type declare a whole production out of DATA alone — its document, its
+ *     brief, its hand off — with no code that knows the word "campaign"?
+ *  2. Is it really the campaign that knows itself: one Message, and assets CUT from it
+ *     through the seam that already records where every derived section came from?
+ *  3. Does it get its OWN hand-off deck, rather than the video's folder?
+ *  4. Does every video-shaped instrument stay away BY ITS OWN RULE — the format's surface
+ *     and its declared capabilities — rather than because somebody remembered?
+ *
+ * The video's own packet is pinned unchanged by `packages/core/src/publish.test.ts`, which
+ * builds it byte for byte; nothing here touches it.
+ */
+
+const NOW = '2026-09-03T09:00:00.000Z'
+
+const sha256: Sha256Digest = async (value) => {
+  const bytes = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** A Message with real copy in it, made the way the studio makes one. */
+function aMessage(): StudioDocument {
+  const seed = landingSeed(CAMPAIGN_PROJECT_TYPE)!
+  const message = createDocument(MESSAGE_FORMAT, { id: 'msg-1', title: seed.title, now: NOW })
+  message.sections[0]!.body = 'Bread worth the walk.'
+  message.sections[1]!.title = 'Baked the same morning'
+  message.sections[1]!.body = 'Every loaf leaves the oven before seven.'
+  message.materials = [{ id: 'm1', title: 'Customer reviews', sources: [{ id: 'src', text: 'Acme' }], body: 'Their own words.' }]
+  message.brief = { fields: { objective: 'Get people through the door.' } }
+  return message
+}
+
+function contextFor(document: StudioDocument): PublishContext {
+  return {
+    document,
+    // The Campaign declares NO deliverables profile, which is the case this bridge now
+    // answers rather than crashing on (ADR 0158).
+    labels: exportLabelsFor(null),
+    chapterClock: { speakingWpm: 240, heldSecondsForSection: () => 0 },
+    briefFields: CAMPAIGN_BRIEF_PROFILE.fields.map((field) => ({ id: field.id, label: field.label })),
+    brief: document.brief,
+    format: formatFor(document.formatId),
+  }
+}
+
+/** Hand off a whole campaign — one part per document, the shape a job takes (ADR 0037 §3). */
+async function handOff(documents: readonly StudioDocument[], projectTitle = 'Acme bakery launch') {
+  const recipe = CAMPAIGN_PUBLISH_RECIPE
+  const parts = []
+  for (const document of documents) {
+    const options = { recipe, context: contextFor(document), selection: defaultPublishSelection(recipe) }
+    const assembly = await assembleProductionPacket({
+      document,
+      format: formatFor(document.formatId),
+      definitionId: recipe.id,
+      registry: buildPublishRegistry(options),
+      generatedAt: NOW,
+      sha256,
+    })
+    // "Refuses nothing" is the assertion, not a formality: the engine refuses a whole
+    // packet for an artifact no serializer writes or no item claims (ADR 0021), which is
+    // exactly how a recipe copied off the video's would fail.
+    expect(assembly.issues.filter((issue) => issue.severity === 'error'), document.title).toEqual([])
+    expect(assembly.packet).not.toBeNull()
+    parts.push({
+      documentTitle: document.title,
+      packet: assembly.packet as ProductionPacket,
+      items: selectedPublishItems(options),
+    })
+  }
+  const archive = await publishArchive({ recipe, parts, projectTitle, generatedAt: NOW, sha256 })
+  return { paths: archive.paths, index: new TextDecoder().decode(archive.bytes) }
+}
+
+describe('the type declares a whole production out of pack data', () => {
+  it('is registered, offered, and resolves by its stored id', () => {
+    expect(findProjectType('project.campaign')).toBe(CAMPAIGN_PROJECT_TYPE)
+    expect(CAMPAIGN_PROJECT_TYPE.hidden).toBeUndefined()
+    expect(findFormat('format.message')).toBe(MESSAGE_FORMAT)
+  })
+
+  it('starts a campaign on its Message, and lands the writer in it', () => {
+    const seed = landingSeed(CAMPAIGN_PROJECT_TYPE)
+    expect(CAMPAIGN_PROJECT_TYPE.documents).toHaveLength(1)
+    expect(seed?.title).toBe('Message')
+    expect(seed?.formatId).toBe(MESSAGE_FORMAT.id)
+    expect(seed?.landing).toBe(true)
+  })
+
+  it('caps the Message at one and caps the assets at nothing', () => {
+    // The difference from the video's one-script rule (ADR 0029), and the whole shape of
+    // the type: a second message is a second campaign; a fourth email is not.
+    expect(CAMPAIGN_PROJECT_TYPE.singleDocumentFormatIds).toEqual(['format.message'])
+    for (const asset of ['format.newsletter', 'format.article', 'format.thread']) {
+      expect(CAMPAIGN_PROJECT_TYPE.singleDocumentFormatIds).not.toContain(asset)
+    }
+  })
+
+  it('seeds the Message with the message hierarchy’s own parts', () => {
+    const message = createDocument(MESSAGE_FORMAT, { id: 'm', title: 'Message', now: NOW })
+    // A proposition and a pillar. Proof and boilerplate are `seed: false` — real proof is
+    // gathered rather than started with, and most campaigns are not a press push.
+    expect(message.sections.map((section) => section.title)).toEqual(['Proposition', 'Pillar'])
+    const roles = MESSAGE_FORMAT.structureTemplate.map((slot) => slot.role)
+    expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
+  })
+
+  it('asks the six lines the deck’s own front matter recaps', () => {
+    const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
+    expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
+    expect(profile?.fields.map((field) => field.id)).toEqual([
+      'objective',
+      'key-message',
+      'audience',
+      'call-to-action',
+      'tone-of-voice',
+      'mandatories',
+    ])
+    // The three the video's brief left out on purpose are exactly the three that arrive
+    // here (`briefProfiles.ts`'s own header) — and the video's four are untouched.
+    const video = briefProfileFor('brief.long-video')
+    expect(video?.fields.map((field) => field.id)).toEqual([
+      'key-message',
+      'audience',
+      'call-to-action',
+      'angle',
+    ])
+    // Mandatories have ONE home. The Message could plausibly carry them and does not.
+    expect(MESSAGE_FORMAT.structureTemplate.map((slot) => slot.role)).not.toContain('mandatories')
+    // A campaign tells no story, so it traces no spine — and pins its own promise line.
+    expect(profile?.storySpineFieldId).toBeUndefined()
+    expect(profile?.promiseFieldId).toBe('key-message')
+  })
+
+  it('declares no destination, so it grows no Packaging node', () => {
+    // The one assertion that proves YouTube's published limits never leaked out of the
+    // production kind that has them. A campaign's own destinations — the ad card, the
+    // result row, the inbox row — are the next unit's, each a profile of its own.
+    expect(CAMPAIGN_PROJECT_TYPE.packagingProfileId).toBeUndefined()
+    expect(CAMPAIGN_PROJECT_TYPE.documentNodes).not.toContain('packaging')
+    // `terms` joined the list on 2026-09-04 (ADR 0186) and belongs to every shipped
+    // type, not to the video one: a campaign carries the brand's own names and the
+    // spelling it has settled on. It is not a destination and carries no published
+    // limits, so it takes nothing away from what this assertion is here to prove.
+    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials', 'terms'])
+  })
+})
+
+describe('the campaign knows itself: every asset is cut from the Message', () => {
+  it('offers the assets through the same declaration seam a script uses (ADR 0038)', () => {
+    const targets = repurposeTargetsFor(MESSAGE_FORMAT, listFormats())
+    expect(targets.map((format) => format.id)).toEqual([
+      'format.newsletter',
+      'format.article',
+      'format.thread',
+    ])
+    // Every one resolves: the Message promises no asset kind nobody registers.
+    for (const target of MESSAGE_FORMAT.repurposeTargets) {
+      expect(findFormat(target), target).toBeDefined()
+    }
+  })
+
+  it('does not yet name the two assets that need a destination profile', () => {
+    // Part 1 names the search-ad set and the landing page as the campaign's first two
+    // assets. They are absent ON PURPOSE: an ad set is only real once its slots carry the
+    // platform's published caps and its card is drawn. An id here with nothing behind it
+    // would be a promise rendered as kept (`formats.ts`'s own header rule).
+    expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.search-ads')
+    expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.landing-page')
+  })
+
+  it('gives the Message the lanes a campaign really reads, and none of a script’s', () => {
+    // Pillars are `threads` doing their real job: declared in the Message, named on the
+    // sections of every asset that carries one. Promises cross documents (part 1 §2);
+    // takes keep the options every line was chosen over (§6).
+    expect(MESSAGE_FORMAT.timelineLanes).toEqual(['threads', 'promises', 'takes'])
+    for (const scriptOnly of ['held-beats', 'curves', 'exposure', 'reels', 'sections']) {
+      expect(MESSAGE_FORMAT.timelineLanes).not.toContain(scriptOnly)
+    }
+  })
+})
+
+describe('it hands off its own deck, not the video’s folder', () => {
+  it('names its own recipe, and every Format in the job vouches for its set', () => {
+    expect(CAMPAIGN_PROJECT_TYPE.publishRecipeId).toBe('publish.campaign')
+    expect(findPublishRecipe('publish.campaign')).toBe(CAMPAIGN_PUBLISH_RECIPE)
+    expect(MESSAGE_FORMAT.deliverableSetIds).toEqual(['publish.campaign'])
+    // The three written Formats now declare BOTH sets — the first time a Format belongs
+    // to two job kinds. The engine refuses a set a Format has not vouched for (ADR 0021),
+    // so without this an asset ticked in a campaign hand off would refuse the folder.
+    for (const id of ['format.newsletter', 'format.article', 'format.thread']) {
+      const format = findFormat(id)!
+      expect(format.deliverableSetIds, format.label).toEqual([
+        'publish.long-video',
+        'publish.campaign',
+      ])
+      expect(deliverableSetsForFormat(format).unknownIds, format.label).toEqual([])
+    }
+    // And the two spoken Formats did NOT join a campaign: a video script is not an asset.
+    for (const id of ['format.long-video', 'format.short-video']) {
+      expect(findFormat(id)!.deliverableSetIds).toEqual(['publish.long-video'])
+    }
+  })
+
+  it('assembles the Message and every asset into one deck, and refuses nothing', async () => {
+    const message = aMessage()
+    const email = createDocument(findFormat('format.newsletter')!, {
+      id: 'asset-1',
+      title: 'Launch email',
+      now: NOW,
+    })
+    email.sections[0]!.body = 'Bread worth the walk'
+    const { paths } = await handOff([message, email])
+    // One folder per document, each holding the recipe's `01-copy-deck` line, and the
+    // filename carries the document's own title — which is what makes one recipe line a
+    // deck rather than a single file (ADR 0037 §3).
+    expect([...paths].sort()).toEqual([
+      'acme-bakery-launch-2026-09-03/00-START-HERE.html',
+      'acme-bakery-launch-2026-09-03/launch-email/01-copy-deck/acme-bakery-launch-launch-email-copy.md',
+      'acme-bakery-launch-2026-09-03/message/01-copy-deck/acme-bakery-launch-message-copy.md',
+    ])
+    // The writer's own material is DECLARED and OFF — named on the index page, absent from
+    // the folder. That is the recipe's two words doing their job.
+    for (const held of ['brief.txt', 'research.txt', 'comments.csv']) {
+      expect(paths.some((path) => path.endsWith(held)), held).toBe(false)
+    }
+  })
+
+  it('carries none of the video’s files, whatever is written into the campaign', async () => {
+    const { paths } = await handOff([aMessage()])
+    for (const video of [
+      'teleprompter.txt',
+      'shot-list.csv',
+      'on-screen-text.csv',
+      'captions-untimed.txt',
+      'shorts.csv',
+      'pronunciation.csv',
+      'title-options.txt',
+      'chapters.txt',
+      'teaser-post.txt',
+      'editor-handoff.html',
+    ]) {
+      expect(paths.some((path) => path.endsWith(video)), video).toBe(false)
+    }
+  })
+
+  it('offers no per-recipient packs yet, because two of the three have nothing in them', () => {
+    // A campaign really does have three recipients (part 1 §12), and two of those packs
+    // are made of artifacts that do not exist yet. A preset row now would offer a choice
+    // that is not one.
+    expect(CAMPAIGN_PUBLISH_RECIPE.turnoverPresets).toBeUndefined()
+  })
+
+  it('has an Arabic overlay that translates the words and never the machinery', () => {
+    const arabic = publishRecipeFor(CAMPAIGN_PUBLISH_RECIPE, 'ar')
+    expect(arabic).not.toBe(CAMPAIGN_PUBLISH_RECIPE)
+    expect(arabic.folders.map((folder) => folder.name)).toEqual(
+      CAMPAIGN_PUBLISH_RECIPE.folders.map((folder) => folder.name),
+    )
+    expect(arabic.items.map((item) => item.id)).toEqual(
+      CAMPAIGN_PUBLISH_RECIPE.items.map((item) => item.id),
+    )
+    expect(arabic.items.flatMap((item) => item.files.map((file) => file.filename))).toEqual(
+      CAMPAIGN_PUBLISH_RECIPE.items.flatMap((item) => item.files.map((file) => file.filename)),
+    )
+    // And it really is translated, not the English object handed back.
+    expect(arabic.blurb).not.toBe(CAMPAIGN_PUBLISH_RECIPE.blurb)
+    // English is untouched by reference, so an English delivery stays byte-identical.
+    expect(publishRecipeFor(CAMPAIGN_PUBLISH_RECIPE, 'en')).toBe(CAMPAIGN_PUBLISH_RECIPE)
+  })
+})
+
+describe('every video instrument stays away by its own rule', () => {
+  it('is not a spoken surface, so nothing prompts, times or captions it', () => {
+    expect(isSpokenSurface(MESSAGE_FORMAT)).toBe(false)
+    expect(MESSAGE_FORMAT.editorSurface).toBe('prose')
+    // No spoken clock to state: a Message is read, at the same cited reading pace the
+    // Newsletter uses (ADR 0042 §1).
+    expect(MESSAGE_FORMAT.lengthUnit).toBe('words')
+    expect(MESSAGE_FORMAT.tempoSource).toBe(findFormat('format.newsletter')?.tempoSource)
+  })
+
+  it('cannot be marked as a Short, and declares no video frame', () => {
+    // ADR 0149 phase 2b: "Mark as a Short" follows the Format's declared capability.
+    expect(MESSAGE_FORMAT.reelCapable).toBeUndefined()
+    expect(MESSAGE_FORMAT.aspectRatio).toBeUndefined()
+    expect(MESSAGE_FORMAT.defaultFrameKind).toBeUndefined()
+  })
+
+  it('leaves as a Word file, because that is what the trade hands over', () => {
+    expect(MESSAGE_FORMAT.shipPresets).toContain('export.docx')
+    expect(MESSAGE_FORMAT.shipPresets).toContain('export.pdf')
+    // And nothing spoken: the autocue preset is a teleprompter's, and captions need a
+    // recording a campaign will never have.
+    expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.autocue')
+    expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.captions-srt')
+  })
+
+  it('is not something a writer adds into somebody else’s job', () => {
+    // A Message is what its own project type seeds (ADR 0135's capability, as data).
+    expect(MESSAGE_FORMAT.standaloneCreation).toBeUndefined()
+    // And a video script never turns into one: a campaign is a client job, not a cut.
+    expect(findFormat('format.long-video')?.repurposeTargets).not.toContain('format.message')
+  })
+})

@@ -8,6 +8,8 @@
  *   document Format "Video script"   the writing surface one document uses
  *
  * A *YouTube video project* contains a *Script document* in the *Video script format*.
+ * A *Campaign project* contains a *Message document* in the *Message format*, plus every
+ * asset cut from it — the first type in this file that is not a video at all (ADR 0158).
  *
  * A type is a template, never a gate: it declares which document(s) a new project
  * starts with, which root nodes its tree shows, which deliverable sets it declares,
@@ -88,6 +90,13 @@ export interface ProjectTypeDocumentSeed {
    * change it, break it and delete it.
    */
   content?: ProjectTypeSeedContent
+  /**
+   * The same content, fetched instead of carried (ADR 0196). A type whose seed is large
+   * enough to be worth its own chunk declares this rather than `content`, and the caller
+   * awaits it. Availability stays DATA either way (ADR 0002): the type still says it
+   * seeds a document, it only says HOW the content arrives.
+   */
+  loadContent?: () => Promise<ProjectTypeSeedContent>
 }
 
 /** What a seeded document starts out holding. Mirrors core's `DocumentSeedContent`. */
@@ -279,6 +288,62 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // deliverable SET, because a publish recipe is exactly ADR 0021's set: a named
   // list of artifacts a Format vouches for.
   publishRecipeId: 'publish.long-video',
+}
+
+/**
+ * THE CAMPAIGN — the first project type that is not a video (roadmap row 0, ADR 0158).
+ *
+ * A copywriter's unit of work is not a document. It is ONE IDEA that has to become thirty
+ * assets, on several platforms, in two languages, approved by a client and built by a
+ * designer — and the pain no tool solves is that those assets drift apart from the idea
+ * and from each other (`reference/copywriting-studio/01-pains-and-answers.md` §1). So a
+ * Campaign project is not a folder of copy: it is one **Message** and the assets cut from
+ * it, each keeping the birth record of the sentence it came from (ADR 0149 phases 1–2).
+ *
+ * That is why the Message is the landing seed and the only document capped at one. Assets
+ * are deliberately NOT capped: a campaign has as many as the work needs, which is the
+ * difference between this type and the video's one-script rule (ADR 0029).
+ *
+ * WHAT IT DELIBERATELY DOES NOT DECLARE, each an absence with a reason:
+ *  · NO `packagingProfileId`. YouTube's published limits are a fact about YouTube. A
+ *    campaign's destinations — the search-ad card, the result row, the inbox row — are
+ *    real and are the next unit's, each a profile of its own that declares its own
+ *    fields, caps and postures (part 2 §5's first new seam). Borrowing the video's would
+ *    be exactly the assumption this type exists to break.
+ *  · NO spoken anything. No teleprompter, no shot list, no captions, no Shorts, no spoken
+ *    clock — and none of that is written as a rule about campaigns. Every one of those
+ *    instruments already follows the FORMAT's own surface and declared capabilities
+ *    (ADR 0081, ADR 0149 phase 2b), so they gate themselves off.
+ *  · NO `deliverablesProfileId` yet. The designer's per-asset notes are the deck's most
+ *    load-bearing convention and they are a unit of their own; declaring the profile
+ *    before it exists would put a node in the tree with nothing behind it.
+ */
+export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
+  id: 'project.campaign',
+  label: 'Campaign',
+  blurb: 'One message, and every asset cut from it, handed over as one deck.',
+  documents: [{ title: 'Message', formatId: 'format.message', landing: true }],
+  // One Message per campaign, and no limit on the assets. A second message is a second
+  // campaign; a fourth email is not.
+  singleDocumentFormatIds: ['format.message'],
+  // `terms` is declared here for the same reason every other shipped type declares it
+  // (ADR 0186): a campaign carries the brand's own names, a coined product name and the
+  // spelling this campaign has settled on, and none of those is a word any dictionary
+  // holds. The guard in `namesAndTerms.test.ts` makes a new type decide rather than
+  // inherit; this type decides yes.
+  rootNodes: ['brief', 'documents', 'materials', 'terms'],
+  documentNodes: ['deliverables'],
+  // Empty on purpose, exactly as the video type's is — see the field's own note. The set
+  // is declared by each Format, and the recipe is named by `publishRecipeId` below.
+  deliverableSetIds: [],
+  // The client's brief, in the six lines a copy deck's own front matter recaps (ADR 0026,
+  // ADR 0158): what the copy must do, the one idea, who it is for, what they should do,
+  // the tone of voice, and what must and must not be said.
+  briefProfileId: 'brief.campaign',
+  // What a hand-off folder for a campaign holds: the deck — the Message and every asset,
+  // each in its own folder — and the writer's own material named and left behind
+  // (ADR 0027).
+  publishRecipeId: 'publish.campaign',
 }
 
 /** The document a new project of this type opens on — its landing seed, or the first. */

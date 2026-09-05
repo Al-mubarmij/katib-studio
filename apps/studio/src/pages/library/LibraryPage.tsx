@@ -367,7 +367,7 @@ export function LibraryPage() {
             className="library__import"
             onClick={openBackCatalogueImport}
           >
-            Import older writing (.txt, .md)…
+            Import older writing (.txt, .md, .docx)…
           </button>
           <button
             type="button"

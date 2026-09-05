@@ -137,13 +137,13 @@ build.
   own words for those rows are "one page per person/place/thing, agreed spelling, and
   mentions", and this unit ships the first two. A mention index over a whole project needs
   every document in it loaded — the machinery `resolveProjectBrief` already has, and a
-  second change to this tree. It is its own unit, recorded in OPEN-QUESTIONS §B rather than
+  second change to this tree. It is its own unit, recorded in OPEN-QUESTIONS §B27 rather than
   quietly folded into a row that would then read as done.
 - **A term-consistency check is not built.** Three independent domains ship the opposite
   direction — flag a place where the writing spells a listed name differently (Trados and
   memoQ's QA, subtitling QA tools' "glossary check", Grammarly Business's preferred/rejected
   rule). It needs near-match detection this studio has not measured, and an unmeasured
-  fuzzy matcher is exactly what ADR 0173 refused. Recorded, not started.
+  fuzzy matcher is exactly what ADR 0173 refused. Recorded in OPEN-QUESTIONS §B26, not started.
 - **Hamza seats.** A word added with one hamza seat quiets that word and no other spelling
   of it. The research looked for how any product's personal dictionary normalises hamza
   variants before matching and found no documentation anywhere — a named gap, not a guess.
@@ -157,6 +157,9 @@ build.
   never shares a screen with that column. Reserving the word would have had to license both
   and would have reserved nothing. The check is recorded here because CLAUDE.md asks for it,
   and a future surface that wants a bare "Term" label should read this paragraph first.
-- **The CSS budget is at 29.99 kB of 30 kB** after this sheet. The container query this
-  page started with was cut rather than the budget raised (ADR 0129); the row wraps
-  unconditionally instead, which does the same job.
+- **The page's sheet was cut to fit, not the budget raised.** When this was built the CSS
+  budget stood at 29.99 kB of 30 kB with this sheet in it, so the container query the page
+  started with went rather than the ceiling (ADR 0129); the row wraps unconditionally
+  instead, which does the same job. ADR 0188 has since split the budgets and moved four
+  surfaces out, so the writer's CSS now reads 27.09 kB of 30 — the cut is no longer load
+  bearing and is kept because the simpler rule is the better one, not because it has to be.

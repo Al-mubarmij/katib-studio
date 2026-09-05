@@ -285,6 +285,8 @@ describe('a way back from every swapped surface (C-045)', () => {
     await openProject()
     click(treeRow('Deliverables'))
     click(treeRow('Shot list'))
+    // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
+    await lazyViewReady(() => host, '.dl-view')
     expect(host!.querySelector('.dl-overview')).toBeNull()
 
     expect(backLabel()).toBe('Deliverables')

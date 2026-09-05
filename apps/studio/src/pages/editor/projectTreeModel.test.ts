@@ -74,6 +74,7 @@ function input(over: Partial<ProjectTreeInput> = {}): ProjectTreeInput {
     ],
     activeDeliverableId: null,
     showsPackaging: true,
+    showsReels: true,
     activeDocumentNodeId: null,
     ...over,
   }

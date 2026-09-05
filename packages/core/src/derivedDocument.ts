@@ -375,6 +375,26 @@ export function derivedStampOf(doc: {
 }
 
 /**
+ * What a document written in this Format is CALLED when another is cut from it — the
+ * word `File ▸ Add document from …` names as its source (ADR 0167).
+ *
+ * The other half of `repurposeTargetsFor` below: that function says WHICH Formats a
+ * document turns into, this one says what the document is called while it does. Pack
+ * DATA, so a project type whose source document is a Message reads "Message" without a
+ * line of code changing (ADR 0002).
+ *
+ * A Format that omits it falls back to its own `label`, which is the honest second-best:
+ * "Add document from Video script" names the right document in the wrong register, where
+ * a hardcoded "Script" would name the wrong document outright. Every Format that declares
+ * `repurposeTargets` is required to declare this too, and a guard test says so — the
+ * fallback is for a third-party pack, not for the studio's own.
+ */
+export function sourceRoleLabelFor(format: Format | null | undefined): string | null {
+  if (!format) return null
+  return format.sourceRoleLabel ?? format.label
+}
+
+/**
  * The Formats a document may be derived into — read from its OWN Format's declaration.
  *
  * `Format.repurposeTargets` has been declared, documented and READ BY NOTHING since ADR

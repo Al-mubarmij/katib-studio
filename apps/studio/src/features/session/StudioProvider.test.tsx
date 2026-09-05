@@ -1048,7 +1048,7 @@ describe('nothing else moved', () => {
     })
     expect(result).toEqual([
       { filename: 'one.txt', imported: true },
-      { filename: 'bad.pdf', imported: false, reason: 'Not a .txt or Markdown file.' },
+      { filename: 'bad.pdf', imported: false, reason: 'Not a .txt, Markdown or Word (.docx) file.' },
       { filename: 'two.md', imported: true },
     ])
     expect(harness.repository.docs.size).toBe(2)

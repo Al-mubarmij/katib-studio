@@ -60,6 +60,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     documentTitle: null,
     formatLabel: null,
     formatId: null,
+    sourceRoleLabel: overrides.sourceRoleLabel ?? 'Script',
     dirty: false,
     saving: false,
     canUndo: false,

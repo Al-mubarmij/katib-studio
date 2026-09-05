@@ -1,4 +1,4 @@
-import { type DocumentVersion } from '@katib/core'
+import { migrateLegacyMaterials, type DocumentVersion } from '@katib/core'
 import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
 
 /**
@@ -14,10 +14,27 @@ export const VERSIONS_KEY = 'katib.versions.v1'
 /** Newest versions are kept first (index 0); older ones are dropped past this cap. */
 const MAX_VERSIONS_PER_DOC = 50
 
+/**
+ * Every stored version, with each snapshot read FORWARD (ADR 0170): a checkpoint saved
+ * before the sources list carries the old single `source` line, and restoring it must
+ * not put a document of the old shape back into the editor. `migrateLegacyMaterials`
+ * returns the same object when there is nothing to fold, so the ordinary case costs one
+ * `Array.isArray` per material and nothing is rewritten in localStorage — the same
+ * read-time posture the open path and the `.ktb` reader take.
+ */
 function readAll(): Record<string, DocumentVersion[]> {
   try {
     const raw = localStorage.getItem(VERSIONS_KEY)
-    return raw ? (JSON.parse(raw) as Record<string, DocumentVersion[]>) : {}
+    if (!raw) return {}
+    const stored = JSON.parse(raw) as Record<string, DocumentVersion[]>
+    const out: Record<string, DocumentVersion[]> = {}
+    for (const docId in stored) {
+      out[docId] = (stored[docId] ?? []).map((version) => {
+        const snapshot = migrateLegacyMaterials(version.snapshot)
+        return snapshot === version.snapshot ? version : { ...version, snapshot }
+      })
+    }
+    return out
   } catch {
     return {}
   }

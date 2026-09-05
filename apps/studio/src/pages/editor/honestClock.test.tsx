@@ -14,6 +14,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider, usePreferences } from '@/features/preferences/PreferencesProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 
 /**
@@ -196,12 +197,32 @@ describe('one number once, in the status bar (ADR 0042 §4)', () => {
     expect(clocks).toContain('≈')
   })
 
-  it('a reading Format is untouched — it never had the duplicate', async () => {
+  it('a reading Format states no speaking figure at all (ADR 0169)', async () => {
+    // It used to state one, and this test used to assert it. A Newsletter is read
+    // silently: `clockTempos` hands every Format the core's 150-wpm speaking rate when
+    // the Format names no spoken clock of its own, and the bar printed that number as
+    // "Speaking ≈ …" — a pace for a delivery that never happens.
     await openScript('format.newsletter', ENGLISH)
     const clocks = q('.ed-statusbar-clocks').textContent ?? ''
     expect(clocks).toContain('Reading')
-    expect(clocks).toContain('Speaking')
+    expect(clocks).not.toContain('Speaking')
     expect(q('.ed-statusbar-length').textContent).toContain('read')
+    // And its method line says only what it counted, with no speaking half.
+    const title = q('.ed-statusbar-clocks').getAttribute('title') ?? ''
+    expect(title).toContain('reading at 240 words a minute')
+    expect(title).not.toContain('Speaking')
+  })
+
+  it('a Short states the speaking figure ONCE too — the seconds ticker keeps it (ADR 0169)', async () => {
+    // The rule the long-video case above proves, applied where the old `run-min` test
+    // could not reach: a Short is spoken and measured in seconds, so it double-printed
+    // the very figure ADR 0042 §4 exists to print once.
+    await openScript('format.short-video', ENGLISH)
+    const clocks = q('.ed-statusbar-clocks').textContent ?? ''
+    expect(clocks).toMatch(/^Reading ≈/)
+    expect(clocks).not.toContain('Speaking')
+    // The ticker carries the speaking figure, and now carries its basis with it (§1).
+    expect(q('.ed-statusbar-length').getAttribute('title')).toContain('at 150 words a minute')
   })
 
   it('the ticker that now carries the speaking figure carries its basis too (§1)', async () => {
@@ -282,6 +303,9 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the teleprompter states its basis, and cautions an Arabic read where it is read', async () => {
     await openProject(ARABIC)
     act(() => button('Teleprompter').click())
+    // The teleprompter is a read lens, fetched on demand now (ADR 0188) — wait for it
+    // to really mount.
+    await lazyViewReady(() => host, '.tp-lens')
 
     // The method used to be a hover-only `title` tooltip; it is now a basis card (ADR
     // 0079) — its content is in the DOM regardless of whether it has been opened.
@@ -294,6 +318,9 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the teleprompter says nothing extra for an English read', async () => {
     await openProject(ENGLISH)
     act(() => button('Teleprompter').click())
+    // The teleprompter is a read lens, fetched on demand now (ADR 0188) — wait for it
+    // to really mount.
+    await lazyViewReady(() => host, '.tp-lens')
 
     expect(q('.tp-readout').closest('.basis-card')?.textContent).toContain("the Format's clock")
     expect(buttons('Measured Arabic reads slower — set your own pace')).toHaveLength(0)
@@ -302,6 +329,8 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('Packaging’s chapter times state the basis they were counted at', async () => {
     await openProject(ENGLISH)
     act(() => treeRow('Packaging').click())
+    // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
+    await lazyViewReady(() => host, '.pk-view')
 
     const note = all<HTMLElement>('.pk-field__note').find((el) =>
       el.textContent?.startsWith('Counted from your words'),
@@ -314,6 +343,8 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('Packaging cautions an Arabic script, with the way out in the sentence', async () => {
     await openProject(ARABIC)
     act(() => treeRow('Packaging').click())
+    // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
+    await lazyViewReady(() => host, '.pk-view')
 
     const note = all<HTMLElement>('.pk-field__note').find((el) =>
       el.textContent?.includes('an English pace'),
@@ -326,6 +357,8 @@ describe('the same sentence on every surface that counts a pace (ADR 0042 §1/§
   it('the Shorts export states the pace its downloadable durations were counted at', async () => {
     await openProject(ENGLISH)
     act(() => treeRow('Shorts export').click())
+    // Deliverables is fetched on demand now (ADR 0188) — wait for it to really mount.
+    await lazyViewReady(() => host, '.dl-view')
 
     const note = all<HTMLElement>('.dl-facts__src').find((el) =>
       el.textContent?.startsWith('Each duration is counted'),

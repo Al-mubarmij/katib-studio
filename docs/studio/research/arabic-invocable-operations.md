@@ -12,6 +12,8 @@ in advance; the corpus was read in full for anything invocable, then the web fil
 specific gaps the corpus did not settle (mainly: exact keyboard shortcuts per platform, and
 the tafqit grammar citation).
 
+**Index summary (moved from INDEX.md on 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Paragraph direction is the one Arabic control that reaches a toolbar, in Word (Ctrl+Right Shift / Ctrl+Left Shift), Google Docs, Pages, LibreOffice and InDesign, which splits it into four scopes; Word ships Shift+J for a manual kashida and Ctrl+Shift+1/2 for ZWNJ/ZWJ, Nisus an Insert ▸ Directionality Marker submenu; InDesign's Find/Change Transliteration tab is the only bulk digit-family conversion in a mainstream product; Sahehly and Qalam ship diacritization and تفقيط, and the Arabic number-word grammar that makes tafqit a suggestion and never a one-click transform. The negative finding is the load-bearing one: no mainstream editor ships a document-wide Arabic clean-up, so there is no shipped form to copy for one. Menu-placement conventions per product. Honest caveat: this session's proxy refused direct fetches, so every claim not carried from the corpus is search-aggregated and marked as such. Checked 2026-09-04
+
 ## Method note, and an honest environment caveat
 
 Corpus-first: [`arabic-writing-software.md`](arabic-writing-software.md),

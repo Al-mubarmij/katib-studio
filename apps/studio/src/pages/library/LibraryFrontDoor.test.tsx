@@ -24,19 +24,21 @@ import { tooltipTextOf } from '@/testTooltip'
 import { formatFor, listOfferedProjectTypes } from '@katib/packs'
 
 /**
- * The corner control's type-choice branch (§G16) only appears once a SECOND kind is
- * offered, and the packs ship exactly one today — so the offer is widened here, at the
- * very seam the page reads (`listOfferedProjectTypes`), never by hardcoding a type in
- * the page (ADR 0002). With `extra` empty (the default), every other test sees the
- * real pack data untouched.
+ * The corner control has two branches — a direct press with ONE offered kind, a type
+ * menu with more (§G16) — and the packs now ship TWO (YouTube video and Campaign, ADR
+ * 0158), so it is the ONE-kind branch that needs standing in for. `override` replaces
+ * what the page reads at the very seam it reads it (`listOfferedProjectTypes`), never by
+ * hardcoding a type in the page (ADR 0002). Left null (the default), every other test
+ * sees the real pack data untouched — which is now the menu branch, the one a writer
+ * actually meets.
  */
-const offered = vi.hoisted(() => ({ extra: [] as unknown[] }))
+const offered = vi.hoisted(() => ({ override: null as unknown[] | null }))
 vi.mock('@katib/packs', async (importOriginal) => {
   const real = await importOriginal<Record<string, unknown>>()
   const realList = real.listOfferedProjectTypes as () => unknown[]
   return {
     ...real,
-    listOfferedProjectTypes: () => [...realList(), ...offered.extra],
+    listOfferedProjectTypes: () => offered.override ?? realList(),
   }
 })
 import {
@@ -53,6 +55,7 @@ import {
 import { LibraryPage } from './LibraryPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { expectAxeClean } from '@/testA11y'
+import { lazyViewReady } from '@/testLazyReady'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -120,7 +123,7 @@ afterEach(() => {
   host?.remove()
   host = null
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
-  offered.extra = []
+  offered.override = null
   vi.unstubAllGlobals()
 })
 
@@ -144,6 +147,28 @@ async function openTheFrontDoor(projects = new Projects(), documents = new Docum
 /** The launcher's ONE "new" control — the fixed corner button (§G16). */
 function newProjectControl(): HTMLButtonElement | null {
   return document.querySelector<HTMLButtonElement>('.library__new')
+}
+
+/** The rows of the corner control's open type menu, in offer order. */
+function typeMenuRows(): HTMLButtonElement[] {
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')]
+}
+
+/**
+ * Make a project of one offered kind through whichever branch the corner control is in
+ * (§G16) — a direct press while ONE kind is offered, the type menu once a second is.
+ * Every test that only needs "a project now exists" goes through this, so none of them
+ * has to know which branch the packs currently put the control in.
+ */
+async function makeProjectOfKind(label: string): Promise<void> {
+  const control = newProjectControl()!
+  await click(control)
+  if (control.getAttribute('aria-haspopup') !== 'menu') return
+  const row = typeMenuRows().find(
+    (candidate) => candidate.querySelector('.ed-menu-label')?.textContent === label,
+  )
+  expect(row, `no "${label}" row in the type menu`).not.toBeUndefined()
+  await click(row!)
 }
 
 function projectRows(): HTMLElement[] {
@@ -185,26 +210,28 @@ describe('the front door offers exactly the three things a chooser offers', () =
 
   /**
    * THE TYPE CHOICE IS A SECOND STEP (§G16: Canva's picker, Notion's blank-vs-
-   * template). Today the packs offer ONE kind, so the button collapses to a direct
-   * action — the same rule `File ▸ Add document ▸` follows with a single Format (G5).
-   * A second OFFERED kind (widened at the pack seam, see the mock above) makes the
-   * SAME control open the type menu instead.
+   * template). With ONE offered kind the button collapses to a direct action — the same
+   * rule `File ▸ Add document ▸` follows with a single Format (G5) — and with more, the
+   * SAME control opens the type menu.
+   *
+   * The branches swapped places when the Campaign landed (ADR 0158): the packs offer
+   * two production kinds now, so the MENU is what a writer meets and the direct press is
+   * the branch that needs standing in for (`offered.override`, see the mock above).
    */
   it('with one offered kind the control is a plain button; a second kind makes it a menu', async () => {
+    offered.override = [listOfferedProjectTypes()[0]!]
     await openTheFrontDoor()
     expect(newProjectControl()?.getAttribute('aria-haspopup')).toBeNull()
 
     act(() => root?.unmount())
     host?.remove()
-    offered.extra = [
-      { ...listOfferedProjectTypes()[0]!, id: 'projectType.second-kind', label: 'Second kind' },
-    ]
+    offered.override = null
     const { projects } = await openTheFrontDoor()
 
     const control = newProjectControl()
     expect(control?.getAttribute('aria-haspopup')).toBe('menu')
     await click(control!)
-    const rows = [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')]
+    const rows = typeMenuRows()
     expect(rows.map((row) => row.querySelector('.ed-menu-label')?.textContent)).toEqual(
       listOfferedProjectTypes().map((type) => type.label),
     )
@@ -223,6 +250,9 @@ describe('the front door offers exactly the three things a chooser offers', () =
     expect(add).not.toBeUndefined()
     await click(add!)
     // The Firefox/Safari path of the picker: a hidden `.ktb` file input on the page.
+    // It appears one dynamic import later — the archive is fetched when a file is
+    // actually being read, not on open (ADR 0190) — so this waits for the outcome.
+    await lazyViewReady(() => document.body, 'input[type="file"][accept=".ktb"]')
     expect(document.querySelector('input[type="file"][accept=".ktb"]')).not.toBeNull()
   })
 
@@ -238,7 +268,7 @@ describe('the front door offers exactly the three things a chooser offers', () =
     const importOlder = [
       ...document.querySelectorAll<HTMLButtonElement>('.library__import'),
     ].find((b) => b.textContent?.includes('Import older writing'))
-    expect(importOlder?.textContent).toBe('Import older writing (.txt, .md)…')
+    expect(importOlder?.textContent).toBe('Import older writing (.txt, .md, .docx)…')
     await click(importOlder!)
     expect(document.querySelector('.library-import')).not.toBeNull()
   })
@@ -253,17 +283,30 @@ describe('the front door offers exactly the three things a chooser offers', () =
 })
 
 describe('making a project', () => {
-  it('makes a TYPED project and seeds what that kind starts with — one press, no menu step', async () => {
-    const { projects, documents } = await openTheFrontDoor()
-    await click(newProjectControl()!)
+  /**
+   * Every kind the front door offers, made through it — not just the first. Written over
+   * `listOfferedProjectTypes()` rather than a list here, so the day a third production
+   * kind is registered it is exercised without this file being touched. What it pins per
+   * kind is the whole of what "made" means: the stored type id, the title, and the
+   * documents that kind declares it starts with (one Script for a YouTube video, one
+   * Campaign for a campaign — ADR 0158).
+   */
+  it.each(listOfferedProjectTypes().map((type) => [type.label, type] as const))(
+    'makes a TYPED %s project and seeds what that kind starts with',
+    async (label, type) => {
+      const { projects, documents } = await openTheFrontDoor()
+      await makeProjectOfKind(label)
 
-    const offered = listOfferedProjectTypes()[0]!
-    expect(projects.saved).toHaveLength(1)
-    expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(offered.id)
-    expect(projects.saved[0]?.title).toBe(offered.label)
-    // The kind's own seeds, created by the same route File ▸ New project uses.
-    expect(documents.docs.size).toBe(offered.documents.length)
-  })
+      expect(projects.saved).toHaveLength(1)
+      expect(projects.saved[0]?.metadata?.[PROJECT_TYPE_KEY]).toBe(type.id)
+      expect(projects.saved[0]?.title).toBe(type.label)
+      // The kind's own seeds, created by the same route File ▸ New project uses.
+      expect(documents.docs.size).toBe(type.documents.length)
+      expect([...documents.docs.values()].map((doc) => doc.formatId)).toEqual(
+        type.documents.map((seed) => seed.formatId),
+      )
+    },
+  )
 
   it('leaves NO untyped route: nothing on this screen can make an "Untitled project"', async () => {
     const { projects } = await openTheFrontDoor()
@@ -383,7 +426,7 @@ describe('a studio with nothing in it (NN/g\'s first-run rule)', () => {
 
   it('drops the orienting sentence and offers search once there is work to find', async () => {
     await openTheFrontDoor()
-    await click(newProjectControl()!)
+    await makeProjectOfKind(listOfferedProjectTypes()[0]!.label)
     expect(document.querySelector('.library__lead')).toBeNull()
     expect(document.querySelector('.library-search')).not.toBeNull()
   })
@@ -395,7 +438,8 @@ describe('a studio with nothing in it (NN/g\'s first-run rule)', () => {
    */
   it('the search field requests the mobile search keyboard (inputmode/enterkeyhint)', async () => {
     await openTheFrontDoor()
-    await click(newProjectControl()!) // seeds a script → `hasWriting` → the search renders
+    // Seeds one project's document → `hasWriting` → the search renders.
+    await makeProjectOfKind(listOfferedProjectTypes()[0]!.label)
     const search = document.querySelector<HTMLInputElement>('#library-search-input')
     expect(search).not.toBeNull()
     expect(search!.getAttribute('inputmode')).toBe('search')

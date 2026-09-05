@@ -3,7 +3,7 @@
 Architecture Decision Records, after Michael Nygard. The point: **a decision is written once and never silently dropped or rewritten** — the exact failure the 2026-08-12 audit found.
 
 ## Rules
-- One file per decision: `NNNN-kebab-title.md`, numbered in order, **never renumbered**.
+- One file per decision: `NNNN-kebab-title.md`, numbered in order, **never renumbered**. The number is CLAIMED before the ADR is written — `pnpm run studio:adr-claim <slug>` pushes it to the `adr-numbers` ledger, where every other branch can see it (ADR 0185). Never pick one by scanning.
 - Each has: **Status · Context · Decision · Consequences**.
 - Status ∈ `Proposed | Accepted | Superseded by NNNN | Deprecated`. To change a decision you **add a new ADR that supersedes the old one** and set the old one's status — you do not edit its Decision.
 - IDs are namespaced: these are `studio/decisions/NNNN`. Deewan/show decisions are `DEV-D-0xx` in `../../DEVIATIONS.md`. **Never cite a bare `D-0xx`** (they collide across projects).
@@ -166,15 +166,39 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0155](0155-the-studio-is-not-a-video-tool-in-its-own-records.md) — The studio is not a video tool in its own records: the framing sweep
 - [0156](0156-the-caption-draft-is-format-true.md) — The caption draft is format-true too: ADR 0081's one exemption was wrong
 - [0157](0157-a-format-may-declare-only-a-set-it-can-produce.md) — A Format may declare only a Deliverable Set it can produce
+- [0158](0158-the-campaign.md) — The Campaign: the studio's second production kind, and its first that is not a video
 - [0159](0159-research-provenance.md) — Every research entry records which model wrote it (0155–0158 are claimed by units in flight)
 - [0160](0160-github-is-the-working-repository.md) — GitHub is the working repository, and the gate runs in CI
+- [0161](0161-the-pronouncer-stands-where-the-word-is.md) — The pronouncer stands where the word is: inline after its word on the prompter, with the word count off the record
 - [0162](0162-the-storage-fact-has-one-home.md) — The storage fact has one home, and it is not the status bar (supersedes ADR 0114's placement)
 - [0163](0163-the-arabic-writing-tools.md) — The Arabic writing tools: what the script decides, the studio builds; what a word decides, it does not
 - [0164](0164-the-handoff-page-says-what-language-each-passage-is-in.md) — The hand-off page says what language each passage is in (WCAG 2.2 SC 3.1.2)
 - [0165](0165-ideate-carries-named-question-sets.md) — Ideate carries named, credited question sets, not a bigger deck of cards
+- [0166](0166-a-section-divides-at-the-caret.md) — A section divides where the writer is reading, and joins back
+- [0167](0167-the-derive-menu-names-the-source-document.md) — The derive menu names the source document, not the video's Script
+- [0168](0168-the-owner-queue-gets-its-own-ceiling.md) — The owner queue gets its own ceiling
+- [0169](0169-capability-follows-the-document.md) — Capability follows the document, not the project it sits in
+- [0170](0170-a-material-holds-every-source-it-rests-on.md) — A Material holds every source it rests on, below its text
 - [0171](0171-the-checks-read-arabic.md) — The list-driven checks read Arabic: the matcher first, then the lists
+- [0172](0172-both-ends-of-what-a-handoff-file-times.md) — Both ends of what a hand-off file times
 - [0173](0173-the-two-arabic-spelling-questions-a-word-list-can-answer.md) — The two Arabic spelling questions a word list can answer, and the two it cannot
 - [0174](0174-the-arabic-tools-a-writer-runs.md) — The Arabic tools a writer runs, not only reads: six operations, and the three refusals
 - [0175](0175-paragraph-direction-on-the-toolbar.md) — Paragraph direction, on the toolbar: the one Arabic control every product puts there
 - [0176](0176-the-findings-offer-their-fix.md) — The findings offer their fix: a correction on the row, only where there is exactly one
+- [0178](0178-dependency-updates-arrive-from-the-root-grouped.md) — Dependency updates arrive from the root, grouped
+- [0179](0179-a-word-file-comes-back-in-as-a-document.md) — A Word file comes back in as a document
+- [0180](0180-ideate-holds-the-named-methods.md) — Ideate holds the named methods, taken from their own sources rather than from any deck
+- [0181](0181-the-owner-rulings-live-in-the-records.md) — The owner's launch rulings live in the records, not only in the launch folder
+- [0182](0182-a-brief-usually-arrives-as-a-file.md) — A brief usually arrives as a file
+- [0183](0183-the-language-equality-law-is-the-studios.md) — The language-equality law is the studio's, not only the website's
+- [0184](0184-the-brand-is-the-studio-in-both-scripts.md) — The brand is the studio, in both scripts: the identity rule and the Arabic mark
+- [0185](0185-adr-numbers-are-claimed-not-guessed.md) — ADR numbers are claimed before the ADR is written, not guessed at the end
 - [0186](0186-the-words-this-project-spells-its-own-way.md) — The words this project spells its own way: one list per project, three ways in, and what it does not silence
+- [0187](0187-the-four-reclaimed-craft-instruments.md) — The four reclaimed craft instruments: why you started, parked worries, the obvious takes, and constraints
+- [0188](0188-what-the-studio-downloads-before-the-writer-chooses.md) — What the studio downloads before the writer chooses anything
+- [0189](0189-the-window-gives-the-keyboard-back-where-it-came-from.md) — The window gives the keyboard back where it came from, on the first open too
+- [0190](0190-the-project-file-arrives-when-a-file-is-made-or-read.md) — The project file arrives when a file is being made or read, not when the studio opens
+- [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it
+- [0199](0199-library-workspace-redesign.md) — The Library belongs to the Studio workspace (reverted by ADR 0201)
+- [0200](0200-ad-variant-matrix.md) — Ad-Variant Matrix across platforms (reverted by ADR 0201)
+- [0201](0201-back-out-the-unaccepted-codex-surfaces.md) — Two surfaces go back, and what a rebuild owes

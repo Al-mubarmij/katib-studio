@@ -577,7 +577,7 @@ describe('a quote card carries an outside voice the writer authors', () => {
 
   it('the pull COPIES the source words in — a one-time copy, not a live link', () => {
     const document = doc({
-      materials: [{ id: 'm1', title: 'INSAG-7', source: 'IAEA, 1992', body: '' }],
+      materials: [{ id: 'm1', title: 'INSAG-7', sources: [{ id: 's1', text: 'IAEA, 1992' }], body: '' }],
       passageLinks: [linkWithQuote(SAID)],
       deliverables: { screenNotes: [CARD] },
     })
@@ -602,7 +602,7 @@ describe('a quote card carries an outside voice the writer authors', () => {
     const third = { ...CARD, id: 'n2', kind: 'lower-third' as const }
     const document = doc({
       passageLinks: [linkWithQuote(SAID)],
-      materials: [{ id: 'm1', title: 'INSAG-7', source: '', body: '' }],
+      materials: [{ id: 'm1', title: 'INSAG-7', sources: [], body: '' }],
       deliverables: { screenNotes: [third] },
     })
     expect(pullScreenNoteSourceQuote(document, 'n2')).toBe(document)
@@ -624,7 +624,7 @@ describe('a quote card carries an outside voice the writer authors', () => {
 
   it('names an untitled Material rather than printing its id', () => {
     const lookup = quoteSourceLookup([
-      { id: 'm1', title: '   ', source: '', body: '' },
+      { id: 'm1', title: '   ', sources: [], body: '' },
     ])
     expect(lookup('m1')?.title).toBe('Untitled material')
     expect(lookup('gone')).toBeNull()

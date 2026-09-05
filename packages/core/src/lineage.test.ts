@@ -42,7 +42,7 @@ function section(id: string, title: string, body = ''): Section {
 }
 
 function material(id: string, title: string, body: string): MaterialItem {
-  return { id, title, source: '', body }
+  return { id, title, sources: [], body }
 }
 
 /** Two sections, two materials, nothing linked yet. */
