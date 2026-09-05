@@ -87,6 +87,10 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // and the row is here rather than derived for the reason the header gives: when a
   // Format's scope changes, a person should have to look.
   'format.web-page': ['deliverable.translations', 'deliverable.handoff'],
+  // A strings sheet is written and never spoken (ADR 0212), so it carries the same two.
+  // Translations belong here more plainly than anywhere else on this table: the same
+  // product string written for a second language is the ordinary case, not the exception.
+  'format.microcopy': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {

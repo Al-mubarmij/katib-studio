@@ -74,29 +74,8 @@ a second set (`packages/packs/src/formats.ts`, ADR 0158).
 - [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).** — moved verbatim to
   [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 
-- [x] **0 · The first copywriting project type — the CAMPAIGN, unit 1 shipped 2026-09-03**
-  ([ADR 0158](decisions/0158-the-campaign.md), spec
-  `reference/copywriting-studio/04-the-campaign.md`). Set 2026-09-03 by the owner
-  (OPEN-QUESTIONS §A20): the Copywriting family leads the road. Method as written —
-  discovery research (`research/copywriting-deliverables-and-tools.md`,
-  `research/copywriting-studio-features.md`), then the one solution in parts
-  (`reference/copywriting-studio/INDEX.md`), then the type's own spec as part 4. The first
-  spec copied the video type's skeleton and was rejected (archived); the Campaign is the
-  answer to it — one Message and every asset cut from it, handed over as one copy deck.
-  Unit 1 is pack data alone: the type, the Message Format, the campaign brief, the
-  derivation seam (ADR 0038), the copy-deck recipe and its Arabic overlay. It made the
-  three written formats the first to declare TWO deliverable sets, and it exposed the two
-  places that assumed a video — Hand off requiring a deliverables profile it never used,
-  and `exportLabelsFor` unable to be handed "no deliverables" — both fixed at the seam.
-  **The family is not finished:** the Campaign is its shared CORE, and the eight surfaces a
-  copywriter is hired to produce are the section below. Part 4 §7's four named units
-  (destination profiles for copy, the designer's per-page notes, the version panel,
-  cross-project reuse) each sit under a row there. Part 1's three remaining owner calls were
-  decided 2026-09-05 under "you recommend and continue", each overturnable in one line
-  (OPEN-QUESTIONS §A23, [ADR 0202](decisions/0202-the-copywriting-surfaces-road.md) §3).
-  Two defects found by building it are now closed, each as its own unit: the caption
-  leak in `editorHandoffHtml`, which hit every non-spoken document in a VIDEO job too
-  (ADR 0156), and the "from Script" menu literal a campaign's writer reads (ADR 0167).
+- [x] **0 · The first copywriting project type — the CAMPAIGN, unit 1 shipped 2026-09-03** — moved verbatim to
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 - [ ] **0b · Hand off by link — the second destination beside the packet.** Recommended
   2026-09-03 to sit HERE, between the first copywriting type and Newsletter, because by then two
   project types exist and that is what proves the link is per-type pack data rather than
@@ -266,12 +245,20 @@ rather than resolved here.
   0202 — `NEWSLETTER_FORMAT` already is the email surface, so a sequence is several of them in an
   order; the two agree the Format does not move, and the road as cut here stands. Left for its own
   row: the sequence does not reach the copy deck yet, and the subject and preheader caps.
-- [ ] **C4 · The product-copy grid — the Microcopy Grid** (§2A:79: "Spreadsheet-like **key →
+- [x] **C4 · The product-copy grid — the Microcopy Grid** (§2A:79: "Spreadsheet-like **key →
   string** table with per-key char limit, **state column** (default/empty/error/loading), context
   note, aria-label, short-variant column; export CSV/JSON"; "closer to a localization file than a
   document"). §6 puts it fourth. Its seam is the `grid` surface core reserves
   (`packages/core/src/types.ts:28`); no mechanism of the fourteen is its own, because part 1 was
   written from a campaign's difficulties and never reached product copy.
+  **Shipped 2026-09-05 (ADR 0212):** the Strings sheet, the campaign's product copy — one Format
+  record, one optional word on the `Format` type, and no new serializer. A section IS a keyed string:
+  the title is the key, the body is the string, the role is the kind of control, so the Skim lens
+  reads as the archive's key → string table with nothing built for it. It adds NO exporter: ADR
+  0195's `copy-strings.csv`/`.json` already leave the copy deck, and now take the writer's OWN key
+  where the Format says the title is a key. No caps, and that is a finding: neither Shopify Polaris
+  nor the GOV.UK Design System publishes a character limit for UI copy
+  (`research/ui-text-kinds-and-published-guidance.md`).
 - [x] **C5 · The name and the tagline — the Naming/Tagline Studio** (§2A:76: "Many one-liners
   side by side in a gallery; per-candidate sound/meaning/recall notes; scoring columns;
   **shortlist tray**; clearance checklist per finalist"; "Naming is *divergent then convergent*

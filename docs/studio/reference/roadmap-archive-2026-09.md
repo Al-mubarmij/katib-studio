@@ -473,3 +473,26 @@ the M6, M7 and M10 units. The unit's own record is
   is NOT a leak, and that neither the checks list nor the craft catalogue holds a video-only
   item, so neither got a seam it does not need. `deliverableSetIds` is untouched here — that
   is row 5's and the type rows' line to move.
+- [x] **0 · The first copywriting project type — the CAMPAIGN, unit 1 shipped 2026-09-03**
+  ([ADR 0158](decisions/0158-the-campaign.md), spec
+  `reference/copywriting-studio/04-the-campaign.md`). Set 2026-09-03 by the owner
+  (OPEN-QUESTIONS §A20): the Copywriting family leads the road. Method as written —
+  discovery research (`research/copywriting-deliverables-and-tools.md`,
+  `research/copywriting-studio-features.md`), then the one solution in parts
+  (`reference/copywriting-studio/INDEX.md`), then the type's own spec as part 4. The first
+  spec copied the video type's skeleton and was rejected (archived); the Campaign is the
+  answer to it — one Message and every asset cut from it, handed over as one copy deck.
+  Unit 1 is pack data alone: the type, the Message Format, the campaign brief, the
+  derivation seam (ADR 0038), the copy-deck recipe and its Arabic overlay. It made the
+  three written formats the first to declare TWO deliverable sets, and it exposed the two
+  places that assumed a video — Hand off requiring a deliverables profile it never used,
+  and `exportLabelsFor` unable to be handed "no deliverables" — both fixed at the seam.
+  **The family is not finished:** the Campaign is its shared CORE, and the eight surfaces a
+  copywriter is hired to produce are the section below. Part 4 §7's four named units
+  (destination profiles for copy, the designer's per-page notes, the version panel,
+  cross-project reuse) each sit under a row there. Part 1's three remaining owner calls were
+  decided 2026-09-05 under "you recommend and continue", each overturnable in one line
+  (OPEN-QUESTIONS §A23, [ADR 0202](decisions/0202-the-copywriting-surfaces-road.md) §3).
+  Two defects found by building it are now closed, each as its own unit: the caption
+  leak in `editorHandoffHtml`, which hit every non-spoken document in a VIDEO job too
+  (ADR 0156), and the "from Script" menu literal a campaign's writer reads (ADR 0167).

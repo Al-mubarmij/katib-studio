@@ -133,6 +133,29 @@ function ledgerRows() {
     })
 }
 
+/**
+ * Is this ADR file the ledger HOLDER'S OWN file, carried here unchanged?
+ *
+ * A branch based on another branch legitimately carries its base's ADR — a stack is how
+ * this repository builds a unit that needs an unmerged seam, and the base's ADR is not on
+ * `main` yet, so `added` above sees it and the ownership rule failed every stacked branch
+ * for a number nobody was fighting over (found by C4, ADR 0212, stacked on ADR 0207's).
+ *
+ * The narrow question that separates inheriting from taking: does the holder's own ref
+ * carry this exact path at this exact blob? If it does, both branches hold ONE file and
+ * the ledger is right about whose it is; the file leaves this diff when the holder merges
+ * and this branch takes `main`. If the blob differs, or the holder does not carry the path
+ * at all, this branch really is holding the number against the ledger and still fails.
+ */
+function inheritedFrom(holderBranch, file) {
+  if (!holderBranch) return false
+  const path = `${DECISIONS}${file}`
+  const theirs = git(['rev-parse', `--verify`, `--quiet`, `origin/${holderBranch}:${path}`])
+  if (!theirs) return false
+  const mine = git(['rev-parse', '--verify', '--quiet', `HEAD:${path}`])
+  return !!mine && mine === theirs
+}
+
 function refFindings({ fetch = true } = {}) {
   if (fetch) {
     git(['fetch', '--quiet', '--prune', 'origin'])
@@ -180,19 +203,6 @@ function refFindings({ fetch = true } = {}) {
     .map((m) => ({ number: Number(m[1]), file: m[0].split('/').pop() }))
     .filter((adr) => adr.number >= FLOOR && !merged.has(adr.number))
 
-  /**
-   * An ADR that arrived by MERGING the branch that claimed it is not this branch's to claim.
-   * A unit stacked on another PR's branch carries that PR's ADRs until the base lands on
-   * `main`, and until 2026-09-05 those numbers were exempt only by accident — every stacked
-   * base happened to sit below `FLOOR`. The first time a stacked base renumbered into the
-   * ledger's range, the claim check fired on a branch with nothing to fix. The test is strict:
-   * the ledger has to name the claiming branch AND that branch's tip has to be an ancestor of
-   * HEAD, so a number nobody claimed, and a number claimed by a branch this one has not merged,
-   * both still fail.
-   */
-  const cameFromMergedBase = (row) =>
-    row.branch !== branch && git(['merge-base', '--is-ancestor', `origin/${row.branch}`, 'HEAD']) !== null
-
   if (!onMain && added.length > 0) {
     if (rows === null) {
       const message =
@@ -204,15 +214,15 @@ function refFindings({ fetch = true } = {}) {
       for (const adr of added) {
         const row = rows.find((r) => r.number === adr.number && r.status === 'claimed')
         if (!row) problems.push(`${DECISIONS}${adr.file} holds a number nothing claimed on the ledger. Run: pnpm run studio:adr-claim <slug>`)
-        else if (row.branch !== branch) {
-          if (cameFromMergedBase(row)) {
-            notices.push(
-              `${DECISIONS}${adr.file}: ${pad(adr.number)} is claimed by ${row.branch}, which this branch has merged in. ` +
-                "It is that branch's ADR, not this one's, so this build is not failed for it.",
-            )
-          } else {
-            problems.push(`${DECISIONS}${adr.file}: ${pad(adr.number)} is claimed on the ledger by ${row.branch}, not by ${branch}.`)
-          }
+        else if (row.branch === branch) continue
+        else if (inheritedFrom(row.branch, adr.file)) {
+          notices.push(
+            `${DECISIONS}${adr.file}: ${pad(adr.number)} is ${row.branch}'s, and this branch carries that ` +
+              'branch\'s own file unchanged, so it is INHERITED rather than taken — this build is not ' +
+              'failed for it. It leaves this diff when that branch merges and this one takes main.',
+          )
+        } else {
+          problems.push(`${DECISIONS}${adr.file}: ${pad(adr.number)} is claimed on the ledger by ${row.branch}, not by ${branch}.`)
         }
       }
     }

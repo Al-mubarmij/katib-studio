@@ -47,6 +47,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   // The campaign's web page (ADR 0210): the copy deck and nothing else. A video job has
   // no web page in it, so unlike the three written Formats above it names one set.
   'format.web-page': ['publish.campaign'],
+  // Same again (ADR 0212). A product's strings are written beside a campaign's message,
+  // and no video job has anything to do with them.
+  'format.microcopy': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

@@ -9,6 +9,39 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the ADR 0212 entry
+
+**Both assets the Campaign named are now built, and the copywriting family is next.** ADR
+0158 shipped the Campaign holding back its first two assets, each with a condition: an ad
+set until "its slots carry the platform's published caps and its card is drawn", a landing
+page until "its search-result row and its fold are". Both landed 2026-09-05, on ADR 0208's
+counted slot and ADR 0014's canvas, as assets cut from the Message through the same
+`repurposeTargets` seam a Newsletter uses — never project types of their own.
+
+The AD SET is ADR 0206: three Formats, Google and Microsoft search ads and Meta ad copy,
+every slot of a search ad carrying its destination's own cited maximum, and the copy deck
+taking them with no recipe change. The LANDING PAGE is ADR 0211, and its finding is the
+mirror image — it carries NO cap on any slot, because a landing page is a page the writer
+controls end to end and nothing publishes a length for a headline, a subhead, body copy or
+a button. Its parts are the trade's own names, and only the ones every source agrees are
+always present are seeded.
+
+**Neither met the "drawn" half of its condition, and both refused it on evidence rather
+than deferring it.** An ad card would draw a rotation the destination does not publish. A
+search-result row would draw a title Google may replace with one it generated, beside a
+snippet it may not use, cut at a width nobody publishes — so the frames belong to the WEB
+PAGE type, where the feature map already puts them
+(`reference/copywriting-studio/02-feature-map.md` §4). The fold turned out to be an order
+rather than a drawing: the hero is the first three slots and a new page opens on them.
+
+The evidence is uneven and the code says so: Microsoft's ad numbers are quoted from
+Microsoft's own documentation source, Google's ad numbers rest on one transcription of an
+unreachable page, and everything quoted from Google about search results came through a
+search summary rather than the page (`research/ad-copy-published-limits.md`,
+`research/landing-page-copy-conventions.md`). Two things a session with working egress can
+close are named in ADR 0211's own "Left open" section: Open Graph lengths, and Google's
+title-link and snippet pages read first-hand.
+
 ## Moved 2026-09-05, by the ADR 0213 entry
 
 **And it found the copywriting road's real next blocker.** A **Campaign has no Deliverables

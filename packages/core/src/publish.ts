@@ -81,7 +81,7 @@ import {
 } from './deliverables'
 import { materialCredit, openPromises, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
-import { isSpokenSurface, type Format } from './types'
+import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { handoffNoteOf } from './handoffNotes'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
@@ -398,7 +398,14 @@ function spansFor(context: PublishContext): HandoffSpans | undefined {
  */
 function copyStringRows(
   document: StudioDocument,
+  format?: Format | null,
 ): readonly { key: string; section: string; copy: string; note: string }[] {
+  // A Format whose titles ARE keys (ADR 0212) takes each one verbatim, and its SECTION
+  // column carries the slot's label — the kind of control this string lives in — because
+  // repeating the key there would say nothing. Everything else is unchanged, including
+  // the clash suffix: two sections given the same key both go out, in the writer's own
+  // order, where the developer can see the clash rather than losing one of them.
+  const keyed = hasKeyedStrings(format)
   const documentKey = slugify(document.title) || 'document'
   const used = new Map<string, number>()
   const rows: { key: string; section: string; copy: string; note: string }[] = []
@@ -406,12 +413,25 @@ function copyStringRows(
     const copy = section.body.trim()
     if (!copy) continue
     const title = section.title.trim()
-    const stem = slugify(title) || slugify(section.role ?? '') || 'section'
+    // Where the writer minted the key, the stem IS what they typed — not slugified and
+    // not prefixed with the document, because both rewrite a name the developer is
+    // already using. Everything after this line is the same for both kinds, the clash
+    // suffix included: two sections given one key would collapse into a single entry in
+    // the flat map below, and losing a written string out of a hand-off file is worse
+    // than a suffixed key the CSV shows the writer beside its twin.
+    const stem = keyed
+      ? title || slugify(section.role ?? '') || 'section'
+      : slugify(title) || slugify(section.role ?? '') || 'section'
     const seen = used.get(stem) ?? 0
     used.set(stem, seen + 1)
+    const suffix = seen > 0 ? `-${seen + 1}` : ''
     rows.push({
-      key: `${documentKey}.${stem}${seen > 0 ? `-${seen + 1}` : ''}`,
-      section: title,
+      key: keyed ? `${stem}${suffix}` : `${documentKey}.${stem}${suffix}`,
+      // For a keyed Format this column is the SLOT — the kind of control the string
+      // lives in — because the title is the key and repeating it here says nothing.
+      section: keyed
+        ? (format?.structureTemplate.find((entry) => entry.role === section.role)?.label ?? '')
+        : title,
       copy,
       note: handoffNoteOf(section),
     })
@@ -514,8 +534,17 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // as those titles are — which the CSV's own note says out loud rather than implying a
   // permanence the studio cannot promise. The section id is deliberately not used: a
   // UUID is stable and unreadable, and nobody types one into a template.
+  //
+  // WITH ONE EXCEPTION, and it is the better case (ADR 0212). A Format that declares
+  // `keyedStrings` says its section titles ARE keys — the writer typed
+  // `cart.checkout` as the heading, meaning it. There the key is taken VERBATIM: not
+  // slugified, and not prefixed with the document, because both would rewrite something
+  // the writer chose and the developer is already using. The derivation above exists
+  // because ordinary prose has no key to read; where the writer has minted one, the
+  // studio's own is the worse answer, and this is the same file's own rule about never
+  // inventing what the writing already says.
   'publish.copy.strings-csv': (context) => {
-    const rows = copyStringRows(context.document)
+    const rows = copyStringRows(context.document, context.format)
     if (rows.length === 0) return ''
     const chrome = context.chrome ?? DEFAULT_PUBLISH_CHROME
     const words = chrome.copyStrings
@@ -525,7 +554,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     ])
   },
   'publish.copy.strings-json': (context) => {
-    const rows = copyStringRows(context.document)
+    const rows = copyStringRows(context.document, context.format)
     if (rows.length === 0) return ''
     // A flat key-to-string map, which is the shape every localization file already has;
     // the note and the section title are not in it, because a string file holds strings.
@@ -1129,7 +1158,7 @@ export function publishableItems(
 // list states where each Short ends as well as where it appears; and `editor-handoff.html`
 // carries the same stamps beside each shot, cue, card and Short. Chapters stay starts-only
 // and captions stay untimed, both on purpose.
-const PUBLISH_BUILDER_REVISION = '2026-09-03'
+const PUBLISH_BUILDER_REVISION = '2026-09-05'
 
 /**
  * The recipe as a STATIC Deliverable Set — everything it can make, in declared order.

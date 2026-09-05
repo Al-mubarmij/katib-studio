@@ -320,6 +320,10 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The web page declares the same campaign set for the same reason (ADR 0210) — a page
   // is written, never spoken, and the copy deck names nothing that needs a voice.
   'format.web-page': [],
+  // Same again for the strings sheet (ADR 0212). The developer's keyed-strings files are
+  // ADR 0195's, produced for every document in a campaign, so declaring `keyedStrings`
+  // changes what the KEYS are and never whether the file exists — nothing is withheld.
+  'format.microcopy': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

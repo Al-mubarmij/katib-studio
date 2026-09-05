@@ -125,36 +125,9 @@ so. What a campaign still does not derive is named in the ADR rather than left t
 noticed: no editor-handoff page beside the deck, and no second copy of the designer's
 per-asset note, which lives on the section (ADR 0195).
 
-**Both assets the Campaign named are now built, and the copywriting family is next.** ADR
-0158 shipped the Campaign holding back its first two assets, each with a condition: an ad
-set until "its slots carry the platform's published caps and its card is drawn", a landing
-page until "its search-result row and its fold are". Both landed 2026-09-05, on ADR 0208's
-counted slot and ADR 0014's canvas, as assets cut from the Message through the same
-`repurposeTargets` seam a Newsletter uses — never project types of their own.
-
-The AD SET is ADR 0206: three Formats, Google and Microsoft search ads and Meta ad copy,
-every slot of a search ad carrying its destination's own cited maximum, and the copy deck
-taking them with no recipe change. The LANDING PAGE is ADR 0211, and its finding is the
-mirror image — it carries NO cap on any slot, because a landing page is a page the writer
-controls end to end and nothing publishes a length for a headline, a subhead, body copy or
-a button. Its parts are the trade's own names, and only the ones every source agrees are
-always present are seeded.
-
-**Neither met the "drawn" half of its condition, and both refused it on evidence rather
-than deferring it.** An ad card would draw a rotation the destination does not publish. A
-search-result row would draw a title Google may replace with one it generated, beside a
-snippet it may not use, cut at a width nobody publishes — so the frames belong to the WEB
-PAGE type, where the feature map already puts them
-(`reference/copywriting-studio/02-feature-map.md` §4). The fold turned out to be an order
-rather than a drawing: the hero is the first three slots and a new page opens on them.
-
-The evidence is uneven and the code says so: Microsoft's ad numbers are quoted from
-Microsoft's own documentation source, Google's ad numbers rest on one transcription of an
-unreachable page, and everything quoted from Google about search results came through a
-search summary rather than the page (`research/ad-copy-published-limits.md`,
-`research/landing-page-copy-conventions.md`). Two things a session with working egress can
-close are named in ADR 0211's own "Left open" section: Open Graph lengths, and Google's
-title-link and snippet pages read first-hand.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): both assets the Campaign named, the ad set and the landing page, built
+2026-09-05 (ADRs 0206, 0211) — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 Two defects were found by building the Campaign, and both are now answered. The **caption
 leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
@@ -169,7 +142,10 @@ is a figure for a delivery that never happens. A Newsletter, Thread or Article s
 reading estimate, which is right for them; what the Article carries and nobody owns is the
 runtime TARGET, one layer up (ADR 0158's limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
 declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
-reading clock prints for every Format (ADR 0207's limits). Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
+reading clock prints for every Format (ADR 0207's limits). C4's walkthrough found the third
+on 2026-09-05, on the Strings sheet, and named the condition that covers all of them: a
+Format whose length unit is not a clock (ADR 0212 §5.1). PR #78 is changing the same lines
+for `'chars'`, so it lands there rather than in a fourth branch. Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
 **notes now go out in File ▸ Export ▸ Word and PDF** too, through the block model both
 destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
 reads — so a project type that declares no note exports byte for byte what it always did.
@@ -203,6 +179,19 @@ needed, and that seam was already broken: `File ▸ Add document` read a Format'
 `standaloneCreation` alone, with no project type in the question, so a Campaign was offering
 "Add a Short". From-scratch creation is now declared per project type
 (`ProjectType.standaloneFormatIds`).
+
+**C4 shipped on 2026-09-05 (ADR 0212): the Strings sheet**, the campaign's product copy.
+One Format record again, one optional word on the `Format` type, and no new serializer.
+A section IS a keyed string — the title is the key, the body is the string, the role is the
+kind of control — so the Skim lens reads as the archive's key → string table with nothing
+built for it, and the studio's checks reach every string. It adds NO exporter: ADR 0195's
+`copy-strings.csv`/`.json` already leave the copy deck, and this unit makes that one
+exporter take the writer's OWN key — `cart.checkout` verbatim rather than
+`cart-and-upload.cart-checkout` — where the Format says the title is a key. Its roadmap row
+is C4 in PR #76 and is not tickable from this branch; the merge ticks it. **No caps, and that is a finding:** neither
+Shopify Polaris nor the GOV.UK Design System publishes a character limit for UI copy and
+both refuse to in writing (`research/ui-text-kinds-and-published-guidance.md`), so the
+archive's "per-key char limit" is a WRITER'S limit, not a destination's, and is not built.
 
 Where the road goes after: the rest of the Copywriting family, then Article and Thread as
 their own types, then Short as its own type. The Newsletter row is no longer one of them —
