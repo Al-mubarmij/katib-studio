@@ -7,6 +7,8 @@ import {
   cutTake,
   cutTakesFor,
   emptyTakes,
+  isLabelledTake,
+  labelTake,
   ensureAnchor,
   keptTakesFor,
   lostTakes,
@@ -15,6 +17,7 @@ import {
   reanchorTakes,
   restoreTake,
   sectionAnchorText,
+  sectionOptions,
   takePreview,
   type DocTakes,
 } from './takes'
@@ -360,10 +363,22 @@ describe('migrateDocTakes — bringing pre-rebuild data forward (ADR 0140 addend
   it('is idempotent: an anchor whose invariant already holds is untouched', () => {
     const already = {
       anchors: [{ id: 'anc-1', sectionId: 's1', text: 'Hook\n\nx', currentId: 'take-1' }],
-      takes: [{ id: 'take-1', anchorId: 'anc-1', text: 'x', preview: 'x', createdAt: '2026-08-01T00:00:00.000Z', state: 'kept' }],
+      takes: [{ id: 'take-1', anchorId: 'anc-1', text: 'x', preview: 'x', name: '', note: '', createdAt: '2026-08-01T00:00:00.000Z', state: 'kept' }],
     } as DocTakes
     const migrated = migrateDocTakes(already, [section('s1', 'Hook', 'x')], stamp())
     expect(migrated).toBe(already)
+  })
+
+  it('reads a pre-ADR-0194 take forward: no name and no note become empty strings', () => {
+    const old = {
+      anchors: [{ id: 'anc-1', sectionId: 's1', text: 'Hook\n\nx', currentId: 'take-1' }],
+      takes: [{ id: 'take-1', anchorId: 'anc-1', text: 'x', preview: 'x', createdAt: '2026-08-01T00:00:00.000Z', state: 'kept' }],
+    } as unknown as DocTakes
+    const migrated = migrateDocTakes(old, [section('s1', 'Hook', 'x')], stamp())
+    expect(migrated.takes[0]?.name).toBe('')
+    expect(migrated.takes[0]?.note).toBe('')
+    // And then it settles: a second pass has nothing left to do.
+    expect(migrateDocTakes(migrated, [section('s1', 'Hook', 'x')], stamp())).toBe(migrated)
   })
 
   it('leaves an anchor with no kept takes at all untouched (nothing to point at)', () => {
@@ -592,5 +607,61 @@ describe('reanchorTakes — the re-pinning pass (open + save)', () => {
     expect(result.lostTakeCount).toBe(0)
     expect(result.minted).toBe(1)
     expect(result.next.anchors).toEqual([])
+  })
+})
+
+/* ========================================================================== */
+
+describe('an option carries the writer’s own name and the reason it exists (ADR 0194)', () => {
+  const filed = (): DocTakes => ({
+    anchors: [{ id: 'anc-1', sectionId: 's1', text: 'Proposition\n\nlive', currentId: 'take-live' }],
+    takes: [
+      { id: 'take-live', anchorId: 'anc-1', text: 'live', preview: 'live', name: '', note: '', createdAt: '2026-09-01T00:00:00.000Z', state: 'kept' },
+      { id: 'take-2', anchorId: 'anc-1', text: 'the other one', preview: 'the other one', name: '', note: '', createdAt: '2026-09-02T00:00:00.000Z', state: 'kept' },
+      { id: 'take-3', anchorId: 'anc-1', text: 'the killed one', preview: 'the killed one', name: '', note: '', createdAt: '2026-09-03T00:00:00.000Z', state: 'cut' },
+    ],
+  })
+
+  it('writes either half alone and leaves the other untouched', () => {
+    const named = labelTake(filed(), 'take-2', { name: '  The plain one  ' })
+    const take = named.takes.find((t) => t.id === 'take-2')
+    expect(take?.name).toBe('The plain one')
+    expect(take?.note).toBe('')
+
+    const reasoned = labelTake(named, 'take-2', { note: 'Too close to theirs.' })
+    expect(reasoned.takes.find((t) => t.id === 'take-2')?.name).toBe('The plain one')
+    expect(reasoned.takes.find((t) => t.id === 'take-2')?.note).toBe('Too close to theirs.')
+  })
+
+  it('is the same object back when nothing changes, so nothing is committed or written', () => {
+    const before = filed()
+    expect(labelTake(before, 'take-2', { name: '' })).toBe(before)
+    expect(labelTake(before, 'no-such-take', { note: 'x' })).toBe(before)
+  })
+
+  it('names a REMOVED version too — the killed line is the one whose reason goes missing', () => {
+    const next = labelTake(filed(), 'take-3', { note: 'Said too much.' })
+    const take = next.takes.find((t) => t.id === 'take-3')
+    expect(take?.note).toBe('Said too much.')
+    expect(take?.state).toBe('cut')
+  })
+
+  it('reports a section’s options: what is in it now, and the road not taken, cuts included', () => {
+    const groups = sectionOptions(filed(), [section('s1', 'Proposition', 'live')])
+    expect(groups).toHaveLength(1)
+    expect(groups[0]?.slot).toBe('Proposition')
+    expect(groups[0]?.current?.id).toBe('take-live')
+    expect(groups[0]?.alsoConsidered.map((t) => t.id)).toEqual(['take-2', 'take-3'])
+  })
+
+  it('leaves a section nothing was ever filed against out of the list entirely', () => {
+    expect(sectionOptions(emptyTakes(), [section('s1', 'Proposition', 'live')])).toEqual([])
+  })
+
+  it('counts a version as the writer’s to hand over only once they have said something', () => {
+    const taken = filed().takes
+    expect(taken.map(isLabelledTake)).toEqual([false, false, false])
+    const named = labelTake(filed(), 'take-2', { name: 'The plain one' })
+    expect(named.takes.filter(isLabelledTake).map((t) => t.id)).toEqual(['take-2'])
   })
 })

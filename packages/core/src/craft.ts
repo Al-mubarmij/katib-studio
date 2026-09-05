@@ -23,6 +23,7 @@
  */
 import { type Section, type StudioDocument } from './document'
 import { pickIndex } from './pick'
+import { type SectionOptions } from './takes'
 import { countWords } from './runtime'
 
 /* ========================================================================== */
@@ -330,6 +331,91 @@ export function removeSavedLine(lines: readonly SavedLine[], id: string): SavedL
  * badge, no unread count, no queue and no reminder: if the memory has nothing from
  * elsewhere, the drawer simply says nothing.
  */
+/**
+ * THE SLOT-SCOPED MEMORY (ADR 0194) — the same "gentle resurfacing" one scope tighter.
+ *
+ * The ambient rule below is deliberately "anything BUT what is open". On a SLOT the rule
+ * inverts: a writer working the Proposition wants the propositions they have written
+ * before, this job's included, which is the whole of pain 6 (`reference/copywriting-
+ * studio/01-pains-and-answers.md` §6). A scoped pool is the evidenced mechanism, not an
+ * invented one — `research/ideation-and-thinking-tools.md` §C names it as one of the two
+ * things real gentle-resurfacing implementations do that this studio did not yet.
+ *
+ * The pool is (a) saved lines kept from a section with this slot's own name, in any
+ * document, and (b) every version filed against a section of that name in the document
+ * in hand and NOT presently in it — kept and cut alike, because the killed line is the
+ * one pain 6 is about. Whatever is on the page right now is excluded: offering a writer
+ * back the words they are looking at is not a resurfacing.
+ *
+ * Same text twice keeps the FIRST occurrence, so a line saved and later set aside as a
+ * take appears once, under the name the writer gave it.
+ */
+export interface RememberedLine {
+  id: string
+  text: string
+  /** Where it came from, already worded for the reader. */
+  from: string
+  savedAt: string // ISO
+}
+
+const sameSlot = (a: string, b: string): boolean =>
+  a.trim().toLowerCase() === b.trim().toLowerCase() && a.trim().length > 0
+
+export function slotMemory(opts: {
+  lines: readonly SavedLine[]
+  options: readonly SectionOptions[]
+  slot: string
+  /** What is in the section now — never offered back. */
+  liveText?: string
+  /** How a set-aside version with no name of its own is described. */
+  setAsideLabel?: string
+}): RememberedLine[] {
+  const live = (opts.liveText ?? '').trim()
+  const setAside = opts.setAsideLabel ?? 'Set aside here'
+  const pool: RememberedLine[] = []
+  for (const line of opts.lines) {
+    if (!sameSlot(line.sectionTitle, opts.slot)) continue
+    pool.push({
+      id: line.id,
+      text: line.text,
+      from: line.docTitle.trim(),
+      savedAt: line.savedAt,
+    })
+  }
+  for (const group of opts.options) {
+    if (!sameSlot(group.slot, opts.slot)) continue
+    for (const take of group.alsoConsidered) {
+      pool.push({
+        id: take.id,
+        text: take.text,
+        from: take.name.length > 0 ? take.name : setAside,
+        savedAt: take.createdAt,
+      })
+    }
+  }
+  const seen = new Set<string>()
+  const out: RememberedLine[] = []
+  for (const item of pool) {
+    const text = item.text.trim()
+    if (text.length === 0 || text === live || seen.has(text)) continue
+    seen.add(text)
+    out.push(item)
+  }
+  return out
+}
+
+/**
+ * One line from a pool the caller has already scoped. Deterministic from a seed, exactly
+ * as `resurfacedLine` is, so "Show another" means the same thing on both.
+ */
+export function resurfacedFrom(
+  pool: readonly RememberedLine[],
+  seed: number,
+): RememberedLine | null {
+  if (pool.length === 0) return null
+  return pool[pickIndex(pool.length, seed)] ?? null
+}
+
 export function resurfacedLine(
   lines: readonly SavedLine[],
   opts: { seed: number; excludeDocId?: string | null },

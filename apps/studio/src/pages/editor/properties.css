@@ -580,6 +580,32 @@
   flex-basis: 100%;
   margin: 0;
 }
+/* The change note (ADR 0198) — the writer's own account of what changed in this
+   version, which the copy deck's start-here page prints verbatim. Prose sits flat above
+   its own button; the editing form is the Inspector's comment composer, so the field
+   and its two buttons stack the same way there and here. */
+.ed-versions-note,
+.ed-versions-note-form {
+  display: grid;
+  gap: var(--w-space-2);
+  justify-items: start;
+  margin-block-start: var(--w-space-2);
+}
+.ed-versions-note-text {
+  margin: 0;
+}
+.ed-versions-note-field {
+  inline-size: 100%;
+  min-block-size: calc(var(--w-space-6) * 2);
+  font-family: inherit;
+  resize: vertical;
+}
+.ed-versions-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
 .ed-versions-empty {
   margin: 0;
 }
@@ -822,6 +848,23 @@
 }
 .ed-findings-row:active {
   background-color: var(--w-press-surface);
+}
+
+/* ---- the note that goes out with a section (ADR 0195) -------------------- */
+/* Flat field, the same shape the craft drawer's card fields take (`.ed-craft-input`,
+   craft.css): the boundary lives on the card, never around the caret (R-D4). Type,
+   placeholder ink and focus come from `.ed-input` (editor.css). */
+.ed-insp-note-input {
+  inline-size: 100%;
+  background-color: var(--w-surface-page);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+  resize: vertical;
+}
+.ed-insp-note-blurb {
+  margin: 0;
+  margin-block-end: var(--w-space-1);
 }
 
 /* THE FIX CELL ON A FINDING ROW (ADR 0176). The row itself keeps its own four-column

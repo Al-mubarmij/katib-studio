@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { buildVersionTree, makeVersion } from './version'
+import {
+  buildVersionTree,
+  describeVersion,
+  makeVersion,
+  versionBefore,
+  versionPosition,
+  type DocumentVersion,
+} from './version'
 import { createDocument, updateSection } from './document'
 import { type Format } from './types'
 
@@ -149,5 +156,48 @@ describe('buildVersionTree', () => {
 
   it('returns an empty list for no versions', () => {
     expect(buildVersionTree([])).toEqual([])
+  })
+})
+
+describe('the change note and where a version sits (ADR 0198)', () => {
+  const doc = createDocument(FORMAT, { now: NOW })
+  const at = (n: number): string => `2026-08-1${n}T00:00:00.000Z`
+  const run: DocumentVersion[] = [at(1), at(2), at(3)].map((when, i) =>
+    ({ ...makeVersion(doc, when, `Round ${i + 1}`), id: `v${i + 1}` }),
+  )
+
+  it('starts every version with no note at all', () => {
+    expect(makeVersion(doc, NOW).note).toBe('')
+  })
+
+  it('writes the note on one version, trimmed, and leaves the rest alone', () => {
+    const next = describeVersion(run, 'v2', '  Cut the second proof.  ')
+    expect(next.find((v) => v.id === 'v2')?.note).toBe('Cut the second proof.')
+    expect(next.find((v) => v.id === 'v1')?.note).toBe('')
+    expect(next).not.toBe(run)
+  })
+
+  it('hands the same list back — so the caller writes nothing — for an unknown id or an unchanged note', () => {
+    expect(describeVersion(run, 'nobody', 'x')).toBe(run)
+    expect(describeVersion(run, 'v1', '')).toBe(run)
+    expect(describeVersion(run, 'v1', '   ')).toBe(run)
+  })
+
+  it('clears a note that was written before', () => {
+    const written = describeVersion(run, 'v3', 'Rewrote the opening.')
+    expect(describeVersion(written, 'v3', '').find((v) => v.id === 'v3')?.note).toBe('')
+  })
+
+  it('counts a version oldest-first, whatever order the list arrives in', () => {
+    const newestFirst = [...run].reverse()
+    expect(versionPosition(newestFirst, 'v1')).toEqual({ number: 1, total: 3 })
+    expect(versionPosition(newestFirst, 'v3')).toEqual({ number: 3, total: 3 })
+    expect(versionPosition(newestFirst, 'nobody')).toBeNull()
+  })
+
+  it('names the version saved immediately before, and nothing before the first', () => {
+    expect(versionBefore(run, 'v2')?.id).toBe('v1')
+    expect(versionBefore(run, 'v1')).toBeNull()
+    expect(versionBefore(run, 'nobody')).toBeNull()
   })
 })

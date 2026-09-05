@@ -27,6 +27,7 @@ function version(docId: string, createdAt: string, label?: string): DocumentVers
     label: label ?? createdAt,
     createdAt,
     wordCount: 0,
+    note: '',
     snapshot: baseDoc(docId),
   }
 }
