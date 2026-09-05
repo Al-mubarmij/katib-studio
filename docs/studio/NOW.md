@@ -99,7 +99,14 @@ so is whether a filler word should go, so those rows carry no button at all. And
 stopped forgetting (ADR 0177): a finding a writer sets aside stays set aside, at either of
 two named scopes, keyed on the words and their surroundings rather than on an offset that
 any edit above it would shift — with an Ignored list that says what was set aside and takes
-it back.
+it back. And the check was still speaking about words that were never wrong, because a
+name is exactly the shape it notices — a word no stem list holds — which ADR 0186 closed
+the same day: a project now keeps its own Names and terms, in either script, added from
+the tree, from the finding row's answers cell beside Ignore, or from `Edit` over a
+selection, the last being the route the English-only writer has since nothing
+is ever flagged for them. It silences the spelling check and nothing else, which is Word's
+own line about a custom dictionary, and the list heads the lists under the script at Hand
+off, the way a copyeditor's style sheet travels with the manuscript.
 
 The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
 that had said "do not continue into these without adoption": "why you started" and the

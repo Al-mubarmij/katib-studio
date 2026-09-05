@@ -211,6 +211,7 @@ const manuscriptShowing = (): boolean =>
  *  waits for its own surface to really mount before the loop below asserts on it. */
 const OPEN_VIEW: Record<ProjectViewId, () => void | Promise<void>> = {
   brief: () => click(treeRow('Brief')),
+  terms: () => click(treeRow('Names and terms')),
   packaging: async () => {
     click(treeRow('Packaging'))
     await lazyViewReady(() => host, '.pk-view')

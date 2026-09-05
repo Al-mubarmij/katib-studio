@@ -67,6 +67,17 @@ import { buildMenus, commandLabel, resolveCommands, type CommandContext } from '
  * The registry is checked separately, because a command label is COMPUTED — a function
  * of the context — so no amount of source scanning would see the string a writer reads
  * in the Edit menu.
+ *
+ * ── ONE WORD CHECKED AND DELIBERATELY NOT RESERVED ─────────────────────────────
+ *
+ * **`term`**, checked 2026-09-04 when Names and terms was built (ADR 0186). It is a
+ * writer-facing field label in exactly one place — the Pronunciation list's own column
+ * (ADR 0073) — and the new feature never uses it as a field label at all: its fields are
+ * "Word or name" and "What it is", and the word appears only inside the class name
+ * "Names and terms", on a project root view that never shares a screen with that column.
+ * A row here would have had to license both meanings, which reserves nothing. Recorded
+ * so the check is not re-run from scratch, and so a future surface that wants a bare
+ * "Term" label reads this paragraph first.
  */
 
 interface ReservedWord {
