@@ -31,6 +31,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.thread': ['publish.long-video', 'publish.campaign'],
   'format.article': ['publish.long-video', 'publish.campaign'],
   'format.message': ['publish.campaign'],
+  'format.google-rsa': ['publish.ad-matrix'],
+  'format.microsoft-rsa': ['publish.ad-matrix'],
+  'format.meta-ad': ['publish.ad-matrix'],
 }
 
 describe('recipient-neutral pack seams', () => {
@@ -51,6 +54,7 @@ describe('recipient-neutral pack seams', () => {
     expect(listDeliverableSets().map((set) => set.id)).toEqual([
       'publish.long-video',
       'publish.campaign',
+      'publish.ad-matrix',
     ])
     expect(findDeliverableSet('set.unknown')).toBeUndefined()
     for (const id of ['publish.long-video', 'publish.campaign']) {

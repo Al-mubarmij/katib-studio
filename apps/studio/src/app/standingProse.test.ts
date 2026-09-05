@@ -73,6 +73,10 @@ interface StandingNoteRow {
 
 const TABLE: StandingNoteRow[] = [
   {
+    file: 'apps/studio/src/pages/editor/AdVariantMatrix.tsx', line: 68, classes: 'w-note',
+    reason: 'Qualifies the local character count and prevents it being read as platform acceptance; per-profile method, ADR 0200.',
+  },
+  {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
     line: 102,
     classes: 'w-note br-field__help',

@@ -280,6 +280,9 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The Message declares the campaign's own set (ADR 0158), which names no file that
   // depends on words being spoken, so its surface withholds nothing.
   'format.message': [],
+  'format.google-rsa': [],
+  'format.microsoft-rsa': [],
+  'format.meta-ad': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

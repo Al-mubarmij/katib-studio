@@ -347,3 +347,17 @@ export function formatsAtDocumentLimit(
 export function showsRootNode(type: ProjectType, node: ProjectRootNodeId): boolean {
   return type.rootNodes.includes(node)
 }
+
+/** Ad records across platforms, each with its own authored assets (ADR 0200). */
+export const AD_MATRIX_PROJECT_TYPE: ProjectType = {
+  id: 'project.ad-matrix', label: 'Ad-Variant Matrix',
+  blurb: 'Write and compare ad assets for Google, Microsoft and Meta.',
+  documents: [
+    { title: 'Google ad', formatId: 'format.google-rsa', landing: true },
+    { title: 'Microsoft ad', formatId: 'format.microsoft-rsa' },
+    { title: 'Meta ad', formatId: 'format.meta-ad' },
+  ],
+  rootNodes: ['brief', 'documents', 'materials'], documentNodes: [],
+  deliverableSetIds: [], briefProfileId: 'brief.campaign',
+  publishRecipeId: 'publish.ad-matrix',
+}

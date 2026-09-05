@@ -79,6 +79,7 @@ import {
 } from './deliverables'
 import { materialCredit, type StudioDocument } from './document'
 import { isSpokenSurface, type Format } from './types'
+import { adCopyJson, adCopyMarkdown } from './adMatrix'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
@@ -352,6 +353,8 @@ function candidateLines(
  * inside `01-script/` wants to be `teleprompter.txt`, not `my-video-teleprompter.txt`.
  */
 export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = {
+  'publish.ads.copy': ({ document, format }) => adCopyMarkdown(document, format),
+  'publish.ads.json': ({ document, format }) => adCopyJson(document, format),
   // ---- the script ---------------------------------------------------------------
   //
   // The teleprompter file is FORMAT-TRUE (C-082, ADR 0081): `toAutocue` produces
@@ -602,6 +605,7 @@ export function publishFileContent(artifactId: string, context: PublishContext):
 
 /** The media type for a leaf name. Extension-driven, so the recipe names the shape. */
 export function publishMimeFor(filename: string): string {
+  if (filename.endsWith('.json')) return 'application/json'
   if (filename.endsWith('.csv')) return CSV_MIME
   if (filename.endsWith('.html')) return 'text/html'
   if (filename.endsWith('.md')) return 'text/markdown'

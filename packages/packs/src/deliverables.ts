@@ -13,7 +13,7 @@
  * actually declares.
  */
 import { publishSetDefinition, type DeliverableSetDefinition, type Format } from '@katib/core'
-import { CAMPAIGN_PUBLISH_RECIPE, LONG_VIDEO_PUBLISH_RECIPE } from './publishRecipes'
+import { AD_MATRIX_PUBLISH_RECIPE, CAMPAIGN_PUBLISH_RECIPE, LONG_VIDEO_PUBLISH_RECIPE } from './publishRecipes'
 
 export interface DeliverableSetRegistryIssue {
   id: string
@@ -130,6 +130,7 @@ function firstPartyRegistry(): DeliverableSetRegistry {
     // one is: the artifacts a Format vouches for cannot drift from the ones the recipe
     // declares.
     publishSetDefinition(CAMPAIGN_PUBLISH_RECIPE),
+    publishSetDefinition(AD_MATRIX_PUBLISH_RECIPE),
   ])
   if (!result.ok) throw new Error('Invalid first-party Deliverable Set registry')
   firstParty = result.registry

@@ -1,0 +1,51 @@
+/* ADR 0200: the Studio's own fields, paper surface and spacing. */
+.ad-matrix {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--w-space-6);
+  background: var(--w-surface-card);
+}
+.ad-matrix__header { margin-block-end: var(--w-space-6); }
+.ad-matrix__title { inline-size: 100%; }
+.ad-matrix__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.7fr);
+  gap: var(--w-space-6);
+}
+.ad-matrix__fields, .ad-matrix__preview { min-inline-size: 0; }
+.ad-matrix__group {
+  border-block-end: 1px solid var(--w-line-hairline);
+  padding-block-end: var(--w-space-4);
+  margin-block-end: var(--w-space-6);
+}
+.ad-matrix__group-heading, .ad-matrix__asset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-2);
+  justify-content: space-between;
+}
+.ad-matrix__asset { margin-block: var(--w-space-3); }
+.ad-matrix__input { display: block; inline-size: 100%; resize: vertical; margin-block: var(--w-space-1); }
+.ad-matrix__asset-actions label { display: flex; align-items: center; gap: var(--w-space-1); }
+.ad-matrix__search-frame {
+  border: 1px solid var(--w-line-hairline);
+  padding: var(--w-space-4);
+  margin-block: var(--w-space-3);
+  overflow-wrap: anywhere;
+}
+.ad-matrix__preview section { margin-block-end: var(--w-space-6); }
+.ad-matrix__issues { padding-inline-start: var(--w-space-4); }
+.ad-matrix__issues li { margin-block-end: var(--w-space-2); }
+@container (max-width: 48rem) {
+  .ad-matrix__columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 37.5rem) {
+  .ad-matrix { padding: var(--w-space-3); }
+  .ad-matrix__columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .ad-matrix button, .ad-matrix select { min-block-size: 44px; }
+}
