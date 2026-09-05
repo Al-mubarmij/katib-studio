@@ -6,7 +6,11 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FORMAT_MARK_WHY, SINGLE_SECTION_SELECTION_WHY } from '@/shared/commandFacts'
+import {
+  FORMAT_MARK_WHY,
+  PARAGRAPH_DIRECTION_WHY,
+  SINGLE_SECTION_SELECTION_WHY,
+} from '@/shared/commandFacts'
 import { tooltipTextOf } from '@/testTooltip'
 import { type BuiltContextMenu } from '../ContextMenu'
 import { FormattingToolbar } from './FormattingToolbar'
@@ -50,6 +54,11 @@ function mount(props: {
   onAddComment?: () => void
   emphasisAllowed?: boolean
   overflowMenu?: () => BuiltContextMenu
+  direction?: {
+    value: 'rtl' | 'ltr' | null
+    availability: { enabled: boolean; whyDisabled: string }
+    onSet: (dir: 'rtl' | 'ltr' | null) => void
+  }
 }) {
   host = document.createElement('div')
   document.body.append(host)
@@ -64,6 +73,7 @@ function mount(props: {
         marks={props.marks ?? LIVE}
         anchored={props.anchored ?? LIVE}
         emphasisAllowed={props.emphasisAllowed}
+        direction={props.direction}
         overflowMenu={props.overflowMenu}
       />,
     ),
@@ -522,5 +532,91 @@ describe('the APG Toolbar keyboard: one tab stop, arrows inside', () => {
     all[0]?.focus()
     arrow(all[0]!, 'End')
     expect(document.activeElement).toBe(named('Add comment'))
+  })
+})
+
+/**
+ * PARAGRAPH DIRECTION ON THE BAR (ADR 0175) — the one Arabic control every shipping
+ * product puts on a toolbar, and the only PARAGRAPH-level control on this one, which is
+ * why it takes a divider of its own.
+ */
+const DIRECTION = { enabled: true, whyDisabled: '' }
+const NO_PARAGRAPH = { enabled: false, whyDisabled: PARAGRAPH_DIRECTION_WHY }
+
+function mountWithDirection(
+  value: 'rtl' | 'ltr' | null,
+  onSet: (dir: 'rtl' | 'ltr' | null) => void,
+  availability = DIRECTION,
+) {
+  mount({
+    onLinkSourcePassage: () => undefined,
+    onAddComment: () => undefined,
+    direction: { value, availability, onSet },
+  })
+}
+
+describe('the paragraph-direction pair (ADR 0175)', () => {
+  it('renders right-to-left then left-to-right, between the marks and Link', () => {
+    mountWithDirection(null, () => undefined)
+    expect(buttons().map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Bold',
+      'Italic',
+      'Underline',
+      'Strikethrough',
+      'Emphasis mark',
+      'Highlight',
+      'Choose a highlight colour',
+      'Text colour',
+      'Choose a text colour',
+      'Right-to-left text direction',
+      'Left-to-right text direction',
+      'Link source passage',
+      'Add comment',
+    ])
+  })
+
+  it('takes a divider of its own — three now, where there were two', () => {
+    mountWithDirection(null, () => undefined)
+    expect(host!.querySelectorAll('.pc-toolbar-sep')).toHaveLength(3)
+  })
+
+  it('does not render at all without the prop, so a bare mount is unchanged', () => {
+    mount({ onLinkSourcePassage: () => undefined, onAddComment: () => undefined })
+    expect(buttons().some((b) => b.getAttribute('aria-label')?.includes('direction'))).toBe(false)
+  })
+
+  it('draws the set direction as pressed, and only that one', () => {
+    mountWithDirection('rtl', () => undefined)
+    expect(named('Right-to-left text direction').getAttribute('aria-pressed')).toBe('true')
+    expect(named('Left-to-right text direction').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('draws neither as pressed on auto — the absence of an override, not a third value', () => {
+    mountWithDirection(null, () => undefined)
+    expect(named('Right-to-left text direction').getAttribute('aria-pressed')).toBe('false')
+    expect(named('Left-to-right text direction').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('sets the direction it names, and hands the paragraph back to auto on a second press', () => {
+    const onSet = vi.fn()
+    mountWithDirection(null, onSet)
+    act(() => named('Right-to-left text direction').click())
+    expect(onSet).toHaveBeenLastCalledWith('rtl')
+
+    const second = vi.fn()
+    mountWithDirection('rtl', second)
+    act(() => named('Right-to-left text direction').click())
+    expect(second).toHaveBeenLastCalledWith(null)
+  })
+
+  it('greys with the real reason, stays in the arrow order, and does nothing when pressed', () => {
+    const onSet = vi.fn()
+    mountWithDirection(null, onSet, NO_PARAGRAPH)
+    const button = named('Right-to-left text direction')
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(tooltipTextOf(button)).toBe(PARAGRAPH_DIRECTION_WHY)
+    act(() => button.click())
+    expect(onSet).not.toHaveBeenCalled()
+    expect(buttons()).toHaveLength(13)
   })
 })

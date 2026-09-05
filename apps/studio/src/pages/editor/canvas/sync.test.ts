@@ -112,7 +112,10 @@ function withEmptyMarks(doc: {
   title: string
   sections: readonly { id: string; title: string; body: string }[]
 }) {
-  return { ...doc, sections: doc.sections.map((section) => ({ ...section, marks: [] })) }
+  return {
+    ...doc,
+    sections: doc.sections.map((section) => ({ ...section, marks: [], paragraphDirections: [] })),
+  }
 }
 
 describe('proseToSections', () => {
@@ -146,7 +149,9 @@ describe('proseToSections', () => {
 
   it('does not carry the display-only role out into the saved model', () => {
     const doc = { title: '', sections: [{ id: 'a', role: 'hook', title: 'H', body: '' }] }
-    expect(roundTrip(doc).sections).toEqual([{ id: 'a', title: 'H', body: '', marks: [] }])
+    expect(roundTrip(doc).sections).toEqual([
+      { id: 'a', title: 'H', body: '', marks: [], paragraphDirections: [] },
+    ])
   })
 
   it('mints an id for a section the editor produced without one', () => {
@@ -159,7 +164,7 @@ describe('proseToSections', () => {
       ]),
     ])
     expect(proseToSections(pm, { mintId: mintIds() }).sections).toEqual([
-      { id: 'new-1', title: 'Untitled', body: 'Body', marks: [] },
+      { id: 'new-1', title: 'Untitled', body: 'Body', marks: [], paragraphDirections: [] },
     ])
   })
 
@@ -174,8 +179,8 @@ describe('proseToSections', () => {
     const state = EditorState.create({ doc: pm })
     const next = state.apply(state.tr.insertText(' more', endOfFirstParagraph(pm)))
     expect(proseToSections(next.doc).sections).toEqual([
-      { id: 'a', title: 'One', body: 'alpha more', marks: [] },
-      { id: 'b', title: 'Two', body: 'beta', marks: [] },
+      { id: 'a', title: 'One', body: 'alpha more', marks: [], paragraphDirections: [] },
+      { id: 'b', title: 'Two', body: 'beta', marks: [], paragraphDirections: [] },
     ])
   })
 
@@ -249,6 +254,7 @@ describe('canvasSnapshotsMatch — provably the signature check, without the ser
       role: s.role ?? '',
       marker: '',
       marks: s.marks ?? [],
+      paragraphDirections: [],
     })),
   })
 
@@ -332,5 +338,55 @@ describe('canvasSnapshotsMatch — provably the signature check, without the ser
   it('a title change mismatches', () => {
     const a = snap([{ id: 'a', title: 'H', body: 'x' }], 'Old title')
     expect(agree(a, { title: 'New title', sections: [{ id: 'a', title: 'H', body: 'x' }] })).toBe(false)
+  })
+})
+
+/**
+ * PER-PARAGRAPH DIRECTION THROUGH THE CANVAS (ADR 0175).
+ *
+ * The override lives on the paragraph NODE, so it has to survive the same round trip the
+ * marks do, and it has to be part of the echo fingerprint — a direction press changes no
+ * words at all, so a signature that ignored it would make the guard swallow the press.
+ */
+describe('paragraph direction on the canvas', () => {
+  const withDirections = (paragraphDirections: CanvasSectionInput['paragraphDirections']) => ({
+    title: 'D',
+    sections: [
+      { id: 'a', title: 'One', body: 'first\n\nsecond', marks: [], paragraphDirections },
+    ],
+  })
+
+  it('rides the paragraph node out and back, on the paragraph the writer set', () => {
+    const pm = docToProse(withDirections([{ start: 7, end: 13, dir: 'rtl' }]))
+    const back = proseToSections(pm).sections[0]!
+    expect(back.body).toBe('first\n\nsecond')
+    expect(back.paragraphDirections).toEqual([{ start: 7, end: 13, dir: 'rtl' }])
+  })
+
+  it('renders dir on the paragraph itself, and auto where nobody set one', () => {
+    const pm = docToProse(withDirections([{ start: 0, end: 5, dir: 'ltr' }]))
+    const paragraphs: PMNode[] = []
+    pm.descendants((node) => {
+      if (node.type.name === 'paragraph') paragraphs.push(node)
+    })
+    expect(paragraphs.map((node) => attrString(node, 'dir'))).toEqual(['ltr', ''])
+    // What the browser is actually handed: the writer's own direction on the paragraph
+    // they set, and `dir="auto"` — the first-strong inference — on the one they did not.
+    const toDOM = canvasSchema.nodes.paragraph.spec.toDOM
+    expect(toDOM?.(paragraphs[0]!)).toEqual(['p', { class: 'pc-para', dir: 'ltr' }, 0])
+    expect(toDOM?.(paragraphs[1]!)).toEqual(['p', { class: 'pc-para', dir: 'auto' }, 0])
+  })
+
+  it('comes back as no override when nothing was set — residue-free, like the marks', () => {
+    const pm = docToProse(withDirections([]))
+    expect(proseToSections(pm).sections[0]!.paragraphDirections).toEqual([])
+  })
+
+  it('is part of the echo fingerprint, so a direction press is never mistaken for no change', () => {
+    const plain = snapshotProse(docToProse(withDirections([])))
+    const set = snapshotProse(docToProse(withDirections([{ start: 0, end: 5, dir: 'rtl' }])))
+    expect(canvasSignature(plain)).not.toBe(canvasSignature(set))
+    expect(canvasSnapshotsMatch(plain, set)).toBe(false)
+    expect(canvasSnapshotsMatch(set, set)).toBe(true)
   })
 })

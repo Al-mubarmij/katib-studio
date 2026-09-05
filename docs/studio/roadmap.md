@@ -448,12 +448,19 @@ word decides._
    fact about the characters. Building them found two defects in the detectors: the check was
    calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
    from the teaching carrier `ـَ`.
-9. [ ] **Per-paragraph text direction** — the one Arabic control every shipping product puts on
-   a toolbar (Word's Ctrl+Right Shift / Ctrl+Left Shift, Docs' Paragraph direction button, Pages,
-   LibreOffice, InDesign across four scopes), and the studio has none: every paragraph renders
-   `dir="auto"`, so an Arabic paragraph opening with a Latin word lays out left to right with no
-   override. Needs a per-paragraph document property, the ProseMirror node attribute, `w:bidi` in
-   the `.docx` and `dir` in the hand-off HTML. Next after row 8.
+9. [x] **Per-paragraph text direction** — built 2026-09-04 (ADR 0175). The one Arabic control
+   every shipping product puts on a toolbar, and the studio had none: every paragraph rendered
+   `dir="auto"`, so an Arabic paragraph opening with a Latin brand name laid out left to right
+   with no override. Two buttons on the formatting toolbar, transcribed from Word's Home ▸
+   Paragraph pair, with the same two acts as rows in Edit; auto is the absence of a stored span,
+   so pressing the direction a paragraph already carries hands it back. Stored as an offset span
+   rather than a paragraph index, because three paragraph splitters in this repository disagree
+   about a blank line holding spaces. Honoured on every surface that lays the words out: the
+   canvas, print/PDF/.docx through `manuscriptBlocks`, the hand-off page, and the teleprompter
+   and preview, whose sentence-cut lines now carry the direction of the paragraph they came from.
+   No keyboard chord: two of the five products ship none, the pair Word and LibreOffice share is
+   a Windows-only Ctrl+Right/Left Shift with no macOS equivalent, and the only expressible pair
+   is LibreOffice's alone.
 10. [ ] **The findings offer their fix** — a space before a closing mark and a detached و are too
    small to sweep and too mechanical to leave as homework; the spelling check already knows the
    dictionary form. Needs `CheckFinding` to carry its span. Precedent is Word's editor pane and
