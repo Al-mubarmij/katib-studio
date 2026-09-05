@@ -36,6 +36,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.google-search-ad': ['publish.campaign'],
   'format.microsoft-search-ad': ['publish.campaign'],
   'format.meta-ad': ['publish.campaign'],
+  // One job kind only, like the Message: a naming sheet belongs to a campaign's hand off
+  // and to no video's job (ADR 0207).
+  'format.naming': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

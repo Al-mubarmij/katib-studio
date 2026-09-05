@@ -27,6 +27,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     formats: [],
     projectTypes: [],
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: null,

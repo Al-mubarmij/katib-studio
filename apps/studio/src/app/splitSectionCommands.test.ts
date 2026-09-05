@@ -89,6 +89,7 @@ function rowsFor(editor: EditorCommandBridge | null) {
     formats: [],
     projectTypes: [],
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'A job',

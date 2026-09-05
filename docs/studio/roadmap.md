@@ -269,7 +269,7 @@ rather than resolved here.
   document"). §6 puts it fourth. Its seam is the `grid` surface core reserves
   (`packages/core/src/types.ts:28`); no mechanism of the fourteen is its own, because part 1 was
   written from a campaign's difficulties and never reached product copy.
-- [ ] **C5 · The name and the tagline — the Naming/Tagline Studio** (§2A:76: "Many one-liners
+- [x] **C5 · The name and the tagline — the Naming/Tagline Studio** (§2A:76: "Many one-liners
   side by side in a gallery; per-candidate sound/meaning/recall notes; scoring columns;
   **shortlist tray**; clearance checklist per finalist"; "Naming is *divergent then convergent*
   over dozens of candidates"). §6 puts it fifth, and names the reuse decision as its gate.
@@ -278,6 +278,13 @@ rather than resolved here.
   columns", and that is a deliberate departure from §2A, not an oversight). Not started, no
   branch at 2026-09-05. **Cross-project reuse is this row's own first question**, decided
   2026-09-05 to be answered here rather than now (OPEN-QUESTIONS §A23, ADR 0202 §3.3).
+  **Shipped 2026-09-05 (ADR 0207):** the `Naming sheet` Format, born blank inside a Campaign: a
+  `name` and a `tagline` role, both repeatable, on the ordinary prose canvas. "Many one-liners side
+  by side, length beside each" is the shipped **Skim lens** doing a second job, so no surface was
+  built and the candidates keep Findings, the craft instruments and the Arabic checks. Sound devices
+  are marked BY HAND with the highlight marks; setting a candidate aside is cutting it. From-scratch
+  creation became a project type's own declaration (`ProjectType.standaloneFormatIds`). M14's row
+  is verbatim in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 - [ ] **C6 · The load-bearing line — the Line/Fragment Bench** (§2A:77: "Value prop, positioning,
   boilerplate, bios — a few tightly-worked sentences with variant stacks and a 'canonical +
   length-variants' link"; "These are *load-bearing* single lines reused everywhere; needs variant

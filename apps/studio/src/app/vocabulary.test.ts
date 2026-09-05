@@ -721,6 +721,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     formats: [{ id: 'format.long-video', label: 'Video script' }],
     projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'Why Chernobyl Exploded',

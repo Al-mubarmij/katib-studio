@@ -11,6 +11,7 @@ import {
   MESSAGE_FORMAT,
   META_AD_FORMAT,
   MICROSOFT_SEARCH_AD_FORMAT,
+  NAMING_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
@@ -45,6 +46,10 @@ const FORMATS: Record<string, Format> = {
   [GOOGLE_SEARCH_AD_FORMAT.id]: GOOGLE_SEARCH_AD_FORMAT,
   [MICROSOFT_SEARCH_AD_FORMAT.id]: MICROSOFT_SEARCH_AD_FORMAT,
   [META_AD_FORMAT.id]: META_AD_FORMAT,
+  // M14's Format (ADR 0207) — the campaign's names and taglines. Registered like any
+  // other; which project type OFFERS it from scratch is the type's own declaration
+  // (`standaloneFormatIds`), never this registry's business.
+  [NAMING_FORMAT.id]: NAMING_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

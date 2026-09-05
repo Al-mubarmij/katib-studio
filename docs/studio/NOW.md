@@ -175,7 +175,9 @@ closed: ADR 0206 removed the reading estimate from both the Inspector and the st
 a Format measured in CHARACTERS, because "Reading ≈ 0 min" under a thirty-character headline
 is a figure for a delivery that never happens. A Newsletter, Thread or Article still shows a
 reading estimate, which is right for them; what the Article carries and nobody owns is the
-runtime TARGET, one layer up (ADR 0158's limits). Also unowned, named by ADR 0195: the
+runtime TARGET, one layer up (ADR 0158's limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
+declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
+reading clock prints for every Format (ADR 0207's limits). Also unowned, named by ADR 0195: the
 deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is what the
 trade actually hands over — the seam is `export.ts`'s shared block model, and it is its
 own unit.
@@ -183,6 +185,17 @@ own unit.
 All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
 first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
 recommend and continue" (ADR 0202 §3). None blocked the next unit, and none is built on.
+
+**M14 shipped on 2026-09-05 (ADR 0207): the Naming sheet**, the campaign's names and
+taglines. It is the first proof of the archive's pack thesis — one Format record, two lines
+of core, and no naming-specific surface: the Skim lens is the side-by-side board, and the
+candidates are read by the studio's own checks because they never leave the canvas — the
+Message's declared list, minus Coverage, which says nothing over slots that are one line
+each (ADR 0191's seam, reasoned in ADR 0207's addendum). It also closed the seam it
+needed, and that seam was already broken: `File ▸ Add document` read a Format's
+`standaloneCreation` alone, with no project type in the question, so a Campaign was offering
+"Add a Short". From-scratch creation is now declared per project type
+(`ProjectType.standaloneFormatIds`).
 
 Where the road goes after: the rest of the Copywriting family, then Article and Thread as
 their own types, then Short as its own type. The Newsletter row is no longer one of them —

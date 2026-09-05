@@ -131,6 +131,17 @@ export interface CommandContext {
    * video's job). Empty in the library and for a type with no limit.
    */
   formatsAtLimit: readonly string[]
+  /**
+   * The Formats the open project's TYPE offers from scratch (ADR 0207) — its own
+   * `standaloneFormatIds`, already intersected with the Formats that declare the
+   * capability. Empty in the library and for a type that offers none.
+   *
+   * `formats` above says which Formats CAN be born blank; this says which of them THIS
+   * job offers, which is the half that was missing. Without it File ▸ Add document read
+   * every registered Format that declared the capability, so a Campaign offered "Add a
+   * Short" and a video project would have offered a campaign's naming sheet.
+   */
+  standaloneFormatIds: readonly string[]
   /** The open project's name, for the rows that say which project they act on. */
   projectTitle: string | null
   /** The active format's export rows — DATA, so File ▸ Export follows the format. */
@@ -546,8 +557,15 @@ const REGISTRY: CommandEntry[] = [
    * creation route any more. What SURVIVES from-scratch creation is a per-Format
    * declaration: a Short is legitimately born blank, because an original Short is
    * planned alongside the episode and shot with the video — related by production, not
-   * derivation. Today the Short is the only Format that declares it, so this generator
-   * resolves to ONE row.
+   * derivation.
+   *
+   * WHICH ROWS A GIVEN PROJECT SEES is the project TYPE's own declaration (ADR 0207).
+   * The Format says it can be born blank; the type says it offers it. Until a second
+   * Format declared the capability this generator read the Format's half alone, which
+   * already showed "Add a Short" inside a Campaign — a video's companion in a job with
+   * no video in it — and would have shown a campaign's naming sheet inside a video
+   * project. A type that declares nothing offers no from-scratch row, which is what the
+   * fallback and the tutorial types mean by saying nothing.
    *
    * Every declared Format is now a DIRECT leaf row inside the "Add document" parent,
    * however many there are — Microsoft's submenu floor (three-or-more before a further
@@ -571,7 +589,10 @@ const REGISTRY: CommandEntry[] = [
    * and exporting forever (ADR 0135's tolerant-data promise).
    */
   (ctx): Command[] => {
-    const creatable = ctx.formats.filter((format) => format.standaloneCreation === true)
+    const creatable = ctx.formats.filter(
+      (format) =>
+        format.standaloneCreation === true && ctx.standaloneFormatIds.includes(format.id),
+    )
     return creatable.map((format) => ({
       id: `file.addDocument.${format.id}`,
       label: `Add ${/^[aeiou]/i.test(format.label) ? 'an' : 'a'} ${format.label}`,

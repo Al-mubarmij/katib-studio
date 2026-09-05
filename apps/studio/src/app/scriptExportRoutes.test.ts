@@ -79,6 +79,7 @@ describe('the File menu really runs them', () => {
       formats: [],
       projectTypes: [],
       formatsAtLimit: [],
+      standaloneFormatIds: [],
       repurposeTargets: [],
       newFromScript: () => {},
       projectTitle: 'A project',

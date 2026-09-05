@@ -49,6 +49,7 @@ function contextWithEditor(): CommandContext {
     formats: [{ id: 'format.long-video', label: 'Video script' }],
     projectTypes: [{ id: 'type.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'A project',

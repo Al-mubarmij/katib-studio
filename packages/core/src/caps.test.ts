@@ -136,7 +136,10 @@ describe('the sentences that ride with a cap', () => {
 describe('the ticker reads the chars unit', () => {
   it('states the character count for a Format measured in characters', () => {
     expect(formatTickerReadout(12, 0.05, 'chars', undefined, 74)).toBe('12 words · 74 characters')
-    expect(formatTickerReadout(1, 0.01, 'chars', undefined, 1)).toBe('1 words · 1 character')
+    // "1 word", not "1 words": the word count pluralises the way this line's own
+    // "1 character" already did (ADR 0207 fixed the readout when a Format with one-word
+    // sections made small counts ordinary).
+    expect(formatTickerReadout(1, 0.01, 'chars', undefined, 1)).toBe('1 word · 1 character')
   })
 
   it('falls back rather than guessing when the caller cannot say', () => {

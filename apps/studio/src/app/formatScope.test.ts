@@ -73,6 +73,9 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   'format.google-search-ad': ['deliverable.translations', 'deliverable.handoff'],
   'format.microsoft-search-ad': ['deliverable.translations', 'deliverable.handoff'],
   'format.meta-ad': ['deliverable.translations', 'deliverable.handoff'],
+  // The naming sheet is written and never spoken (ADR 0207), so it carries the same two
+  // the other written Formats do, for the same reason.
+  'format.naming': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {

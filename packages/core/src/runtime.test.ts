@@ -71,6 +71,17 @@ describe('length engine (honest proxy, not a score — ADR 0004)', () => {
     expect(formatTickerReadout(1840, 12, 'read-min')).toBe('1,840 words · 12 min read')
   })
 
+  it('reads a naming sheet in lines, and never in a clock (ADR 0207)', () => {
+    // A sheet of name and tagline candidates has no clock — nobody performs a shortlist —
+    // and its length is how many candidates are on the table. One section is one line,
+    // the Thread's `posts` case one medium over.
+    expect(formatTickerReadout(9, 0, 'lines', 6)).toBe('9 words · 6 lines')
+    expect(formatTickerReadout(2, 0, 'lines', 1)).toBe('2 words · 1 line')
+    // A caller that cannot say the count says words and minutes rather than guessing,
+    // exactly as `posts` does.
+    expect(formatTickerReadout(9, 1, 'lines')).toBe(formatTickerReadout(9, 1, 'words'))
+  })
+
   it('rolls minutes into hours past sixty', () => {
     expect(formatMinutes(59)).toBe('59 min')
     expect(formatMinutes(75)).toBe('1h 15m')
