@@ -916,5 +916,40 @@ export const MICROCOPY_FORMAT: Format = {
   standaloneCreation: true,
   // No `packagingProfileIds`: what a strings sheet is packaged by is the product it is
   // written for, and a campaign publishes to nowhere (ADR 0169's reason).
+  /**
+   * WHICH CHECKS RUN OVER A SHEET OF STRINGS (ADR 0191, ADR 0212). Two are omitted, each
+   * for a reason a published source gives.
+   *
+   * COVERAGE is out for the naming sheet's reason in the opposite shape. It calls a
+   * section a stub when it runs under a quarter of the piece's average section length,
+   * which needs comparable stretches of prose. Here the sections are deliberately
+   * INCOMPARABLE by kind: a button is a verb, an error message is a sentence naming the
+   * failure and the way out (GOV.UK's own error templates,
+   * `research/ui-text-kinds-and-published-guidance.md` §2), so an average across them is
+   * an average of a word and a paragraph, and every button on the sheet would read as a
+   * stub.
+   *
+   * ECHO is out because repetition here is the STANDARD, not the defect. IBM Carbon
+   * ships an action-label glossary of one entry per approved verb, each carrying the one
+   * meaning that word may hold — Add, Apply, Cancel, Update — so the same verb on every
+   * button that does the same thing is exactly what a product's strings are supposed to
+   * do (same entry, §3b). A check that flagged the second "Cancel" would be arguing with
+   * the published convention.
+   *
+   * The rest earn their place over one line of product copy: filler and filter words
+   * (plain English is what every source in that entry asks for), a weak opener where a
+   * button is supposed to start with its verb, a figure to eyeball, a cliché, the
+   * writer's own pulled constraints, and the campaign brief's must-say and must-not-say
+   * terms — a legal line lands in an error message as readily as in an advert. The
+   * superlative check (ADR 0191) stays for the same reason it does on the naming sheet:
+   * puffery in an empty state is puffery.
+   */
+  checkIds: [
+    'filler', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'microcopy'],
 }

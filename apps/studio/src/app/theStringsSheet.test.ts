@@ -126,6 +126,18 @@ describe('the studio’s checks read every string, in both languages', () => {
     expect(Array.isArray(runChecks(doc))).toBe(true)
   })
 
+  it('declares the checks that suit a string, and omits Echo and Coverage', () => {
+    // Both omissions answer a published source rather than taste, and the reasons are
+    // written where the list is (`formats.ts`): Carbon ships one approved verb per
+    // action, so the same word on two buttons is the convention rather than an echo; and
+    // a sheet whose sections run from a one-word button to a sentence-long error message
+    // has no average section length for Coverage to call anything a stub against.
+    expect(MICROCOPY_FORMAT.checkIds).not.toContain('echo')
+    expect(MICROCOPY_FORMAT.checkIds).not.toContain('coverage')
+    expect(MICROCOPY_FORMAT.checkIds).toContain('must-not-say')
+    expect(MICROCOPY_FORMAT.checkIds).toContain('superlative')
+  })
+
   it('carries Arabic strings through to the developer’s file', () => {
     const doc = sheet([{ key: 'cart.empty', body: 'سلة التسوق فارغة.' }])
     const csv = stringsFile(doc)

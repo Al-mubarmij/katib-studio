@@ -72,6 +72,18 @@ the CSV shows the writer the pair.
 `CAMPAIGN_PROJECT_TYPE.standaloneFormatIds` (ADR 0207), so it cannot appear in a video's
 File menu.
 
+**It declares its own checks** (`checkIds`, ADR 0191, which landed on the same base branch
+while this unit was being built), and two are deliberately omitted, each answering a
+published source rather than taste. **Coverage** is out for the naming sheet's reason in
+the opposite shape: it calls a section a stub when it runs under a quarter of the average
+section length, and this sheet's sections are INCOMPARABLE by kind — a button is a verb, an
+error message is a sentence naming the failure and the way out (GOV.UK's own error
+templates) — so the average is an average of a word and a paragraph and every button reads
+as a stub. **Echo** is out because repetition here is the standard: IBM Carbon ships one
+approved verb per action, each carrying the one meaning it may hold, so the same "Cancel"
+on every button that cancels is what a product's strings are supposed to do. Both sources
+are in `research/ui-text-kinds-and-published-guidance.md` (§2 and §3b).
+
 ## 1. Why the key is the section title, and not a field
 
 The archive's row is a spreadsheet of key → string, and every real tool in this corpus
@@ -187,6 +199,8 @@ ADR that owns the unit, which is where per-unit state belongs.
   it stays on the prose canvas, it declares `keyedStrings` and is the only Format that
   does, no slot carries a cap, the checks read Arabic, nothing is dropped and no key is
   invented, and availability is per project type.
+- The same file pins the two checks the Format does NOT declare, so a later pass that adds
+  Echo or Coverage back has to argue with the source rather than with a blank.
 - `formatDeliverableSets.test.ts` gained the new Format's row, and it is empty: the
   keyed-strings files are ADR 0195's and are produced for every document in a campaign, so
   declaring `keyedStrings` changes what the KEYS are and never whether a file exists.
