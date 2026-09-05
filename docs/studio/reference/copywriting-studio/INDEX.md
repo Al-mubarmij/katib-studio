@@ -23,6 +23,11 @@ are parts of one thing, not competing drafts._
    what it declares, what it declares by declaring nothing, what a Message is cut into,
    what it hands over, the units after it, and which of part 1's four calls are still
    open. Unit 1 is built and gated ([ADR 0158](../../decisions/0158-the-campaign.md)).
+5. [**The Copywriter Studio**](05-the-copywriter-studio.md) — the whole thing from the
+   writer's side, planned as if the studio were empty (owner directive, 2026-09-05): a job
+   from brief to hand-off, the workspace, the nine instruments, what runs across a job, what
+   stays out, the overlap counted last, and the build order with what "done" means per
+   unit. The spec the next session builds from.
 
 The evidence the parts cite is in the corpus, not here:
 [`research/copywriting-deliverables-and-tools.md`](../../research/copywriting-deliverables-and-tools.md)
@@ -56,6 +61,12 @@ way, holding the deck from part 3 as its hand-off.
   build it without waiting. The recommendation is part 1's: the **Campaign**. That answers
   call 2 below; calls 1, 3 and 4 stay open, and part 4 §8 says why none of them blocked
   unit 1.
+
+- **2026-09-05.** The studio is planned for the copywriter as if empty: the copywriter's
+  features are the copywriter's, all of them, independent of the video type; where a shipped
+  mechanism is the same thing it is reused, and nothing is fitted to the video's shape. Part 5
+  is that plan. The seven surface rows went back to open the same day: what landed was the
+  data behind each row, not the instrument (ADR 0202's addendum).
 
 ## Where it stands
 

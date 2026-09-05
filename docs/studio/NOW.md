@@ -90,22 +90,17 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**The next unit is the copywriter's own kit, measured by what a copywriter does, never by
-what the video type has (owner, 2026-09-05).** The video project type is one type. Its
-teleprompter, lanes, packaging page and shot list are what a SCRIPT needs, and none of it is
-a yardstick for anything else. Today every copy Format is a prose page with titled sections
-and a list view, because each branch built the data behind its row and then fitted the copy
-into the video's shell. The copywriter's kit is already written down and was not read: the
-instrument each C row names in [`roadmap.md`](roadmap.md) (a grid with live meters and a
-platform card, a key → string table, a gallery with a shortlist tray, a timeline shelf, a
-responsive page, an awareness ribbon with a framework rail, a bench); the preview per
-surface in the archive's §2B (SERP card, ad card, email client, responsive web, image
-frame); and the Derive, Show, Check, Preview, Structure, Reuse, Compare and Hand off
-instruments a copy studio really ships, in
-[`research/copywriting-studio-features.md`](research/copywriting-studio-features.md), each
-with the real tool behind it. Build from those pages, surface by surface, from the
-copywriter's pains in `reference/copywriting-studio/01-pains-and-answers.md` outward; a row
-stays open until a writer meets the instrument (ADR 0202's 2026-09-05 addendum). ADR 0221 is
+**The next unit is unit 1 of the Copywriter Studio, planned as if the studio were empty
+(owner, 2026-09-05).** The plan is
+[`reference/copywriting-studio/05-the-copywriter-studio.md`](reference/copywriting-studio/05-the-copywriter-studio.md):
+a job from brief to hand-off as the writer lives it, the workspace, nine instruments (the
+client and brand, the Message as a messaging canvas, the ad matrix, the page stack, the email
+shelf, the strings grid, the naming gallery, the line bench, the sales page with its ribbon and
+rail), what runs across a whole job, and the build order. The copywriter's features are the
+copywriter's, all of them; the video type is one type and the measure of nothing; overlap is
+counted last, in §7 of that page. Unit 1 is the job's spine: the brand object every asset is
+written against, the Message as a canvas, and the coverage bar across assets. A unit is done
+when a writer meets the instrument, and the row ticks then (ADR 0202's addendum). ADR 0221 is
 a hole: claimed for a preview lens alone and released the same hour.
 
 Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget

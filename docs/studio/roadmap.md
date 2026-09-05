@@ -111,6 +111,11 @@ a second set (`packages/packs/src/formats.ts`, ADR 0158).
 
 ## The copywriting family — the eight surfaces, and the mechanisms under them
 
+_Planned whole on 2026-09-05 as the Copywriter Studio, as if the studio were empty:
+[`reference/copywriting-studio/05-the-copywriter-studio.md`](reference/copywriting-studio/05-the-copywriter-studio.md)
+is the spec and §8 there is the build order; the rows below are its surfaces, and C0 is the
+spine it starts with. A row ticks when a writer meets the instrument, not when its data exists._
+
 _Rewritten 2026-09-05 ([ADR 0202](decisions/0202-the-copywriting-surfaces-road.md)). It replaces
 "Row 0's mechanisms, scoped" (2026-09-04), which is now verbatim in
 [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md). That section
@@ -190,6 +195,11 @@ C1 to C5 are in the order [`02-feature-map.md`](reference/copywriting-studio/02-
 they are archive packs the feature map did not carry as rows of its own, which is stated per row
 rather than resolved here.
 
+- [ ] **C0 · The job's spine — the client and brand, the Message as a messaging canvas, the
+  coverage bar across assets** (part 5 §4 I0–I1, §8 unit 1). The object every asset is written
+  against, shown as a rail beside any draft and run as the voice-word check; the Message with
+  each pillar a thread and each proof point linked; the bar that shows which pillar each asset
+  carries and which carries none. First because everything after it reads it.
 - [ ] **C1 · The ad set — the Ad-Variant Matrix** (§2A:78: "A grid: rows = asset slots (15
   headline slots ≤30, 4 desc ≤90 for RSA; primary/headline/desc for Meta), **live char-count
   meters**, platform preview card"; why it differs: "Ads are *slot systems with hard caps and
