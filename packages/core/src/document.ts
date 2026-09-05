@@ -305,6 +305,44 @@ export interface StoryPromise {
 }
 
 /**
+ * A promise made in ANOTHER document of the same job, and the section HERE that keeps it
+ * (ADR 0193, roadmap M2).
+ *
+ * WHY IT IS NOT A FIELD ON `StoryPromise`. A promise's payoff has always been a section
+ * of the promise's own document, and for a script that is the whole truth. A campaign's
+ * is not: the ad promises and the landing page pays off
+ * (`reference/copywriting-studio/01-pains-and-answers.md` section 2). The obvious change
+ * - a `payoffDocumentId` beside `payoffSectionId` - would put the record on the document
+ * that made the promise, which is the one document the writer is NOT in when they mark
+ * it. That is a write into a document nobody has open: outside the single edit door, so
+ * outside undo (ADR 0003's direct-manipulation rule), and a mark the writer could not
+ * take back with one keystroke.
+ *
+ * So the KEEPING is a fact about the document that keeps it, and it is written where the
+ * writer is standing. One fact, one home (ADR 0013): `StoryPromise.payoffSectionId` still
+ * means "the payoff is a section of mine", and this means "a section of mine keeps one
+ * made next door". Neither can say what the other says.
+ *
+ * `setupText` and `sourceTitle` are copies taken at the moment of the mark, for the same
+ * reason `SectionLink.sourceTitle` is one: the row still reads after the other document
+ * is renamed, and still names what was promised after it is deleted.
+ */
+export interface KeptPromise {
+  id: string
+  /** The document the promise was set up in. */
+  sourceDocumentId: string
+  /** That document's title when the mark was made. */
+  sourceTitle: string
+  /** The promise's own id inside that document. */
+  promiseId: string
+  /** The setup in the writer's own words, as it read when the mark was made. */
+  setupText: string
+  /** The section in THIS document that keeps it. */
+  payoffSectionId: string
+  createdAt: string // ISO
+}
+
+/**
  * An explicit, writer-authored measured silence associated with one Section.
  *
  * A Held Beat deliberately does NOT claim a sentence, paragraph, or inline editor
@@ -410,6 +448,13 @@ export interface StudioDocument {
    * so it travels with save, export/import and version restore.
    */
   promises?: StoryPromise[]
+  /**
+   * Promises made in OTHER documents of the same job that a section here pays off (see
+   * `KeptPromise`, ADR 0193). Optional and residue-free, the same posture as `promises`
+   * above: a document that keeps none carries no key, and dropping the last one DELETES
+   * the array.
+   */
+  keptPromises?: KeptPromise[]
   /** Ordered measured silences associated with Sections. Missing means none. */
   heldBeats?: HeldBeat[]
   /** Writer-authored comments attached to durable manuscript body ranges. */
@@ -839,6 +884,14 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     }
     return next
   })
+  // The foreign promises this document keeps travel with the copy, re-pointed at the
+  // copy's own sections and with fresh ids, exactly as `promises` above: the copy is a
+  // real document of the job, and a payoff it keeps is a payoff it keeps.
+  const keptPromises: KeptPromise[] = (doc.keptPromises ?? []).map((row) => ({
+    ...row,
+    id: mintOwnedId(),
+    payoffSectionId: idMap.get(row.payoffSectionId) ?? row.payoffSectionId,
+  }))
   const heldBeats: HeldBeat[] = (doc.heldBeats ?? []).map((beat) => ({
     ...beat,
     id: opts.heldBeatId?.(beat.id) ?? mintOwnedId(),
@@ -923,6 +976,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   // The brief travels with the copy: a duplicate of a script is still about the same
   // idea, for the same people. It owns no ids either.
   if (doc.brief !== undefined) copy.brief = { fields: { ...briefOf(doc).fields } }
+  if (keptPromises.length > 0) copy.keptPromises = keptPromises
   if (heldBeats.length > 0) copy.heldBeats = heldBeats
   if (comments.length > 0) copy.comments = comments
   if (breathMarks.length > 0) copy.breathMarks = breathMarks
@@ -2037,6 +2091,78 @@ export function paidOffPromises(doc: StudioDocument): StoryPromise[] {
  */
 export function promisesSetUpIn(doc: StudioDocument, sectionId: string): StoryPromise[] {
   return (doc.promises ?? []).filter((p) => p.setupSectionId === sectionId)
+}
+
+/* ---- Promises kept from another document of the job (ADR 0193) ----------- */
+
+/** Injected id + clock for keeping a foreign promise (this file mints neither). */
+export interface KeptPromiseStamp {
+  id: string
+  /** ISO timestamp. */
+  now: string
+}
+
+/** What the writer is marking: the promise, and the document it was made in. */
+export interface ForeignPromise {
+  sourceDocumentId: string
+  sourceTitle: string
+  promiseId: string
+  setupText: string
+}
+
+/**
+ * KEEP IT HERE - record that this section pays off a promise made in another document of
+ * the job. Same posture as every other mark: the SAME doc back on a no-op (an unknown
+ * section, or this promise already kept by this very section), a NEW doc otherwise, and
+ * one undo step through the app's single edit door.
+ *
+ * Re-pointing an already-kept promise at a different section is allowed and replaces the
+ * row rather than adding a second: a promise is kept in one place, and the writer moved
+ * the payoff.
+ */
+export function keepForeignPromise(
+  doc: StudioDocument,
+  promise: ForeignPromise,
+  sectionId: string,
+  stamp: KeptPromiseStamp,
+): StudioDocument {
+  if (!doc.sections.some((s) => s.id === sectionId)) return doc
+  const rows = doc.keptPromises ?? []
+  const existing = rows.find(
+    (r) => r.sourceDocumentId === promise.sourceDocumentId && r.promiseId === promise.promiseId,
+  )
+  if (existing && existing.payoffSectionId === sectionId) return doc
+  const row: KeptPromise = {
+    id: existing ? existing.id : stamp.id,
+    sourceDocumentId: promise.sourceDocumentId,
+    sourceTitle: promise.sourceTitle,
+    promiseId: promise.promiseId,
+    setupText: promise.setupText,
+    payoffSectionId: sectionId,
+    createdAt: existing ? existing.createdAt : stamp.now,
+  }
+  const next = existing ? rows.map((r) => (r.id === existing.id ? row : r)) : [...rows, row]
+  return { ...doc, keptPromises: next }
+}
+
+/**
+ * TAKE THE MARK OFF - the way back, so the promise goes open again everywhere in the job.
+ * Removes the key rather than storing an empty array, so a document that kept one and
+ * gave it back is byte-identical to one that never did (the `Section.reel` posture).
+ */
+export function dropKeptPromise(doc: StudioDocument, id: string): StudioDocument {
+  const rows = doc.keptPromises ?? []
+  if (!rows.some((r) => r.id === id)) return doc
+  const next = rows.filter((r) => r.id !== id)
+  if (next.length > 0) return { ...doc, keptPromises: next }
+  const copy = { ...doc }
+  delete copy.keptPromises
+  return copy
+}
+
+/** The foreign promises this document keeps, in the order they were marked. */
+export function keptPromisesOf(doc: StudioDocument): KeptPromise[] {
+  return doc.keptPromises ?? []
 }
 
 /* ---- Held Beats (measured silence associated with a Section) ------------ */

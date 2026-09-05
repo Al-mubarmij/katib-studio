@@ -201,6 +201,7 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0190](0190-the-project-file-arrives-when-a-file-is-made-or-read.md) — The project file arrives when a file is being made or read, not when the studio opens
 - [0191](0191-checks-declared-per-format.md) — Checks are declared per Format, and copy's own checks arrive
 - [0192](0192-reader-awareness-and-copy-scaffolds.md) — The reader in the brief, and the copy structures that read it
+- [0193](0193-findings-that-read-the-whole-job.md) — Findings that read the whole job: the campaign that knows itself
 - [0194](0194-options-carry-their-reasons-and-lines-come-back.md) — Options carry their reasons, and the lines you kept come back on the slot they belong to
 - [0195](0195-copy-deck-missing-list-packs-and-notes.md) — The copy deck grows up: the note that goes out, the missing-list, and three packs
 - [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it

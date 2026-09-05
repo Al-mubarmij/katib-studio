@@ -1089,6 +1089,27 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       }
     })
   }
+  // The promises this document keeps for ANOTHER document of the job (ADR 0193). Read
+  // exactly as `promises` above is, with one difference that is the record's own shape:
+  // `sourceDocumentId` is NOT checked against the archive, because a single-document
+  // export legitimately carries a row pointing at a document the file does not hold. The
+  // section it names HERE is checked, below, with the rest of the section references.
+  if (value.keptPromises !== undefined) {
+    if (!Array.isArray(value.keptPromises)) invalidArchiveField(`${path}.keptPromises`)
+    snapshot.keptPromises = value.keptPromises.map((kept, index) => {
+      const keptPath = `${path}.keptPromises[${index}]`
+      if (!isPlainObject(kept)) invalidArchiveField(keptPath)
+      return {
+        id: requiredString(kept.id, `${keptPath}.id`),
+        sourceDocumentId: requiredString(kept.sourceDocumentId, `${keptPath}.sourceDocumentId`),
+        sourceTitle: requiredString(kept.sourceTitle, `${keptPath}.sourceTitle`),
+        promiseId: requiredString(kept.promiseId, `${keptPath}.promiseId`),
+        setupText: requiredString(kept.setupText, `${keptPath}.setupText`),
+        payoffSectionId: requiredString(kept.payoffSectionId, `${keptPath}.payoffSectionId`),
+        createdAt: requiredString(kept.createdAt, `${keptPath}.createdAt`),
+      }
+    })
+  }
   if (value.packaging !== undefined) {
     const packaging = parsePackaging(value.packaging, `${path}.packaging`)
     if (packaging !== undefined) snapshot.packaging = packaging
@@ -1211,6 +1232,13 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       invalidArchiveField(`${path}.promises`)
     }
     promiseIds.add(promise.id)
+  }
+  const keptIds = new Set<string>()
+  for (const kept of snapshot.keptPromises ?? []) {
+    if (keptIds.has(kept.id) || !sectionIds.has(kept.payoffSectionId)) {
+      invalidArchiveField(`${path}.keptPromises`)
+    }
+    keptIds.add(kept.id)
   }
   if (rangeCommentIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.comments`)
   if (breathMarkIntegrity(snapshot).length > 0) invalidArchiveField(`${path}.breathMarks`)
@@ -1507,6 +1535,7 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const material of document.materials ?? []) claim(material.id, `documents[${index}].materials`)
     for (const link of document.links ?? []) claimLineageIdentity(document.id, link, `documents[${index}].links`)
     for (const promise of document.promises ?? []) claim(promise.id, `documents[${index}].promises`)
+    for (const kept of document.keptPromises ?? []) claim(kept.id, `documents[${index}].keptPromises`)
     for (const beat of document.heldBeats ?? []) claim(beat.id, `documents[${index}].heldBeats`)
     for (const comment of document.comments ?? []) {
       claimCommentIdentity(document.id, comment, `documents[${index}].comments`)

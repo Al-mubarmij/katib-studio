@@ -25,7 +25,7 @@ import {
   findSpaceBeforePunctuation,
   findTatweelRuns,
 } from './arabicText'
-import { PREDOMINANTLY_ARABIC_SHARE, updateSection, type StudioDocument } from './document'
+import { PREDOMINANTLY_ARABIC_SHARE, updateSection, type Section, type StudioDocument } from './document'
 import { type CheckId, type Format } from './types'
 import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './numerals'
 import {
@@ -565,6 +565,23 @@ function makeFinding(
   if (fix) finding.fix = fix
   if (unknownWord) finding.unknownWord = unknownWord
   return finding
+}
+
+/**
+ * A finding the JOB makes rather than a passage (ADR 0193) - the one door
+ * `jobFindings.ts` builds its rows through, so every finding in the studio is minted in
+ * this file and carries the same shape.
+ *
+ * The snippet is the anchor section's own opening, exactly as Coverage's is: a job-wide
+ * observation is about a document or a slot, so there is no offending span to quote.
+ */
+export function makeJobFinding(
+  check: CheckId,
+  label: string,
+  section: Pick<Section, 'id' | 'title' | 'body'>,
+  message: string,
+): CheckFinding {
+  return makeFinding(check, label, section.id, section.title, message, contextSnippet(section.body, 0, 0))
 }
 
 /** Is the position the start of a sentence (start of text, or just after . ! ? ; :)? */

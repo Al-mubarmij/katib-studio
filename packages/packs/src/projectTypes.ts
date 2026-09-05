@@ -21,6 +21,8 @@
  * Format pack's leaf ids do — it is never rendered as a promise that is kept.
  */
 
+import type { JobObservationId } from '@katib/core'
+
 /**
  * The root nodes a project tree can show, as ids the tree resolves to a view.
  * `documents` and `materials` are the two every project has; the rest are declared by
@@ -157,6 +159,23 @@ export interface ProjectType {
    * working (ADR 0023's lossless-migration rule). Absent or empty means no limit.
    */
   singleDocumentFormatIds?: readonly string[]
+  /**
+   * The job-wide observations this type's Findings carry (ADR 0193), by id. They read
+   * the WHOLE job - the source document and the assets cut from it - rather than one
+   * document, and each one is a fact about marks the writer made, never a judgement
+   * about the writing (ADR 0004).
+   *
+   * DATA per project type, which is the whole point (CLAUDE.md's feature-availability
+   * rule; ADR 0002): the Campaign declares all three because a campaign is one idea and
+   * the assets cut from it, and drift between them is the pain it exists to answer. The
+   * YouTube video type declares none - a script's beats are not ideas its newsletter
+   * must also carry, and its promises are paid off inside the script - so the reading
+   * never runs there and no code anywhere asks what a campaign is.
+   *
+   * Absent or empty means this type makes no job-wide observations, which is what every
+   * type made before this looked like.
+   */
+  jobObservations?: readonly JobObservationId[]
   /** The tree's root nodes for this type, in display order. */
   rootNodes: readonly ProjectRootNodeId[]
   /**
@@ -358,6 +377,11 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // inherit; this type decides yes.
   rootNodes: ['brief', 'documents', 'materials', 'terms'],
   documentNodes: ['deliverables'],
+  // All three, because all three are the campaign's own pain (ADR 0193): the pillars the
+  // Message declares and an asset does not carry, a promise made in one document that no
+  // other keeps, and a proof nothing draws on. The Message's `laneRole` and `proofRole`
+  // are the other half of the declaration (`formats.ts`).
+  jobObservations: ['pillar', 'payoff', 'proof'],
   // Empty on purpose, exactly as the video type's is — see the field's own note. The set
   // is declared by each Format, and the recipe is named by `publishRecipeId` below.
   deliverableSetIds: [],
