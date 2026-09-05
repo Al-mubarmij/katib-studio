@@ -171,6 +171,19 @@ The two agree; only this section's first draft did not.
 not be a project type of its own with its own field editor (ADR 0201), and it must not be a
 second general web-page stack. ADR 0211 is neither.
 
+**Addendum, 2026-09-05: ADR 0211 §8 governs, and adds three grounds to the mechanical one
+above.** The archive's own §1C lists the two as SEPARATE rows with different conventions —
+"modular, scannable, action-oriented sections" against "Section stack, single-goal; one
+offer, one CTA" — so even the line this ADR first leaned on distinguishes them. The trade
+defines a landing page *against* a web page: one call to action and no navigation
+(Unbounce's glossary, cited there). And headline alternates are the copywriter's own
+method, so Headline, Subhead and Call to action are three sections that each carry Takes,
+which one Hero section could not. **Not in dispute, and reserved to this unit:** the Web
+page type still owns the search-result row and share-card frames, the title/slug/meta
+fields, heading level on a section, and the designer notes — and when that profile exists
+it is DATA that `format.landing-page` declares like any other Format, which is the one
+thing this section's first draft had the right instinct about.
+
 ## 5. What is left open, on purpose
 
 **The per-section sub-slot.** §2A:81 says each section block carries "headline+body+CTA

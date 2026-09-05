@@ -197,13 +197,16 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
     }
   })
 
-  it('does not yet name the two assets that need a destination profile', () => {
-    // Part 1 names the search-ad set and the landing page as the campaign's first two
-    // assets. They are absent ON PURPOSE: an ad set is only real once its slots carry the
-    // platform's published caps and its card is drawn. An id here with nothing behind it
-    // would be a promise rendered as kept (`formats.ts`'s own header rule).
+  it('names no asset kind that nothing registers', () => {
+    // What this row has always been FOR: `formats.ts`'s header rule that an id here with
+    // nothing behind it is a promise rendered as kept. `format.search-ads` is the id the
+    // reverted work would have used and no Format has ever carried (ADR 0201).
     expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.search-ads')
-    expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.landing-page')
+    // It USED to assert the landing page's absence too, and that assertion is gone rather
+    // than moved: ADR 0211 ships `format.landing-page` the same day as its own Format in
+    // this same `web` family, so the line would be false the moment that unit lands and
+    // would have to be deleted by whoever merged second. A guard that has to be deleted on
+    // schedule is not a guard. What remains true and is asserted above is the rule itself.
   })
 
   it('names the web page, whose stack needed no seam that does not exist (ADR 0210)', () => {
