@@ -168,6 +168,21 @@ reading clock prints for every Format (ADR 0207's limits). Answered on 2026-09-0
 destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
 reads — so a project type that declares no note exports byte for byte what it always did.
 
+**The campaign's WEB PAGE landed on 2026-09-05 (ADR 0210)**, and it landed ahead of the two
+above because it needed none of their seams. It is the archive's Web Page Section-Stack as
+one Format record: five typed section roles — hero, about, feature, pricing, FAQ, in the
+archive's own order — cut from the Message on the ordinary canvas, printed in the copy
+deck, derive-only. Not one slot carries a cap, and that is the finding rather than an
+omission: nobody publishes a maximum for a hero headline, and the title-tag and
+meta-description figures that circulate belong to the search result row. The LANDING PAGE
+is a SIBLING Format, not a profile over this stack: its own record in the same `web`
+family, with its own section vocabulary, built the same day (ADR 0211). ADR 0210 §4 carries the correction and
+the split: this unit owns the general web page and the Web page type's future seams (the
+search-result row, the share card, title/slug/meta, heading level on a section); ADR 0211
+owns the campaign's landing page. What ADR 0210 leaves open on purpose is §2A:81's
+per-section headline/body/CTA sub-slot, which the flat canvas cannot express and which is
+not invented there; M9, the five-second read the roadmap hangs on this row, is untouched.
+
 All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
 first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
 recommend and continue" (ADR 0202 §3). None blocked the next unit, and none is built on.
@@ -187,16 +202,9 @@ Where the road goes after: the rest of the Copywriting family, then Article and 
 their own types, then Short as its own type. The Newsletter row is no longer one of them —
 it folded into the family's email surface on 2026-09-05 (ADR 0202).
 
-**The family's road was re-cut on 2026-09-05 (ADR 0202).** It listed fourteen MECHANISMS,
-one per difficulty in part 1, so it said what the studio does about a copywriter's problems
-and never what a copywriter is hired to PRODUCE. The archived 2026-08-11 pass had that list
-already: eight surfaces over one shared core
-(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
-§2A). `roadmap.md` now carries the eight as rows C1 to C8, with the same fourteen mechanisms
-under their same M ids, each under the core or the one surface it belongs to. The next unit
-is unchanged: C1 is the ad set above. Three of part 1's four owner calls were decided in the
-same unit and each takes one line to overturn (`open-questions/A-waiting-on-the-owner.md`
-§A23).
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the family's road re-cut as eight surfaces (ADR 0202)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
 (ADR 0109): roadmap **M5**, the slot and its published cap (ADR 0208), shipped

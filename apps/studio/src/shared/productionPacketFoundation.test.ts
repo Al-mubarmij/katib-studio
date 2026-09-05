@@ -44,6 +44,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.lines': ['publish.campaign'],
   // The landing page (ADR 0211): the copy deck and nothing else, like the ads beside it.
   'format.landing-page': ['publish.campaign'],
+  // The campaign's web page (ADR 0210): the copy deck and nothing else. A video job has
+  // no web page in it, so unlike the three written Formats above it names one set.
+  'format.web-page': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

@@ -457,3 +457,15 @@ the M6, M7 and M10 units. The unit's own record is
   honest — and the four files the three text Formats withhold (ADR 0081) are a table a
   change has to come through. The rows above still have to give the written Formats their
   own sets; this is what holds the line when they do.
+- [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).**
+  The owner's report: "in the YouTube video project, the newsletter and thread are treated
+  like the script as they have the full feature scope." They did. A Newsletter document
+  showed YouTube packaging, the shot list, on-screen text, quote cards, captions, the
+  pronunciation guide, the teaser, a speaking figure and a runtime target, because those
+  hung off the PROJECT type rather than the document's Format. Two declarations were added
+  as pack data — `Format.packagingProfileIds` and `DeliverableNodeSpec.requires` — and the
+  spoken figures, the three format-bound lenses and the two Marks rows now read the Format.
+  Audited first (`reference/format-scope-audit-2026-09-04.md`); the audit also reports what
+  is NOT a leak, and that neither the checks list nor the craft catalogue holds a video-only
+  item, so neither got a seam it does not need. `deliverableSetIds` is untouched here — that
+  is row 5's and the type rows' line to move.

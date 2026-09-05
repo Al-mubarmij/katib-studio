@@ -605,6 +605,20 @@ export const MESSAGE_FORMAT: Format = {
    * `LANDING_PAGE_FORMAT`'s own comment below and in ADR 0211. It sits after the ads
    * because that is the order the campaign's own page reads them in, an ad and the page it
    * sends people to (`reference/copywriting-studio/01-pains-and-answers.md` §1).
+   *
+   * The first three are the written Formats the studio already ships and has already
+   * grounded. The WEB PAGE joins them (ADR 0210): the archive's Web Page Section-Stack,
+   * whose sections are the stack's own five and whose canvas is the one every other
+   * document is written on. It needs no seam that does not exist — a page's sections are
+   * sections, and nobody publishes a cap on one — which is exactly what separates it from
+   * the two assets still absent.
+   *
+   * THE LANDING PAGE AND THIS PAGE ARE SIBLINGS, not one stack with two profiles, and
+   * ADR 0210 §4 records why the first draft of that ADR said otherwise: section roles live
+   * in `structureTemplate`, which is per-Format, so two pages whose blocks are named
+   * differently are two Formats by construction. This one writes a site's own pages —
+   * hero, about, feature, pricing, FAQ. ADR 0211's writes one page for one offer —
+   * headline, subhead, call to action, problem, proof, objections, closing call to action.
    */
   repurposeTargets: [
     'format.newsletter',
@@ -618,6 +632,7 @@ export const MESSAGE_FORMAT: Format = {
     // campaign's positioning line, its captions and its bios.
     'format.lines',
     'format.landing-page',
+    'format.web-page',
   ],
   /**
    * A campaign's source document is the Message, so the derive menu says so (ADR 0167).
@@ -1409,4 +1424,162 @@ export const LANDING_PAGE_FORMAT: Format = {
   // is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
   repurposeTargets: [],
   methodTags: ['campaign', 'web'],
+}
+
+/* ---- the web page: the campaign's section stack (ADR 0210) ---------------------------
+ *
+ * The archive's Web Page Section-Stack, which its research names as one of the eight
+ * surface archetypes a copywriter's work actually needs:
+ *
+ *   "Vertical stack of typed section blocks (hero / about / feature / pricing / FAQ),
+ *    each with headline+body+CTA slots; responsive preview … Web copy is *modular,
+ *    scannable sections*, each with its own slots"
+ *   — `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ *     §2A, line 81.
+ *
+ * The ORDER below is the one the same document's "new client from zero" journey gives at
+ * line 141 — "Hero → About → Product/Feature → Pricing → FAQ" — and every role cites its
+ * own line rather than being arranged to taste.
+ *
+ * WHY IT IS A FORMAT AND NOT A SURFACE. §2A calls the stack a distinct surface, and it is
+ * — but the thing that makes it distinct is its SECTION TYPES, and this studio has
+ * carried typed sections since ADR 0026: a Format's `structureTemplate` IS the schema
+ * §2B calls pack-specific. So the whole archetype is one record here, written on the one
+ * continuous canvas ADR 0014 makes law, which is what keeps Findings, the craft
+ * instruments, Names and terms, the copy checks and the Arabic checks reaching it. The
+ * alternative was tried and reverted six days ago: `editorSurface: 'grid'` took the ad
+ * Formats off the canvas and took every instrument with them (ADR 0200, reverted by
+ * ADR 0201).
+ *
+ * WHAT §2A:81's "headline+body+CTA slots" BECOMES, and this is the one place the flat
+ * canvas does not carry the archive whole. A section here has a heading and a body: the
+ * heading is the block's headline, and the line under it and the button's words are
+ * written in the body, which is where the hints below put them. A sixth "Call to action"
+ * ROLE was considered and refused — it would file the hero's button in a different block
+ * from the hero, which is not what any of the sources describe. A sub-slot inside a
+ * section is a real, separate mechanism the studio has never had, and it is named in
+ * ADR 0210 §5 as the open item rather than improvised here.
+ *
+ * NO CAP ON ANY SLOT, and it is a finding rather than an omission (ADR 0208's rule 1: a
+ * number whose source cannot be named is not a cap). Nobody publishes a maximum for a
+ * hero headline or a pricing block. The two numbers that DO circulate for a web page —
+ * about 60 characters of title tag and about 155 of meta description — belong to the
+ * SEARCH RESULT ROW, not to the page's own writing, and they are pixel-width truncation
+ * rather than a refused input. They land with the destination profile that draws that row
+ * (`reference/copywriting-studio/02-feature-map.md` §4, the Web page row), not here.
+ *
+ * ALSO DELIBERATELY NOT HERE, each with the unit that owns it: the page's URL, its title
+ * tag and its meta description, and the markup guidance and links list a deck carries per
+ * page (`research/copywriting-deliverables-and-tools.md` §1) — the deck's own per-page
+ * conventions, which belong to the profile and the designer/developer notes, not to a
+ * section role. A heading LEVEL on a section is the feature map's own named new seam and
+ * is not invented here either.
+ */
+export const WEB_PAGE_FORMAT: Format = {
+  id: 'format.web-page',
+  family: 'web',
+  label: 'Web page',
+  // Read, not spoken — so the Article's unit and the Article's citation, for the Article's
+  // reason (ADR 0042 §1). The feature map's Web page row names reading time among the
+  // instruments this type wants, and `tempoWpm` is what gives the Inspector one.
+  lengthUnit: 'words',
+  tempoWpm: 240,
+  tempoSource: READING_PACE_SOURCE,
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      // §2A:81 "hero"; §4:141 first in the stack; §1C:44 "Website hero | Headline +
+      // subhead + CTA | Above-the-fold promise; scannable".
+      role: 'hero',
+      label: 'Hero',
+      max: 1,
+      hint: 'The promise above the fold: a headline, the line under it, and the button’s words.',
+    },
+    {
+      // §2A:81 "about"; §4:141 second. §1C:45 groups about/feature/pricing as the
+      // "modular, scannable, action-oriented sections" a stack is made of.
+      role: 'about',
+      label: 'About',
+      max: 1,
+      hint: 'What this is, and who it is for.',
+    },
+    {
+      // §2A:81 "feature"; §4:141 names it "Product/Feature". Repeatable, because the
+      // stack's whole shape is several of these — it is the only role the sources
+      // describe in the plural.
+      role: 'feature',
+      label: 'Feature',
+      hint: 'One capability and what it does for the reader. A page carries several.',
+    },
+    {
+      // §2A:81 "pricing"; §4:141 fourth. `seed: false`, the sponsor-read rule (ADR 0026):
+      // an About page has no pricing block, and starting every page with an empty one
+      // would be the studio deciding something about the page it has no business deciding.
+      role: 'pricing',
+      label: 'Pricing',
+      max: 1,
+      seed: false,
+      hint: 'What it costs, and what each tier includes.',
+    },
+    {
+      // §2A:81 "FAQ"; §4:141 last. `seed: false` for the same reason as pricing.
+      role: 'faq',
+      label: 'FAQ',
+      max: 1,
+      seed: false,
+      hint: 'The questions a reader would otherwise leave to ask.',
+    },
+  ],
+  // The Message's own three lanes, for the Message's own three reasons (ADR 0158), and
+  // this is the asset they were built for: a pillar declared in the Message is named on
+  // the section of the page that carries it, a promise made in an ad is paid off on the
+  // page it lands on, and `takes` holds the headlines this one was chosen over.
+  timelineLanes: ['threads', 'promises', 'takes'],
+  // Skim is the heading outline the feature map's Web page row asks for, and it is the
+  // closest thing the studio has to §2A:81's "responsive preview" — the page read as a
+  // skimmer reads it. Paginated is the plain read. Neither draws a rendered page: a
+  // static frame that showed a designed page would be a finished visual, which is not
+  // what this studio shows (CLAUDE.md's visuals rule).
+  previewLenses: ['preview.paginated', 'preview.skim'],
+  // The deck a copywriter hands over is a Word file, converging across three practitioner
+  // sources (`research/copywriting-deliverables-and-tools.md` §1); PDF is the approval
+  // copy, and plain text is what a developer pastes from. Plain text and Markdown also
+  // arrive as universals (`exportMenuEntries`).
+  shipPresets: ['export.docx', 'export.pdf', 'export.plaintext'],
+  // Nothing is cut FROM a web page: it is a destination, so the derive menu is empty and
+  // `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
+  repurposeTargets: [],
+  // One set, unlike the three written Formats above: a video job has no web page in it.
+  deliverableSetIds: ['publish.campaign'],
+  // No `packagingProfileIds`, for the Newsletter's and the Article's reason (ADR 0169):
+  // a YouTube-shaped Packaging record beside a web page would be the wrong fact in a
+  // second home (ADR 0013). The page's own packaging is the search result row and the
+  // share card, and that is a destination profile nobody has built yet.
+  /**
+   * The Newsletter's list MINUS Coverage (ADR 0191), and the subtraction is the Message's
+   * own reason applied to a page (`MESSAGE_FORMAT` above).
+   *
+   * Coverage calls a section a stub when its body is under a quarter of the document's
+   * average section length, once three sections carry real bodies (`STUB_FRACTION`,
+   * `COVERAGE_MIN_BODIES`, `checks.ts`). That comparison means something where a Format's
+   * sections are comparable stretches of prose, which is why every video and every other
+   * written Format declares it. A web page's are NOT comparable by design: the Hero is a
+   * headline, the line under it and a button's words, while About, Feature and FAQ are
+   * paragraphs. On the ordinary shape of a page — not an edge case — the hero is a small
+   * fraction of the average, and Coverage would report the one block a visitor actually
+   * reads as too short. `superlative` IS declared, with the Newsletter's reason: a
+   * marketing page is copy that goes out under advertising claim rules.
+   *
+   * The empty-section half of Coverage would still be useful, and losing it is the honest
+   * cost of Coverage being one check — the same cost ADR 0158's Message pays, and
+   * splitting it is that unit's, not this one's.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'web-page'],
 }

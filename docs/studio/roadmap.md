@@ -71,18 +71,8 @@ each one is also how the video assumptions surface: the Newsletter, Thread and A
 Formats named only `publish.long-video` in `deliverableSetIds` until the Campaign gave them
 a second set (`packages/packs/src/formats.ts`, ADR 0158).
 
-- [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).**
-  The owner's report: "in the YouTube video project, the newsletter and thread are treated
-  like the script as they have the full feature scope." They did. A Newsletter document
-  showed YouTube packaging, the shot list, on-screen text, quote cards, captions, the
-  pronunciation guide, the teaser, a speaking figure and a runtime target, because those
-  hung off the PROJECT type rather than the document's Format. Two declarations were added
-  as pack data — `Format.packagingProfileIds` and `DeliverableNodeSpec.requires` — and the
-  spoken figures, the three format-bound lenses and the two Marks rows now read the Format.
-  Audited first (`reference/format-scope-audit-2026-09-04.md`); the audit also reports what
-  is NOT a leak, and that neither the checks list nor the craft catalogue holds a video-only
-  item, so neither got a seam it does not need. `deliverableSetIds` is untouched here — that
-  is row 5's and the type rows' line to move.
+- [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).** — moved verbatim to
+  [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 
 - [x] **0 · The first copywriting project type — the CAMPAIGN, unit 1 shipped 2026-09-03**
   ([ADR 0158](decisions/0158-the-campaign.md), spec
@@ -243,7 +233,7 @@ rather than resolved here.
   writer controls end to end, and nothing publishes a length for a headline, a subhead, body copy or
   a button; Google states there is no fixed length for a search snippet, which is also why no
   search-result row is drawn.
-- [ ] **C2 · The web page — the Section-Stack** (§2A:81: "Vertical stack of typed section blocks
+- [x] **C2 · The web page — the Section-Stack** (§2A:81: "Vertical stack of typed section blocks
   (hero / about / feature / pricing / FAQ), each with headline+body+CTA slots; responsive
   preview"; "Web copy is *modular, scannable sections*, each with its own slots"). §6 puts it
   second, for the two frames, the outline and the notes. **Carries M9** (the skim and the first
@@ -252,6 +242,13 @@ rather than resolved here.
   drawn. §2A:85 makes the case study, the press release and the SEO page schema variants of this
   surface or of C7, so the **press release** §6 says "can land between" lands here as a schema,
   not as a ninth pack.
+  **Shipped 2026-09-05 (ADR 0210):** the archive's Web Page Section-Stack as one Format record — five
+  typed section roles, hero, about, feature, pricing, FAQ, in the archive's own order — cut from the
+  Message on the ordinary canvas, printed in the copy deck, derive-only. Not one slot carries a cap:
+  nobody publishes a maximum for a hero headline, and the title-tag and meta-description figures
+  belong to the search result row. The landing page is a SIBLING Format in the same `web` family
+  (ADR 0211). Left open on purpose: §2A:81's per-section headline/body/CTA sub-slot, which the flat
+  canvas cannot express; M9, the five-second read this row carries, is untouched.
 - [x] **C3 · The email and its sequence — the Email-Sequence Builder** (§2A:83: "**Multi-message
   timeline/horizontal shelf**: each node = one email (subject+preview+body), cadence spacing
   between nodes, sequence-arc labels"; "A sequence is a *timeline of related messages*, not one

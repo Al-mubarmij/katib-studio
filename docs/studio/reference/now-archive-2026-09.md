@@ -9,6 +9,19 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the ADR 0210 entry
+
+**The family's road was re-cut on 2026-09-05 (ADR 0202).** It listed fourteen MECHANISMS,
+one per difficulty in part 1, so it said what the studio does about a copywriter's problems
+and never what a copywriter is hired to PRODUCE. The archived 2026-08-11 pass had that list
+already: eight surfaces over one shared core
+(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+§2A). `roadmap.md` now carries the eight as rows C1 to C8, with the same fourteen mechanisms
+under their same M ids, each under the core or the one surface it belongs to. The next unit
+is unchanged: C1 is the ad set above. Three of part 1's four owner calls were decided in the
+same unit and each takes one line to overturn (`open-questions/A-waiting-on-the-owner.md`
+§A23).
+
 ## Moved 2026-09-05, by the ADR 0211 entry
 
 The Campaign is the studio's second production kind and the first that is not a video:

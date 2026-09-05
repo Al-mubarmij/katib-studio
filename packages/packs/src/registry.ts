@@ -17,6 +17,7 @@ import {
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
+  WEB_PAGE_FORMAT,
 } from './formats'
 import {
   BLANK_PROJECT_TYPE,
@@ -60,6 +61,11 @@ const FORMATS: Record<string, Format> = {
   // two assets, registered on the same terms: derive-only, because a landing page written
   // for no campaign is a page with no offer on it.
   [LANDING_PAGE_FORMAT.id]: LANDING_PAGE_FORMAT,
+  // The campaign's web page (ADR 0210), registered like every other Format so `formatFor`
+  // resolves it and a page is an ordinary document. Reachable only as a repurpose target —
+  // the Message's own `repurposeTargets` names it — because it declares no
+  // `standaloneCreation`: a page cut from no message is a page with nothing to say.
+  [WEB_PAGE_FORMAT.id]: WEB_PAGE_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

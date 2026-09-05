@@ -217,6 +217,7 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
       // sentences rather than a piece of writing.
       'format.lines',
       'format.landing-page',
+      'format.web-page',
     ])
     // Every one resolves: the Message promises no asset kind nobody registers.
     for (const target of MESSAGE_FORMAT.repurposeTargets) {
@@ -308,6 +309,58 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
     const proof = page.structureTemplate.find((slot) => slot.role === 'proof')
     expect(proof?.seed).not.toBe(false)
     expect(MESSAGE_FORMAT.structureTemplate.some((slot) => slot.role === 'proof')).toBe(true)
+  })
+
+  it('names no asset kind that nothing registers', () => {
+    // What this row has always been FOR: `formats.ts`'s header rule that an id here with
+    // nothing behind it is a promise rendered as kept. `format.search-ads` is the id the
+    // reverted work would have used and no Format has ever carried (ADR 0201).
+    expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.search-ads')
+    // It USED to assert the landing page's absence too, and that assertion is gone rather
+    // than moved: ADR 0211 ships `format.landing-page` the same day as its own Format in
+    // this same `web` family, so the line would be false the moment that unit lands and
+    // would have to be deleted by whoever merged second. A guard that has to be deleted on
+    // schedule is not a guard. What remains true and is asserted above is the rule itself.
+  })
+
+  it('names the web page, whose stack needed no seam that does not exist (ADR 0210)', () => {
+    // The archive's Web Page Section-Stack (§2A:81) as a Format: its five section types
+    // are `structureTemplate` rows, which is the schema seam ADR 0026 has carried since
+    // typed sections existed. That is why it lands where the ad set had to wait.
+    expect(MESSAGE_FORMAT.repurposeTargets).toContain('format.web-page')
+    const page = findFormat('format.web-page')
+    expect(page).toBeDefined()
+    expect(page!.structureTemplate.map((slot) => slot.role)).toEqual([
+      'hero',
+      'about',
+      'feature',
+      'pricing',
+      'faq',
+    ])
+    // NOT ONE CAP, and it is the finding rather than an oversight: nobody publishes a
+    // maximum for a hero headline, and a number whose source cannot be named is not a cap
+    // (ADR 0208's rule 1). The title-tag and meta-description figures that do circulate
+    // belong to the search result row, which is a destination profile nobody has built.
+    for (const slot of page!.structureTemplate) {
+      expect(slot.cap, `web-page/${slot.role} invented a cap`).toBeUndefined()
+    }
+  })
+
+  it('puts the web page on the same canvas as every other document', () => {
+    // The failure this pins reached `main` and came back off it (ADR 0200, reverted by
+    // ADR 0201): a copy Format declared `editorSurface: 'grid'`, which took it off the
+    // single ProseMirror canvas ADR 0014 makes law and took Findings, the craft
+    // instruments, Names and terms and the Arabic checks with it.
+    const page = findFormat('format.web-page')!
+    expect(page.editorSurface).toBe('prose')
+    expect(page.previewLenses.length).toBeGreaterThan(0)
+    expect(page.methodTags.length).toBeGreaterThan(0)
+    expect(page.deliverableSetIds).toEqual(['publish.campaign'])
+    // Derive-only: a page cut from no message is a page with nothing to say.
+    expect(page.standaloneCreation).toBeUndefined()
+    // Nothing is cut FROM a page, so it names no source role either.
+    expect(page.repurposeTargets).toEqual([])
+    expect(page.sourceRoleLabel).toBeUndefined()
   })
 
   it('gives the Message the lanes a campaign really reads, and none of a script’s', () => {

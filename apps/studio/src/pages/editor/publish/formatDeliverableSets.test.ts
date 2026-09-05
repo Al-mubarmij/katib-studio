@@ -317,6 +317,9 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   'format.lines': [],
   // And the landing page (ADR 0211), for the same reason: a page is written, never spoken.
   'format.landing-page': [],
+  // The web page declares the same campaign set for the same reason (ADR 0210) — a page
+  // is written, never spoken, and the copy deck names nothing that needs a voice.
+  'format.web-page': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {
