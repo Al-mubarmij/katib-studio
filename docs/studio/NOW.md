@@ -170,6 +170,15 @@ needed, and that seam was already broken: `File ▸ Add document` read a Format'
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
 
+**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
+owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
+cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
+`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
+which is what makes an Arabic description honest against YouTube's byte limit, where the
+panel had been reporting characters remaining of a field already refused. Live for
+YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
+is still the Campaign spec's, and nothing here answers part 1's four open calls.
+
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
 while their own records still said they were not accepted, and both fail the decision

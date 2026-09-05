@@ -262,6 +262,13 @@ export function formatTickerReadout(
    * (N9, ADR 0038). Absent for every other unit and for every caller written before it.
    */
   parts?: number,
+  /**
+   * The document's own CHARACTER count, in grapheme clusters. Only the `chars` unit
+   * reads it, for the same reason `parts` above exists: a Format whose length is a
+   * character count cannot have that count derived from words and minutes. Absent
+   * falls through to words and minutes rather than guessing (ADR 0208).
+   */
+  characters?: number,
 ): string {
   // "1 words" was the readout for a one-word document until the Naming sheet made small
   // counts ordinary (ADR 0207): a name candidate really is one word, and the bar said so
@@ -277,12 +284,20 @@ export function formatTickerReadout(
     // that cannot say falls through to words and minutes rather than guessing.
     case 'posts':
       return parts === undefined ? formatRuntime(words, minutes) : `${w} · ${parts} post${parts === 1 ? '' : 's'}`
-    // The second unit `LengthUnit` reserved and no Format spent, until the Naming sheet
-    // (ADR 0207). It is the Thread's case one medium over: a sheet of name and tagline
-    // candidates has no clock to read — nobody performs a shortlist — and its length is
-    // how many candidates are on the table, which is its section count. The same
-    // fallback rule as `posts`: a caller that cannot say the count says words and
-    // minutes rather than guessing.
+    // The unit reserved since `LengthUnit` was written and never spent, until a Format
+    // whose sections ARE a destination's capped slots (ADR 0208). A slot format's
+    // length is neither a clock nor a word count: it is how many characters have been
+    // written, because that is the number the destination itself is measuring.
+    case 'chars':
+      return characters === undefined
+        ? formatRuntime(words, minutes)
+        : `${w} · ${characters.toLocaleString('en-US')} character${characters === 1 ? '' : 's'}`
+    // The third reserved unit to be spent, and the Thread's case one medium over: the
+    // Naming sheet (ADR 0207). A sheet of name and tagline candidates has no clock to
+    // read — nobody performs a shortlist — and its length is how many candidates are on
+    // the table, which is its section count. The same fallback rule as `posts` and
+    // `chars`: a caller that cannot say the count says words and minutes rather than
+    // guessing.
     case 'lines':
       return parts === undefined ? formatRuntime(words, minutes) : `${w} · ${parts} line${parts === 1 ? '' : 's'}`
     case 'read-min':
