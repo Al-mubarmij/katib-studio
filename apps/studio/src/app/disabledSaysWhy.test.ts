@@ -12,7 +12,7 @@ import {
  * EVERY GREYED ROW SAYS WHY (F4, C-041).
  *
  * The production run found the File menu greying four rows — Save, "Hand off…",
- * "Import older writing (.txt, .md)…" and "Compare selected versions" — with nothing
+ * "Import older writing (.txt, .md, .docx)…" and "Compare selected versions" — with nothing
  * anywhere saying why: no `title`, no description, no text. The instances were not
  * the problem; the SHAPE was. `Command.enabled` answered "can this run?" and there
  * was nowhere for "why not", so every greyed row in the studio was silent by
@@ -35,6 +35,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     documentTitle: null,
     formatLabel: null,
     formatId: null,
+    sourceRoleLabel: 'Script',
     dirty: false,
     saving: false,
     canUndo: false,

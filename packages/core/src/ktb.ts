@@ -14,11 +14,14 @@
 import {
   isValidIsoTimestamp,
   materialPassageLinkIntegrity,
+  migrateLegacyMaterial,
   rangeCommentIntegrity,
   breathMarkIntegrity,
   type HeldBeat,
+  type LegacyMaterialFields,
   type MaterialItem,
   type MaterialPassageLink,
+  type MaterialSource,
   type RangeComment,
   type Section,
   type SectionLink,
@@ -38,6 +41,7 @@ import { type Packaging, type PackagingOption } from './packaging'
 import { runtimeTargetOf } from './targets'
 import { briefOf, isBriefEmpty } from './brief'
 import { type SavedLine } from './craft'
+import { constraintsOf, obviousTakesOf, sparkOf, worriesOf } from './craftInstruments'
 import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
@@ -47,83 +51,13 @@ import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
 import { readParagraphDirections } from './paragraphDirection'
 import { isTranslationsEmpty, translationsOf } from './translations'
+import {
+  KTB_FORMAT_VERSION,
+  KtbFormatError,
+  type KtbBundle,
+  type KtbCut,
+} from './ktbFormat'
 import { isTranslatorNotesEmpty, translatorNotesOf } from './translatorNotes'
-
-/** The only `.ktb` format version this build reads/writes. v2 (ZIP) is a later step. */
-export const KTB_FORMAT_VERSION = 1
-/** The v1 (single-JSON) media type. v2 will be `application/vnd.katib.project+zip`. */
-export const KTB_MIME = 'application/vnd.katib.project+json'
-/** The file extension for a saved project. */
-export const KTB_EXTENSION = '.ktb'
-
-/**
- * A section kept in the Cuts tray. The live store owns its retention policy; the
- * portable format only needs the durable record so an archive can bring it back.
- */
-export interface KtbCut {
-  id: string
-  docId: string
-  section: Section
-  title: string
-  preview: string
-  cutAt: string
-  /** Held Beats owned by the removed Section, preserved and restored with it. */
-  heldBeats?: HeldBeat[]
-  comments?: RangeComment[]
-  /** Breath marks owned by the removed Section (ADR 0091 piece 2), preserved and restored with it. */
-  breathMarks?: BreathMark[]
-  links?: Lineage[]
-  passageLinks?: MaterialPassageLink[]
-  /** The section's own deliverables, kept so a restore brings them back (ADR 0025). */
-  deliverables?: Deliverables
-}
-
-/**
- * The whole portable project, self-describing and format-versioned. `documents`
- * are in project order; `versions` is keyed by document id (each doc's version
- * history travels inside the file). `materials` is the project-shared bag.
- */
-export interface KtbBundle {
-  ktbFormatVersion: 1
-  app: 'katib-studio'
-  /** The Katib version that wrote the file — informational; carried through untouched. */
-  appVersion: string
-  project: Project
-  documents: StudioDocument[]
-  materials: MaterialItem[]
-  versions: Record<string, DocumentVersion[]>
-  /**
-   * Optional v1 additions. Older readers ignore these keys, and older files read as
-   * empty records, so archive completeness can improve without breaking v1 files.
-   */
-  cuts?: Record<string, KtbCut[]>
-  takes?: Record<string, DocTakes>
-  savedLines?: SavedLine[]
-  /**
-   * The GROUPING inside the file: the writer's own projects, so a round-trip brings
-   * back the same shelves and not one undifferentiated pile. Each document says which
-   * one it belongs to through its own `projectId`, so this list only needs to carry
-   * the NAMES (and their order).
-   *
-   * OPTIONAL, and read tolerantly: a `.ktb` written before projects existed simply has
-   * no `projects`, and every document in it lands in the default project — the same
-   * rule the live library already applies to a document with no `projectId`. `parseKtb`
-   * always fills this in (with `[]` when it is absent), so readers need no guard.
-   */
-  projects?: Project[]
-}
-
-/**
- * Thrown when text handed to `parseKtb` is not a valid `.ktb` v1 file — not JSON,
- * the wrong (or missing) `ktbFormatVersion`, or missing the `project`/`documents`.
- * A typed error so callers can tell "bad file" from an unexpected crash.
- */
-export class KtbFormatError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'KtbFormatError'
-  }
-}
 
 /**
  * Recursively rebuild `value` with every object's keys sorted, leaving arrays in
@@ -711,7 +645,7 @@ function parseImportRecord(value: unknown, path: string): NonNullable<StudioDocu
   if (
     kind !== 'back-catalogue' ||
     sourceTrail !== 'unknown' ||
-    (sourceFormat !== 'txt' && sourceFormat !== 'markdown')
+    (sourceFormat !== 'txt' && sourceFormat !== 'markdown' && sourceFormat !== 'docx')
   ) {
     invalidArchiveField(path)
   }
@@ -910,6 +844,40 @@ function parseSavedLines(value: unknown): SavedLine[] {
   })
 }
 
+/** Every key a material carried before ADR 0170 — read forward, never written back. */
+const LEGACY_MATERIAL_KEYS: readonly (keyof LegacyMaterialFields)[] = [
+  'source',
+  'acquisition',
+  'accessLimits',
+  'unknowns',
+  'licenceSource',
+  'licenceNote',
+  'expiresOn',
+]
+
+/**
+ * One material's `sources` array (ADR 0170), or `undefined` when the file predates it —
+ * `undefined` is what tells `migrateLegacyMaterial` to fold the old single `source`
+ * line and the six retired Sourcing/Rights facts forward instead. An array that IS
+ * present is validated strictly, like every other identified record here: a row must be
+ * an object with a string id and string text, and two rows in ONE material may not share
+ * an id (they need not be unique across the archive — no other record points at them,
+ * which is why they are absent from `claim`'s own id space).
+ */
+function parseMaterialSources(value: unknown, path: string): MaterialSource[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  const ids = new Set<string>()
+  return value.map((row, index) => {
+    const rowPath = `${path}[${index}]`
+    if (!isPlainObject(row)) invalidArchiveField(rowPath)
+    const id = requiredString(row.id, `${rowPath}.id`)
+    if (ids.has(id)) invalidArchiveField(`${rowPath}.id`)
+    ids.add(id)
+    return { id, text: requiredString(row.text, `${rowPath}.text`) }
+  })
+}
+
 /** Validate the complete document shape stored inside a restorable version snapshot. */
 /**
  * Section birth records (ADR 0149): keyed by THIS document's own section ids, each a
@@ -1014,6 +982,20 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
   }
   const dismissedFindings = parseDismissedFindings(value.dismissedFindings, `${path}.dismissedFindings`)
   if (dismissedFindings !== undefined) snapshot.dismissedFindings = dismissedFindings
+  // The four craft instruments (ADR 0187). Each is read through its own tolerant reader
+  // in `craftInstruments.ts` rather than validated field by field here: those readers
+  // already drop a damaged row and keep the rest, which is the behaviour an archive
+  // wants — one malformed worry must not refuse the whole project. A record that reads
+  // as empty writes no key, so a `.ktb` round trip of a document that never used an
+  // instrument is byte-identical.
+  const spark = sparkOf(value)
+  if (spark) snapshot.spark = spark
+  const worries = worriesOf(value)
+  if (worries.length > 0) snapshot.worries = worries
+  const obviousTakes = obviousTakesOf(value)
+  if (obviousTakes.length > 0) snapshot.obviousTakes = obviousTakes
+  const constraints = constraintsOf(value)
+  if (constraints.length > 0) snapshot.constraints = constraints
   if (value.materials !== undefined) {
     if (!Array.isArray(value.materials)) invalidArchiveField(`${path}.materials`)
     snapshot.materials = value.materials.map((material, index) => {
@@ -1025,27 +1007,28 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
       // rule ADR 0052 used for `quoteFrom -> quoteText`): nothing on disk is rewritten,
       // and nothing is fabricated for a material that never had them.
       //
-      // P5 (ADR 0080) adds six optional facts back in a re-scoped shape — how it was
-      // acquired, access limits, named unknowns, a licence source/note and an expiry
-      // date. All six are optional and residue-free, the same tolerant pattern.
-      const acquisition = optionalString(material.acquisition, `${materialPath}.acquisition`)
-      const accessLimits = optionalString(material.accessLimits, `${materialPath}.accessLimits`)
-      const unknowns = optionalString(material.unknowns, `${materialPath}.unknowns`)
-      const licenceSource = optionalString(material.licenceSource, `${materialPath}.licenceSource`)
-      const licenceNote = optionalString(material.licenceNote, `${materialPath}.licenceNote`)
-      const expiresOn = optionalString(material.expiresOn, `${materialPath}.expiresOn`)
-      return {
+      // P5 (ADR 0080) added six optional facts back in a re-scoped shape; ADR 0170
+      // retired them again, together with the single `source` line, in favour of the
+      // sources LIST. This reader accepts BOTH shapes and folds the old one forward
+      // through `migrateLegacyMaterial` — the one definition of that fold, shared with
+      // the open path, so a file and a stored document can never migrate differently.
+      // A material carrying neither shape reads as a material with no sources, which is
+      // what it is; nothing is invented for it.
+      const sources = parseMaterialSources(material.sources, `${materialPath}.sources`)
+      // Each legacy key is spread in only when the file actually HAS it — a key present
+      // with an `undefined` value is still a key, and this material's whole shape is
+      // asserted byte-for-byte by the round-trip tests.
+      const legacy: Record<string, unknown> = {
         id: requiredString(material.id, `${materialPath}.id`),
         title: requiredString(material.title, `${materialPath}.title`),
-        source: requiredString(material.source, `${materialPath}.source`),
         body: requiredString(material.body, `${materialPath}.body`),
-        ...(acquisition === undefined || acquisition === '' ? {} : { acquisition }),
-        ...(accessLimits === undefined || accessLimits === '' ? {} : { accessLimits }),
-        ...(unknowns === undefined || unknowns === '' ? {} : { unknowns }),
-        ...(licenceSource === undefined || licenceSource === '' ? {} : { licenceSource }),
-        ...(licenceNote === undefined || licenceNote === '' ? {} : { licenceNote }),
-        ...(expiresOn === undefined || expiresOn === '' ? {} : { expiresOn }),
       }
+      if (sources !== undefined) legacy.sources = sources
+      for (const key of LEGACY_MATERIAL_KEYS) {
+        const value = optionalString(material[key], `${materialPath}.${key}`)
+        if (value !== undefined) legacy[key] = value
+      }
+      return migrateLegacyMaterial(legacy as unknown as MaterialItem & LegacyMaterialFields)
     })
   }
   if (value.links !== undefined) {
@@ -1457,12 +1440,17 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
   project.sharedMaterials = transportedShared.map((value, index) => {
     const path = `project.sharedMaterials[${index}]`
     if (!isPlainObject(value)) invalidArchiveField(path)
-    const material = {
+    // The same two-shape tolerance the per-document materials get above (ADR 0170):
+    // a shared material written before the sources list carries the old `source` line
+    // and is folded forward by the one shared `migrateLegacyMaterial`.
+    const sharedSources = parseMaterialSources(value.sources, `${path}.sources`)
+    const material = migrateLegacyMaterial({
       id: requiredString(value.id, `${path}.id`),
       title: requiredString(value.title, `${path}.title`),
-      source: requiredString(value.source, `${path}.source`),
       body: requiredString(value.body, `${path}.body`),
-    }
+      ...(sharedSources === undefined ? {} : { sources: sharedSources }),
+      source: optionalString(value.source, `${path}.source`),
+    } as MaterialItem & LegacyMaterialFields)
     if (sharedIds.has(material.id)) invalidArchiveField(`${path}.id`)
     sharedIds.add(material.id)
     claim(material.id, `${path}.id`)

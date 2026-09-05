@@ -63,6 +63,8 @@ import { type RuntimeTarget } from './targets'
 // TYPE only again, the same edge shape: `brief.ts` is pure and imports nothing from
 // here, so this cannot be a run-time cycle.
 import { briefOf, type Brief } from './brief'
+// Types only, so the cycle disappears at compile time — the same edge as `packaging.ts`.
+import { type ActiveConstraint, type Spark, type Worry } from './craftInstruments'
 import { countWords, DEFAULT_WPM, frontTimes, runtimeMinutesForText, formatMinutes } from './runtime'
 // The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
 import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
@@ -104,7 +106,7 @@ import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
 // TYPE only, and the edge runs one way at runtime: `findingDismissals.ts` reads this
 // module's document, never the reverse (ADR 0177).
 import { type FindingDismissal } from './findingDismissals'
-import { type Format } from './types'
+import { isSpokenSurface, type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
 export type DocStatus = 'draft' | 'revised' | 'final'
@@ -191,6 +193,24 @@ export interface Section {
 }
 
 /**
+ * ONE PLACE a Material came from — a citation, a URL, an interview, a page reference,
+ * in the writer's own words. Never fetched, never checked, never resolved: this is a
+ * line the writer typed (ADR 0004).
+ *
+ * It carries a stable `id` from birth (ADR 0011) for one concrete reason: the writer
+ * can add, remove and REORDER these rows, and two rows may legitimately hold the same
+ * text (the same archive cited twice at different pages). An index is not an identity
+ * under reorder — the row being edited would change under the caret — so the row owns
+ * one. The id is never referenced from anywhere else in the document, which is why it
+ * is not part of the archive-wide id claim (`ktb.ts`): its only job is to be this row.
+ */
+export interface MaterialSource {
+  id: string
+  /** Where it came from — a citation or a URL. Free text; the studio never reads it. */
+  text: string
+}
+
+/**
  * One piece of research/reference kept alongside the draft — a source, a quote, an
  * excerpt, a link. Materials are a first-class LINKED sibling of the manuscript
  * (roadmap Phase 1), NOT a generic notes bin: each carries a stable `id` so the
@@ -202,43 +222,34 @@ export interface Section {
 export interface MaterialItem {
   id: string
   title: string
-  /** Where it came from — a citation or a URL. */
-  source: string
+  /**
+   * EVERY place this material came from, in the writer's own order — as many as the
+   * work rests on, not one (ADR 0170). A material that has recorded none carries an
+   * empty array, never a blank row.
+   *
+   * This replaced a single `source: string`. A document written before that carries
+   * the old key, and `migrateLegacyMaterial` below folds it in on open — the same
+   * read-time rule `migrateLegacyNotes` and the default project already use, so
+   * nothing on disk is rewritten and nothing can be half-migrated.
+   */
+  sources: MaterialSource[]
   /** The material's text: a quote, an excerpt, or a note. */
   body: string
-  /**
-   * How this was obtained, in the writer's own words — DACS's Acquisition element
-   * ("Gift of X, date" / "Purchased from X, date"), and also where an archival "we don't
-   * know" belongs: SLAM's own practice records an unidentified source as "Private
-   * collection" or "Unidentified [dealer/creator]" rather than inventing a provenance
-   * (ADR 0080, P5 element 4/5 — `reference/p5-grounding-2026-08-22.md`). Optional,
-   * residue-free.
-   */
+}
+
+/**
+ * The shape a Material had before ADR 0170 — one `source` line and the six Sourcing/
+ * Rights facts ADR 0080 added. Nothing WRITES these any more; they exist so a document
+ * saved before the change can be read forward without losing a word the writer typed.
+ * `migrateLegacyMaterial` is the one place that reads them.
+ */
+export interface LegacyMaterialFields {
+  source?: string
   acquisition?: string
-  /**
-   * Any limit on access or re-verification — DACS's Conditions Governing Access, e.g. an
-   * embargo or a source that has since gone offline. Never a gate: nothing here refuses
-   * to open, package or hand off a script (ADR 0080, P5 element 4).
-   */
   accessLimits?: string
-  /**
-   * What is not known about this source, in the writer's own words — First Draft News'
-   * own practice: name the gap rather than presenting an unexamined item as uniformly
-   * solid (ADR 0080, P5 element 4). Never resolved or checked by the studio.
-   */
   unknowns?: string
-  /**
-   * From whom, and under what licence — DAM/stock-footage practice (Aprimo), the same
-   * "Gift of X" / "Purchased from X" phrasing DACS uses for acquisition, here for the
-   * REUSE-RIGHTS question rather than the evidentiary one (ADR 0080, P5 element 3).
-   */
   licenceSource?: string
-  /** Any restriction on reuse, in the writer's own words. Never enforced (ADR 0004). */
   licenceNote?: string
-  /**
-   * When the licence expires, as an ISO date. Pull-only reference: read, never enforced
-   * — no export, no publish step and no hand-off gate checks it (ADR 0080, P5 element 3).
-   */
   expiresOn?: string
 }
 
@@ -469,7 +480,8 @@ export interface StudioDocument {
     // reused rather than a second word for the same "never resolved" fact.
     sourceTrail: Extract<UnresolvedState, 'unknown'>
     originalFilename: string
-    sourceFormat: 'txt' | 'markdown'
+    // 'docx' joined the pair when the Word round trip closed (ADR 0174).
+    sourceFormat: 'txt' | 'markdown' | 'docx'
     importedAt: string
   }
   /**
@@ -494,6 +506,27 @@ export interface StudioDocument {
    * as `[]` (`doc.beatSheet ?? []`).
    */
   beatSheet?: string[]
+  /**
+   * THE FOUR RECLAIMED CRAFT INSTRUMENTS (`craftInstruments.ts`, ADR 0187) — four small
+   * records of the writer's OWN words, kept beside the piece and read back later: the
+   * founding note, the worries parked while drafting, the obvious takes ruled out
+   * before it, and the constraints being written under.
+   *
+   * They sit here for `beatSheet`'s own reason one field up: the writer types into
+   * them, so ⌘Z has to undo THAT. Every one is optional and residue-free — removing the
+   * last thing DELETES the key — so a document nobody used them on is byte-identical to
+   * one written before they existed. Read them through `craftInstruments.ts`'s
+   * tolerant readers (`sparkOf`, `worriesOf`, `obviousTakesOf`, `constraintsOf`), never
+   * directly, so a damaged value can never be the reason a document will not open.
+   *
+   * None of the four leaves the studio: they are the writer's working record, not
+   * anything the next person needs, so no export, packet or hand-off carries them
+   * (ADR 0187's own refusal).
+   */
+  spark?: Spark
+  worries?: Worry[]
+  obviousTakes?: string[]
+  constraints?: ActiveConstraint[]
   /**
    * The words this piece is met by before anyone reads or watches it: title and
    * thumbnail-text candidates, the description, chapter labels, tags and the pinned
@@ -607,7 +640,8 @@ export interface DocumentSeedContent {
   }[]
   materials?: readonly {
     title: string
-    source?: string
+    /** Where each came from, as plain lines — `createDocument` mints each row's id. */
+    sources?: readonly string[]
     body: string
   }[]
   /** Brief field values, keyed by the brief profile's own field ids. */
@@ -655,7 +689,7 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
   const materials: MaterialItem[] = (opts.content?.materials ?? []).map((material) => ({
     id: newId(),
     title: material.title,
-    source: material.source ?? '',
+    sources: (material.sources ?? []).map((text) => ({ id: newId(), text })),
     body: material.body,
   }))
   const brief = opts.content?.brief
@@ -834,6 +868,18 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
+  // The four craft instruments travel with the copy (ADR 0187): a duplicate of a piece
+  // was started by the same spark, under the same constraints, against the same obvious
+  // takes, and carries the worries the writer had not settled yet. The worries own ids,
+  // so they are reminted — two documents must never hold one worry's identity.
+  if (doc.spark !== undefined) copy.spark = { ...doc.spark }
+  if (doc.worries !== undefined) {
+    // Worries own ids, so they are reminted through the same injected minter materials
+    // and takes use — two documents must never hold one worry's identity.
+    copy.worries = doc.worries.map((worry) => ({ ...worry, id: mintOwnedId() }))
+  }
+  if (doc.obviousTakes !== undefined) copy.obviousTakes = [...doc.obviousTakes]
+  if (doc.constraints !== undefined) copy.constraints = structuredClone(doc.constraints)
   // The goal travels with the copy: a duplicate of an eight-minute script is still
   // aiming at eight minutes. It owns no ids, so there is nothing to remint.
   if (doc.target !== undefined) copy.target = { ...doc.target }
@@ -2169,9 +2215,15 @@ export interface ClockTempos {
 
 /**
  * Which of a Format's numbers is which clock, read straight off the Format DATA: a
- * format that measures itself in run-minutes or seconds is a SPOKEN format, so its own
- * `tempoWpm` is the speaking clock; any other format measures reading, so its tempo is
- * the reading clock. The clock the format does not name falls back to the core pace.
+ * SPOKEN format's own `tempoWpm` is the speaking clock; a read format's is the reading
+ * clock. The clock the format does not name falls back to the core pace.
+ *
+ * The key is `isSpokenSurface` (ADR 0081), the studio's ONE answer to "are this
+ * format's words said aloud". Until ADR 0169 this asked `lengthUnit === 'run-min' ||
+ * 'sec'` instead — a second, coincidental spelling of the same question that happened
+ * to agree with the predicate for every Format the packs declare, and would have
+ * silently disagreed the day one measured a spoken format in words. `formatScope`'s
+ * guard now fails the build if any Format makes the two disagree.
  *
  * `pace` is the WRITER's own answer, studio-wide (`pace.ts`, N6). It is optional and
  * absent by default, so every existing caller behaves exactly as it did; where a
@@ -2189,7 +2241,7 @@ export function clockTempos(
   const base: ClockTempos =
     !format || own === undefined
       ? { readingWpm: READING_WPM, speakingWpm: SPEAKING_WPM }
-      : format.lengthUnit === 'run-min' || format.lengthUnit === 'sec'
+      : isSpokenSurface(format)
         ? { readingWpm: READING_WPM, speakingWpm: own }
         : { readingWpm: own, speakingWpm: SPEAKING_WPM }
   const mine = normalisePaceDefaults(pace)
@@ -2203,10 +2255,10 @@ export function clockTempos(
  * The pace a Format's OWN length unit is counted at — the number behind the status
  * bar's "5 min run" / "698 words" ticker.
  *
- * It is `clockTempos` read from one more angle rather than a fourth answer: a format
- * measured in running minutes or seconds is spoken, so its ticker is the SPEAKING
- * clock; anything else is read, so its ticker is the reading clock. Both come from the
- * same resolution, which is what stops the ticker disagreeing with the Two Clocks
+ * It is `clockTempos` read from one more angle rather than a fourth answer: a SPOKEN
+ * format's ticker is the SPEAKING clock; anything else is read, so its ticker is the
+ * reading clock. Both come from the same resolution and now the same predicate
+ * (ADR 0169), which is what stops the ticker disagreeing with the Two Clocks
  * readout printed beside it — the exact defect the N6 walkthrough caught, with the bar
  * reading "Speaking ≈ 7 min" and "5 min run" at the same moment.
  *
@@ -2218,8 +2270,7 @@ export function formatClockWpm(
   pace: PaceDefaults | undefined = undefined,
 ): number {
   const { readingWpm, speakingWpm } = clockTempos(format, pace)
-  const spoken = format?.lengthUnit === 'run-min' || format?.lengthUnit === 'sec'
-  return spoken ? speakingWpm : readingWpm
+  return isSpokenSurface(format) ? speakingWpm : readingWpm
 }
 
 /** Both clocks for one document, with the pace each was counted at. */
@@ -2340,6 +2391,25 @@ export function twoClocksMethod(
   return `Counted from your words: ${reading} Speaking ${speaking.sentence}${held}`
 }
 
+/**
+ * What the READING number counted, for a Format whose words are never said out loud
+ * (ADR 0169). The same sentence `twoClocksMethod` above builds for its reading half,
+ * without the speaking half — because for a Newsletter, Thread or Article there is no
+ * speaking half: the studio would be quoting a pace for a delivery that never happens.
+ *
+ * It carries no held-silence clause either. Held beats are a spoken instrument, and the
+ * two written Formats that could reach this sentence declare no `held-beats` lane.
+ */
+export function readingClockMethod(
+  clocks: TwoClocks,
+  pace: PaceDefaults | undefined = undefined,
+): string {
+  const readingIsOwn = normalisePaceDefaults(pace).readingWpm !== undefined
+  return `Counted from your words: reading at ${clocks.readingWpm} words a minute${
+    readingIsOwn ? ' (your pace)' : ''
+  }.`
+}
+
 /** A fresh empty section with a stable id — for "add a section". */
 export function blankSection(title = ''): Section {
   return { id: newId(), title, body: '' }
@@ -2390,7 +2460,12 @@ export function removeSectionLink(doc: StudioDocument, sectionId: string): Studi
 
 /** A fresh empty material with a stable id — for "add a material". */
 export function blankMaterial(): MaterialItem {
-  return { id: newId(), title: '', source: '', body: '' }
+  return { id: newId(), title: '', sources: [], body: '' }
+}
+
+/** A fresh empty source row with a stable id — for "add a source". */
+export function blankMaterialSource(): MaterialSource {
+  return { id: newId(), text: '' }
 }
 
 /** Append `item` to the document's materials. Returns a new doc. */
@@ -2398,50 +2473,163 @@ export function addMaterial(doc: StudioDocument, item: MaterialItem): StudioDocu
   return { ...doc, materials: [...(doc.materials ?? []), item] }
 }
 
-/** Every optional Material fact that is residue-free — blanking one deletes its key. */
-const RESIDUE_FREE_MATERIAL_FIELDS = [
-  'acquisition',
-  'accessLimits',
-  'unknowns',
-  'licenceSource',
-  'licenceNote',
-  'expiresOn',
-] as const
+/** Read a material's sources tolerantly — a damaged or absent array reads as none. */
+export function sourcesOf(material: MaterialItem): readonly MaterialSource[] {
+  return Array.isArray(material.sources) ? material.sources : []
+}
+
+/**
+ * The source lines a material actually records — trimmed, blanks dropped, in the
+ * writer's own order. Every surface that LISTS a material's sources (the markdown
+ * export's `## Sources` block, a description's sources block) reads this one function
+ * rather than reaching into the array itself, so "what counts as a recorded source" has
+ * one definition (ADR 0051 — one formula, one place).
+ */
+export function materialSourceTexts(material: MaterialItem): string[] {
+  return sourcesOf(material)
+    .map((source) => source.text.trim())
+    .filter((text) => text.length > 0)
+}
+
+/**
+ * A material's ONE-LINE attribution — `Title — first source`, or whichever of the two
+ * exists. This is what a quote card, a lower third and the hand-off page put under a
+ * quotation, and it was four separate copies of the same six lines before ADR 0170
+ * (`deliverableExports.ts`, `HandoffView.tsx`, `ScreenNotesView.tsx`, `PreviewLens.tsx`).
+ *
+ * It names the FIRST source, not all of them, and that is a decision rather than a
+ * shortcut: an attribution line is one line of screen furniture, and a material resting
+ * on six sources would render six citations under a quotation nobody can read. The
+ * writer orders the list, so the first row is the one they put first, and every quote
+ * card already lets them type their own attribution over the derived one
+ * (`ScreenNotesView.tsx`) — so nothing here is lost, only defaulted.
+ *
+ * `isolate` wraps each part for bidi (`deliverableExports.ts` passes `isolateAuto`);
+ * plain in-app surfaces pass nothing.
+ */
+export function materialAttribution(
+  material: MaterialItem,
+  isolate: (text: string) => string = (text) => text,
+): string {
+  const title = material.title.trim()
+  const source = materialSourceTexts(material)[0] ?? ''
+  if (title && source) return `${isolate(title)} — ${isolate(source)}`
+  return isolate(title || source)
+}
+
+/**
+ * A material as ONE CREDIT-LIST ENTRY — `Title — every source it records`, joined with
+ * `; `. This is the other half of `materialAttribution`, and the difference between
+ * them is the whole point of ADR 0170: a credit list is where the whole list belongs (a
+ * description's sources block, the research hand-off file), an attribution line under a
+ * quotation is where one of them does. Whitespace inside each part is flattened, so a
+ * citation pasted across two lines still credits on one.
+ */
+export function materialCredit(material: MaterialItem): string {
+  const title = material.title.trim().replace(/\s+/g, ' ')
+  const sources = materialSourceTexts(material).map((text) => text.replace(/\s+/g, ' '))
+  if (title && sources.length > 0) return `${title} — ${sources.join('; ')}`
+  return title || sources.join('; ')
+}
 
 /** Patch a material's fields. Returns the same doc reference if nothing matched. */
 export function updateMaterial(
   doc: StudioDocument,
   id: string,
-  patch: {
-    title?: string
-    source?: string
-    body?: string
-    acquisition?: string
-    accessLimits?: string
-    unknowns?: string
-    licenceSource?: string
-    licenceNote?: string
-    expiresOn?: string
-  },
+  patch: { title?: string; sources?: MaterialSource[]; body?: string },
 ): StudioDocument {
   const materials = doc.materials ?? []
   let changed = false
   const next = materials.map((m) => {
     if (m.id !== id) return m
     changed = true
-    // The optional facts are residue-free: blanking one DELETES the key rather than
-    // storing an empty string, so a material given a licence note and then cleared of it
-    // is byte-identical to one that never had it (the same posture `quotation`/`rights`
-    // had before A4, ADR 0077). Title/source/body stay plain assignment.
-    const merged: MaterialItem = { ...m, ...patch }
-    for (const field of RESIDUE_FREE_MATERIAL_FIELDS) {
-      if (patch[field] !== undefined && patch[field]!.trim() === '') delete merged[field]
-    }
-    return merged
+    return { ...m, ...patch }
   })
   if (!changed) return doc
   const updated = { ...doc, materials: next }
   return patch.body === undefined ? updated : reanchorPassageLinksForMaterial(updated, id, patch.body)
+}
+
+/* ---- one material's sources: add, edit, remove, reorder ------------------------
+ * Four pure ops rather than one `updateMaterial(id, { sources })` call from the UI, for
+ * the same reason the section helpers exist: the rule for each act lives once, here,
+ * where a test can reach it, instead of being rebuilt inside a component. Each returns
+ * the SAME doc reference when it changes nothing, which is what lets the provider skip
+ * an empty undo step.
+ */
+
+function withSources(
+  doc: StudioDocument,
+  materialId: string,
+  next: (sources: readonly MaterialSource[]) => MaterialSource[] | null,
+): StudioDocument {
+  const materials = doc.materials ?? []
+  const material = materials.find((m) => m.id === materialId)
+  if (!material) return doc
+  const replacement = next(sourcesOf(material))
+  if (replacement === null) return doc
+  return {
+    ...doc,
+    materials: materials.map((m) => (m.id === materialId ? { ...m, sources: replacement } : m)),
+  }
+}
+
+/** Append one empty source row to a material. Returns the new row's id, or null. */
+export function addMaterialSource(
+  doc: StudioDocument,
+  materialId: string,
+  source: MaterialSource,
+): StudioDocument {
+  return withSources(doc, materialId, (sources) => [...sources, source])
+}
+
+/** Rewrite one source row's text. */
+export function updateMaterialSource(
+  doc: StudioDocument,
+  materialId: string,
+  sourceId: string,
+  text: string,
+): StudioDocument {
+  return withSources(doc, materialId, (sources) => {
+    if (!sources.some((source) => source.id === sourceId)) return null
+    return sources.map((source) => (source.id === sourceId ? { ...source, text } : source))
+  })
+}
+
+/** Take one source row off a material. */
+export function removeMaterialSource(
+  doc: StudioDocument,
+  materialId: string,
+  sourceId: string,
+): StudioDocument {
+  return withSources(doc, materialId, (sources) => {
+    if (!sources.some((source) => source.id === sourceId)) return null
+    return sources.filter((source) => source.id !== sourceId)
+  })
+}
+
+/**
+ * Move one source row by `delta` places (−1 up, +1 down). Clamped rather than wrapped:
+ * pressing Up on the first row does nothing and returns the same doc, so the control
+ * can be disabled from the same fact rather than from a second rule.
+ */
+export function moveMaterialSource(
+  doc: StudioDocument,
+  materialId: string,
+  sourceId: string,
+  delta: number,
+): StudioDocument {
+  return withSources(doc, materialId, (sources) => {
+    const from = sources.findIndex((source) => source.id === sourceId)
+    if (from === -1) return null
+    const to = from + delta
+    if (to < 0 || to >= sources.length) return null
+    const next = [...sources]
+    const [moved] = next.splice(from, 1)
+    if (moved === undefined) return null
+    next.splice(to, 0, moved)
+    return next
+  })
 }
 
 /** Remove a material by id. Returns the SAME doc reference (no-op) if not found. */
@@ -2449,6 +2637,73 @@ export function removeMaterial(doc: StudioDocument, id: string): StudioDocument 
   const materials = doc.materials ?? []
   if (!materials.some((m) => m.id === id)) return doc
   return { ...doc, materials: materials.filter((m) => m.id !== id) }
+}
+
+/**
+ * THE RIGHTS AND SOURCING FIELDS' OWN LABELS, exactly as they read on screen before
+ * ADR 0170 retired them (`MaterialReader.tsx`'s `MaterialFacts`). The migration below
+ * carries each field's text into the sources list under the label the writer already
+ * saw beside it — the words are the writer's, and the label is the one they were typed
+ * under, so nothing is composed and nothing is guessed.
+ *
+ * Order is the order the panel showed them in: Sourcing's three, then Rights' three.
+ */
+const RETIRED_MATERIAL_FACTS: readonly { key: keyof LegacyMaterialFields; label: string }[] = [
+  { key: 'acquisition', label: 'How you got this' },
+  { key: 'accessLimits', label: 'Access limits' },
+  { key: 'unknowns', label: 'What you don’t know about this' },
+  { key: 'licenceSource', label: 'Licence' },
+  { key: 'licenceNote', label: 'Restrictions' },
+  { key: 'expiresOn', label: 'Expires' },
+]
+
+/**
+ * Read one material forward from every shape it has ever had (ADR 0170) — the ONE
+ * definition of that fold, called both by the `.ktb` reader (`ktb.ts`) and by the
+ * open path (`migrateLegacyMaterials` below), so a file and a stored document can
+ * never migrate two different ways.
+ *
+ * What it does, in order:
+ *
+ *  1. A material that already carries a `sources` array is returned untouched. That
+ *     makes the whole thing IDEMPOTENT — running it twice is running it once — which
+ *     is the property that lets it live on the open path with no "have I migrated yet"
+ *     flag anywhere (the same posture `migrateDocTakes` takes).
+ *  2. The legacy `source` line becomes the first source row, when it holds anything.
+ *  3. Each of the six retired Sourcing/Rights facts that holds anything becomes its
+ *     OWN source row, `Label: what the writer typed`. They are not dropped: ADR 0080
+ *     shipped them, writers typed into them, and a retirement that silently deleted
+ *     those words would be the one thing this repository's data posture refuses. They
+ *     land somewhere the writer can read, edit and delete them, which invisible
+ *     carried-through residue would not be. The ADR states this trade in its own words.
+ *
+ * Pure except for minting ids (like `blankMaterial`), so the state layer can apply it
+ * on open without touching `updatedAt` or marking the document dirty.
+ */
+export function migrateLegacyMaterial(material: MaterialItem & LegacyMaterialFields): MaterialItem {
+  if (Array.isArray(material.sources)) return material
+  const rows: MaterialSource[] = []
+  const legacy = material.source?.trim() ?? ''
+  if (legacy) rows.push({ id: newId(), text: legacy })
+  for (const fact of RETIRED_MATERIAL_FACTS) {
+    const value = material[fact.key]?.trim() ?? ''
+    if (value) rows.push({ id: newId(), text: `${fact.label}: ${value}` })
+  }
+  const next: MaterialItem & LegacyMaterialFields = { ...material, sources: rows }
+  delete next.source
+  for (const fact of RETIRED_MATERIAL_FACTS) delete next[fact.key]
+  return next
+}
+
+/**
+ * Read every material in a document forward (ADR 0170). Returns the SAME document
+ * reference when nothing needed folding, so the open path can apply it unconditionally
+ * without churning React state or the edit ledger.
+ */
+export function migrateLegacyMaterials(doc: StudioDocument): StudioDocument {
+  const materials = doc.materials ?? []
+  if (materials.every((material) => Array.isArray(material.sources))) return doc
+  return { ...doc, materials: materials.map(migrateLegacyMaterial) }
 }
 
 /**
@@ -2464,7 +2719,7 @@ export function migrateLegacyNotes(doc: StudioDocument): StudioDocument {
   if ((doc.materials ?? []).length !== 0) return doc
   return {
     ...doc,
-    materials: [{ id: newId(), title: 'Notes', source: '', body: notes }],
+    materials: [{ id: newId(), title: 'Notes', sources: [], body: notes }],
     notes: '',
   }
 }
@@ -2548,7 +2803,11 @@ export function documentRuntimeMinutes(doc: StudioDocument, wpm: number): number
   return doc.sections.reduce((sum, s) => sum + runtimeMinutesForText(s.body, wpm), 0)
 }
 
-function declaresHeldBeats(format: Format | null | undefined): boolean {
+/**
+ * Does this Format declare the held-beats lane (ADR 0017)? Exported so the span derivers
+ * in `derivedSpans.ts` read the same one predicate rather than repeating the lane check.
+ */
+export function declaresHeldBeats(format: Format | null | undefined): boolean {
   return format?.timelineLanes.includes('held-beats') === true
 }
 

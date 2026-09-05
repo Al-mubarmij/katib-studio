@@ -1,21 +1,29 @@
 import {
   captionsFromSections,
   deliverablesOf,
-  derivedChapters,
   frontTimes,
+  graphicWindows,
   runtimeMinutesForText,
   screenNotesOfKind,
   sectionAtFrontTime,
-  validHeldBeats,
+  sectionWindows,
+  spanChapters,
+  spanEndSeconds,
+  spanWithinSection,
   type CaptionCue,
   type DerivedChapter,
   type Format,
   type ScreenNote,
-  type ShotRow,
   type StudioDocument,
-  type TimeSpanSeconds,
 } from '@katib/core'
 import { deliveryMarkLabel, footageTypeLabel, type DeliverablesProfile } from '@katib/packs'
+
+// The within-section span arithmetic, the section-window lookup, the shot coverage and the
+// graphic hold windows MOVED to `@katib/core` (`derivedSpans.ts`) so the hand-off packet —
+// assembled in core, which cannot import upward from here — reads the same one deriver this
+// lens does. They are re-exported under their own names so every existing caller and test in
+// this app is unchanged (ADR 0051: one formula, one place; the place is now core).
+export { sectionWindows, shotCoverage, spanWithinSection, withinSectionSeconds, type ShotCoverage } from '@katib/core'
 
 /**
  * THE PREVIEW LENS — pure arithmetic (ADR 0074).
@@ -30,17 +38,6 @@ import { deliveryMarkLabel, footageTypeLabel, type DeliverablesProfile } from '@
 
 /** The four overlay layers a script-timed preview can composite over the reading surface. */
 export type PreviewLayer = 'captions' | 'lower-third' | 'quote-card' | 'camera'
-
-/**
- * The last-resort graphic hold, in seconds, used ONLY when a pure caller passes no
- * deliverables profile (the null-profile case in tests). The real default is pack DATA now —
- * `DeliverablesProfile.defaultGraphicHoldSeconds` (ADR 0078, ADR 0002) — and an authored
- * `ScreenNote.holdSeconds` overrides that. This retires the old exported `GRAPHIC_WINDOW_SECONDS`
- * constant that HARD-CODED the graphic window as the sole possible hold; the same posture as
- * `captionRules` falling back to `42` when a profile is absent. Not exported: a real preview
- * always has a profile, so nothing but a degenerate pure call ever reaches this.
- */
-const GRAPHIC_HOLD_FALLBACK_SECONDS = 5
 
 /** The seek bar's fill: `currentTime / duration`, clamped to 0..1 (Video.js seek-bar). */
 export function seekPercent(currentSeconds: number, totalSeconds: number): number {
@@ -65,26 +62,7 @@ export function previewChapters(
   format: Format | null,
   tempo: number,
 ): DerivedChapter[] {
-  const declaresBeats = format?.timelineLanes.includes('held-beats') === true
-  const beats = declaresBeats ? validHeldBeats(doc) : []
-  return derivedChapters(doc, {
-    speakingWpm: tempo,
-    heldSecondsForSection: (sectionId) =>
-      beats
-        .filter((beat) => beat.sectionId === sectionId)
-        .reduce((total, beat) => total + beat.durationSeconds, 0),
-  })
-}
-
-/** A per-section `{ start, duration }` lookup, so a note or a shot reads its section's clock. */
-export function sectionWindows(
-  chapters: readonly DerivedChapter[],
-): Map<string, { start: number; duration: number }> {
-  const map = new Map<string, { start: number; duration: number }>()
-  for (const chapter of chapters) {
-    map.set(chapter.sectionId, { start: chapter.startSeconds, duration: chapter.durationSeconds })
-  }
-  return map
+  return spanChapters(doc, format, tempo)
 }
 
 /** One drawn overlay and the clock window it is up for. `end` is exclusive. */
@@ -101,64 +79,13 @@ export function isActiveAt(window: { startSeconds: number; endSeconds: number },
 }
 
 /**
- * The WITHIN-SECTION SPAN a text range covers, as a `{ start, duration }` interval on the
- * section's own clock (ADR 0078) — the generalisation of {@link withinSectionSeconds} from
- * "an offset → its start second" to "a range → its covered span". The START is
- * `runtimeMinutesForText` of the text BEFORE the range; the DURATION is the spoken length of
- * the range's own slice (`body.slice(start, end)`) — the EXACT arithmetic already here,
- * applied to the anchor's real extent instead of only its start. It invents no new formula
- * (ADR 0051): both endpoints are the studio's one speaking clock. Clamped so a coverage span
- * can never start past — or run past — its section's own end.
- *
- * This is the honest DERIVED out: a shot covers exactly the spoken time of the words it is
- * anchored to (ADR 0078 §4c). It is an estimate, and the further into a section it sits the
- * rougher it is (ADR 0074 / ADR 0051 §3), so any endpoint SHOWN to the writer carries the
- * `~` label.
- */
-export function spanWithinSection(
-  sectionBody: string,
-  startOffset: number,
-  endOffset: number,
-  wpm: number,
-  sectionDurationSeconds: number,
-): TimeSpanSeconds {
-  const cap = Math.max(0, sectionDurationSeconds)
-  const from = Math.max(0, startOffset)
-  const to = Math.max(from, endOffset)
-  const start = Math.min(runtimeMinutesForText(sectionBody.slice(0, from), wpm) * 60, cap)
-  const spoken = runtimeMinutesForText(sectionBody.slice(from, to), wpm) * 60
-  return { start, duration: Math.max(0, Math.min(spoken, cap - start)) }
-}
-
-/**
- * How far INTO its section an anchor sits, in estimated seconds (ADR 0074 addendum,
- * 2026-08-22) — the START of the anchor's within-section span. Kept as the reading a cut
- * POINT wants (a camera cut, a frame cut: an instant, not a span — ADR 0078 §4b leaves those
- * correct), expressed as `spanWithinSection(...).start` so there is ONE within-section
- * arithmetic, not two.
- *
- * Before this, every anchored item collapsed onto its section's single start second, so
- * two lower thirds — or five sentences' worth of captions — in one section all stacked on
- * the identical timestamp and read as "stuck". This makes each land at its own moment.
- */
-export function withinSectionSeconds(
-  sectionBody: string,
-  charOffset: number,
-  wpm: number,
-  sectionDurationSeconds: number,
-): number {
-  return spanWithinSection(sectionBody, charOffset, charOffset, wpm, sectionDurationSeconds).start
-}
-
-/**
  * The on-screen graphics of one kind (lower-third or quote-card), each with its clock
- * window: its anchor's WITHIN-SECTION front-time is the START (its section's start plus
- * `withinSectionSeconds` of the text before the anchor), and it stays up for an AUTHORED
- * hold (ADR 0078) — `note.holdSeconds` when the writer set one, else the pack's declared
- * `defaultGraphicHoldSeconds`. This is an AUTHORED out, not a measurement: a graphic's hold
- * is a design choice, so no `~` and NEVER a words-based duration (§4c — no source ties a
- * graphic's length to how many words its anchor spans). A note whose section has no clock
- * (an orphaned anchor) is dropped rather than pinned at zero.
+ * window and the note itself — the lens's own shape over core's `graphicWindows`
+ * (`derivedSpans.ts`), which owns the arithmetic: the anchor's within-section front-time
+ * is the START, and the graphic stays up for an AUTHORED hold (ADR 0078) — the writer's
+ * `holdSeconds` or the pack's declared `defaultGraphicHoldSeconds`. This layer's only job
+ * is reading that number off the profile, which core cannot do (it imports no pack), and
+ * pairing each window back with its note for drawing.
  */
 export function graphicOverlays(
   doc: StudioDocument,
@@ -167,67 +94,14 @@ export function graphicOverlays(
   profile: DeliverablesProfile | null,
   wpm: number,
 ): OverlayWindow[] {
-  const windows = sectionWindows(chapters)
-  const bodyOf = new Map(doc.sections.map((section) => [section.id, section.body]))
-  const defaultHold = profile?.defaultGraphicHoldSeconds ?? GRAPHIC_HOLD_FALLBACK_SECONDS
+  const windows = graphicWindows(doc, chapters, kind, wpm, profile?.defaultGraphicHoldSeconds)
   const out: OverlayWindow[] = []
   for (const note of screenNotesOfKind(deliverablesOf(doc), kind)) {
-    const section = windows.get(note.anchor.sectionId)
-    if (!section) continue
-    const start =
-      section.start +
-      withinSectionSeconds(bodyOf.get(note.anchor.sectionId) ?? '', note.anchor.start, wpm, section.duration)
-    const hold = note.holdSeconds ?? defaultHold
-    out.push({
-      id: note.id,
-      startSeconds: start,
-      // Clamped to the note's own section end — the same boundary every DERIVED interval in
-      // this file already respects (`spanWithinSection` above). An authored hold that would
-      // outlive its section is honestly truncated rather than bleeding into the next
-      // section's captions, camera cut and frame cut.
-      endSeconds: Math.min(start + hold, section.start + section.duration),
-      note,
-    })
+    const span = windows.get(note.id)
+    if (!span) continue
+    out.push({ id: note.id, startSeconds: span.start, endSeconds: spanEndSeconds(span), note })
   }
   return out
-}
-
-/** One shot's DERIVED coverage: the span of the section clock the shot's anchored passage
- *  spans, as a `{ start, duration }` interval (ADR 0078). An ESTIMATE — carries the `~`
- *  label wherever an endpoint is shown. */
-export interface ShotCoverage {
-  id: string
-  /** The section-relative-to-video span this shot's words cover. `duration` is derived. */
-  coverage: TimeSpanSeconds
-  row: ShotRow
-}
-
-/**
- * The shot list's DERIVED coverage (ADR 0078 §4c) — the reader that mirrors
- * {@link cameraCutList}, but returns each shot's covered SPAN rather than a cut POINT. A
- * camera/frame CUT is correctly an instant and its "runs until the next cut" succession is
- * left untouched (ADR 0078 §4b); coverage is added BESIDE the cut lists, for where the
- * question is honestly "which passage does this shot cover?" (the shot list, the P7 exposure
- * grid / rundown). Every shot row with a section clock is read; the span is
- * `spanWithinSection` over the anchor's real `start..end`, offset onto the video clock by the
- * section's own start — the exact within-section arithmetic the cut points already use, one
- * range wider. Walked in front-time order, like the cut lists.
- */
-export function shotCoverage(
-  doc: StudioDocument,
-  chapters: readonly DerivedChapter[],
-  wpm: number,
-): ShotCoverage[] {
-  const windows = sectionWindows(chapters)
-  const bodyOf = new Map(doc.sections.map((section) => [section.id, section.body]))
-  const out: ShotCoverage[] = []
-  for (const row of deliverablesOf(doc).shots ?? []) {
-    const section = windows.get(row.anchor.sectionId)
-    if (!section) continue
-    const span = spanWithinSection(bodyOf.get(row.anchor.sectionId) ?? '', row.anchor.start, row.anchor.end, wpm, section.duration)
-    out.push({ id: row.id, coverage: { start: section.start + span.start, duration: span.duration }, row })
-  }
-  return out.sort((a, b) => a.coverage.start - b.coverage.start || a.row.anchor.start - b.row.anchor.start)
 }
 
 /**

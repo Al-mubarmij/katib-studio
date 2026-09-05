@@ -3,6 +3,7 @@
 _This file owns SEQUENCE: what is adopted to build, in what order, and what is named so it
 cannot be lost. It is a WINDOW like `NOW.md` (ADR 0109 + addendum): shipped sequence moves
 verbatim to [`reference/roadmap-archive-2026-08.md`](reference/roadmap-archive-2026-08.md)
+and [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md)
 — each unit's authoritative record is its ADR — and this file holds only what is LIVE.
 The founding rule stands unchanged (2026-08-12): a capability ships with its complement,
 or gets cut on purpose in an ADR (ADR 0008) — never by leaving it off a list._
@@ -46,6 +47,15 @@ Safari-tab report root-caused by measurement and closed in three gated units —
 walk per keystroke; measured on the final build: typing retention 80.1 MB climbing → 3.9 MB
 plateau, WebKit typing footprint 450–650 → 249–322 MB, idle Δ+113 → Δ+5 MB; its sequenced
 section is in the archive verbatim; two named leftovers are OPEN-QUESTIONS B19).
+**A section divides at the caret and joins back, shipped 2026-09-03** (ADR 0166) — an
+owner-reported gap outside the road, not a row of it: the studio could add an empty
+section and remove a whole one, and nothing in between, so dividing a long section meant
+cutting and pasting the words, which detached every comment, source link, shot row,
+screen note, do-not-translate mark, pronunciation anchor and breath mark riding on them.
+Two pure inverse operations carry every one of those across the cut by the text it holds,
+with three rows in Insert (`Split "…" here` ⌥⌘K, `Insert a section here`, `Join with "…"`
+⌥⇧⌘K — Shift inverts, as ⌘Z and ⇧⌘Z already do here)
+and a new corpus entry grounding the form (`research/splitting-and-joining-text-units.md`).
 **And the destination is not reached** (NOW.md §1–§2, ADR 0154): the Charter names five
 formats and the studio has one project type. **The road is the type sequence, directly
 below.** The native mobile shell stays adopted and in build (ADR 0110). Everything ELSE
@@ -57,18 +67,58 @@ Set 2026-09-02 on the owner's direction to stop polishing the one type. Each row
 project type a writer can START, with its own tree, packaging, deliverable set and hand
 off, in English and Arabic; each is grounded by ONE spec page the owner approves before
 any code (the website's lesson, ADR 0151 addendum 2) and lands as gated units. Building
-each one is also how the video assumptions surface: today every format's
-`deliverableSetIds` points at `publish.long-video` (`packages/packs/src/formats.ts`).
+each one is also how the video assumptions surface: the Newsletter, Thread and Article
+Formats named only `publish.long-video` in `deliverableSetIds` until the Campaign gave them
+a second set (`packages/packs/src/formats.ts`, ADR 0158).
 
-- [ ] **0 · The first copywriting project type** — set 2026-09-03 by the owner (OPEN-QUESTIONS
-  §A20): the Copywriting family (naming, ad variants, microcopy, sales page, email sequence,
-  brand coherence) leads the road. Nothing of it exists as data or in the live corpus. Discovery
-  research first (`research/copywriting-deliverables-and-tools.md` and
-  `research/copywriting-studio-features.md`, both landed 2026-09-03); then the one solution in
-  parts (`reference/copywriting-studio/INDEX.md`: pains and answers, the feature inventory, the
-  copy deck and hand-off; the Campaign recommended first; the owner's rulings dated there).
-  Then the Campaign's spec as its part 4, from what the owner keeps. Owner ruling 2026-09-03: each type gets its own features; the
-  first spec copied the video type's skeleton and was rejected (archived). Its ADR lands with unit 1.
+- [x] **The seam under every row — capability follows the document (ADR 0169, 2026-09-04).**
+  The owner's report: "in the YouTube video project, the newsletter and thread are treated
+  like the script as they have the full feature scope." They did. A Newsletter document
+  showed YouTube packaging, the shot list, on-screen text, quote cards, captions, the
+  pronunciation guide, the teaser, a speaking figure and a runtime target, because those
+  hung off the PROJECT type rather than the document's Format. Two declarations were added
+  as pack data — `Format.packagingProfileIds` and `DeliverableNodeSpec.requires` — and the
+  spoken figures, the three format-bound lenses and the two Marks rows now read the Format.
+  Audited first (`reference/format-scope-audit-2026-09-04.md`); the audit also reports what
+  is NOT a leak, and that neither the checks list nor the craft catalogue holds a video-only
+  item, so neither got a seam it does not need. `deliverableSetIds` is untouched here — that
+  is row 5's and the type rows' line to move.
+
+- [x] **0 · The first copywriting project type — the CAMPAIGN, unit 1 shipped 2026-09-03**
+  ([ADR 0158](decisions/0158-the-campaign.md), spec
+  `reference/copywriting-studio/04-the-campaign.md`). Set 2026-09-03 by the owner
+  (OPEN-QUESTIONS §A20): the Copywriting family leads the road. Method as written —
+  discovery research (`research/copywriting-deliverables-and-tools.md`,
+  `research/copywriting-studio-features.md`), then the one solution in parts
+  (`reference/copywriting-studio/INDEX.md`), then the type's own spec as part 4. The first
+  spec copied the video type's skeleton and was rejected (archived); the Campaign is the
+  answer to it — one Message and every asset cut from it, handed over as one copy deck.
+  Unit 1 is pack data alone: the type, the Message Format, the campaign brief, the
+  derivation seam (ADR 0038), the copy-deck recipe and its Arabic overlay. It made the
+  three written formats the first to declare TWO deliverable sets, and it exposed the two
+  places that assumed a video — Hand off requiring a deliverables profile it never used,
+  and `exportLabelsFor` unable to be handed "no deliverables" — both fixed at the seam.
+  **The family is not finished:** part 4 §7 names the units after this one (destination
+  profiles for copy, the designer's per-page notes, the version panel, cross-project
+  reuse), and three of the owner's four calls in part 1 are still open (part 4 §8).
+  Two defects found by building it are now closed, each as its own unit: the caption
+  leak in `editorHandoffHtml`, which hit every non-spoken document in a VIDEO job too
+  (ADR 0156), and the "from Script" menu literal a campaign's writer reads (ADR 0167).
+- [ ] **0b · Hand off by link — the second destination beside the packet.** Recommended
+  2026-09-03 to sit HERE, between the first copywriting type and Newsletter, because by then two
+  project types exist and that is what proves the link is per-type pack data rather than
+  video-shaped. The writer picks a recipient pack that already exists (`turnoverPresets`,
+  ADR 0103) and gets a link instead of a zip; the recipient reads without an account and without
+  JavaScript, comments, and the notes come home through `restoreRangeComments` and `matcher.ts`,
+  with everything the matcher cannot re-anchor shown as a loud orphan. What leaves the machine is
+  the rendering the studio already builds — never the `.ktb` — so no ADR supersedes anything:
+  the Charter has no local-first line, and `NOW.md` §1's is not engaged by a rendered copy the
+  writer pushes. Grounded by three research entries landed 2026-09-03; the recommendation, the
+  architecture, the units and the cost are
+  [`reference/cloud-handoff-recommendation-2026-09-03.md`](reference/cloud-handoff-recommendation-2026-09-03.md).
+  Its ADR lands with unit 1, after the owner rules (OPEN-QUESTIONS §A21). **Explicitly not sync,
+  not backup and not co-editing** — off-device backup is the separate decision that does need a
+  ruling on `NOW.md` §1, and the persistence-store unification is ITS first unit, not this one's.
 - [ ] **1 · Newsletter** — format, email export and repurposing target exist (the paginated
   preview is declared, not built; verified 2026-09-03); the bridge
   is small and standards-backed (subject/preheader lengths, plain-text part, links list,
@@ -253,6 +303,8 @@ swap of dynamic text, sending, scheduling, bidding and A/B measurement.
 
 ## Adopted and in build — the native mobile shell (ADR 0110)
 
+The shipped rows (1, 2, 3, 5 and 7) are in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
+
 **Goal:** make the phone experience feel NATIVE and touch-first while staying recognizably
 the same studio, WITHOUT changing or breaking the desktop version. Grounded first in three
 research passes (SHELL · TOUCH · EDITING, `research/` INDEX) and a written acceptance-criteria
@@ -262,46 +314,6 @@ units, each citing its precedent; broad features decompose (the infra-stall rule
 version is untouched as a property of the branching mechanism (touch behind `pointer: coarse`,
 layout behind a width breakpoint — neither can match a full-width mouse desktop).
 
-- [x] **1 · Foundation seam** (SHIPPED `eb8f5c6`) — `viewport-fit=cover` + safe-area protection,
-  the `--w-touch-target` token, `overscroll-behavior` guards behind `@media (pointer: coarse)`.
-  No visible restructure; desktop untouched by the mechanism (AC-0.1, AC-1.x, AC-5.1, AC-6.1).
-- [x] **2 · Front door** (SHIPPED `126ddb7`) — the library cards stack title-over-actions at
-  compact width, actions reachable without hover, 44px targets on coarse pointer (AC-5.1/5.2).
-- [x] **3 · The shell** (SHIPPED `cdf5653`) — single-surface Canvas + a fixed bottom nav
-  (Write/Navigator/Inspector/Shelf) replacing the naive vertical stack (AC-2.1/2.2, AC-8.1). The
-  mobile TOP bar (menu → overflow) is folded into Phase 5, not built here.
-- [~] **4 · Summonable panels** — split. **4a (SHIPPED)**: the cross-area jump gap Phase 3
-  left is closed — every Shelf and Inspector jump (findings, comments, source links, screen
-  notes, keyword locate) now brings the stage back on a phone, so a jump from a full-surface
-  panel lands the writer on the manuscript where it went. **4b (DEFERRED, reasoned)**: the
-  non-modal peek SHEET treatment for Inspector/Shelf (AC-2.3/2.4). Kept full-surface for now —
-  it works and reads native — while a true drag-detent sheet has real integration friction (the
-  dock components carry their own header/collapse chrome a sheet header would duplicate) and its
-  drag physics are not verifiable in this harness. Revisit as polish; not dropped (ADR 0008).
-  Status-bar readouts still need a mobile home (folds into P5).
-- [x] **5 · Top chrome + commands** (SHIPPED `0975627` + this commit). **5a**: the project-bar
-  title truncates instead of running off the edge, Hand off reachable. **5b**: the desktop menu
-  bar collapses to a single "Menu" overflow — a scrimmed bottom sheet of the SAME commands, still
-  grouped by their original category (Apple's grouping rule + Google Docs mobile), run from the
-  same `commands.ts` registry (`MobileMenu`), the desktop `MenuBar` untouched (AC-3.x). The
-  command palette stays the supplementary route. Deferred: the status-bar readouts still lack a
-  mobile home (fold into a later polish pass with 4b).
-- [~] **6 · Editing** — split. **6a (SHIPPED)**: prose virtual-keyboard input hints
-  (`autocapitalize`/`inputmode`/`enterkeyhint`) — the manuscript root carries
-  `autocapitalize="sentences"` + `enterkeyhint="enter"`, the library search field
-  `inputmode="search"` + `enterkeyhint="search"` (AC-4.5). Mobile-only effect (per MDN these shape
-  only on-screen keyboards/voice input); desktop physical typing unchanged, `spellcheck`/
-  `autocorrect` deliberately left untouched. **6b (REMAINING, real-device)**: the keyboard
-  accessory bar (reposition `FormattingToolbar` above the keyboard) + Visual-Viewport keyboard
-  avoidance + the real Android marks/IME test — cannot be built or verified without a real mobile
-  keyboard/device, so deferred (ADR 0008); fully specified in AC-4.1/4.3/4.4/4.6 (the Android test
-  is a standing obligation, HANDOFF).
-- [x] **7 · RTL pass** (VERIFIED live, no code) — at 375px with `dir=rtl` every mobile surface
-  mirrors correctly because all were built with LOGICAL properties (inset-inline, padding-inline,
-  flex): the bottom nav reverses order (Write becomes rightmost), the top bar mirrors, the Menu
-  button moves to the right, the formatting toolbar mirrors (AC-7.x). No code was needed. The
-  studio's own Arabic UI-chrome (bilingual chrome, `FR-U216`) remains a later-bucket item, so
-  there is no Arabic UI to ship yet — these surfaces are RTL-READY for when it comes.
 - [ ] **8 · Tablet follow-on** — phone-first grounding does not cover the medium/tablet tier;
   the same breakpoint machinery answers it as a later, separately-grounded pass (not designed now).
 
@@ -316,6 +328,8 @@ Not built — captured here so it is not lost (also in Claude's memory). Owner d
 narrow the scope to any single example when it is grounded.
 
 ## Adopted and in build — the public website (ADR 0151)
+
+The shipped rows (0, 1, 2, 3 and 5) are in [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 
 **Goal:** a bilingual public marketing site at `katibstudio.com`, a NEW surface separate from
 the app, under the language-equality standard (English content first; the structure
@@ -334,41 +348,9 @@ re-research it, and do not improvise past it — a value the plan does not carry
 a judgement call. Every string additionally passes the plan's Part 1 claim ledger and the
 60-sign catalog [`ai-writing-signs.md`](reference/ai-writing-signs.md).
 
-- [x] **0 · The improvised skeleton, discarded** (SHIPPED, `7f18692`) — `apps/web` removed
-  wholesale, source and lockfile entry together, on the owner's directive. The first build was
-  code-first: a generic layout with precedent names attached afterwards, then patched. Patching
-  it would have kept the invented spine, so it goes and the rebuild starts from the plan
-  (ADR 0045's record-the-false-start precedent; ADR 0151 addendum 2). Nothing is lost — the
-  grounding corpus stays, and the fonts re-derive from the product, which is where the plan
-  says they come from.
-- [x] **1 · Foundation** (SHIPPED, this commit — with rows 2 and 3; see below) — the `apps/web` package; Astro i18n (`/en/` + `/ar/` prefixed, no
-  bare-root language, `/` = the language gate); the grounded design tokens (plan Part 2);
-  fonts (per-script conditional load + metric-matched fallbacks); the site's own first-paint
-  theme script and light/dark toggle; the parity gate; the logical-CSS, a11y, link-check and
-  Lighthouse-budget gate scaffolding; the precedents census.
-- [x] **2 · Chrome** (SHIPPED, this commit) — Base layout (head: lang/dir/canonical/staged hreflang/OG/
-  `WebApplication` + `Organization` with **no** `founder`/`Person`/theme-color/favicon), the
-  nav (iA Writer's no-hamburger shape first, Linear's CTA-persistent collapse as the fallback),
-  the footer, the language switcher in its own slot, the skip link.
-- [x] **3 · Pages** (SHIPPED, this commit) — Home, Product (**non-alternating** — the zigzag was invented and none of
-  the three precedents alternates), Handoff (browsable + provenance line), Standard (single
-  column + print styles), About (product-led, least visual weight), Help, Accessibility
-  Statement, Privacy/Terms/Licenses, bilingual 404 — from plan Part 4, with the copy deck's
-  scaffold copy for the owner's rewrite.
-**Rows 1–3 are one commit, and that is stated rather than hidden.** They were built in
-order, but they cannot be gated in order: the chrome's job is to link the whole information
-architecture, so the moment the nav and footer exist the link checker fails a build whose pages
-do not; and the parity gate deliberately fails a build with zero content pages, because a gate
-that passes on an empty build is not a gate. Splitting the commit meant weakening a guard or
-shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
-
 - [ ] **4 · Assets** — the Playwright screenshot pipeline (a seeded neutral non-identifying
   project, English and Arabic states, a dated re-capture policy) and Satori OG generation with
   a bilingual RTL template.
-- [x] **5 · Deploy surface** (SHIPPED, this commit) — the `katib-web` Worker + the edge language-gate Worker sharing
-  ONE header helper (the load-bearing seam: `_headers` does not cover the Worker's own
-  responses), `_headers` with hashed `_astro/*` opted into `immutable`, sitemap, robots,
-  `security.txt`.
 - [ ] **6 · The owner's copy pass + the real sample** — the owner rewrites every page; D14's
   neutral non-identifying sample lands and the Handoff page's labelled-list placeholder is
   replaced by the real browsable instance.
@@ -399,14 +381,14 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
 
 - **RhythmTab placement follow-up** — ProWritingAid is the cited precedent; grounded, no
   decision needed, not yet adopted as a unit.
-- **The two floating-menu positioners** (§B5), the **session-recovery banner overlap**
-  (§B7c), the **two where-am-I disagreements** (§B7h), and the **accessibility-guarding
-  gaps** (§B6) — the surviving chrome/guard debt; everything else Batch C named has since
-  closed (B7d → ADR 0096, B7e's label pass → ADR 0108, B7i resolved, A2d → ADR 0061).
-- **B7e's two tails** — the accessible `aria-label="and then"` separator form, and the
-  RTL `◀` glyph research task.
-- **Human-only checks** — §B3 (Enter on Lock draft) and §B1 (open-document lag) need a
-  real keyboard and a real clock.
+- **The two floating-menu positioners** (§B5), the **two where-am-I disagreements**
+  (§B7h), and the **accessibility-guarding gaps** (§B6) — the surviving chrome/guard debt;
+  everything else Batch C named has since closed (B7d → ADR 0096, B7i resolved, A2d → ADR
+  0061; the session-recovery banner's slot → the G20 build, ADR 0041 addendum; B7e's label
+  pass → ADR 0108 and both its tails → ADR 0147 — all three archived out of the live file
+  2026-09-04).
+- **Human-only checks** — §B1 (open-document lag) needs a real clock. §B3, Enter on Lock
+  draft, was pressed by the real-browser suite and closed (ADR 0126).
 
 ### Arabic writing tools — the rows the 2026-09-03 pass specified but did not build (ADR 0163)
 
@@ -506,13 +488,16 @@ word decides._
   timing/pronunciation/captions **+ ↩ recovered — typeset lenses** (paperback/phone
   previews) — hearing it *and* seeing it as a stranger are the two halves of the same
   instrument.
-- [ ] **DOCX round-trip — the EXPORT half SHIPPED 2026-08-27 (ADR 0143); the IMPORT
-  half stays live and unscheduled.** `File > Export` now offers **PDF (.pdf)** and
-  **Microsoft Word (.docx)** on the two video Formats, as pack data. Reading an
-  arbitrary incoming `.docx` back into editable structure is the other, materially
-  larger half: every source the corpus found addresses generating OOXML and none
-  addresses parsing it, so it stays a separate row rather than being folded into a
-  shipped export. **+ cross-panel drag-to-link** (drag a source onto a line to link it,
+- [ ] **DOCX round-trip — BOTH HALVES SHIPPED** (export 2026-08-27, ADR 0143; import
+  2026-09-04, ADR 0179). `File > Export` offers **PDF (.pdf)** and **Microsoft Word
+  (.docx)** on the two video Formats, as pack data; `File > Import older writing` now
+  takes `.docx` beside `.txt` and `.md` and lands it as a DOCUMENT in the project and
+  Format the writer picks — headings become sections, all six marks come across, and
+  whatever had no home is named on the file's own line rather than lost. The import
+  needed no library: `DecompressionStream` and `DOMParser` are already in the browser.
+  A test packs a real file with the shipped encoder and reads it back, so "round trip"
+  is a fact about the manuscript rather than a hope. **What remains on this row: +
+  cross-panel drag-to-link** (drag a source onto a line to link it,
   no mode switch — the still-open half of the where-each-fact-came-from row).
 - [ ] **↩ reclaimed craft/reference (ADR 0009):** a **piece-prep brief** · a **title/hook +
   thumbnail-text pack** (candidates + length meter) · a **sensitivity / voice-guide
@@ -520,10 +505,8 @@ word decides._
   rest rules · light **sourcing-status** labels (provenance, never a verdict).
 - [ ] **Names/terms for your own work** (`FR-U184`, `FR-U185`) — one page per
   person/place/thing, agreed spelling, and mentions.
-- [ ] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
-  constraint/corset family + the Obvious List (Held Beats and Tension/Spine Drift
-  shipped; the rest stays deliberately unstarted — CLAUDE.md says do not continue into
-  these without adoption).
+- [x] **The remaining craft instruments** — **shipped 2026-09-04 under ADR 0187**; the row
+  moved verbatim to [`reference/roadmap-archive-2026-09.md`](reference/roadmap-archive-2026-09.md).
 - [ ] **Arabic depth** — exact-quote protection · per-show word list (lexicon,
   `FR-U192`) · dialect/register profiles with a validation gate · the Arabic-typing
   qualification check · tashkeel overlay (`FR-U248`) · digit profiles (`FR-U271`).
@@ -568,6 +551,10 @@ this monorepo; the archived text's `apps/deewan` framing predates that split). N
 it is built from this repo.
 
 ## How this stays honest
+
+PWA verification correction (2026-09-05, ADR 0126 addendum): the storage assertion
+follows ADR 0158's project chooser and ADR 0162's Backups placement. This repairs the
+existing acceptance check; it adds no capability and changes none of the sequence.
 
 Every good idea is **named** here or in the later bucket, and every complementary pair
 ships **together** or is cut by ADR (ADR 0008). The recovered 60+40 inventory is permanent

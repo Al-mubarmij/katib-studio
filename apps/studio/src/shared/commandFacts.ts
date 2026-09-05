@@ -154,6 +154,16 @@ export const EMPHASIS_SURFACE_WHY = 'This format does not use Emphasis marks.'
  */
 export const BREATH_MARK_SURFACE_WHY = 'This format does not use Breath marks.'
 
+/**
+ * Why `edit.addPronunciation` is disabled when a selection IS in place (ADR 0169) — the
+ * third command to carry this same second, stricter gate, and for the same reason the two
+ * above carry it: a pronunciation guide is how to SAY a name or a term, for whoever reads
+ * the piece aloud (ADR 0073; the deliverable node's own blurb says exactly that). Nobody
+ * reads a Newsletter, Thread or Article aloud. Worded and ordered like its two siblings,
+ * with the generic "no selection" sentence first and this one second.
+ */
+export const PRONUNCIATION_SURFACE_WHY = 'This format does not use pronunciation guides.'
+
 /** The seven marks' writer-facing names — the Edit menu's rows and the toolbar's labels. */
 export const FORMAT_MARK_LABELS: Record<TextMarkKind, string> = {
   bold: 'Bold',

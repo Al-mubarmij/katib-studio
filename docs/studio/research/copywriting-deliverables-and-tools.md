@@ -3,6 +3,8 @@
 **Provenance:** the model that wrote this entry was not recorded — it predates the provenance rule (ADR 0159, 2026-09-03).
 
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, dated as checked).
+**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Checked 2026-09-03
+
 Reports the honest landscape — the real unit of work, the real hand-off artifact, and what
 real dedicated tools show a copywriter as their writing surface — and does not map any of
 it onto the studio's own code, data model, or components; that mapping is the

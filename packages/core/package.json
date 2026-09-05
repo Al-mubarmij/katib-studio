@@ -5,7 +5,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./craftCatalogue": "./src/craftCatalogue.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -70,7 +70,11 @@ const CENSUS: readonly string[] = [
   'pages/library/TrashPage.tsx',
   // The research reading surface — icon-only Add/Close, one renameable title in the
   // pane, a derived-stamp tooltip, and cutting a duplicate toggle — all transcribed
-  // from the owner's 2026-08-21 test-pass audit.
+  // from the owner's 2026-08-21 test-pass audit. Extended by ADR 0170's second citation
+  // in the same head comment: the sources LIST below the body (GOV.UK's `add_another`
+  // stack, Zotero's Creator-row controls), its placement (HTML's own attribution rule
+  // and every major citation style), and the measure following View ▸ Editor width
+  // (WCAG 1.4.8's "mechanism", Firefox Reader View, Notion's Full width).
   'pages/editor/materials/MaterialReader.tsx',
   // The script-timed Preview lens (ADR 0074) — its one new surface, the universal
   // video-player control bar, transcribed from the browser-native `<video>` baseline +
@@ -118,6 +122,13 @@ const CENSUS: readonly string[] = [
   'pages/editor/EditorPage.tsx',
   // VS Code / JetBrains / Visual Studio's jumpable, filterable Problems list:
   'pages/editor/FindingsPanel.tsx',
+  // Ideate's own panel, split out of CraftTab.tsx by ADR 0180 so its catalogue could be
+  // downloaded on demand. It carries the SAME precedents its parent does, named in its own
+  // head: the drawn cards from Sudowrite's Brainstorm panel, and — for the named ways into
+  // a subject — the checked FINDING that no software precedent exists to transcribe
+  // (research/ideation-and-thinking-tools.md §R, §E), so the form comes from the written
+  // traditions themselves, cited per set in `ideaSets.ts`.
+  'pages/editor/IdeatePanel.tsx',
   // After Effects' Properties panel / Premiere's Effect Controls (also cited on
   // PropertiesPanel.tsx below — the same convention grounds both docks):
   'pages/editor/InspectorTab.tsx',

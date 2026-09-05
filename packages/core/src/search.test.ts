@@ -44,7 +44,7 @@ describe('concordance search across all documents', () => {
     const d: StudioDocument = {
       ...doc('a', '2026-01-01T00:00:00Z', 'nothing to see in the body'),
       materials: [
-        { id: 'm1', title: 'Budget', source: '', body: 'the secret budget lives only in the materials' },
+        { id: 'm1', title: 'Budget', sources: [], body: 'the secret budget lives only in the materials' },
       ],
     }
     expect(searchDocuments([d], 'budget')).toEqual([])

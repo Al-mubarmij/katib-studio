@@ -33,6 +33,8 @@
     "studio:test": "pnpm --filter @katib/core test",
     "studio:lint": "pnpm --filter @katib/studio lint",
     "studio:feature-register": "node tools/check-studio-feature-register.mjs",
+    "studio:adr-claim": "node tools/adr-number.mjs claim",
+    "studio:adr-numbers": "node tools/check-adr-numbers.mjs",
     "studio:a11y": "node tools/studio-a11y-check.mjs",
     "studio:e2e": "pnpm --filter @katib/studio exec playwright test",
     "studio:verify": "pnpm run studio:feature-register && pnpm run studio:typecheck && pnpm run studio:lint && pnpm run studio:test && pnpm run studio:build",

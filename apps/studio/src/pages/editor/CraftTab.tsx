@@ -1,31 +1,37 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   ACT_CHOICES,
-  BEAT_SHEET,
-  CRAFT_TEMPLATES,
   DEFAULT_ACTS,
-  IDEA_QUESTION_SETS,
   actRuler,
+  activeConstraint,
   beatMarked,
-  drawCombination,
-  drawLenses,
-  drawPair,
-  drawPrompt,
   hasSceneCard,
-  ideaQuestionSet,
   markedBeatCount,
   resurfacedLine,
   sceneCard,
+  sparkOf,
   takePreview,
+  worriesOf,
+  type ConstraintId,
   type CraftTemplateId,
-  type IdeaQuestionSet,
   type IdeaQuestionSetId,
   type Section,
 } from '@katib/core'
-import { Bidi } from '@katib/ui'
+// Its own path, not the barrel: the barrel sits in the entry chunk, and this module
+// joins its catalogues at module scope, so re-exported there its credits ride in the
+// first file a writer downloads (ADR 0187 §9).
+import {
+  BEAT_SHEET,
+  CONSTRAINT_KINDS,
+  CRAFT_TEMPLATES,
+  craftInstrument,
+  type ConstraintSpec,
+} from '@katib/core/craftCatalogue'
+import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { selectedText } from '@/shared/selection'
 import { ChipRadioGroup } from './ChipRadioGroup'
+import { CraftCardBox } from './CraftCardBox'
 import { tabButtonId, tabPanelId, TabStrip, type TabSpec } from './TabStrip'
 import './craft.css'
 
@@ -43,20 +49,49 @@ import './craft.css'
  *
  * THE IP LINE (ADR 0004, hard): every method is named plainly and credited in a
  * caption underneath. No trademarked or branded method title appears anywhere a writer
- * can read it — not as a name, not as a beat, not in help text. The catalogue and the
- * beat names live in `@katib/core`'s `craft.ts`, where a test enforces it.
+ * can read it — not as a name, not as a beat, not in help text. The beat names live in
+ * `@katib/core`'s `craft.ts` and Ideate's catalogue in its `ideaSets.ts`, where a test
+ * enforces it.
+ *
+ * WHAT IS IN THIS FILE, since ADR 0180: Method and Memory, and the drawer's own tab
+ * strip and remembered view. Ideate is a module of its own, reached through
+ * `React.lazy` below, so its nineteen named sets are downloaded when a writer opens
+ * that tab rather than when the app starts.
  *
  * Precedent: research/craft-assistant-panels.md — Method and Ideate transcribe
  * Sudowrite's Brainstorm/Story Bible panels. Memory's own precedent (a bookmarks/
  * reading-list pattern — Safari Reading List, Pocket) is named in that entry but not
  * yet independently checked; flagged there for a follow-up pass, not claimed as grounded.
- * Ideate's fourth card, the named question sets, has NO software precedent to
+ * THE FOUR RECLAIMED INSTRUMENTS (ADR 0187) join the three tabs rather than adding a
+ * fourth, because each already belongs to one of them: the constraint family is a
+ * named, credited way of working laid over the piece, which is what Method's picker
+ * has always held; the obvious takes are a ritual over the SUBJECT, which is Ideate's
+ * own job; and "why you started" and the parked worries are things set down beside the
+ * piece to be read later, which is Memory's.
+ *
+ * Precedent for those three, all in research/craft-instruments-spark-worry-constraint-obvious.md
+ * (2026-09-04): the notes-kept-outside-the-manuscript form is Scrivener's Inspector
+ * Document Notes and Ulysses' Material Sheets; the one-line capture that does not stop
+ * the work is Cirillo's pomodoro interruption sheet and FigJam's first-party Parking Lot
+ * template; and the constraint surface's posture — flag the crossing, never block the
+ * keystroke — is transcribed from the Up-Goer Five Text Editor, which marks disallowed
+ * words as you type and lets you type them. Two mechanics that pass had NO precedent and
+ * the entry says so with what was searched: freezing a note against the writer's own
+ * edits (only Notion's generic, reversible page lock), and pinning an obvious take as
+ * "TAKEN" (no ideation tool ships a claimed/off-limits state) — neither ships here.
+ *
+ * Ideate's fourth card, the named ways into a subject, has NO software precedent to
  * transcribe and that is a checked finding, not an omission:
  * research/ideation-and-thinking-tools.md §R found no mainstream writing editor
  * shipping a non-AI prompt deck at all, and §E found no tool anywhere shipping the
  * topics or stasis theory as a control. Its form is transcribed from the traditions
- * themselves, cited per set in `craft.ts`; it reuses this file's own already-checked
- * picker shape (ADR 0046) rather than inventing a second one.
+ * themselves, cited per set in `ideaSets.ts`; it reuses this file's own already-checked
+ * picker shape (ADR 0046) rather than inventing a second one. The same holds for the
+ * sets added by ADR 0180: research/idea-generation-methods.md checked the one product
+ * the owner pointed at (a web catalogue of numbered tools run one at a time against a
+ * brief) and found its craft to be classical rhetoric and 20th-century method
+ * literature under new names, so what is transcribed there is those older traditions
+ * with their own sources, never that product's wording.
  */
 
 type CraftSubTab = 'method' | 'ideate' | 'memory'
@@ -67,6 +102,27 @@ const SUB_TABS: TabSpec<CraftSubTab>[] = [
   { id: 'memory', label: 'Memory' },
 ]
 
+/**
+ * IDEATE ARRIVES WHEN IT IS ASKED FOR (ADR 0180, holding ADR 0129's budgets).
+ *
+ * Ideate's nineteen named ways into a subject are the largest single body of text in
+ * the drawer, and two of the three sub-tabs never show them. So the panel is its own
+ * module behind `React.lazy` — the same re-map to a default export that `AppShell`
+ * uses for the editor and the Help window (ADR 0130) — and the catalogue is
+ * downloaded when a writer first opens the Ideate tab, not when the app starts. Its
+ * chunk carries its own budget row; it is excluded from the total a writer loads by
+ * using the studio precisely BECAUSE most sessions never fetch it.
+ *
+ * The two things that make the split real, and that a later edit could quietly undo:
+ * nothing eagerly imported here may name a value from `@katib/core`'s `ideaSets.ts`
+ * (which is why `isQuestionSetId` below no longer reads the catalogue), and the
+ * panel's own module may not import back into this one. `scriptExportRoutes.test.ts`
+ * holds the budget rows; `craftQuestions.test.tsx` holds the seam.
+ */
+const IdeatePanel = lazy(() =>
+  import('./IdeatePanel').then((m) => ({ default: m.IdeatePanel })),
+)
+
 /* ---- the drawer's own small view state ---------------------------------- */
 /* Which sub-tab is showing, which template is open and how many acts the ruler is
    drawn in are VIEW choices, not document data — so they are remembered the same way
@@ -75,9 +131,12 @@ const SUB_TABS: TabSpec<CraftSubTab>[] = [
 
 const VIEW_KEY = 'katib.craft.v1'
 
+/** What Method has open: one of its templates, the constraint rack, or the picker. */
+type MethodPanelId = CraftTemplateId | 'constraints'
+
 interface CraftView {
   sub: CraftSubTab
-  template: CraftTemplateId | null
+  template: MethodPanelId | null
   acts: number
   /** Which named question set is open in Ideate, if any — the same kind of choice
    *  as `template`, remembered the same way. */
@@ -92,9 +151,15 @@ const DEFAULT_VIEW: CraftView = {
 }
 
 const isSubTab = (v: unknown): v is CraftSubTab => SUB_TABS.some((t) => t.id === v)
-const isTemplateId = (v: unknown): v is CraftTemplateId => CRAFT_TEMPLATES.some((t) => t.id === v)
-const isQuestionSetId = (v: unknown): v is IdeaQuestionSetId =>
-  IDEA_QUESTION_SETS.some((s) => s.id === v)
+const isTemplateId = (v: unknown): v is MethodPanelId =>
+  v === 'constraints' || CRAFT_TEMPLATES.some((t) => t.id === v)
+/* Which set was open is remembered as a plain string, deliberately NOT checked
+   against the catalogue: reading `IDEA_QUESTION_SETS` here would pull the whole of it
+   back into the always-loaded bundle and undo the split above. Nothing is risked by
+   the looser check — the panel looks the id up when it mounts, and an id that names
+   no set opens the picker, which is exactly where a writer with a stale id wants to
+   be. */
+const isQuestionSetId = (v: unknown): v is IdeaQuestionSetId => typeof v === 'string'
 
 function readView(): CraftView {
   try {
@@ -135,15 +200,6 @@ function whenSaved(iso: string): string {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
-/** A card in the drawer — the Inspector's own card shape, so the dock reads as one thing. */
-function CraftCardBox({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="ed-insp-card" aria-label={title}>
-      <h3 className="w-card-title ed-insp-card-title">{title}</h3>
-      {children}
-    </section>
-  )
-}
 
 /* ========================================================================== */
 /* METHOD — the structure templates                                           */
@@ -154,7 +210,7 @@ function CraftCardBox({ title, children }: { title: string; children: ReactNode 
  * shape used everywhere else in this app (a role marker shows the Format's human
  * label, never the internal id).
  */
-function TemplatePicker({ onOpen }: { onOpen: (id: CraftTemplateId) => void }) {
+function TemplatePicker({ onOpen }: { onOpen: (id: MethodPanelId) => void }) {
   return (
     <>
       {/* No lede here: "pick one, nothing here changes a word of your page" restated the
@@ -174,6 +230,19 @@ function TemplatePicker({ onOpen }: { onOpen: (id: CraftTemplateId) => void }) {
             </button>
           </li>
         ))}
+        {/* The constraint rack is the fourth row and not a fourth TAB: it is a named,
+            credited way of working laid over the piece, which is what every row above it
+            already is (ADR 0187). Its credits are per constraint, so the row itself
+            carries none — the only difference from the three above. */}
+        <li>
+          <button type="button" className="ed-craft-pick" onClick={() => onOpen('constraints')}>
+            <span className="w-row-title ed-craft-pick-name">Constraints</span>
+            <span className="w-note ed-craft-pick-summary">
+              Rules you set yourself for this piece. Nothing is blocked; where the writing
+              crosses one, Findings says so.
+            </span>
+          </button>
+        </li>
       </ul>
     </>
   )
@@ -372,13 +441,24 @@ function MethodPanel({
   onOpen,
   onActs,
 }: {
-  template: CraftTemplateId | null
+  template: MethodPanelId | null
   acts: number
   section: Section | null
-  onOpen: (id: CraftTemplateId | null) => void
+  onOpen: (id: MethodPanelId | null) => void
   onActs: (n: number) => void
 }) {
   if (template === null) return <TemplatePicker onOpen={onOpen} />
+  if (template === 'constraints') {
+    return (
+      <>
+        <button type="button" className="ed-link ed-craft-back" onClick={() => onOpen(null)}>
+          ‹ All methods
+        </button>
+        <h4 className="w-view-title ed-craft-title">Constraints</h4>
+        <ConstraintRack />
+      </>
+    )
+  }
   const spec = CRAFT_TEMPLATES.find((t) => t.id === template)
   if (!spec) return <TemplatePicker onOpen={onOpen} />
 
@@ -397,203 +477,102 @@ function MethodPanel({
   )
 }
 
-/* ========================================================================== */
-/* IDEATE — three drawn primitives, and the named question sets               */
-/* ========================================================================== */
-
 /**
- * The picker for the named sets — the SAME shape as `TemplatePicker` one section up,
- * deliberately: a plain name, one line of what running it does, and the credit as a
- * caption underneath (ADR 0004). One pattern, one implementation (ADR 0046).
+ * THE CONSTRAINT RACK — the rules the writer has pulled on for this piece.
  *
- * Never called a "method" anywhere a writer reads it: the drawer's first tab is
- * already Method, and there the word means a structure template (ADR 0039).
+ * One row per constraint in the catalogue: a checkbox that turns it on, the plain name,
+ * the credit as a caption underneath (ADR 0004), and — when it is on — the one control
+ * it needs. Nothing here blocks a keystroke; the crossings arrive in Findings with every
+ * other observation about the text (ADR 0013). The reasoning is in `craftInstruments.ts`.
  */
-export function QuestionSetPicker({ onOpen }: { onOpen: (id: IdeaQuestionSetId) => void }) {
-  return (
-    <ul className="ed-craft-picker">
-      {IDEA_QUESTION_SETS.map((set) => (
-        <li key={set.id}>
-          <button type="button" className="ed-craft-pick" onClick={() => onOpen(set.id)}>
-            <span className="w-row-title ed-craft-pick-name">{set.name}</span>
-            <span className="w-note ed-craft-pick-summary">{set.summary}</span>
-            <span className="w-meta ed-craft-pick-credit">{set.attribution}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
-}
+function ConstraintRack() {
+  const { activeDocument, setConstraint } = useStudio()
+  /*
+   * A constraint with nothing set is not STORED — an avoid-list with no words in it
+   * constrains nothing, and storing it would leave residue on the document for a rule
+   * that can never be crossed. But the writer has to be able to tick the box and THEN
+   * type the words, so the ticked-and-still-empty state lives here, in the panel, for
+   * as long as the panel is open. It is a view fact, not a document fact.
+   */
+  const [opened, setOpened] = useState<readonly ConstraintId[]>([])
+  if (!activeDocument) return null
+  const on = (id: ConstraintId) => activeConstraint(activeDocument, id)
+  const isOn = (id: ConstraintId) => on(id) !== null || opened.includes(id)
+  const count = CONSTRAINT_KINDS.filter((kind) => on(kind.id) !== null).length
 
-/**
- * One set, open. The list is an `<ol>` when the order carries meaning and a `<ul>`
- * when it does not — which is not decoration: stasis theory works by stopping at the
- * first question your readers would answer differently, and the pre-mortem's first
- * step has to be first, while the topics and the reporter's six are a menu.
- *
- * The pairing block only appears for the set whose generative move IS the pairing.
- */
-export function QuestionSetView({ set, onClose }: { set: IdeaQuestionSet; onClose: () => void }) {
-  const [pairSeed, setPairSeed] = useState(() => Date.now())
-  const pair = set.run === 'in-pairs' ? drawPair(set.steps, pairSeed) : null
-  const steps = set.steps.map((step) => (
-    <li key={step.id} className="ed-craft-step">
-      <span className="w-row-title ed-craft-step-term">{step.term}</span>
-      <span className="w-value ed-craft-step-question" dir="auto">
-        {step.question}
-      </span>
-    </li>
-  ))
+  const toggle = (spec: ConstraintSpec, next: boolean) => {
+    setOpened((cur) => (next ? [...cur, spec.id] : cur.filter((id) => id !== spec.id)))
+    if (!next) {
+      setConstraint(spec.id, null)
+      return
+    }
+    if (spec.parameter === 'number') setConstraint(spec.id, { number: spec.defaultNumber ?? 1 })
+    else if (spec.parameter === 'none') setConstraint(spec.id, {})
+  }
 
   return (
     <>
-      <button type="button" className="ed-link ed-craft-back" onClick={onClose}>
-        ‹ All question sets
-      </button>
-      <h4 className="w-view-title ed-craft-title">{set.name}</h4>
-      {/* The credit lives HERE — a caption under a plain name, never in the name. */}
-      <p className="w-meta ed-craft-credit">{set.attribution}</p>
-      {/* The summary is NOT repeated here: the writer read it in the picker one click
-          ago, and the questions below say the same thing by being the questions. A
-          second copy is exactly the standing prose the 2026-08-21 census emptied. */}
-      {set.run === 'in-order' ? (
-        <ol className="ed-craft-steps ed-craft-steps--ordered">{steps}</ol>
-      ) : (
-        <ul className="ed-craft-steps">{steps}</ul>
-      )}
-      {pair && (
-        <>
-          <h5 className="w-card-title ed-craft-sub">Two of them together</h5>
-          <p className="ed-craft-combo">
-            <span className="w-subject ed-craft-combo-word">{pair[0].term}</span>
-            <span className="w-meta ed-craft-combo-plus" aria-hidden="true">
-              ×
-            </span>
-            <span className="w-subject ed-craft-combo-word">{pair[1].term}</span>
-          </p>
-          <p className="w-note ed-craft-note">How does each of these bear on the other?</p>
-          <button
-            type="button"
-            className="ed-control ed-craft-btn"
-            onClick={() => setPairSeed((s) => s + 1)}
-          >
-            Another pair
-          </button>
-        </>
-      )}
-    </>
-  )
-}
+      <ul className="ed-craft-constraints">
+        {CONSTRAINT_KINDS.map((spec) => {
+          const active = on(spec.id)
+          return (
+            <li key={spec.id} className="ed-craft-constraint">
+              <label className="ed-craft-constraint-label">
+                <input
+                  type="checkbox"
+                  className="ed-craft-constraint-box"
+                  checked={isOn(spec.id)}
+                  onChange={(e) => toggle(spec, e.target.checked)}
+                />
+                <span className="ed-craft-constraint-body">
+                  <span className="w-value ed-craft-constraint-name">{spec.name}</span>
+                  <span className="w-note ed-craft-constraint-summary">{spec.summary}</span>
+                  <span className="w-meta ed-craft-constraint-credit">{spec.attribution}</span>
+                </span>
+              </label>
 
-/**
- * Draw · lens · combine, and the named question sets. Curated cards written for this
- * tool, drawn deterministically — no model is called, nothing is generated, and
- * nothing reads the writing to judge it. They are prompts. The honest label at the
- * bottom says exactly that.
- *
- * The fourth card is not a draw. The three above hand the writer a one-off card; the
- * question sets hand them a named, credited procedure with its own order, run over
- * the SUBJECT rather than over the words already on the page — which is what the
- * lens card does. `research/ideation-and-thinking-tools.md` §E is why they are here
- * and §R is why they are not transcribed from another editor: no mainstream writing
- * editor ships a non-AI prompt deck at all, and the pass found no tool anywhere that
- * ships the topics or stasis as a control. The form comes from the tradition itself.
- */
-function IdeatePanel({
-  section,
-  questions,
-  onQuestions,
-}: {
-  section: Section | null
-  questions: IdeaQuestionSetId | null
-  onQuestions: (id: IdeaQuestionSetId | null) => void
-}) {
-  const [promptSeed, setPromptSeed] = useState(() => Date.now())
-  const [lensSeed, setLensSeed] = useState(() => Date.now() + 1)
-  const [comboSeed, setComboSeed] = useState(() => Date.now() + 2)
-  // The words the lens is held over, taken when the panel drew: the writer's live
-  // selection if there is one, otherwise the first line of the section they are in.
-  const [held, setHeld] = useState<string>(() => selectedText())
+              {isOn(spec.id) && spec.parameter === 'number' && (
+                <p className="ed-craft-constraint-set">
+                  <label className="w-label ed-craft-constraint-field">
+                    <span>{spec.unitLabel}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      className="ed-control ed-craft-constraint-number"
+                      value={active?.number ?? spec.defaultNumber ?? 1}
+                      onChange={(e) => setConstraint(spec.id, { number: Number(e.target.value) })}
+                    />
+                  </label>
+                </p>
+              )}
 
-  const prompt = drawPrompt(promptSeed)
-  const lenses = drawLenses(lensSeed)
-  const combo = drawCombination(comboSeed)
-  const openSet = questions ? ideaQuestionSet(questions) : null
-  const fallback = section ? takePreview(section.body) : ''
-  const words = held.trim() || fallback
-
-  return (
-    <>
-      <CraftCardBox title="Draw a prompt">
-        <p className="w-value ed-craft-prompt" dir="auto">
-          {prompt.text}
-        </p>
-        <button
-          type="button"
-          className="ed-control ed-craft-btn"
-          onClick={() => setPromptSeed((s) => s + 1)}
-        >
-          Draw another
-        </button>
-      </CraftCardBox>
-
-      <CraftCardBox title="A lens over your words">
-        {words ? (
-          <blockquote className="w-prose ed-craft-quote" dir="auto">
-            <Bidi>{takePreview(words)}</Bidi>
-          </blockquote>
-        ) : (
-          <p className="w-empty ed-insp-empty">
-            Select a line in your page (or click into a section), then take a lens.
-          </p>
-        )}
-        <ul className="ed-craft-lenses">
-          {lenses.map((lens) => (
-            <li key={lens.id} className="w-value ed-craft-lens">
-              {lens.text}
+              {isOn(spec.id) && spec.parameter === 'words' && (
+                <p className="ed-craft-constraint-set">
+                  <label className="w-label ed-craft-constraint-field">
+                    <span>One word or phrase a line</span>
+                    <textarea
+                      className="ed-control ed-craft-constraint-words"
+                      rows={3}
+                      dir="auto"
+                      value={(active?.words ?? []).join('\n')}
+                      onChange={(e) => setConstraint(spec.id, { words: e.target.value.split('\n') })}
+                    />
+                  </label>
+                </p>
+              )}
             </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className="ed-control ed-craft-btn"
-          // Keep the writer's selection alive: taking focus away from the page would
-          // drop it, so the button never takes focus in the first place (the way a
-          // formatting toolbar behaves).
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            setHeld(selectedText())
-            setLensSeed((s) => s + 1)
-          }}
-        >
-          Other lenses
-        </button>
-      </CraftCardBox>
-
-      <CraftCardBox title="Two cards together">
-        <p className="ed-craft-combo">
-          <span className="w-subject ed-craft-combo-word">{combo.tone}</span>
-          <span className="w-meta ed-craft-combo-plus" aria-hidden="true">
-            ×
-          </span>
-          <span className="w-subject ed-craft-combo-word">{combo.form}</span>
+          )
+        })}
+      </ul>
+      {/* Conditional on purpose: it says where the live crossings of the constraints
+          actually on will appear, so it is a status line rather than a standing
+          explanation (ADR 0034 §5). With nothing pulled on there is nothing to say. */}
+      {count > 0 && (
+        <p className="w-note ed-craft-note">
+          {count === 1 ? 'One constraint is on' : `${count} constraints are on`}. Where the
+          writing crosses one, it is listed in Findings under Constraints.
         </p>
-        <p className="w-note ed-craft-note">Write one paragraph that is both.</p>
-        <button type="button" className="ed-control ed-craft-btn" onClick={() => setComboSeed((s) => s + 1)}>
-          Shuffle
-        </button>
-      </CraftCardBox>
-
-      <CraftCardBox title="Questions over a subject">
-        {openSet ? (
-          <QuestionSetView set={openSet} onClose={() => onQuestions(null)} />
-        ) : (
-          <QuestionSetPicker onOpen={onQuestions} />
-        )}
-      </CraftCardBox>
-      {/* "These are prompts, not judgments..." removed: a near-verbatim restatement of
-          the Craft drawer's own umbrella promise (Help "craft" page's opening sentence),
-          the clearest duplication the 2026-08-21 census found in this file. */}
+      )}
     </>
   )
 }
@@ -603,12 +582,162 @@ function IdeatePanel({
 /* ========================================================================== */
 
 /**
+ * WHY YOU STARTED — the founding note, and the two dates that keep it honest.
+ *
+ * `writtenAt` is when the note was first set down and never moves; `rewrittenAt`
+ * appears only if the words were changed afterwards. The exploratory record called this
+ * an IMMUTABLE note, and the immutability is deliberately not built: the 2026-09-04
+ * grounding pass found no craft tool anywhere that freezes a note against its own
+ * writer (Notion's page lock is generic and reversible by design), and refusing a
+ * writer's edit to their own note would be the one thing ADR 0003 does not allow
+ * anywhere else in this studio. What the instrument really buys is that the beginning
+ * is DATED and shown as first written — so the card says exactly that and nothing more.
+ */
+function SparkCard() {
+  const { activeDocument, setSpark } = useStudio()
+  const spec = craftInstrument('spark')
+  if (!activeDocument || !spec) return null
+  const spark = sparkOf(activeDocument)
+
+  return (
+    <CraftCardBox title={spec.name}>
+      <p className="w-meta ed-craft-credit">{spec.attribution}</p>
+      <textarea
+        className="ed-control ed-craft-spark"
+        rows={3}
+        dir="auto"
+        aria-label={spec.name}
+        placeholder={spec.summary}
+        value={spark?.text ?? ''}
+        onChange={(e) => setSpark(e.target.value)}
+      />
+      {spark && (
+        <p className="w-meta ed-craft-from">
+          Written {whenSaved(spark.writtenAt)}
+          {spark.rewrittenAt ? ` · rewritten ${whenSaved(spark.rewrittenAt)}` : ''}
+        </p>
+      )}
+    </CraftCardBox>
+  )
+}
+
+/**
+ * PARKED WORRIES — one line, out of your head, without stopping.
+ *
+ * The capture is the instrument, so it is one field and one key: type the line, press
+ * Enter, and the field clears ready for the next one. Edit ▸ Park a worry (⌥⌘W) opens
+ * this tab and puts the caret here from anywhere in the manuscript, which is as close
+ * to "without leaving the draft" as this studio gets — ADR 0013 allows no overlay over
+ * the manuscript, so a floating capture box is not available and is not faked.
+ *
+ * Nothing is burned. The exploratory record's read-or-burn ritual becomes a plain tick
+ * (settled) and an ordinary undoable removal, because a worry you decided was groundless
+ * is worth seeing at the end of a draft, and because nothing in this studio is destroyed
+ * to make a point.
+ */
+function WorriesCard({
+  focusToken,
+  onFocused,
+}: {
+  focusToken: number | null
+  onFocused?: () => void
+}) {
+  const { activeDocument, parkWorry, setWorrySettled, removeWorry } = useStudio()
+  const [draft, setDraft] = useState('')
+  const field = useRef<HTMLInputElement>(null)
+  // The request is cleared HERE and not where it was raised: the field only exists once
+  // the drawer has switched tabs and this card has rendered, so clearing it any earlier
+  // would take the request away before there was anything to focus.
+  const ready = activeDocument !== null
+  useEffect(() => {
+    if (focusToken === null || !ready) return
+    field.current?.focus()
+    onFocused?.()
+    // `onFocused` is a fresh closure each render of the dock; the token is what changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusToken, ready])
+  const spec = craftInstrument('worries')
+  if (!activeDocument || !spec) return null
+  const worries = worriesOf(activeDocument)
+
+  const park = () => {
+    if (draft.trim() === '') return
+    parkWorry(draft)
+    setDraft('')
+  }
+
+  return (
+    <CraftCardBox title={spec.name}>
+      <p className="w-meta ed-craft-credit">{spec.attribution}</p>
+      <p className="ed-craft-park">
+        <input
+          ref={field}
+          type="text"
+          className="ed-control ed-craft-park-field"
+          dir="auto"
+          aria-label={spec.name}
+          placeholder="What is nagging you?"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            park()
+          }}
+        />
+        <button type="button" className="ed-control ed-craft-btn" onClick={park}>
+          Park it
+        </button>
+      </p>
+      {worries.length > 0 && (
+        <ul className="ed-craft-worries">
+          {worries.map((worry) => (
+            <li key={worry.id} className="ed-craft-worry">
+              <label className="ed-craft-worry-label">
+                <input
+                  type="checkbox"
+                  className="ed-craft-worry-box"
+                  checked={worry.settled === true}
+                  onChange={(e) => setWorrySettled(worry.id, e.target.checked)}
+                />
+                <span
+                  className={cn('w-value ed-craft-worry-text', worry.settled && 'is-settled')}
+                  dir="auto"
+                >
+                  <Bidi>{worry.text}</Bidi>
+                </span>
+              </label>
+              <button
+                type="button"
+                className="ed-link ed-craft-forget"
+                aria-label={`Let this worry go: ${takePreview(worry.text)}`}
+                onClick={() => removeWorry(worry.id)}
+              >
+                Let it go
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </CraftCardBox>
+  )
+}
+
+/**
  * "Wake me when you've forgotten me." One line from something else you wrote, shown
  * when you open this tab and again when you ask for another. Deliberately NOT a
  * reminder queue: no badge on the tab, no unread count, no notification — and never a
  * line from the piece already in front of you.
  */
-function MemoryPanel({ section }: { section: Section | null }) {
+function MemoryPanel({
+  section,
+  worryFocusToken,
+  onWorryFocused,
+}: {
+  section: Section | null
+  worryFocusToken: number | null
+  onWorryFocused?: () => void
+}) {
   const { savedLines, saveLine, forgetSavedLine, activeDocument } = useStudio()
   // One seed per opening of the tab: the line stays put while you read it, and only
   // changes when you ask.
@@ -620,6 +749,14 @@ function MemoryPanel({ section }: { section: Section | null }) {
 
   return (
     <>
+      {/* The two note cards come first, in the order a piece is written: why you started,
+          then what has been nagging you since (ADR 0187). The saved lines follow, because
+          they are the tab's oldest inhabitant and the only one that reaches across
+          documents. */}
+      <SparkCard />
+      <WorriesCard focusToken={worryFocusToken} onFocused={onWorryFocused} />
+
+      <p className="w-sub ed-craft-sub">Lines you kept</p>
       <button
         type="button"
         className="ed-control ed-craft-btn ed-craft-btn--wide"
@@ -680,8 +817,30 @@ function MemoryPanel({ section }: { section: Section | null }) {
 
 /* ========================================================================== */
 
-export function CraftTab({ section }: { section: Section | null }) {
+export function CraftTab({
+  section,
+  revealWorries,
+  onWorriesRevealed,
+}: {
+  section: Section | null
+  /**
+   * Edit ▸ Park a worry was run: show Memory and put the caret in the capture field.
+   * The `{ token }` + `onRevealed` shape is the dock's own reveal-request pattern
+   * (`revealComment`, `revealHeldBeats`), reused rather than invented (ADR 0046).
+   */
+  revealWorries?: { token: number } | null
+  onWorriesRevealed?: () => void
+}) {
   const [view, setView] = useState<CraftView>(readView)
+  const token = revealWorries?.token ?? null
+  useEffect(() => {
+    if (token === null) return
+    setView((cur) => {
+      const next = { ...cur, sub: 'memory' as const }
+      writeView(next)
+      return next
+    })
+  }, [token])
   const update = (patch: Partial<CraftView>) => {
     setView((cur) => {
       const next = { ...cur, ...patch }
@@ -717,13 +876,31 @@ export function CraftTab({ section }: { section: Section | null }) {
           />
         )}
         {view.sub === 'ideate' && (
-          <IdeatePanel
+          /* One honest status line while the chunk arrives, the same shape the shell
+             uses for the editor itself — not a spinner, and not nothing: this is a
+             deliberate click, and on a slow connection an empty panel would read as
+             a broken tab. */
+          <Suspense fallback={<p className="w-empty ed-insp-empty">Opening…</p>}>
+            <IdeatePanel
+              section={section}
+              questions={view.questions}
+              /* `update`, not a bare `setView`: which set is open is remembered the
+                 same way the open template is, which is what the view type above has
+                 always said. The set-id branch shipped with ADR 0165 wrote it to
+                 state only, so it survived a tab switch and was lost on reopening the
+                 project — a plain accident of that commit, found by this unit's own
+                 browser pass. */
+              onQuestions={(questions) => update({ questions })}
+            />
+          </Suspense>
+        )}
+        {view.sub === 'memory' && (
+          <MemoryPanel
             section={section}
-            questions={view.questions}
-            onQuestions={(questions) => setView((v) => ({ ...v, questions }))}
+            worryFocusToken={token}
+            onWorryFocused={onWorriesRevealed}
           />
         )}
-        {view.sub === 'memory' && <MemoryPanel section={section} />}
       </div>
     </div>
   )

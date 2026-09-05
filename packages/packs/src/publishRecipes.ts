@@ -382,8 +382,118 @@ export const LONG_VIDEO_PUBLISH_RECIPE: PublishRecipe = {
   ],
 }
 
+/**
+ * The campaign recipe — THE COPY DECK (roadmap row 0, ADR 0158). The first hand off in
+ * this file that is not a video's, and the proof that the folder is really data.
+ *
+ * A copywriter hands over ONE document, and the whole engagement is that document: a copy
+ * deck, holding every piece of copy for one client project, laid out so the client can
+ * approve it and the designer can build from it
+ * (`research/copywriting-deliverables-and-tools.md` §1, three practitioner sources
+ * agreeing; the chapter is `reference/copywriting-studio/03-copy-deck-and-hand-off.md`).
+ *
+ * THE DECK IS NOT A NEW SERIALIZER. A campaign is a JOB of several documents — the
+ * Message and every asset cut from it — and the packet engine already gives a job's hand
+ * off one folder per document (ADR 0037 §3). So the deck IS that folder: the Message
+ * first, then each asset, each as its own document to read. What still has to be built
+ * for the deck to be the trade's deck is named and not pretended at: the title page with
+ * its version panel, the front matter from the brief, and the per-asset notes column for
+ * the designer. Each is its own unit.
+ *
+ * TWO FOLDERS, numbered on the same convention the video's four use: the work, then the
+ * writer's own material, present and named and OFF.
+ *
+ * WHAT IS NOT IN THE FOLDER, and why each is a decision:
+ *  · The `.docx`. The trade's deck IS a Word file, and File ▸ Export ▸ Microsoft Word
+ *    produces one — but the packet engine writes TEXT and Word is bytes built in the app
+ *    behind a lazy import (ADR 0143), so putting it inside the folder is a change to the
+ *    engine, not a line here.
+ *  · The designer's per-asset notes column — the deck's most load-bearing convention, and
+ *    a unit of its own. It goes OUT with the deck, which is why it is a deliverable in the
+ *    seam ADR 0025 built rather than a comment (comments are the writer's own and stay).
+ *  · The one-page hand off (`publish.deliverables.handoff`), which ADR 0081 called
+ *    format-neutral and building this disproved for a non-spoken document. That page
+ *    titles itself "editor handoff", says "The script and everything derived from it", and
+ *    appends a Captions block built from the copy — a video artifact derived from a
+ *    document nobody will ever say out loud. The leak is not this recipe's to fix and is
+ *    not ignored: it reaches every Newsletter, Thread and Article handed off from a video
+ *    job today, so it is recorded in ADR 0158 with the seam it belongs at.
+ *  · Turnover presets. The video's three exist because three different people receive
+ *    different subsets of one cut. A campaign really does have three recipients — client,
+ *    designer, developer (part 1 §12) — but two of those packs are made of artifacts that
+ *    do not exist yet (the notes, the keyed strings), so a preset row now would offer a
+ *    choice that is not one. It lands with them.
+ */
+export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
+  id: 'publish.campaign',
+  label: 'Copy deck',
+  blurb: 'Every piece of copy for this campaign, ready to approve and to build from.',
+  folders: [
+    { name: '01-copy-deck', label: 'The copy deck' },
+    { name: '02-working-notes', label: 'The writer’s own material' },
+  ],
+  items: [
+    {
+      id: 'copy',
+      label: 'The copy',
+      note: 'The message and every asset cut from it, each as a document to read.',
+      folder: '01-copy-deck',
+      nature: 'out',
+      // ONE file per document, and the engine gives each document its own folder inside
+      // `01-copy-deck` when a job hands off several (ADR 0037 §3) — which is what makes
+      // this one line a deck rather than a single file. `publish.script.master` is
+      // `toMarkdown`: format-neutral, already shipped, and not a video artifact, which is
+      // why a campaign reuses it unchanged. Nothing spoken is named here at all.
+      files: [{ artifactId: 'publish.script.master', filename: 'copy.md' }],
+    },
+    // ---- the writer's own material. Declared, named, and OFF. -----------------
+    {
+      id: 'brief',
+      label: 'Brief',
+      note: 'What the copy must do, the one idea, who it is for, what they should do, the tone of voice, and what must and must not be said. Yours. Send it only if you want the recipient reading the copy against it.',
+      folder: '02-working-notes',
+      nature: 'internal',
+      // The JOB'S brief, exactly as the video's is (ADR 0037 §1): one brief for the
+      // campaign, not one per asset — which is the whole point of a campaign.
+      scope: 'job',
+      files: [{ artifactId: 'publish.internal.brief', filename: 'brief.txt' }],
+    },
+    {
+      id: 'research',
+      label: 'Research',
+      note: 'Your sources and the working notes you kept about them.',
+      folder: '02-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.research', filename: 'research.txt' }],
+    },
+    {
+      id: 'comments',
+      label: 'Comments',
+      note: 'Your margin notes on the copy, open and resolved.',
+      folder: '02-working-notes',
+      nature: 'internal',
+      files: [{ artifactId: 'publish.internal.comments', filename: 'comments.csv' }],
+    },
+  ],
+  // The same two the video states, for the same two reasons — a campaign's cuts and saved
+  // versions are its own working history, and a copy of the project is what carries them.
+  neverIncluded: [
+    {
+      label: 'Cuts',
+      reason:
+        'Removed sections and takes are the document’s working history. They are kept so you can bring them back.',
+    },
+    {
+      label: 'Versions',
+      reason:
+        'Saved versions are the document’s own history. A copy of the whole project (File > Download a copy) is what carries them.',
+    },
+  ],
+}
+
 const RECIPES: Record<string, PublishRecipe> = {
   [LONG_VIDEO_PUBLISH_RECIPE.id]: LONG_VIDEO_PUBLISH_RECIPE,
+  [CAMPAIGN_PUBLISH_RECIPE.id]: CAMPAIGN_PUBLISH_RECIPE,
 }
 
 /** Strict lookup. An unknown or absent id means this project has nothing to publish. */

@@ -28,19 +28,31 @@ can start any of those as its own project, in either language, on a desk or a ph
 hand it off with that type's own deliverables. The public site is the proof of the craft
 and says exactly this. Real creators using it is the destination.
 
-## 2. Where the studio stands against it (2026-09-02)
+## 2. Where the studio stands against it (2026-09-03)
 
 | Named in the Charter | Format as data | Own project type | Own hand-off deliverables |
 |---|---|---|---|
 | Long video | yes | yes, "YouTube video" | yes |
-| Short | yes | no; a document inside a video project (ADR 0135) | borrows the video's |
-| Newsletter | yes | no; derived from a video script (ADR 0149) | borrows the video's |
-| Social thread | yes | no; derived from a video script | borrows the video's |
-| Article | yes | no; derived from a video script | borrows the video's |
+| Short | yes | no; a document inside a video project (ADR 0135) | the video's, less Shorts to cut |
+| Newsletter | yes | no; derived from a script OR a Message | Translations and Hand off only (ADR 0169) |
+| Social thread | yes | no; derived from a script OR a Message | Translations and Hand off only (ADR 0169) |
+| Article | yes | no; derived from a script OR a Message | Translations and Hand off only (ADR 0169) |
+| Campaign (Message) | yes | yes, "Campaign" (ADR 0158) | yes, the copy deck |
 
-The Copywriting family (naming, ad variants, microcopy, sales page, email sequence, brand
-coherence) sits in the Charter's "and more": no format, no project type, nothing in the live
-research corpus. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
+Until 2026-09-04 the last column read "borrows the video's" for the bottom three, and it was
+literal: a Newsletter document showed the shot list, on-screen text, quote cards, captions,
+the pronunciation guide, the teaser, YouTube packaging, a speaking figure and a runtime
+target, because those hung off the project type. ADR 0169 moved the declaration to the
+Format, so a capability is offered when what it needs and what the Format is meet. And
+since ADR 0158 those three Formats name TWO sets, `publish.long-video` and
+`publish.campaign`, so the same document hands off under whichever job it sits in.
+
+The Campaign is the studio's second production kind and the first that is not a video:
+unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
+first to belong to two job kinds. The rest of the Copywriting family (naming, ad
+variants, microcopy, sales page, email sequence, brand coherence) is researched and
+specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
+naming the units after this one. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
 built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
 0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
 
@@ -78,36 +90,88 @@ two named scopes, keyed on the words and their surroundings rather than on an of
 any edit above it would shift — with an Ignored list that says what was set aside and takes
 it back.
 
+The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
+that had said "do not continue into these without adoption": "why you started" and the
+parked worries under Memory, the obvious takes under Ideate, and the constraint family
+under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
+in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
+the exploratory record asked for are refused with their reasons written down: enforcement
+that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
+craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
+state). The constraint catalogue holds only rules that need no dictionary, so none of it is
+silently English-only. The drawer loads when it is opened (ADR 0188 made that the rule for
+every surface a writer opens), and its catalogue travels with it through
+`@katib/core/craftCatalogue` — the studio's first subpath export, made because a bundler
+assigns whole modules and this one joins its catalogues at module scope, so re-exported
+from the barrel its credits rode in the first file every writer downloads. Measured both
+ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
+reaching the manuscript downloads less than before this unit, not more.
+
+The owner's launch rulings now live in the records rather than only in the 360 folder
+(2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
+D4, D7, D10, D12 and D14, ADR 0150 the Arabic mark and the quiet-test-channel posture,
+ADR 0160 the repository, ADR 0117 the licence — so ADR 0181 is the ledger that says where
+each one lives and states the five that had no home at all. Two Charter lines changed with
+it: principle 7 no longer records English as the permanent priority, because the owner's
+equality law calls that a sequence and not a hierarchy (ADR 0183, which also supersedes
+that word in `DEV-D-028`), and the name line now carries the Arabic mark استديو الكاتب
+(ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
+and no application code changed.
+
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
-katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from here.
+katibstudio.com. Since 2026-09-04 a writer's existing Word draft comes IN as well as out
+(ADR 0179) — `File > Import older writing` takes `.docx`, which closes the round trip
+ADR 0143 opened and leaves cross-panel drag-to-link as that roadmap row's remainder. And
+the BRIEF takes a file too (ADR 0182): a brief mostly arrives written by somebody else,
+so the file it arrived as fills the fields it names, for every project type that declares
+a brief profile rather than for the video alone. Full gate green at HEAD; read HEAD from `git log`, never from here.
+
+Verification correction, 2026-09-05: the PWA storage test now follows the project-type
+chooser and checks Preferences ▸ Backups, as ADR 0162 requires. All nine PWA cases pass
+across three browser engines; evidence and limits are in ADR 0126's dated addendum.
+The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**The first copywriting project type, with its own deliverable set and hand off.** Set
-2026-09-03 by the owner: the road starts with the Copywriting family, and the written
-formats (Newsletter, Article, Thread) follow it (OPEN-QUESTIONS §A20). Nothing of the
-family exists in the studio: no format, no project type, and no research in the live
-corpus, only the archived 2026-08-11 pass and the 2026-08-23 gap check. Method, in order:
-one discovery-quality research pass into what copywriters produce, hand off and use, in
-English and in Arabic (`research/copywriting-deliverables-and-tools.md`, landed
-2026-09-03) and the feature landscape (`research/copywriting-studio-features.md`, landed
-2026-09-03); then the one solution in parts, for the owner to rule on
-([`reference/copywriting-studio/INDEX.md`](reference/copywriting-studio/INDEX.md): part 1
-the pains and the studio's answers, the Campaign recommended first; part 2 the feature
-inventory; part 3 the copy deck and the hand-off, which is also the pattern a type spec
-follows); then the Campaign's spec as part 4, from what the owner keeps; then gated units.
-The owner's rulings so far are dated in that index: the family leads the road; each type
-gets its own features, nothing from the video carries over by assumption; the answers
-solve pains and repurpose the studio's own mechanisms rather than copy other tools; and
-the earlier pages are parts of one solution, not discards. Making it real forces every place that assumes
-video to show itself, starting with `deliverableSetIds` in `packages/packs/src/formats.ts`,
-where all five formats point at `publish.long-video`. After the family: Newsletter,
-Article, Thread, then Short as its own type.
+**Destination profiles for copy — the search-ad set and the landing page as real
+assets.** The Campaign shipped without them on purpose (ADR 0158; part 4 §4): an ad set is
+only real once its slots carry the platform's published caps, and a landing page once its
+search-result row and its fold are, and both need two seams the studio does not have — the
+destination profile generalised past YouTube, and a `'chars'` length unit with a `hardCap`
+(`reference/copywriting-studio/02-feature-map.md` §5, seams 1 and 6). Naming them in
+`repurposeTargets` before those exist would be a menu row that opens onto nothing. The
+caps themselves are already researched (`research/copywriting-deliverables-and-tools.md`).
+
+Two defects were found by building the Campaign, and both are now answered. The **caption
+leak** — `editorHandoffHtml` appending a Captions block to any non-spoken document, which
+hits every Newsletter, Thread or Article handed off from a VIDEO job — is ADR 0156's unit.
+The **"from Script" literal**, which a campaign's writer reads while deriving an email from
+a Message, is ADR 0167's: the derive submenu reads the open document's own source role from
+the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
+**speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
+has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
+limits).
+
+Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
+in part 4 §8. None blocks the next unit.
+
+Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
+and Thread as their own types, then Short as its own type.
+
+**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
+(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
+while their own records still said they were not accepted, and both fail the decision
+rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
+still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
+prose canvas, not a project type of its own with its own field editor. Its primary-source
+platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
+acceptance correction merged the same morning stands.
 
 ## 4. Waiting on the owner
 
-The list is [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) §A; the hook prints its titles. Raise
+The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),
+§A of the [Open questions](OPEN-QUESTIONS.md) registry; the hook prints its titles. Raise
 them early in a session, not at the end.
 
 ## 5. Standing prohibitions
@@ -122,7 +186,8 @@ reader and the moment they open it, and `records-reachability.test.ts` fails any
 ## 6. How to find anything else
 
 A decision: the ADR named in the code comment beside the thing you are changing, in
-[`decisions/`](decisions/). A recovered capability's identity and disposition, before
+[`decisions/`](decisions/). A number for a NEW decision: `pnpm run studio:adr-claim <slug>`,
+before writing it (ADR 0185); never by scanning for a free one. A recovered capability's identity and disposition, before
 touching one: [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md). Whether something was already researched:
 [`research/INDEX.md`](research/INDEX.md), before any web search. Constraints, the gate and
 run commands: [`HANDOFF.md`](HANDOFF.md). What shipped when: `git log`; the retired NOW
