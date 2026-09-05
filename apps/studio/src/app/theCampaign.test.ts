@@ -73,8 +73,10 @@ function aMessage(): StudioDocument {
 function contextFor(document: StudioDocument): PublishContext {
   return {
     document,
-    // The Campaign declares NO deliverables profile, which is the case this bridge now
-    // answers rather than crashing on (ADR 0158).
+    // Null on purpose, and it is still a real case this bridge answers rather than
+    // crashing on (ADR 0158): a project type may declare no deliverables profile at all.
+    // The Campaign no longer is one (ADR 0213) — its own profile is pinned below — and
+    // its RECIPE names no deliverable artifact, so the deck reads none of these words.
     labels: exportLabelsFor(null),
     chapterClock: { speakingWpm: 240, heldSecondsForSection: () => 0 },
     briefFields: CAMPAIGN_BRIEF_PROFILE.fields.map((field) => ({ id: field.id, label: field.label })),
@@ -145,7 +147,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the seven lines the deck’s own front matter recaps', () => {
+  it('asks the seven lines the deck’s own front matter recaps, and the two rungs (ADR 0192)', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -160,6 +162,8 @@ describe('the type declares a whole production out of pack data', () => {
       // already typed stays where it was.
       'mandatories',
       'must-not-say',
+      'reader-awareness',
+      'market-sophistication',
     ])
     expect(profile?.mustSayFieldId).toBe('mandatories')
     expect(profile?.mustNotSayFieldId).toBe('must-not-say')
@@ -189,7 +193,15 @@ describe('the type declares a whole production out of pack data', () => {
     // type, not to the video one: a campaign carries the brand's own names and the
     // spelling it has settled on. It is not a destination and carries no published
     // limits, so it takes nothing away from what this assertion is here to prove.
-    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials', 'terms'])
+    // `sequence` joined on 2026-09-05 (ADR 0205) and is the other way round: it belongs
+    // to this type alone, because only a type declaring a sequence profile has the node.
+    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual([
+      'brief',
+      'documents',
+      'sequence',
+      'materials',
+      'terms',
+    ])
   })
 })
 
@@ -200,6 +212,14 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
       'format.newsletter',
       'format.article',
       'format.thread',
+      'format.google-search-ad',
+      'format.microsoft-search-ad',
+      'format.meta-ad',
+      // C6's Line sheet (ADR 0214) — the fourth, and the first whose sections are single
+      // sentences rather than a piece of writing.
+      'format.lines',
+      'format.landing-page',
+      'format.web-page',
       // The long sales page (ADR 0216), the fourth asset and the first that is a page
       // rather than a piece of writing sent somewhere.
       'format.sales-page',
@@ -210,13 +230,142 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
     }
   })
 
-  it('does not yet name the two assets that need a destination profile', () => {
+  it('names both assets part 1 promised, and caps only what a destination publishes', () => {
     // Part 1 names the search-ad set and the landing page as the campaign's first two
-    // assets. They are absent ON PURPOSE: an ad set is only real once its slots carry the
-    // platform's published caps and its card is drawn. An id here with nothing behind it
-    // would be a promise rendered as kept (`formats.ts`'s own header rule).
+    // assets, and both were absent ON PURPOSE until an ad set's slots could carry the
+    // platform's published caps. They can (ADR 0206, on ADR 0208's counted slot), so the
+    // three ad Formats are named and every slot of a search ad declares a cited cap.
+    for (const id of ['format.google-search-ad', 'format.microsoft-search-ad', 'format.meta-ad']) {
+      expect(MESSAGE_FORMAT.repurposeTargets).toContain(id)
+      expect(findFormat(id), id).toBeDefined()
+    }
+    for (const id of ['format.google-search-ad', 'format.microsoft-search-ad']) {
+      const format = findFormat(id)!
+      for (const slot of format.structureTemplate) {
+        expect(slot.cap, `${id}/${slot.role} ships without a cap`).toBeDefined()
+        expect(slot.cap!.limitSource.length, `${id}/${slot.role}`).toBeGreaterThan(24)
+      }
+    }
+    // Meta declares NONE, and that is the point: no first-party Meta limit was reachable
+    // on 2026-09-05, and a number we cannot cite is not a cap (`caps.ts`, rule 1).
+    for (const slot of findFormat('format.meta-ad')!.structureTemplate) {
+      expect(slot.cap, `meta/${slot.role} invented a cap`).toBeUndefined()
+    }
+    // The landing page is named now too (ADR 0211), and it declares no cap on any slot
+    // for the reason that is the finding rather than a gap: a landing page is a page the
+    // writer controls end to end, so no destination publishes a length for a headline, a
+    // subhead, body copy or a button — and the two fields a search engine does touch have
+    // no published length either (`research/landing-page-copy-conventions.md`). A number
+    // we cannot cite is not a cap.
+    expect(MESSAGE_FORMAT.repurposeTargets).toContain('format.landing-page')
+    for (const slot of findFormat('format.landing-page')!.structureTemplate) {
+      expect(slot.cap, `landing-page/${slot.role} invented a cap`).toBeUndefined()
+    }
+  })
+
+  it('puts every campaign asset on the same canvas, so every instrument reaches it', () => {
+    // The failure this pins is a real one that reached `main` and came back off it
+    // (ADR 0200, reverted by ADR 0201): ad formats declared `editorSurface: 'grid'`, which
+    // took them off the single ProseMirror canvas ADR 0014 makes law and took Findings,
+    // the craft instruments, Names and terms and the Arabic checks with them.
+    // The landing page is in this list rather than in one of its own: it is the same
+    // kind of thing (ADR 0211), and the guard that would have caught the reverted work
+    // is the guard that has to cover every asset added after it.
+    for (const id of [
+      'format.google-search-ad',
+      'format.microsoft-search-ad',
+      'format.meta-ad',
+      'format.landing-page',
+    ]) {
+      const format = findFormat(id)!
+      expect(format.editorSurface, id).toBe('prose')
+      // And none of the three empties the fields that make a document part of the studio.
+      expect(format.previewLenses.length, id).toBeGreaterThan(0)
+      expect(format.methodTags.length, id).toBeGreaterThan(0)
+      expect(format.deliverableSetIds, id).toEqual(['publish.campaign'])
+      // Derive-only: an asset cut from nothing is not an asset of a campaign.
+      expect(format.standaloneCreation, id).toBeUndefined()
+    }
+  })
+
+  it('puts the landing page’s hero first, and the Message’s words where they belong', () => {
+    const page = findFormat('format.landing-page')!
+    // THE HERO. The one arrangement every source in the pass agrees on: the headline, the
+    // subhead and the one action, together, before a visitor scrolls. It is the first
+    // three slots and all three are seeded, so a new page opens on them.
+    expect(page.structureTemplate.slice(0, 3).map((slot) => slot.role)).toEqual([
+      'headline',
+      'subhead',
+      'cta',
+    ])
+    for (const slot of page.structureTemplate.slice(0, 3)) {
+      expect(slot.seed, slot.role).not.toBe(false)
+      expect(slot.max, slot.role).toBe(1)
+    }
+    // WHERE A MESSAGE'S WORDS LAND. `deriveDocumentFromSource` pours everything it cannot
+    // match by role into the first slot with no maximum, so which slot that is decides
+    // whether a proposition arrives as the page's body or inside its button. Giving the
+    // call to action a maximum is what keeps it out of the way.
+    const unbounded = page.structureTemplate.filter((slot) => slot.max === undefined)
+    expect(unbounded[0]?.role, 'the body slot must be the first unbounded one').toBe('section')
+    // AND BY ROLE. The Message's own Proof sections land in the page's Proof slot rather
+    // than in its body, because both call the same thing by the same word (ADR 0039). A
+    // seeded slot is the only kind derive can match into, so this one is seeded.
+    const proof = page.structureTemplate.find((slot) => slot.role === 'proof')
+    expect(proof?.seed).not.toBe(false)
+    expect(MESSAGE_FORMAT.structureTemplate.some((slot) => slot.role === 'proof')).toBe(true)
+  })
+
+  it('names no asset kind that nothing registers', () => {
+    // What this row has always been FOR: `formats.ts`'s header rule that an id here with
+    // nothing behind it is a promise rendered as kept. `format.search-ads` is the id the
+    // reverted work would have used and no Format has ever carried (ADR 0201).
     expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.search-ads')
-    expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.landing-page')
+    // It USED to assert the landing page's absence too, and that assertion is gone rather
+    // than moved: ADR 0211 ships `format.landing-page` the same day as its own Format in
+    // this same `web` family, so the line would be false the moment that unit lands and
+    // would have to be deleted by whoever merged second. A guard that has to be deleted on
+    // schedule is not a guard. What remains true and is asserted above is the rule itself.
+  })
+
+  it('names the web page, whose stack needed no seam that does not exist (ADR 0210)', () => {
+    // The archive's Web Page Section-Stack (§2A:81) as a Format: its five section types
+    // are `structureTemplate` rows, which is the schema seam ADR 0026 has carried since
+    // typed sections existed. That is why it lands where the ad set had to wait.
+    expect(MESSAGE_FORMAT.repurposeTargets).toContain('format.web-page')
+    const page = findFormat('format.web-page')
+    expect(page).toBeDefined()
+    expect(page!.structureTemplate.map((slot) => slot.role)).toEqual([
+      'hero',
+      'about',
+      'feature',
+      'pricing',
+      'faq',
+    ])
+    // NOT ONE CAP, and it is the finding rather than an oversight: nobody publishes a
+    // maximum for a hero headline, and a number whose source cannot be named is not a cap
+    // (ADR 0208's rule 1). The title-tag and meta-description figures that do circulate
+    // belong to the search result row, which is a destination profile nobody has built.
+    for (const slot of page!.structureTemplate) {
+      expect(slot.cap, `web-page/${slot.role} invented a cap`).toBeUndefined()
+    }
+  })
+
+  it('puts the web page on the same canvas as every other document', () => {
+    // The failure this pins reached `main` and came back off it (ADR 0200, reverted by
+    // ADR 0201): a copy Format declared `editorSurface: 'grid'`, which took it off the
+    // single ProseMirror canvas ADR 0014 makes law and took Findings, the craft
+    // instruments, Names and terms and the Arabic checks with it.
+    const page = findFormat('format.web-page')!
+    expect(page.editorSurface).toBe('prose')
+    expect(page.previewLenses.length).toBeGreaterThan(0)
+    expect(page.methodTags.length).toBeGreaterThan(0)
+    expect(page.deliverableSetIds).toEqual(['publish.campaign'])
+    // Derive-only: a page cut from no message is a page with nothing to say.
+    expect(page.standaloneCreation).toBeUndefined()
+    // Nothing is cut FROM a page, so it names no source role either.
+    expect(page.repurposeTargets).toEqual([])
+    expect(page.sourceRoleLabel).toBeUndefined()
   })
 
   it('gives the Message the lanes a campaign really reads, and none of a script’s', () => {
@@ -361,6 +510,33 @@ describe('every video instrument stays away by its own rule', () => {
     // recording a campaign will never have.
     expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.autocue')
     expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.captions-srt')
+  })
+
+  /**
+   * ADR 0193 — the campaign that knows itself. The three job-wide observations are pack
+   * DATA, declared by the project type, and the two roles they read are declared by the
+   * Message. Nothing in core, the studio or the Findings panel knows what a campaign is,
+   * which is what makes a second project type a data change (CLAUDE.md's
+   * feature-availability rule).
+   */
+  it('declares the three job-wide observations, and the video type declares none', () => {
+    expect(CAMPAIGN_PROJECT_TYPE.jobObservations).toEqual(['pillar', 'payoff', 'proof'])
+    expect(findProjectType('project.long-video')?.jobObservations).toBeUndefined()
+  })
+
+  it('names the Pillar as the job\u2019s lane and the Proof as what a claim rests on', () => {
+    expect(MESSAGE_FORMAT.laneRole).toBe('pillar')
+    expect(MESSAGE_FORMAT.proofRole).toBe('proof')
+    // Both name real slots of this Format, so the findings can read their labels.
+    const roles = MESSAGE_FORMAT.structureTemplate.map((slot) => slot.role)
+    expect(roles).toContain(MESSAGE_FORMAT.laneRole)
+    expect(roles).toContain(MESSAGE_FORMAT.proofRole)
+    // And no other first-party Format claims either: a script's beats are not ideas its
+    // newsletter must also carry.
+    for (const format of listFormats().filter((f) => f.id !== 'format.message')) {
+      expect(format.laneRole).toBeUndefined()
+      expect(format.proofRole).toBeUndefined()
+    }
   })
 
   it('is not something a writer adds into somebody else’s job', () => {

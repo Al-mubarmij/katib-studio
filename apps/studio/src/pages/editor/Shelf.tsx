@@ -44,6 +44,8 @@ interface ShelfProps {
   /** Whether the manuscript is predominantly Arabic — turns on Findings' standing line
    *  about what the English-only checks can read (ADR 0163). */
   arabicManuscript?: boolean
+  /** Whether this project type's Findings read the whole job (ADR 0193). */
+  readsWholeJob?: boolean
   onJump: (sectionId: string) => void
   /** Apply a finding's one correction (ADR 0176) — passed straight to `FindingsPanel`. */
   onFixFinding?: (finding: CheckFinding) => void
@@ -108,6 +110,7 @@ export function Shelf({
   findings,
   onRunChecks,
   arabicManuscript,
+  readsWholeJob,
   onJump,
   onFixFinding,
   onAddOwnWord,
@@ -178,6 +181,7 @@ export function Shelf({
             dismissals={dismissals}
             onRestoreDismissal={onRestoreDismissal}
             arabicManuscript={arabicManuscript}
+            readsWholeJob={readsWholeJob}
             structuralSearch={
               noMaterialSectionIds && noTranslationSectionIds
                 ? {

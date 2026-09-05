@@ -56,6 +56,17 @@ export type CheckId =
   | 'must-say'
   | 'must-not-say'
   | 'superlative'
+  // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
+  // every other, so the Findings panel groups, filters and counts them with no special
+  // case; what differs is where they come from. They are NEITHER declarable NOR
+  // universal, because a Format is the wrong thing to ask: the question they answer is
+  // about the whole job — the source document and every asset cut from it — so what
+  // turns them on is `ProjectType.jobObservations`, and `runChecks` never produces one.
+  | 'pillar'
+  | 'payoff'
+  | 'proof'
+  // What one language's version of a section carries and the other lacks (ADR 0203).
+  | 'translation'
 
 export type TimelineLane =
   | 'sections'
@@ -305,6 +316,29 @@ export interface Format {
    */
   sourceRoleLabel?: string
   /**
+   * The structure-slot role whose sections declare the JOB's named lanes (ADR 0193) -
+   * a Message's `pillar`. Declared only by a Format written to be CUT FROM, and only
+   * where its slots really do name the ideas every asset carries.
+   *
+   * It is what makes a Pillar and a thread one mechanism rather than two: the slot's own
+   * title is the lane name, a section cut from it arrives carrying that name as a thread
+   * (`derivedDocument.ts`), and the job's findings read the two together
+   * (`jobFindings.ts`). A Video script declares none, because a script's sections are
+   * beats and a beat is not an idea the newsletter must also carry - so the reading is
+   * silent there, which is the feature-availability rule doing its job as data (ADR 0002).
+   */
+  laneRole?: string
+  /**
+   * The structure-slot role whose sections hold what a claim can rest on (ADR 0193) - a
+   * Message's `proof`. The sibling of `laneRole` above and declared with it, for the
+   * trade rule the copy studio is built around: never make a claim bigger than your
+   * proof (`reference/copywriting-studio/01-pains-and-answers.md` section 3).
+   *
+   * The studio never says a claim is TRUE (ADR 0004). What it reads is the birth record:
+   * which asset was cut from which proof, and which proof no asset was cut from.
+   */
+  proofRole?: string
+  /**
    * Whether a document of this Format can be created from scratch inside a project —
    * a blank document, not derived from anything (ADR 0135). A project holds one video's
    * job (ADR 0029), so from-scratch creation is a per-Format CAPABILITY the pack
@@ -328,6 +362,27 @@ export interface Format {
    * purpose (formats.ts) and must not be resurrected there (the leakage audit's own note).
    */
   reelCapable?: boolean
+  /**
+   * Whether a section of this Format is a KEYED STRING — its title is the key somebody
+   * else looks the string up by, and its body is the string itself (ADR 0212).
+   *
+   * The one fact that separates a product-copy sheet from every other document in the
+   * studio. Elsewhere a section title is a heading a reader sees; here it is an
+   * identifier a developer types, and the file the campaign hands the developer is built
+   * out of those pairs. `copyStringRows` in `publish.ts` — ADR 0195's, the one the copy
+   * deck's `copy-strings.csv` and `copy-strings.json` already come out of, and the only
+   * one — reads this and nothing else, so core still holds no list of Format ids and a
+   * second product-copy Format — a mobile app's strings, a device's on-screen text —
+   * gets the same hand-off by declaring the same word (CLAUDE.md's
+   * availability-is-data rule).
+   *
+   * Optional, and absent means what every Format before this one meant: an ordinary
+   * document whose section titles are headings. It is deliberately NOT `editorSurface`:
+   * the writing surface is the same continuous prose canvas every other Format uses
+   * (ADR 0014), and the reserved `'grid'` member stays unspent — leaving the canvas is
+   * what ADR 0201 backed out.
+   */
+  keyedStrings?: boolean
   /**
    * The LADDER whose rungs a section of this Format may be marked with, by ladder id —
    * the `stages` lane's data half (ADR 0216).
@@ -394,6 +449,41 @@ export interface Format {
  */
 export function isSpokenSurface(format: Format | null | undefined): boolean {
   return format?.editorSurface === 'teleprompter'
+}
+
+/**
+ * True when this document's Format keeps KEYED STRINGS rather than prose sections
+ * (ADR 0212) — the one fact that decides whether the campaign's developer file means
+ * anything for a document of this Format at all.
+ *
+ * Reads `Format.keyedStrings`, pack data like every other capability, and takes the same
+ * "when in doubt, no" posture `isSpokenSurface` above takes for the same reason: an
+ * absent or unresolved Format reads as ordinary prose, so a document nobody declared as
+ * strings is never handed over as a strings file with its headings mistaken for keys.
+ */
+export function hasKeyedStrings(format: Format | null | undefined): boolean {
+  return format?.keyedStrings === true
+}
+
+/**
+ * Does this Format state a pace at all — the second of the two questions a clock surface
+ * has to ask, beside `isSpokenSurface`'s "is it said aloud" (ADR 0215).
+ *
+ * `tempoWpm` is optional, and its absence has always MEANT something: the field's own
+ * declaration above says it is "omitted where tempo is meaningless (a tagline)". A naming
+ * sheet, a strings sheet and a search ad each omit it for exactly that reason, and each
+ * says so where it is declared. Nothing read the omission, though, so `clockTempos`
+ * (`document.ts`) handed those Formats the core's fallback reading rate and every surface
+ * downstream printed "Reading ≈ 0 min" — the same shape ADR 0169 removed one layer up,
+ * where the fallback SPEAKING rate was being quoted for a Format nobody says out loud.
+ *
+ * A Format with no `tempoWpm` is not a Format whose pace is zero. It is a Format that has
+ * said the question does not apply. An absent or unresolved Format reads as stating no
+ * pace, the same "when in doubt, no" posture `isSpokenSurface` takes: a document whose
+ * Format nothing answers to is the last thing that should be handed a number.
+ */
+export function statesAPace(format: Format | null | undefined): boolean {
+  return format?.tempoWpm !== undefined
 }
 
 /**

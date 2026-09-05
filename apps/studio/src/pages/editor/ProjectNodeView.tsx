@@ -69,6 +69,16 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
       'The project’s finished material as one folder to hand to somebody else: the script, the packaging text and what the edit needs, with your own working notes held back.',
     note: 'This kind of project declares no handoff recipe, so there is no folder to make.',
   },
+  // LAST on purpose: the two integration walks that open every declared view in turn
+  // (`wayBackAndMarking`, `handoffHasAHome`) read this object's own key order, and this
+  // is the one view that lives in a different KIND of project — so it comes after the
+  // views a video project has, and the walk switches projects once, at the end.
+  sequence: {
+    title: 'Sequence',
+    blurb:
+      'The order these are meant to be read in, how far apart they go, and why each one is there.',
+    note: 'This kind of project declares no sequence, so there is nothing to put in order here.',
+  },
 }
 
 /** What this view is CALLED — see `VIEWS` above. */

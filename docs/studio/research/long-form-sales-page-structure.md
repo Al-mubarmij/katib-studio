@@ -2,6 +2,8 @@
 
 **Provenance:** Claude Sonnet 4.5 · subagent · 2026-09-05
 
+**Index summary** (moved here verbatim from `INDEX.md` on 2026-09-05, the index's own one-line-per-entry rule, ADR 0154: the index has a byte budget it was about to fail; the shorter row now in the index points here): a DISCOVERY pass on the sales letter: the eleven named blocks the trade converges on (headline, lead, story or agitation, proof, offer, benefit bullets — AWAI’s “fascinations” — objections, guarantee, urgency, the ask repeated down the page, and a P.S.), and the finding that the SET of jobs converges while no two sources give the same ORDER; NO published maximum length anywhere, only reference counts that disagree with each other and one unverifiable maxim; how writers organise the draft (outlining against a framework, message mining, swipe-file study), with no tool found that overlays framework or awareness-stage coverage on a draft; and four branded frameworks flagged by name against this studio’s no-renaming rule. Everything is search-summary or secondary: no primary source was fetchable from this environment.
+
 ## What the corpus already held, and what this pass went looking for
 
 Two entries in this corpus already touch long-form sales pages, and both are cited here

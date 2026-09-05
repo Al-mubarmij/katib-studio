@@ -31,6 +31,25 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.thread': ['publish.long-video', 'publish.campaign'],
   'format.article': ['publish.long-video', 'publish.campaign'],
   'format.message': ['publish.campaign'],
+  // The campaign's ad assets (ADR 0206): the copy deck and nothing else. A video job has
+  // no use for a search ad, so unlike the three written Formats above they name one set.
+  'format.google-search-ad': ['publish.campaign'],
+  'format.microsoft-search-ad': ['publish.campaign'],
+  'format.meta-ad': ['publish.campaign'],
+  // One job kind only, like the Message: a naming sheet belongs to a campaign's hand off
+  // and to no video's job (ADR 0207).
+  'format.naming': ['publish.campaign'],
+  // The Line sheet belongs to a campaign's hand off and to no video's job (ADR 0214),
+  // for the Message's reason: nothing in a video's script is a positioning line.
+  'format.lines': ['publish.campaign'],
+  // The landing page (ADR 0211): the copy deck and nothing else, like the ads beside it.
+  'format.landing-page': ['publish.campaign'],
+  // The campaign's web page (ADR 0210): the copy deck and nothing else. A video job has
+  // no web page in it, so unlike the three written Formats above it names one set.
+  'format.web-page': ['publish.campaign'],
+  // Same again (ADR 0212). A product's strings are written beside a campaign's message,
+  // and no video job has anything to do with them.
+  'format.microcopy': ['publish.campaign'],
   // The long sales page is a campaign asset and nothing else (ADR 0216): it belongs to no
   // video's job, so it names the campaign's deck alone.
   'format.sales-page': ['publish.campaign'],

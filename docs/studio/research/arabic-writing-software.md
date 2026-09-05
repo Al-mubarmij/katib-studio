@@ -3,6 +3,8 @@
 **Provenance:** claude-opus-5 · subagent · 2026-09-03
 **Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** A 2026-09-04 addendum adds the BBC `simorgh` precedent — the one shipping product that keeps the italic element and drops the slant on Arabic, with a committed snapshot — and the negative finding that nobody disables the control. Checked 2026-09-03, addendum 2026-09-04
 
+**Index summary (moved from `INDEX.md` 2026-09-05, ADR 0154's one-line-per-entry rule; text unchanged):** a DISCOVERY pass on what shipping software gives an Arabic writer: Word's RTL set, three kashida levels and three-strictness Arabic proofing, and a Find that can search with or without kashidas, hamza carriers and diacritics; Google Docs' near-absence of Arabic controls; LibreOffice CTL; InDesign's 23 Arabic controls, and the University of Reading's assessment that every shipped kashida implementation breaks Arabic's non-baseline joins (Photoshop's does nothing at all); Shamela and Turath, where the deepest Arabic tooling lives; Ghalatawi, AyaSpell, Adawat, Qalam.ai, Sahehly; Mellel and Nisus; what Scrivener and Obsidian get wrong; keyboards and Arabizi transliteration input; Mishkal diacritization; the bolt-on RTL extension market as an ecosystem signal; ʿarūḍ analysis software; Immersive Reader's Arabic coverage.
+
 _The 2026-09-04 addendum below was written in the main session, same model._
 
 **Date checked: 2026-09-03.** Discovery research (WebFetch/WebSearch against first-party

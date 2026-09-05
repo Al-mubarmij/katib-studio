@@ -4,8 +4,9 @@
  * Three things only a real engine can settle, and jsdom cannot:
  *
  *  1. The `.docx` really downloads, and the bytes are a real Word file — extracted with
- *     macOS's own `ditto`, the same independent-extractor discipline `coreflow.spec.ts`
- *     already applies to the Hand-off ZIP.
+ *     an extractor that is not ours (`helpers.ts`'s `extractZip`) — the same
+ *     independent-extractor discipline `coreflow.spec.ts` already applies to the
+ *     Hand-off ZIP.
  *  2. The Word encoder is genuinely NOT fetched until the writer clicks the row — proved
  *     from the page's own resource timings, not inferred from the build output.
  *  3. The print stylesheet really does what it says: with the engine emulating print
@@ -20,8 +21,7 @@
  * human look — which is the same boundary the studio itself stops at (ADR 0027).
  */
 import { test, expect, type Page } from '@playwright/test'
-import { newProject, typeInCanvas } from './helpers'
-import { execFileSync } from 'node:child_process'
+import { extractZip, newProject, typeInCanvas } from './helpers'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -64,7 +64,7 @@ test('Export > Word downloads a real .docx, and its encoder arrives only on the 
 
   // A `.docx` is a ZIP; an independent extractor is the only honest proof it is one.
   const outDir = join(dir, 'out')
-  execFileSync('/usr/bin/ditto', ['-x', '-k', filePath, outDir])
+  extractZip(filePath, outDir)
   const xml = readFileSync(join(outDir, 'word', 'document.xml'), 'utf8')
   expect(xml).toContain('real opening line')
 

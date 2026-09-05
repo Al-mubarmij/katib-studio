@@ -21,8 +21,10 @@ import {
   markTranslationSectionReviewed,
   removeSection,
   replaceAll,
+  setHandoffNote,
   setTranslationNumerals,
   setTranslationRegister,
+  setTranslationNote,
   setTranslationSection,
   setTranslatorNote,
   translationStaleness,
@@ -387,9 +389,55 @@ describe('translations are not the script', () => {
     expect(documentRuntimeMinutes(d, 150)).toBe(documentRuntimeMinutes(plain, 150))
     expect(toAutocue(d)).toBe(toAutocue(plain))
     expect(toPlainText(d)).toBe(toPlainText(plain))
-    expect(toMarkdown(d)).toBe(toMarkdown(plain))
     // The SCRIPT's captions are the script's — a translation does not touch them.
     expect(derivedCaptions(d, LABELS.captions)).toEqual(derivedCaptions(plain, LABELS.captions))
+  })
+
+  it('goes OUT in the markdown, under its own language heading (ADR 0203)', () => {
+    // This assertion used to read `toMarkdown(d) === toMarkdown(plain)`, beside the four
+    // above. "Not counted" and "not handed over" were one line then, and ADR 0203 splits
+    // them: a translation is still counted in nothing — the four assertions above are
+    // untouched — but a packet that carries only one of two equal languages contradicts
+    // the Charter's seventh law, so the markdown now carries both.
+    const { document: d } = withOneLanguage('Only this is the script.', 'هذا هو النص.')
+    const markdown = toMarkdown(d)
+    expect(markdown).toContain('### Arabic')
+    expect(markdown).toContain('هذا هو النص.')
+    // The script's own words are untouched and still come first.
+    expect(markdown.indexOf('Only this is the script.')).toBeLessThan(markdown.indexOf('### Arabic'))
+  })
+
+  it('carries the transcreation note beneath the language it is about (ADR 0203)', () => {
+    const { document: d, sectionId } = withOneLanguage('Black Friday starts now.', 'الجمعة البيضاء تبدأ الآن.')
+    const noted = withTranslations(
+      d,
+      setTranslationNote(translationsOf(d), 't1', sectionId, 'White Friday, not Black Friday — the region’s own name.'),
+    )
+    const markdown = toMarkdown(noted)
+    expect(markdown).toContain('**Note on this language:** White Friday, not Black Friday')
+    expect(markdown.indexOf('الجمعة البيضاء')).toBeLessThan(markdown.indexOf('**Note on this language:**'))
+  })
+
+  it('sits below the note the writer wrote for the next person (ADR 0203 with ADR 0195)', () => {
+    // The two records met when this branch merged ADR 0195's `sectionNote`. Both print in
+    // the same block, and the order is the decision: the hand-off note annotates THIS
+    // section's own copy, so it stays with it, and each language carries its own note
+    // inside its own block below.
+    const { document: d, sectionId } = withOneLanguage('Black Friday starts now.', 'الجمعة البيضاء تبدأ الآن.')
+    const noted = setHandoffNote(d, sectionId, 'Sits under the fold, beside the photo.')
+    const markdown = toMarkdown(noted, { sectionNote: { label: 'Notes' } })
+    expect(markdown).toContain('Notes: Sits under the fold, beside the photo.')
+    expect(markdown.indexOf('Notes: Sits under the fold')).toBeLessThan(markdown.indexOf('### Arabic'))
+    // And a recipe that does not declare the note prints only the languages.
+    expect(toMarkdown(noted)).not.toContain('Sits under the fold')
+    expect(toMarkdown(noted)).toContain('### Arabic')
+  })
+
+  it('leaves a document with no translated words byte-identical', () => {
+    const plain = doc('Only this is the script.')
+    // A language added but never written in: the block is gated on there being words.
+    const empty = withTranslations(plain, addTranslation([], { id: 't1', language: 'Arabic', sections: {} }))
+    expect(toMarkdown(empty)).toBe(toMarkdown(plain))
   })
 
   it('captions fall out of a language: the same chunker over that language’s section text', () => {
@@ -801,6 +849,42 @@ describe('the Hand off preflight report (FR-U059, ADR 0036 §5)', () => {
     const out = report(doc(''), ['script'])
     expect(out.wouldRefuse).toBe(true)
     expect(out.findings.some((finding) => finding.kind === 'refusal')).toBe(true)
+  })
+
+  it('says a document is being taken from its last save, first and without refusing (ADR 0217)', () => {
+    // A campaign whose Message had been typed into and never saved read "The manuscript
+    // has no written body text" while the pane's own header said the folder was made
+    // from what is on screen. Only the OPEN document reaches the packet live, so this
+    // sentence is what makes the refusal under it answerable.
+    const out = publishPreflight({
+      recipe: RECIPE,
+      context: CONTEXT(doc('')),
+      selection: new Set(['script']),
+      document: doc(''),
+      format: FORMAT,
+      editsNotSaved: true,
+    })
+    expect(out.findings[0]?.kind).toBe('unsaved')
+    expect(out.findings[0]?.message).toBe(
+      'This document has edits you have not saved, so the folder holds its last save. Open it, choose Restore, and save.',
+    )
+    // The refusal it explains is still there, and this sentence did not cause one.
+    expect(out.findings.some((finding) => finding.kind === 'refusal')).toBe(true)
+    const clean = publishPreflight({
+      recipe: RECIPE,
+      context: CONTEXT(doc('Words.')),
+      selection: new Set(['script']),
+      document: doc('Words.'),
+      format: FORMAT,
+      editsNotSaved: true,
+    })
+    expect(clean.wouldRefuse).toBe(false)
+    expect(clean.findings.map((finding) => finding.kind)).toEqual(['unsaved'])
+  })
+
+  it('says nothing about saving when the caller does not say there is anything to say', () => {
+    const out = report(doc('Words.'), ['script'])
+    expect(out.findings.some((finding) => finding.kind === 'unsaved')).toBe(false)
   })
 
   it('reports the Format-does-not-declare-the-set refusal BEFORE the button', () => {

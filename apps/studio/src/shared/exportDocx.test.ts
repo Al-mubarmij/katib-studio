@@ -1,6 +1,6 @@
 import { inflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { type Section, type StudioDocument } from '@katib/core'
+import { type ManuscriptNoteOptions, type Section, type StudioDocument } from '@katib/core'
 import { scriptDocxBytes } from './exportDocx'
 
 /**
@@ -36,8 +36,8 @@ function makeDoc(title: string, sections: Section[]): StudioDocument {
 }
 
 /** `word/document.xml`, as text, out of a real `.docx`. */
-async function documentXml(doc: StudioDocument): Promise<string> {
-  const entry = unzipEntry(await scriptDocxBytes(doc), 'word/document.xml')
+async function documentXml(doc: StudioDocument, options?: ManuscriptNoteOptions): Promise<string> {
+  const entry = unzipEntry(await scriptDocxBytes(doc, options), 'word/document.xml')
   return new TextDecoder().decode(entry)
 }
 
@@ -293,5 +293,43 @@ describe('the Word export reads right-to-left in Arabic (docx issue 3419)', () =
     // Three RTL blocks (title, section title, Arabic paragraph) and one LTR one.
     expect((xml.match(/<w:bidi\/>/g) ?? []).length).toBe(3)
     expect(xml).toContain('A quote in English, kept as written.')
+  })
+})
+
+describe('the note the writer left for the next person, in the Word file (ADR 0209)', () => {
+  const NOTED: Section[] = [
+    { id: 's1', title: 'Hook', body: 'Open strong.', handoffNote: 'Runs above the fold.' },
+  ]
+  const NOTES = { sectionNote: { label: 'Notes' } }
+
+  it('writes the same file it always wrote when the recipe declares no note', async () => {
+    // BYTE FOR BYTE, on the part Word actually reads: a video project carries no note
+    // declaration, so a document that happens to hold notes exports exactly what a
+    // document without them does. This is the whole promise of passing the note IN
+    // rather than reading it off the document (ADR 0209).
+    const without = await documentXml(makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Open strong.' }]))
+    expect(await documentXml(makeDoc('Beirut', NOTED))).toBe(without)
+  })
+
+  it('writes it as its own paragraph, its label bold, when the recipe declares one', async () => {
+    const xml = await documentXml(makeDoc('Beirut', NOTED), NOTES)
+    expect(xml).toContain('Runs above the fold.')
+    expect(xml).toContain('Notes: ')
+    // `w:b` is the bold the label's own mark asks for — the same run property Word
+    // writes, and the same distinction the hand-off page draws with `<strong>`.
+    expect(xml).toContain('<w:b/>')
+  })
+
+  it('sets an Arabic note right-to-left even inside an English script', async () => {
+    const AR_NOTE = 'يظهر هذا فوق الطية.'
+    const xml = await documentXml(
+      makeDoc('Beirut', [{ id: 's1', title: 'Hook', body: 'Open strong.', handoffNote: AR_NOTE }]),
+      NOTES,
+    )
+    // One right-to-left paragraph — the note — and nothing else in this English
+    // document moved. The `w:bidi`/`w:jc` pairing is docx#3419's fix, as above.
+    expect((xml.match(/<w:bidi\/>/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:jc w:val="right"\/>/g) ?? []).length).toBe(1)
+    expect(xml).toContain(AR_NOTE)
   })
 })

@@ -65,7 +65,7 @@ import {
 } from './document'
 import { toMarkdown, toPlainText } from './export'
 import { ARABIC_SPEAKING_BAND } from './pace'
-import { type Format } from './types'
+import { statesAPace, type Format } from './types'
 
 /**
  * Minimal, valid Format built inline (never import `@katib/packs` from core —
@@ -1176,6 +1176,21 @@ describe('two clocks', () => {
     expect(clockTempos(noTempo)).toEqual(both)
     expect(clockTempos(null)).toEqual(both)
     expect(clockTempos(undefined)).toEqual(both)
+  })
+
+  // THE FALLBACK ABOVE IS WHY `statesAPace` EXISTS (ADR 0215). `clockTempos` has to keep
+  // returning a number for every caller, so a surface that SHOWS a reading figure needs
+  // its own way to tell "counted at 240" from "given 240 because the Format said
+  // nothing". That is the Format's own optional field, read once here rather than spelled
+  // out again at each surface.
+  it('says whether a Format states a pace at all, which the fallback cannot', () => {
+    expect(statesAPace(spoken)).toBe(true)
+    expect(statesAPace(read)).toBe(true)
+    expect(statesAPace(noTempo)).toBe(false)
+    // Absent or unresolved reads as stating none — the same "when in doubt, no" posture
+    // `isSpokenSurface` takes, and the honest answer when there is no Format to ask.
+    expect(statesAPace(null)).toBe(false)
+    expect(statesAPace(undefined)).toBe(false)
   })
 
   it('computes NOTHING new — both numbers are documentRuntimeMinutes at the two paces', () => {
