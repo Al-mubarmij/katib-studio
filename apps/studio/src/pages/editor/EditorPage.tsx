@@ -121,6 +121,7 @@ import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
+import { readBackup } from '@/shared/persistence/crashBackup'
 import {
   addedToTerms,
   alreadyInTerms,
@@ -2641,6 +2642,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         // still names the folder they are about to make.
         title: doc.id === activeDocument.id ? activeDocument.title : doc.title,
         formatId: doc.formatId,
+        // Does this document hold work its last save does not (ADR 0217)? Read from the
+        // crash backup with the SAME test `openDocument` uses to offer a restore — a
+        // backup written after the save it was taken against. Reading it here is not
+        // restoring it: ADR 0011's backup is offered and never silently applied, and
+        // nothing about the packet changes; Hand off only says which documents it is
+        // about to take from their last save. The OPEN document is excluded because it
+        // reaches the packet live, edits and all.
+        editsNotSaved:
+          doc.id !== activeDocument.id &&
+          (readBackup(doc.id)?.backedUpAt ?? '') > doc.updatedAt,
       }))
   }, [documents, activeDocument, activeProject])
 

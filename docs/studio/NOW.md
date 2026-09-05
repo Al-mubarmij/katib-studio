@@ -150,6 +150,14 @@ for `'chars'`, so it lands there rather than in a fourth branch. Answered on 202
 destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
 reads — so a project type that declares no note exports byte for byte what it always did.
 
+**Hand off no longer contradicts itself about unsaved work (ADR 0217).** Every document
+but the open one is assembled from its LAST SAVE, and the pane used to promise the folder
+was made from what is on screen — so a Campaign whose Message had been typed into and
+never saved was refused with "The manuscript has no written body text" under that promise.
+The report now names each document it is about to take from its last save and names the
+three steps out, and the header claims only the document it is true of. ADR 0011 is
+untouched: the crash backup is read to say the fact, never applied to make the folder.
+
 **The campaign's WEB PAGE landed on 2026-09-05 (ADR 0210)**, and it landed ahead of the two
 above because it needed none of their seams. It is the archive's Web Page Section-Stack as
 one Format record: five typed section roles — hero, about, feature, pricing, FAQ, in the
