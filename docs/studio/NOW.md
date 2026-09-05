@@ -104,6 +104,14 @@ Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budg
 (ADR 0109): the blocker ADR 0203 found, a Campaign with no Deliverables page, answered by
 ADR 0213 below — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
+**A defect in Hand off is answered (ADR 0218, 2026-09-05).** The pane opened on seven
+complaints that named checkboxes it had itself drawn unticked and greyed — it kept what
+was ticked in two places, a state seeded once and an expression that folded availability
+in, and the report read the state. What is ticked is now one derived value, so the boxes,
+the report and the bytes agree, and an item filled after the pane opens ticks itself. What
+the report still cannot tell apart is "not written yet" from "this kind of document can
+never have one"; the data seam for that is ADR 0213's, and it is its own unit.
+
 **Landed 2026-09-05: a campaign has a Deliverables page (ADR 0213).** The deliverables
 profile demanded shot columns, footage types, caption norms and a short frame of every
 production kind, so the Campaign declared none (ADR 0158) and its Deliverables button was

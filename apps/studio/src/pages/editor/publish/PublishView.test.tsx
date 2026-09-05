@@ -163,12 +163,26 @@ function render(
   pace?: { speakingWpm?: number; readingWpm?: number },
   options: { dirty?: boolean } = {},
 ): void {
-  const doc = makeDocument()
+  renderDocument(makeDocument(), pace, options)
+}
+
+/**
+ * The same render, over a document the test names — so a second call can hand the SAME
+ * mounted view a document that has gained something, which is how ADR 0218's "an item
+ * ticks itself the moment it is filled" is checked without unmounting.
+ */
+function renderDocument(
+  doc: StudioDocument,
+  pace?: { speakingWpm?: number; readingWpm?: number },
+  options: { dirty?: boolean } = {},
+): void {
   const profile = deliverablesProfileFor('deliverables.long-video')
   if (!profile) throw new Error('the long-video deliverables profile is missing')
-  host = document.createElement('div')
-  document.body.appendChild(host)
-  root = createRoot(host)
+  if (!host) {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+  }
   act(() => {
     root?.render(
       // Wrapped, because "How this works" is only offered where the shell provides it —
@@ -413,6 +427,69 @@ describe('the Hand off view', () => {
     // And it really refuses: greyed by ARIA alone still receives the click.
     act(() => button?.click())
     expect(saved).toHaveLength(0)
+  })
+})
+
+/* ---- what is ticked is what is there (ADR 0218) ------------------------------ */
+
+describe('what starts ticked', () => {
+  /** Every "ticked but has nothing written in it" line the report is showing. */
+  function emptyTickedFindings(): string[] {
+    return [...(host?.querySelectorAll('.pb-finding[data-kind="empty-selected"]') ?? [])].map(
+      (el) => el.textContent ?? '',
+    )
+  }
+
+  it('complains about no box the writer can see is not ticked', () => {
+    render()
+    // Before ADR 0218 this fixture — a written script with the deliverables not yet
+    // filled — opened Hand off on six of these at once, one per empty item, each naming
+    // a box drawn unticked and greyed two screens below it.
+    expect(emptyTickedFindings()).toEqual([])
+    // What is left is what the report exists to say: the writer's own material is being
+    // held back, which is a choice, not a gap.
+    const kinds = new Set(
+      [...(host?.querySelectorAll('.pb-finding') ?? [])].map((el) => el.getAttribute('data-kind')),
+    )
+    expect([...kinds]).toEqual(['held-back'])
+  })
+
+  it('leaves an item with nothing in it off, and says on the row why', () => {
+    render()
+    expect(checkbox('pronunciation').checked).toBe(false)
+    expect(checkbox('pronunciation').disabled).toBe(true)
+    const note = host?.querySelector('#pb-item-pronunciation-note')?.textContent ?? ''
+    expect(note).toBe('Nothing in this yet.')
+  })
+
+  it('ticks an item the moment the writer fills it, without asking them to find the box', () => {
+    render()
+    expect(checkbox('pronunciation').checked).toBe(false)
+    renderDocument({
+      ...makeDocument(),
+      deliverables: {
+        terms: [{ id: 't1', term: 'Chernobyl', respelling: 'chur-NOH-bil' }],
+      },
+    })
+    // The default is recomputed, not frozen at mount: this is the one thing seeding the
+    // set from `availability` once could never do.
+    expect(checkbox('pronunciation').checked).toBe(true)
+    expect(checkbox('pronunciation').disabled).toBe(false)
+  })
+
+  it('keeps the writer’s own answer when the document changes underneath it', () => {
+    render()
+    act(() => checkbox('script').click())
+    expect(checkbox('script').checked).toBe(false)
+    renderDocument({
+      ...makeDocument(),
+      deliverables: {
+        terms: [{ id: 't1', term: 'Chernobyl', respelling: 'chur-NOH-bil' }],
+      },
+    })
+    // A hand on a box outranks the default, and goes on outranking it.
+    expect(checkbox('script').checked).toBe(false)
+    expect(checkbox('pronunciation').checked).toBe(true)
   })
 })
 

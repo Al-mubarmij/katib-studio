@@ -72,7 +72,8 @@ import { exportLabelsFor } from '../deliverables/exportLabels'
  * comments — is OFF. Not hidden, not silently dropped: listed, named, and off, so the
  * writer can see what is being held back and can send it if they mean to. That is the
  * one promise this feature exists to keep, and it is enforced in core, not here: the
- * default selection is the recipe's `out` items and nothing else.
+ * default selection is the recipe's `out` items that have something written in them,
+ * and nothing else (ADR 0218).
  *
  * It builds nothing itself. The recipe is pack DATA, the serializers are core's, and
  * the assembly, the safe filenames and the SHA-256 manifest are ADR 0021's packet
@@ -393,33 +394,66 @@ export function PublishView(props: PublishViewProps) {
     [recipe, context],
   )
 
-  const [selection, setSelection] = useState<ReadonlySet<string>>(
-    () => new Set(recipe.items.filter((item) => item.nature === 'out').map((item) => item.id)),
-  )
+  /**
+   * WHAT IS TICKED IS ONE VALUE, NOT TWO (ADR 0218).
+   *
+   * `answers` holds the writer's OWN answers and nothing else: an id is in here only
+   * because a hand moved that checkbox. Everything else is the DEFAULT, and the default
+   * is the one the recipe data already states in its own words — "**out** this is the
+   * work. It goes in the folder unless the writer says no. **internal** this is the
+   * writer's own working material. It stays behind unless the writer says yes"
+   * (`packages/packs/src/publishRecipes.ts`, the file head) — narrowed by the fact the
+   * engine has always enforced: it refuses to write an empty file
+   * (`publishItemHasContent`, `packages/core/src/publish.ts`). An item with nothing
+   * written into it cannot go in the folder, so it is not ticked.
+   *
+   * Before this, `selection` was seeded once with every `out` item and never consulted
+   * `availability`, while the checkbox two hundred lines down drew `available &&
+   * selection.has(id)` and `applyPreset` right below filtered on it. So the view held
+   * one answer and drew another, and `publishPreflight` — which reads the state, not the
+   * drawing — reported six complaints about boxes a writer could see were not ticked:
+   * "'Shot list' is ticked but has nothing written in it". The fix is not to seed the
+   * set more carefully; it is to stop keeping a second copy of the answer. `selection`
+   * is now DERIVED, so the boxes, the report and the bytes read the same value.
+   *
+   * It also restores what seeding once could never do: an item the writer fills AFTER
+   * opening Hand off ticks itself, because the default is recomputed rather than frozen
+   * at mount.
+   */
+  const [answers, setAnswers] = useState<ReadonlyMap<string, boolean>>(() => new Map())
 
-  const toggle = useCallback((id: string) => {
-    setSelection((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-    setOutcome({ kind: 'idle' })
-  }, [])
+  const selection = useMemo<ReadonlySet<string>>(() => {
+    const ticked = new Set<string>()
+    for (const item of recipe.items) {
+      if (availability.get(item.id) !== true) continue
+      if (answers.get(item.id) ?? item.nature === 'out') ticked.add(item.id)
+    }
+    return ticked
+  }, [recipe, availability, answers])
+
+  const toggle = useCallback(
+    (id: string) => {
+      const wanted = !selection.has(id)
+      setAnswers((current) => new Map(current).set(id, wanted))
+      setOutcome({ kind: 'idle' })
+    },
+    [selection],
+  )
 
   /**
    * PER-RECIPIENT PACKAGES (P8 item 4, FILM-009, ADR 0103) — a preset PRE-FILLS
    * `selection` from its named subset; it does not lock anything, so every box stays
-   * hand-toggleable afterward through `toggle` above. Filtered through `availability`
-   * (the SAME map the checklist and the checkboxes already read) so a preset never
-   * ticks an item that has nothing written into it yet.
+   * hand-toggleable afterward through `toggle` above. A preset is a set of ANSWERS — yes
+   * to the items it names, no to the rest — so it goes through the same `availability`
+   * filter every other answer does and can never tick an item with nothing written into
+   * it yet.
    */
   const applyPreset = useCallback(
     (itemIds: readonly string[]) => {
-      setSelection(new Set(itemIds.filter((id) => availability.get(id) === true)))
+      setAnswers(new Map(recipe.items.map((item) => [item.id, itemIds.includes(item.id)] as const)))
       setOutcome({ kind: 'idle' })
     },
-    [availability],
+    [recipe],
   )
 
   /**
@@ -934,7 +968,9 @@ export function PublishView(props: PublishViewProps) {
                         id={id}
                         className="pb-item__check"
                         type="checkbox"
-                        checked={available && selection.has(item.id)}
+                        // `selection` already folds `availability` in (ADR 0218), so
+                        // this draws the value the report and the bytes read.
+                        checked={selection.has(item.id)}
                         disabled={!available}
                         aria-describedby={`${id}-note`}
                         onChange={() => toggle(item.id)}

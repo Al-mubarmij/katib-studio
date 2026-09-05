@@ -455,9 +455,15 @@ describe('the report you read before you hand off (FR-U059, ADR 0036 §5)', () =
     await withScript()
     await handOff()
     expect(q('.pb-preflight__title').textContent).toBe('Before you hand off')
-    // A written script with nothing else in it has one finding and it is not a refusal:
-    // the packaging text is offered and empty. The report says the folder CAN be written.
-    expect(q('.pb-preflight__lead').textContent).toContain('The folder can be written')
+    // A written script with nothing else in it has NOTHING to report (ADR 0218). It read
+    // "The folder can be written. These are worth knowing first." until then, above a
+    // list of complaints that the packaging text and every empty deliverable were
+    // "ticked but has nothing written in it" — about boxes the same view drew unticked
+    // and greyed. Nothing is ticked that is not there, so there is nothing to say.
+    expect(q('.pb-preflight__clear').textContent).toContain(
+      'Nothing here would stop the folder being written',
+    )
+    expect(all('.pb-finding')).toHaveLength(0)
   })
 
   it('names what would stop it, and what is being held back, in plain sentences', async () => {
