@@ -886,6 +886,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editPackaging,
     editDeliverables,
     editProjectBrief,
+    importProjectBrief,
     projectBrief,
     readDocument,
     addTranslation,
@@ -4497,6 +4498,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             brief={brief}
             onEdit={editProjectBrief}
             onShowRuntimeTarget={showRuntimeTarget}
+            onImportFile={importProjectBrief}
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView

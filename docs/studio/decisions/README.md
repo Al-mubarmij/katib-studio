@@ -187,6 +187,7 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0179](0179-a-word-file-comes-back-in-as-a-document.md) — A Word file comes back in as a document
 - [0180](0180-ideate-holds-the-named-methods.md) — Ideate holds the named methods, taken from their own sources rather than from any deck
 - [0181](0181-the-owner-rulings-live-in-the-records.md) — The owner's launch rulings live in the records, not only in the launch folder
+- [0182](0182-a-brief-usually-arrives-as-a-file.md) — A brief usually arrives as a file
 - [0183](0183-the-language-equality-law-is-the-studios.md) — The language-equality law is the studio's, not only the website's
 - [0184](0184-the-brand-is-the-studio-in-both-scripts.md) — The brand is the studio, in both scripts: the identity rule and the Arabic mark
 - [0185](0185-adr-numbers-are-claimed-not-guessed.md) — ADR numbers are claimed before the ADR is written, not guessed at the end
@@ -196,3 +197,4 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0190](0190-the-project-file-arrives-when-a-file-is-made-or-read.md) — The project file arrives when a file is being made or read, not when the studio opens
 - [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it
 - [0198](0198-the-version-panel-and-the-change-note.md) — The version panel and the change note
+- [0199](0199-library-workspace-redesign.md) — The Library belongs to the Studio workspace

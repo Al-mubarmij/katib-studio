@@ -160,6 +160,7 @@ import {
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
+  type BriefImportField,
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
   toggleBeat as toggleBeatPure,
@@ -212,6 +213,7 @@ import {
   type ProjectTypeDocumentSeed,
 } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import type { readBriefFile } from '@/shared/fileImports'
 import {
   checkPersisted,
   requestPersistOnce,
@@ -326,6 +328,20 @@ export interface BackCatalogueFileResult {
    */
   left?: readonly string[]
 }
+
+/**
+ * What one brief file did (ADR 0182). Never a boolean: the writer has to be able to see
+ * which of their fields the file filled and, just as importantly, which of its passages
+ * this studio's brief had no field for.
+ */
+export type BriefFileImportOutcome =
+  | {
+      ok: true
+      placed: readonly { fieldId: string; heading: string }[]
+      unplaced: readonly { heading: string; text: string; reason: 'no-matching-field' | 'field-already-written' }[]
+      left: readonly string[]
+    }
+  | { ok: false; reason: string }
 
 /** The small persistence seam is injectable so every failure point can be proved. */
 export interface BackCataloguePersistence {
@@ -717,6 +733,13 @@ export interface StudioValue {
    * from, and nothing writes to it any more.
    */
   editProjectBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
+  /**
+   * Fill this job's brief from a file it arrived as (ADR 0182). The FIELDS come from
+   * the caller, which reads them off the project type's own profile — so every project
+   * type that has a brief has this, in its own words, and none of them is named here.
+   * One undoable step, and it never overwrites a field the writer has written.
+   */
+  importProjectBrief: (file: File, fields: readonly BriefImportField[]) => Promise<BriefFileImportOutcome>
   /**
    * The resolved brief for the job the open document belongs to — the project's own, or
    * the one still on a document from before the move. Always a record, never null: a
@@ -1607,6 +1630,27 @@ export function StudioProvider({
       )
     },
     [commitSnapshot, projectOf],
+  )
+
+  /**
+   * Fill the brief from a file (ADR 0182). The reader is lazy for the same reason the
+   * Word one is, and the whole fill is ONE `editProjectBrief` call, so ⌘Z takes the
+   * import back in a single step exactly as it takes back a typed line.
+   */
+  const importProjectBrief = useCallback(
+    async (file: File, fields: readonly BriefImportField[]): Promise<BriefFileImportOutcome> => {
+      let reading: Awaited<ReturnType<typeof readBriefFile>>
+      try {
+        const { readBriefFile: read } = await import('@/shared/fileImports')
+        reading = await read(file, fields)
+      } catch {
+        return { ok: false, reason: 'That file could not be read. It takes .txt, Markdown and Word (.docx) files.' }
+      }
+      const result = reading.fill(projectBriefRef.current)
+      if (result.placed.length > 0) editProjectBrief(() => result.brief)
+      return { ok: true, placed: result.placed, unplaced: result.unplaced, left: reading.left }
+    },
+    [editProjectBrief],
   )
 
   // The version this document is currently sitting on — the parent for the NEXT saved
@@ -2684,15 +2728,13 @@ export function StudioProvider({
       if (file.name.toLowerCase().endsWith('.docx')) {
         try {
           // Reached the same way the Word ENCODER is (ADR 0130's code-split seam, ADR
-          // 0143 §2): a writer who never opens a Word file never loads the reader. It
-          // is small — nothing like the encoder — but the entry budget is the studio's
-          // tightest, and a reader used once a project has no business sitting in it.
-          // The PREPARATION goes with it: `importWordFile` does both halves inside the
-          // chunk, so core's Word-only block conversion is not entry code either.
-          const { importWordFile } = await import('@/shared/importDocx')
-          const reading = await importWordFile(file, options)
-          left = reading.left
-          prepared = reading.prepared
+          // 0143 §2): a writer who never opens a Word file never loads the reader, the
+          // OOXML walker, or the core function that turns its blocks into sections. The
+          // entry budget is this studio's tightest and none of that belongs in it.
+          const { importWordDocument } = await import('@/shared/fileImports')
+          const done = await importWordDocument(file, options)
+          left = done.left
+          prepared = done.prepared
         } catch {
           results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
           continue
@@ -4896,6 +4938,7 @@ export function StudioProvider({
       editTarget,
       editBrief,
       editProjectBrief,
+      importProjectBrief,
       projectBrief,
       readDocument,
       addTranslation,
@@ -5058,6 +5101,7 @@ export function StudioProvider({
       editTarget,
       editBrief,
       editProjectBrief,
+      importProjectBrief,
       projectBrief,
       readDocument,
       addTranslation,
