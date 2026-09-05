@@ -470,7 +470,3 @@ module (`arabicText.ts`, ADR 0163) is on a sibling branch and not yet on main; t
 normaliser this reuses folds diacritics but leaves tatweel, which Unicode classifies as a
 letter. **To close it:** when ADR 0163 merges, point that line at the shared module rather
 than leaving two places that strip U+0640.
-
-### B11. Ad destination acceptance
-
-ADR 0200: exact platform counts, native upload and Meta placement previews remain open; see its limits.

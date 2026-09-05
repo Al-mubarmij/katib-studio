@@ -302,9 +302,8 @@ describe('making a project', () => {
       expect(projects.saved[0]?.title).toBe(type.label)
       // The kind's own seeds, created by the same route File ▸ New project uses.
       expect(documents.docs.size).toBe(type.documents.length)
-      // The landing seed is stored last so it opens; persistence insertion order is not pack order.
-      expect([...documents.docs.values()].map((doc) => doc.formatId).sort()).toEqual(
-        type.documents.map((seed) => seed.formatId).sort(),
+      expect([...documents.docs.values()].map((doc) => doc.formatId)).toEqual(
+        type.documents.map((seed) => seed.formatId),
       )
     },
   )

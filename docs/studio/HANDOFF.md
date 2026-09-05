@@ -50,9 +50,3 @@ browser. The current browser policy check is unavailable; do not bypass it.
 - Real-browser acceptance (per-phase / pre-release, NOT the per-commit gate): `pnpm run studio:e2e` — Playwright over Chromium/Firefox/WebKit + a Pixel-7 profile (ADR 0126). This suite, not the browser pane, is where timing/real-key/focus claims get proven — constraint 7 still binds the pane.
 - PWA-only acceptance: `pnpm --filter @katib/studio exec playwright test e2e/pwa.spec.ts` checks service-worker activation, the manifest, and the real persistence answer in Preferences ▸ Backups (ADR 0162), across the three desktop engines.
 - Do not use root `npm install`; Studio uses pnpm. When browser access is available, verify in a fresh tab.
-
-## Ad-Variant Matrix acceptance
-
-ADR 0200 requires real-browser typing, save/reopen, both themes, small-screen and
-Arabic verification. Browser policy verification is unavailable; do not bypass it.
-The [grounding spec](reference/ad-variant-matrix-grounding-2026-09-05.md) is the reviewer’s entry.

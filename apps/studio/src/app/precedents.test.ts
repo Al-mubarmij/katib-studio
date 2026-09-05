@@ -49,7 +49,6 @@ const CITED_PATHS = /(?:research|reference)\/[a-z0-9._-]+\.md/g
  * comment must carry the `Precedent:` line; a row here whose file lacks it fails.
  */
 const CENSUS: readonly string[] = [
-  'pages/editor/AdVariantMatrix.tsx',
   // The translations grid (CAT/subtitle editors' shared form) and the shot list
   // (the trade's numbered scene-grouped table) — both re-grounded by the owner's
   // 2026-08-21 feedback pass with their corpus entries cited in the file head.

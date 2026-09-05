@@ -1,7 +1,8 @@
 # ADR 0200 — Ad-Variant Matrix across platforms
 
 - **Date:** 2026-09-05
-- **Status:** Implemented; browser acceptance pending.
+- **Status:** Reverted unbuilt by ADR 0201 (2026-09-05). The decision is kept here as
+  the record of a turn taken and reversed; the code it describes is no longer on `main`.
 - **Numbering:** 0200, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.
 
@@ -42,3 +43,12 @@ open in Open questions B11.
 
 Prose-only Focus, Skim and Coverage controls are greyed for the declared ad surface
 in both the menu and status rail; they cannot turn on an invisible lens.
+
+## 2026-09-05 — reverted by ADR 0201
+
+This ADR's implementation was merged to `main` while this record still said browser
+acceptance was pending, and it was backed out the same day. ADR 0201 gives the reasons
+against the studio's own decision rule and names what a rebuilt Ad-Variant Matrix has to
+do differently. The primary-source corpus entry this unit produced,
+`research/ad-variant-matrix-platforms.md`, is DELIBERATELY KEPT: its Google, Microsoft and
+Meta findings are durable and the rebuild starts from them rather than re-buying them.

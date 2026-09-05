@@ -13,14 +13,12 @@ import {
   THREAD_FORMAT,
 } from './formats'
 import {
-  AD_MATRIX_PROJECT_TYPE,
   BLANK_PROJECT_TYPE,
   CAMPAIGN_PROJECT_TYPE,
   LONG_VIDEO_PROJECT_TYPE,
   landingSeed,
   type ProjectType,
 } from './projectTypes'
-import { GOOGLE_AD_FORMAT, MICROSOFT_AD_FORMAT, META_AD_FORMAT } from './adFormats'
 import { TUTORIAL_PROJECT_TYPE } from './tutorialProject'
 
 const FORMATS: Record<string, Format> = {
@@ -36,9 +34,6 @@ const FORMATS: Record<string, Format> = {
   // here that belongs to no video's job. Registered like any other, so `formatFor`
   // resolves it and File ▸ New lists it with the rest.
   [MESSAGE_FORMAT.id]: MESSAGE_FORMAT,
-  [GOOGLE_AD_FORMAT.id]: GOOGLE_AD_FORMAT,
-  [MICROSOFT_AD_FORMAT.id]: MICROSOFT_AD_FORMAT,
-  [META_AD_FORMAT.id]: META_AD_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */
@@ -71,7 +66,6 @@ const PROJECT_TYPES: Record<string, ProjectType> = {
   // row 0, ADR 0158). Not hidden — it is a production kind, so it belongs in File ▸ New
   // project, which is exactly what this line does and the only code change it needs.
   [CAMPAIGN_PROJECT_TYPE.id]: CAMPAIGN_PROJECT_TYPE,
-  [AD_MATRIX_PROJECT_TYPE.id]: AD_MATRIX_PROJECT_TYPE,
   // Registered and resolvable like any other, but `hidden`: it is the FALLBACK every
   // untyped project and every unknown pack id resolves to (`projectTypeFor` below), not
   // a production a writer picks. Removing it would orphan those projects; offering it
