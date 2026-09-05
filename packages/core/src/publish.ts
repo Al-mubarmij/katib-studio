@@ -35,6 +35,7 @@ import {
   sourceLines,
 } from './packaging'
 import { briefOf, type Brief } from './brief'
+import { type LengthCap } from './types'
 import { type PaceDefaults } from './pace'
 // The honest clock (ADR 0042 §3): the SAME basis sentence every in-app surface
 // renders, so the handed-off chapters and shorts files can never disagree with the
@@ -77,10 +78,11 @@ import {
   type ProductionPacketRegistry,
   type Sha256Digest,
 } from './deliverables'
-import { materialCredit, type StudioDocument } from './document'
+import { materialCredit, openPromises, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
 import { isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
+import { handoffNoteOf } from './handoffNotes'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
 // Read directly, not through `document.ts`'s `documentTranslations` wrapper: this file
 // already reads every other document field it needs straight off `StudioDocument`, and
@@ -220,7 +222,70 @@ export interface PublishRecipe {
    * recipe with no presets renders no preset row at all.
    */
   turnoverPresets?: readonly { id: string; label: string; itemIds: readonly string[] }[]
+  /**
+   * THE NOTE THAT GOES OUT WITH EACH SECTION (ADR 0195) — declared here, on the recipe,
+   * because the note exists for the hand-off: a copy deck's per-page notes column is
+   * read by the designer and the developer building from the deck, never kept by the
+   * writer (`research/copywriting-deliverables-and-tools.md` §1). A recipe that declares
+   * none has no such field anywhere in the studio, which is how availability stays DATA
+   * per production kind (ADR 0002) rather than a control every project grows.
+   *
+   * The words live here for the same reason every other recipe word does: they reach the
+   * writer's own control AND the delivered files, so they are localised in one place
+   * (`publishRecipeVocab.ts`).
+   */
+  sectionNote?: {
+    /** What the card and the delivered heading are called. */
+    label: string
+    /** One honest sentence under the control. */
+    blurb: string
+    /** The empty field's placeholder. */
+    hint: string
+  }
+  /**
+   * WHAT THIS PRODUCTION KIND WANTS LOOKED AT BEFORE IT GOES (ADR 0195, roadmap M12) —
+   * named checks the report below runs IN ADDITION to the engine's own preflight.
+   *
+   * Declared, never hardcoded: the video recipe names none and its report is byte-for-
+   * byte what it always was. Every one of them is a plain statement of a fact the writer
+   * can act on, and NONE of them refuses anything — `wouldRefuse` is still decided by
+   * the engine alone (ADR 0004; ADR 0088's own "never a score, never a gate").
+   */
+  handoffChecks?: readonly PublishCheckSpec[]
+  /**
+   * Whether this recipe's index page carries THE VERSION PANEL (ADR 0198) — the saved
+   * version the folder was handed off at, the writer's note on it, and the plain counts
+   * against the version before.
+   *
+   * DATA per project type, never a hardcoded surface (ADR 0002, CLAUDE.md's
+   * availability rule): the copy deck declares it because a client reads a deck as one
+   * of several rounds and asks which round this is; the video packet declares nothing,
+   * so every packet it has ever produced stays byte-identical.
+   *
+   * Absent means no panel.
+   */
+  versionPanel?: boolean
 }
+
+/**
+ * One declared pre-hand-off check. Each reads only what the document and the pack
+ * already hold, and each is skipped in silence when the document's Format has nothing
+ * for it to read — the two-sided declaration ADR 0169 established, so a check declared
+ * for a deck says nothing about a Newsletter that has no such part.
+ */
+export type PublishCheckSpec =
+  /** A section that exists and has no words in it. */
+  | { readonly id: 'empty-section' }
+  /**
+   * A part the Format declares that this document has no section for at all. Names the
+   * roles by `Format.structureTemplate`'s own ids, so the sentence uses the pack's own
+   * label for the part and a Format without that role is skipped.
+   */
+  | { readonly id: 'missing-part'; readonly roleIds: readonly string[] }
+  /** A named brief line with nothing written in it. */
+  | { readonly id: 'empty-brief-field'; readonly fieldIds: readonly string[] }
+  /** A promise set up in the writing and not paid off. */
+  | { readonly id: 'open-promise' }
 
 /* ---- what a publish serializer is handed --------------------------------------- */
 
@@ -280,6 +345,13 @@ export interface PublishContext {
    * exactly what every packet written before this field existed still gets.
    */
   takes?: DocTakes
+  /**
+   * The recipe's own `sectionNote` declaration, resolved for the packet's language and
+   * passed in like `labels` and `chrome` (ADR 0195). Absent means this production kind
+   * declares no per-section note, and every file it writes is byte-identical to what it
+   * shipped before the field existed — which is what keeps the video packet untouched.
+   */
+  sectionNote?: { label: string }
 }
 
 type PublishSerializer = (context: PublishContext) => string
@@ -308,6 +380,35 @@ function spansFor(context: PublishContext): HandoffSpans | undefined {
     context.pace,
     context.labels.defaultGraphicHoldSeconds,
   )
+}
+
+/**
+ * One row per written section, keyed for the person implementing the copy (ADR 0195).
+ *
+ * A section with nothing written in it is not a row: an empty string with a key is
+ * something to implement, and there is nothing there to implement.
+ */
+function copyStringRows(
+  document: StudioDocument,
+): readonly { key: string; section: string; copy: string; note: string }[] {
+  const documentKey = slugify(document.title) || 'document'
+  const used = new Map<string, number>()
+  const rows: { key: string; section: string; copy: string; note: string }[] = []
+  for (const section of document.sections) {
+    const copy = section.body.trim()
+    if (!copy) continue
+    const title = section.title.trim()
+    const stem = slugify(title) || slugify(section.role ?? '') || 'section'
+    const seen = used.get(stem) ?? 0
+    used.set(stem, seen + 1)
+    rows.push({
+      key: `${documentKey}.${stem}${seen > 0 ? `-${seen + 1}` : ''}`,
+      section: title,
+      copy,
+      note: handoffNoteOf(section),
+    })
+  }
+  return rows
 }
 
 /* Emptiness, judged on the DATA rather than on the serialized bytes. */
@@ -373,7 +474,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     isSpokenSurface(format) ? toAutocue(document) : '',
   // Format-neutral, and correctly universal (confirmed by the C-082 grounding pass):
   // every Format gets its own manuscript back as plain Markdown, unchanged.
-  'publish.script.master': ({ document }) => toMarkdown(document),
+  'publish.script.master': ({ document, sectionNote }) => toMarkdown(document, { sectionNote }),
   // NOT `toScriptWithSources` — and this is a decision, not an oversight.
   //
   // That export appends each material's TITLE, SOURCE **and BODY**, and the body is
@@ -388,6 +489,44 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   'publish.script.sources': ({ document }) => {
     const sources = sourceLines(document.materials ?? [])
     return sources ? `${toMarkdown(document)}\n## Sources\n\n${sources}\n` : ''
+  },
+
+  // ---- the copy as keyed strings (ADR 0195) -------------------------------------
+  //
+  // The form the person IMPLEMENTING copy actually consumes: a stable key beside each
+  // string, exported for engineering. It is transcribed from Ditto's shipped "Dev IDs"
+  // — every text component carries a stable key for hand-off
+  // (`research/copywriting-deliverables-and-tools.md` §2.3, checked 2026-09-03) — and it
+  // is what makes a developer's turnover package a different SUBSET rather than the same
+  // files under a second name (ADR 0103).
+  //
+  // The key is DERIVED from the writing, never minted: the document title and the
+  // section title, slugified, with a numeral appended only when two sections in one
+  // document share a title. So it is readable, deterministic, and stable exactly as long
+  // as those titles are — which the CSV's own note says out loud rather than implying a
+  // permanence the studio cannot promise. The section id is deliberately not used: a
+  // UUID is stable and unreadable, and nobody types one into a template.
+  'publish.copy.strings-csv': (context) => {
+    const rows = copyStringRows(context.document)
+    if (rows.length === 0) return ''
+    const chrome = context.chrome ?? DEFAULT_PUBLISH_CHROME
+    const words = chrome.copyStrings
+    return toCsv([
+      [words.keyHeader, words.sectionHeader, words.copyHeader, words.noteHeader],
+      ...rows.map((row) => [row.key, row.section, row.copy, row.note]),
+    ])
+  },
+  'publish.copy.strings-json': (context) => {
+    const rows = copyStringRows(context.document)
+    if (rows.length === 0) return ''
+    // A flat key-to-string map, which is the shape every localization file already has;
+    // the note and the section title are not in it, because a string file holds strings.
+    // They are in the CSV beside it, which is the sheet a person reads.
+    return `${JSON.stringify(
+      Object.fromEntries(rows.map((row) => [row.key, row.copy])),
+      null,
+      2,
+    )}\n`
   },
 
   // The as-recorded and translated TRANSCRIPTS that used to live here are CUT
@@ -489,6 +628,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
       context.language,
       context.chrome,
       spansFor(context),
+      context.sectionNote,
     ).content,
   // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
   // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
@@ -1378,6 +1518,44 @@ export interface PublishIndexPart {
   runtimeSeconds?: number
 }
 
+/**
+ * THE VERSION PANEL a deck's index page prints (ADR 0198) — the saved version this
+ * folder was handed off at, what the writer said changed in it, and the plain counts
+ * derived from the comparison with the version before.
+ *
+ * Everything here is a fact the studio actually holds. The copy deck's own convention
+ * writes "V1 (of 3)" where the total is the versions PLANNED
+ * (`research/copywriting-deliverables-and-tools.md` §1); the studio cannot know a plan,
+ * so `total` is the versions SAVED and the panel says so in the writer's own terms
+ * rather than claiming a number it does not have (ADR 0004).
+ */
+export interface PublishVersionPanel {
+  /**
+   * The version's own name, as the writer named it in History — ABSENT for a version
+   * they never named, whose stored `label` is its own ISO `createdAt` and would print
+   * a machine timestamp at the head of the sentence with the same moment, humanised,
+   * three words later. `versionPanelFrom` drops it; the renderer then uses the
+   * chrome's `unnamedTemplate`, which says the same thing without a name.
+   */
+  label?: string
+  number: number
+  total: number
+  savedAt: string // ISO
+  /** The writer's own account of what changed. Empty prints no line. */
+  note: string
+  /** What changed against the version before it. Absent when this is the first save. */
+  since?: {
+    number: number
+    addedSections: number
+    removedSections: number
+    changedSections: number
+    wordsBefore: number
+    wordsAfter: number
+  }
+  /** Whether the writing moved on after that version was saved. */
+  unsaved: boolean
+}
+
 export interface PublishIndexOptions {
   recipe: PublishRecipe
   /** The project's real name, exactly as the writer wrote it. */
@@ -1389,6 +1567,22 @@ export interface PublishIndexOptions {
   language?: PublishLanguage
   /** The chrome catalog resolved for `language`. Absent means the English default. */
   chrome?: PublishChrome
+  /**
+   * The published cap on the field each packaging file holds, by artifact id (ADR
+   * 0174) — pack DATA the caller resolves from the destination profile, passed in like
+   * `chrome` rather than looked up here, because core imports no pack.
+   *
+   * It is here because a hand-off is read by somebody who is about to paste these
+   * words into the destination, and until now the packet said what each file WAS and
+   * never what it had to fit. Absent leaves every row exactly as it was.
+   */
+  caps?: Readonly<Record<string, LengthCap>>
+  /**
+   * The version this folder was handed off at (ADR 0198). Printed only when the recipe
+   * declares a panel AND this is given, so a packet from a recipe that declares none —
+   * every video packet — is byte-identical to what it always was.
+   */
+  version?: PublishVersionPanel
 }
 
 /**
@@ -1545,9 +1739,24 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
                   // doc comment states: a group note repeated identically against six
                   // unrelated leaf names is not a description of any one of them.
                   const described = file.note ?? item.note
+                  // …and what it has to fit, where the destination publishes a cap for
+                  // it (ADR 0208). Every cap the field declares, so a description says
+                  // both its character and its byte limit — the pair that diverges in
+                  // Arabic. The number is localized like every other digit in the page.
+                  const fileCap = options.caps?.[file.artifactId]
+                  const capLine = fileCap
+                    ? [fileCap, ...(fileCap.alsoCapped ?? [])]
+                        .map((cap) =>
+                          formatChromeTemplate(chrome.index.capTemplate, {
+                            max: localizeDigits(cap.max.toLocaleString('en-US'), language),
+                            unit: chrome.index.capUnitWords[cap.countedIn ?? 'graphemes'],
+                          }),
+                        )
+                        .join(' ')
+                    : ''
                   const cells = [
                     `<td class="file"><code>${escapeHtml(shown)}</code></td>`,
-                    `<td>${escapeHtml(described)}</td>`,
+                    `<td>${escapeHtml(capLine ? `${described} ${capLine}` : described)}</td>`,
                     `<td class="sha"><code>${escapeHtml(entry?.digest ?? '')}</code></td>`,
                   ]
                   return `<tr>${reorder(cells).join('')}</tr>`
@@ -1598,6 +1807,47 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     })
     .filter((block) => block.length > 0)
     .join('\n')
+
+  // THE VERSION PANEL (ADR 0198). Printed only when the recipe declares one AND the
+  // caller passed a version, so a recipe that declares none renders the empty string
+  // and its page is unchanged to the byte. Every line is a fact the studio holds: the
+  // version's own name and place in the saved run, the writer's note in their own
+  // words, the counts derived from the comparison, and — when the live document has
+  // moved on since — one sentence saying so, because a recipient who is told which
+  // version this is would otherwise read the folder as that version exactly.
+  const version = options.recipe.versionPanel === true && options.version ? options.version : null
+  const versionBlock = version
+    ? [
+        `<h2>${escapeHtml(chrome.version.heading)}</h2>`,
+        `<p class="note" dir="auto">${escapeHtml(
+          formatChromeTemplate(
+            version.label ? chrome.version.panelTemplate : chrome.version.unnamedTemplate,
+            {
+              label: version.label ?? '',
+              number: localizeDigits(String(version.number), language),
+              total: localizeDigits(String(version.total), language),
+              date: publishGeneratedAtDisplay(version.savedAt, language),
+            },
+          ),
+        )}</p>`,
+        version.note ? `<p dir="auto">${escapeHtml(version.note)}</p>` : '',
+        version.since
+          ? `<p class="note">${escapeHtml(
+              formatChromeTemplate(chrome.version.sinceTemplate, {
+                number: localizeDigits(String(version.since.number), language),
+                added: localizeDigits(String(version.since.addedSections), language),
+                removed: localizeDigits(String(version.since.removedSections), language),
+                changed: localizeDigits(String(version.since.changedSections), language),
+                before: localizeDigits(String(version.since.wordsBefore), language),
+                after: localizeDigits(String(version.since.wordsAfter), language),
+              }),
+            )}</p>`
+          : '',
+        version.unsaved ? `<p class="note">${escapeHtml(chrome.version.unsaved)}</p>` : '',
+      ]
+        .filter((line) => line.length > 0)
+        .join('\n')
+    : ''
 
   // What was held back is a fact about the JOB, so an item counts as included only
   // when at least one document actually carried it.
@@ -1654,6 +1904,7 @@ export function publishIndexHtml(options: PublishIndexOptions): string {
     // HMS's and SciLifeLab's README guidance — the owner ruled that an explanation
     // nobody asked for: the listing shows the names. Only the order remains.
     `<p class="note">${escapeHtml(chrome.index.namingRule)}</p>`,
+    versionBlock,
     sections,
     held.length > 0 ? `<h2>${escapeHtml(chrome.index.notInFolderHeading)}</h2>` : '',
     held.length > 0
@@ -1724,6 +1975,17 @@ export interface PublishArchiveOptions {
   language?: PublishLanguage
   /** The chrome catalog resolved for `language`. Absent means the English default. */
   chrome?: PublishChrome
+  /**
+   * The published cap on each packaging file's field, by artifact id (ADR 0208).
+   * Forwarded verbatim to the index page, which is the only thing that reads it.
+   */
+  caps?: Readonly<Record<string, LengthCap>>
+  /**
+   * The version this folder was handed off at (ADR 0198), passed straight through to
+   * `00-START-HERE.html`. Absent — or a recipe that declares no panel — renders the
+   * page exactly as it has always been rendered, down to the byte.
+   */
+  version?: PublishVersionPanel
 }
 
 export interface PublishedArchive {
@@ -1887,6 +2149,8 @@ export async function publishArchive(options: PublishArchiveOptions): Promise<Pu
       parts: indexParts,
       language: options.language,
       chrome: options.chrome,
+      caps: options.caps,
+      version: options.version,
     }),
   })
   return {
@@ -1926,6 +2190,12 @@ export type PublishFindingKind =
   | 'nothing-selected'
   /** Something the writer's own material says, stated as a fact and never as a fault. */
   | 'held-back'
+  /**
+   * Something this production kind's recipe asked to be looked at and the writing does
+   * not have (ADR 0195). A statement, not a fault and never a gate: a folder is written
+   * with these showing, exactly as it is with a held-back item showing.
+   */
+  | 'missing'
 
 export interface PublishFinding {
   /** Stable identity, so a list can be keyed and a test can name one. */
@@ -2026,8 +2296,88 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
     })
   }
 
+  // WHAT THIS PRODUCTION KIND ASKED TO BE LOOKED AT (ADR 0195, roadmap M12). Declared on
+  // the recipe, so a recipe naming none — the video's — runs none of this and reports
+  // exactly what it always did. None of them touches `wouldRefuse`.
+  for (const check of options.recipe.handoffChecks ?? []) {
+    findings.push(...runHandoffCheck(check, options))
+  }
+
   return {
     wouldRefuse: findings.some((finding) => finding.kind === 'refusal') || chosen.length === 0,
     findings,
   }
+}
+
+/**
+ * One declared check, run. Every branch reads only what the document and the pack
+ * already hold, and every branch is SILENT when the Format has nothing for it to read —
+ * a deck's Proof part means nothing to a Newsletter, and a check that invented a
+ * complaint about an absent part would be the format-capability leak all over again
+ * (ADR 0169).
+ */
+function runHandoffCheck(
+  check: PublishCheckSpec,
+  options: PublishPreflightOptions,
+): readonly PublishFinding[] {
+  const { document, format } = options
+  switch (check.id) {
+    // A section the writer has made and not written. It is the deck's own "which pages
+    // are still blank", said one page at a time.
+    case 'empty-section':
+      return document.sections
+        .filter((section) => section.body.trim().length === 0)
+        .map((section) => ({
+          id: `missing:empty-section:${section.id}`,
+          kind: 'missing' as const,
+          message: `“${sectionName(section, format)}” has nothing written in it.`,
+        }))
+    // A part the FORMAT declares that this document has no section for at all — which is
+    // how the deck says "this claim rests on nothing you have written down" without
+    // guessing which sentence is a claim. A role the Format does not declare is skipped
+    // in silence, so the same check is inert on a Format built differently.
+    case 'missing-part':
+      return check.roleIds
+        .filter((roleId) => (format?.structureTemplate ?? []).some((slot) => slot.role === roleId))
+        .filter((roleId) => !document.sections.some((section) => section.role === roleId))
+        .map((roleId) => ({
+          id: `missing:part:${roleId}`,
+          kind: 'missing' as const,
+          message: `There is no “${
+            (format?.structureTemplate ?? []).find((slot) => slot.role === roleId)?.label ?? roleId
+          }” section.`,
+        }))
+    // A brief line with nothing in it. The deck's front matter recaps the brief
+    // (`research/copywriting-deliverables-and-tools.md` §1), so an empty line there is a
+    // line the recipient will not read. Named lines only: the recipe says which ones its
+    // deck cannot go without, rather than reporting every field of every brief.
+    case 'empty-brief-field': {
+      const brief = options.context.brief ?? briefOf(document)
+      return check.fieldIds
+        .map((fieldId) => options.context.briefFields.find((field) => field.id === fieldId))
+        .filter((field): field is { id: string; label: string } => field !== undefined)
+        .filter((field) => (brief.fields[field.id] ?? '').trim().length === 0)
+        .map((field) => ({
+          id: `missing:brief:${field.id}`,
+          kind: 'missing' as const,
+          message: `The brief’s “${field.label}” is empty.`,
+        }))
+    }
+    // A promise set up in the writing and never paid off — the studio's own shipped
+    // record (`openPromises`), read here rather than a second notion of an open loop.
+    case 'open-promise':
+      return openPromises(document).map((promise) => ({
+        id: `missing:open-promise:${promise.id}`,
+        kind: 'missing' as const,
+        message: `“${promise.setupText || 'Untitled setup'}” is set up and not paid off.`,
+      }))
+  }
+}
+
+/** What to call a section in a finding: its own title, else the part it was made from. */
+function sectionName(section: { title: string; role?: string }, format: Format | null): string {
+  const title = section.title.trim()
+  if (title) return title
+  const slot = (format?.structureTemplate ?? []).find((entry) => entry.role === section.role)
+  return slot?.label ?? 'Untitled section'
 }

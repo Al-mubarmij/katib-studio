@@ -23,6 +23,7 @@
 import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
 import { isolateAuto } from './bidiIsolate'
 import { translationSectionBodies, type Translation } from './translations'
+import { handoffNoteOf } from './handoffNotes'
 import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
 import {
@@ -59,6 +60,11 @@ import {
 } from './documentDeliverables'
 import { escapeHtml, runsToHtml, slugify, type ExportedFile } from './export'
 import { marksOf, textRuns } from './textMarks'
+import {
+  bodyParagraphRanges,
+  paragraphDirectionAt,
+  paragraphDirectionsOf,
+} from './paragraphDirection'
 
 /** The pack-supplied words these files need. Passed in so core imports no pack. */
 export interface DeliverableExportLabels {
@@ -978,6 +984,7 @@ function handoffSectionHtml(
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
   spans?: HandoffSpans,
+  sectionNote?: { label: string },
 ): string {
   const section = doc.sections[index]
   if (!section) return ''
@@ -1005,8 +1012,50 @@ function handoffSectionHtml(
     // The writer's own formatting travels to the page they hand over (ADR 0035 §6). The
     // <pre> keeps every space, every soft line break and every blank line exactly as
     // typed; the runs add <strong>/<em>/<u>/<span> over it and nothing else.
+    //
+    // ONE <pre> FOR THE SECTION, UNLESS THE WRITER SET A PARAGRAPH'S DIRECTION (ADR 0175).
+    // `dir="auto"` on the whole section reads its FIRST strong character and lays every
+    // paragraph out that way, so a direction set on the third paragraph would arrive at
+    // the recipient as nothing at all. A section carrying at least one override therefore
+    // emits one <pre> per paragraph, each with its own direction — set where the writer
+    // set one, `dir="auto"` where they did not, which is the same inference each of those
+    // paragraphs would have had on its own. A section with no override is byte-identical
+    // to what this function produced before the field existed.
+    const directions = paragraphDirectionsOf(section)
+    if (directions.length === 0) {
+      parts.push(
+        `<pre class="script"${autoDirAttrs(section.body, language)}>${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
+      )
+    } else {
+      const marks = marksOf(section)
+      for (const range of bodyParagraphRanges(section.body)) {
+        const text = section.body.slice(range.start, range.end)
+        if (!text.trim()) continue
+        const set = paragraphDirectionAt(directions, range.start)
+        const attrs = set ? ` dir="${set}"` : autoDirAttrs(text, language)
+        const local = marks
+          .filter((mark) => mark.end > range.start && mark.start < range.end)
+          .map((mark) => ({
+            ...mark,
+            start: Math.max(0, mark.start - range.start),
+            end: Math.min(text.length, mark.end - range.start),
+          }))
+        parts.push(`<pre class="script"${attrs}>${runsToHtml(textRuns(text, local))}</pre>`)
+      }
+    }
+  }
+  // THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0195) — the copy deck's own notes
+  // column, printed beside the copy the same way the deck prints it on paper
+  // (`research/copywriting-deliverables-and-tools.md` §1: the notes travel INSIDE the
+  // deck; there is no separate designer-notes document). Shown only when the caller's
+  // recipe declares the note at all, so a production kind that has none prints nothing
+  // and its page is byte-identical to what it always shipped. Reuses the `.note`
+  // paragraph the translator's note below already uses, `<strong>`-labelled so it cannot
+  // be read as the writer's own prose.
+  const handoffNote = handoffNoteOf(section)
+  if (sectionNote && handoffNote.trim()) {
     parts.push(
-      `<pre class="script"${autoDirAttrs(section.body, language)}>${runsToHtml(textRuns(section.body, marksOf(section)))}</pre>`,
+      `<p class="note"><strong>${escapeHtml(sectionNote.label)}</strong> <bdi${autoDirAttrs(handoffNote, language)}>${escapeHtml(handoffNote)}</bdi></p>`,
     )
   }
   // The translator's note (LEX-036): guidance about this section's SOURCE — how a name
@@ -1120,10 +1169,11 @@ export function editorHandoffHtml(
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
   spans?: HandoffSpans,
+  sectionNote?: { label: string },
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const sectionsHtml = doc.sections
-    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome, spans))
+    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome, spans, sectionNote))
     .join('\n')
   const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
   const shorts = shortRows(doc, deliverables)

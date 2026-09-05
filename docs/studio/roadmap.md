@@ -190,7 +190,15 @@ the Campaign's spec is written from the rows the owner keeps.
   **Builds on:** the same seam as M3, plus Skim (`apps/studio/src/pages/editor/SkimView.tsx`).
   **To build:** nothing new in the mechanism — the pages call this the same mechanism doing a
   third job. What it needs is the material tags §2b names, and a Format that declares it.
-- [ ] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+- [x] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+  **The MECHANISM landed 2026-09-04 (ADR 0208); the ad set’s slot Format did not, and is the
+  Campaign spec’s.** One cited `LengthCap` and one counter replace the three spellings the studio
+  had; `SectionSlot.cap` and `LengthUnit 'chars'` are wired; a field carries every cap its
+  destination publishes and binds on the tightest, which is what makes an Arabic description
+  honest against YouTube’s byte limit; YouTube’s three fields, X’s per-post 280 and the packet
+  index all read from it. What is NOT built is this row’s own first sentence — a Format whose
+  sections ARE the platform’s slots — because that is a project type and the owner’s type rulings
+  are open. The original scope, for the record:
   A format whose sections are the platform's own slots as data, with the runtime readout saying
   "six characters left of thirty" and the platform's posture in its own words (Google refuses
   the thirty-first; Meta folds past 125).
@@ -214,12 +222,18 @@ the Campaign's spec is written from the rows the owner keeps.
   Caples": it is not, and the picker was refused — four tool families ship a NAME and none
   ships a closed kind list, and the eight-item list traces to no source (ADR 0194, and
   `research/copywriting-studio-features.md`'s 2026-09-04 addendum). Across jobs is M15, out.
-- [ ] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
+- [x] **M7 · The version panel and the change note** (pain 7: what changed, without a red page).
   The deck's title page prints "V2 of 3, 4 September"; "Since V1" is derived from the compare
   as plain facts, and the red page stays in the compare lens.
   **Builds on:** named versions (`packages/core/src/version.ts:11`) and
   `packages/core/src/compareVersions.ts`; the hand-off index already states a version.
-  **To build:** the derived change note travelling into the deck, and the deck's title page.
+  **Landed (ADR 0198, 2026-09-04 and 2026-09-05):** round one gave the note on a version, the
+  counts derived from the compare, the chrome in both languages, the store write, and the
+  panel the start-here page renders when a recipe declares one. Round two closed the rest —
+  the field in History where the writer writes the note (`VersionsTab.tsx`, the Inspector's
+  comment-composer form) and the handed-off version travelling from `PublishView` through
+  `publishArchive` to the page, so a Campaign's folder now actually prints it. The Campaign
+  declares the panel; the video packet does not and its page is unchanged to the byte.
 - [ ] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
   writing at the wrong altitude). Two closed choices on the brief reorder the craft sheets;
   nothing detects a beat and nothing scores.
@@ -237,13 +251,23 @@ the Campaign's spec is written from the rows the owner keeps.
   `runtime.ts:255`, and it is `pace.ts`; the fold estimate's shape (`visibleEstimate`).
   **To build:** the reading-pace clock over a page, and the five-second line. The
   five-second-test practice is not in the corpus yet and part 1 says to check it before drawing.
-- [ ] **M10 · Mandatories and disclosure as a plain check** (pain 10). Present, absent, where —
-  per asset, and a column on the campaign's coverage bar.
-  **Builds on:** the checks engine's finding shape and its closed `CheckId` set
-  (`packages/core/src/checks.ts:19`); the sponsor fields that compose a disclosure line
-  (`packages/core/src/packaging.ts:781`, ADR 0080).
-  **To build:** seam 2 below — checks declared per format, with a finder that reads a brief
-  field. Today `runChecks` runs one list for every document (`checks.ts:641`).
+- [x] **M10 · Mandatories as a plain check — PER ASSET, shipped 2026-09-04 (ADR 0191)**
+  (pain 10). Seam 2 landed with it: a Format declares which checks run over a document
+  written in it (`Format.checkIds`), and the two Arabic checks stay universal because their
+  condition is the text and not the kind of writing. The brief's Must say and Must not say
+  are two fields now (one box could not be checked without a syntax somebody invented), the
+  brief profile declares which field is which, and both checks read Arabic and English
+  through ADR 0171's matcher. Superlatives ships as the five terms the UK ASA publishes
+  guidance pages for — no authority anywhere enumerates, which the research says out loud —
+  and is honestly silent in Arabic. The seam's first act was to stop Coverage calling a
+  Message's one-sentence Proposition a stub.
+  **Left of the row, and why:** the **column on the campaign's coverage bar**, which reads a
+  whole JOB. No check in this studio has ever seen more than one document; that is M1's
+  cross-document seam (`02-feature-map.md` §5), and half of it built here would be built
+  wrong. Number consistency between the Message and its assets is cross-document too, and
+  its bilingual half is M11's. **Composing** a disclosure line from sponsor fields (ADR
+  0080) needs the destination profile of seam 1; a required disclosure is already servable
+  today as a must-say line, which is what the field's own placeholder asks for.
 - [ ] **M11 · The Arabic as its own write, both out** (pain 11). The Arabic sits beside the
   English section by section, both go out and both are in the deck, each counted against the
   same cap in its own script; the translator's note carries the transcreation decision; a
@@ -254,19 +278,22 @@ the Campaign's spec is written from the rows the owner keeps.
   **To build:** seam 7 below — the "both out" posture through the packet, the three pair
   checks, and the bilingual deck page, whose Arabic-right convention part 1 holds back until it
   is confirmed first-party.
-- [ ] **M12 · The deck, its missing-list and its packs** (pain 12). The hand-off packet prints
-  the deck from the job — title page, front matter from the brief, style notes, common elements
-  once, one table per asset with the writer's notes for the designer — and the pre-hand-off list
-  grows the copywriter's items.
-  **Builds on:** the recipe as data (`packages/packs/src/publishRecipes.ts:60`, registered at
-  `:386`, ADR 0027); the manuscript and hand-off-page serializers
-  (`packages/core/src/publish.ts:346`, `:454`); the pre-hand-off checklist (ADR 0088); turnover
-  presets (ADR 0103); Word as an export route (`packages/core/src/export.ts:48`, `:68`, ADR
-  0143); the deliverable-set gate a format must declare (`packages/core/src/deliverables.ts:740`).
-  **To build:** seam 4 below — a per-section note that goes OUT, shaped like `ScreenNote`
-  (`packages/core/src/documentDeliverables.ts:141`) without the video's hold and position — plus
-  the copy deck's own recipe, its serializer, and the copywriter's pre-hand-off items. Part 3
-  holds the deck's unit-by-unit table.
+- [x] **M12 · The deck, its missing-list and its packs** (pain 12) — **ADR 0195**, 2026-09-04.
+  Three things landed. A per-section **note that goes out** (`Section.handoffNote`, declared by
+  `PublishRecipe.sectionNote`), authored in the Inspector and printed inside the deck under its
+  own section and on the hand-off page — inside the deck rather than beside it, because all
+  three sources say the same deck serves the client and the builder. The **missing-list**:
+  four checks declared on the recipe (`PublishRecipe.handoffChecks`) that the ADR 0088 report
+  runs and that refuse nothing — an empty section, a Format part the deck has no section for,
+  a named brief line left empty, a promise set up and not paid off. And **three packs** —
+  client, designer, developer — real because the developer's carries the copy as **keyed
+  strings** (CSV and JSON, keys derived from the document and section titles, transcribed from
+  Ditto's Dev IDs, research §2.3).
+  **Left out on purpose, with reasons in the ADR:** which assets a campaign INTENDED and has
+  not written (nothing on `main` records an asset plan; `repurposeTargets` is a different
+  claim), a per-claim proof record, a finding for a section with no note, and the notes in
+  File ▸ Export ▸ Word/PDF — that last one is a real gap with its seam named
+  (`export.ts`'s shared block model) and is its own unit.
 - [ ] **M13 · The sequence's send calendar** (pain 13). A job already holds several documents;
   the calendar is derived from their order and each one's declared day offset, in
   pre-production, never a send.
@@ -289,8 +316,8 @@ the Campaign's spec is written from the rows the owner keeps.
 **The seven seams the rows share** (part 2 §5), each data-declared so a type carries only what
 it declares (the feature-availability rule): **1.** a destination profile declaring its own
 fields, caps, postures and preview slots (today the fixed YouTube six, `packaging.ts:52`);
-**2.** checks declared per format with copy's own finders (today one list for every document,
-`checks.ts:641`); **3.** a craft catalogue declared per project type (today one list in core,
+**2.** checks declared per format with copy's own finders (SHIPPED 2026-09-04, ADR 0191:
+`Format.checkIds`, with Bidi and Arabic held out as universal); **3.** a craft catalogue declared per project type (today one list in core,
 `craft.ts:58`); **4.** a per-section note that goes out, in the deliverables seam ADR 0025
 built; **5.** a closed-choice brief field (`briefProfiles.ts:27`); **6.** character-unit slots —
 `'chars'`, `hardCap` per slot, grapheme counts, a labelled expansion estimate (all reserved,
@@ -449,16 +476,39 @@ word decides._
    fact about the characters. Building them found two defects in the detectors: the check was
    calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
    from the teaching carrier `ـَ`.
-9. [ ] **Per-paragraph text direction** — the one Arabic control every shipping product puts on
-   a toolbar (Word's Ctrl+Right Shift / Ctrl+Left Shift, Docs' Paragraph direction button, Pages,
-   LibreOffice, InDesign across four scopes), and the studio has none: every paragraph renders
-   `dir="auto"`, so an Arabic paragraph opening with a Latin word lays out left to right with no
-   override. Needs a per-paragraph document property, the ProseMirror node attribute, `w:bidi` in
-   the `.docx` and `dir` in the hand-off HTML. Next after row 8.
-10. [ ] **The findings offer their fix** — a space before a closing mark and a detached و are too
-   small to sweep and too mechanical to leave as homework; the spelling check already knows the
-   dictionary form. Needs `CheckFinding` to carry its span. Precedent is Word's editor pane and
-   Docs' suggestion chips, not invented.
+9. [x] **Per-paragraph text direction** — built 2026-09-04 (ADR 0175). The one Arabic control
+   every shipping product puts on a toolbar, and the studio had none: every paragraph rendered
+   `dir="auto"`, so an Arabic paragraph opening with a Latin brand name laid out left to right
+   with no override. Two buttons on the formatting toolbar, transcribed from Word's Home ▸
+   Paragraph pair, with the same two acts as rows in Edit; auto is the absence of a stored span,
+   so pressing the direction a paragraph already carries hands it back. Stored as an offset span
+   rather than a paragraph index, because three paragraph splitters in this repository disagree
+   about a blank line holding spaces. Honoured on every surface that lays the words out: the
+   canvas, print/PDF/.docx through `manuscriptBlocks`, the hand-off page, and the teleprompter
+   and preview, whose sentence-cut lines now carry the direction of the paragraph they came from.
+   No keyboard chord: two of the five products ship none, the pair Word and LibreOffice share is
+   a Windows-only Ctrl+Right/Left Shift with no macOS equivalent, and the only expressible pair
+   is LibreOffice's alone.
+10. [x] **The findings offer their fix** — built 2026-09-04 (ADR 0176). `CheckFinding` now carries
+   its span and, where there is exactly one correct answer, the correction itself; the row draws a
+   control showing the result, or "Remove" where the fix only takes characters out. Six of the
+   seven Arabic classes qualify and the seventh does not: which digit family should win is the
+   writer's decision, and so is whether a filler word should go, so no English check carries one
+   either. The three classes an ADR 0174 operation already transforms take their correction FROM
+   that operation, so the per-place fix and the whole-script sweep cannot disagree. Pressing it
+   rewrites through `updateSection`, re-runs the checks so the row leaves, and scrolls to the
+   place — each the convention the grounding pass found. A Packaging finding is fixable too. The
+   applier refuses, with a sentence, when the writing moved under the offsets since Run.
+11. [x] **A finding you have judged stays judged** — built 2026-09-04 (ADR 0177), the unit ADR
+   0176 named and left. The panel recomputed its whole list from nothing on every Run, so a
+   writer who had decided "this 'just' stays" was shown it again on every run for the life of
+   the piece. A judgement is now stored on the document, keyed on the check, the exact words and
+   the text either side of them — never on an offset, which shifts under any edit above it and
+   would move a judgement onto words nobody was ever shown. Two separately-labelled scopes,
+   Word's own **Ignore** / **Ignore all**; an **Ignored** chip listing what was set aside, each
+   row saying its scope in words and carrying a Restore, because every product where a dismissal
+   can be trusted also ships a place to go and look at it. Every span-bearing check now reports
+   its span, which is what tells one "just" from the other.
 
 ## Phase 3/4 rows never built (live, unscheduled)
 
@@ -529,6 +579,10 @@ this monorepo; the archived text's `apps/deewan` framing predates that split). N
 it is built from this repo.
 
 ## How this stays honest
+
+PWA verification correction (2026-09-05, ADR 0126 addendum): the storage assertion
+follows ADR 0158's project chooser and ADR 0162's Backups placement. This repairs the
+existing acceptance check; it adds no capability and changes none of the sequence.
 
 Every good idea is **named** here or in the later bucket, and every complementary pair
 ships **together** or is cut by ADR (ADR 0008). The recovered 60+40 inventory is permanent

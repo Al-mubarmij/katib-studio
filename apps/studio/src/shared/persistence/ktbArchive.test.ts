@@ -94,6 +94,7 @@ function makeVersion(docId: string, id: string, parentId?: string): DocumentVers
     label: id,
     createdAt: '2026-01-01T00:00:00.000Z',
     wordCount: 0,
+    note: '',
     parentId,
     snapshot: makeDoc({ id: docId }),
   }
@@ -482,7 +483,7 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
     })
     const version: DocumentVersion = {
       id: 'version-1', docId: document.id, label: 'Saved',
-      createdAt: '2026-08-13T00:00:00.000Z', wordCount: 0,
+      createdAt: '2026-08-13T00:00:00.000Z', wordCount: 0, note: '',
       snapshot: structuredClone(document),
     }
     const cut: KtbCut = {
@@ -708,6 +709,7 @@ describe('a derived document through a Project Copy', () => {
         label: 'Locked draft',
         createdAt: '2026-08-18T10:00:00.000Z',
         wordCount: 3,
+        note: '',
         snapshot: script,
       },
     ]
@@ -984,6 +986,7 @@ describe('import preflight', () => {
               label: 'Broken snapshot',
               createdAt: '2026-08-13T00:00:00.000Z',
               wordCount: 0,
+              note: '',
               snapshot: { id: 'wrong-document' },
             },
           ],

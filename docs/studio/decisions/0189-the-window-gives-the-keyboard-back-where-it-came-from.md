@@ -28,7 +28,7 @@ focus return untouched. That was reasoned, never measured. Measured on `main` at
 So every session's first Escape out of Help dropped the keyboard. A writer working by
 keyboard had to Tab back in from the top of the page. ADR 0188 hit the same wall from the
 other side: it moved the Preferences window behind `import()`, measured the same loss, and
-moved it back rather than ship it — recording the question here as `open-questions` §B25.
+moved it back rather than ship it — recording the question here as `reference/open-questions-archive-2026-09.md` §B25 (archived 2026-09-05).
 
 ## The cause
 

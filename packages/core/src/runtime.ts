@@ -262,6 +262,13 @@ export function formatTickerReadout(
    * (N9, ADR 0038). Absent for every other unit and for every caller written before it.
    */
   parts?: number,
+  /**
+   * The document's own CHARACTER count, in grapheme clusters. Only the `chars` unit
+   * reads it, for the same reason `parts` above exists: a Format whose length is a
+   * character count cannot have that count derived from words and minutes. Absent
+   * falls through to words and minutes rather than guessing (ADR 0208).
+   */
+  characters?: number,
 ): string {
   const w = `${words.toLocaleString('en-US')} words`
   switch (unit) {
@@ -273,6 +280,14 @@ export function formatTickerReadout(
     // that cannot say falls through to words and minutes rather than guessing.
     case 'posts':
       return parts === undefined ? formatRuntime(words, minutes) : `${w} · ${parts} post${parts === 1 ? '' : 's'}`
+    // The unit reserved since `LengthUnit` was written and never spent, until a Format
+    // whose sections ARE a destination's capped slots (ADR 0208). A slot format's
+    // length is neither a clock nor a word count: it is how many characters have been
+    // written, because that is the number the destination itself is measuring.
+    case 'chars':
+      return characters === undefined
+        ? formatRuntime(words, minutes)
+        : `${w} · ${characters.toLocaleString('en-US')} character${characters === 1 ? '' : 's'}`
     case 'read-min':
       return `${w} · ${formatMinutes(minutes)} read`
     case 'run-min':

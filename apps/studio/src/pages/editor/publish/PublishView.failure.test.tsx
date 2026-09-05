@@ -109,7 +109,9 @@ function render(): void {
           deliverablesProfile={profile}
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
+          packagingProfile={null}
           dirty={false}
+          versions={[]}
           now={() => NOW}
         />
       </HelpLinkProvider>,

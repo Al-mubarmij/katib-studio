@@ -10,6 +10,8 @@ import {
 } from 'react'
 import {
   anchorForSection,
+  capCount,
+  capSentence,
   clockTempos,
   countWords,
   cutTakesFor,
@@ -18,6 +20,8 @@ import {
   formatFrontTime,
   formatMinutes,
   formatHeldSeconds,
+  handoffNoteOf,
+  hasHandoffNote,
   heldBeatIntegrity,
   heldBeatsForSection,
   formatTwoClocks,
@@ -156,6 +160,12 @@ interface InspectorTabProps {
   onCommentRevealed?: () => void
   revealSourceLink?: { id: string; token: number } | null
   onSourceLinkRevealed?: () => void
+  /**
+   * The per-section note this project's hand-off recipe declares (ADR 0195), or nothing
+   * when it declares none — in which case the dock shows no such card at all. Threaded
+   * down rather than read here, because the recipe is the project's, not the section's.
+   */
+  sectionNote?: { label: string; blurb: string; hint: string }
 }
 
 const capitalize = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -1353,6 +1363,61 @@ const sectionName = (doc: StudioDocument | null, id: string | undefined): string
  * scored — the app only ever counts what the writer marked (ADR 0004). The words are
  * the writer's own: Setup, Payoff, Open promise.
  */
+/**
+ * THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0195) — the copy deck's own notes
+ * column, in the dock, beside the copy it belongs to.
+ *
+ * Precedent: `research/copywriting-deliverables-and-tools.md` §1 — every source
+ * describes the deck's per-page entry as the copy plus a notes column read by the
+ * designer and the developer, and none of them puts those notes in a document of their
+ * own. The CONTROL is the studio's own already-shipped card field, the shape the craft
+ * drawer's scene card uses (`CraftTab.tsx`), so the dock reads as one thing.
+ *
+ * The whole card is hidden when the project's hand-off recipe declares no note — the
+ * same "another kind of production's surface is hidden, not greyed" rule `PromisesGroup`
+ * below and `HeldBeatsGroup` already follow. Nothing here is ever required, and no
+ * hand-off is refused for an empty one.
+ */
+export function HandoffNoteGroup({
+  section,
+  spec,
+}: {
+  section: Section | null
+  spec?: { label: string; blurb: string; hint: string }
+}) {
+  const { activeDocument, setHandoffNote } = useStudio()
+  if (!spec || !activeDocument) return null
+
+  const written = activeDocument.sections.filter(hasHandoffNote).length
+
+  return (
+    <section className="ed-insp-card" aria-label={spec.label}>
+      <h3 className="w-card-title ed-insp-card-title">{spec.label}</h3>
+      <p className="w-note ed-insp-note-blurb">{spec.blurb}</p>
+      {section ? (
+        <>
+          <textarea
+            className="ed-input ed-insp-note-input"
+            rows={3}
+            dir="auto"
+            aria-label={`${spec.label} for ${section.title.trim() || 'this section'}`}
+            value={handoffNoteOf(section)}
+            placeholder={spec.hint}
+            onChange={(event) => setHandoffNote(section.id, event.target.value)}
+          />
+          {written > 0 ? (
+            <p className="w-note ed-insp-note-blurb">
+              {written} of {activeDocument.sections.length} sections have one.
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="w-empty ed-insp-empty">No section selected.</p>
+      )}
+    </section>
+  )
+}
+
 export function PromisesGroup({ section }: { section: Section | null }) {
   const { activeDocument, activeFormat, markPromiseSetup, markPromisePayoff, reopenPromise, removePromise } =
     useStudio()
@@ -1883,6 +1948,36 @@ function SectionRoleRow({ section, format }: { section: Section; format: Format 
 }
 
 /**
+ * The published cap on THIS beat, where its Format declares one (`SectionSlot.cap`,
+ * ADR 0208).
+ *
+ * Precedent: the Inspector's own shipped `Row` — a label and a value, the same form
+ * the Words and Runtime rows beside it already use — plus the packaging counter's
+ * count-down sentence (GOV.UK, ADR 0024), which is the studio's one way of saying
+ * "how much is left of somebody else's maximum".
+ *
+ * It exists because a Thread's posts have carried X's 280-character limit as PROSE
+ * since ADR 0038 — "About 280 characters" inside the slot's hint — with nothing
+ * counting it. The writer read the number and then counted by eye. A slot that
+ * declares no cap renders nothing at all, which is every beat of a script.
+ */
+function SectionCapRow({ section, format }: { section: Section; format: Format | null }) {
+  const cap = format?.structureTemplate.find((slot) => slot.role === section.role)?.cap
+  if (!cap) return null
+  const count = capCount(section.body, cap)
+  return (
+    <>
+      {/* No colour and no is-over class: the SENTENCE changes ("6 characters too many
+          of 280"), which is the studio's rule everywhere a count meets a cap and the
+          only version a screen-magnifier user can read (WCAG 1.4.1). */}
+      <Row label="Length">{capSentence(count, cap.unit)}</Row>
+      {/* Whose limit it is, under the number, exactly as the packaging fields do it. */}
+      <p className="w-note ed-insp-note">{cap.limitSource}</p>
+    </>
+  )
+}
+
+/**
  * The runtime GOAL and how far in the script is (`targets.ts`, ledger §4d).
  *
  * A goal is two numbers and it never gates anything: it is here to be glanced at, and
@@ -2052,6 +2147,7 @@ export function InspectorTab({
   onCommentRevealed,
   revealSourceLink = null,
   onSourceLinkRevealed,
+  sectionNote,
 }: InspectorTabProps) {
   return (
     <div className="ed-insp">
@@ -2064,6 +2160,7 @@ export function InspectorTab({
             </div>
             <SectionRoleRow section={section} format={format} />
             <Row label="Words">{countWords(section.body).toLocaleString('en-US')}</Row>
+            <SectionCapRow section={section} format={format} />
             {/* "Runtime" is how long this beat PLAYS, counted at the speaking clock the
                 `tempo` prop carries. For a Newsletter, Thread or Article there is nothing
                 that plays, and `clockTempos` hands every Format a speaking clock anyway —
@@ -2086,6 +2183,8 @@ export function InspectorTab({
       <CommentsGroup section={section} selection={commentSelection} onSelectionChange={onCommentSelectionChange} reveal={revealComment} onRevealed={onCommentRevealed} />
 
       <SourcesGroup section={section} selection={passageSelection} onJump={onJumpPassage} onJumpSource={onJumpSourcePassage} onRepin={onRepinManuscriptPassage} reveal={revealSourceLink} onRevealed={onSourceLinkRevealed} />
+
+      <HandoffNoteGroup section={section} spec={sectionNote} />
 
       <TakesGroup section={section} />
 
