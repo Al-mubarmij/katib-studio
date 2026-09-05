@@ -37,6 +37,15 @@ export interface BriefImportField {
    * own words, in both languages. DATA in the pack, sourced there.
    */
   aliases?: readonly string[]
+  /**
+   * The field's shape, only so a CLOSED-CHOICE field can be left out (ADR 0192). A
+   * choice field stores an id from a settled list, and a passage of a client's prose
+   * is not one of those ids — placing it would store a value the form cannot show,
+   * which is a silent loss dressed as a match. So a heading naming a choice field
+   * matches nothing and comes back in `unplaced` under rule 3, where the writer reads
+   * it and clicks the rung themselves.
+   */
+  shape?: string
 }
 
 /** One headed passage of a brief file: a heading and the words under it. */
@@ -137,7 +146,10 @@ function namesOf(field: BriefImportField): string[] {
 /** Folded name → field id, first declaration winning, so two fields cannot both claim one. */
 function fieldNames(fields: readonly BriefImportField[]): Map<string, string> {
   const names = new Map<string, string>()
-  for (const field of fields) for (const name of namesOf(field)) if (!names.has(name)) names.set(name, field.id)
+  for (const field of fields) {
+    if (field.shape === 'choice') continue
+    for (const name of namesOf(field)) if (!names.has(name)) names.set(name, field.id)
+  }
   return names
 }
 

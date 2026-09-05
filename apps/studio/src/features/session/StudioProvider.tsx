@@ -107,7 +107,11 @@ import {
   withRuntimeTarget,
   makeSavedLine,
   makeVersion,
+  openPromises,
   markPromisePayoff as markPromisePayoffPure,
+  keepForeignPromise as keepForeignPromisePure,
+  dropKeptPromise as dropKeptPromisePure,
+  type ForeignPromise,
   migrateLegacyMaterials,
   migrateLegacyNotes,
   groupDocumentsByProject,
@@ -127,6 +131,7 @@ import {
   markTranslationSectionReviewed as markTranslationSectionReviewedPure,
   translatorNotesOf,
   withTranslatorNotes,
+  setTranslationNote as setTranslationNotePure,
   setTranslatorNote as setTranslatorNotePure,
   type ParagraphDirectionSpan,
   type TextMark,
@@ -169,9 +174,11 @@ import {
   setSceneCard as setSceneCardPure,
   setHandoffNote as setHandoffNotePure,
   toggleBeat as toggleBeatPure,
+  toggleScaffoldStep as toggleScaffoldStepPure,
   parkWorry as parkWorryPure,
   removeWorry as removeWorryPure,
   setConstraint as setConstraintPure,
+  setSequenceStep as setSequenceStepPure,
   setObviousTake as setObviousTakePure,
   setSpark as setSparkPure,
   setWorrySettled as setWorrySettledPure,
@@ -211,6 +218,7 @@ import {
 } from '@katib/core'
 import {
   deliverablesProfileFor,
+  findPublishRecipe,
   formatFor,
   landingSeed,
   listFormats,
@@ -526,6 +534,15 @@ export interface StudioValue {
   /** Permanently erase a record that is already inside Trash. */
   eraseDocumentPermanently: (id: string) => void
   renameDocument: (id: string, title: string) => Promise<void>
+  /**
+   * Set part of one document's place in its job's sequence (ADR 0205) — the days after
+   * the step before it, and why it is there. Takes a document ID because the Sequence
+   * view edits a whole JOB, most of whose documents are not the one open.
+   */
+  setSequenceStep: (
+    id: string,
+    patch: { gapDays?: number | null; reason?: string | null },
+  ) => Promise<void>
   /** Search every document's text ("have I written this before?"). */
   searchLibrary: (query: string) => Promise<SearchHit[]>
   /** Save one selected Project and its related state as a portable `.ktb` copy. */
@@ -677,6 +694,23 @@ export interface StudioValue {
   reopenPromise: (promiseId: string) => void
   /** Take a promise mark off the piece entirely. */
   removePromise: (promiseId: string) => void
+  /**
+   * Open promises made in the OTHER documents of this job that nothing there keeps
+   * (ADR 0193). Read from the store when the open document changes, so the Inspector and
+   * the Markers menu read one list rather than each building their own. Empty for a
+   * project type that declares no cross-document payoff.
+   */
+  jobPromises: readonly ForeignPromise[]
+  /**
+   * This document's own open promises that another document of the job has taken as its
+   * payoff, with the document that took it. Read alongside `jobPromises` and for the same
+   * reason: without it a promise reads as open here and as kept there.
+   */
+  promisesKeptElsewhere: readonly { promiseId: string; byTitle: string }[]
+  /** Mark the given section as the payoff for a promise made in another document. */
+  keepPromiseFromElsewhere: (promise: ForeignPromise, sectionId: string) => void
+  /** Take that mark off — the promise goes open again across the job. */
+  dropKeptPromise: (id: string) => void
   /** Add measured silence associated with a Section. */
   addHeldBeat: (sectionId: string, durationSeconds: number, intention: string) => void
   editHeldBeat: (
@@ -800,6 +834,7 @@ export interface StudioValue {
   /** A note for the translator, one per section (LEX-036) — document-owned, not per
    *  language, so it shows regardless of which translation is selected. A blank note
    *  clears it (residue-free). */
+  setTranslationNote: (translationId: string, sectionId: string, text: string) => void
   setTranslatorNote: (sectionId: string, text: string) => void
   /** Start an on-screen-text note or quote card over a live manuscript body selection.
    *  `text`, when given, lands in the note's primary field in the SAME undoable step —
@@ -987,6 +1022,17 @@ export interface StudioValue {
    * one ⌘Z step, dirty until saved.
    */
   toggleBeat: (beatId: string) => void
+  /**
+   * Tick a step off one of the craft drawer's copy scaffolds, or untick it (ADR 0192).
+   * The same document edit `toggleBeat` is — one ⌘Z step, dirty until saved.
+   *
+   * It is handed the sheet's OWN step order because the catalogue those steps come from
+   * is deliberately not reachable from here: this provider is in the first file a
+   * writer downloads, and importing a lookup would bring every credit and step note
+   * with it (`scaffoldSheets.ts`'s own header states the measurement). The drawer that
+   * ticks a step already has the sheet in its hand.
+   */
+  toggleScaffoldStep: (scaffoldId: string, stepId: string, stepIds: readonly string[]) => void
   /** Write a section's scene card ("who wants what" / "what blocks it"). */
   setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
   /**
@@ -2203,7 +2249,8 @@ export function StudioProvider({
     async (targetFormatId: string) => {
       const doc = activeDocRef.current
       if (!doc) return
-      const targets = repurposeTargetsFor(formatFor(doc.formatId), listFormats())
+      const sourceFormat = formatFor(doc.formatId)
+      const targets = repurposeTargetsFor(sourceFormat, listFormats())
       const target = targets.find((candidate) => candidate.id === targetFormatId)
       if (!target) return
       if (!protectVisibleWork('start the new document')) return
@@ -2215,6 +2262,9 @@ export function StudioProvider({
         const derived = deriveDocumentFromSource({
           source: doc,
           target,
+          // The source Format's lane role, when it declares one (ADR 0193): a section
+          // cut from a Pillar arrives already carrying that Pillar's name as a thread.
+          ...(sourceFormat.laneRole === undefined ? {} : { sourceLaneRole: sourceFormat.laneRole }),
           ...(newestVersion
             ? {
                 sourceVersion: {
@@ -2572,6 +2622,30 @@ export function StudioProvider({
   }, [repository, protectVisibleWork])
 
   /**
+   * THE NOTE'S OWN DECLARATION for the document being exported (ADR 0209).
+   *
+   * `PublishRecipe.sectionNote` is where ADR 0195 put the note's existence and its word,
+   * because the note exists FOR the hand-off — so the two manuscript destinations read it
+   * from the same place the deck does, through the project's TYPE, rather than growing a
+   * second idea of which kinds carry a note (ADR 0002: availability is pack data). A
+   * project whose type declares no recipe, or whose recipe declares no note, returns
+   * `undefined` here and its Word file and PDF are byte for byte what they always were.
+   *
+   * The recipe's OWN word is used, not the Arabic overlay: File ▸ Export has no packet
+   * language to choose one with — the hand-off's language chooser is the surface that
+   * does (`publishRecipeFor`, ADR 0101/0102) — and the studio's chrome is English
+   * (FR-U216). The writer's own note is untouched in whichever language they wrote it.
+   */
+  const sectionNoteSpecOf = useCallback(
+    (doc: StudioDocument): { label: string } | undefined => {
+      const project = projectOf(doc)
+      const type = projectTypeFor(project ? projectTypeIdOf(project) : null)
+      return findPublishRecipe(type.publishRecipeId)?.sectionNote
+    },
+    [projectOf],
+  )
+
+  /**
    * `File > Export > …` — every route, in one place (ADR 0143).
    *
    * Three destinations, and only one of them is still the old "serialize a string, hand
@@ -2612,7 +2686,7 @@ export function StudioProvider({
 
     if (route === 'print') {
       try {
-        printScript(doc)
+        printScript(doc, { sectionNote: sectionNoteSpecOf(doc) })
       } catch {
         // A browser that refuses to open a print dialog (or has none) must say so
         // rather than leave a menu row that visibly does nothing.
@@ -2625,7 +2699,7 @@ export function StudioProvider({
     const spinner = window.setTimeout(() => setNotice(preparing), LAZY_EXPORT_SPINNER_DELAY_MS)
     try {
       const { scriptDocxBytes } = await import('@/shared/exportDocx')
-      const bytes = await scriptDocxBytes(doc)
+      const bytes = await scriptDocxBytes(doc, { sectionNote: sectionNoteSpecOf(doc) })
       downloadBytes({ filename: exportFilename(doc, preset), mime, bytes })
       window.clearTimeout(spinner)
       // Clear the loading line — but only if it is still the line on screen, so an
@@ -2635,7 +2709,7 @@ export function StudioProvider({
       window.clearTimeout(spinner)
       setNotice(errorNotice('Sorry, the Word file could not be made.'))
     }
-  }, [])
+  }, [sectionNoteSpecOf])
 
   /**
    * The automatic backup engine (ADR 0115) — called from `save()`'s success branch,
@@ -3293,6 +3367,13 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const toggleScaffoldStep = useCallback(
+    (scaffoldId: string, stepId: string, stepIds: readonly string[]) => {
+      applyEdit((cur) => toggleScaffoldStepPure(cur, scaffoldId, stepId, stepIds))
+    },
+    [applyEdit],
+  )
+
   const setHandoffNote = useCallback(
     (sectionId: string, note: string) => {
       // Same coalescing rule as the scene card above: typing merges into one undo step,
@@ -3363,6 +3444,44 @@ export function StudioProvider({
       applyEdit((cur) => setConstraintPure(cur, id, value), { coalesceKey: `craft:constraint:${id}` })
     },
     [applyEdit],
+  )
+
+  /**
+   * Set the gap or the reason on one of the job's steps (ADR 0205).
+   *
+   * TWO BRANCHES, and they are `renameDocument`'s own above rather than a second way of
+   * writing to a document that is not open: the OPEN document goes through the ordinary
+   * edit door, so Cmd-Z takes it back and the manuscript stays dirty until an explicit
+   * save; any OTHER document in the job is read, changed and saved through the
+   * repository, which is the only route a document nobody has open has.
+   */
+  const setSequenceStep = useCallback(
+    async (id: string, patch: { gapDays?: number | null; reason?: string | null }) => {
+      try {
+        const active = activeDocRef.current
+        if (active?.id === id) {
+          // Typing a reason merges into one undo step, the way a brief field does:
+          // Cmd-Z takes back a phrase, not a letter. The gap is its own step.
+          applyEdit((cur) => setSequenceStepPure(cur, patch), {
+            coalesceKey: 'reason' in patch ? `sequence:${id}:reason` : undefined,
+          })
+          return
+        }
+        const doc = await repository.get(id)
+        if (!doc) {
+          setNotice(errorNotice("Couldn't change that one — it may have been deleted"))
+          await refreshLibrary()
+          return
+        }
+        const next = setSequenceStepPure(doc, patch)
+        if (next === doc) return
+        await repository.save({ ...next, updatedAt: nowIso() })
+      } catch {
+        setNotice(errorNotice('Sorry, that could not be changed.'))
+      }
+      await refreshLibrary()
+    },
+    [repository, refreshLibrary, applyEdit],
   )
 
   /**
@@ -3488,6 +3607,38 @@ export function StudioProvider({
   const removePromise = useCallback(
     (promiseId: string) => {
       applyEdit((cur) => removePromisePure(cur, promiseId))
+    },
+    [applyEdit],
+  )
+
+  /**
+   * KEEP A PROMISE MADE NEXT DOOR (ADR 0193) — the section the writer is in pays off a
+   * promise made in another document of the same job. The record lands HERE, on the
+   * document that keeps it, so it goes through the same single edit door as every other
+   * mark and is one undo step (see `KeptPromise` for why it is not a field on the
+   * promise itself).
+   */
+  const keepPromiseFromElsewhere = useCallback(
+    (promise: ForeignPromise, sectionId: string) => {
+      const before = activeDocRef.current
+      applyEdit((cur) =>
+        keepForeignPromisePure(cur, promise, sectionId, { id: crypto.randomUUID(), now: nowIso() }),
+      )
+      if (activeDocRef.current !== before) {
+        setNotice(
+          infoNotice(
+            `Payoff marked. That promise was set up in "${promise.sourceTitle}" and is closed across this project.`,
+          ),
+        )
+      }
+    },
+    [applyEdit],
+  )
+
+  /** Take that mark off — the promise goes open again everywhere in the job. */
+  const dropKeptPromise = useCallback(
+    (id: string) => {
+      applyEdit((cur) => dropKeptPromisePure(cur, id))
     },
     [applyEdit],
   )
@@ -3957,6 +4108,22 @@ export function StudioProvider({
   // above. Coalesced by section, the same reasoning `setTranslationSection` uses: typed
   // a character at a time, so consecutive keystrokes into one section's note collapse
   // into one undo step.
+  // The transcreation note, one per section PER LANGUAGE (ADR 0203) — a translations
+  // operation like the four above, not a document-level map, because the note belongs to
+  // the one language it is about. Coalesced by language AND section for the same reason
+  // the translator's note below is coalesced by section: it is typed a character at a
+  // time, and one sentence is one undo step.
+  const setTranslationNote = useCallback(
+    (translationId: string, sectionId: string, text: string) => {
+      applyEdit(
+        (cur) =>
+          withTranslations(cur, setTranslationNotePure(translationsOf(cur), translationId, sectionId, text)),
+        { coalesceKey: `translationNote:${translationId}:${sectionId}` },
+      )
+    },
+    [applyEdit],
+  )
+
   const setTranslatorNote = useCallback(
     (sectionId: string, text: string) => {
       applyEdit(
@@ -4955,6 +5122,91 @@ export function StudioProvider({
     )
   }, [activeDocument, projects])
 
+  /**
+   * THE JOB'S OPEN PROMISES (ADR 0193) — the setups made in the other documents of this
+   * project that nothing there pays off.
+   *
+   * Read from the store rather than held in memory, because the studio keeps SUMMARIES
+   * of the library and only ever loads the body it is editing. The read runs when the
+   * open document changes and when the project's membership changes, which is exactly
+   * when the answer can differ; it never runs on a keystroke.
+   *
+   * Gated on pack data, not on a project type's name: a type declares `'payoff'` among
+   * its `jobObservations` when a promise in it legitimately crosses documents (the
+   * Campaign does; a video job, whose promises are paid off inside the script, does not),
+   * so the read does not happen at all where the capability is not declared.
+   *
+   * What the writer's OWN document keeps is deliberately left in: the consumer subtracts
+   * it live, so a promise leaves the list the moment it is marked rather than on the next
+   * read.
+   */
+  const [jobPromises, setJobPromises] = useState<readonly ForeignPromise[]>([])
+  /**
+   * The OPEN document's own promises that another document of the job has taken as its
+   * payoff (ADR 0193). Without this the two ends contradict each other on screen: the
+   * Message says the promise is kept and the Newsletter that made it still calls it open,
+   * because a promise's own document cannot see a record that lives next door.
+   */
+  const [promisesKeptElsewhere, setPromisesKeptElsewhere] = useState<
+    readonly { promiseId: string; byTitle: string }[]
+  >([])
+  const activeProjectTypeId = activeProject ? projectTypeIdOf(activeProject) : null
+  const siblingIds = useMemo(() => {
+    if (!activeDocument) return ''
+    const projectId = projectIdOf(activeDocument)
+    return documents
+      .filter((row) => projectIdOf(row) === projectId && row.id !== activeDocument.id)
+      .map((row) => row.id)
+      .sort()
+      .join(' ')
+  }, [documents, activeDocument])
+  useEffect(() => {
+    const doc = activeDocRef.current
+    const declares =
+      activeProjectTypeId !== null &&
+      (projectTypeFor(activeProjectTypeId).jobObservations ?? []).includes('payoff')
+    if (!doc || !declares || siblingIds === '') {
+      setJobPromises([])
+      setPromisesKeptElsewhere([])
+      return
+    }
+    let alive = true
+    void Promise.all(
+      siblingIds.split(' ').map((id) => repository.get(id).catch(() => undefined)),
+    ).then((loaded) => {
+      if (!alive) return
+      const others = loaded.filter((found): found is StudioDocument => found !== undefined)
+      // A promise another document already keeps is closed, and is not offered again.
+      const kept = new Set<string>()
+      for (const other of others) {
+        for (const row of other.keptPromises ?? []) kept.add(`${row.sourceDocumentId} ${row.promiseId}`)
+      }
+      setPromisesKeptElsewhere(
+        others.flatMap((other) =>
+          (other.keptPromises ?? [])
+            .filter((row) => row.sourceDocumentId === doc.id)
+            .map((row) => ({ promiseId: row.promiseId, byTitle: other.title })),
+        ),
+      )
+      const rows: ForeignPromise[] = []
+      for (const other of others) {
+        for (const promise of openPromises(other)) {
+          if (kept.has(`${other.id} ${promise.id}`)) continue
+          rows.push({
+            sourceDocumentId: other.id,
+            sourceTitle: other.title,
+            promiseId: promise.id,
+            setupText: promise.setupText,
+          })
+        }
+      }
+      setJobPromises(rows)
+    })
+    return () => {
+      alive = false
+    }
+  }, [siblingIds, activeProjectTypeId, repository])
+
   // The pace the LENGTH ticker counts at — the same resolution the Two Clocks readout
   // beside it uses, including the writer's own pace (N6). It was `activeFormat
   // ?.tempoWpm ?? DEFAULT_WPM`, which ignored the writer entirely, so setting a pace
@@ -5005,6 +5257,7 @@ export function StudioProvider({
       restoreDocument,
       eraseDocumentPermanently,
       renameDocument,
+      setSequenceStep,
       searchLibrary,
       exportProject,
       exportActiveDocument,
@@ -5042,6 +5295,10 @@ export function StudioProvider({
       markPromisePayoff,
       reopenPromise,
       removePromise,
+      jobPromises,
+      promisesKeptElsewhere,
+      keepPromiseFromElsewhere,
+      dropKeptPromise,
       addHeldBeat,
       editHeldBeat,
       reorderHeldBeat,
@@ -5076,6 +5333,7 @@ export function StudioProvider({
       setTranslationNumerals,
       setTranslationSection,
       markTranslationReviewed,
+      setTranslationNote,
       setTranslatorNote,
       addScreenNote,
       editScreenNote,
@@ -5129,6 +5387,7 @@ export function StudioProvider({
       restoreTake,
       labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       setHandoffNote,
       setSpark,
@@ -5174,6 +5433,7 @@ export function StudioProvider({
       restoreDocument,
       eraseDocumentPermanently,
       renameDocument,
+      setSequenceStep,
       searchLibrary,
       exportProject,
       exportActiveDocument,
@@ -5210,6 +5470,10 @@ export function StudioProvider({
       markPromisePayoff,
       reopenPromise,
       removePromise,
+      jobPromises,
+      promisesKeptElsewhere,
+      keepPromiseFromElsewhere,
+      dropKeptPromise,
       addHeldBeat,
       editHeldBeat,
       reorderHeldBeat,
@@ -5244,6 +5508,7 @@ export function StudioProvider({
       setTranslationNumerals,
       setTranslationSection,
       markTranslationReviewed,
+      setTranslationNote,
       setTranslatorNote,
       addScreenNote,
       editScreenNote,
@@ -5296,6 +5561,7 @@ export function StudioProvider({
       restoreTake,
       labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       setHandoffNote,
       setSpark,

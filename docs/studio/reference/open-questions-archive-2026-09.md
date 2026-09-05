@@ -714,3 +714,39 @@ open and stay in the live file.)_
 
 _(Its own "Closing it" is "nothing": ADR 0181 drew the line deliberately, so the bullet
 records a decision rather than an open question. The other three bullets of B22 stay live.)_
+
+## Four closed-item pointers, moved 2026-09-05
+
+_Moved while merging the bilingual-pair unit (ADR 0203), which added an item to §B13 and
+took the live file past its 32,000-byte budget again. Nothing new is archived here: the
+four lines below are the POINTER stubs that stayed in the live file after each item's own
+text had already been moved, above and on 2026-09-04. The text they point at is in this
+same file — §B6's two bullets, §B13's item 3 and §B14's item 1 under "Answered §B text,
+moved 2026-09-04", §B17's item 1 under "Answered §B rows and items, moved 2026-09-05".
+Verbatim, and each survivor keeps the item number its citations elsewhere use._
+
+From §B6, the first bullet:
+
+- **Two of the three CLOSED 2026-08-26** (ADR 0123 + addendum, ADR 0125) — runtime
+  accessibility testing and CSS accessibility linting. Both bullets are in
+  `../reference/open-questions-archive-2026-09.md`.
+
+From §B13, item 3 — the one renumbering this move makes. §B13's heading says "Four
+things"; with item 3 gone it lists four again, so its two surviving items were renumbered
+4→3 and the new ADR 0203 item took 4. `NOW.md`'s citation moved with them.
+
+3. **DOCX import stayed its own roadmap row, and ANSWERED 2026-09-04 by ADR 0179** —
+   the row's text is in `../reference/open-questions-archive-2026-09.md`.
+
+From §B14, item 1:
+
+1. **The `/` trigger — CLOSED 2026-08-28**: the owner overruled the recommendation on the
+   corrected axis (register row 51) and the build SHIPPED (ADR 0145 addendum). The row's
+   original reasoning is in `../reference/open-questions-archive-2026-09.md`.
+
+From §B17, item 1 and the row's closing line:
+
+1. **The inline annotation ENTRY flow — CLOSED 2026-08-28 by ADR 0145 addendum 3.**
+   The row's text is in `../reference/open-questions-archive-2026-09.md`.
+
+_(One item of this row is closed; its text is in the open-questions archive.)_

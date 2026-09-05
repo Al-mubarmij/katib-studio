@@ -370,6 +370,37 @@ const RESERVED: ReservedWord[] = [
     ],
   },
   {
+    word: 'sequence',
+    means:
+      'the SEQUENCE — the order a job\'s emails are meant to be read in, how far apart ' +
+      'they go, and why each one is there (ADR 0205). A plan the writer hands over: it ' +
+      'holds no date, no time and no send',
+    /**
+     * The `campaign` row above set this one up. It warned that an advertising campaign
+     * is also a marketing SCHEDULE, that the studio means neither a schedule nor a
+     * calendar, and that "if a scheduling feature ever arrives it needs its own word".
+     * This is that word, and it arrives carrying the same refusal: roadmap M13 calls the
+     * feature a "send calendar", and what shipped is deliberately not called one,
+     * because there is nothing dated and nothing sent (ADR 0205).
+     *
+     * Checked before the row was written: parsing every writer-facing string and JSX
+     * text node in `apps/studio/src` and `packages` for `/\bsequences?\b/i` found the
+     * word only in the three files below, all added by the unit that coined it. It
+     * arrives free of any second sense.
+     */
+    banned: /\bsequences?\b/i,
+    // Ids and keys, none of which a writer ever reads: the root-node and view id, the
+    // profile's own id, and the undo-coalescing key the provider stamps an edit with.
+    literals: new Set(['sequence', 'sequence.email', 'sequence:']),
+    classes: new Set<string>(),
+    homes: [
+      // The node's own name in the tree, and the view's own title and empty line.
+      /^apps\/studio\/src\/pages\/editor\/projectTreeModel\.ts$/,
+      /^apps\/studio\/src\/pages\/editor\/ProjectNodeView\.tsx$/,
+      /^apps\/studio\/src\/pages\/editor\/sequence\//,
+    ],
+  },
+  {
     word: 'message',
     means:
       'the MESSAGE — the Format a campaign is written in, and the one document every ' +
@@ -721,6 +752,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     formats: [{ id: 'format.long-video', label: 'Video script' }],
     projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
+    standaloneFormatIds: [],
     repurposeTargets: [],
     newFromScript: () => {},
     projectTitle: 'Why Chernobyl Exploded',
@@ -746,6 +778,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     openPromises: [],
     markPromiseSetup: () => {},
     markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
     materials: [],
     linkMaterial: () => {},
     removeMaterial: () => {},

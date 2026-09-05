@@ -78,6 +78,28 @@ export interface Translation {
    * any change anywhere in the section's source flags the whole section.
    */
   reviewedSource?: Record<string, string>
+  /**
+   * The TRANSCREATION NOTE (ADR 0203): per section, what THIS language's version carries
+   * differently from the source, and why — "White Friday, not Black Friday". Scoped to
+   * ONE language, which is what makes it a different record from the translator's note
+   * in `translatorNotes.ts`: that one is guidance about the SOURCE, read beside every
+   * language, and the standards are unanimous that it belongs there (XLIFF 2.0's
+   * `<note>`, gettext's `#.`, Crowdin's context — none of the four offers a note per
+   * language). The per-language note is the OTHER, narrower thing the same pass found
+   * and recorded rather than build then: "Trados and memoQ both also support comments
+   * SCOPED to one target language specifically (a reviewer note on the French
+   * translation only) — an additional, optional layer on top of the same segment-level
+   * note, not a replacement for it" (`research/translator-notes-and-non-translatables.md`,
+   * "Found along the way"). It lives HERE, inside the one `Translation`, for the same
+   * reason that entry gives for the other note living on the document.
+   *
+   * Keyed by section id — the same peg `sections` and `reviewedSource` use — and
+   * residue-free: a cleared note deletes its key, so a translation nobody has annotated
+   * is byte-identical to one written before this field existed (ADR 0008).
+   *
+   * Core never reads or interprets the text (ADR 0004: no AI, no scoring).
+   */
+  notes?: Record<string, string>
 }
 
 /**
@@ -157,6 +179,8 @@ export function translationsOf(doc: { translations?: unknown }): Translation[] {
     if (isNumeralSystem(raw.numerals) && raw.numerals !== 'latn') translation.numerals = raw.numerals
     const reviewedSource = readSections(raw.reviewedSource)
     if (Object.keys(reviewedSource).length > 0) translation.reviewedSource = reviewedSource
+    const notes = readSections(raw.notes)
+    if (Object.keys(notes).length > 0) translation.notes = notes
     list.push(translation)
   }
   return list
@@ -259,6 +283,41 @@ export function markTranslationSectionReviewed(
     if (!(item.sections[sectionId] ?? '').trim()) return item
     return withFingerprint(item, sectionId, item.sections[sectionId] ?? '', sourceBody)
   })
+}
+
+/**
+ * Set (or clear) one section's TRANSCREATION NOTE for one language (ADR 0203) —
+ * residue-free, the `setTranslatorNote` shape exactly: a blank note deletes the key, an
+ * emptied map is dropped rather than stored as `{}`. One function is the add, the edit
+ * and the remove.
+ *
+ * Note the asymmetry with `setTranslationSection` above, and it is deliberate: clearing a
+ * section's TEXT also clears that section's staleness fingerprint, because the fingerprint
+ * describes text that no longer exists. A note is the writer's own reasoning about the
+ * decision they made, so clearing the text leaves the note alone — the writer deletes
+ * their own sentence when they no longer mean it.
+ */
+export function setTranslationNote(
+  list: readonly Translation[],
+  id: string,
+  sectionId: string,
+  text: string,
+): Translation[] {
+  return list.map((item) => {
+    if (item.id !== id) return item
+    const notes = { ...(item.notes ?? {}) }
+    if (text.trim()) notes[sectionId] = text
+    else delete notes[sectionId]
+    const next: Translation = { ...item }
+    if (Object.keys(notes).length > 0) next.notes = notes
+    else delete next.notes
+    return next
+  })
+}
+
+/** One section's note in this language, or `''` when it has none. */
+export function translationNoteFor(translation: Translation, sectionId: string): string {
+  return translation.notes?.[sectionId] ?? ''
 }
 
 /**

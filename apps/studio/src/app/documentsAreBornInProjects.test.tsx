@@ -102,6 +102,12 @@ function libraryCtx(): CommandContext {
     })),
     projectTypes: [{ id: 'project.long-video', label: 'YouTube video' }],
     formatsAtLimit: [],
+    // What the shell hands the library: no project means no type to ask, so every Format
+    // that declares the capability is listed and every row greys itself (ADR 0207 keeps
+    // ADR 0013's rule — a row that does not apply is greyed, never hidden).
+    standaloneFormatIds: listFormats()
+      .filter((format) => format.standaloneCreation === true)
+      .map((format) => format.id),
     projectTitle: null,
     exportEntries: [],
     editor: null,
@@ -127,6 +133,7 @@ function libraryCtx(): CommandContext {
     openPromises: [],
     markPromiseSetup: noop,
     markPromisePayoff: noop,
+    keepPromiseFromElsewhere: noop,
     materials: [],
     linkMaterial: noop,
     removeMaterial: noop,
