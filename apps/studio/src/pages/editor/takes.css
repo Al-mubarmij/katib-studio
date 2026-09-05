@@ -86,6 +86,42 @@
   flex: none;
 }
 
+/* ---- an option and its two fields (ADR 0194) -----------------------------
+ * Ditto's Variants row transcribed: what the version says, the writer's own name for
+ * it, and why it exists — the deck's own per-entry notes column, one level up. The row
+ * wraps rather than compressing the fields to nothing, because the Properties dock is
+ * narrow and a reason is prose.
+ */
+.ed-takes-why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--w-space-2);
+  margin-block-end: var(--w-space-2);
+}
+.ed-takes-why .ed-takes-sub {
+  flex: 1 0 100%;
+}
+.ed-takes-field {
+  flex: 1 1 10ch;
+  min-inline-size: 0;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-2);
+}
+.ed-takes-field::placeholder {
+  color: var(--w-ink-faint);
+}
+.ed-takes-field:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 1px;
+}
+
 /* The quiet secondary actions on a row (Remove / Put back / Use here) — the shared
    inline text action, `.ed-link` (see editor.css). */
 .ed-takes-drop {
