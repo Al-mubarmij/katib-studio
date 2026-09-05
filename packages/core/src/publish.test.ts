@@ -21,6 +21,7 @@ import {
   type PublishContext,
   type PublishItem,
   type PublishRecipe,
+  type PublishVersionPanel,
 } from './publish'
 import { type StudioDocument } from './document'
 import { appendToDescription, chapterLines, derivedChapters, packagingOf, premiereTimeText } from './packaging'
@@ -1720,5 +1721,108 @@ describe('per-language caption files in the Hand-off packet', () => {
       translations: [{ id: 't-fr', language: 'French', sections: { s1: 'Bonjour.' } }],
     }
     expect(publishItemHasContent(CAPTIONS_ITEM, CONTEXT(withTranslation))).toBe(true)
+  })
+})
+
+describe('the version panel on a deck index page (ADR 0198)', () => {
+  const PANEL: PublishVersionPanel = {
+    label: 'Second round',
+    number: 2,
+    total: 3,
+    savedAt: NOW,
+    note: 'Shortened the proposition and cut the second proof.',
+    since: {
+      number: 1,
+      addedSections: 0,
+      removedSections: 1,
+      changedSections: 2,
+      wordsBefore: 410,
+      wordsAfter: 366,
+    },
+    unsaved: true,
+  }
+
+  const page = async (recipe: PublishRecipe, version?: PublishVersionPanel): Promise<string> => {
+    const { items } = await publish()
+    return publishIndexHtml({
+      recipe,
+      projectTitle: 'Launch the studio',
+      generatedAt: NOW,
+      parts: [{ documentTitle: 'Message', folder: '', items, manifest: [] }],
+      ...(version ? { version } : {}),
+    })
+  }
+
+  it('prints the version, the writer’s note and the plain counts when the recipe declares a panel', async () => {
+    const html = await page({ ...RECIPE, versionPanel: true }, PANEL)
+    expect(html).toContain('<h2>Version</h2>')
+    expect(html).toContain('Second round — V2 of 3, saved')
+    expect(html).toContain('Shortened the proposition and cut the second proof.')
+    expect(html).toContain(
+      'Since V1 — sections added: 0, removed: 1, changed: 2; words: 410 to 366.',
+    )
+    expect(html).toContain('This folder also carries writing done after that version was saved.')
+  })
+
+  it('says nothing at all when the recipe declares no panel, whatever the caller passes', async () => {
+    const withoutDeclaration = await page(RECIPE, PANEL)
+    const bare = await page(RECIPE)
+    expect(withoutDeclaration).toBe(bare)
+    expect(bare).not.toContain('<h2>Version</h2>')
+  })
+
+  it('drops each line the studio does not actually hold', async () => {
+    const html = await page(
+      { ...RECIPE, versionPanel: true },
+      { ...PANEL, note: '', since: undefined, unsaved: false },
+    )
+    expect(html).toContain('Second round — V2 of 3, saved')
+    expect(html).not.toContain('Since V')
+    expect(html).not.toContain('writing done after that version was saved')
+  })
+
+  it('names an UNNAMED version by its place and date alone, never by a raw timestamp', async () => {
+    const { label: _dropped, ...unnamed } = PANEL
+    const html = await page({ ...RECIPE, versionPanel: true }, unnamed)
+    expect(html).toContain('V2 of 3, saved')
+    expect(html).not.toContain('—  — V2')
+    expect(html).not.toContain(NOW)
+  })
+
+  /**
+   * THE PASS-THROUGH, END TO END (ADR 0198, roadmap M7). Until this landed the panel was
+   * reachable only by `publishIndexHtml`'s own tests: nothing carried a version from the
+   * view into the archive, so no folder a writer actually downloaded ever printed one.
+   * The ZIP is STORED, not deflated (`zip.ts`), so the page's own text is literally in
+   * the bytes and can be read back without a decompressor.
+   */
+  it('reaches the folder a writer downloads, and leaves every other recipe’s bytes alone', async () => {
+    const { packet, items } = await publish()
+    const build = async (recipe: PublishRecipe, version?: PublishVersionPanel) =>
+      publishArchive({
+        recipe,
+        parts: [{ documentTitle: 'Why Chernobyl Exploded', packet, items }],
+        projectTitle: 'Why Chernobyl Exploded',
+        generatedAt: NOW,
+        sha256,
+        ...(version ? { version } : {}),
+      })
+
+    const text = new TextDecoder().decode((await build({ ...RECIPE, versionPanel: true }, PANEL)).bytes)
+    expect(text).toContain('Shortened the proposition and cut the second proof.')
+    expect(text).toContain('Second round — V2 of 3, saved')
+
+    // A recipe that declares no panel is unchanged to the byte, whatever is passed.
+    const bare = await build(RECIPE)
+    expect((await build(RECIPE, PANEL)).bytes).toEqual(bare.bytes)
+  })
+
+  it('escapes a note that contains markup', async () => {
+    const html = await page(
+      { ...RECIPE, versionPanel: true },
+      { ...PANEL, note: '<script>alert(1)</script>' },
+    )
+    expect(html).not.toContain('<script>alert(1)</script>')
+    expect(html).toContain('&lt;script&gt;')
   })
 })
