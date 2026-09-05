@@ -241,7 +241,17 @@ const CHECK_LABELS: Record<CheckId, string> = {
   'must-say': 'Must say',
   'must-not-say': 'Must not say',
   superlative: 'Superlatives',
+  // The three the JOB makes (ADR 0193). These are FALLBACKS: two of the three are named
+  // by the pack — a Campaign's lane slot is a Pillar and its proof slot is Proof — and
+  // the finding carries that word on its own `label`, so `categoryLabel` prefers it and
+  // a second project type's own words appear on the chip without a line changing here.
+  pillar: 'Lanes',
+  payoff: 'Payoff',
+  proof: 'Proof',
 }
+
+/** The three whose chip word comes from the pack, through the findings themselves. */
+const PACK_NAMED_CHECKS: readonly CheckId[] = ['pillar', 'proof']
 
 /**
  * The checks that are still English word and phrase lists, named in the standing line so
@@ -267,8 +277,10 @@ const ENGLISH_ONLY_NOTE = `${andList(ENGLISH_ONLY_CHECKS.map((id) => CHECK_LABEL
 const CHECK_ORDER = Object.keys(CHECK_LABELS) as CheckId[]
 const CATEGORY_ORDER: FindingCategory[] = [COMMENTS, SCREEN_NOTES, SHOT_ROWS, SOURCE_LINKS, PROMISES, ...CHECK_ORDER, IGNORED]
 
-const categoryLabel = (category: FindingCategory): string =>
-  category === IGNORED
+const categoryLabel = (category: FindingCategory, findings?: readonly CheckFinding[]): string =>
+  PACK_NAMED_CHECKS.includes(category as CheckId)
+    ? (findings?.find((f) => f.check === category)?.label ?? CHECK_LABELS[category as CheckId])
+    : category === IGNORED
     ? 'Ignored'
     : category === PROMISES
     ? 'Promises'
@@ -368,6 +380,13 @@ interface FindingsPanelProps {
    * in Arabic would otherwise read five checks finding nothing as five checks passing.
    */
   arabicManuscript?: boolean
+  /**
+   * Whether this project type's Findings read the whole job (ADR 0193) — resolved by the
+   * caller from pack data, like every other fact here. It changes nothing about the rows;
+   * it turns on the standing line saying the other documents are read as last saved,
+   * which is the one thing a writer needs to know to read those three checks correctly.
+   */
+  readsWholeJob?: boolean
 }
 
 /** One section, as structural search needs it: its own name and its Format role. */
@@ -480,7 +499,7 @@ function StructuralSearch({ data, onJump }: { data: StructuralSearchData; onJump
   )
 }
 
-export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false }: FindingsPanelProps) {
+export function FindingsPanel({ findings, promises = [], comments = [], sourceLinks = [], screenNotes = [], shotRows = [], dismissals = [], onRun, onJump, onFix, onAddOwnWord, onIgnore, onRestoreDismissal, onJumpComment, onJumpSourceLink, onJumpScreenNote, onJumpShotRow, structuralSearch, arabicManuscript = false, readsWholeJob = false }: FindingsPanelProps) {
   const [filter, setFilter] = useState<FindingCategory | 'all'>('all')
 
   const { counts, kinds } = useMemo(() => {
@@ -569,7 +588,7 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
               aria-pressed={active === kind}
               onClick={() => setFilter(kind)}
             >
-              {categoryLabel(kind)}
+              {categoryLabel(kind, findings ?? [])}
               <span className="w-meta ed-findings-chip-count">{counts.get(kind)}</span>
             </button>
           ))}
@@ -584,6 +603,17 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
       {arabicManuscript ? (
         <p className="w-note ed-findings-note">
           {ENGLISH_ONLY_NOTE}
+        </p>
+      ) : null}
+
+      {/* The second honest absence, the same shape and for the same reason (ADR 0193).
+          Three of the checks read the WHOLE job, and the studio holds one document in
+          memory at a time: the open one is read as it stands, and every other is read as
+          it was last saved. A writer who renames a Pillar and reviews before saving would
+          otherwise be told, flatly and wrongly, that nothing carries it. */}
+      {readsWholeJob ? (
+        <p className="w-note ed-findings-note">
+          The other documents in this project are read as they were last saved.
         </p>
       ) : null}
 
@@ -668,7 +698,9 @@ export function FindingsPanel({ findings, promises = [], comments = [], sourceLi
                 className="ed-findings-row"
                 onClick={() => onJump(f.sectionId)}
               >
-                <span className="w-stamp w-stamp--accent ed-findings-kind">{CHECK_LABELS[f.check]}</span>
+                <span className="w-stamp w-stamp--accent ed-findings-kind">
+                  {PACK_NAMED_CHECKS.includes(f.check) ? f.label : CHECK_LABELS[f.check]}
+                </span>
                 <Bidi className="w-value ed-findings-msg">{f.message}</Bidi>
                 {f.snippet ? (
                   <Bidi className="w-meta ed-findings-snippet">“{f.snippet}”</Bidi>

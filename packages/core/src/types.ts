@@ -56,6 +56,15 @@ export type CheckId =
   | 'must-say'
   | 'must-not-say'
   | 'superlative'
+  // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
+  // every other, so the Findings panel groups, filters and counts them with no special
+  // case; what differs is where they come from. They are NEITHER declarable NOR
+  // universal, because a Format is the wrong thing to ask: the question they answer is
+  // about the whole job — the source document and every asset cut from it — so what
+  // turns them on is `ProjectType.jobObservations`, and `runChecks` never produces one.
+  | 'pillar'
+  | 'payoff'
+  | 'proof'
 
 export type TimelineLane =
   | 'sections'
@@ -293,6 +302,29 @@ export interface Format {
    * that declares targets must declare it, which `deriveMenuSourceRole.test.ts` pins.
    */
   sourceRoleLabel?: string
+  /**
+   * The structure-slot role whose sections declare the JOB's named lanes (ADR 0193) -
+   * a Message's `pillar`. Declared only by a Format written to be CUT FROM, and only
+   * where its slots really do name the ideas every asset carries.
+   *
+   * It is what makes a Pillar and a thread one mechanism rather than two: the slot's own
+   * title is the lane name, a section cut from it arrives carrying that name as a thread
+   * (`derivedDocument.ts`), and the job's findings read the two together
+   * (`jobFindings.ts`). A Video script declares none, because a script's sections are
+   * beats and a beat is not an idea the newsletter must also carry - so the reading is
+   * silent there, which is the feature-availability rule doing its job as data (ADR 0002).
+   */
+  laneRole?: string
+  /**
+   * The structure-slot role whose sections hold what a claim can rest on (ADR 0193) - a
+   * Message's `proof`. The sibling of `laneRole` above and declared with it, for the
+   * trade rule the copy studio is built around: never make a claim bigger than your
+   * proof (`reference/copywriting-studio/01-pains-and-answers.md` section 3).
+   *
+   * The studio never says a claim is TRUE (ADR 0004). What it reads is the birth record:
+   * which asset was cut from which proof, and which proof no asset was cut from.
+   */
+  proofRole?: string
   /**
    * Whether a document of this Format can be created from scratch inside a project —
    * a blank document, not derived from anything (ADR 0135). A project holds one video's

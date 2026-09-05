@@ -118,3 +118,48 @@ describe('a brief filled from a file', () => {
     expect(result.unplaced).toEqual([])
   })
 })
+
+/**
+ * A CLOSED-CHOICE FIELD IS NOT A PLACE FOR A PASSAGE (ADR 0192, at the seam with
+ * ADR 0182). Its stored value is an id from a settled list, so a paragraph of the
+ * client's prose can never be one — matching it would store a value the form cannot
+ * show and the writer would never see it again. It stays unplaced, which is the
+ * module's own third rule.
+ */
+describe('a closed-choice field', () => {
+  const WITH_CHOICE: BriefImportField[] = [
+    ...FIELDS,
+    { id: 'reader-awareness', label: 'What the reader already knows', shape: 'choice' },
+  ]
+
+  it('is never filled from a passage, however exactly the heading names it', () => {
+    const result = briefFromPassages(
+      [{ heading: 'Reader awareness', text: 'They have never heard of us.' }],
+      WITH_CHOICE,
+      emptyBrief(),
+    )
+    expect(result.placed).toEqual([])
+    expect(result.brief.fields).toEqual({})
+    expect(result.unplaced).toEqual([
+      { heading: 'Reader awareness', text: 'They have never heard of us.', reason: 'no-matching-field' },
+    ])
+  })
+
+  it('does not split a plain-text brief on its name either', () => {
+    expect(
+      labelledPassages([{ title: 'brief', body: 'Reader awareness: solution aware\nObjective: Bookings' }], WITH_CHOICE),
+    ).toEqual([
+      { heading: 'brief', text: 'Reader awareness: solution aware' },
+      { heading: 'Objective', text: 'Bookings' },
+    ])
+  })
+
+  it('leaves every written field on the same profile matching as before', () => {
+    const result = briefFromPassages(
+      [{ heading: 'Objective', text: 'Bookings.' }, { heading: 'Tone of voice', text: 'Warm.' }],
+      WITH_CHOICE,
+      emptyBrief(),
+    )
+    expect(result.placed.map((row) => row.fieldId)).toEqual(['objective', 'tone-of-voice'])
+  })
+})

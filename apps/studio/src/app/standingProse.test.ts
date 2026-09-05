@@ -74,26 +74,40 @@ interface StandingNoteRow {
 const TABLE: StandingNoteRow[] = [
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 102,
+    line: 116,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
-    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 235,
-    classes: 'w-note ed-craft-pick-summary',
-    reason: 'A template’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
+    file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
+    line: 222,
+    classes: 'w-note br-choice__help',
+    reason:
+      'choice.help — what ONE answer of a closed-choice field means, on the row it names (ADR 0192). The same class-(a) qualifier the field help above is, one level down: it says what picking this rung claims about the reader, which is the whole content of the choice.',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 247,
+    line: 376,
+    classes: 'w-note ed-craft-pick-summary',
+    reason: 'A method’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 388,
     classes: 'w-note ed-craft-pick-summary',
     reason:
-      'The constraint rack’s own one-line summary, the same picker-caption shape as the three template rows above it (ADR 0187).',
+      'The constraint rack’s own one-line summary, the same picker-caption shape as the method rows above it (ADR 0187).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 381,
+    line: 337,
+    classes: 'w-note ed-craft-beat-note',
+    reason:
+      'A copy scaffold step’s own plain description, the same field-caption shape as the story sheet’s beats below, one per checklist row (ADR 0192).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 522,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
@@ -112,7 +126,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 536,
+    line: 686,
     classes: 'w-note ed-craft-constraint-summary',
     reason:
       'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',
@@ -159,14 +173,14 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1396,
+    line: 1398,
     classes: 'w-note ed-insp-note-blurb',
     reason:
       'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1894,
+    line: 2015,
     classes: 'w-note ed-insp-note',
     reason:
       'The clock method line — ADR 0034 §5’s own named example of a value qualifier that stays. It states two clocks on a spoken Format and the reading one alone on a written Format (ADR 0169); either way it qualifies the value beside it.',
@@ -198,7 +212,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1983,
+    line: 2104,
     classes: 'w-note ed-insp-note',
     reason:
       'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',

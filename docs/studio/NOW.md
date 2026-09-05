@@ -49,7 +49,13 @@ since ADR 0158 those three Formats name TWO sets, `publish.long-video` and
 
 The Campaign is the studio's second production kind and the first that is not a video:
 unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
-first to belong to two job kinds. Its deck grew up on 2026-09-04 (roadmap M12, ADR 0195):
+first to belong to two job kinds. On 2026-09-04 it stopped being only a Message document:
+the writing checks gained a reading of the whole JOB (ADR 0193), so a pillar no asset
+carries, a promise made in one document that no other keeps, and a claim cut from no proof
+are named in Findings beside the filler words. Which readings a job runs is
+`ProjectType.jobObservations`, and which slots hold its lanes and its proof is the source
+Format's `laneRole` and `proofRole` — so a second type gets them by declaring them and the
+video type gets none by omission. Its deck grew up the same day (roadmap M12, ADR 0195):
 the writer's **note for the next person** now travels inside the deck under its own
 section, the report before hand off says what the deck is **missing** — an empty section,
 a Format part with no section, a named brief line left empty, a promise never paid off,
@@ -67,46 +73,9 @@ the picker. Also short of the destination: the UI chrome is English only (Arabic
 built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
 0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
 
-Arabic as a writer's language, not only as a script the app renders: the deterministic
-half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers check reads
-Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
-prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
-the matcher itself was blind — it mapped every Arabic character to a space — and now reads
-Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Cliché and Filter word are still
-honestly silent, and since 2026-09-04 Superlatives is the third of them, each because no
-Arabic authority publishes the enumeration; the panel names them. The word level followed the same day (ADR 0173): the
-claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
-studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
-loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
-on absence: over 184 million tokens that check flags one word in a hundred and is usually
-wrong, where the shipped one speaks about one word in three thousand and was not observed
-wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools"). Everything to that point
-was a READING instrument, which the owner named on 2026-09-04: the panel reported eleven stray
-tatweels and left the writer to delete eleven characters. The doing half followed the same day
-(ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
-named for the product that already ships it, with tafqit, diacritization and hamza seating
-refused because their result is a judgement. The toolbar half followed the same day (ADR
-0175): per-paragraph direction, the one Arabic control every shipping product puts on a
-toolbar and the one the studio had none of — every paragraph rendered `dir="auto"`, so an
-Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
-Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
-stored span, and every surface that lays the words out honouring it: the canvas, print,
-PDF, .docx, the hand-off page and the prompter. The last of the three followed (ADR 0176):
-a finding now carries where it is and, where there is exactly one correct answer, the
-correction itself, so the row that reports a stray tatweel also removes it. Six of the
-seven Arabic classes qualify; which digit family should win is the writer's decision, and
-so is whether a filler word should go, so those rows carry no button at all. And the panel
-stopped forgetting (ADR 0177): a finding a writer sets aside stays set aside, at either of
-two named scopes, keyed on the words and their surroundings rather than on an offset that
-any edit above it would shift — with an Ignored list that says what was set aside and takes
-it back. And the check was still speaking about words that were never wrong, because a
-name is exactly the shape it notices — a word no stem list holds — which ADR 0186 closed
-the same day: a project now keeps its own Names and terms, in either script, added from
-the tree, from the finding row's answers cell beside Ignore, or from `Edit` over a
-selection, the last being the route the English-only writer has since nothing
-is ever flagged for them. It silences the spelling check and nothing else, which is Word's
-own line about a custom dictionary, and the list heads the lists under the script at Hand
-off, the way a copyeditor's style sheet travels with the manuscript.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): Arabic as a writer's language, the units of 2026-09-03 and 2026-09-04 (ADRs 0163, 0171, 0173, 0174, 0176, 0177, 0186)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
 that had said "do not continue into these without adoption": "why you started" and the
@@ -147,6 +116,19 @@ equality law calls that a sequence and not a hierarchy (ADR 0183, which also sup
 that word in `DEV-D-028`), and the name line now carries the Arabic mark استديو الكاتب
 (ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
 and no application code changed.
+
+The first of the copywriting family's own mechanisms landed 2026-09-04 (ADR 0192,
+roadmap row M8): a Campaign's brief now asks the two closed choices the trade decides
+altitude by — what the reader already knows, and how worn the market's claims are — as the
+third `BriefFieldShape`, and the Craft drawer's Method tab reads them. Which named methods
+a drawer offers is now DATA on the project type (`CraftProfile`), so a campaign is offered
+ten published copy structures and a YouTube video project the same three story ones it has
+always had. The chosen rung prints one line of what the source says the copy must do, with
+its credit under it, and the sheets a source claims for that rung come first — three claims
+declared, seven sheets claiming nothing, which is the honest state rather than a gap.
+Refused and recorded: three live trademarked frameworks, two acronyms traceable to nobody,
+one 1975 sequence with no stable wording, and pain 8's own "identity sheet", for which no
+published structure exists.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
@@ -198,29 +180,41 @@ deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which
 trade actually hands over — the seam is `export.ts`'s shared block model, and it is its
 own unit.
 
-Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
-in part 4 §8. None blocks the next unit.
+All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
+first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
+recommend and continue" (ADR 0202 §3). None blocked the next unit, and none is built on.
 
-Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
-and Thread as their own types, then Short as its own type.
+Where the road goes after: the rest of the Copywriting family, then Article and Thread as
+their own types, then Short as its own type. The Newsletter row is no longer one of them —
+it folded into the family's email surface on 2026-09-05 (ADR 0202).
 
-**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
-owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
-cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
-`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
-which is what makes an Arabic description honest against YouTube's byte limit, where the
-panel had been reporting characters remaining of a field already refused. Live for
-YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Formats
-then spent it (ADR 0206, part 3 above); nothing here answers part 1's four open calls.
+**The family's road was re-cut on 2026-09-05 (ADR 0202).** It listed fourteen MECHANISMS,
+one per difficulty in part 1, so it said what the studio does about a copywriter's problems
+and never what a copywriter is hired to PRODUCE. The archived 2026-08-11 pass had that list
+already: eight surfaces over one shared core
+(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+§2A). `roadmap.md` now carries the eight as rows C1 to C8, with the same fourteen mechanisms
+under their same M ids, each under the core or the one surface it belongs to. The next unit
+is unchanged: C1 is the ad set above. Three of part 1's four owner calls were decided in the
+same unit and each takes one line to overturn (`open-questions/A-waiting-on-the-owner.md`
+§A23).
 
-**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
-(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
-while their own records still said they were not accepted, and both fail the decision
-rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
-still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
-prose canvas, not a project type of its own with its own field editor. Its primary-source
-platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
-acceptance correction merged the same morning stands.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): roadmap **M5**, the slot and its published cap (ADR 0208), shipped
+2026-09-04 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the two surfaces that came back off `main` (ADR 0201)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+**The Library card's rename gesture is fixed (ADR 0204).** Double-clicking a project's
+name had never renamed anything: the card opens on one press anywhere, so the first click
+went into the project and the second landed on nothing, while the comment beside the two
+handlers said the gesture worked and a jsdom test that dispatched a bare `dblclick`
+agreed. Rename is now the ⋯ menu's row plus F2 on the card's own control, transcribed
+from VS Code's Explorer — the same single-click-opens surface — in a new corpus entry.
+The recurrence guard is `app/gestures.test.ts`: no element answers a double-click when
+its first click already acts.
 
 ## 4. Waiting on the owner
 
