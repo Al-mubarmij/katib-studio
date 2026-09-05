@@ -144,8 +144,9 @@ runtime TARGET, one layer up (ADR 0158's limits). M14's walkthrough found its se
 declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
 reading clock prints for every Format (ADR 0207's limits). C4's walkthrough found the third
 on 2026-09-05, on the Strings sheet, and named the condition that covers all of them: a
-Format whose length unit is not a clock (ADR 0212 §5.1). PR #78 is changing the same lines
-for `'chars'`, so it lands there rather than in a fourth branch. Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
+Format whose length unit is not a clock (ADR 0212 §5.1). That instance — found three times on
+2026-09-05 — is CLOSED by ADR 0215: the reading figure now follows the Format's own
+`tempoWpm`. Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
 **notes now go out in File ▸ Export ▸ Word and PDF** too, through the block model both
 destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
 reads — so a project type that declares no note exports byte for byte what it always did.

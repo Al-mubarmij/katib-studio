@@ -173,7 +173,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/InspectorTab.tsx',
-    line: 1398,
+    line: 1399,
     classes: 'w-note ed-insp-note-blurb',
     reason:
       'The declared note’s own one-sentence description, straight from the pack (`PublishRecipe.sectionNote.blurb`, ADR 0195) — the field-caption shape the Brief’s `field.help` row above already licenses, beside the field it names.',

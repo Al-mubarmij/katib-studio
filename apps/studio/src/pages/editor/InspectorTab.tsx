@@ -26,6 +26,7 @@ import {
   heldBeatsForSection,
   formatTwoClocks,
   isSpokenSurface,
+  statesAPace,
   readingClockMethod,
   lostTakes,
   orderedTakesFor,
@@ -1991,16 +1992,15 @@ function TwoClocksRow() {
   // read silently: nobody speaks it, so the second figure was the studio quoting a pace
   // for a delivery that never happens — `clockTempos` falls back to the core speaking
   // rate for any Format that names no spoken clock of its own, and this row printed it.
-  // The reading figure is real for every Format and stays.
   const spoken = isSpokenSurface(activeFormat)
-  // NO CLOCK AT ALL WHERE THE DESTINATION COUNTS CHARACTERS (ADR 0206). A search ad is
-  // not read at a pace: it is met in a result list, and the number its destination
-  // measures is its length in characters, which the length ticker already shows and each
-  // slot's cap row counts. "Reading ≈ 0 min" under a thirty-character headline is the
-  // studio quoting a figure for a delivery that never happens, one layer up from the
-  // pace above — so the whole row is HIDDEN rather than shown as zero, the same posture
-  // ADR 0169 took for the runtime target on a Format nobody speaks.
-  if (activeFormat?.lengthUnit === 'chars') return null
+  // NO CLOCK AT ALL WHERE THE FORMAT STATES NO PACE (ADR 0215). A naming sheet is a
+  // shortlist and a search ad is met in a result list: neither is read at a pace, and
+  // what each is really measured in the length ticker already shows. "Reading ≈ 0 min"
+  // over a page of single lines is the studio quoting a figure for a delivery that never
+  // happens, one layer up from the pace above — so the whole row is HIDDEN rather than
+  // shown as zero, the same posture ADR 0169 took for the runtime target on a Format
+  // nobody speaks.
+  if (!statesAPace(activeFormat)) return null
   const basis = speakingClockBasis(activeDocument, activeFormat, pace)
   return (
     <>
