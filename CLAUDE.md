@@ -52,7 +52,7 @@ This is written down because it kept not happening. `NOW.md` and the Feature Reg
 
 **The rule, concretely:**
 
-1. **One commit per phase**, landed on `main` by a reviewed pull request (ADR 0160). Every phase commit before 2026-09-04 is directly on `main`, from when the repository was local-only; that is history, not the rule. Never push to `main` directly.
+1. **One commit per phase**, on `main` (ADR 0220, restoring the rule as it read before 2026-09-04). From 2026-09-04 to 2026-09-05 GitHub was the working repository and a unit landed by pull request (ADR 0160); that is history, not the rule. A branch and a pull request stay the right shape for a thread that runs beside another.
 2. **Commit only when the whole gate is green**, in this order, and paste nothing into the record until it is: `pnpm -r typecheck` · `pnpm --filter @katib/core test` · `pnpm --filter @katib/studio test` · `pnpm --filter @katib/studio lint` · `pnpm --filter @katib/studio build` · `pnpm --filter @katib/studio run size` (the bundle budget, ADR 0129 — needs the `build` step's fresh `dist/`) · `pnpm run studio:feature-register` · `pnpm run studio:adr-numbers` (ADR 0185) · `git diff --check`.
 3. **The code and its records go in the SAME commit** — the ADR(s), `roadmap.md`, `NOW.md`, `HANDOFF.md`, the walkthrough in `reference/`, and any `FR-U###` row that moved. That is what the "same commit" wording in `NOW.md` has always meant.
 4. **The message names the phase and its ADRs**: `feat(studio): N7 — the read and the record (ADR 0035, ADR 0036)`. A fix-up pass after a review uses `fix(studio):` and names what it closed.
@@ -73,14 +73,14 @@ Work is not delivered until the cloud serves it; the owner should never have to 
 **When a unit that touches `apps/studio`, `packages/*`, or `apps/web` is committed and
 gated, deploy it in the same breath.** Two surfaces, two channels:
 
-- **The app — app.katibstudio.com — deploys on merge to `main`.** Cloudflare's Git
-  integration watches `github.com/al-mubarmij/katib-studio` and on every push to `main`
+- **The app — app.katibstudio.com — deploys on the push of `main` to GitHub.** Cloudflare's
+  Git integration watches `github.com/Al-mubarmij/katib-studio` and on every push to `main`
   builds (`VITE_SMALL_SCREEN_GATE=1 pnpm --filter @katib/studio build`) and deploys in
-  about two minutes. So the deploy step is the merge: land the pull request and the app
-  ships. A pull request's own Cloudflare build is a **preview**, never production — its
-  commit and branch preview URLs are not app.katibstudio.com. Verify after by polling
-  `https://app.katibstudio.com/` until the new build serves (compare a changed asset or
-  `index.html` against the local build).
+  about two minutes. So the deploy step is the push: `git push origin main`, a fast-forward,
+  never forced (ADR 0220). A pull request's own Cloudflare build is a **preview**, never
+  production — its commit and branch preview URLs are not app.katibstudio.com. Verify after
+  by polling `https://app.katibstudio.com/` until the new build serves (compare a changed
+  asset or `index.html` against the local build).
 
 - **The site — katibstudio.com — deploys from a working clone.** From the repo:
   `pnpm --filter @katib/web run gate` (green first, always), then
@@ -90,11 +90,12 @@ gated, deploy it in the same breath.** Two surfaces, two channels:
   wall-less (this happened once; ADR 0151's operational note). Verify after with a curl
   of the changed page. Wrangler is authenticated per machine (`wrangler whoami`).
 
-- **This repository is the source of truth, and the gate runs in CI** (ADR 0160). A unit
-  lands as a branch and a pull request; `.github/workflows/gate.yml` runs the same eight
-  gate commands on it; `main` is protected on that check. A green check is the evidence
-  a unit was gated — a local run is a convenience, not the record. Never push straight to
-  `main`.
+- **This repository is the working repository; GitHub is its backup and the deploy
+  source** (ADR 0220). The record of a gated unit is the local gate the committing session
+  ran, in rule 2's order; `.github/workflows/gate.yml` repeats the same commands on every
+  push and pull request as a second check (ADR 0160). If GitHub's `main` is ever ahead of
+  this repository's — a thread landed a pull request there — fetch and fast-forward before
+  committing; if a push is refused as not a fast-forward, STOP and diagnose, never force.
 
 - Only gated, merged work deploys — never a dirty tree, never a red check. If `main` has
   merged commits Cloudflare has not built, check the Workers build on the merge commit
@@ -114,4 +115,4 @@ and [`reference/github-working-repo-migration-2026-09-04.md`](docs/studio/refere
 - Do not run a root `npm install`; the Studio workspace uses pnpm. The legacy Deewan `app/` has its own npm setup and is out of scope.
 - Verify browser work in a fresh tab; a hot-reloaded tab can retain stale errors.
 
-The repository is `github.com/al-mubarmij/katib-studio`, and it is the source of truth (ADR 0160; it was local-only until 2026-09-04). Studio decisions live in `docs/studio/decisions/NNNN`, with the number claimed from the `adr-numbers` ledger before the ADR is written (ADR 0185); separate Deewan/show decisions use `DEV-D-0xx` in `docs/DEVIATIONS.md`.
+The working repository is this one; `github.com/Al-mubarmij/katib-studio` is its backup and deploy source (ADR 0220; GitHub was the working repository from 2026-09-04 to 2026-09-05 under ADR 0160, and this repository was local-only before that). The unfiltered history with the legacy trees is the branch `archive/deewan-local-unfiltered-2026-09-05`. Studio decisions live in `docs/studio/decisions/NNNN`, with the number claimed from the `adr-numbers` ledger before the ADR is written (ADR 0185); separate Deewan/show decisions use `DEV-D-0xx` in `docs/DEVIATIONS.md`.
