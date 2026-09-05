@@ -54,6 +54,28 @@ export interface Take {
   text: string
   /** The take's first line, capped — the list preview, pre-computed so lists are cheap. */
   preview: string
+  /**
+   * The writer's own name for this option, free text, `''` when they have not given one
+   * (ADR 0194). Ditto's Variants ship exactly this — `variant_name` beside
+   * `variant_description`, both writer-authored free text — and Scrivener's snapshots
+   * the same shape one step looser (a timestamp with an OPTIONAL title). It is a NAME
+   * and not a kind: across ad/CRO experimentation, UX-copy, design and screenwriting
+   * tools, no product was found that offers a closed list of "kinds" to tag an
+   * alternate with (research/copywriting-studio-features.md, addendum 2026-09-04), so
+   * the studio does not invent one.
+   */
+  name: string
+  /**
+   * Why this option exists, or why it was set aside — free text, `''` by default
+   * (ADR 0194). Ditto's `variant_description`; and the reason a copy deck can print
+   * "Option A: … — [rationale]" at all, which is named trade practice
+   * (research/copywriting-studio-features.md, addendum §3, Belinda Weaver).
+   *
+   * A note is also the OPT-IN: a take that carries neither a name nor a note is
+   * working history and stays out of the packet, exactly as `CAMPAIGN_PUBLISH_RECIPE`
+   * has always promised of Cuts. Saying why is what puts an option in the deck.
+   */
+  note: string
   createdAt: string // ISO
   state: TakeState
 }
@@ -222,6 +244,8 @@ export function addTakeForSection(
     anchorId,
     text,
     preview: takePreview(text),
+    name: '',
+    note: '',
     createdAt: stamp.now,
     state: 'kept',
   }
@@ -287,6 +311,8 @@ export function chooseTakeForSection(
         anchorId,
         text: outgoing,
         preview: takePreview(outgoing),
+        name: '',
+        note: '',
         createdAt: stamp.now,
         state: 'kept',
       },
@@ -335,6 +361,82 @@ export function cutTake(takes: DocTakes, takeId: string): DocTakes {
     anchors: takes.anchors,
     takes: takes.takes.map((t) => (t.id === takeId ? { ...t, state: 'cut' } : t)),
   }
+}
+
+/**
+ * NAME A TAKE, OR SAY WHY IT EXISTS (ADR 0194). Both halves are free text and both are
+ * optional; passing only one leaves the other alone. Trimmed on the way in, because a
+ * name of three spaces is not a name.
+ *
+ * The same object back — so the caller lands no undo step and writes nothing — when the
+ * id is unknown, or when neither half actually changes. A `cut` take can be named too:
+ * a killed line is exactly the one whose reason a writer loses (pain 6), so the reason
+ * has to be writable after the line is gone.
+ */
+export function labelTake(
+  takes: DocTakes,
+  takeId: string,
+  patch: { name?: string; note?: string },
+): DocTakes {
+  const found = takes.takes.find((t) => t.id === takeId)
+  if (!found) return takes
+  const name = patch.name === undefined ? found.name : patch.name.trim()
+  const note = patch.note === undefined ? found.note : patch.note.trim()
+  if (name === found.name && note === found.note) return takes
+  return {
+    anchors: takes.anchors,
+    takes: takes.takes.map((t) => (t.id === takeId ? { ...t, name, note } : t)),
+  }
+}
+
+/** A take that says something about itself, and is therefore the writer's to hand over. */
+export function isLabelledTake(take: Take): boolean {
+  return take.name.length > 0 || take.note.length > 0
+}
+
+/** One section's options: the line that is in it now, and everything else written for it. */
+export interface SectionOptions {
+  anchorId: string
+  sectionId: string | null
+  /** The slot's own name — the section's title, or the anchor's first pinned line. */
+  slot: string
+  /** The take presently embedded in the section, when one has ever been stepped from. */
+  current: Take | null
+  /**
+   * Every other version filed here, kept and cut together, in creation order — the road
+   * not taken. Cut ones are included on purpose: pain 6 is that the KILLED lines vanish.
+   */
+  alsoConsidered: Take[]
+}
+
+/**
+ * OPTIONS PER SECTION, in document order (ADR 0194) — what the deck prints and what the
+ * slot-scoped memory draws from. A section with nothing filed against it is absent
+ * rather than present and empty, so a caller can ask `length === 0` and mean it.
+ */
+export function sectionOptions(takes: DocTakes, sections: Section[]): SectionOptions[] {
+  const order = new Map(sections.map((s, i) => [s.id, i]))
+  const last = Number.MAX_SAFE_INTEGER
+  const rank = (a: TakeAnchor): number =>
+    a.sectionId === null ? last : (order.get(a.sectionId) ?? last)
+  const anchors = [...takes.anchors].sort((a, b) => rank(a) - rank(b))
+  const out: SectionOptions[] = []
+  for (const anchor of anchors) {
+    const own = takes.takes.filter((t) => t.anchorId === anchor.id)
+    if (own.length === 0) continue
+    const section = anchor.sectionId ? order.has(anchor.sectionId) : false
+    const title = section
+      ? (sections.find((s) => s.id === anchor.sectionId)?.title ?? '')
+      : (anchor.text.split('\n')[0] ?? '')
+    out.push({
+      anchorId: anchor.id,
+      sectionId: anchor.sectionId,
+      slot: title.trim(),
+      current: own.find((t) => t.id === anchor.currentId) ?? null,
+      alsoConsidered: own.filter((t) => t.id !== anchor.currentId),
+    })
+  }
+  return out
 }
 
 /** PUT A REMOVED TAKE BACK into its section's list. The mirror of `cutTake`. */
@@ -483,6 +585,16 @@ export function migrateDocTakes(takes: DocTakes, sections: Section[], stamp: Tak
   let anchors = takes.anchors
   let touched = false
 
+  // A take written before ADR 0194 carries neither a name nor a note. Read them forward
+  // here — the same lazy, idempotent posture `currentId` gets below — so every reader
+  // downstream can treat both as plain strings instead of guarding for `undefined`.
+  if (allTakes.some((t) => t.name === undefined || t.note === undefined)) {
+    allTakes = allTakes.map((t) =>
+      t.name !== undefined && t.note !== undefined ? t : { ...t, name: t.name ?? '', note: t.note ?? '' },
+    )
+    touched = true
+  }
+
   for (const anchor of takes.anchors) {
     if (anchor.currentId !== null && anchor.currentId !== undefined) continue
     const own = allTakes.filter((t) => t.anchorId === anchor.id && t.state === 'kept')
@@ -495,6 +607,8 @@ export function migrateDocTakes(takes: DocTakes, sections: Section[], stamp: Tak
         anchorId: anchor.id,
         text: section.body,
         preview: takePreview(section.body),
+        name: '',
+        note: '',
         createdAt: stamp.now,
         state: 'kept',
       }

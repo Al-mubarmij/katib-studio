@@ -4883,6 +4883,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             deliverablesProfile={deliverablesProfile}
             briefProfile={briefProfile}
             brief={brief}
+            takes={takes}
             ownWords={projectTerms}
             projectDocuments={publishScopeDocuments}
             loadDocument={readDocument}

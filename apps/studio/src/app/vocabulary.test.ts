@@ -357,7 +357,10 @@ const RESERVED: ReservedWord[] = [
      * needs its own word, and this row is what will stop it taking this one.
      */
     banned: /\bcampaigns?\b/i,
-    literals: new Set<string>(),
+    // The one stored id outside the packs that carries the word: the artifact id of the
+    // deck's options file (ADR 0194). It names the campaign's own recipe, a rename would
+    // have to keep it, and no writer ever reads it.
+    literals: new Set<string>(['publish.campaign.options']),
     classes: new Set<string>(),
     homes: [
       // The type's, the brief's and the recipe's own records — labels, blurbs and hints.
