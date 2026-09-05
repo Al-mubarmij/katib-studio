@@ -66,9 +66,9 @@ half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers c
 Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
 prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
 the matcher itself was blind — it mapped every Arabic character to a space — and now reads
-Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Two checks of the
-eight are still honestly silent, Cliché and Filter word, because no Arabic authority
-publishes the enumeration; the panel names those two. The word level followed the same day (ADR 0173): the
+Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Cliché and Filter word are still
+honestly silent, and since 2026-09-04 Superlatives is the third of them, each because no
+Arabic authority publishes the enumeration; the panel names them. The word level followed the same day (ADR 0173): the
 claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
 studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
 loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
@@ -111,6 +111,18 @@ assigns whole modules and this one joins its catalogues at module scope, so re-e
 from the barrel its credits rode in the first file every writer downloads. Measured both
 ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
 reaching the manuscript downloads less than before this unit, not more.
+The checks engine stopped running one list over every document on 2026-09-04 (ADR 0191).
+A Format now declares which checks run over a document written in it, and the two Arabic
+checks are held out of that as universal, because their condition is whether the paragraph
+is Arabic and not what kind of writing it is. Copy's own checks arrived on the seam: the
+campaign brief's must-say and must-not-say terms — two fields now, because one box holding
+both could not be checked without a syntax somebody invented — are reported per asset, in
+either script, through the matcher ADR 0171 taught to read Arabic. Superlatives ships as
+the five terms the UK ASA publishes guidance pages for, because the pass behind it
+established that no authority anywhere publishes a list. The seam's first act was to stop
+Coverage calling a Message's one-sentence Proposition too short. What is left of roadmap
+row M10 is the column on a coverage bar that reads a whole JOB, which needs the
+cross-document seam nothing in the studio has yet.
 
 The owner's launch rulings now live in the records rather than only in the 360 folder
 (2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,

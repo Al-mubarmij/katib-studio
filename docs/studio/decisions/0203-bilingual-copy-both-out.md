@@ -169,3 +169,17 @@ reads: the copy, its cues, the note for the next person, then `### Arabic` with 
 and its own note. Guarded by `readAndRecord.test.ts`, "sits below the note the writer wrote
 for the next person", which also holds the other half of ADR 0195's posture — a recipe that
 does not declare the note prints the languages and no note.
+
+## Addendum, 2026-09-05 — the pair check is UNIVERSAL, in M10's own seam
+
+ADR 0191 landed while this branch was open and gave a Format the right to declare which
+checks run over a document written in it (`Format.checkIds`), splitting the set in two:
+DECLARABLE, for a check that belongs to some kinds of writing and not others, and
+UNIVERSAL, for one whose real condition has nothing to do with the kind of writing. The
+`translation` check is UNIVERSAL, and by that seam's own test rather than by exemption:
+its condition is that the document carries another language with words in it, which it
+reads for itself, and a figure that is in the English and in neither version of the Arabic
+is exactly as much a difference in an advert as in a video script. It is therefore in
+`UNIVERSAL_CHECKS` beside the two Arabic ones and asks `runs()` nothing. This is the same
+answer this ADR gave before the seam existed — gated on the real condition, never on a
+project type — now written in the vocabulary ADR 0191 created for it.

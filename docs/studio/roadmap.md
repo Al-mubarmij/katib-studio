@@ -244,20 +244,32 @@ the Campaign's spec is written from the rows the owner keeps.
   `runtime.ts:255`, and it is `pace.ts`; the fold estimate's shape (`visibleEstimate`).
   **To build:** the reading-pace clock over a page, and the five-second line. The
   five-second-test practice is not in the corpus yet and part 1 says to check it before drawing.
-- [ ] **M10 · Mandatories and disclosure as a plain check** (pain 10). Present, absent, where —
-  per asset, and a column on the campaign's coverage bar.
-  **Builds on:** the checks engine's finding shape and its closed `CheckId` set
-  (`packages/core/src/checks.ts:19`); the sponsor fields that compose a disclosure line
-  (`packages/core/src/packaging.ts:781`, ADR 0080).
-  **To build:** seam 2 below — checks declared per format, with a finder that reads a brief
-  field. Today `runChecks` runs one list for every document (`checks.ts:641`).
+- [x] **M10 · Mandatories as a plain check — PER ASSET, shipped 2026-09-04 (ADR 0191)**
+  (pain 10). Seam 2 landed with it: a Format declares which checks run over a document
+  written in it (`Format.checkIds`), and the two Arabic checks stay universal because their
+  condition is the text and not the kind of writing. The brief's Must say and Must not say
+  are two fields now (one box could not be checked without a syntax somebody invented), the
+  brief profile declares which field is which, and both checks read Arabic and English
+  through ADR 0171's matcher. Superlatives ships as the five terms the UK ASA publishes
+  guidance pages for — no authority anywhere enumerates, which the research says out loud —
+  and is honestly silent in Arabic. The seam's first act was to stop Coverage calling a
+  Message's one-sentence Proposition a stub.
+  **Left of the row, and why:** the **column on the campaign's coverage bar**, which reads a
+  whole JOB. No check in this studio has ever seen more than one document; that is M1's
+  cross-document seam (`02-feature-map.md` §5), and half of it built here would be built
+  wrong. Number consistency between the Message and its assets is cross-document too, and
+  its bilingual half is M11's. **Composing** a disclosure line from sponsor fields (ADR
+  0080) needs the destination profile of seam 1; a required disclosure is already servable
+  today as a must-say line, which is what the field's own placeholder asks for.
 - [x] **M11 · The Arabic as its own write, both out** (pain 11, **ADR 0203**). Three of the four
   parts landed. The Arabic goes OUT: `toMarkdown` — the campaign's only hand-off file — emits
   each language under its section, so a copywriter paid for two writes delivers two. The
   transcreation decision has its own home: a note per section PER LANGUAGE
   (`Translation.notes`), which is the target-scoped segment comment Trados and memoQ ship, NOT
   a widening of ADR 0071's source-side note. And the pair check is in the engine as the
-  `translation` check, "Both languages" to a writer: a figure, a link, or a keep-as-is phrase
+  `translation` check — UNIVERSAL in M10's seam (ADR 0191), because its condition is that the
+  document carries another language with words in it, not what kind of writing it is —
+  "Both languages" to a writer: a figure, a link, or a keep-as-is phrase
   that is in one language and in neither version of the other. Mandatories are NOT one of the
   three — a must-say line is transcreated like everything else, so a literal match would fire on
   every correct Arabic version; the keep-as-is mark is how a writer declares the string that
@@ -306,8 +318,8 @@ the Campaign's spec is written from the rows the owner keeps.
 **The seven seams the rows share** (part 2 §5), each data-declared so a type carries only what
 it declares (the feature-availability rule): **1.** a destination profile declaring its own
 fields, caps, postures and preview slots (today the fixed YouTube six, `packaging.ts:52`);
-**2.** checks declared per format with copy's own finders (today one list for every document,
-`checks.ts:641`); **3.** a craft catalogue declared per project type (today one list in core,
+**2.** checks declared per format with copy's own finders (SHIPPED 2026-09-04, ADR 0191:
+`Format.checkIds`, with Bidi and Arabic held out as universal); **3.** a craft catalogue declared per project type (today one list in core,
 `craft.ts:58`); **4.** a per-section note that goes out, in the deliverables seam ADR 0025
 built; **5.** a closed-choice brief field (`briefProfiles.ts:27`); **6.** character-unit slots —
 `'chars'`, `hardCap` per slot, grapheme counts, a labelled expansion estimate (all reserved,
