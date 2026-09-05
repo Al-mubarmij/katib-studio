@@ -116,6 +116,7 @@ export type ProjectViewId =
   | 'deliverables'
   | 'publish'
   | 'material'
+  | 'terms'
 
 /**
  * The one list that still keeps a rich Navigator section of its own. Materials left this
@@ -322,6 +323,11 @@ const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   brief: 'Brief',
   documents: 'Documents',
   materials: 'Materials',
+  // Named for the two kinds of word it holds, which is how the trade names its own
+  // version of this list too (a copyeditor's style sheet keeps a proper-noun section
+  // beside its decided spellings; a show's glossary keeps character names beside its
+  // invented terms — research/writers-own-words-dictionaries-and-glossaries.md §2, §4).
+  terms: 'Names and terms',
 }
 
 /** A count worth showing: absent at zero, so an empty group reads as empty. */

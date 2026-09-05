@@ -145,7 +145,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the six lines the deck’s own front matter recaps', () => {
+  it('asks the seven lines the deck’s own front matter recaps, and the two rungs (ADR 0192)', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -154,8 +154,17 @@ describe('the type declares a whole production out of pack data', () => {
       'audience',
       'call-to-action',
       'tone-of-voice',
+      // Six until ADR 0191 split the mandatories in two: one box asking both halves at
+      // once cannot be checked, because a check reading it would have to guess which half
+      // a line belongs to. The id of the must-say half does not move, so what a writer had
+      // already typed stays where it was.
       'mandatories',
+      'must-not-say',
+      'reader-awareness',
+      'market-sophistication',
     ])
+    expect(profile?.mustSayFieldId).toBe('mandatories')
+    expect(profile?.mustNotSayFieldId).toBe('must-not-say')
     // The three the video's brief left out on purpose are exactly the three that arrive
     // here (`briefProfiles.ts`'s own header) — and the video's four are untouched.
     const video = briefProfileFor('brief.long-video')
@@ -178,7 +187,11 @@ describe('the type declares a whole production out of pack data', () => {
     // result row, the inbox row — are the next unit's, each a profile of its own.
     expect(CAMPAIGN_PROJECT_TYPE.packagingProfileId).toBeUndefined()
     expect(CAMPAIGN_PROJECT_TYPE.documentNodes).not.toContain('packaging')
-    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials'])
+    // `terms` joined the list on 2026-09-04 (ADR 0186) and belongs to every shipped
+    // type, not to the video one: a campaign carries the brand's own names and the
+    // spelling it has settled on. It is not a destination and carries no published
+    // limits, so it takes nothing away from what this assertion is here to prove.
+    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials', 'terms'])
   })
 })
 
@@ -253,7 +266,12 @@ describe('it hands off its own deck, not the video’s folder', () => {
     expect([...paths].sort()).toEqual([
       'acme-bakery-launch-2026-09-03/00-START-HERE.html',
       'acme-bakery-launch-2026-09-03/launch-email/01-copy-deck/acme-bakery-launch-launch-email-copy.md',
+      // The same words in the form the person implementing them consumes (ADR 0195).
+      'acme-bakery-launch-2026-09-03/launch-email/02-for-the-developer/acme-bakery-launch-launch-email-copy-strings.csv',
+      'acme-bakery-launch-2026-09-03/launch-email/02-for-the-developer/acme-bakery-launch-launch-email-copy-strings.json',
       'acme-bakery-launch-2026-09-03/message/01-copy-deck/acme-bakery-launch-message-copy.md',
+      'acme-bakery-launch-2026-09-03/message/02-for-the-developer/acme-bakery-launch-message-copy-strings.csv',
+      'acme-bakery-launch-2026-09-03/message/02-for-the-developer/acme-bakery-launch-message-copy-strings.json',
     ])
     // The writer's own material is DECLARED and OFF — named on the index page, absent from
     // the folder. That is the recipe's two words doing their job.
@@ -280,11 +298,23 @@ describe('it hands off its own deck, not the video’s folder', () => {
     }
   })
 
-  it('offers no per-recipient packs yet, because two of the three have nothing in them', () => {
-    // A campaign really does have three recipients (part 1 §12), and two of those packs
-    // are made of artifacts that do not exist yet. A preset row now would offer a choice
-    // that is not one.
-    expect(CAMPAIGN_PUBLISH_RECIPE.turnoverPresets).toBeUndefined()
+  it('offers three per-recipient packs, and no two of them are the same choice', () => {
+    // This test used to assert the OPPOSITE — that a campaign offers no packs, "because
+    // two of the three have nothing in them". That was true and is not any more: ADR 0195
+    // built the artifact the developer's pack was missing (the keyed strings) and gave
+    // the client's its own reason to differ (the brief it is approved against). A preset
+    // that ticks the same boxes as another preset is a choice that is not one, so the
+    // rule the old test protected is kept here as the real assertion.
+    const presets = CAMPAIGN_PUBLISH_RECIPE.turnoverPresets ?? []
+    expect(presets.map((preset) => preset.id)).toEqual(['client', 'designer', 'developer'])
+    const subsets = presets.map((preset) => [...preset.itemIds].sort().join('+'))
+    expect(new Set(subsets).size).toBe(presets.length)
+    // And every id a preset names is really an item of this recipe.
+    for (const preset of presets) {
+      for (const itemId of preset.itemIds) {
+        expect(CAMPAIGN_PUBLISH_RECIPE.items.some((item) => item.id === itemId), itemId).toBe(true)
+      }
+    }
   })
 
   it('has an Arabic overlay that translates the words and never the machinery', () => {
@@ -330,6 +360,33 @@ describe('every video instrument stays away by its own rule', () => {
     // recording a campaign will never have.
     expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.autocue')
     expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.captions-srt')
+  })
+
+  /**
+   * ADR 0193 — the campaign that knows itself. The three job-wide observations are pack
+   * DATA, declared by the project type, and the two roles they read are declared by the
+   * Message. Nothing in core, the studio or the Findings panel knows what a campaign is,
+   * which is what makes a second project type a data change (CLAUDE.md's
+   * feature-availability rule).
+   */
+  it('declares the three job-wide observations, and the video type declares none', () => {
+    expect(CAMPAIGN_PROJECT_TYPE.jobObservations).toEqual(['pillar', 'payoff', 'proof'])
+    expect(findProjectType('project.long-video')?.jobObservations).toBeUndefined()
+  })
+
+  it('names the Pillar as the job\u2019s lane and the Proof as what a claim rests on', () => {
+    expect(MESSAGE_FORMAT.laneRole).toBe('pillar')
+    expect(MESSAGE_FORMAT.proofRole).toBe('proof')
+    // Both name real slots of this Format, so the findings can read their labels.
+    const roles = MESSAGE_FORMAT.structureTemplate.map((slot) => slot.role)
+    expect(roles).toContain(MESSAGE_FORMAT.laneRole)
+    expect(roles).toContain(MESSAGE_FORMAT.proofRole)
+    // And no other first-party Format claims either: a script's beats are not ideas its
+    // newsletter must also carry.
+    for (const format of listFormats().filter((f) => f.id !== 'format.message')) {
+      expect(format.laneRole).toBeUndefined()
+      expect(format.proofRole).toBeUndefined()
+    }
   })
 
   it('is not something a writer adds into somebody else’s job', () => {

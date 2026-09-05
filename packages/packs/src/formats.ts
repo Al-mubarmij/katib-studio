@@ -22,7 +22,7 @@
  * longer one of those: N9 made it live, and it is now the declaration seam File ▸ New
  * from Script reads (ADR 0038).
  */
-import { ENGLISH_SPEAKING_SOURCE, READING_PACE_SOURCE, type Format } from '@katib/core'
+import { ENGLISH_SPEAKING_SOURCE, READING_PACE_SOURCE, type Format, type LengthCap } from '@katib/core'
 
 export const LONG_VIDEO_FORMAT: Format = {
   // The stored id and family stay `long-video` on purpose: every document already on
@@ -156,6 +156,27 @@ export const LONG_VIDEO_FORMAT: Format = {
   // Format omits it — a Short is already a short, text formats have none — so the act
   // greys there rather than acting on a format it does not belong to.
   reelCapable: true,
+  /**
+   * WHICH CHECKS RUN over a Video script (ADR 0191). The six writing checks, Coverage,
+   * and the job's own must-say and must-not-say terms.
+   *
+   * The two copy checks are here and not only on the campaign's Formats because their
+   * real condition is not what kind of writing this is: it is whether the job's brief
+   * carries terms at all, and the brief profile says where those live
+   * (`mustSayFieldId`). The video brief declares no such field today, so both are
+   * silent in a video job — and the day a video brief asks for mandatories, a sponsor's
+   * required line is checked in the script without this file being touched.
+   *
+   * Superlative is NOT here: it is a check against advertising claim rules, and it is
+   * declared by the Formats a copy job hands off (see the Newsletter below).
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+  ],
   methodTags: ['long-video'],
 }
 
@@ -168,7 +189,18 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // Same citation as the Video script above (ADR 0042 §1) — one Short cut from a video
   // script speaks at the same English-band clock the script it came from does.
   tempoSource: ENGLISH_SPEAKING_SOURCE,
-  hardCap: { unit: 'sec', value: 45 },
+  // 45 seconds is THIS STUDIO'S working target, not a number YouTube publishes, and
+  // ADR 0208 made it say so. `hardCap` carried `{ unit, value }` and no source until
+  // then, which is why no surface ever showed it: an uncited maximum cannot be stated
+  // honestly to a writer, so it sat declared and unread. It is still not shown, and the
+  // sentence below is why — the first Format to declare a cap with a real published
+  // source is the one that lights the readout up.
+  hardCap: {
+    max: 45,
+    unit: 'sec',
+    limitSource:
+      'This studio’s own working target for a Short, not a YouTube limit. YouTube’s own maximum for a Short is longer and is not cited here.',
+  },
   // A Short is vertical-native (ADR 0076): its Preview frame is 9:16, not the 16:9 box a
   // long-form script gets. `defaultFrameKind` is omitted — the same talking-head last resort
   // the lens uses covers a Short too, and omission is the per-Format-data rule in action.
@@ -210,6 +242,14 @@ export const SHORT_VIDEO_FORMAT: Format = {
   // the generic blank "Add document ▸ <any format>" list was cut with the owner's
   // 2026-08-27 ruling that a project holds the script and its RELATED documents only.
   standaloneCreation: true,
+  /** The Video script's list exactly — a Short is the same writing, shorter (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+  ],
   methodTags: ['short-video'],
 }
 
@@ -261,6 +301,23 @@ export const NEWSLETTER_FORMAT: Format = {
   // beside them would be one fact with two homes (ADR 0013), and the wrong fact: a
   // newsletter has no thumbnail, no tags and no pinned comment. Until this line existed,
   // a newsletter cut from a script showed the whole YouTube Packaging node.
+  /**
+   * The video script's list PLUS Superlative (ADR 0191).
+   *
+   * A Newsletter is one of the three written Formats that belong to two job kinds since
+   * ADR 0158 — a script's newsletter and a campaign's — and both of them are marketing
+   * writing that makes claims to a reader. That is the condition the check is about, so
+   * it is declared here rather than reserved for the campaign's own Format: a Format
+   * carries what its writing needs, not what the project it happens to sit in is called.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['newsletter'],
 }
 
@@ -287,6 +344,41 @@ export const NEWSLETTER_FORMAT: Format = {
  * drop-off is significant. They are hints on a slot — the writer is never stopped, and no
  * count here is a score (ADR 0004).
  */
+/**
+ * X's own per-post cap, as DATA on every slot of the Thread (ADR 0208).
+ *
+ * It was prose until then. ADR 0038 wrote "About 280 characters" into the hook slot's
+ * `hint` and said why it could not do better: `Format.hardCap` means the WHOLE
+ * document, and "X's 280 is per POST while `hardCap` means the whole document, so
+ * declaring it would state something false." A cap in a hint is a cap nothing counts —
+ * the writer reads the number and then counts by eye. `SectionSlot.cap` is the field
+ * that was missing, and every post of a thread is a slot with this cap on it.
+ *
+ * TWO honest labels ride with it, and neither is optional.
+ *
+ * The POSTURE is declared, and it is the one destination posture this studio has a
+ * checked source for: `research/newsletter-and-thread-tools.md` (2026-08-28) found
+ * that for X, Threads, Bluesky and Mastodon alike "every POST is a hard,
+ * platform-enforced, PER-UNIT limit", validated before publishing. YouTube's is not
+ * declared, because no such statement was reachable for it.
+ *
+ * The COUNTING is an approximation and the sentence says so. The same entry records
+ * that Bluesky and Threads count grapheme clusters — "what you see is what's
+ * counted" — while X uses its own weighted method. The studio does not have X's
+ * algorithm and will not invent one, so it counts what a reader counts and states
+ * plainly that X's own count may differ. An honest labelled proxy, the same posture
+ * the speaking clock takes (ADR 0004, ADR 0042 §1).
+ */
+const X_POST_CAP: LengthCap = {
+  max: 280,
+  unit: 'chars',
+  limitSource:
+    'X’s post limit is 280 characters on a standard account (checked 2026-08-28, research/newsletter-and-thread-tools.md). X counts by its own weighted method rather than by characters as you read them, so this count is close but is not X’s own.',
+  posture: 'refuses',
+  postureSource:
+    'Every post limit in this family is hard and platform-enforced: the post is validated before it can be published, not trimmed afterwards (research/newsletter-and-thread-tools.md, checked 2026-08-28).',
+}
+
 export const THREAD_FORMAT: Format = {
   id: 'format.thread',
   family: 'social',
@@ -300,18 +392,21 @@ export const THREAD_FORMAT: Format = {
       role: 'hook',
       label: 'Hook',
       max: 1,
-      hint: 'The first post. It is the whole thread’s advert. About 280 characters.',
+      hint: 'The first post. It is the whole thread’s advert.',
+      cap: X_POST_CAP,
     },
     {
       role: 'point',
       label: 'Point',
       hint: 'One clear point per post. Threads read best at 5–10 posts.',
+      cap: X_POST_CAP,
     },
     {
       role: 'cta',
       label: 'Closing post',
       max: 1,
       hint: 'What you want read, watched or subscribed to next.',
+      cap: X_POST_CAP,
     },
   ],
   // A thread has no spoken clock and no shorts cut from it, so the two lanes it keeps are
@@ -335,6 +430,15 @@ export const THREAD_FORMAT: Format = {
   // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): a thread's advert
   // is its own hook post, which the structure above already names, and X has no thumbnail
   // words, no tag field and no pinned comment to write.
+  /** The Newsletter's list, and for the same reason (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['thread', 'social'],
 }
 
@@ -394,6 +498,15 @@ export const ARTICLE_FORMAT: Format = {
   deliverableSetIds: ['publish.long-video', 'publish.campaign'],
   // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): an article's
   // packaging is its `headline` and `dek`, both slots in the structure above.
+  /** The Newsletter's list, and for the same reason (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['article'],
 }
 
@@ -466,6 +579,12 @@ export const MESSAGE_FORMAT: Format = {
     },
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
+  // The Pillar slot IS the thread lane's declaration, and the Proof slot is what a claim
+  // rests on (ADR 0193). Naming them here is what lets an asset arrive already carrying
+  // the pillar it was cut from, and what lets the job say which pillar no asset carries
+  // and which proof nothing draws on. No other first-party Format declares either.
+  laneRole: 'pillar',
+  proofRole: 'proof',
   previewLenses: ['preview.skim'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.
@@ -493,5 +612,30 @@ export const MESSAGE_FORMAT: Format = {
    */
   sourceRoleLabel: 'Message',
   deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE MESSAGE'S CHECKS, AND THE ONE IT DOES NOT DECLARE (ADR 0191).
+   *
+   * Everything a written Format runs, EXCEPT Coverage — and that omission is the seam
+   * doing its job the day it landed. Coverage calls a section a "stub" when its body is
+   * under a quarter of the piece's average section length (`STUB_FRACTION`, three real
+   * bodies needed). Every other Format this studio ships is made of comparable
+   * stretches of prose, so the comparison means something. A Message is not: its slots
+   * are deliberately unequal, a one-sentence Proposition standing above paragraph-length
+   * Pillars, and the moment the pillars average about four times the proposition — the
+   * ordinary shape of a message hierarchy, not an edge case — Coverage reports the one
+   * line the whole campaign hangs on as too short. `copyChecks.test.ts` writes that
+   * document out and shows it happening.
+   *
+   * The empty-section half of Coverage would still have been useful here, and losing it
+   * is the honest cost of the check being one check. Splitting it is not this unit's, and
+   * a Message's four slots are few enough to see empty at a glance.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
   methodTags: ['campaign', 'message'],
 }

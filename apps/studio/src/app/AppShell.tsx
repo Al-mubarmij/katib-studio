@@ -28,17 +28,6 @@ import { MobileMenu } from '@/pages/editor/MobileMenu'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
-/**
- * Preferences stays EAGER, and that is a finding rather than an oversight (ADR 0188).
- * It was moved behind `import()` with the rest and moved back: a real-browser probe
- * showed that on the FIRST open the window mounts after the shell has already gone
- * inert, so `StudioWindow` captures `document.body` as the element to give the keyboard
- * back to, and Escape strands the writer on the body instead of the menu they came from
- * (ADR 0124's contract). The second open, with the window already mounted, is correct.
- * Three and a half kilobytes is not worth that, and the same shape sits under Help —
- * recorded in open-questions §B25 with the measurement.
- */
-import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
 import { AboutWindow } from '@/pages/about/AboutWindow'
 
 /**
@@ -63,6 +52,17 @@ const EditorPage = lazy(() =>
 )
 const HelpWindow = lazy(() =>
   import('@/pages/help/HelpWindow').then((m) => ({ default: m.HelpWindow })),
+)
+/**
+ * Preferences, on the same latch (ADR 0197). ADR 0188 moved it back to eager because a
+ * first open left the keyboard on `document.body` when Escape closed it — the window
+ * mounting after the shell had gone inert, so it captured the body as the place to give
+ * the keyboard back to. ADR 0189 fixed that at the cause: the shell now remembers where
+ * the keyboard was, so a window arriving on the press asks and gets the real control.
+ * With the reason gone, the chunk is worth having.
+ */
+const PreferencesWindow = lazy(() =>
+  import('@/pages/preferences/PreferencesWindow').then((m) => ({ default: m.PreferencesWindow })),
 )
 import { CommandPalette } from './CommandPalette'
 import {
@@ -184,15 +184,26 @@ export function AppShell() {
 
   // The promises still open on the document, as plain rows — DATA the Edit menu reads
   // so its payoff row can NAME the promise it will close (ADR 0015).
+  // The job's open promises come FIRST and the open document's own last, because the
+  // menu row closes `.at(-1)` — the one a writer almost always means is the one they
+  // just set up here, and a promise made next door is offered only when this document
+  // has none of its own still open (ADR 0193).
   const promiseRows = useMemo(
     () =>
       studio.activeDocument
-        ? openPromises(studio.activeDocument).map((p) => ({
-            id: p.id,
-            text: p.setupText,
-          }))
+        ? [
+            ...studio.jobPromises.map((row) => ({
+              id: row.promiseId,
+              text: row.setupText,
+              from: row,
+            })),
+            ...openPromises(studio.activeDocument).map((p) => ({
+              id: p.id,
+              text: p.setupText,
+            })),
+          ]
         : [],
-    [studio.activeDocument],
+    [studio.activeDocument, studio.jobPromises],
   )
 
   // The open document's sources, as plain rows — DATA the Edit ▸ Link to source submenu
@@ -253,6 +264,12 @@ export function AppShell() {
   useEffect(() => {
     if (helpOpen) setHelpEverOpened(true)
   }, [helpOpen])
+  // The same latch for Preferences (ADR 0197), for the same reason: mounted from the
+  // first open onward, never unmounted on close.
+  const [preferencesEverOpened, setPreferencesEverOpened] = useState(false)
+  useEffect(() => {
+    if (preferencesOpen) setPreferencesEverOpened(true)
+  }, [preferencesOpen])
   const windowOpenRef = useRef(false)
   useEffect(() => {
     windowOpenRef.current = preferencesOpen || helpOpen || aboutOpen
@@ -338,6 +355,7 @@ export function AppShell() {
       openPromises: promiseRows,
       markPromiseSetup: studio.markPromiseSetup,
       markPromisePayoff: studio.markPromisePayoff,
+      keepPromiseFromElsewhere: studio.keepPromiseFromElsewhere,
       materials: materialRows,
       linkMaterial: studio.linkMaterial,
       // `edit.removeMaterial` (ADR 0040 second addendum) acts on `editor.selectedMaterial`
@@ -550,11 +568,17 @@ export function AppShell() {
           )}
         </div>
         <CommandPalette open={paletteOpen} ctx={ctx} onClose={() => setPaletteOpen(false)} />
-        <PreferencesWindow
-          open={preferencesOpen}
-          shortcuts={shortcuts}
-          onClose={() => setPreferencesOpen(false)}
-        />
+        {preferencesEverOpened && (
+          // Fallback null, like Help's: the window's own open transition is the visible
+          // response and the chunk is small.
+          <Suspense fallback={null}>
+            <PreferencesWindow
+              open={preferencesOpen}
+              shortcuts={shortcuts}
+              onClose={() => setPreferencesOpen(false)}
+            />
+          </Suspense>
+        )}
         {/* Eagerly imported, unlike Help: the About window carries no content module,
             only the names and the symbol, so there is no chunk worth splitting. */}
         <AboutWindow open={aboutOpen} onClose={() => setAboutOpen(false)} />

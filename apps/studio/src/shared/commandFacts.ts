@@ -292,3 +292,79 @@ export const NO_ARABIC_TEXT_WHY = 'There is no Arabic in this script yet.'
  * question on the same bar.
  */
 export const PARAGRAPH_DIRECTION_WHY = 'Put the cursor in a paragraph first.'
+
+/**
+ * What the writer is told when a finding's fix could not be applied (ADR 0176). Findings
+ * are a snapshot: the writer keeps typing after Run, and by the time a button is pressed
+ * the offsets it carried can name different words. `applyFindingFix` refuses rather than
+ * rewriting the wrong ones, and this is the sentence for that — the alternative, a button
+ * that silently does nothing, is the one thing a control must never do.
+ */
+export const FINDING_MOVED_ON =
+  'Those words have changed since the checks ran. Run them again to see where things stand.'
+
+/* ---- the project's own names and terms (ADR 0186) --------------------------- */
+
+/**
+ * WHAT THE ROW AND THE MENU ROW SAY, in one place because they are one act.
+ *
+ * The words are the same in both, so a writer who has used the menu recognises the
+ * control on a finding row as the same thing. Every product that ships this route names
+ * the destination in the control itself — Word's "Add to Dictionary", Google Docs'
+ * "Add to personal dictionary", Arabic Word's «إضافة إلى القاموس», the same string
+ * localised (research/writers-own-words-dictionaries-and-glossaries.md §1, §5.1). This
+ * studio's destination is not a dictionary, so it says which list instead.
+ */
+export const ADD_TO_TERMS_LABEL = 'Add to Names and terms'
+
+/** Said once the word is in the list, naming the word so a mis-press is visible. */
+export function addedToTerms(word: string): string {
+  return `Added “${word}” to Names and terms.`
+}
+
+/** Said when the word is already there — never silence, and never a second copy of it. */
+export function alreadyInTerms(word: string): string {
+  return `“${word}” is already in Names and terms.`
+}
+
+/** Why the menu row is greyed with a project open but nothing chosen to add. */
+export const ADD_TO_TERMS_WHY = 'Select the word you want to add.'
+
+/**
+ * WHAT THE FIX CONTROL ON A FINDING ROW SAYS (ADR 0176).
+ *
+ * Two shapes, and which one a fix gets is derived from the fix itself rather than
+ * hand-tagged per check, so a seventh class added later cannot be labelled inconsistently.
+ *
+ * A fix that only DELETES characters says **Remove**. Showing the result would be
+ * useless or actively misleading there: for a tatweel the result is nothing at all, and
+ * for a space before a closing mark it is the mark alone — a button reading "،" beside a
+ * message about a SPACE reads as if pressing it would change nothing. No surveyed product
+ * faces this case, because a spelling suggestion is always a word
+ * (`research/fix-from-a-findings-list.md`), so the word here is the studio's own, from the
+ * six Arabic operations' labels (ADR 0174: "Remove tatweel", "Remove diacritics").
+ *
+ * Every other fix shows the RESULT — the words the writer will have — which is what Word's
+ * Editor pane, Google Docs, Grammarly and ProWritingAid all do, and none of them shows a
+ * strikethrough-and-underline diff inside a list row. The accessible name adds the verb,
+ * because "مدرسة" alone does not say what pressing it does; "Accept" is Google Docs' and
+ * Grammarly's own word for this control.
+ */
+export function findingFixLabel(fix: { was: string; replacement: string }): {
+  text: string
+  accessibleName: string
+} {
+  return deletesOnly(fix.was, fix.replacement)
+    ? { text: 'Remove', accessibleName: 'Remove' }
+    : { text: fix.replacement, accessibleName: `Accept “${fix.replacement}”` }
+}
+
+/** Is `after` just `before` with characters taken out — nothing added, nothing changed? */
+function deletesOnly(before: string, after: string): boolean {
+  if (after.length >= before.length) return false
+  let at = 0
+  for (const character of before) {
+    if (at < after.length && after[at] === character) at += 1
+  }
+  return at === after.length
+}

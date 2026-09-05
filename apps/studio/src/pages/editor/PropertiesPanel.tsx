@@ -106,6 +106,8 @@ interface PropertiesPanelProps {
   onCommentRevealed?: () => void
   revealSourceLink?: { id: string; token: number } | null
   onSourceLinkRevealed?: () => void
+  /** The per-section note this project's hand-off recipe declares, if it declares one. */
+  sectionNote?: { label: string; blurb: string; hint: string }
 
   // History data (the version graph + Name this draft)
   versions: DocumentVersion[]
@@ -114,6 +116,8 @@ interface PropertiesPanelProps {
   onCompareVersions: () => void
   onRestore: (versionId: string) => void
   onRenameVersion: (versionId: string, label: string) => void
+  /** Write (or clear) one version's change note (ADR 0198). */
+  onDescribeVersion: (versionId: string, note: string) => void
   onLockDraft: (label: string) => void
 }
 
@@ -153,12 +157,14 @@ export function PropertiesPanel({
   onCommentRevealed,
   revealSourceLink,
   onSourceLinkRevealed,
+  sectionNote,
   versions,
   comparisonSelection,
   onComparisonSelectionChange,
   onCompareVersions,
   onRestore,
   onRenameVersion,
+  onDescribeVersion,
   onLockDraft,
 }: PropertiesPanelProps) {
   return (
@@ -205,6 +211,7 @@ export function PropertiesPanel({
             onCommentRevealed={onCommentRevealed}
             revealSourceLink={revealSourceLink}
             onSourceLinkRevealed={onSourceLinkRevealed}
+            sectionNote={sectionNote}
           />
         )}
         {activeTab === 'history' && (
@@ -215,6 +222,7 @@ export function PropertiesPanel({
             onCompare={onCompareVersions}
             onRestore={onRestore}
             onRename={onRenameVersion}
+            onDescribe={onDescribeVersion}
             onLock={onLockDraft}
           />
         )}

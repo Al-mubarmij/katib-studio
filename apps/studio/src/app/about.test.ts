@@ -59,6 +59,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     openPromises: [],
     markPromiseSetup: noop,
     markPromisePayoff: noop,
+    keepPromiseFromElsewhere: noop,
     materials: [],
     linkMaterial: noop,
     removeMaterial: noop,

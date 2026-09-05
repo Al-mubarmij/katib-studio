@@ -30,6 +30,12 @@ interface ProjectNodeViewProps {
  * when a project view is what the middle is showing (ADR 0013: one fact, one home).
  */
 const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string }> = {
+  terms: {
+    title: 'Names and terms',
+    blurb:
+      'The words this project spells its own way: the people in it, the places, and any term it coined.',
+    note: 'This kind of project keeps no list of its own names, so there is nothing to add here.',
+  },
   brief: {
     title: 'Brief',
     blurb:

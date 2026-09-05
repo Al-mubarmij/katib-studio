@@ -41,8 +41,10 @@ import {
   DOC_STATUSES,
   documentThreads,
   findMatches,
+  documentCharacterCount,
   formatTickerReadout,
   briefField,
+  briefTerms,
   materialUsageForDocument,
   clockTempos,
   formatMinutes,
@@ -65,6 +67,17 @@ import {
   replaceAll,
   documentIsPredominantlyArabic,
   runChecks,
+  addLexiconEntry,
+  findJobObservations,
+  lexiconHasWord,
+  lexiconWords,
+  type LexiconEntry,
+  sourceRoleLabelFor,
+  applyFindingFix,
+  dismissFinding,
+  dismissalsOf,
+  partitionDismissedFindings,
+  removeDismissal,
   documentHasArabic,
   shotListRows,
   twoClocksMethod,
@@ -74,7 +87,10 @@ import {
   type ArabicOperationId,
   type ArabicOperationScope,
   type CheckFinding,
+  type FindingDismissalGrain,
   type DocumentVersion,
+  type JobObservationId,
+  type JobWords,
   type MaterialPassageLink,
   type ParagraphDirection,
   type Section,
@@ -88,6 +104,7 @@ import {
   deliveryMarkLabel,
   formatFor,
   briefProfileFor,
+  packagingProfileFor,
   packagingProfileForDocument,
   findPublishRecipe,
   projectTypeFor,
@@ -102,8 +119,11 @@ import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
 import {
+  addedToTerms,
+  alreadyInTerms,
   arabicOperationDone,
   arabicOperationFoundNothing,
+  FINDING_MOVED_ON,
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
@@ -154,6 +174,7 @@ import { spyTopmost, spyUpdate } from './scrollSpy'
 import { ProjectNodeView, projectViewTitle } from './ProjectNodeView'
 import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { BriefView } from './brief/BriefView'
+import { TermsView } from './terms/TermsView'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -181,6 +202,7 @@ const PublishView = lazy(() =>
 const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 import './projectTree.css'
 import './brief/brief.css'
+import './terms/terms.css'
 import './packaging/packaging.css'
 import './deliverables/deliverables.css'
 import './publish/publish.css'
@@ -749,6 +771,15 @@ export interface EditorCommandBridge {
    */
   hasArabic?: boolean
   /**
+   * Add the selected words to the project's own names and terms (ADR 0186).
+   * `canAddToTerms` is the real condition and it is deliberately the plainest one in this
+   * bridge: a run of words chosen in a section's body. It is not gated on a language, on
+   * a project type, or on anything having flagged the word — a writer's own name is a
+   * writer's own name in either language, and in English nothing ever flags it.
+   */
+  canAddToTerms?: boolean
+  addToTerms?: () => void
+  /**
    * Run one Arabic operation over the selection, or over the whole script when nothing
    * is selected. The page owns this rather than the registry because only the page can
    * read the live selection.
@@ -848,6 +879,19 @@ function projectStageLabel(
  * Every container collapses and resizes, and the arrangement can be saved (View ▸ Save
  * current layout). The writing never moves out of reach.
  */
+/**
+ * What the job-wide findings are read against (ADR 0193) — the pack's answers, resolved
+ * once and handed to core, which knows nothing about campaigns.
+ */
+interface JobPlan {
+  observations: readonly JobObservationId[]
+  documents: readonly { id: string; title: string }[]
+  sourceDocumentId: string
+  laneRole?: string
+  proofRole?: string
+  words: JobWords
+}
+
 export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const {
     activeDocument,
@@ -884,6 +928,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     crashRestore,
     lastSavedAt,
     versions,
+    describeVersion,
     restoreVersion,
     lockDraft,
     renameVersion,
@@ -893,14 +938,17 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     dismissNotice,
     showNotice,
     addRangeComment,
-    applyProseOperation,
+    applyDocumentOperation,
     addHeldBeat: addHeldBeatWithIntention,
     editPackaging,
     editDeliverables,
     editProjectBrief,
     importProjectBrief,
     projectBrief,
+    editProjectTerms,
+    projectTerms,
     readDocument,
+    promisesKeptElsewhere,
     addTranslation,
     removeTranslation,
     setTranslationLanguage,
@@ -944,6 +992,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // `useProseCanvas`'s wiringRef already follows).
   const activeDocumentRef = useRef(activeDocument)
   activeDocumentRef.current = activeDocument
+
+  /**
+   * The job as ADR 0193's reading needs it, kept in a ref for exactly the reason
+   * `activeDocumentRef` is: `runChecksNow` and Tools ▸ Review's bridge row must not be
+   * re-minted on every keystroke for a read that happens only when the writer asks.
+   * Filled from pack data below, once the job's documents and Formats are resolved.
+   */
+  const jobPlanRef = useRef<JobPlan | null>(null)
 
   // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
   // no recorded type — every project made before types existed — resolves to the plain
@@ -2109,6 +2165,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Deterministic writing checks — the Review tab's data. `null` until run at least
   // once for this view; the tab shows a Run/Refresh affordance either way.
   const [checks, setChecks] = useState<CheckFinding[] | null>(null)
+  // Whether the checks have been run at all, for the one reader that must not START them:
+  // adding a word must not turn "Not run yet" into a full list nobody asked for.
+  const checksRef = useRef<CheckFinding[] | null>(checks)
+  useEffect(() => {
+    checksRef.current = checks
+  }, [checks])
   /**
    * Whether this manuscript is predominantly Arabic — the same share and threshold the
    * speaking clock's Arabic caution already judges by (ADR 0042 §2), read here so
@@ -2129,6 +2191,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () => (activeDocument ? documentHasArabic(activeDocument) : false),
     [activeDocument],
   )
+
+  /** The project's own words, for the checks and for the two ways of adding one. */
+  const projectTermsRef = useRef<readonly LexiconEntry[]>(projectTerms)
+  useEffect(() => {
+    projectTermsRef.current = projectTerms
+  }, [projectTerms])
 
   /**
    * Run one Arabic operation over the writer's selection, or over the whole script when
@@ -2170,33 +2238,276 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // The document core already built is the one to keep — it walked `updateSection`
       // one small edit at a time so the writer's comments and links stayed attached.
       // The recompute is only for the case where the document moved underneath us.
-      applyProseOperation((cur) =>
+      applyDocumentOperation((cur) =>
         cur === doc ? result.doc : applyArabicOperation(cur, op, scope).doc,
       )
       showNotice({ kind: 'info', text: arabicOperationDone(op, result.count) })
     },
-    [applyProseOperation, showNotice],
+    [applyDocumentOperation, showNotice],
   )
+
+  /**
+   * THE JOB'S HALF OF THE FINDINGS (ADR 0193) — what only the whole job can see: a
+   * Pillar no asset carries, a setup no document pays off, a Proof nothing draws on.
+   *
+   * It is READ ON DEMAND, exactly as the Arabic stem list is (ADR 0173): the job's other
+   * documents are in the store, not in memory (the studio holds SUMMARIES, never every
+   * body), and this is the one moment a writer has asked for a reading. A document that
+   * fails to load is left out rather than failing the run, which is the same posture the
+   * stem fetch takes — a reason to say less, never a reason to say nothing.
+   *
+   * Everything the reading needs is pack DATA resolved here: which observations this
+   * project type declares, which document is the one the assets are cut from, and the
+   * source Format's own words for its lane and proof slots. Core is handed facts and
+   * never asked what a campaign is.
+   */
+  const jobObservationsFor = useCallback(
+    async (doc: StudioDocument): Promise<CheckFinding[]> => {
+      const plan = jobPlanRef.current
+      if (plan === null || plan.observations.length === 0) return []
+      const loaded = await Promise.all(
+        plan.documents.map(async (row) =>
+          row.id === doc.id
+            ? { document: doc, title: row.title }
+            : await readDocument(row.id).then(
+                (found) => (found ? { document: found, title: row.title } : null),
+                () => null,
+              ),
+        ),
+      )
+      const documents = loaded.filter((row): row is { document: StudioDocument; title: string } => row !== null)
+      return findJobObservations({
+        observations: plan.observations,
+        documents,
+        sourceDocumentId: plan.sourceDocumentId,
+        ...(plan.laneRole === undefined ? {} : { laneRole: plan.laneRole }),
+        ...(plan.proofRole === undefined ? {} : { proofRole: plan.proofRole }),
+        words: plan.words,
+        activeDocumentId: doc.id,
+      })
+    },
+    [readDocument],
+  )
+
+  /**
+   * Run the checks over one named document. Separate from `runChecksNow` below, and
+   * deliberately NOT the same function with an optional argument: `runChecksNow` is
+   * handed straight to a button's `onClick`, so a first parameter would arrive as a
+   * MouseEvent and the checks would run over an event object. (Found in a browser pass,
+   * not by a test — jsdom never wired the click.)
+   */
+  const runChecksOver = useCallback((doc: StudioDocument, words?: readonly string[]) => {
+    // The project's own names and terms (ADR 0186), read through a ref for the same
+    // reason the document is: this runs on an explicit press, and a dep on the list
+    // itself would re-mint the callback — and Tools ▸ Review's bridge row with it — on
+    // every keystroke in the Names and terms view. `words` is the one caller that cannot
+    // use the ref: adding a word re-runs the checks in the same turn, before React has
+    // committed the list the ref is fed from.
+    const ownWords = words ?? lexiconWords(projectTermsRef.current)
+    // Every judgement this writer has already made is applied HERE, against the very
+    // document the checks just read (ADR 0177). It cannot be done later, in a memo over
+    // the live document, and the reason is the findings' own offsets: they are a snapshot
+    // of the text at run time, so once the writer types again a span means something else,
+    // and a judgement re-derived from the current text would be re-derived from the wrong
+    // words. Running it here also costs nothing per keystroke, which the memo would.
+    const judged = (findings: CheckFinding[]) => partitionDismissedFindings(doc, findings).kept
+    // The job's findings land in the same list as the document's own, so the panel keeps
+    // one list and one set of chips (ADR 0193). The document's half is shown first and
+    // immediately; the job's half is appended when the store has answered. Both halves go
+    // through `judged`, because a job's observation the writer has already dismissed is
+    // dismissed like any other finding — the Ignore they pressed means what it says.
+    const withJob = (own: CheckFinding[]) => {
+      setChecks(own)
+      void jobObservationsFor(doc).then(
+        (job) => {
+          const kept = judged(job)
+          if (kept.length > 0 && activeDocumentRef.current?.id === doc.id) {
+            setChecks([...own, ...kept])
+          }
+        },
+        () => {},
+      )
+    }
+    // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
+    // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
+    // the other seven checks still run, because a missing word list is a reason to say
+    // less, never a reason to say nothing.
+    // WHAT MAY BE LOOKED FOR, and what to look for with it (ADR 0191). The Format
+    // declares which checks run over a document written in it; the brief profile declares
+    // which of its own fields hold the job's must-say and must-not-say lines. Both are
+    // pack data, so no field id and no check id is written out here — a project type that
+    // declares neither simply gets neither, with nothing to change on this screen.
+    const inputs = {
+      format: formatFor(doc.formatId),
+      mustSay: briefProfile?.mustSayFieldId
+        ? briefTerms(briefField(brief, briefProfile.mustSayFieldId))
+        : [],
+      mustNotSay: briefProfile?.mustNotSayFieldId
+        ? briefTerms(briefField(brief, briefProfile.mustNotSayFieldId))
+        : [],
+      // And the words this project has told the studio are its own (ADR 0186), which is a
+      // fact about the PROJECT rather than about the Format or the brief — so it joins the
+      // same object rather than getting a route of its own.
+      ownWords,
+    }
+    if (!documentHasArabic(doc)) {
+      withJob(judged(runChecks(doc, inputs)))
+      return
+    }
+    void loadArabicStemLexicon().then(
+      (arabicStems) => withJob(judged(runChecks(doc, { ...inputs, arabicStems }))),
+      () => withJob(judged(runChecks(doc, inputs))),
+    )
+  }, [brief, briefProfile, jobObservationsFor])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
     // `activeDocument` itself re-minted this — and Tools ▸ Review's bridge row with
     // it — every keystroke, for a read that only happens on an explicit run.
     const doc = activeDocumentRef.current
-    if (!doc) return
-    // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
-    // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
-    // the other seven checks still run, because a missing word list is a reason to say
-    // less, never a reason to say nothing.
-    if (!documentHasArabic(doc)) {
-      setChecks(runChecks(doc))
-      return
-    }
-    void loadArabicStemLexicon().then(
-      (arabicStems) => setChecks(runChecks(doc, { arabicStems })),
-      () => setChecks(runChecks(doc)),
-    )
-  }, [])
+    if (doc) runChecksOver(doc)
+  }, [runChecksOver])
+
+  /**
+   * APPLY A FINDING'S ONE CORRECTION (ADR 0176), from the row that reported it.
+   *
+   * Three things happen, and each is the convention the grounding pass found rather than
+   * a choice made here (`research/fix-from-a-findings-list.md`):
+   *
+   *  · The document is rewritten through `applyFindingFix`, which resolves the finding's
+   *    place — a real section, or one of the Packaging pseudo-sections the same checks
+   *    mint — and refuses outright if the writing moved under the offsets since the
+   *    checks ran. One `applyDocumentOperation`, so ⌘Z takes it back the way ⌘Z takes
+   *    back anything else; every product surveyed treats an applied fix as an ordinary
+   *    undoable edit rather than shipping a bespoke undo.
+   *  · The checks are RE-RUN, so the row that was just fixed leaves the list — Word's
+   *    Editor pane and Docs' sidebar both drop a row once it has been acted on, and a
+   *    list still offering a correction that has already been made is a list lying.
+   *  · The manuscript scrolls to the place, so the writer sees the change land. Applying
+   *    from a list moves the document to the location in every product where that was
+   *    confirmed (InDesign Preflight, Word's Editor pane, LibreOffice's Accessibility
+   *    Check), and it is the same gesture this panel's rows already make on a plain click.
+   *    A Packaging fix has no section to scroll to, so it simply does not.
+   */
+  const fixFinding = useCallback(
+    (finding: CheckFinding) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = applyFindingFix(before, finding)
+      // Nothing to do — no fix, or the words moved. Say so rather than looking broken:
+      // the writer pressed a button and has to be told why the text did not change.
+      if (after === before) {
+        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
+        return
+      }
+      applyDocumentOperation(() => after)
+      // Over `after`, never off the ref: React has not committed the edit yet, so the ref
+      // still holds the document from before and a re-run off it would put the row the
+      // writer just fixed straight back into the list.
+      runChecksOver(after)
+      if (!finding.sectionId.startsWith('packaging:')) {
+        scrollToSection(finding.sectionId)
+        if (isCompact) setMobileArea('stage')
+      }
+    },
+    [applyDocumentOperation, runChecksOver, scrollToSection, isCompact, showNotice],
+  )
+
+  /**
+   * ADD ONE WORD TO THE PROJECT'S OWN NAMES AND TERMS (ADR 0186).
+   *
+   * The one place the act lives, because it has three ways in — a finding row, the Edit
+   * menu over a selection, and the list's own Add — and all three do the same thing to
+   * the same record. Two things happen beyond the write:
+   *
+   *  · The writer is TOLD, naming the word. Word and Docs both drop the flag instead,
+   *    which they can afford because the word was flagged in the text a moment ago; here
+   *    the word can come from a menu over a selection nothing had flagged, and a control
+   *    that appears to do nothing is the one thing a control must never do.
+   *  · The checks are re-run when they have been run at all, so a spelling row answered
+   *    by "this word is mine" leaves the list — the same convention the fix button
+   *    follows, and off the NEW list rather than the ref, which React has not committed.
+   */
+  const addWordToTerms = useCallback(
+    (word: string) => {
+      const trimmed = word.trim()
+      if (!trimmed) return
+      const current = projectTermsRef.current
+      if (lexiconHasWord(current, trimmed)) {
+        showNotice({ kind: 'info', text: alreadyInTerms(trimmed) })
+        return
+      }
+      const next = addLexiconEntry(current, crypto.randomUUID(), trimmed)
+      editProjectTerms(() => next)
+      showNotice({ kind: 'info', text: addedToTerms(trimmed) })
+      const doc = activeDocumentRef.current
+      if (doc && checksRef.current !== null) runChecksOver(doc, lexiconWords(next))
+    },
+    [editProjectTerms, runChecksOver, showNotice],
+  )
+
+  /**
+   * The Edit-menu route: the selected words, as they stand in the writing.
+   *
+   * A style sheet is built the moment a decision is made, while reading — the copyeditor
+   * adds the line there and then rather than going to a settings page
+   * (research/writers-own-words-dictionaries-and-glossaries.md §2). This studio ships no
+   * English spell check at all, so for a writer working in English NOTHING is ever
+   * flagged and the finding row is not a route they will ever have: without this one,
+   * half the studio's writers could only reach the list through its own page.
+   */
+  const addSelectionToTerms = useCallback(() => {
+    const doc = activeDocumentRef.current
+    const selection = rangeActions.current?.read() ?? null
+    if (!doc || !selection || selection.end <= selection.start) return
+    const section = doc.sections.find((candidate) => candidate.id === selection.sectionId)
+    if (!section) return
+    addWordToTerms(section.body.slice(selection.start, selection.end))
+  }, [addWordToTerms])
+
+  /**
+   * SET A FINDING ASIDE, AT THE SCOPE THE WRITER PRESSED (ADR 0177).
+   *
+   * The same three beats as a fix one cell over, for the same reasons: the document is
+   * rewritten through core, in ONE `applyDocumentOperation` so ⌘Z takes the judgement
+   * back the way it takes back any edit; the checks are re-run over the result, so the
+   * row leaves the list at once rather than waiting for the next Run; and a press that
+   * changes nothing says so rather than looking broken.
+   *
+   * It does NOT scroll the manuscript. A fix changed words and the writer has to see
+   * where; ignoring changed none, and moving the page under someone who just said "leave
+   * this alone" would be answering a decision with a jump.
+   */
+  const ignoreFinding = useCallback(
+    (finding: CheckFinding, grain: FindingDismissalGrain) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = dismissFinding(before, finding, grain)
+      // Nothing to record — the words moved under the finding since the checks ran, or
+      // there was never a place to name. Same sentence the fix control uses for the same
+      // situation: the writer pressed something and is owed the reason it did nothing.
+      if (after === before) {
+        showNotice({ kind: 'info', text: FINDING_MOVED_ON })
+        return
+      }
+      applyDocumentOperation(() => after)
+      runChecksOver(after)
+    },
+    [applyDocumentOperation, runChecksOver, showNotice],
+  )
+
+  /** Take one stored judgement back; the finding it covered returns at this very run. */
+  const restoreDismissal = useCallback(
+    (key: string) => {
+      const before = activeDocumentRef.current
+      if (!before) return
+      const after = removeDismissal(before, key)
+      if (after === before) return
+      applyDocumentOperation(() => after)
+      runChecksOver(after)
+    },
+    [applyDocumentOperation, runChecksOver],
+  )
 
   // Tools ▸ Review writing: raise the shelf on Findings and run the checks.
   const openReview = useCallback(() => {
@@ -2284,6 +2595,43 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         formatId: doc.formatId,
       }))
   }, [documents, activeDocument, activeProject])
+
+  /**
+   * WHAT THE JOB'S FINDINGS ARE READ AGAINST (ADR 0193), resolved from pack data alone.
+   *
+   * The SOURCE is the document the assets are cut from, and the pack already says which
+   * one that is: the type's `singleDocumentFormatIds` — one Message per campaign, one
+   * Script per video (ADR 0029). The lane and proof roles, and the three words the
+   * findings are written in, come from that document's own Format. A type that declares
+   * no observations produces a null plan and the reading never runs.
+   */
+  const jobPlan = useMemo<JobPlan | null>(() => {
+    const observations = activeProjectType.jobObservations ?? []
+    if (observations.length === 0 || publishScopeDocuments.length < 2) return null
+    const capped = activeProjectType.singleDocumentFormatIds ?? []
+    const source = publishScopeDocuments.find((doc) => capped.includes(doc.formatId)) ?? null
+    if (!source) return null
+    const format = formatFor(source.formatId)
+    const labelOf = (role: string | undefined): string | undefined =>
+      role === undefined
+        ? undefined
+        : format.structureTemplate.find((slot) => slot.role === role)?.label
+    const lane = labelOf(format.laneRole)
+    const proof = labelOf(format.proofRole)
+    return {
+      observations,
+      documents: publishScopeDocuments.map((doc) => ({ id: doc.id, title: doc.title })),
+      sourceDocumentId: source.id,
+      ...(format.laneRole === undefined ? {} : { laneRole: format.laneRole }),
+      ...(format.proofRole === undefined ? {} : { proofRole: format.proofRole }),
+      words: {
+        source: sourceRoleLabelFor(format) ?? format.label,
+        lane: lane ?? 'Lane',
+        proof: proof ?? 'Proof',
+      },
+    }
+  }, [activeProjectType, publishScopeDocuments])
+  jobPlanRef.current = jobPlan
 
   const treeRows = useMemo(
     () =>
@@ -2579,18 +2927,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // setup section has since gone still shows — flagged, never quietly dropped.
   const promiseRows = useMemo(() => {
     if (!activeDocument) return []
-    return openPromises(activeDocument).map((promise) => {
-      const section = activeDocument.sections.find((s) => s.id === promise.setupSectionId)
-      return {
-        id: promise.id,
-        text: promise.setupText,
-        sectionId: promise.setupSectionId,
-        sectionTitle: section
-          ? section.title.trim() || 'Untitled section'
-          : 'the section is gone',
-      }
-    })
-  }, [activeDocument])
+    // A promise another document of the job has taken as its payoff is not open (ADR
+    // 0193). Without this subtraction the same promise reads as kept over there and as
+    // waiting over here, which is one fact with two answers.
+    const keptElsewhere = new Set(promisesKeptElsewhere.map((row) => row.promiseId))
+    return openPromises(activeDocument)
+      .filter((promise) => !keptElsewhere.has(promise.id))
+      .map((promise) => {
+        const section = activeDocument.sections.find((s) => s.id === promise.setupSectionId)
+        return {
+          id: promise.id,
+          text: promise.setupText,
+          sectionId: promise.setupSectionId,
+          sectionTitle: section
+            ? section.title.trim() || 'Untitled section'
+            : 'the section is gone',
+        }
+      })
+  }, [activeDocument, promisesKeptElsewhere])
 
   /**
    * Structural search's two data facts (ADR 0079, IDE-007) — "Hook sections with no
@@ -3877,6 +4231,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       canAddComment,
       hasArabic,
       runArabicOperation,
+      canAddToTerms: canAddComment,
+      addToTerms: addSelectionToTerms,
       // Formatting (ADR 0035). Its enabled test is deliberately NOT `canAddComment`:
       // that one is "a valid single-Section body range", which is what the three
       // ANCHORED kinds need. A mark is not anchored, so any real selection will do —
@@ -3949,6 +4305,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       selectedReel,
       hasArabic,
       runArabicOperation,
+      addSelectionToTerms,
       showNavigator,
       showProperties,
       showShelf,
@@ -4178,6 +4535,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     runtimeMinutes,
     unit,
     activeDocument.sections.length,
+    // And the character count goes with it for the same reason (ADR 0208): a Format
+    // whose sections are a destination's capped slots is measured in characters, and
+    // no arithmetic over words and minutes produces that number. Every other unit
+    // ignores it. Counted only when the Format actually asks for it — segmenting the
+    // whole manuscript on every keystroke to feed a readout that will not print it
+    // is work nobody sees.
+    unit === 'chars' ? documentCharacterCount(activeDocument) : undefined,
   )
   const formatLabel = activeFormat?.label ?? 'Document'
   // The passive save-state readout for the status bar (the explicit-save model,
@@ -4528,7 +4892,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             implementation, two render sites (ADR 0046). Nothing else moves: the view
             occupies the same cell before and after. */}
         <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
-        {projectView === 'brief' && briefProfile ? (
+        {projectView === 'terms' ? (
+          <TermsView
+            entries={projectTerms}
+            onEdit={editProjectTerms}
+            mintId={() => crypto.randomUUID()}
+          />
+        ) : projectView === 'brief' && briefProfile ? (
           <BriefView
             profile={briefProfile}
             brief={brief}
@@ -4563,6 +4933,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // built from the same array, so the page and the tree cannot disagree.
             nodes={documentDeliverableNodes}
             deliverables={deliverables}
+            // Read-only there too (ADR 0186): the Hand off page carries the project's own
+            // names and terms to whoever receives the script, and the Names and terms
+            // view is the only place they can be written.
+            ownWords={projectTerms}
             // Read-only there (ADR 0144): the teaser page says WHEN the video premieres,
             // and Packaging's own view is the only place that moment can be set.
             packaging={packaging}
@@ -4638,12 +5012,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             deliverablesProfile={deliverablesProfile}
             briefProfile={briefProfile}
             brief={brief}
+            takes={takes}
+            ownWords={projectTerms}
             projectDocuments={publishScopeDocuments}
             loadDocument={readDocument}
             formatOf={(formatId) => formatFor(formatId)}
             chapterClock={chapterClock}
             pace={pace}
+            // The PROJECT's destination, not the open document's: the packet's caps
+            // belong to the place the job publishes to, and which document happens to
+            // be open when Hand off is chosen has nothing to do with it (ADR 0208).
+            packagingProfile={packagingProfileFor(activeProjectType.packagingProfileId)}
             dirty={dirty}
+            versions={historyVersions}
           />
         ) : (
           <ProjectNodeView view={projectView} />
@@ -4709,6 +5090,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onCommentRevealed={clearPropertiesReveal}
             revealSourceLink={revealSourceLink}
             onSourceLinkRevealed={clearPropertiesReveal}
+            // The per-section note the project's hand-off recipe declares (ADR 0195).
+            // Undefined for a production kind that declares none, and the dock then
+            // shows no such card — availability follows the pack, not this file.
+            sectionNote={publishRecipe?.sectionNote}
             versions={historyVersions}
             comparisonSelection={comparisonSelection}
             onComparisonSelectionChange={setComparisonSelection}
@@ -4717,6 +5102,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               restoreVersion(id)
             }}
             onRenameVersion={renameVersion}
+            onDescribeVersion={describeVersion}
             onLockDraft={lockDraft}
           />
         )}
@@ -4739,12 +5125,27 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             findings={checks}
             onRunChecks={runChecksNow}
             arabicManuscript={arabicManuscript}
+            readsWholeJob={jobPlan !== null}
             // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
             // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
             onJump={(id) => {
+              // A must-say line that is MISSING has no place in the manuscript to jump to,
+              // so its finding points at the brief that asks for it (ADR 0191) — and this
+              // is where that pseudo-section id becomes the one move that helps: go and
+              // read the line. Every other finding is in the writing, and scrolls to it.
+              if (id.startsWith('brief:')) {
+                setProjectView('brief')
+                if (isCompact) setMobileArea('stage')
+                return
+              }
               scrollToSection(id)
               if (isCompact) setMobileArea('stage')
             }}
+            onFixFinding={fixFinding}
+            onAddOwnWord={addWordToTerms}
+            onIgnoreFinding={ignoreFinding}
+            dismissals={dismissalsOf(activeDocument)}
+            onRestoreDismissal={restoreDismissal}
             promises={promiseRows}
             comments={(activeDocument.comments ?? []).filter((comment) => comment.state === 'open')}
             onJumpComment={(comment) => {
