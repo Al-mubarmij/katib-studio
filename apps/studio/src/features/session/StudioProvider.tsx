@@ -217,6 +217,7 @@ import {
 } from '@katib/core'
 import {
   deliverablesProfileFor,
+  findPublishRecipe,
   formatFor,
   landingSeed,
   listFormats,
@@ -2611,6 +2612,30 @@ export function StudioProvider({
   }, [repository, protectVisibleWork])
 
   /**
+   * THE NOTE'S OWN DECLARATION for the document being exported (ADR 0209).
+   *
+   * `PublishRecipe.sectionNote` is where ADR 0195 put the note's existence and its word,
+   * because the note exists FOR the hand-off — so the two manuscript destinations read it
+   * from the same place the deck does, through the project's TYPE, rather than growing a
+   * second idea of which kinds carry a note (ADR 0002: availability is pack data). A
+   * project whose type declares no recipe, or whose recipe declares no note, returns
+   * `undefined` here and its Word file and PDF are byte for byte what they always were.
+   *
+   * The recipe's OWN word is used, not the Arabic overlay: File ▸ Export has no packet
+   * language to choose one with — the hand-off's language chooser is the surface that
+   * does (`publishRecipeFor`, ADR 0101/0102) — and the studio's chrome is English
+   * (FR-U216). The writer's own note is untouched in whichever language they wrote it.
+   */
+  const sectionNoteSpecOf = useCallback(
+    (doc: StudioDocument): { label: string } | undefined => {
+      const project = projectOf(doc)
+      const type = projectTypeFor(project ? projectTypeIdOf(project) : null)
+      return findPublishRecipe(type.publishRecipeId)?.sectionNote
+    },
+    [projectOf],
+  )
+
+  /**
    * `File > Export > …` — every route, in one place (ADR 0143).
    *
    * Three destinations, and only one of them is still the old "serialize a string, hand
@@ -2651,7 +2676,7 @@ export function StudioProvider({
 
     if (route === 'print') {
       try {
-        printScript(doc)
+        printScript(doc, { sectionNote: sectionNoteSpecOf(doc) })
       } catch {
         // A browser that refuses to open a print dialog (or has none) must say so
         // rather than leave a menu row that visibly does nothing.
@@ -2664,7 +2689,7 @@ export function StudioProvider({
     const spinner = window.setTimeout(() => setNotice(preparing), LAZY_EXPORT_SPINNER_DELAY_MS)
     try {
       const { scriptDocxBytes } = await import('@/shared/exportDocx')
-      const bytes = await scriptDocxBytes(doc)
+      const bytes = await scriptDocxBytes(doc, { sectionNote: sectionNoteSpecOf(doc) })
       downloadBytes({ filename: exportFilename(doc, preset), mime, bytes })
       window.clearTimeout(spinner)
       // Clear the loading line — but only if it is still the line on screen, so an
@@ -2674,7 +2699,7 @@ export function StudioProvider({
       window.clearTimeout(spinner)
       setNotice(errorNotice('Sorry, the Word file could not be made.'))
     }
-  }, [])
+  }, [sectionNoteSpecOf])
 
   /**
    * The automatic backup engine (ADR 0115) — called from `save()`'s success branch,

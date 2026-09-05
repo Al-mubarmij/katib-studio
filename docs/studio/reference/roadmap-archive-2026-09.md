@@ -342,9 +342,11 @@ the Campaign's spec is written from the rows the owner keeps.
   Ditto's Dev IDs, research §2.3).
   **Left out on purpose, with reasons in the ADR:** which assets a campaign INTENDED and has
   not written (nothing on `main` records an asset plan; `repurposeTargets` is a different
-  claim), a per-claim proof record, a finding for a section with no note, and the notes in
-  File ▸ Export ▸ Word/PDF — that last one is a real gap with its seam named
-  (`export.ts`'s shared block model) and is its own unit.
+  claim), a per-claim proof record, and a finding for a section with no note.
+  The fourth, the notes in File ▸ Export ▸ Word/PDF, was that gap and is now closed by
+  **ADR 0209** (2026-09-05): a fifth manuscript block kind, turned on by the same
+  `PublishRecipe.sectionNote` the deck reads, so the note prints after the copy it belongs
+  to in both files and a type that declares none exports byte for byte what it always did.
 - [ ] **M13 · The sequence's send calendar** (pain 13). A job already holds several documents;
   the calendar is derived from their order and each one's declared day offset, in
   pre-production, never a send.

@@ -172,10 +172,10 @@ is a figure for a delivery that never happens. A Newsletter, Thread or Article s
 reading estimate, which is right for them; what the Article carries and nobody owns is the
 runtime TARGET, one layer up (ADR 0158's limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
 declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
-reading clock prints for every Format (ADR 0207's limits). Also unowned, named by ADR 0195: the
-deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is what the
-trade actually hands over — the seam is `export.ts`'s shared block model, and it is its
-own unit.
+reading clock prints for every Format (ADR 0207's limits). Answered on 2026-09-05 by **ADR 0209**: the deck's per-section
+**notes now go out in File ▸ Export ▸ Word and PDF** too, through the block model both
+destinations already share, declared by the same `PublishRecipe.sectionNote` the deck
+reads — so a project type that declares no note exports byte for byte what it always did.
 
 All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
 first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
