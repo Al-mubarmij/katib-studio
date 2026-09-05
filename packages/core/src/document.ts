@@ -72,6 +72,7 @@ import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from '
 import { arabicLetterCounts } from './searchNormalization'
 import {
   captureDurableTextRange,
+  countGraphemes,
   durableTextRangeIntegrity,
   reanchorDurableTextRange,
   reanchorDurableTextRangeAfterEdit,
@@ -103,6 +104,9 @@ import {
 import { isTranslationsEmpty, translationsOf, type Translation } from './translations'
 // Same posture, for the translator's note per section (LEX-036).
 import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
+// TYPE only, and the edge runs one way at runtime: `findingDismissals.ts` reads this
+// module's document, never the reverse (ADR 0177).
+import { type FindingDismissal } from './findingDismissals'
 import { isSpokenSurface, type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -160,6 +164,26 @@ export interface Section {
    */
   intention?: string
   obstacle?: string
+  /**
+   * THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0195) — what the next person needs to
+   * know to build this piece of copy: where it sits, what the link points at, what the
+   * picture beside it shows. A copy deck's own most load-bearing convention is a notes
+   * column beside each page or asset, and it is read by the designer and the developer,
+   * not kept by the writer (`research/copywriting-deliverables-and-tools.md` §1).
+   *
+   * So it is NOT a comment. `comments` are the writer's own margin notes and are held
+   * back by default (ADR 0027); this is part of the hand-off and is written to be read
+   * by somebody else. It is also not `intention`/`obstacle` above, which are the craft
+   * drawer's scene card and stay behind.
+   *
+   * Whether a section can carry one at all is DATA: the project's hand-off recipe
+   * declares `sectionNote` or it does not (`PublishRecipe.sectionNote`), so a kind of
+   * production with no deck shows no such field. Its absence never blocks a hand-off.
+   *
+   * Optional and residue-free, the same posture as `intention`: blanking it DELETES the
+   * key rather than storing an empty string. Read it through `handoffNoteOf`.
+   */
+  handoffNote?: string
   /**
    * The writer's own formatting — bold, italic, underline, highlight and text colour —
    * as SPANS over `body`, never as characters in it (ADR 0035).
@@ -481,6 +505,18 @@ export interface StudioDocument {
     sourceFormat: 'txt' | 'markdown' | 'docx'
     importedAt: string
   }
+  /**
+   * The findings this writer has already judged and set aside (ADR 0177). Document DATA,
+   * not a view setting: a judgement is about THESE words in THIS piece, so it travels
+   * with the writing through save, `.ktb` export/import, duplication and version restore,
+   * and never leaks into another document.
+   *
+   * Optional and residue-free like every optional record here — a document nobody has
+   * ignored anything in carries no key, and taking the last judgement back DELETES the
+   * key rather than storing `[]`. Read it through `dismissalsOf` in
+   * `findingDismissals.ts`, which is also where the whole reasoning lives.
+   */
+  dismissedFindings?: FindingDismissal[]
   /**
    * The beats ticked off on the craft drawer's 15-beat sheet (`craft.ts`), in sheet
    * order. A checklist the writer keeps, nothing more: no score is derived from it and
@@ -2752,6 +2788,18 @@ export function sectionsWithThread(doc: StudioDocument, thread: string): Section
 /** Total words across every section body (via the core length engine). */
 export function documentWordCount(doc: StudioDocument): number {
   return doc.sections.reduce((sum, s) => sum + countWords(s.body), 0)
+}
+
+/**
+ * The manuscript's length in CHARACTERS as a reader counts them — grapheme clusters,
+ * the same rule every counted slot uses (`caps.ts`, ADR 0208).
+ *
+ * The twin of `documentWordCount` above, and it exists for the same reason: a Format
+ * whose length unit is `'chars'` is measured in the thing its destination measures,
+ * and no arithmetic over words and minutes can produce that number.
+ */
+export function documentCharacterCount(doc: StudioDocument): number {
+  return doc.sections.reduce((sum, s) => sum + countGraphemes(s.body), 0)
 }
 
 /**

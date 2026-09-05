@@ -117,6 +117,17 @@ export interface BriefProfile {
    * brief with no such field traces nothing but still shows the downstream rows.
    */
   storySpineFieldId?: string
+  /**
+   * Which field holds the terms the copy MUST carry — the client's must-say lines, one
+   * per line (ADR 0191). The same seam `promiseFieldId` and `storySpineFieldId` above
+   * use, for the same reason: the checks engine needs to read a brief field, and which
+   * field that is belongs to the profile, never to the engine or to a component. A brief
+   * with no such field declares none, and the check is silent for that project type
+   * rather than reading a field that means something else.
+   */
+  mustSayFieldId?: string
+  /** Which field holds the terms the copy must NEVER carry. The mirror of the line above. */
+  mustNotSayFieldId?: string
 }
 
 /**
@@ -204,6 +215,12 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
  * the same canon, for the production kind that genuinely asks for them. Nothing was
  * invented to fill the gap and nothing about the video's four fields changes.
  *
+ * MANDATORIES ARE TWO FIELDS, NOT ONE (ADR 0191). They shipped as a single box because
+ * nothing read them; the copy checks read them now, and a check cannot tell a must-say
+ * line from a must-not-say line inside one box without a syntax somebody invented. The
+ * profile declares which field is which (`mustSayFieldId`, `mustNotSayFieldId`), so the
+ * engine reads a brief field without knowing that any of this is called a brief.
+ *
  * MANDATORIES LIVE HERE AND NOWHERE ELSE. The campaign's Message could plausibly carry
  * them too — part 1 lists them among what a Message holds — and it does not, because that
  * would be two places to keep one fact in step (ADR 0013). The brief is a fact about the
@@ -287,16 +304,52 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       placeholder: 'Chatty, authoritative, formal…',
     },
     {
+      // The id does NOT move (this file's own rule: an id is the key the writer's text is
+      // stored under, and is never renamed). It was one field asking both halves at once
+      // until ADR 0191; what a writer already typed stays exactly where it is, under the
+      // half that keeps the id, and the second field arrives empty beside it.
       id: 'mandatories',
-      label: 'Must say, must not say',
-      // The canon's own word for it, named so the borrowing is visible — the same
+      label: 'Must say',
+      // The canon's own word for the pair, named so the borrowing is visible — the same
       // posture every field in this file takes.
-      help: 'Words or claims that have to appear, and the ones that never may. Agencies call these the mandatories.',
+      help: 'Words or claims that have to appear in the copy, one to a line. Agencies call these the mandatories.',
       shape: 'block',
-      // English only, on purpose: no Arabic trade term for the mandatories could be
-      // sourced, and an invented one would ship a word no practitioner uses.
+      // ADR 0182's importer headings, kept on THIS half of the split: a sender's brief
+      // file has one "Mandatories" section, and its id is here, so that is where the
+      // passage lands. English only, on purpose — no Arabic trade term for the
+      // mandatories could be sourced, and an invented one would ship a word no
+      // practitioner uses.
       aliases: ['mandatories', 'mandatory'],
-      placeholder: 'The legal line that must run; the claim you may not make…',
+      placeholder: 'The legal line that must run…',
+    },
+    {
+      /**
+       * SPLIT OUT OF `mandatories` BY ADR 0191, and the reason is that something now
+       * READS it. One box holding "the ones that have to appear and the ones that never
+       * may" is a perfectly good note to yourself and an impossible thing to check: a
+       * check reading it would have to guess which half a line belongs to, and the only
+       * ways to guess are to invent a syntax the writer has to learn or to be wrong.
+       *
+       * SAID PLAINLY, because the grounding pass checked and the answer was no: the
+       * TRADE bundles mandatories into one brief field, and no brief template found
+       * publishes this split (`research/forbidden-and-required-terms-in-writing-tools.md`).
+       * What IS published is the split on the CHECKING side — memoQ, Trados, Xbench and
+       * Verifika all ship a forbidden-term pass separate from any required-term pass,
+       * because a blacklist scan and an absence test are two different tests. So the two
+       * fields are this studio's move, made to feed those two tests, and not a
+       * transcription of anybody's brief.
+       */
+      id: 'must-not-say',
+      label: 'Must not say',
+      help: 'Words or claims that may never appear, one to a line.',
+      shape: 'block',
+      // NO import aliases, and that is a decision rather than an omission (ADR 0182's own
+      // rule: an unsourced term is not added). The trade bundles mandatories into one
+      // brief section, so no published heading names this half on its own — a sender's
+      // "Mandatories" lands in Must say above, and the writer moves what belongs here.
+      // Inventing a heading would place a passage into the field that forbids things,
+      // which is the one field where a wrong guess reads as the opposite of the truth.
+      placeholder: 'The claim you may not make…',
     },
     {
       id: 'reader-awareness',
@@ -377,6 +430,9 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
     },
   ],
   promiseFieldId: 'key-message',
+  // The two the copy checks read (ADR 0191).
+  mustSayFieldId: 'mandatories',
+  mustNotSayFieldId: 'must-not-say',
   // No story spine: an angle is a story's way in, and a campaign tells no story
   // (`storySpineFieldId`'s own note — a brief with no such field traces nothing).
 }

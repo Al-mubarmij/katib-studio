@@ -10,8 +10,11 @@ import {
   markedBeatCount,
   markedStepCount,
   projectTypeIdOf,
+  resurfacedFrom,
   resurfacedLine,
   scaffoldStepMarked,
+  sectionOptions,
+  slotMemory,
   sceneCard,
   sparkOf,
   takePreview,
@@ -78,6 +81,10 @@ import './craft.css'
  * Sudowrite's Brainstorm/Story Bible panels. Memory's own precedent (a bookmarks/
  * reading-list pattern — Safari Reading List, Pocket) is named in that entry but not
  * yet independently checked; flagged there for a follow-up pass, not claimed as grounded.
+ * Memory's SCOPED pool (ADR 0194) is grounded separately, in
+ * research/ideation-and-thinking-tools.md §C, which names a scoped pool as one of the
+ * two mechanisms real gentle-resurfacing implementations ship that this studio did not.
+ *
  * THE FOUR RECLAIMED INSTRUMENTS (ADR 0187) join the three tabs rather than adding a
  * fourth, because each already belongs to one of them: the constraint family is a
  * named, credited way of working laid over the piece, which is what Method's picker
@@ -888,14 +895,36 @@ function MemoryPanel({
   worryFocusToken: number | null
   onWorryFocused?: () => void
 }) {
-  const { savedLines, saveLine, forgetSavedLine, activeDocument } = useStudio()
+  const { savedLines, saveLine, forgetSavedLine, activeDocument, takes } = useStudio()
   // One seed per opening of the tab: the line stays put while you read it, and only
   // changes when you ask.
   const [seed, setSeed] = useState(() => Date.now())
-  const surfaced = resurfacedLine(savedLines, {
-    seed,
-    excludeDocId: activeDocument?.id ?? null,
-  })
+
+  /**
+   * ON A SLOT, THE MEMORY IS THE SLOT'S OWN (ADR 0194). A writer working the Proposition
+   * wants the propositions — the ones saved from a slot of that name in any piece, and
+   * the versions filed against this very slot and not presently in it, kept and cut
+   * alike. That is the whole of pain 6: the killed lines and the reasons vanish.
+   *
+   * The ambient rule below ("anything BUT what is open") still governs when no slot is
+   * selected, or when the slot has nothing of its own to offer. A scoped pool is a real
+   * shipped mechanism rather than an invented one — research/ideation-and-thinking-
+   * tools.md §C names it as one of the two this studio did not yet have.
+   */
+  const slot = section?.title.trim() ?? ''
+  const onSlot = useMemo(() => {
+    if (slot.length === 0) return []
+    return slotMemory({
+      lines: savedLines,
+      options: sectionOptions(takes, activeDocument?.sections ?? []),
+      slot,
+      liveText: section?.body ?? '',
+    })
+  }, [slot, savedLines, takes, activeDocument, section])
+  const fromSlot = resurfacedFrom(onSlot, seed)
+  const surfaced = fromSlot
+    ? null
+    : resurfacedLine(savedLines, { seed, excludeDocId: activeDocument?.id ?? null })
 
   return (
     <>
@@ -916,6 +945,20 @@ function MemoryPanel({
       >
         Save the selected line
       </button>
+
+      {fromSlot && (
+        <CraftCardBox title={`From what you have written for ${slot}`}>
+          <blockquote className="w-prose ed-craft-quote" dir="auto">
+            <Bidi>{fromSlot.text}</Bidi>
+          </blockquote>
+          <p className="w-meta ed-craft-from">
+            <Bidi>{fromSlot.from || 'Untitled'}</Bidi>
+          </p>
+          <button type="button" className="ed-control ed-craft-btn" onClick={() => setSeed((s) => s + 1)}>
+            Show another
+          </button>
+        </CraftCardBox>
+      )}
 
       {surfaced && (
         <CraftCardBox title="From something you wrote before">

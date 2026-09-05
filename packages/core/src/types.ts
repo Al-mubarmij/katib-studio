@@ -29,6 +29,34 @@ export type EditorSurface =
   | 'oneliners'
   | 'fountain'
 
+/**
+ * The closed set of checks the writing-checks engine runs (`checks.ts`).
+ *
+ * It lives HERE, beside `LengthUnit` and `EditorSurface`, because a Format now DECLARES
+ * which of them run over a document written in it (`Format.checkIds`, ADR 0191) — so the
+ * set is part of the vocabulary a pack chooses from, exactly like the other two closed
+ * enums this file owns. Core owns it; a pack never extends it. `checks.ts` re-exports it,
+ * so every existing importer is untouched.
+ */
+export type CheckId =
+  | 'filler'
+  | 'echo'
+  | 'weak-opening'
+  | 'number'
+  | 'cliche'
+  | 'filter-word'
+  | 'coverage'
+  | 'bidi'
+  | 'arabic'
+  // The writer's own declared constraints (ADR 0187).
+  | 'constraint'
+  // The copy checks (ADR 0191). The first two read the job's brief — the terms the
+  // client says the copy must carry and the ones it may never — and the third reads a
+  // word list of superlative claims.
+  | 'must-say'
+  | 'must-not-say'
+  | 'superlative'
+
 export type TimelineLane =
   | 'sections'
   | 'threads'
@@ -50,6 +78,83 @@ export type TimelineLane =
   // that word is already the sections-linked-to-a-Material lens (`CoverageView.tsx`).
   | 'exposure'
 
+/* ---- the counted slot: a cap somebody else published (ADR 0208) ------------
+ * The SHAPES live here, with the rest of the shared vocabulary; the counting and
+ * the sentences live in `caps.ts`. They are here rather than there so `SectionSlot`
+ * and `Format` below can name a cap without this file importing the module that
+ * imports it back.
+ */
+
+/** What a destination does when the writer goes past the cap. */
+export type CapPosture =
+  /** It will not accept the text at all. The writer must cut before they can publish. */
+  | 'refuses'
+  /** It accepts the whole text and shows part of it. The rest is behind a fold. */
+  | 'truncates'
+
+/**
+ * What a destination counts, when the cap is a character cap.
+ *
+ * `graphemes` is the default and the honest one — user-perceived characters. The other
+ * two exist because some destinations publish their number in those terms, and
+ * counting a writer's Arabic against a byte limit as though it were characters would
+ * tell them they have room they do not have.
+ */
+export type CountedIn = 'graphemes' | 'utf16' | 'bytes'
+
+/**
+ * A maximum length somebody else publishes, with everything needed to state it
+ * honestly to a writer.
+ *
+ * Used in three places, deliberately the same shape in all three:
+ *  - `Format.hardCap` — the whole document's cap (a Short's 45 seconds).
+ *  - `SectionSlot.cap` — one slot's cap, where a Format's sections ARE the
+ *    destination's slots (fifteen headlines at thirty characters).
+ *  - `PackagingFieldRule` in the packs — a destination profile's field cap.
+ */
+export interface LengthCap {
+  /** The destination's maximum, in `unit`. Stating it is a fact, not a judgement. */
+  max: number
+  /**
+   * What the maximum is measured in. Absent means `'chars'`, which is what every
+   * field written before this shape existed meant.
+   */
+  unit?: LengthUnit
+  /** How the destination counts characters. Absent means grapheme clusters. */
+  countedIn?: CountedIn
+  /** Where the limit is written down, in the destination's own plain words. */
+  limitSource: string
+  /**
+   * What the destination does past the cap. ABSENT where the destination does not
+   * say — an unstated posture is not "refuses", and guessing which wall a writer is
+   * about to hit is exactly the invention ADR 0004 forbids.
+   */
+  posture?: CapPosture
+  /** Where the posture is written down. Required in practice wherever `posture` is. */
+  postureSource?: string
+  /**
+   * Roughly how much a reader SEES before it is cut off — an ESTIMATE, never a limit,
+   * and always presented as one. Omitted where there is nothing honest to say.
+   */
+  visibleEstimate?: number
+  /** Where the estimate came from, and why it is only an estimate. Omitted with it. */
+  estimateSource?: string
+  /**
+   * A SECOND cap the destination states on the SAME field, in a different unit.
+   *
+   * Not a hypothetical. YouTube's Help pages say a description may be 5,000
+   * CHARACTERS and its Data API reference says 5,000 BYTES (ADR 0024's own research
+   * note). In English those are the same wall. In Arabic they are nowhere near it: a
+   * letter is two UTF-8 bytes, so an Arabic description hits the API's 5,000 at about
+   * 2,500 characters — and a studio counting only characters would tell that writer
+   * they had 2,500 left of a field that will already be refused.
+   *
+   * So a field carries every cap its destination publishes, each with its own source,
+   * and the readout is driven by whichever has the least headroom (`bindingCount`).
+   */
+  alsoCapped?: readonly LengthCap[]
+}
+
 /** A named empty slot in a Format's structure template (Hook, Context, CTA…). */
 export interface SectionSlot {
   role: string
@@ -57,6 +162,21 @@ export interface SectionSlot {
   min?: number
   max?: number
   hint?: string
+  /**
+   * The published length cap on ONE section of this role, where the destination
+   * publishes one (ADR 0208).
+   *
+   * Not to be confused with `max` two lines up, which counts SECTIONS: `max: 1` means
+   * "one hook post", and `cap: { max: 280, unit: 'chars', … }` means "that post may be
+   * 280 characters". Both can be true of the same slot, and until this field existed
+   * only one of them could be said — ADR 0038 had to leave X's 280 as prose inside
+   * `hint` ("About 280 characters") because `Format.hardCap` means the whole document
+   * and would have stated something false. A cap in a hint is a cap nothing counts.
+   *
+   * Absent is the normal case: most slots are a beat in a script, and a beat has no
+   * published maximum.
+   */
+  cap?: LengthCap
   /**
    * Does a NEW document of this Format start with one of these? Missing means yes,
    * which is what every slot written before this field meant.
@@ -93,7 +213,18 @@ export interface Format {
    * no pace to cite).
    */
   tempoSource?: string
-  hardCap?: { unit: LengthUnit; value: number }
+  /**
+   * The cap on the WHOLE document, where the destination publishes one — a Short's
+   * 45 seconds, a single post's 280 characters (ADR 0038 fixed the "whole document"
+   * meaning; ADR 0208 gave it the shared `LengthCap` shape).
+   *
+   * It carried `{ unit, value }` and nothing else until ADR 0208, which is why no
+   * surface ever showed it: a bare number with no source and no posture cannot be
+   * stated honestly to a writer, so it was declared and never read. `value` is now
+   * `max`, the same word `SectionSlot.cap` and `PackagingFieldRule` use, because
+   * three names for one number is how the studio ended up counting in three places.
+   */
+  hardCap?: LengthCap
   /**
    * The frame this Format's video previews in, `'16:9'` for landscape long-form or `'9:16'`
    * for a vertical Short (ADR 0076). DATA per Format (ADR 0002), so a 9:16 Short stops
@@ -186,6 +317,29 @@ export interface Format {
    * purpose (formats.ts) and must not be resurrected there (the leakage audit's own note).
    */
   reelCapable?: boolean
+  /**
+   * WHICH WRITING CHECKS RUN over a document written in this Format (ADR 0191).
+   *
+   * Until this field the engine ran ONE list over every document, whatever it was
+   * (`checks.ts`'s `runChecks`), which is the hardcoding CLAUDE.md's feature-availability
+   * rule names: a capability that belongs to some kinds of writing and not others has to
+   * be DECLARED in the data that says which kinds carry it. A copy check that reads a
+   * client's must-say terms has no business firing on a video script, and would have,
+   * because nothing said where it belonged.
+   *
+   * The same optional shape as `deliverableSetIds` and `packagingProfileIds` above, and
+   * the same reading: absent or empty means this Format declares NONE. Every Format the
+   * studio ships declares its list, which `formatChecks.test.ts` pins — so an omission is
+   * a defect the build catches rather than a Format that quietly stops being checked.
+   *
+   * Two checks are NOT declarable and never appear here: Bidi and Arabic. Their real
+   * condition is has-Arabic-content, not what kind of writing this is, and they gate
+   * themselves on it paragraph by paragraph (`findArabicHygiene`'s own note). Naming them
+   * per Format would be the wrong gate — the same rule that says a genuinely universal
+   * capability is gated on the real condition and not on nothing. `DECLARABLE_CHECKS` in
+   * `checks.ts` is the set this field may hold.
+   */
+  checkIds?: readonly CheckId[]
   methodTags: string[]
 }
 

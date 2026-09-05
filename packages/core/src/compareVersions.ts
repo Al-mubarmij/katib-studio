@@ -6,7 +6,11 @@
  * trusted, the result is explicitly unsafe rather than guessing by title or order.
  */
 import { type Section } from './document'
-import { type DocumentVersion } from './version'
+import { type DocumentVersion, versionBefore, versionPosition } from './version'
+// TYPE ONLY, and deliberately so: `publish.ts` already imports half of core, and a
+// runtime edge from here to there would drag the whole packet engine into every
+// chunk that only wanted to compare two versions. `import type` is erased.
+import type { PublishVersionPanel } from './publish'
 
 export const MAX_VERSION_DIFF_CELLS = 250_000
 
@@ -46,6 +50,40 @@ export interface UnsafeVersionComparison {
 }
 
 export type VersionComparison = SafeVersionComparison | UnsafeVersionComparison
+
+/**
+ * WHAT CHANGED, AS PLAIN COUNTS (ADR 0198) — the "Since V1" line the copy deck prints,
+ * derived from the comparison rather than written by hand.
+ *
+ * Facts and nothing else (ADR 0004): how many sections arrived, how many went, how many
+ * were edited, and the word count either side. No score, no percentage, no judgement
+ * about whether the change was large — the writer's own note beside it is where the
+ * meaning goes. The red page stays in the compare lens, which is where the trade puts
+ * it too: a deck past the first draft states what changed in prose, because inline
+ * track changes stop being readable
+ * (`research/copywriting-deliverables-and-tools.md` §1).
+ *
+ * Null when the comparison could not be made at all, so a caller prints nothing rather
+ * than zeros that would read as "nothing changed".
+ */
+export interface VersionChangeSummary {
+  addedSections: number
+  removedSections: number
+  changedSections: number
+  wordsBefore: number
+  wordsAfter: number
+}
+
+export function changeSummary(comparison: VersionComparison): VersionChangeSummary | null {
+  if (comparison.kind !== 'comparison') return null
+  return {
+    addedSections: comparison.addedSections.length,
+    removedSections: comparison.removedSections.length,
+    changedSections: comparison.changedSections.length,
+    wordsBefore: comparison.before.wordCount,
+    wordsAfter: comparison.after.wordCount,
+  }
+}
 
 let sharedSegmenter: Intl.Segmenter | undefined
 
@@ -197,4 +235,49 @@ export function compareVersions(before: DocumentVersion, after: DocumentVersion)
   }
 
   return { kind: 'comparison', before, after, addedSections, removedSections, changedSections }
+}
+
+/**
+ * THE PANEL A HANDED-OFF FOLDER PRINTS (ADR 0198) — everything the copy deck's start-here
+ * page says about the version it was cut from, assembled from what is stored and nothing
+ * else. The one place that decision is made, so the view has no version logic of its own.
+ *
+ * `versionId` is the version the folder was handed off AT (the writer's latest save).
+ * `unsaved` is the caller's own answer to "has the live document moved on since?" — the
+ * view already holds it, and this stays pure rather than re-deriving it from a snapshot
+ * comparison that would say the same thing more slowly.
+ *
+ * Null when the id is not among `versions`, so a caller prints no panel rather than a
+ * half-filled one. A version the writer never NAMED carries no `label`: its stored label
+ * is its own ISO `createdAt` (the same line `isMilestone` draws in `VersionsTab.tsx`),
+ * and printing it would put a machine timestamp in front of the humanised date.
+ *
+ * `since` is dropped for the first save, which has no version before it to count against,
+ * and for a comparison that came back unsafe — `changeSummary` returns null there, and
+ * zeros would read as "nothing changed" (ADR 0004).
+ */
+export function versionPanelFrom(
+  versions: readonly DocumentVersion[],
+  versionId: string,
+  unsaved: boolean,
+): PublishVersionPanel | null {
+  const version = versions.find((candidate) => candidate.id === versionId)
+  const position = versionPosition(versions, versionId)
+  if (!version || !position) return null
+
+  const panel: PublishVersionPanel = {
+    number: position.number,
+    total: position.total,
+    savedAt: version.createdAt,
+    note: version.note ?? '',
+    unsaved,
+  }
+  if (version.label !== version.createdAt) panel.label = version.label
+
+  const previous = versionBefore(versions, versionId)
+  const previousPosition = previous ? versionPosition(versions, previous.id) : null
+  const summary = previous ? changeSummary(compareVersions(previous, version)) : null
+  if (summary && previousPosition) panel.since = { number: previousPosition.number, ...summary }
+
+  return panel
 }

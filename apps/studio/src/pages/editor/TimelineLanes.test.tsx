@@ -371,6 +371,8 @@ describe('format-driven Timeline lanes', () => {
         anchorId: 'anchor',
         text: `An alternate ${i}.`,
         preview: `An alternate ${i}.`,
+        name: '',
+        note: '',
         state: 'kept' as const,
         createdAt: '2026-08-17T00:00:00.000Z',
       })),

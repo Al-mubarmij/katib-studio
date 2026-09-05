@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { compareVersions, MAX_VERSION_DIFF_CELLS, type DocumentVersion, type StudioDocument } from './index'
+import { changeSummary, versionPanelFrom } from './compareVersions'
 
 function documentWith(sections: StudioDocument['sections']): StudioDocument {
   return { id: 'doc', title: 'Piece', formatId: 'test', status: 'draft', sections, createdAt: '2026-01-01', updatedAt: '2026-01-01' }
 }
 function version(id: string, sections: StudioDocument['sections']): DocumentVersion {
-  return { id, docId: 'doc', label: id, createdAt: `2026-01-0${id === 'A' ? 1 : 2}`, wordCount: 0, snapshot: documentWith(sections) }
+  return { id, docId: 'doc', label: id, createdAt: `2026-01-0${id === 'A' ? 1 : 2}`, wordCount: 0, note: '', snapshot: documentWith(sections) }
 }
 
 function reconstruct(parts: NonNullable<ReturnType<typeof comparedBody>>['parts'], side: 'before' | 'after'): string {
@@ -87,5 +88,95 @@ describe('compareVersions', () => {
     const chars = Math.ceil(Math.sqrt(MAX_VERSION_DIFF_CELLS))
     const result = compareVersions(version('A', [{ id: 's', title: 'a'.repeat(chars), body: '' }]), version('B', [{ id: 's', title: 'b'.repeat(chars), body: '' }]))
     expect(result).toMatchObject({ kind: 'unsafe', reason: expect.stringContaining('too large') })
+  })
+})
+
+describe('the change summary a deck prints (ADR 0198)', () => {
+  it('counts what changed, and nothing it does not hold', () => {
+    const before = version('A', [
+      { id: 's1', title: 'Proposition', body: 'one two' },
+      { id: 's2', title: 'Proof', body: 'three' },
+    ])
+    const after = version('B', [
+      { id: 's1', title: 'Proposition', body: 'one two three' },
+      { id: 's3', title: 'Boilerplate', body: 'four' },
+    ])
+    expect(changeSummary(compareVersions(before, after))).toEqual({
+      addedSections: 1,
+      removedSections: 1,
+      changedSections: 1,
+      wordsBefore: before.wordCount,
+      wordsAfter: after.wordCount,
+    })
+  })
+
+  it('returns nothing at all when the comparison could not be made', () => {
+    const duplicated = version('A', [
+      { id: 's1', title: 'One', body: '' },
+      { id: 's1', title: 'One again', body: '' },
+    ])
+    const comparison = compareVersions(duplicated, version('B', [{ id: 's1', title: 'One', body: '' }]))
+    expect(comparison.kind).toBe('unsafe')
+    expect(changeSummary(comparison)).toBeNull()
+  })
+})
+
+describe('the panel a handed-off folder prints (ADR 0198)', () => {
+  /** Two saves of the same document, the second edited and named by the writer. */
+  function saved() {
+    const first = version('A', [{ id: 's1', title: 'Proposition', body: 'one two' }])
+    const second: DocumentVersion = {
+      ...version('B', [
+        { id: 's1', title: 'Proposition', body: 'one two three' },
+        { id: 's2', title: 'Proof', body: 'four' },
+      ]),
+      label: 'Second round',
+      note: 'Took the discount out of the headline.',
+    }
+    return { first, second }
+  }
+
+  it('names the round, carries the writer\'s own note, and counts what changed since the save before', () => {
+    const { first, second } = saved()
+    expect(versionPanelFrom([second, first], 'B', false)).toEqual({
+      label: 'Second round',
+      number: 2,
+      total: 2,
+      savedAt: second.createdAt,
+      note: 'Took the discount out of the headline.',
+      unsaved: false,
+      since: {
+        number: 1,
+        addedSections: 1,
+        removedSections: 0,
+        changedSections: 1,
+        wordsBefore: first.wordCount,
+        wordsAfter: second.wordCount,
+      },
+    })
+  })
+
+  it('drops the "since" line for the first save, which has nothing before it', () => {
+    const { first, second } = saved()
+    const panel = versionPanelFrom([second, first], 'A', false)
+    expect(panel?.number).toBe(1)
+    expect(panel?.since).toBeUndefined()
+  })
+
+  it('carries NO label for a version the writer never named, so no ISO string is printed', () => {
+    const auto = version('A', [{ id: 's1', title: 'One', body: '' }])
+    const unnamed: DocumentVersion = { ...auto, label: auto.createdAt }
+    expect(versionPanelFrom([unnamed], 'A', false)?.label).toBeUndefined()
+  })
+
+  it('says the writing moved on when the caller says it did, and nothing when it did not', () => {
+    const { first, second } = saved()
+    expect(versionPanelFrom([second, first], 'B', true)?.unsaved).toBe(true)
+    expect(versionPanelFrom([second, first], 'B', false)?.unsaved).toBe(false)
+  })
+
+  it('is null for a version that is not among them, so a caller prints no panel at all', () => {
+    const { first } = saved()
+    expect(versionPanelFrom([first], 'nobody', false)).toBeNull()
   })
 })

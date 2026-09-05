@@ -46,6 +46,7 @@ import { type Project } from './project'
 import { type DocTakes } from './takes'
 import { type DocumentVersion } from './version'
 import { type Lineage } from './lineage'
+import { type FindingDismissal } from './findingDismissals'
 import { durableTextRangeIntegrity } from './textRange'
 import { readTextMarks } from './textMarks'
 import { readParagraphDirections } from './paragraphDirection'
@@ -808,6 +809,12 @@ function parseTakes(value: unknown): Record<string, DocTakes> {
         anchorId,
         text: requiredString(take.text, `${takePath}.text`),
         preview: requiredString(take.preview, `${takePath}.preview`),
+        // ADR 0194. Optional on the way in, and only on the way in: an archive written
+        // before a take could be named carries neither key, and reads as the empty
+        // string rather than as a corrupt file. Everything the studio writes from here
+        // on carries both, so a name and its reason survive export and re-import.
+        name: optionalString(take.name, `${takePath}.name`) ?? '',
+        note: optionalString(take.note, `${takePath}.note`) ?? '',
         createdAt: requiredString(take.createdAt, `${takePath}.createdAt`),
         state,
       }
@@ -908,6 +915,38 @@ function parseSectionLinks(
   return Object.keys(out).length > 0 ? out : undefined
 }
 
+/**
+ * The findings a writer had already judged when the snapshot was taken (ADR 0177).
+ *
+ * Rebuilt field by field like everything else in a version snapshot, because this
+ * function builds `snapshot` from scratch — a document that merely passes through
+ * `parseKtb` keeps the key by being spread whole, but a snapshot only keeps what is
+ * copied here. Every field is checked: a judgement is the one record that makes a
+ * finding NOT appear, so a malformed one must be refused loudly rather than silently
+ * hiding something nobody set aside.
+ */
+function parseDismissedFindings(value: unknown, path: string): FindingDismissal[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  if (value.length === 0) return undefined
+  return value.map((record, index) => {
+    const recordPath = `${path}[${index}]`
+    if (!isPlainObject(record)) invalidArchiveField(recordPath)
+    if (record.grain !== 'instance' && record.grain !== 'class') invalidArchiveField(`${recordPath}.grain`)
+    const dismissal: FindingDismissal = {
+      grain: record.grain,
+      check: requiredString(record.check, `${recordPath}.check`) as FindingDismissal['check'],
+      // '' is legitimate — a whole-section finding names no words (see `FindingDismissal`).
+      text: typeof record.text === 'string' ? record.text : invalidArchiveField(`${recordPath}.text`),
+    }
+    if (record.grain === 'class') return dismissal
+    dismissal.sectionId = requiredString(record.sectionId, `${recordPath}.sectionId`)
+    dismissal.before = typeof record.before === 'string' ? record.before : invalidArchiveField(`${recordPath}.before`)
+    dismissal.after = typeof record.after === 'string' ? record.after : invalidArchiveField(`${recordPath}.after`)
+    return dismissal
+  })
+}
+
 function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: string): StudioDocument {
   if (!isPlainObject(value)) invalidArchiveField(path)
   const id = requiredString(value.id, `${path}.id`)
@@ -947,6 +986,8 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     }
     snapshot.beatSheet = [...value.beatSheet]
   }
+  const dismissedFindings = parseDismissedFindings(value.dismissedFindings, `${path}.dismissedFindings`)
+  if (dismissedFindings !== undefined) snapshot.dismissedFindings = dismissedFindings
   if (value.scaffoldSheets !== undefined) {
     // The same shape check the sheet above gets, one level deeper: a bag of string
     // arrays, keyed by scaffold id. Unknown keys and unknown step ids are LEFT ALONE
@@ -1684,6 +1725,11 @@ function parseVersions(value: unknown, documentIds: ReadonlySet<string>): Record
         label: requiredString(record.label, `${versionPath}.label`),
         createdAt: requiredString(record.createdAt, `${versionPath}.createdAt`),
         wordCount,
+        // ADR 0198. Optional on the way in, and only on the way in: an archive written
+        // before a version could carry a change note has no such key, and reads as no
+        // note rather than as a corrupt file. Everything the studio writes from here on
+        // carries it, so what changed survives export and re-import.
+        note: optionalString(record.note, `${versionPath}.note`) ?? '',
         ...(parentId === undefined ? {} : { parentId }),
         snapshot: parseVersionSnapshot(record.snapshot, `${versionPath}.snapshot`, docId),
       }
