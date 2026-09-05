@@ -34,7 +34,6 @@
 import { materialCredit, type MaterialItem, type Section, type StudioDocument } from './document'
 import { screenNotesOfKind, shortPlanFor, type Deliverables } from './documentDeliverables'
 import { frontTimes, runtimeMinutesForText } from './runtime'
-import { countGraphemes } from './textRange'
 
 /**
  * One candidate line the writer is choosing between. It has a stable id so the
@@ -492,42 +491,13 @@ export function remapPackaging(
 }
 
 /* ---- counting ------------------------------------------------------------
- * Counted in grapheme clusters — user-perceived characters — because half the
- * writing here is Arabic and an emoji in a title is ordinary. `text.length` would
- * count an emoji as two and some Arabic letter-plus-diacritic pairs as two, and then
- * the number under the field would disagree with the writer's own eyes.
+ * The counter itself moved to `caps.ts` (ADR 0208). It was never packaging-specific:
+ * the same "text against a maximum somebody else published" fact is a Format's hard
+ * cap and a slot's own cap, and the studio was heading for three implementations of
+ * it (ADR 0046 — one pattern, one implementation). `packagingCount` and
+ * `PackagingCount` are gone; `capCount(text, rule)` and `CapCount` replace them, and
+ * a `PackagingFieldRule` IS a `LengthCap`, so a profile's rule is passed straight in.
  */
-
-export interface PackagingCount {
-  /** Characters as a reader counts them. */
-  used: number
-  /** The destination's limit. */
-  max: number
-  /** How many are left. Negative when the field is over the limit. */
-  remaining: number
-  over: boolean
-  /**
-   * UTF-8 bytes. YouTube's Help page states the description limit in characters and
-   * its API states the same number in bytes; for Arabic those are very different
-   * numbers, so the byte count is carried as a second plain fact rather than picking
-   * one and hoping.
-   */
-  bytes: number
-}
-
-/** UTF-8 byte length, without allocating an encoder per call in hot paths. */
-const utf8 = new TextEncoder()
-
-export function packagingCount(text: string, max: number): PackagingCount {
-  const used = countGraphemes(text)
-  return {
-    used,
-    max,
-    remaining: max - used,
-    over: used > max,
-    bytes: utf8.encode(text).length,
-  }
-}
 
 /** Words in a thumbnail-text candidate — the only count that convention, not a limit. */
 export function thumbnailWordCount(text: string): number {

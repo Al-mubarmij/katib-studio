@@ -41,6 +41,7 @@ import {
   DOC_STATUSES,
   documentThreads,
   findMatches,
+  documentCharacterCount,
   formatTickerReadout,
   briefField,
   briefTerms,
@@ -95,6 +96,7 @@ import {
   deliveryMarkLabel,
   formatFor,
   briefProfileFor,
+  packagingProfileFor,
   packagingProfileForDocument,
   findPublishRecipe,
   projectTypeFor,
@@ -4306,6 +4308,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     runtimeMinutes,
     unit,
     activeDocument.sections.length,
+    // And the character count goes with it for the same reason (ADR 0208): a Format
+    // whose sections are a destination's capped slots is measured in characters, and
+    // no arithmetic over words and minutes produces that number. Every other unit
+    // ignores it. Counted only when the Format actually asks for it — segmenting the
+    // whole manuscript on every keystroke to feed a readout that will not print it
+    // is work nobody sees.
+    unit === 'chars' ? documentCharacterCount(activeDocument) : undefined,
   )
   const formatLabel = activeFormat?.label ?? 'Document'
   // The passive save-state readout for the status bar (the explicit-save model,
@@ -4771,6 +4780,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             formatOf={(formatId) => formatFor(formatId)}
             chapterClock={chapterClock}
             pace={pace}
+            // The PROJECT's destination, not the open document's: the packet's caps
+            // belong to the place the job publishes to, and which document happens to
+            // be open when Hand off is chosen has nothing to do with it (ADR 0208).
+            packagingProfile={packagingProfileFor(activeProjectType.packagingProfileId)}
             dirty={dirty}
           />
         ) : (
@@ -4837,6 +4850,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onCommentRevealed={clearPropertiesReveal}
             revealSourceLink={revealSourceLink}
             onSourceLinkRevealed={clearPropertiesReveal}
+            // The per-section note the project's hand-off recipe declares (ADR 0195).
+            // Undefined for a production kind that declares none, and the dock then
+            // shows no such card — availability follows the pack, not this file.
+            sectionNote={publishRecipe?.sectionNote}
             versions={historyVersions}
             comparisonSelection={comparisonSelection}
             onComparisonSelectionChange={setComparisonSelection}
