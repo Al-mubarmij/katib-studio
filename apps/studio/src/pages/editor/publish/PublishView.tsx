@@ -305,8 +305,23 @@ export function PublishView(props: PublishViewProps) {
       // memos above. Absent (English) leaves every byte exactly as it always was.
       language,
       chrome,
+      // The per-section note's own declared words, read off the recipe already resolved
+      // for this packet's language (ADR 0195). Absent for a recipe that declares no
+      // note, which is what leaves the video packet's bytes exactly as they were.
+      sectionNote: deliveryRecipe.sectionNote,
     }),
-    [deliverablesProfile, briefProfile, brief, ownWords, chapterClock, formatOf, pace, language, chrome],
+    [
+      deliverablesProfile,
+      briefProfile,
+      brief,
+      ownWords,
+      chapterClock,
+      formatOf,
+      pace,
+      language,
+      chrome,
+      deliveryRecipe,
+    ],
   )
 
   const context = useMemo<PublishContext>(() => contextFor(doc), [contextFor, doc])

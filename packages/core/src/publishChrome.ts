@@ -118,6 +118,18 @@ export interface PublishChrome {
     noteHeader: string
     stateHeader: string
   }
+  /**
+   * The keyed-strings file's column headers (ADR 0195). The KEY itself is never
+   * translated — it is an identifier the person implementing the copy types into their
+   * own code, the same reason `index.sha256Header` stays as it is in every language.
+   */
+  copyStrings: {
+    keyHeader: string
+    sectionHeader: string
+    copyHeader: string
+    noteHeader: string
+    note: string
+  }
   packaging: {
     chosenPrefix: string
     alsoConsideredPrefix: string
@@ -221,6 +233,13 @@ export const DEFAULT_PUBLISH_CHROME: PublishChrome = {
     quotedLineHeader: 'Quoted line',
     noteHeader: 'Note',
     stateHeader: 'State',
+  },
+  copyStrings: {
+    keyHeader: 'Key',
+    sectionHeader: 'Section',
+    copyHeader: 'Copy',
+    noteHeader: 'Note',
+    note: 'One row per section, with a key built from the document and the section title. The keys are stable while those titles are.',
   },
   packaging: {
     chosenPrefix: 'CHOSEN: ',

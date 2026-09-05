@@ -992,7 +992,7 @@ describe('names and terms on the handed-off page', () => {
   const KHADIJA = { id: 'w2', word: 'خديجة' }
 
   it('carries the writer’s words, each with its own line', () => {
-    const html = editorHandoffHtml(doc(), LABELS, null, undefined, undefined, undefined, [KHARTOUM, KHADIJA]).content
+    const html = editorHandoffHtml(doc(), LABELS, null, undefined, undefined, undefined, undefined, [KHARTOUM, KHADIJA]).content
     expect(html).toContain('<h2>Names and terms</h2>')
     expect(html).toContain('Khartoum')
     expect(html).toContain('the capital, spelled this way throughout')
@@ -1003,25 +1003,25 @@ describe('names and terms on the handed-off page', () => {
     // A list met after the pronunciation guide has already been needed and missed.
     const withTerm = addPronunciationTerm(deliverablesOf(doc()), 't1')
     const document = withDeliverables(doc(), setPronunciationField(withTerm, 't1', 'term', 'Dyatlov'))
-    const html = editorHandoffHtml(document, LABELS, null, undefined, undefined, undefined, [KHARTOUM]).content
+    const html = editorHandoffHtml(document, LABELS, null, undefined, undefined, undefined, undefined, [KHARTOUM]).content
     expect(html.indexOf('<h2>Names and terms</h2>')).toBeLessThan(html.indexOf('<h2>Pronunciation</h2>'))
   })
 
   it('leaves the page byte-identical when the project has no words of its own', () => {
-    expect(editorHandoffHtml(doc(), LABELS, null, undefined, undefined, undefined, []).content).toBe(
+    expect(editorHandoffHtml(doc(), LABELS, null, undefined, undefined, undefined, undefined, []).content).toBe(
       editorHandoffHtml(doc(), LABELS).content,
     )
   })
 
   it('drops a row the writer opened and never filled in', () => {
-    const html = editorHandoffHtml(doc(), LABELS, null, undefined, undefined, undefined, [
+    const html = editorHandoffHtml(doc(), LABELS, null, undefined, undefined, undefined, undefined, [
       { id: 'w3', word: '  ', note: 'a note with no word' },
     ]).content
     expect(html).not.toContain('<h2>Names and terms</h2>')
   })
 
   it('says the heading in the packet’s own language, and lets each word run its own way', () => {
-    const html = editorHandoffHtml(doc(), LABELS, null, RTL_LANGUAGE, RTL_CHROME, undefined, [
+    const html = editorHandoffHtml(doc(), LABELS, null, RTL_LANGUAGE, RTL_CHROME, undefined, undefined, [
       KHADIJA,
       KHARTOUM,
     ]).content

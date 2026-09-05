@@ -23,6 +23,7 @@
 import { captionsFromSections, derivedCaptions, captionTranscript, type CaptionCue, type CaptionRules } from './captions'
 import { isolateAuto } from './bidiIsolate'
 import { translationSectionBodies, type Translation } from './translations'
+import { handoffNoteOf } from './handoffNotes'
 import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
 import { type LexiconEntry } from './lexicon'
@@ -984,6 +985,7 @@ function handoffSectionHtml(
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
   spans?: HandoffSpans,
+  sectionNote?: { label: string },
 ): string {
   const section = doc.sections[index]
   if (!section) return ''
@@ -1042,6 +1044,20 @@ function handoffSectionHtml(
         parts.push(`<pre class="script"${attrs}>${runsToHtml(textRuns(text, local))}</pre>`)
       }
     }
+  }
+  // THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0195) — the copy deck's own notes
+  // column, printed beside the copy the same way the deck prints it on paper
+  // (`research/copywriting-deliverables-and-tools.md` §1: the notes travel INSIDE the
+  // deck; there is no separate designer-notes document). Shown only when the caller's
+  // recipe declares the note at all, so a production kind that has none prints nothing
+  // and its page is byte-identical to what it always shipped. Reuses the `.note`
+  // paragraph the translator's note below already uses, `<strong>`-labelled so it cannot
+  // be read as the writer's own prose.
+  const handoffNote = handoffNoteOf(section)
+  if (sectionNote && handoffNote.trim()) {
+    parts.push(
+      `<p class="note"><strong>${escapeHtml(sectionNote.label)}</strong> <bdi${autoDirAttrs(handoffNote, language)}>${escapeHtml(handoffNote)}</bdi></p>`,
+    )
   }
   // The translator's note (LEX-036): guidance about this section's SOURCE — how a name
   // is said, a joke that will not survive translation — so it travels with the section
@@ -1154,19 +1170,20 @@ export function editorHandoffHtml(
   language: PublishLanguage = DEFAULT_PUBLISH_LANGUAGE,
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
   spans?: HandoffSpans,
+  sectionNote?: { label: string },
   /**
    * The project's own names and terms (ADR 0186). Passed in rather than read off the
    * document for the reason `PublishContext.brief` is: the record belongs to the PROJECT
    * and a serializer is handed one document. Empty for a project that has none, which is
-   * every project written before the list existed. It follows `spans` because `spans` was
-   * already the sixth parameter when this landed, and a caller that passes neither still
-   * calls this the way it always did.
+   * every project written before the list existed. It is LAST, after every parameter that
+   * was already here when it landed, so a caller that passes none of them still calls this
+   * the way it always did.
    */
   ownWords: readonly LexiconEntry[] = [],
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const sectionsHtml = doc.sections
-    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome, spans))
+    .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome, spans, sectionNote))
     .join('\n')
   const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
   // The project's own words, blank rows dropped the same way the pronunciation list drops
