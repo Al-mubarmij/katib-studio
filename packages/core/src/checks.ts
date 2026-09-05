@@ -25,7 +25,13 @@ import {
   findSpaceBeforePunctuation,
   findTatweelRuns,
 } from './arabicText'
-import { PREDOMINANTLY_ARABIC_SHARE, updateSection, type StudioDocument } from './document'
+import { PREDOMINANTLY_ARABIC_SHARE, updateSection, type Section, type StudioDocument } from './document'
+// Read directly rather than through `document.ts`'s wrappers, the posture `publish.ts`
+// states for the same two records: this file already takes `StudioDocument` structurally,
+// and both readers accept the same shape.
+import { deliverablesOf, doNotTranslateForSection } from './documentDeliverables'
+import { translationsOf } from './translations'
+import { type CheckId, type Format } from './types'
 import { foldDigitsToWestern, numeralFamiliesIn, type NumeralSystem } from './numerals'
 import {
   packagingOf,
@@ -34,7 +40,7 @@ import {
   type Packaging,
 } from './packaging'
 import { arabicScriptShare, ARABIC_SCRIPT, BIDI_CONTROL } from './searchNormalization'
-import { findArabicSpellingHits, type ArabicStemLexicon } from './arabicSpelling'
+import { findArabicSpellingHits, lexiconWithOwnWords, type ArabicStemLexicon } from './arabicSpelling'
 import {
   applyTextEdits,
   arabicOperationEdits,
@@ -43,18 +49,54 @@ import {
 import { constraintsOf, type ActiveConstraint } from './craftInstruments'
 import { splitSentences } from './sentences'
 
-/** The closed set of checks this engine runs. Adding a check adds a member here. */
-export type CheckId =
-  | 'filler'
-  | 'echo'
-  | 'weak-opening'
-  | 'number'
-  | 'cliche'
-  | 'filter-word'
-  | 'coverage'
-  | 'bidi'
-  | 'arabic'
-  | 'constraint'
+/**
+ * WHICH CHECKS RUN, AND WHO DECIDES.
+ *
+ * The closed set itself is `CheckId` in `types.ts` — it moved there when a Format gained
+ * the right to declare its own list (ADR 0191), because from that moment it is part of
+ * the vocabulary a pack chooses from rather than a private detail of this file.
+ *
+ * The set splits in two, and the split is the whole of the rule:
+ *
+ *  · **Declarable.** A check that belongs to some kinds of writing and not others. It
+ *    runs when the document's Format names it in `Format.checkIds`, and never otherwise.
+ *  · **Universal.** A check whose real condition has nothing to do with what kind of
+ *    writing this is. Two members are the Arabic ones, and their condition is
+ *    has-Arabic-content, which they test paragraph by paragraph for themselves
+ *    (`findBidiHazards`, `findArabicHygiene`). Gating those on a Format would be gating
+ *    them on the wrong thing — an Arabic paragraph in a video script is exactly as
+ *    bidi-hazardous as one in an advert. The third is the language pair (ADR 0203),
+ *    whose condition is that the document carries another language with words in it.
+ */
+export const DECLARABLE_CHECKS = [
+  'filler',
+  'echo',
+  'weak-opening',
+  'number',
+  'cliche',
+  'filter-word',
+  'coverage',
+  // The writer's own declared constraints (ADR 0187), landed on main while this seam was
+  // being built. Declarable rather than universal: it is silent until the writer pulls a
+  // constraint on, and every Format the studio ships declares it, so nothing about it
+  // moves — but it is a craft instrument, and the craft catalogue is itself becoming
+  // per-project-type data (seam 3), so the Format is where it belongs.
+  'constraint',
+  'must-say',
+  'must-not-say',
+  'superlative',
+] as const satisfies readonly CheckId[]
+
+/** The checks no Format declares, because their condition is the text and not the kind. */
+export const UNIVERSAL_CHECKS = [
+  'bidi',
+  'arabic',
+  // The language pair (ADR 0203). Universal by this file's own test: its condition is
+  // that the document carries another language with words in it, which it reads for
+  // itself, and a figure that is in the English and in neither version of the Arabic is
+  // exactly as much a difference in an advert as in a video script.
+  'translation',
+] as const satisfies readonly CheckId[]
 
 /**
  * THE ONE CORRECTION A FINDING KNOWS (ADR 0176).
@@ -117,6 +159,21 @@ export interface CheckFinding {
   at?: { start: number; end: number }
   /** The correction, where there is exactly one. See `CheckFindingFix`. */
   fix?: CheckFindingFix
+  /**
+   * THE WORD THIS FINDING COULD NOT FIND IN ANY LIST (ADR 0186).
+   *
+   * Present only where "this word is mine, and it is spelled correctly" is an answer to
+   * the finding — which is the spelling check and nothing else. Every product that ships
+   * "Add to Dictionary" puts it on a spelling flag and on no other kind, for the plain
+   * reason that a style flag is not answered by teaching a checker a word: deciding
+   * whether "just" should go is the writer's work, not a lookup
+   * (research/writers-own-words-dictionaries-and-glossaries.md §1).
+   *
+   * So a row carrying this is offered a second control beside its fix, and the six Arabic
+   * hygiene classes — which share this finding's own `check` id — are not, because a
+   * tatweel inside a word is not a word a list could know.
+   */
+  unknownWord?: string
 }
 
 /* ------------------------------------------------------------------------- *
@@ -515,11 +572,30 @@ function makeFinding(
   // in it.
   at?: { start: number; end: number },
   fix?: CheckFindingFix,
+  unknownWord?: string,
 ): CheckFinding {
   const finding: CheckFinding = { check, label, message, sectionId, sectionTitle, snippet }
   if (at) finding.at = at
   if (fix) finding.fix = fix
+  if (unknownWord) finding.unknownWord = unknownWord
   return finding
+}
+
+/**
+ * A finding the JOB makes rather than a passage (ADR 0193) - the one door
+ * `jobFindings.ts` builds its rows through, so every finding in the studio is minted in
+ * this file and carries the same shape.
+ *
+ * The snippet is the anchor section's own opening, exactly as Coverage's is: a job-wide
+ * observation is about a document or a slot, so there is no offending span to quote.
+ */
+export function makeJobFinding(
+  check: CheckId,
+  label: string,
+  section: Pick<Section, 'id' | 'title' | 'body'>,
+  message: string,
+): CheckFinding {
+  return makeFinding(check, label, section.id, section.title, message, contextSnippet(section.body, 0, 0))
 }
 
 /** Is the position the start of a sentence (start of text, or just after . ! ? ; :)? */
@@ -854,6 +930,232 @@ export function findArabicHygiene(
 export function findPackagingArabicHygiene(packaging: Packaging): CheckFinding[] {
   return packagingTextFields(packaging).flatMap((field) =>
     findArabicHygiene(field.id, field.label, field.text),
+  )
+}
+
+/* ------------------------------------------------------------------------- *
+ * The copy checks — the job's own terms, read out of the brief (ADR 0191).
+ * ------------------------------------------------------------------------- */
+
+/**
+ * The terms in one brief field, one per line.
+ *
+ * A must-say list is written the way every list a person keeps is written: one item to a
+ * line, sometimes with a dash or a bullet in front of it because that is what people do
+ * in a text box. So a line IS an item, a blank line is nothing, and a leading bullet or
+ * number is stripped rather than searched for in the copy — a writer who types "- Prices
+ * include VAT" means the sentence, not the hyphen.
+ *
+ * Nothing else is parsed. There is no syntax here to learn and none to get wrong: no
+ * marker that turns a line into a must-NOT-say (the brief has a second field for that,
+ * `mustNotSayFieldId`), no quoting, no wildcards. An item is matched as the words it is,
+ * through the same matcher every other check uses.
+ */
+export function briefTerms(text: string): string[] {
+  const out: string[] = []
+  for (const raw of text.split(/\r?\n/)) {
+    // A leading list marker a person types by hand: -, –, —, *, •, or "1." / "1)".
+    const line = raw.trim().replace(/^(?:[-–—*•·]|\d+[.)])\s+/, '').trim()
+    if (line === '') continue
+    // A line with no word character in either script cannot be matched (`phraseRegex`
+    // would compile to a zero-width pattern), so it is not a term. A row of dashes used
+    // as a separator lands here. Both scripts, because `normalize` keeps both.
+    const folded = normalize(line)
+    if (!/[a-z0-9]/.test(folded) && !ARABIC_SCRIPT.test(folded)) continue
+    if (!out.includes(line)) out.push(line)
+  }
+  return out
+}
+
+/**
+ * SUPERLATIVES — the recurring claim words, and why the list is five words long.
+ *
+ * NO AUTHORITY ANYWHERE PUBLISHES A LIST. The discovery pass behind this check
+ * (`research/superlative-and-unsupported-claims.md`) went looking for one across the FTC,
+ * the US NAD, the UK ASA and CAP Code, the EU's UCPD, the UAE's National Media Council,
+ * Saudi Arabia's CITC/GCAM/MCI and Egypt's consumer-protection law, and every one of them
+ * states a PRINCIPLE instead: a superlative is actionable when a reader would take it as
+ * an objective, measurable claim, and puffery when they would not — so the same word is
+ * either, depending on what stands around it. The EU's Annex I is a real 31-item
+ * blacklist and blacklists deceptive PRACTICES, never vocabulary.
+ *
+ * SO THE LIST IS NOT DERIVED FROM A RULE — it is the set of terms ONE regulator has
+ * thought worth its own guidance page. The UK ASA/CAP publishes named interpretive pages
+ * for "Best", "No. 1", "Leading", "Premier" and "Best-selling", which is the closest
+ * thing to an enumeration that exists, and those five are exactly what is here. Nothing
+ * was added to round the list out: "world-class", "revolutionary" and "unrivalled" are
+ * the obvious next words and not one of them is published by anybody, which is where a
+ * craft heuristic would quietly become an invention. The ASA's sixth page, "Parity and
+ * top parity", names a SHAPE of claim ("as good as any other") rather than a word, so
+ * there is nothing here to match on.
+ *
+ * WHAT THE EVIDENCE IS WORTH, stated rather than implied: this environment's network
+ * policy blocks `asa.org.uk` outright, so the pages are known through search results and
+ * were not read first-hand. The entry says so at its head. That is why the finding states
+ * only what it can see — that the word is there — and never what a regulator would make
+ * of it: a check that quoted guidance nobody in this repository has read would be
+ * inventing the one thing it is for.
+ */
+const SUPERLATIVES = ['best', 'leading', 'premier'] as const
+
+/** The same list's multi-word members. Hyphens normalise to spaces, so one spelling each. */
+const SUPERLATIVE_PHRASES = ['best selling', 'no 1', 'number one'] as const
+
+/**
+ * EMPTY ON PURPOSE, and never to be filled by translating the list above.
+ *
+ * The same pass searched in Arabic and across the Gulf and Egyptian regulators for an
+ * Arabic enumeration or an Arabic doctrine of puffery, and found neither: the region's
+ * codes state the international principle in Arabic statute and stop. Translating "best"
+ * into أفضل would be this file inventing an Arabic authority, which is exactly what
+ * `ARABIC_CLICHES` and `ARABIC_FILTER_WORDS` above refuse for the same reason. The
+ * Findings panel names this check in its standing line about what reads English only, so
+ * an Arabic writer meets a stated silence rather than a clean pass (ADR 0163).
+ */
+const ARABIC_SUPERLATIVES: readonly string[] = []
+
+/**
+ * The superlatives, one finding per occurrence — the identical shape as Filler above,
+ * and deliberately so: a plainly-labelled "this word is here", never a verdict on the
+ * claim (ADR 0004). Whether "the best coffee in town" is puffery or a claim needing
+ * evidence is the writer's judgement and a regulator's, and the studio has no business
+ * having an opinion about it.
+ */
+export function findSuperlatives(
+  sectionId: string,
+  sectionTitle: string,
+  text: string,
+): CheckFinding[] {
+  if (!text.trim()) return []
+  const norm = normalize(text)
+  // "best" is inside "best-selling", so the longer match wins and the writer is told
+  // about that place once.
+  const spans = dropContainedSpans(
+    phraseSpans(norm, [...SUPERLATIVES, ...SUPERLATIVE_PHRASES, ...ARABIC_SUPERLATIVES]).map(
+      (span) => ({ span }),
+    ),
+  )
+    .map(({ span }) => span)
+    .filter((span) => {
+    // "leading" is a verb far more often than it is a claim — "leading to", "leading the
+    // reader". One light rule, the same kind and the same honesty as Filler's rule for a
+    // sentence-initial "That": it takes the commonest verb reading out and nothing more,
+    // so this check still over-reports and still under-reports, and says so.
+    const word = norm.slice(span.start, span.end)
+    return !(word === 'leading' && /^\s+to(?![a-z0-9])/.test(norm.slice(span.end)))
+  })
+  return spans.map((span) =>
+    makeFinding(
+      'superlative',
+      'Superlatives',
+      sectionId,
+      sectionTitle,
+      `The superlative "${text.slice(span.start, span.end)}" appears in "${sectionTitle}".`,
+      contextSnippet(text, span.start, span.end),
+    ),
+  )
+}
+
+/**
+ * The spans one term found, folded the way every other check folds its words.
+ *
+ * A brief's terms are the WRITER's text — "Prices include VAT", not a lowercase constant
+ * — and `phraseSpans` matches against `normalize`'s output, so the term has to make the
+ * same journey the copy did or a capital letter alone would hide it. Length-preserving,
+ * so the spans still point into the raw text.
+ */
+function termSpans(normalizedText: string, term: string): Span[] {
+  const folded = normalize(term).trim()
+  return folded === '' ? [] : phraseSpans(normalizedText, [folded])
+}
+
+/**
+ * Drop a span that sits INSIDE another, keeping the longer.
+ *
+ * Two terms can find the same words — "best" inside "best-selling", "a cure" inside the
+ * writer's own "cure". Reporting both is telling the writer twice about one place, and
+ * the longer match is the one that says more, so it is the one that stays. Ties (two
+ * terms matching the identical span) keep the first, which is the order the list was
+ * written in.
+ */
+function dropContainedSpans<T extends { span: Span }>(hits: readonly T[]): T[] {
+  return hits.filter((hit, i) =>
+    !hits.some(
+      (other, j) =>
+        j !== i &&
+        other.span.start <= hit.span.start &&
+        other.span.end >= hit.span.end &&
+        // A strictly bigger span wins; an identical one wins only if it came first.
+        (other.span.end - other.span.start > hit.span.end - hit.span.start || j < i),
+    ),
+  )
+}
+
+/**
+ * MUST SAY — a term the brief says the copy has to carry, and this document does not.
+ *
+ * A DOCUMENT-level observation, and the only one in this engine that is: absence has no
+ * place in the text to point at, so it points at the brief instead. The finding's
+ * `sectionId` is the pseudo-section `brief:must-say`, the same device the Packaging
+ * checks already use to say where a finding is when it is not in a section
+ * (`packagingTextFields`), and the studio takes the writer to the Brief when the row is
+ * clicked — to the line that asks for it, which is the one place the answer is.
+ *
+ * Titles count as the document saying it: a legal line that runs as a heading runs.
+ *
+ * Per DOCUMENT, not per campaign, because that is the pain — "a must-say phrase missing
+ * from ONE asset" (`reference/copywriting-studio/01-pains-and-answers.md` §10). Eight
+ * assets missing the same line is eight findings, one in each, and each is true.
+ */
+export function findMustSay(doc: StudioDocument, terms: readonly string[]): CheckFinding[] {
+  if (terms.length === 0) return []
+  const whole = normalize(doc.sections.map((section) => `${section.title}\n${section.body}`).join('\n\n'))
+  return terms
+    .filter((term) => termSpans(whole, term).length === 0)
+    .map((term) =>
+      makeFinding(
+        'must-say',
+        'Must say',
+        'brief:must-say',
+        'Brief',
+        `The must-say line "${term}" does not appear in this document.`,
+        term,
+      ),
+    )
+}
+
+/**
+ * MUST NOT SAY — a term the brief rules out, standing in the copy.
+ *
+ * The mirror of the check above and the ordinary shape of every other check in this file:
+ * one finding per occurrence, in the section it is in, with the words around it. Presence
+ * has a place, so it says the place.
+ */
+export function findMustNotSay(
+  sectionId: string,
+  sectionTitle: string,
+  text: string,
+  terms: readonly string[],
+): CheckFinding[] {
+  if (terms.length === 0 || !text.trim()) return []
+  const norm = normalize(text)
+  // Gathered with the term that found each one, then sorted by PLACE — the reading order
+  // every other check in this file reports in. Sorting per term would list the second
+  // term's first hit after the first term's last, which is the order the brief happens to
+  // be written in and not the order the writer reads their own words in.
+  const hits = dropContainedSpans(
+    terms.flatMap((term) => termSpans(norm, term).map((span) => ({ term, span }))),
+  )
+  hits.sort((a, b) => a.span.start - b.span.start)
+  return hits.map(({ term, span }) =>
+    makeFinding(
+      'must-not-say',
+      'Must not say',
+      sectionId,
+      sectionTitle,
+      `The must-not-say term "${term}" appears in "${sectionTitle}".`,
+      contextSnippet(text, span.start, span.end),
+    ),
   )
 }
 
@@ -1295,15 +1597,211 @@ function takeSnippet(sentence: string): string {
  * ------------------------------------------------------------------------- */
 
 /**
- * Run every check over every section, in document order. Within a section the
- * checks run in a fixed order (filler, echo, weak-opening, number, cliché,
- * filter-word, coverage, bidi, arabic) so the output is deterministic and stable.
+ * Run the checks this document's Format DECLARES over every section, in document order.
+ * Within a section they run in a fixed order (filler, echo, weak-opening, number, cliché,
+ * filter-word, must-not-say, superlative, coverage, bidi, arabic) so the output is deterministic and
+ * stable, whichever subset is declared.
+ *
+ * Which subset that is comes from `Format.checkIds` (ADR 0191) and from nowhere else: the
+ * engine no longer decides what a kind of writing gets checked for. See `DECLARABLE_CHECKS`
+ * above for the two halves of the set and why the Arabic pair is not in it.
  *
  * Coverage is whole-document (it needs the piece's average length), so it is
  * computed once up front and its findings are folded back into each section's
  * block by id — keeping every finding grouped with its section and section 1's
  * findings before section 2's.
  */
+/* ------------------------------------------------------------------------- *
+ * The language pair — what one language's version carries and the other lacks.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * A link, conservatively: an `http`/`https` URL or a bare `www.` host, run to the first
+ * space or to a bracket or quote that could not be part of an address. Arabic's own
+ * comma, semicolon and full stop are terminators here for the same reason the Latin ones
+ * are — a link written inside an Arabic sentence ends where that sentence's punctuation
+ * begins, and `LINK_TRAILING` below trims what a writer typed right after it.
+ *
+ * This is the studio's ONE link matcher. Nothing else in core had one (materials store a
+ * source as free text and never parse it), so there is no second implementation to drift
+ * from — the rule `arabicText.ts` §8's constants exist to keep.
+ */
+const LINK_SRC = '(?:https?://|www\\.)[^\\s<>"“”«»\'()\\[\\]{}،؛؟۔]+'
+
+/** Punctuation a writer types after a link, never part of the address itself. */
+const LINK_TRAILING = /[.,;:!?،؛؟۔]+$/u
+
+/** Every link in the text, in order, as written. */
+export function findLinks(text: string): { raw: string; start: number; end: number }[] {
+  const out: { raw: string; start: number; end: number }[] = []
+  for (const match of text.matchAll(new RegExp(LINK_SRC, 'gu'))) {
+    const raw = match[0].replace(LINK_TRAILING, '')
+    if (!raw) continue
+    out.push({ raw, start: match.index, end: match.index + raw.length })
+  }
+  return out
+}
+
+/**
+ * A link compared the way two writers would call it the same address: case folded (a
+ * host is case-insensitive) and without a trailing slash. Nothing deeper — no scheme
+ * folding, no query sorting, no `www.` stripping: those are guesses about intent, and a
+ * writer who typed two different addresses meant two different addresses.
+ */
+function linkKey(raw: string): string {
+  return raw.toLowerCase().replace(/\/+$/, '')
+}
+
+/** Every figure in the text, in order, as written. Shares `NUMBER_SRC` with `findNumbers`. */
+function figuresIn(text: string): string[] {
+  const out: string[] = []
+  for (const match of text.matchAll(new RegExp(NUMBER_SRC, 'gi'))) {
+    const raw = match[0].trim()
+    if (raw) out.push(raw)
+  }
+  return out
+}
+
+/**
+ * The first item of `items` whose key is absent from `otherKeys`, and every distinct one
+ * after it — one report per distinct thing, quoting the writer's own characters.
+ */
+function missingItems(
+  items: readonly string[],
+  otherKeys: ReadonlySet<string>,
+  key: (raw: string) => string,
+): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of items) {
+    const k = key(raw)
+    if (otherKeys.has(k) || seen.has(k)) continue
+    seen.add(k)
+    out.push(raw)
+  }
+  return out
+}
+
+/**
+ * THE PAIR CHECK (ADR 0203) — the three mechanical facts that hold across a section and
+ * one language's version of it, whatever else the two versions say.
+ *
+ * WHY THESE THREE, AND NOT A COMPARISON OF MEANING. A translation in this studio is a
+ * SECOND WRITE, not a rendering: the Charter's seventh law says Arabic and English are
+ * equals, neither the original and neither the translation, and the trade agrees that
+ * marketing copy is transcreated rather than translated
+ * (`research/copywriting-deliverables-and-tools.md`). Anything that compares the two texts
+ * for SAMENESS is therefore wrong here by construction — which is exactly why this reads
+ * only what cannot legitimately differ: a figure is the same figure in both languages, an
+ * address is the same address, and a phrase the writer marked "keep as-is" is marked
+ * because it must survive verbatim (LEX-037, ADR 0072).
+ *
+ * WHAT IS GROUNDED, AND HOW WELL — the three are not equally well evidenced, and the
+ * difference is written down rather than levelled
+ * (`research/source-target-pair-checks.md`, checked 2026-09-05):
+ *
+ *  · FIGURES. First-party: memoQ's QA module runs "number consistency (numbers present in
+ *    the source must appear in the target)" among "over a hundred different types of
+ *    checks" (`research/copywriting-studio-features.md`, memoq.com/docs, 2026-09-03).
+ *    Xbench's "Numeric Mismatch" is the same check under another name (search-summary).
+ *  · LINKS. Named by real tools but NOT read first-party: Okapi CheckMate is summarized as
+ *    running "comparison of patterns between the source and target (e.g., if there's a URL
+ *    in the source, there should be one in the target)", and Xbench as a combined "URL
+ *    mismatch / email mismatch". Both domains were unreachable, so both are search
+ *    summaries. Weblate's own `URLCheck` (read first-party, `markup.py:607`) is a
+ *    DIFFERENT, narrower thing — it asks whether the whole target string is itself a valid
+ *    URL — and is not this check.
+ *  · KEEP-AS-IS. The best evidenced of the three, and first-party: Weblate's
+ *    `GlossaryCheck` (`weblate/checks/glossary.py:24-90`, read from source 2026-09-05)
+ *    searches the live target text for a `read-only`-flagged term's exact source text and
+ *    flags the unit when it is absent. So a real, shipped tool VERIFIES that a marked span
+ *    survived, rather than only declaring it the way HTML's and XLIFF's `translate="no"`
+ *    do — which is what `research/translator-notes-and-non-translatables.md` had left open.
+ *
+ * DIGIT FAMILIES ARE THIS STUDIO'S OWN CALL. A figure written ٣٠٪ and one written 30% are
+ * the same figure, so both sides fold through `numberKey` before they are compared — the
+ * same fold `findNumbers` already uses, never a second matcher. No precedent settles this:
+ * the 2026-09-05 pass could find no first-party statement, from any tool, on Western vs
+ * Arabic-Indic vs Extended digits in a source/target number check, and Weblate — the one
+ * engine that could be read directly — carries no number comparison at all. Decided from
+ * the Charter's seventh law instead: a check that reported every Arabic-Indic figure as
+ * missing would make the Arabic wrong for being Arabic.
+ *
+ * TWO DIRECTIONS, and that part IS grounded. Weblate's `PlaceholderCheck`
+ * (`placeholders.py:52-211`, read first-party) computes `missing = expected - found` AND
+ * `extra` — both ways over the same pair. memoQ's own number check reads source → target
+ * only, because in a translation workflow the source is authority; here neither side is,
+ * so a figure or a link that appears in one language and in no version of the other is
+ * reported from whichever end it is missing. The keep-as-is check runs ONE way only,
+ * because the mark itself is one-way: it is made on the script's own words and says what
+ * must survive INTO the other language.
+ *
+ * IT NEVER NAGS AN UNTRANSLATED SECTION. A section this language has no text for produces
+ * nothing at all: "not written yet" is a different fact, and `translationCoverage`
+ * (LANG-009) already answers it plainly in the Translations view.
+ */
+export function findTranslationPairs(doc: StudioDocument): CheckFinding[] {
+  const translations = translationsOf(doc)
+  if (translations.length === 0) return []
+  const deliverables = deliverablesOf(doc)
+  const out: CheckFinding[] = []
+
+  for (const section of doc.sections) {
+    const source = section.body
+    const title = section.title
+    const label = title.trim() || 'this section'
+    // The phrases the writer marked "keep as-is" on THIS section's words. A detached
+    // mark is skipped: its passage was rewritten, so what it covered is no longer known
+    // (ADR 0019, the same filter the hand-off page applies).
+    const keepAsIs = doNotTranslateForSection(deliverables, section.id)
+      .filter((mark) => mark.anchor.state === 'attached')
+      .map((mark) => mark.anchor.quote.trim())
+      .filter((quote) => quote !== '')
+
+    for (const translation of translations) {
+      const target = translation.sections[section.id] ?? ''
+      if (!target.trim()) continue
+      const language = translation.language.trim() || 'the other language'
+      const say = (message: string, snippet: string) =>
+        out.push(makeFinding('translation', 'Both languages', section.id, title, message, snippet))
+
+      const sourceFigures = figuresIn(source)
+      const targetFigures = figuresIn(target)
+      const sourceFigureKeys = new Set(sourceFigures.map(numberKey))
+      const targetFigureKeys = new Set(targetFigures.map(numberKey))
+      for (const raw of missingItems(sourceFigures, targetFigureKeys, numberKey)) {
+        say(`The figure "${raw}" is in the script of "${label}" but not in its ${language}.`, raw)
+      }
+      for (const raw of missingItems(targetFigures, sourceFigureKeys, numberKey)) {
+        say(`The figure "${raw}" is in the ${language} of "${label}" but not in the script.`, raw)
+      }
+
+      const sourceLinks = findLinks(source).map((hit) => hit.raw)
+      const targetLinks = findLinks(target).map((hit) => hit.raw)
+      const sourceLinkKeys = new Set(sourceLinks.map(linkKey))
+      const targetLinkKeys = new Set(targetLinks.map(linkKey))
+      for (const raw of missingItems(sourceLinks, targetLinkKeys, linkKey)) {
+        say(`The link ${raw} is in the script of "${label}" but not in its ${language}.`, raw)
+      }
+      for (const raw of missingItems(targetLinks, sourceLinkKeys, linkKey)) {
+        say(`The link ${raw} is in the ${language} of "${label}" but not in the script.`, raw)
+      }
+
+      // Keep-as-is is compared VERBATIM, with no folding at all. The mark's whole meaning
+      // is "these exact characters" — a brand, a legal name, a quotation — so a match that
+      // ignored case or marks would report a phrase as kept that was not.
+      const seenKept = new Set<string>()
+      for (const quote of keepAsIs) {
+        if (seenKept.has(quote) || target.includes(quote)) continue
+        seenKept.add(quote)
+        say(`"${quote}" is marked keep-as-is and does not appear in the ${language} of "${label}".`, quote)
+      }
+    }
+  }
+
+  return out
+}
+
 /**
  * The ة/ه and ى/ي spelling observation. The judgement is `arabicSpelling.ts`'s — that
  * file carries the measurements and every refusal — and this is where it becomes a
@@ -1332,6 +1830,7 @@ export function findArabicSpelling(
       // suggestion the writer is offered is the one the check already staked its
       // sentence on — never a second, looser guess made for the button's sake.
       { was: text.slice(hit.start, hit.end), replacement: hit.suggestion, preview: hit.suggestion },
+      hit.written,
     ),
   )
 }
@@ -1344,28 +1843,95 @@ export function findArabicSpelling(
  */
 export interface CheckInputs {
   readonly arabicStems?: ArabicStemLexicon
+  /**
+   * The words this project spells its own way (ADR 0186) — the people, places, coined
+   * terms and product names a writer has told the studio are theirs.
+   *
+   * Passed as plain words rather than as the records they come from, because a check has
+   * no business knowing what a `LexiconEntry` is: it needs to know which words are the
+   * writer's, and this file already owns both foldings a word has to survive to be
+   * recognised (`normalize` for the Latin script, `arabicTokenKey` for the Arabic).
+   */
+  readonly ownWords?: readonly string[]
+  /**
+   * The document's own Format, which is what says WHICH checks run over it
+   * (`Format.checkIds`, ADR 0191). Core cannot resolve it — Formats are pack data — so
+   * the caller that already has it hands it over, the same way every other core function
+   * that needs a Format takes one (`deliverablesFor`, `sourceRoleLabelFor`).
+   *
+   * Omitted or null means nothing narrows the run: every check in `DECLARABLE_CHECKS`
+   * runs. That is the honest reading for a library call that named no Format, and it is
+   * what a core unit test means when it asks this engine what it can see. The studio
+   * always names one, and `formatChecks.test.ts` pins that every shipped Format declares
+   * its list — so the app never lands here.
+   */
+  readonly format?: Format | null
+  /**
+   * The terms the job's brief says the copy must carry, one per entry (ADR 0191) — read
+   * out of whichever brief field that project type's profile declares as its must-say
+   * field, by the caller, through `briefTerms`.
+   *
+   * Plain words rather than the brief they came from, for the reason `Format` above is a
+   * Format and not a project type: a check has no business knowing what a `Brief` or a
+   * `BriefProfile` is. It needs the words.
+   */
+  readonly mustSay?: readonly string[]
+  /** The terms the brief rules out. The mirror of `mustSay` above, same shape, same source. */
+  readonly mustNotSay?: readonly string[]
 }
 
 export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckFinding[] {
+  // What this Format declares (ADR 0191), or — with no Format named — everything the
+  // engine has. The two universal checks are not in this set and are not consulted
+  // against it: they gate themselves on the text.
+  const declared = new Set<CheckId>(inputs.format ? inputs.format.checkIds ?? [] : DECLARABLE_CHECKS)
+  const runs = (check: CheckId): boolean => declared.has(check)
+  const mustNotSay = runs('must-not-say') ? (inputs.mustNotSay ?? []) : []
+
   const findings: CheckFinding[] = []
-  const coverage = findCoverage(doc)
+  // The must-say lines come FIRST, ahead of the walk, because they are the one thing here
+  // that is not in a place: they are about the document as a whole, and slotting them
+  // among the sections would be putting them somewhere they are not.
+  if (runs('must-say')) findings.push(...findMustSay(doc, inputs.mustSay ?? []))
+  const coverage = runs('coverage') ? findCoverage(doc) : []
+  // The writer's own words, folded once for the whole run rather than per section: the
+  // spelling check wants them as the Arabic tokens it reads (diacritics and tatweel off),
+  // and nothing else here asks about them at all — see `findEchoes` for why repetition is
+  // still reported on a name the writer has declared.
+  const ownArabic = (inputs.ownWords ?? [])
+    .filter((word) => ARABIC_SCRIPT.test(word))
+    .map((word) => arabicTokenKey(word))
+  const arabicStems =
+    inputs.arabicStems && ownArabic.length > 0
+      ? lexiconWithOwnWords(inputs.arabicStems, ownArabic)
+      : inputs.arabicStems
   // Read once for the whole document: the writer's constraints are the document's, not
   // a section's, and they produce nothing at all until the writer has declared one.
-  const constraints = constraintsOf(doc)
+  const constraints = runs('constraint') ? constraintsOf(doc) : []
+  // The language pair (ADR 0203): nothing at all until the document carries a language
+  // with words in it, which is the real condition rather than a project type — so it is
+  // in `UNIVERSAL_CHECKS` and asks `runs` nothing.
+  const pairs = findTranslationPairs(doc)
   for (const section of doc.sections) {
     const { id, title, body } = section
     findings.push(
-      ...findFiller(id, title, body),
-      ...findEchoes(id, title, body),
-      ...findWeakOpening(id, title, body),
-      ...findNumbers(id, title, body),
-      ...findCliches(id, title, body),
-      ...findFilterWords(id, title, body),
+      ...(runs('filler') ? findFiller(id, title, body) : []),
+      ...(runs('echo') ? findEchoes(id, title, body) : []),
+      ...(runs('weak-opening') ? findWeakOpening(id, title, body) : []),
+      ...(runs('number') ? findNumbers(id, title, body) : []),
+      ...(runs('cliche') ? findCliches(id, title, body) : []),
+      ...(runs('filter-word') ? findFilterWords(id, title, body) : []),
+      ...findMustNotSay(id, title, body, mustNotSay),
+      ...(runs('superlative') ? findSuperlatives(id, title, body) : []),
       ...coverage.filter((f) => f.sectionId === id),
       ...findBidiHazards(id, title, body),
       ...findArabicHygiene(id, title, body),
-      ...(inputs.arabicStems ? findArabicSpelling(id, title, body, inputs.arabicStems) : []),
+      ...(arabicStems ? findArabicSpelling(id, title, body, arabicStems) : []),
       ...findConstraintBreaks(id, title, body, constraints),
+      // The pair, read once for the whole document and filtered onto its section — the
+      // shape `findCoverage` above uses, and for the same reason: the fact is about the
+      // document (its languages), not about a section read alone.
+      ...pairs.filter((finding) => finding.sectionId === id),
     )
   }
   return findings

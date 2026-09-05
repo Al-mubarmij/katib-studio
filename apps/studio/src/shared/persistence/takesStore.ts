@@ -44,7 +44,19 @@ export function readTakes(docId: string): DocTakes {
   if (!found || !Array.isArray(found.anchors) || !Array.isArray(found.takes)) {
     return emptyTakes()
   }
-  return found
+  // A take written before ADR 0194 carries neither a name nor a note. The OPEN
+  // document gets them read forward by `migrateDocTakes` on every settle; this is the
+  // other way in — a document read for a hand-off without ever being opened — so the
+  // same defaults are applied here rather than leaving one reader to guard for
+  // `undefined` that no other reader has to.
+  return {
+    anchors: found.anchors,
+    takes: found.takes.map((take) =>
+      take.name !== undefined && take.note !== undefined
+        ? take
+        : { ...take, name: take.name ?? '', note: take.note ?? '' },
+    ),
+  }
 }
 
 /** Replace everything filed against a document. */

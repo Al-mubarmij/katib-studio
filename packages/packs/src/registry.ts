@@ -6,8 +6,12 @@
 import { sourceRoleLabelFor, type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
+  GOOGLE_SEARCH_AD_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
+  META_AD_FORMAT,
+  MICROSOFT_SEARCH_AD_FORMAT,
+  NAMING_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
@@ -34,6 +38,18 @@ const FORMATS: Record<string, Format> = {
   // here that belongs to no video's job. Registered like any other, so `formatFor`
   // resolves it and File ▸ New lists it with the rest.
   [MESSAGE_FORMAT.id]: MESSAGE_FORMAT,
+  // The campaign's ad assets (ADR 0206), registered like every other Format so
+  // `formatFor` resolves them and a document written in one is an ordinary document.
+  // They are reachable only as a repurpose target — the Message's own
+  // `repurposeTargets` names them — because none of them declares `standaloneCreation`:
+  // an ad set that is not cut from a Message is an ad set cut from nothing.
+  [GOOGLE_SEARCH_AD_FORMAT.id]: GOOGLE_SEARCH_AD_FORMAT,
+  [MICROSOFT_SEARCH_AD_FORMAT.id]: MICROSOFT_SEARCH_AD_FORMAT,
+  [META_AD_FORMAT.id]: META_AD_FORMAT,
+  // M14's Format (ADR 0207) — the campaign's names and taglines. Registered like any
+  // other; which project type OFFERS it from scratch is the type's own declaration
+  // (`standaloneFormatIds`), never this registry's business.
+  [NAMING_FORMAT.id]: NAMING_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

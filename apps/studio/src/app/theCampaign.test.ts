@@ -145,7 +145,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the six lines the deck’s own front matter recaps', () => {
+  it('asks the seven lines the deck’s own front matter recaps, and the two rungs (ADR 0192)', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -154,8 +154,17 @@ describe('the type declares a whole production out of pack data', () => {
       'audience',
       'call-to-action',
       'tone-of-voice',
+      // Six until ADR 0191 split the mandatories in two: one box asking both halves at
+      // once cannot be checked, because a check reading it would have to guess which half
+      // a line belongs to. The id of the must-say half does not move, so what a writer had
+      // already typed stays where it was.
       'mandatories',
+      'must-not-say',
+      'reader-awareness',
+      'market-sophistication',
     ])
+    expect(profile?.mustSayFieldId).toBe('mandatories')
+    expect(profile?.mustNotSayFieldId).toBe('must-not-say')
     // The three the video's brief left out on purpose are exactly the three that arrive
     // here (`briefProfiles.ts`'s own header) — and the video's four are untouched.
     const video = briefProfileFor('brief.long-video')
@@ -178,7 +187,11 @@ describe('the type declares a whole production out of pack data', () => {
     // result row, the inbox row — are the next unit's, each a profile of its own.
     expect(CAMPAIGN_PROJECT_TYPE.packagingProfileId).toBeUndefined()
     expect(CAMPAIGN_PROJECT_TYPE.documentNodes).not.toContain('packaging')
-    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials'])
+    // `terms` joined the list on 2026-09-04 (ADR 0186) and belongs to every shipped
+    // type, not to the video one: a campaign carries the brand's own names and the
+    // spelling it has settled on. It is not a destination and carries no published
+    // limits, so it takes nothing away from what this assertion is here to prove.
+    expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials', 'terms'])
   })
 })
 
@@ -189,6 +202,9 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
       'format.newsletter',
       'format.article',
       'format.thread',
+      'format.google-search-ad',
+      'format.microsoft-search-ad',
+      'format.meta-ad',
     ])
     // Every one resolves: the Message promises no asset kind nobody registers.
     for (const target of MESSAGE_FORMAT.repurposeTargets) {
@@ -196,13 +212,47 @@ describe('the campaign knows itself: every asset is cut from the Message', () =>
     }
   })
 
-  it('does not yet name the two assets that need a destination profile', () => {
+  it('names the ad set now that its slots carry published caps, and still not the landing page', () => {
     // Part 1 names the search-ad set and the landing page as the campaign's first two
-    // assets. They are absent ON PURPOSE: an ad set is only real once its slots carry the
-    // platform's published caps and its card is drawn. An id here with nothing behind it
-    // would be a promise rendered as kept (`formats.ts`'s own header rule).
-    expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.search-ads')
+    // assets, and both were absent ON PURPOSE until an ad set's slots could carry the
+    // platform's published caps. They can (ADR 0206, on ADR 0208's counted slot), so the
+    // three ad Formats are named and every slot of a search ad declares a cited cap.
+    for (const id of ['format.google-search-ad', 'format.microsoft-search-ad', 'format.meta-ad']) {
+      expect(MESSAGE_FORMAT.repurposeTargets).toContain(id)
+      expect(findFormat(id), id).toBeDefined()
+    }
+    for (const id of ['format.google-search-ad', 'format.microsoft-search-ad']) {
+      const format = findFormat(id)!
+      for (const slot of format.structureTemplate) {
+        expect(slot.cap, `${id}/${slot.role} ships without a cap`).toBeDefined()
+        expect(slot.cap!.limitSource.length, `${id}/${slot.role}`).toBeGreaterThan(24)
+      }
+    }
+    // Meta declares NONE, and that is the point: no first-party Meta limit was reachable
+    // on 2026-09-05, and a number we cannot cite is not a cap (`caps.ts`, rule 1).
+    for (const slot of findFormat('format.meta-ad')!.structureTemplate) {
+      expect(slot.cap, `meta/${slot.role} invented a cap`).toBeUndefined()
+    }
+    // The landing page is still absent, and for the reason that has not changed: its
+    // search-result row and its fold are not drawn, so the id would open onto nothing.
     expect(MESSAGE_FORMAT.repurposeTargets).not.toContain('format.landing-page')
+  })
+
+  it('puts an ad on the same canvas as every other document, so every instrument reaches it', () => {
+    // The failure this pins is a real one that reached `main` and came back off it
+    // (ADR 0200, reverted by ADR 0201): ad formats declared `editorSurface: 'grid'`, which
+    // took them off the single ProseMirror canvas ADR 0014 makes law and took Findings,
+    // the craft instruments, Names and terms and the Arabic checks with them.
+    for (const id of ['format.google-search-ad', 'format.microsoft-search-ad', 'format.meta-ad']) {
+      const format = findFormat(id)!
+      expect(format.editorSurface, id).toBe('prose')
+      // And none of the three empties the fields that make a document part of the studio.
+      expect(format.previewLenses.length, id).toBeGreaterThan(0)
+      expect(format.methodTags.length, id).toBeGreaterThan(0)
+      expect(format.deliverableSetIds, id).toEqual(['publish.campaign'])
+      // Derive-only: an ad set cut from nothing is not an asset of a campaign.
+      expect(format.standaloneCreation, id).toBeUndefined()
+    }
   })
 
   it('gives the Message the lanes a campaign really reads, and none of a script’s', () => {
@@ -347,6 +397,33 @@ describe('every video instrument stays away by its own rule', () => {
     // recording a campaign will never have.
     expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.autocue')
     expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.captions-srt')
+  })
+
+  /**
+   * ADR 0193 — the campaign that knows itself. The three job-wide observations are pack
+   * DATA, declared by the project type, and the two roles they read are declared by the
+   * Message. Nothing in core, the studio or the Findings panel knows what a campaign is,
+   * which is what makes a second project type a data change (CLAUDE.md's
+   * feature-availability rule).
+   */
+  it('declares the three job-wide observations, and the video type declares none', () => {
+    expect(CAMPAIGN_PROJECT_TYPE.jobObservations).toEqual(['pillar', 'payoff', 'proof'])
+    expect(findProjectType('project.long-video')?.jobObservations).toBeUndefined()
+  })
+
+  it('names the Pillar as the job\u2019s lane and the Proof as what a claim rests on', () => {
+    expect(MESSAGE_FORMAT.laneRole).toBe('pillar')
+    expect(MESSAGE_FORMAT.proofRole).toBe('proof')
+    // Both name real slots of this Format, so the findings can read their labels.
+    const roles = MESSAGE_FORMAT.structureTemplate.map((slot) => slot.role)
+    expect(roles).toContain(MESSAGE_FORMAT.laneRole)
+    expect(roles).toContain(MESSAGE_FORMAT.proofRole)
+    // And no other first-party Format claims either: a script's beats are not ideas its
+    // newsletter must also carry.
+    for (const format of listFormats().filter((f) => f.id !== 'format.message')) {
+      expect(format.laneRole).toBeUndefined()
+      expect(format.proofRole).toBeUndefined()
+    }
   })
 
   it('is not something a writer adds into somebody else’s job', () => {

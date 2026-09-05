@@ -126,7 +126,7 @@ function counter(): () => string {
 const NOW = '2026-08-18T12:00:00.000Z'
 
 function version(id: string, createdAt: string, label = createdAt): DocumentVersion {
-  return { id, docId: 'doc-script', label, createdAt, wordCount: 10, snapshot: script() }
+  return { id, docId: 'doc-script', label, createdAt, wordCount: 10, note: '', snapshot: script() }
 }
 
 /* ---- what a Format declares it turns into ------------------------------------ */
@@ -638,5 +638,88 @@ describe('removeSectionLink — the deletion sweep’s core move', () => {
     expect(removeSectionLink(doc, 's1')).toBe(doc)
     const linked = withLinks()
     expect(removeSectionLink(linked, 'not-there')).toBe(linked)
+  })
+})
+
+/**
+ * THE LANES TRAVEL (ADR 0193). A thread is the writer's own label on their own words, so
+ * a copy of those words carries it — and where the source Format declares a lane role,
+ * a section cut from one of those slots arrives carrying that slot's own title too.
+ * That is what makes "no asset carries this Pillar" a fact about the job rather than a
+ * chore the writer has to repeat on every asset.
+ */
+describe('the writer’s threads travel with the words', () => {
+  const threaded = () =>
+    script({
+      sections: [
+        { id: 's1', role: 'hook', title: 'Hook', body: 'It was not the reactor.', threads: ['Blame'] },
+        { id: 's2', role: 'context', title: 'Context', body: 'A test, at night.' },
+      ],
+    })
+
+  it('copies a section’s own threads, in a new array', () => {
+    const made = deriveDocumentFromSource({
+      source: threaded(),
+      target: LETTER_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    const hook = made.sections.find((s) => s.title === 'Hook')!
+    expect(hook.threads).toEqual(['Blame'])
+    expect(hook.threads).not.toBe(threaded().sections[0]!.threads)
+  })
+
+  it('leaves a section nobody threaded with no key at all', () => {
+    const made = deriveDocumentFromSource({
+      source: threaded(),
+      target: LETTER_FORMAT,
+      now: NOW,
+      mintId: counter(),
+    })
+    const context = made.sections.find((s) => s.title === 'Context')!
+    expect('threads' in context).toBe(false)
+  })
+
+  it('adds the source slot’s own name where the source Format declares a lane role', () => {
+    const made = deriveDocumentFromSource({
+      source: script({
+        sections: [
+          { id: 's1', role: 'hook', title: 'Speed', body: 'It is quick.', threads: ['Blame'] },
+          { id: 's2', role: 'context', title: 'Context', body: 'A test, at night.' },
+        ],
+      }),
+      target: LETTER_FORMAT,
+      sourceLaneRole: 'hook',
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.find((s) => s.title === 'Speed')!.threads).toEqual(['Blame', 'Speed'])
+    expect('threads' in made.sections.find((s) => s.title === 'Context')!).toBe(false)
+  })
+
+  it('does not repeat a lane the writer had already named on that section', () => {
+    const made = deriveDocumentFromSource({
+      source: script({
+        sections: [{ id: 's1', role: 'hook', title: 'Speed', body: 'Quick.', threads: ['Speed'] }],
+      }),
+      target: LETTER_FORMAT,
+      sourceLaneRole: 'hook',
+      now: NOW,
+      mintId: counter(),
+    })
+    expect(made.sections.find((s) => s.title === 'Speed')!.threads).toEqual(['Speed'])
+  })
+
+  it('adds nothing for a lane slot the writer has not titled', () => {
+    const made = deriveDocumentFromSource({
+      source: script({
+        sections: [{ id: 's1', role: 'hook', title: '   ', body: 'Quick.' }],
+      }),
+      target: LETTER_FORMAT,
+      sourceLaneRole: 'hook',
+      now: NOW,
+      mintId: counter(),
+    })
+    expect('threads' in made.sections.find((s) => s.body === 'Quick.')!).toBe(false)
   })
 })

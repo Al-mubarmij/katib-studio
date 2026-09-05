@@ -29,6 +29,45 @@ export type EditorSurface =
   | 'oneliners'
   | 'fountain'
 
+/**
+ * The closed set of checks the writing-checks engine runs (`checks.ts`).
+ *
+ * It lives HERE, beside `LengthUnit` and `EditorSurface`, because a Format now DECLARES
+ * which of them run over a document written in it (`Format.checkIds`, ADR 0191) — so the
+ * set is part of the vocabulary a pack chooses from, exactly like the other two closed
+ * enums this file owns. Core owns it; a pack never extends it. `checks.ts` re-exports it,
+ * so every existing importer is untouched.
+ */
+export type CheckId =
+  | 'filler'
+  | 'echo'
+  | 'weak-opening'
+  | 'number'
+  | 'cliche'
+  | 'filter-word'
+  | 'coverage'
+  | 'bidi'
+  | 'arabic'
+  // The writer's own declared constraints (ADR 0187).
+  | 'constraint'
+  // The copy checks (ADR 0191). The first two read the job's brief — the terms the
+  // client says the copy must carry and the ones it may never — and the third reads a
+  // word list of superlative claims.
+  | 'must-say'
+  | 'must-not-say'
+  | 'superlative'
+  // The three the JOB makes rather than a passage (ADR 0193). They are check ids like
+  // every other, so the Findings panel groups, filters and counts them with no special
+  // case; what differs is where they come from. They are NEITHER declarable NOR
+  // universal, because a Format is the wrong thing to ask: the question they answer is
+  // about the whole job — the source document and every asset cut from it — so what
+  // turns them on is `ProjectType.jobObservations`, and `runChecks` never produces one.
+  | 'pillar'
+  | 'payoff'
+  | 'proof'
+  // What one language's version of a section carries and the other lacks (ADR 0203).
+  | 'translation'
+
 export type TimelineLane =
   | 'sections'
   | 'threads'
@@ -266,6 +305,29 @@ export interface Format {
    */
   sourceRoleLabel?: string
   /**
+   * The structure-slot role whose sections declare the JOB's named lanes (ADR 0193) -
+   * a Message's `pillar`. Declared only by a Format written to be CUT FROM, and only
+   * where its slots really do name the ideas every asset carries.
+   *
+   * It is what makes a Pillar and a thread one mechanism rather than two: the slot's own
+   * title is the lane name, a section cut from it arrives carrying that name as a thread
+   * (`derivedDocument.ts`), and the job's findings read the two together
+   * (`jobFindings.ts`). A Video script declares none, because a script's sections are
+   * beats and a beat is not an idea the newsletter must also carry - so the reading is
+   * silent there, which is the feature-availability rule doing its job as data (ADR 0002).
+   */
+  laneRole?: string
+  /**
+   * The structure-slot role whose sections hold what a claim can rest on (ADR 0193) - a
+   * Message's `proof`. The sibling of `laneRole` above and declared with it, for the
+   * trade rule the copy studio is built around: never make a claim bigger than your
+   * proof (`reference/copywriting-studio/01-pains-and-answers.md` section 3).
+   *
+   * The studio never says a claim is TRUE (ADR 0004). What it reads is the birth record:
+   * which asset was cut from which proof, and which proof no asset was cut from.
+   */
+  proofRole?: string
+  /**
    * Whether a document of this Format can be created from scratch inside a project —
    * a blank document, not derived from anything (ADR 0135). A project holds one video's
    * job (ADR 0029), so from-scratch creation is a per-Format CAPABILITY the pack
@@ -289,6 +351,29 @@ export interface Format {
    * purpose (formats.ts) and must not be resurrected there (the leakage audit's own note).
    */
   reelCapable?: boolean
+  /**
+   * WHICH WRITING CHECKS RUN over a document written in this Format (ADR 0191).
+   *
+   * Until this field the engine ran ONE list over every document, whatever it was
+   * (`checks.ts`'s `runChecks`), which is the hardcoding CLAUDE.md's feature-availability
+   * rule names: a capability that belongs to some kinds of writing and not others has to
+   * be DECLARED in the data that says which kinds carry it. A copy check that reads a
+   * client's must-say terms has no business firing on a video script, and would have,
+   * because nothing said where it belonged.
+   *
+   * The same optional shape as `deliverableSetIds` and `packagingProfileIds` above, and
+   * the same reading: absent or empty means this Format declares NONE. Every Format the
+   * studio ships declares its list, which `formatChecks.test.ts` pins — so an omission is
+   * a defect the build catches rather than a Format that quietly stops being checked.
+   *
+   * Two checks are NOT declarable and never appear here: Bidi and Arabic. Their real
+   * condition is has-Arabic-content, not what kind of writing this is, and they gate
+   * themselves on it paragraph by paragraph (`findArabicHygiene`'s own note). Naming them
+   * per Format would be the wrong gate — the same rule that says a genuinely universal
+   * capability is gated on the real condition and not on nothing. `DECLARABLE_CHECKS` in
+   * `checks.ts` is the set this field may hold.
+   */
+  checkIds?: readonly CheckId[]
   methodTags: string[]
 }
 
