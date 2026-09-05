@@ -106,6 +106,8 @@ interface PropertiesPanelProps {
   onCommentRevealed?: () => void
   revealSourceLink?: { id: string; token: number } | null
   onSourceLinkRevealed?: () => void
+  /** The per-section note this project's hand-off recipe declares, if it declares one. */
+  sectionNote?: { label: string; blurb: string; hint: string }
 
   // History data (the version graph + Name this draft)
   versions: DocumentVersion[]
@@ -155,6 +157,7 @@ export function PropertiesPanel({
   onCommentRevealed,
   revealSourceLink,
   onSourceLinkRevealed,
+  sectionNote,
   versions,
   comparisonSelection,
   onComparisonSelectionChange,
@@ -208,6 +211,7 @@ export function PropertiesPanel({
             onCommentRevealed={onCommentRevealed}
             revealSourceLink={revealSourceLink}
             onSourceLinkRevealed={onSourceLinkRevealed}
+            sectionNote={sectionNote}
           />
         )}
         {activeTab === 'history' && (

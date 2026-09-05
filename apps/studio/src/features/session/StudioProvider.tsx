@@ -164,6 +164,7 @@ import {
   type BriefImportField,
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
+  setHandoffNote as setHandoffNotePure,
   toggleBeat as toggleBeatPure,
   parkWorry as parkWorryPure,
   removeWorry as removeWorryPure,
@@ -968,6 +969,12 @@ export interface StudioValue {
   toggleBeat: (beatId: string) => void
   /** Write a section's scene card ("who wants what" / "what blocks it"). */
   setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
+  /**
+   * Write the note that goes out with a section — what the next person needs to build
+   * this piece of copy (ADR 0195). A document edit like any other: one ⌘Z step per
+   * phrase, dirty until saved. Blanking it deletes the record.
+   */
+  setHandoffNote: (sectionId: string, note: string) => void
   /**
    * The lines the writer has kept, newest first. LIBRARY-WIDE, not per document —
    * a line is only worth resurfacing once you are working on something else.
@@ -3220,6 +3227,17 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const setHandoffNote = useCallback(
+    (sectionId: string, note: string) => {
+      // Same coalescing rule as the scene card above: typing merges into one undo step,
+      // so ⌘Z takes back a phrase rather than a letter.
+      applyEdit((cur) => setHandoffNotePure(cur, sectionId, note), {
+        coalesceKey: `handoff-note:${sectionId}`,
+      })
+    },
+    [applyEdit],
+  )
+
   const setSceneCard = useCallback(
     (sectionId: string, patch: Partial<SceneCard>) => {
       // Typing in a card field merges into one undo step per field, the same way the
@@ -5034,6 +5052,7 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setHandoffNote,
       setSpark,
       parkWorry,
       setWorrySettled,
@@ -5197,6 +5216,7 @@ export function StudioProvider({
       restoreTake,
       toggleBeat,
       setSceneCard,
+      setHandoffNote,
       setSpark,
       parkWorry,
       setWorrySettled,
