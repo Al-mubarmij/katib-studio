@@ -121,6 +121,26 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
+**Landed 2026-09-05: both languages now leave the studio (M11, ADR 0203).** A campaign's
+whole hand off is one markdown file per document, and `toMarkdown` never read
+`translations` — so a copywriter paid for two writes handed over one, and the Arabic stayed
+in the app. It now goes out under its section, with a transcreation note that is a note per
+section PER LANGUAGE (`Translation.notes`, the target-scoped segment comment Trados and
+memoQ ship), and the engine gained the `translation` check — "Both languages" to a writer —
+for a figure, a link or a keep-as-is phrase that is in one language and in neither version
+of the other. Held back with reasons in ADR 0203: the bilingual deck page, the `.docx` and
+print sheet (§B13 item 5), and counting each language against the same cap.
+
+**And it found the copywriting road's real next blocker.** A **Campaign has no Deliverables
+view at all** — the type declares no `deliverablesProfileId`, so its rail button is greyed
+with "This kind of project has no deliverables to derive." ADR 0158 left it out on purpose
+while the designer's per-asset notes did not exist. The consequence is that a copywriter
+cannot write the Arabic in a Campaign at all, so M11's writer-facing half is reachable only
+on the YouTube type today. Closing it means making `DeliverablesProfile`'s video-shaped
+halves (shot columns, shorts columns, footage types, caption norms) optional so a campaign
+profile can declare only what a Message really carries — a pack-contract change with its own
+design, and the reason it is a unit rather than a line.
+
 **Destination profiles for copy — the search-ad set and the landing page as real
 assets.** The Campaign shipped without them on purpose (ADR 0158; part 4 §4): an ad set is
 only real once its slots carry the platform's published caps, and a landing page once its

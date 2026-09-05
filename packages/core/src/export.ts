@@ -29,6 +29,7 @@ import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import { arabicLetterCounts } from './searchNormalization'
 import { splitSentences } from './sentences'
 import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
+import { translationNoteFor, translationsOf, type Translation } from './translations'
 import { type Format } from './types'
 
 /**
@@ -119,20 +120,56 @@ function plainTextSectionBlock(doc: StudioDocument, section: Section): string | 
  * followed by its body, blank-line separated. Same empty-section skipping
  * rule as `toPlainText`. Nothing exotic is escaped — the body is passed
  * through as-is.
+ *
+ * BOTH LANGUAGES LEAVE THE STUDIO (ADR 0203). Where a section has been written in
+ * another language, that language's own text follows it under a `###` heading naming the
+ * language, with its transcreation note beneath. Until this, a translation reached an
+ * outside reader ONLY as a caption file — a video artifact — so a campaign, whose whole
+ * hand off is this one markdown file per document (`packs/publishRecipes.ts`,
+ * `CAMPAIGN_PUBLISH_RECIPE`'s `copy` item), handed over the English alone and left the
+ * Arabic inside the app. The Charter's seventh law says neither language is the original
+ * and neither is the translation; a packet that carries only one of them says otherwise.
+ *
+ * A document with no translated text is byte-identical to before: the whole block is
+ * gated on there being words, so this changes nothing for a script nobody has translated.
  */
 export function toMarkdown(doc: StudioDocument): string {
+  const translations = translationsOf(doc)
   const blocks = [
     `# ${doc.title}`,
-    ...doc.sections.map((section) => markdownSectionBlock(doc, section)).filter(isNonEmpty),
+    ...doc.sections.map((section) => markdownSectionBlock(doc, section, translations)).filter(isNonEmpty),
   ]
   return `${blocks.join('\n\n')}\n`
 }
 
-function markdownSectionBlock(doc: StudioDocument, section: Section): string | null {
+/**
+ * One language's version of one section, as markdown. `###` and not `##`: the section's
+ * own heading is `##`, and the studio's own markdown reader splits sections on exactly
+ * two hashes (`backCatalogueImport.ts`), so a third keeps the pair inside its section
+ * rather than turning a language into a section of its own.
+ */
+function markdownTranslationBlock(section: Section, translation: Translation): string | null {
+  const text = (translation.sections[section.id] ?? '').trim()
+  if (!text) return null
+  const language = translation.language.trim() || 'Another language'
+  const note = translationNoteFor(translation, section.id).trim()
+  // The note goes out with the words it is about — it exists so the person reading the
+  // copy can read WHY this language's version says something different (ADR 0203).
+  return [`### ${language}`, text, note ? `**Note on this language:** ${note}` : ''].filter(Boolean).join('\n\n')
+}
+
+function markdownSectionBlock(
+  doc: StudioDocument,
+  section: Section,
+  translations: readonly Translation[],
+): string | null {
   const title = section.title.trim()
   const body = section.body.trim()
   const cues = sectionHeldBeatCues(doc, section)
-  const content = [body, ...cues].filter(Boolean).join('\n\n')
+  const pairs = translations
+    .map((translation) => markdownTranslationBlock(section, translation))
+    .filter(isNonEmpty)
+  const content = [body, ...cues, ...pairs].filter(Boolean).join('\n\n')
   if (!title && !content) return null
   if (!title) return content
   if (!content) return `## ${title}`

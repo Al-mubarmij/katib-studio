@@ -72,6 +72,9 @@ const CHECK_LABELS: Record<CheckId, string> = {
   // pull a constraint on in Craft ▸ Method ▸ Constraints, so the chip appears only when
   // there is something under it — the same way every other chip does.
   constraint: 'Constraints',
+  // What one language's version carries and the other lacks (ADR 0203). Named for the
+  // fact, not for the mechanism: a writer reads "Both languages", never "pair check".
+  translation: 'Both languages',
 }
 
 /**

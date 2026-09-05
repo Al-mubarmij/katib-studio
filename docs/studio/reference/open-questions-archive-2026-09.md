@@ -138,6 +138,42 @@ system BEFORE application and passed exactly
 `brand/identity/` with provenance; the owning record for the delivery and every
 application surface is **ADR 0152**. This row is done.
 
+## Answered §B rows, moved 2026-09-05
+
+_Verbatim as they stood in [`open-questions/B-left-open-on-purpose.md`](../open-questions/B-left-open-on-purpose.md).
+The row below left the live file when its last open item closed; its own opening paragraph
+still says "the second is still open", which was true when it was written and is kept as it
+stood rather than corrected — item (2) then records its own answer._
+
+### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
+
+ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Three things were left, each
+deliberately. The first and the third are now closed; the second is still open.
+
+**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
+chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
+localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
+`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
+table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
+meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
+was.
+
+**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
+in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
+new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
+branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
+
+**(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
+2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
+the chunk is fetched on the press, Escape left the keyboard on `BODY`, because the shell
+goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
+before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
+named — the element to return to is captured when the window is REQUESTED, not when it
+mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
+can go back to being a chunk. What that row left is now ADR 0189's own.
+
+
 ## C. Answered — kept briefly so a closed question is not reopened
 
 - **A19 — the teaser in the hand-off packet** — DECIDED YES by the owner 2026-08-28

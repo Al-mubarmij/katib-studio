@@ -14,34 +14,6 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
-
-ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
-anything, and measured everything it did not move. Three things were left, each
-deliberately. The first and the third are now closed; the second is still open.
-
-**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
-chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
-localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
-`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
-table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
-meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
-was.
-
-**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
-in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
-new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
-branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
-
-**(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
-2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
-the chunk is fetched on the press, Escape left the keyboard on `BODY`, because the shell
-goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
-before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
-named — the element to return to is captured when the window is REQUESTED, not when it
-mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
-can go back to being a chunk. What that row left is now ADR 0189's own.
-
 ### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
 ADR 0165 recorded three areas its own research named and it deliberately did not build,
@@ -357,6 +329,18 @@ stated reason rather than by omission.
    what Word writes for an RTL paragraph (`w:bidi` + `w:jc w:val="right"`, against the
    open upstream bug `dolanmiu/docx#3419`), which is a strong check but not the same as
    a person opening the file.
+5. **Neither destination carries the language pair — ADR 0203, 2026-09-05.** The Arabic
+   now leaves the studio in the packet's markdown, under its section, with its
+   transcreation note. It does NOT leave in the `.docx` or on the printed page, and both
+   for the same reason: they render through `manuscriptBlocks`, whose block kinds
+   `importDocx.ts` reads back, and `docxRoundTrip.test.ts` holds the contract that an
+   import returns what the export wrote. A translated paragraph pushed through today's
+   four kinds would come back on import as ordinary script body — the Arabic silently
+   promoted into the English. Closing it means a block kind the importer knows to drop or
+   to route back into `translations`, which is a change to the round trip, not a line
+   here. Named so the writer who exports a copy deck to Word is not surprised, and so the
+   gap is a decision rather than an oversight. **To close it:** a `translation` block kind
+   on both sides of the round trip, with its own test.
 
 ### B12. Firefox scatters per-key Arabic typing in the canvas — found by ADR 0126's real-browser run (NEW, 2026-08-26)
 

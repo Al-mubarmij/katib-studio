@@ -896,6 +896,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setTranslationNumerals,
     setTranslationSection,
     markTranslationReviewed,
+    setTranslationNote,
     setTranslatorNote,
     addScreenNote,
     editScreenNote,
@@ -4553,6 +4554,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onSetTranslationNumerals={setTranslationNumerals}
             onSetTranslationSection={setTranslationSection}
             onMarkTranslationReviewed={markTranslationReviewed}
+            onSetTranslationNote={setTranslationNote}
             onSetTranslatorNote={setTranslatorNote}
             onRemoveDoNotTranslate={removeDoNotTranslate}
             onOpenAnchoredRecords={onOpenAnchoredRecords}

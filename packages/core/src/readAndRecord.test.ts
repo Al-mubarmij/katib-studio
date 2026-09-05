@@ -23,6 +23,7 @@ import {
   replaceAll,
   setTranslationNumerals,
   setTranslationRegister,
+  setTranslationNote,
   setTranslationSection,
   setTranslatorNote,
   translationStaleness,
@@ -387,9 +388,40 @@ describe('translations are not the script', () => {
     expect(documentRuntimeMinutes(d, 150)).toBe(documentRuntimeMinutes(plain, 150))
     expect(toAutocue(d)).toBe(toAutocue(plain))
     expect(toPlainText(d)).toBe(toPlainText(plain))
-    expect(toMarkdown(d)).toBe(toMarkdown(plain))
     // The SCRIPT's captions are the script's — a translation does not touch them.
     expect(derivedCaptions(d, LABELS.captions)).toEqual(derivedCaptions(plain, LABELS.captions))
+  })
+
+  it('goes OUT in the markdown, under its own language heading (ADR 0203)', () => {
+    // This assertion used to read `toMarkdown(d) === toMarkdown(plain)`, beside the four
+    // above. "Not counted" and "not handed over" were one line then, and ADR 0203 splits
+    // them: a translation is still counted in nothing — the four assertions above are
+    // untouched — but a packet that carries only one of two equal languages contradicts
+    // the Charter's seventh law, so the markdown now carries both.
+    const { document: d } = withOneLanguage('Only this is the script.', 'هذا هو النص.')
+    const markdown = toMarkdown(d)
+    expect(markdown).toContain('### Arabic')
+    expect(markdown).toContain('هذا هو النص.')
+    // The script's own words are untouched and still come first.
+    expect(markdown.indexOf('Only this is the script.')).toBeLessThan(markdown.indexOf('### Arabic'))
+  })
+
+  it('carries the transcreation note beneath the language it is about (ADR 0203)', () => {
+    const { document: d, sectionId } = withOneLanguage('Black Friday starts now.', 'الجمعة البيضاء تبدأ الآن.')
+    const noted = withTranslations(
+      d,
+      setTranslationNote(translationsOf(d), 't1', sectionId, 'White Friday, not Black Friday — the region’s own name.'),
+    )
+    const markdown = toMarkdown(noted)
+    expect(markdown).toContain('**Note on this language:** White Friday, not Black Friday')
+    expect(markdown.indexOf('الجمعة البيضاء')).toBeLessThan(markdown.indexOf('**Note on this language:**'))
+  })
+
+  it('leaves a document with no translated words byte-identical', () => {
+    const plain = doc('Only this is the script.')
+    // A language added but never written in: the block is gated on there being words.
+    const empty = withTranslations(plain, addTranslation([], { id: 't1', language: 'Arabic', sections: {} }))
+    expect(toMarkdown(empty)).toBe(toMarkdown(plain))
   })
 
   it('captions fall out of a language: the same chunker over that language’s section text', () => {
