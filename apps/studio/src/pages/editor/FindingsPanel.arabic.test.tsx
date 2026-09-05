@@ -45,7 +45,10 @@ describe('Findings on an Arabic manuscript', () => {
     })
     const note = host.querySelector('.ed-findings-note')
     expect(note?.textContent).toContain('read English word lists')
-    expect(note?.textContent).toContain('Clichés and Filter words')
+    // Three since ADR 0191: Superlatives joins them, on the same evidence — the pass
+    // behind it searched the Gulf and Egyptian regulators in Arabic and found the
+    // principle stated and no enumeration anywhere.
+    expect(note?.textContent).toContain('Clichés, Filter words and Superlatives')
     expect(note?.textContent).toContain('Every other check reads both')
     // The three that were named here before ADR 0171 read Arabic now, so they are gone.
     expect(note?.textContent).not.toContain('Filler')

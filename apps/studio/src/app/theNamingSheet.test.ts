@@ -79,11 +79,29 @@ describe('it stays on the canvas, so the studio reads it', () => {
   it('reads every check the studio runs, in English and in Arabic', () => {
     // The whole point of staying on the canvas. A candidate written in Arabic gets the
     // Arabic hygiene checks; one written in English gets the prose checks. Neither needed
-    // a line of code that knows this Format exists.
-    const arabic = runChecks(sheet(['اسم ـ مطوّل', '']))
+    // a line of code that knows this Format exists — and both run through the Format's
+    // own declaration (ADR 0191), the way the editor runs them, not over an undeclared
+    // engine that would prove less than the shipped path does.
+    const arabic = runChecks(sheet(['اسم ـ مطوّل', '']), { format: NAMING_FORMAT })
     expect(arabic.some((finding) => finding.check === 'arabic')).toBe(true)
-    const english = runChecks(sheet(['', 'Just really simply the best']))
+    const english = runChecks(sheet(['', 'Just really simply the best']), {
+      format: NAMING_FORMAT,
+    })
     expect(english.some((finding) => finding.check === 'filler')).toBe(true)
+    // The check a tagline most needs, and the one this unit recorded as arriving later
+    // when it was written against a main without the seam (ADR 0207's addendum).
+    expect(english.some((finding) => finding.check === 'superlative')).toBe(true)
+  })
+
+  it('declares the Message’s checks, and leaves Coverage out for its own reason', () => {
+    // Coverage compares a section against the average section length, which says nothing
+    // over slots that are one line each by construction. The Message omits it because its
+    // slots are deliberately unequal; this Format omits it because they are deliberately
+    // equal (ADR 0191, ADR 0207's addendum).
+    expect(NAMING_FORMAT.checkIds).toEqual(MESSAGE_FORMAT.checkIds)
+    expect(NAMING_FORMAT.checkIds).not.toContain('coverage')
+    const findings = runChecks(sheet(['Aria', 'The best there is']), { format: NAMING_FORMAT })
+    expect(findings.filter((finding) => finding.check === 'coverage')).toEqual([])
   })
 
   it('reads its candidates side by side through the shipped Skim lens, not a new board', () => {
