@@ -48,4 +48,5 @@ browser. The current browser policy check is unavailable; do not bypass it.
 - Targeted checks: `pnpm --filter @katib/studio typecheck`, `pnpm --filter @katib/studio lint`, `pnpm --filter @katib/studio test`; core: `pnpm --filter @katib/core test`.
 - Before writing an ADR: `pnpm run studio:adr-claim <kebab-slug>` claims its number on the `adr-numbers` branch and prints the filename and Numbering line (ADR 0185). `pnpm run studio:adr-numbers` is the gate's ninth step; `node tools/adr-number.mjs list` prints the ledger.
 - Real-browser acceptance (per-phase / pre-release, NOT the per-commit gate): `pnpm run studio:e2e` — Playwright over Chromium/Firefox/WebKit + a Pixel-7 profile (ADR 0126). This suite, not the browser pane, is where timing/real-key/focus claims get proven — constraint 7 still binds the pane.
+- PWA-only acceptance: `pnpm --filter @katib/studio exec playwright test e2e/pwa.spec.ts` checks service-worker activation, the manifest, and the real persistence answer in Preferences ▸ Backups (ADR 0162), across the three desktop engines.
 - Do not use root `npm install`; Studio uses pnpm. When browser access is available, verify in a fresh tab.

@@ -7,10 +7,11 @@
  * - `navigator.storage.persist()` is never asserted TRUE: Firefox gates it behind a
  *   real permission prompt no automation can accept, Chromium decides by its own
  *   heuristics, WebKit by its own policy. What IS asserted is the studio's honesty
- *   contract (ADR 0114): the status bar says "Storage at risk" exactly when the
- *   browser reports non-persistent storage.
+ *   contract (ADR 0114): Preferences ▸ Backups states the browser's actual
+ *   persistence answer. ADR 0162 removed the duplicate status-bar chip.
  */
 import { test, expect } from '@playwright/test'
+import { newProject } from './helpers'
 
 test('the service worker registers, activates, and controls the page after a reload', async ({
   page,
@@ -41,17 +42,23 @@ test('the service worker registers, activates, and controls the page after a rel
   }
 })
 
-test('storage: the app tells the truth about persistence (ADR 0114)', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'New project' }).click()
-  await page.locator('.ProseMirror').first().waitFor()
+test('storage: Backups tells the truth about persistence (ADRs 0114, 0162)', async ({ page }) => {
+  await newProject(page)
+  // The bar is present, but storage belongs only in Backups (ADR 0162).
+  const statusBar = page.locator('.ed-statusbar')
+  await expect(statusBar).toBeVisible()
+  await expect(statusBar).not.toContainText(/Storage (at risk|protected)/i)
+
+  await page.getByRole('menuitem', { name: 'File' }).click()
+  await page.getByRole('menuitem', { name: /Preferences/ }).click()
+  await page.getByRole('tab', { name: 'Backups', exact: true }).click()
+  const backups = page.getByRole('tabpanel', { name: 'Backups', exact: true })
+  await expect(backups).toBeVisible()
   const persisted = await page.evaluate(() => navigator.storage.persisted())
-  const statusText = await page.locator('.ed-statusbar').textContent()
-  if (persisted) {
-    expect(statusText).not.toContain('Storage at risk')
-  } else {
-    expect(statusText).toContain('Storage at risk')
-  }
+  const storageFact = backups.locator('dt').filter({ hasText: /^This browser’s storage$/ }).locator('+ dd')
+  await expect(storageFact).toContainText(
+    persisted ? 'protected from being cleared automatically' : 'may clear',
+  )
 })
 
 test('the web manifest is served and names the app', async ({ page, request }) => {
