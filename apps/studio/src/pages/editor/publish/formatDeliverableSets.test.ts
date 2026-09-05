@@ -4,6 +4,7 @@ import {
   isSpokenSurface,
   publishFileContent,
   type DeliverableSetDefinition,
+  type DocTakes,
   type Format,
   type PublishContext,
   type StudioDocument,
@@ -192,9 +193,32 @@ function fullyWrittenDocument(format: Format): StudioDocument {
   }
 }
 
+/**
+ * Versions filed against the document's first section, one of them named and reasoned —
+ * part of "everything a writer can put in a document" since ADR 0194, and what the
+ * campaign deck's options file is written from. Without it that file is unwritable by
+ * anything, which is exactly what this guard is here to catch.
+ */
+const FULLY_WRITTEN_TAKES: DocTakes = {
+  anchors: [{ id: 'anchor-1', sectionId: 's1', text: 'Hook\n\nIt was not the reactor that failed first.', currentId: null }],
+  takes: [
+    {
+      id: 'take-1',
+      anchorId: 'anchor-1',
+      text: 'The reactor was the last thing to fail.',
+      preview: 'The reactor was the last thing to fail.',
+      name: 'The plain one',
+      note: 'Says the fact without the reversal.',
+      createdAt: NOW,
+      state: 'kept',
+    },
+  ],
+}
+
 function contextFor(format: Format, document: StudioDocument): PublishContext {
   return {
     document,
+    takes: FULLY_WRITTEN_TAKES,
     labels: LABELS,
     // The studio's own resolver, so the clock is the Format's real one and no number is
     // written here (`clockTempos`, ADR 0042).
@@ -280,6 +304,19 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The Message declares the campaign's own set (ADR 0158), which names no file that
   // depends on words being spoken, so its surface withholds nothing.
   'format.message': [],
+  // The three ad Formats declare the same campaign set for the same reason (ADR 0206) —
+  // an ad is written, never spoken, and the copy deck names nothing that needs a voice.
+  'format.google-search-ad': [],
+  'format.microsoft-search-ad': [],
+  'format.meta-ad': [],
+  // Same as the Message, and for the same reason: the campaign's set names no file that
+  // depends on words being spoken, so a naming sheet's surface withholds nothing.
+  'format.naming': [],
+  // The Line sheet declares the same campaign set and is written rather than spoken
+  // (ADR 0214), so it withholds nothing for the Message's reason.
+  'format.lines': [],
+  // And the landing page (ADR 0211), for the same reason: a page is written, never spoken.
+  'format.landing-page': [],
   // The web page declares the same campaign set for the same reason (ADR 0210) — a page
   // is written, never spoken, and the copy deck names nothing that needs a voice.
   'format.web-page': [],

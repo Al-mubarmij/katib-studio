@@ -13,6 +13,17 @@ import { relativeTime } from './library-format'
 import { projectCountLabel, type ProjectRowModel } from './projectsView'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
+import { formatShortcut } from '@/shared/shortcutLabel'
+
+/**
+ * The rename key, spelled once and read by BOTH the control that answers it and the menu
+ * row that advertises it — through the studio's ONE shortcut formatter (F5), so the two
+ * spellings cannot drift. A bare function key comes back unchanged on either platform,
+ * which is the honest outcome here: VS Code's mac alternative for this same act is Enter,
+ * and Enter on this card already activates the heading button that opens the project (the
+ * head comment's precedent), so F2 carries both platforms.
+ */
+const RENAME_SHORTCUT = formatShortcut('F2')
 
 interface ProjectRowProps {
   row: ProjectRowModel
@@ -68,8 +79,24 @@ interface ProjectRowProps {
  *    menu ROW (the surface type Excalidraw's precedent was actually checked on) with
  *    Lucide's download glyph as decorative reinforcement.
  *
- * Renaming still works like renaming a document: the menu's Rename… row (or a
- * double-click on the name), type, Enter to keep it, Escape to put it back. Deleting
+ * RENAMING is the ⋯ menu's Rename… row, or F2 while the card's own control has focus;
+ * then type, Enter to keep it, Escape to put it back. It is NOT a double-click on the
+ * name, and the reason is this card's own opening rule: one press anywhere opens the
+ * project, so the first click of any double-click has already navigated away and the
+ * second lands on nothing. The card carried an `onDoubleClick` beside its `onClick`
+ * from ADR 0138 until ADR 0204, with a comment claiming the gesture worked; it never
+ * could.
+ *
+ * Precedent: `research/rename-on-a-single-click-opens-surface.md` — VS Code's file
+ * Explorer at tag 1.108.0, the same kind of surface (`workbench.list.openMode` defaults
+ * to `'singleClick'`, so one press opens), binds rename to F2 and to a context-menu row
+ * spelled "Rename...", and never to a click gesture — double-click on that list already
+ * means something else there (open PINNED). The studio's other two double-click renames
+ * (`ProjectBar.tsx:205`, `MaterialReader.tsx:976`) sit on a plain span that does nothing
+ * else on a single click, which is why those work and this one could not: the real house
+ * rule is that a double-click renames a name that has no other job.
+ *
+ * Deleting
  * still takes two clicks, never one and never a modal: the menu's Delete… row swaps
  * the card's own corner to "Delete “X”? [Delete] [Cancel]" (C-026, `useInlineConfirm`
  * — the same hook, its new host). Since ADR 0141 that Delete moves the project to
@@ -104,7 +131,11 @@ export function ProjectRow({
       id: 'project-rename',
       // The registry's own word for the same act (`file.rename`, "Rename…") — the
       // ellipsis because the row opens the name field first (the house ellipsis rule).
+      // The key is printed here because this menu is where a writer LOOKS for the act,
+      // and a shortcut nobody can see is a shortcut nobody uses (VS Code puts the same
+      // F2 on the same Explorer-context row — see the head comment's precedent).
       label: 'Rename…',
+      shortcut: RENAME_SHORTCUT,
       run: rename.start,
     },
     {
@@ -148,13 +179,22 @@ export function ProjectRow({
           <h2 className="w-subject project-name">
             {/* The one real "open" control, on the heading (Inclusive Components) —
                 Tab lands here, the name is unique, and the stretched ::after makes the
-                whole card its pointer target. Double-click keeps the rename gesture. */}
+                whole card its pointer target. It carries F2 because it is the card's
+                one tab stop, so the keyboard reaches rename without opening the project
+                to find it; a second CLICK gesture cannot live here at all (head
+                comment). `aria-keyshortcuts` says so to a screen reader, the way the
+                menu's own rows do. */}
             <button
               type="button"
               className="project-open"
               aria-label={`Open ${project.title}`}
+              aria-keyshortcuts={RENAME_SHORTCUT}
               onClick={onOpen}
-              onDoubleClick={rename.start}
+              onKeyDown={(event) => {
+                if (event.key !== 'F2') return
+                event.preventDefault()
+                rename.start()
+              }}
             >
               <Bidi>{project.title}</Bidi>
             </button>

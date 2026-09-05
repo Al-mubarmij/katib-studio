@@ -211,16 +211,33 @@ function menuRow(menu: string, startsWith: string): HTMLElement {
  * declares — so adding a seventh `ProjectViewId` fails this file until somebody has said
  * how a writer reaches it and proved they can get back out.
  */
-const OPEN_VIEW: Record<ProjectViewId, () => void> = {
-  brief: () => click(treeRow('Brief')),
-  packaging: () => click(treeRow('Packaging')),
-  deliverables: () => click(treeRow('Deliverables')),
+const OPEN_VIEW: Record<ProjectViewId, { open: () => void | Promise<void>; backTo?: string }> = {
+  brief: { open: () => click(treeRow('Brief')) },
+  terms: { open: () => click(treeRow('Names and terms')) },
+  packaging: { open: () => click(treeRow('Packaging')) },
+  deliverables: { open: () => click(treeRow('Deliverables')) },
   // A source has to exist before its page can be a place. The tree's own "+" makes one
   // and lands on that page — the C-011 behaviour, unchanged by this phase.
-  material: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!),
+  material: { open: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!) },
   // Hand off has no tree row on purpose (ADR 0027): it is an action in the File menu,
   // and what it opens is an ordinary project view.
-  publish: () => click(menuRow('File', 'Hand off')),
+  publish: { open: () => click(menuRow('File', 'Hand off')) },
+  // The one view that belongs to a different KIND of project (ADR 0205): only a type
+  // that declares a sequence profile has the node, and the video type declares none. So
+  // this opener makes a campaign and walks it there, and the way back leads to the
+  // document that project opens on. `PROJECT_VIEW_IDS` puts it last for that reason.
+  sequence: {
+    open: async () => {
+      await act(async () => {
+        await studio().createProjectOfType('project.campaign')
+      })
+      await act(async () => {
+        await Promise.resolve()
+      })
+      click(treeRow('Sequence'))
+    },
+    backTo: 'Message',
+  },
 }
 
 describe('a way back from every swapped surface (C-045)', () => {
@@ -247,16 +264,17 @@ describe('a way back from every swapped surface (C-045)', () => {
     // existing (see `PROJECT_VIEW_IDS`).
     expect(PROJECT_VIEW_IDS.length).toBeGreaterThan(0)
     for (const view of PROJECT_VIEW_IDS) {
-      const open = OPEN_VIEW[view]
-      expect(open, `no way to open the "${view}" view — every view needs one`).toBeDefined()
+      const entry = OPEN_VIEW[view]
+      expect(entry, `no way to open the "${view}" view — every view needs one`).toBeDefined()
       // Not wrapped in a further `act` — each opener's own clicks are, and a nested
       // `act` defers the flush to the OUTER one, so the DOM a two-step opener reads
       // (open the File menu, then press its row) would still be the pre-click one.
-      open()
+      await entry.open()
 
+      const backTo = entry.backTo ?? 'Script'
       expect(manuscriptShowing(), `"${view}" really replaced the manuscript`).toBe(false)
-      expect(backLabel(), `"${view}" offers the way back to the open document`).toBe('Script')
-      expect(backName()).toBe('Back to “Script”')
+      expect(backLabel(), `"${view}" offers the way back to the open document`).toBe(backTo)
+      expect(backName()).toBe(`Back to “${backTo}”`)
 
       click(backButton())
       expect(manuscriptShowing(), `the way back out of "${view}" really works`).toBe(true)

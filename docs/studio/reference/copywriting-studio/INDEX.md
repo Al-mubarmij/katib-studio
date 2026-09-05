@@ -62,9 +62,16 @@ way, holding the deck from part 3 as its hand-off.
 The **Campaign** is the first type, and **unit 1 is built, gated and offered** from
 `File ▸ New project`: the type, the Message Format, the campaign brief, the derivation
 seam, and the copy-deck hand off, all as pack data
-([ADR 0158](../../decisions/0158-the-campaign.md), spec in part 4). None of part 1's
-fourteen answers is implemented yet — unit 1 builds the type they hang off. Three of the
-owner's four calls stay open (part 4 §8): which pains and answers are in, out or later;
-whether the Email type absorbs the Newsletter row; whether cross-project reuse and review
-states are decided now. Part 4 §7 names the units after this one, each needing its own
-spec line before it is built.
+([ADR 0158](../../decisions/0158-the-campaign.md), spec in part 4).
+
+**The family's road was re-cut on 2026-09-05** ([ADR 0202](../../decisions/0202-the-copywriting-surfaces-road.md)).
+The Campaign is the family's shared CORE, and the road after it is the eight SURFACES a
+copywriter is hired to produce, which the archived 2026-08-11 pass had already listed
+(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+§2A). `roadmap.md` carries them as C1 to C8, with part 1's fourteen mechanisms folded under
+the core or the one surface each belongs to, keeping their M ids. Part 1's three remaining
+owner calls were decided in the same unit and each takes one line to overturn: part 2 §7 holds
+the reasoning, part 4 §8 the summary, and `open-questions/A-waiting-on-the-owner.md` §A23 is
+where the owner overturns one. Several of the fourteen are in open pull requests; the roadmap
+section carries each one's state. Part 4 §7 names the units after unit 1, each still needing
+its own spec line before it is built.

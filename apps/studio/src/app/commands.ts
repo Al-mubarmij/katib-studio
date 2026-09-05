@@ -29,6 +29,7 @@ import {
   TEXT_MARK_KINDS,
   type ExportMenuEntry,
   type ExportPresetId,
+  type ForeignPromise,
 } from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
@@ -38,6 +39,8 @@ import {
   BREATH_MARK_SURFACE_WHY,
   PRONUNCIATION_SURFACE_WHY,
   EMPHASIS_SURFACE_WHY,
+  ADD_TO_TERMS_LABEL,
+  ADD_TO_TERMS_WHY,
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
   FORMAT_MARK_WHY,
@@ -128,6 +131,17 @@ export interface CommandContext {
    * video's job). Empty in the library and for a type with no limit.
    */
   formatsAtLimit: readonly string[]
+  /**
+   * The Formats the open project's TYPE offers from scratch (ADR 0207) — its own
+   * `standaloneFormatIds`, already intersected with the Formats that declare the
+   * capability. Empty in the library and for a type that offers none.
+   *
+   * `formats` above says which Formats CAN be born blank; this says which of them THIS
+   * job offers, which is the half that was missing. Without it File ▸ Add document read
+   * every registered Format that declared the capability, so a Campaign offered "Add a
+   * Short" and a video project would have offered a campaign's naming sheet.
+   */
+  standaloneFormatIds: readonly string[]
   /** The open project's name, for the rows that say which project they act on. */
   projectTitle: string | null
   /** The active format's export rows — DATA, so File ▸ Export follows the format. */
@@ -200,11 +214,17 @@ export interface CommandContext {
    * The promises still waiting for a payoff, oldest first (ADR 0015) — DATA, so the
    * Edit ▸ payoff row can name the one it will close instead of guessing.
    */
-  openPromises: readonly { id: string; text: string }[]
+  openPromises: readonly { id: string; text: string; from?: ForeignPromise }[]
   /** Mark a section as a setup — "this section promises something". */
   markPromiseSetup: (sectionId: string) => void
   /** Mark a section as the payoff that keeps a given promise. */
   markPromisePayoff: (promiseId: string, sectionId: string) => void
+  /**
+   * Mark a section as the payoff for a promise made in ANOTHER document of the job
+   * (ADR 0193). The same action from the writer's side, and a different record, because
+   * the promise lives next door; the row above routes to whichever one it is naming.
+   */
+  keepPromiseFromElsewhere: (promise: ForeignPromise, sectionId: string) => void
   /**
    * The open document's research materials — DATA, so Edit ▸ Link to source is one row
    * per source the writer actually has, with no code change when they add another.
@@ -537,8 +557,15 @@ const REGISTRY: CommandEntry[] = [
    * creation route any more. What SURVIVES from-scratch creation is a per-Format
    * declaration: a Short is legitimately born blank, because an original Short is
    * planned alongside the episode and shot with the video — related by production, not
-   * derivation. Today the Short is the only Format that declares it, so this generator
-   * resolves to ONE row.
+   * derivation.
+   *
+   * WHICH ROWS A GIVEN PROJECT SEES is the project TYPE's own declaration (ADR 0207).
+   * The Format says it can be born blank; the type says it offers it. Until a second
+   * Format declared the capability this generator read the Format's half alone, which
+   * already showed "Add a Short" inside a Campaign — a video's companion in a job with
+   * no video in it — and would have shown a campaign's naming sheet inside a video
+   * project. A type that declares nothing offers no from-scratch row, which is what the
+   * fallback and the tutorial types mean by saying nothing.
    *
    * Every declared Format is now a DIRECT leaf row inside the "Add document" parent,
    * however many there are — Microsoft's submenu floor (three-or-more before a further
@@ -562,7 +589,10 @@ const REGISTRY: CommandEntry[] = [
    * and exporting forever (ADR 0135's tolerant-data promise).
    */
   (ctx): Command[] => {
-    const creatable = ctx.formats.filter((format) => format.standaloneCreation === true)
+    const creatable = ctx.formats.filter(
+      (format) =>
+        format.standaloneCreation === true && ctx.standaloneFormatIds.includes(format.id),
+    )
     return creatable.map((format) => ({
       id: `file.addDocument.${format.id}`,
       label: `Add ${/^[aeiou]/i.test(format.label) ? 'an' : 'a'} ${format.label}`,
@@ -1067,6 +1097,35 @@ const REGISTRY: CommandEntry[] = [
       run: (c) => c.editor?.runArabicOperation?.(op),
     }),
   ),
+  /**
+   * ADD THE SELECTED WORDS TO THIS PROJECT'S OWN NAMES AND TERMS (ADR 0186).
+   *
+   * WHY IT IS A MENU ROW AND NOT ONLY A FINDING'S BUTTON. Every checker surveyed offers
+   * this from two places — the flag in the text, and a page of its own — and this studio
+   * has a third problem neither of them has: it ships no English spell check at all, so
+   * for a writer working in English NOTHING is ever flagged and the finding row is a
+   * route they will never see. Without this row, half the studio's writers could only
+   * reach the list through its own page
+   * (research/writers-own-words-dictionaries-and-glossaries.md §1; §2 for the practice it
+   * follows, a style sheet's line added the moment the decision is made, while reading).
+   *
+   * NO SHORTCUT, for the reason the paragraph-direction rows above have none: nothing in
+   * the trade ships a chord for it, and a chord invented here would advertise a key with
+   * nothing behind it (`shortcuts.test.ts`).
+   *
+   * GREYED ON A SELECTION, not on a language and not on a pack declaration. A writer's
+   * own name is a writer's own name in either script, which is the same distinction the
+   * Arabic operations below draw from the other side.
+   */
+  {
+    id: 'edit.addToTerms',
+    label: ADD_TO_TERMS_LABEL,
+    menu: ['Edit'],
+    group: 'links',
+    enabled: (c) => inEditor(c) && c.editor?.canAddToTerms === true,
+    whyDisabled: (c) => (inEditor(c) ? ADD_TO_TERMS_WHY : 'Open a project first.'),
+    run: (c) => c.editor?.addToTerms?.(),
+  },
   {
     id: 'edit.linkSourcePassage',
     // The EXACT-pointer link (ADR 0020), as distinct from the coarse
@@ -1631,7 +1690,12 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => {
       const sectionId = c.editor?.selectedSection?.id
       const promise = c.openPromises.at(-1)
-      if (sectionId && promise) c.markPromisePayoff(promise.id, sectionId)
+      if (!sectionId || !promise) return
+      // One row, two records: a promise made here closes with `payoffSectionId`, one
+      // made in another document of the job is kept HERE (ADR 0193). The writer's
+      // action is the same either way, which is why it is one menu row.
+      if (promise.from) c.keepPromiseFromElsewhere(promise.from, sectionId)
+      else c.markPromisePayoff(promise.id, sectionId)
     },
   },
   // ---- View --------------------------------------------------------------

@@ -61,6 +61,10 @@ const CENSUS: readonly string[] = [
   // a fixed corner/header control, the type choice a second step — ADR 0138 addendum).
   // ProjectRow.tsx stays outside the suffix net and is covered by this page's citation.
   // Its 2026-08-27 Part C section covers the Trash card this page now carries (ADR 0141).
+  // Names and terms (ADR 0186) — the checker's own list-with-a-remove page (Word's Edit
+  // Word List, Docs' personal dictionary, ProWritingAid's) carrying the editorial style
+  // sheet's word-plus-decision row. The file head cites the entry.
+  'pages/editor/terms/TermsView.tsx',
   'pages/library/LibraryPage.tsx',
   // The Trash — one fixed entry opening a flat list of the deleted things themselves,
   // each with Restore and a permanent-delete action, retention stated only where one
@@ -148,6 +152,10 @@ const CENSUS: readonly string[] = [
   'pages/editor/VersionsTab.tsx',
   // ADR 0026's pack-declared optional-fields brief form:
   'pages/editor/brief/BriefView.tsx',
+  // Kit's linear Sequences list — the per-email "days between this email and the one
+  // before it" field, and the first email as the only one that starts at nothing
+  // (research/email-sequence-surfaces.md, ADR 0205).
+  'pages/editor/sequence/SequenceView.tsx',
   // No-per-panel-help-link convention (VS Code's Output/Problems/Terminal, Docs, Sheets,
   // Slides), plus the shot-list/on-screen-text entries covering the views it gathers:
   'pages/editor/deliverables/HandoffView.tsx',

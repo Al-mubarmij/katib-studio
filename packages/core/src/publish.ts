@@ -35,6 +35,7 @@ import {
   sourceLines,
 } from './packaging'
 import { briefOf, type Brief } from './brief'
+import { type LexiconEntry } from './lexicon'
 import { type LengthCap } from './types'
 import { type PaceDefaults } from './pace'
 // The honest clock (ADR 0042 §3): the SAME basis sentence every in-app surface
@@ -79,6 +80,7 @@ import {
   type Sha256Digest,
 } from './deliverables'
 import { materialCredit, openPromises, type StudioDocument } from './document'
+import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
 import { isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { handoffNoteOf } from './handoffNotes'
@@ -307,6 +309,13 @@ export interface PublishContext {
    */
   brief?: Brief
   /**
+   * The project's own names and terms (ADR 0186) — passed in exactly like `brief` above,
+   * and for the same reason: the record belongs to the PROJECT and a serializer is handed
+   * one document. Absent means this project has none, which is every project written
+   * before the list existed.
+   */
+  ownWords?: readonly LexiconEntry[]
+  /**
    * The document's Format, for the one thing a serializer cannot derive from the
    * document alone: the pace a marked Short's estimated duration is counted at
    * (ADR 0030). Null when the Format is unknown, which falls back to the labelled
@@ -336,6 +345,14 @@ export interface PublishContext {
    * all keeps getting the exact bytes it always has.
    */
   chrome?: PublishChrome
+  /**
+   * The document's own takes (ADR 0194), for the one file that prints the road not
+   * taken. Passed in like `labels` and `brief` rather than read off the document,
+   * because takes are filed beside a document rather than inside it. Absent means the
+   * caller has none to give, and the options file simply does not appear — which is
+   * exactly what every packet written before this field existed still gets.
+   */
+  takes?: DocTakes
   /**
    * The recipe's own `sectionNote` declaration, resolved for the packet's language and
    * passed in like `labels` and `chrome` (ADR 0195). Absent means this production kind
@@ -620,6 +637,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
       context.chrome,
       spansFor(context),
       context.sectionNote,
+      context.ownWords ?? [],
     ).content,
   // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
   // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
@@ -732,6 +750,53 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
       ])
     })
     return toCsv(rows)
+  },
+  /**
+   * OPTIONS CONSIDERED (ADR 0194) — per slot, the line that is in the deck and every
+   * other line written for it, each with the writer's own reason.
+   *
+   * The form is named trade practice, not taste: a copy deck that presents more than
+   * one headline or CTA states each option WITH a short prose rationale, so the client
+   * reads not only what the line says but why it was written
+   * (`research/copywriting-studio-features.md`, addendum §3, Belinda Weaver). The two
+   * prefixes are the studio's own already-shipped, already-localized pair from the
+   * packaging option lists (`candidateLines` above) rather than a second wording
+   * invented for this file (ADR 0046).
+   *
+   * WHAT DOES NOT GO OUT. Only a take the writer has NAMED or given a REASON appears.
+   * An unlabelled take is working history, and `CAMPAIGN_PUBLISH_RECIPE.neverIncluded`
+   * has always promised that history stays home; saying why is what makes a version an
+   * OPTION rather than a draft. A document where nobody said why writes no file at all.
+   */
+  'publish.campaign.options': ({ document, takes, chrome: chromeIn }) => {
+    if (!takes) return ''
+    const chrome = chromeIn ?? DEFAULT_PUBLISH_CHROME
+    const reason = (take: Take): string => {
+      const parts = [take.name, take.note].filter((part) => part.length > 0)
+      return parts.length === 0 ? '' : `    ${parts.join(' — ')}`
+    }
+    const blocks = sectionOptions(takes, document.sections)
+      .map((group) => {
+        const considered = group.alsoConsidered.filter(isLabelledTake)
+        if (considered.length === 0) return ''
+        const section = document.sections.find((s) => s.id === group.sectionId)
+        const live = (section?.body ?? group.current?.text ?? '').trim()
+        const lines: string[] = []
+        if (group.slot.length > 0) lines.push(group.slot)
+        if (live.length > 0) {
+          lines.push(`${chrome.packaging.chosenPrefix}${live}`)
+          const why = group.current ? reason(group.current) : ''
+          if (why) lines.push(why)
+        }
+        for (const take of considered) {
+          lines.push(`${chrome.packaging.alsoConsideredPrefix}${take.text.trim()}`)
+          const why = reason(take)
+          if (why) lines.push(why)
+        }
+        return lines.join('\n')
+      })
+      .filter((block) => block.length > 0)
+    return blocks.length > 0 ? `${blocks.join('\n\n')}\n` : ''
   },
 }
 

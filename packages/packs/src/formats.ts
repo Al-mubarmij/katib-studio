@@ -579,6 +579,12 @@ export const MESSAGE_FORMAT: Format = {
     },
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
+  // The Pillar slot IS the thread lane's declaration, and the Proof slot is what a claim
+  // rests on (ADR 0193). Naming them here is what lets an asset arrive already carrying
+  // the pillar it was cut from, and what lets the job say which pillar no asset carries
+  // and which proof nothing draws on. No other first-party Format declares either.
+  laneRole: 'pillar',
+  proofRole: 'proof',
   previewLenses: ['preview.skim'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.
@@ -589,19 +595,23 @@ export const MESSAGE_FORMAT: Format = {
    * (ADR 0038), so `File ▸ Add document ▸ Add document from …` is exactly this list and
    * adding an asset kind is adding an id here.
    *
+   * The first three are the written Formats the studio already ships. The three ad
+   * Formats joined them once the condition this comment used to state was met: "an ad set
+   * is only real once its slots carry the platform's published caps". They do — every
+   * slot below carries a `LengthCap` with the destination's own sentence on it (ADR 0206,
+   * on ADR 0208's counted slot). The LANDING PAGE closes the list part 1 names, and its
+   * own held-back condition — "its search-result row and its fold drawn" — was re-decided
+   * on evidence rather than met: there is nothing honest to draw, and the reasons are in
+   * `LANDING_PAGE_FORMAT`'s own comment below and in ADR 0211. It sits after the ads
+   * because that is the order the campaign's own page reads them in, an ad and the page it
+   * sends people to (`reference/copywriting-studio/01-pains-and-answers.md` §1).
+   *
    * The first three are the written Formats the studio already ships and has already
    * grounded. The WEB PAGE joins them (ADR 0210): the archive's Web Page Section-Stack,
    * whose sections are the stack's own five and whose canvas is the one every other
    * document is written on. It needs no seam that does not exist — a page's sections are
    * sections, and nobody publishes a cap on one — which is exactly what separates it from
    * the two assets still absent.
-   *
-   * The SEARCH-AD SET and the LANDING PAGE — which part 1 names as the campaign's first
-   * two assets — are absent HERE and arrive on their own branches the same day: the ad set
-   * once its slots could carry the platform's published caps (ADR 0206), and the landing
-   * page as its own Format in this same `web` family (ADR 0211). Until each of those
-   * lands, naming its id here would be a dangling id rendered as a promise kept, which is
-   * this file's own header rule.
    *
    * THE LANDING PAGE AND THIS PAGE ARE SIBLINGS, not one stack with two profiles, and
    * ADR 0210 §4 records why the first draft of that ADR said otherwise: section roles live
@@ -614,6 +624,14 @@ export const MESSAGE_FORMAT: Format = {
     'format.newsletter',
     'format.article',
     'format.thread',
+    'format.google-search-ad',
+    'format.microsoft-search-ad',
+    'format.meta-ad',
+    // C6's Format (ADR 0214). The fourth asset kind a Message is cut into, and the
+    // first whose sections are single sentences rather than a piece of writing: the
+    // campaign's positioning line, its captions and its bios.
+    'format.lines',
+    'format.landing-page',
     'format.web-page',
   ],
   /**
@@ -649,6 +667,763 @@ export const MESSAGE_FORMAT: Format = {
     'superlative',
   ],
   methodTags: ['campaign', 'message'],
+}
+
+/* ---- the ad set: a campaign's assets, on the destination's own slots (ADR 0206) ----
+ *
+ * Three Formats, one for each destination the campaign's copy is written FOR. They are
+ * assets of a Campaign in exactly the sense a Newsletter is: cut from the Message
+ * (`MESSAGE_FORMAT.repurposeTargets` above), written on the same prose canvas as every
+ * other document in the studio (ADR 0014), handed over in the same copy deck
+ * (`deliverableSetIds`). Nothing here is a project type and nothing here is a form: an
+ * ad's headline is a SECTION, so Findings, the craft instruments, Names and terms, the
+ * copy checks and the Arabic checks all reach it without one of them being wired again.
+ *
+ * WHAT MAKES THEM REAL, and it is the one thing the Campaign shipped without (ADR 0158,
+ * part 4 §4): every slot carries the destination's published cap as DATA — a `LengthCap`
+ * with the sentence the destination itself publishes (ADR 0208's counted slot). That is
+ * why they are three Formats and not one with a switch: 30 characters is Google's number
+ * on Google's page and Microsoft's number on Microsoft's page, and a cap whose source
+ * cannot be named is not a cap (`caps.ts`, rule 1). The Inspector's own `SectionCapRow`
+ * prints the count and that sentence under it, and `lengthUnit: 'chars'` — reserved since
+ * `LengthUnit` was written and never spent — is what the length ticker reads for a
+ * document measured in characters.
+ *
+ * WHERE THE NUMBERS COME FROM, and they are not all known equally well.
+ * `research/ad-copy-published-limits.md` (2026-09-05) is the verification pass and says
+ * which is which: MICROSOFT's are quoted from Microsoft's own documentation source, read
+ * first-hand, because Microsoft writes its docs as code in a public repository; GOOGLE's
+ * are a transcription of a Help page no session here can open, recorded in
+ * `research/ad-variant-matrix-platforms.md` and not re-checkable; META's do not exist to
+ * cite, so there are none. Each cap's own sentence carries its own standing, so a writer
+ * reads it rather than trusting the studio's.
+ *
+ * WHAT IS DELIBERATELY NOT HERE. The final URL, the campaign and ad-group names, the
+ * budget, the bid, the pin positions and the delivery states: none of them is writing,
+ * and the studio's place is before the work is made. A path is here because a display
+ * path is words a reader sees. Nothing previews an assembled ad as the destination
+ * would render it — the destination's own preview shows a rotation this studio cannot
+ * know (the entry's own caution), so `preview.skim` reads the assets as what they are,
+ * a list of written lines.
+ */
+
+/**
+ * Google's responsive search ad, as its Help page states it — 3 to 15 headlines at 30
+ * characters, 2 to 4 descriptions at 90, and two display paths at 15.
+ *
+ * THESE THREE ARE THE WEAKEST CITATION IN THE FILE, and the sentences say so. Google's
+ * Help page is not reachable from this studio's sessions; the numbers come from a
+ * transcription of it dated 2026-09-05 in `research/ad-variant-matrix-platforms.md`, and
+ * a second pass on the same day could not re-open the page to check the transcription.
+ * Google's OWN published API definitions were reached and do not restate them: the
+ * `ResponsiveSearchAdInfo` message in `google/ads/googleads/v22/common/ad_type_infos.proto`
+ * carries no numeric limit, though the same file states one for other ad types — so the
+ * absence is Google's editorial choice, not evidence against the numbers. What that proto
+ * DOES state first-hand is the path rule, and it is the same one Microsoft publishes:
+ * "This field can only be set when `path1` is also set."
+ *
+ * The counting caveat rides in the sentence rather than in a footnote, the same posture
+ * X's per-post cap takes. The studio counts what a reader counts (grapheme clusters) and
+ * says so, because an unlabelled proxy is the thing ADR 0004 forbids. No `posture` is
+ * declared: whether Google refuses the text or accepts and shortens it is not stated
+ * anywhere reached, and an unstated posture is not "refuses".
+ */
+const GOOGLE_HEADLINE_CAP: LengthCap = {
+  max: 30,
+  unit: 'chars',
+  limitSource:
+    'Google Ads Help: a responsive search ad takes 3 to 15 headlines, each up to 30 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md), and this studio has not been able to re-open the page since to check it. Counted here the way you read them; Google’s own count is reported to be two per character for Korean, Japanese and Chinese, and nothing was found about Arabic marks.',
+}
+
+const GOOGLE_DESCRIPTION_CAP: LengthCap = {
+  max: 90,
+  unit: 'chars',
+  limitSource:
+    'Google Ads Help: a responsive search ad takes 2 to 4 descriptions, each up to 90 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md), and this studio has not been able to re-open the page since to check it. Counted here the way you read them; Google’s own count is reported to be two per character for Korean, Japanese and Chinese, and nothing was found about Arabic marks.',
+}
+
+const GOOGLE_PATH_CAP: LengthCap = {
+  max: 15,
+  unit: 'chars',
+  limitSource:
+    'Google Ads Help: a responsive search ad has two display paths, each up to 15 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md). Google’s own ad definitions add that the second path can only be set when the first one is. The path is not part of the address; it is the words shown after the domain.',
+}
+
+export const GOOGLE_SEARCH_AD_FORMAT: Format = {
+  id: 'format.google-search-ad',
+  family: 'advertising',
+  label: 'Google search ad',
+  // The unit the destination itself measures in. Reserved in `LengthUnit` since the type
+  // was written and spent here for the first time: the ticker reads the document's own
+  // character count rather than a clock, because a clock over an ad set means nothing.
+  lengthUnit: 'chars',
+  // No `tempoWpm` and no `tempoSource`: an ad is not read at a pace, the way a tagline is
+  // not (the field's own note in `types.ts`). Omitting it is the honest declaration.
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'headline',
+      label: 'Headline',
+      min: 3,
+      max: 15,
+      hint: 'One line. Google shows three of these at a time and chooses which.',
+      cap: GOOGLE_HEADLINE_CAP,
+    },
+    {
+      role: 'description',
+      label: 'Description',
+      min: 2,
+      max: 4,
+      hint: 'The sentence under the headlines. Google shows two of these at a time.',
+      cap: GOOGLE_DESCRIPTION_CAP,
+    },
+    {
+      role: 'display-path',
+      label: 'Display path',
+      max: 2,
+      // Not seeded: an ad without a display path is a complete ad, and starting every one
+      // with two empty paths would be the studio deciding something it has no business
+      // deciding — the same reason the sponsor read is not seeded into a script.
+      seed: false,
+      hint: 'Words shown after your domain. The second only counts if the first is filled.',
+      cap: GOOGLE_PATH_CAP,
+    },
+  ],
+  // The Message's own three lanes, for the Message's own three reasons (ADR 0158): a
+  // pillar declared in the Message is named on the ad that carries it; a promise made in
+  // one document is paid off in another; and `takes` is where the lines this one was
+  // chosen over stay — which for an ad set is the whole working method.
+  timelineLanes: ['threads', 'promises', 'takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE AD SET'S CHECKS (ADR 0191, declared here by ADR 0206).
+   *
+   * The Message's own list, for the Message's own reason. Coverage calls a section a stub
+   * when its body is under a quarter of the piece's average section length, and a search
+   * ad is the shape that breaks hardest: a thirty-character headline standing beside a
+   * ninety-character description is not a short section, it is the destination's own slot
+   * at the destination's own size. Running Coverage here would report every headline in
+   * the ad as too short, every time, on a document that is correct.
+   *
+   * Everything else runs, and two of them are the reason an ad wants checking at all.
+   * `superlative` is a check against advertising claim rules — a Newsletter declares it
+   * because a copy job hands it off, and an ad IS the copy job. `must-say` and
+   * `must-not-say` read the campaign brief's mandatories, which for an ad are the lines
+   * legal put there. The rest are the ordinary prose checks, and they read a thirty-
+   * character line the same way they read a paragraph.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  // Nothing is cut FROM an ad set: it is the end of the line, so the derive menu is empty
+  // and `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
+  repurposeTargets: [],
+  methodTags: ['campaign', 'advertising'],
+}
+
+/**
+ * Microsoft's responsive search ad. The same four numbers as Google's, from a different
+ * company's page — which is exactly why they are declared twice rather than shared.
+ *
+ * These are the STRONGEST citation in the file, and the difference is worth stating.
+ * Microsoft writes its documentation as code in the open, so the exact markdown source of
+ * the page behind `learn.microsoft.com` is fetchable where the page itself is not:
+ * `MicrosoftDocs/Advertising`, `advertising/bingads-13/campaign-management-service/
+ * responsivesearchad.md`, read on 2026-09-05. Every number below is transcribed from a
+ * quoted sentence in it (`research/ad-variant-matrix-platforms.md` §"Microsoft, verified
+ * first-hand").
+ *
+ * Three of its rules reach a writer and are in the sentences: headlines are 3 to 15 and
+ * descriptions 2 to 4; a newline is invalid in either; and for double-width characters —
+ * which Microsoft defines as Korean, Japanese and Chinese characters AND emoji — the
+ * final limits are 15 and 45 rather than 30 and 90. The rest are the machine's, not the
+ * writer's, and are deliberately absent: the 1,000-character input allowance before
+ * dynamic substitution, the 67-character domain-plus-paths total, the asset pin
+ * positions, the ad-group type. No `posture` is declared here either. Microsoft states
+ * what happens when DYNAMIC text substitution overruns ("the ad will fail to display or
+ * default text will be used"); it does not state what happens to plainly-typed text over
+ * the limit, and the two are not the same claim.
+ */
+const MICROSOFT_HEADLINE_CAP: LengthCap = {
+  max: 30,
+  unit: 'chars',
+  limitSource:
+    'Microsoft Advertising: “You must set between 3-15 headlines”, and “no more than 30 final characters are allowed”; the text “cannot contain the newline (\\n) character” (Microsoft’s own documentation source, read 2026-09-05). Counted here the way you read them. For Korean, Japanese and Chinese characters and for emoji, Microsoft allows 15 final characters instead of 30.',
+}
+
+const MICROSOFT_DESCRIPTION_CAP: LengthCap = {
+  max: 90,
+  unit: 'chars',
+  limitSource:
+    'Microsoft Advertising: “You must set between 2-4 descriptions”, and “no more than 90 final characters are allowed”; the text “cannot contain the newline (\\n) character” (Microsoft’s own documentation source, read 2026-09-05). Counted here the way you read them. For Korean, Japanese and Chinese characters and for emoji, Microsoft allows 45 final characters instead of 90.',
+}
+
+const MICROSOFT_PATH_CAP: LengthCap = {
+  max: 15,
+  unit: 'chars',
+  limitSource:
+    'Microsoft Advertising: “No more than 15 final (not dynamic text) characters can be input”; the path “cannot contain the forward slash (/) or newline (\\n) characters”, a space “will be replaced with an underscore (_) when the ad is shown”, and “You can only specify Path2 if Path1 is also set” (Microsoft’s own documentation source, read 2026-09-05). For double-width characters the allowance is 7, not 15.',
+}
+
+export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
+  id: 'format.microsoft-search-ad',
+  family: 'advertising',
+  label: 'Microsoft search ad',
+  lengthUnit: 'chars',
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'headline',
+      label: 'Headline',
+      min: 3,
+      max: 15,
+      hint: 'One line, and no two the same. Microsoft shows up to three at a time.',
+      cap: MICROSOFT_HEADLINE_CAP,
+    },
+    {
+      role: 'description',
+      label: 'Description',
+      min: 2,
+      max: 4,
+      hint: 'The sentence under the headlines. Microsoft shows up to two at a time.',
+      cap: MICROSOFT_DESCRIPTION_CAP,
+    },
+    {
+      role: 'display-path',
+      label: 'Display path',
+      max: 2,
+      seed: false,
+      hint: 'Words shown after your domain. Path 2 only shows if Path 1 is filled.',
+      cap: MICROSOFT_PATH_CAP,
+    },
+  ],
+  timelineLanes: ['threads', 'promises', 'takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  deliverableSetIds: ['publish.campaign'],
+  repurposeTargets: [],
+  /** The Google search ad's list, and for the same reasons (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'advertising'],
+}
+
+/**
+ * Meta's ad copy — and the reason it carries NO cap at all.
+ *
+ * Two passes on 2026-09-05 failed to reach any first-party statement of a Meta text
+ * limit: the Ads Guide redirected to a login wall, the marketing-API asset-feed reference
+ * returned 429, and every `developers.facebook.com` fetch was refused. The figures in
+ * circulation (125 / 40 / 30) trace only to secondary blogs that disagree with each other
+ * and are placement-specific.
+ *
+ * What IS first-party and WAS read is Meta's own published Python Business SDK, generated
+ * from the live Marketing API schema. `AdCreativeLinkData` names the four fields a writer
+ * fills — `message` (the primary text), `name` (the headline), `description` and
+ * `call_to_action` — and `AdAssetFeedSpec` names their plural forms, `bodies`, `titles`
+ * and `descriptions`, which is Meta's own evidence that an ad carries SEVERAL of each. A
+ * search of both files for a length or a count found nothing: no character constant, no
+ * maximum array length.
+ *
+ * So the slots are the fields Meta's own schema names, not one of them declares a `cap`,
+ * and not one declares a `max` either. Both absences are the same discipline: a number
+ * we cannot cite is not a cap (`caps.ts`, rule 1), and "Meta publishes no limit" is
+ * itself a claim this studio has not verified — the SDK's silence is consistent with it
+ * and does not prove it. What the writer gets instead is the ordinary word count and a
+ * sentence naming the one place the real limit is settled, which is Ads Manager. When a
+ * first-party page becomes reachable the caps go in as data and nothing here changes.
+ */
+export const META_AD_FORMAT: Format = {
+  id: 'format.meta-ad',
+  family: 'advertising',
+  label: 'Meta ad',
+  // `chars`, like the two search formats above, and the absence of a CAP does not change
+  // it: an ad is met at a length, not at a pace, whether or not the destination publishes
+  // the number. Measured in words instead, the studio told a writer their Meta ad was a
+  // "0 min" read, which is the figure ADR 0206 removed everywhere else. No `tempoWpm` and
+  // no `tempoSource` for the same reason the two above omit them.
+  lengthUnit: 'chars',
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'primary-text',
+      label: 'Primary text',
+      hint: 'The paragraph above the image. Meta takes several and no published length was found; check yours in Ads Manager.',
+    },
+    {
+      role: 'headline',
+      label: 'Headline',
+      hint: 'The bold line under the image. Meta takes several and no published length was found; check yours in Ads Manager.',
+    },
+    {
+      role: 'description',
+      label: 'Description',
+      seed: false,
+      hint: 'The quieter line beside the button. Not every placement shows it.',
+    },
+    {
+      role: 'call-to-action',
+      label: 'Call to action',
+      seed: false,
+      // The four named are transcribed from Meta's own SDK enum, not chosen here. Which
+      // are actually available depends on the objective and the placement, which the SDK
+      // does not publish — so the sentence sends the writer to the one place that knows.
+      hint: 'The button’s words — for example Learn more, Shop now or Sign up. Which are available depends on the objective; check in Ads Manager.',
+    },
+  ],
+  timelineLanes: ['threads', 'promises', 'takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  deliverableSetIds: ['publish.campaign'],
+  repurposeTargets: [],
+  /**
+   * The Google search ad's list, and for the same reasons (ADR 0191). Coverage is left out
+   * here too, and on a Meta ad the reason is if anything plainer: its slots declare no
+   * maximum at all, so a one-line headline sits beside a primary text that can run for
+   * paragraphs, and the average those two produce describes neither.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'advertising'],
+}
+
+/**
+ * NAMING SHEET (roadmap M14, ADR 0207) — the campaign's names and taglines, one
+ * candidate a line, and the studio's first Format whose length is a COUNT OF OPTIONS.
+ *
+ * THE PAIN IT ANSWERS. Naming is divergent then convergent: dozens of candidates
+ * written down, narrowed to a shortlist of three to five, and cleared for trademark as a
+ * separate LATER step (`reference/copywriting-studio/01-pains-and-answers.md` §14, whose
+ * evidence is the archived naming pass at
+ * `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * §2A). A paragraph editor cannot hold forty options where the writer can see them all;
+ * a naming tool that scores them decides for the writer. This Format is neither.
+ *
+ * THE SLOTS are the two deliverables that archived pass separates, and it separates them
+ * because their measurements differ: a brand name is one word, sometimes coined; a
+ * tagline is three to seven, and it is developed alongside the name rather than after it,
+ * which is why one sheet holds both.
+ *
+ * THE NUMBERS IN THE HINTS ARE THE TRADE'S, not this studio's, exactly as the Thread's
+ * 280 characters and 5–10 posts are. The shortlist of three to five finalists and the
+ * trademark-after-narrowing sequence are the naming pass's own
+ * (`research/naming-and-tagline-craft.md` §1). The two slogan word-counts are published
+ * measurements from the Journal of Business Research, and the corpus entry records the
+ * finding that sits under them: length pulls recall and liking in OPPOSITE directions,
+ * so no single number is a target and none of these is a cap. They are hints on a slot.
+ * The writer is never stopped and nothing here is scored (ADR 0004).
+ *
+ * THE LENGTH UNIT IS THE POINT, the same way it is the Thread's. `LengthUnit` has
+ * reserved `'lines'` since the type was written and no Format has ever spent it. A
+ * naming sheet has no clock — nobody performs a shortlist, so `tempoWpm` and
+ * `tempoSource` are omitted, which is the case the `Format` type itself names ("omitted
+ * where tempo is meaningless (a tagline)"). Its length is how many candidates are on the
+ * table, and one section is one candidate.
+ *
+ * THE BOARD IS THE SKIM LENS, not a new surface. Skim already collapses every section to
+ * its role label, its opening line and an honest word count
+ * (`apps/studio/src/pages/editor/SkimView.tsx`), which over one-line sections IS the
+ * side-by-side read of every candidate with its length beside it. Building a second
+ * gallery would be a hand-rolled copy of a shipped pattern (ADR 0046), and taking the
+ * candidates off the prose canvas would take the Findings, the craft instruments and the
+ * Arabic checks with them — the mistake ADR 0201 backed out.
+ *
+ * WHAT IS DELIBERATELY NOT HERE: `repurposeTargets` is empty, and this Format is
+ * `standaloneCreation` instead. A naming sheet is related to the Message by PRODUCTION,
+ * not by derivation — the Short's own reason (ADR 0135) — and the placement rule in
+ * `deriveDocumentFromSource` is the evidence: with no role id in common, every one of the
+ * Message's sections would land in this Format's first repeatable slot, so a campaign's
+ * Boilerplate paragraph would arrive as a name candidate. Nobody derives a brand name by
+ * copying a paragraph. What the sheet takes from the Message it takes by being in the
+ * same project: the proposition is pinned above the work by the promise strip, the
+ * pillars are on the same `threads` lane, and the clearance notes are Materials.
+ */
+export const NAMING_FORMAT: Format = {
+  id: 'format.naming',
+  family: 'campaign',
+  label: 'Naming sheet',
+  lengthUnit: 'lines',
+  // No `tempoWpm` and no `tempoSource`, and that is a decision rather than an omission:
+  // the `Format` type's own words for this field are "omitted where tempo is meaningless
+  // (a tagline)". This is the first Format to be the case it was written for.
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'name',
+      label: 'Name',
+      hint: 'One candidate a line. A naming round narrows to three to five before any trademark search.',
+    },
+    {
+      role: 'tagline',
+      label: 'Tagline',
+      hint: 'Three to seven words. Most-recalled slogans average 3.9 words, most-liked 4.9.',
+    },
+  ],
+  // A sheet has no clock and nothing is cut from it, so the two lanes it keeps are the
+  // Thread's two, for a campaign's reasons: `threads` because the campaign's pillars are
+  // declared in the Message and named on the sections of every asset that carries them,
+  // so a writer can read which candidates carry which pillar; `takes` because a candidate
+  // is one line the writer chose over others, which is what the alternates are for.
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.skim'],
+  // The deck the campaign hands over is a Word file in the trade
+  // (`research/copywriting-deliverables-and-tools.md` §1), and the shortlist is part of
+  // it — the same two presets the Message declares, for the same reason.
+  shipPresets: ['export.docx', 'export.pdf'],
+  // Nothing is cut from a naming sheet: the name goes on to be used everywhere, but it is
+  // not a document another document is derived FROM. Empty here means the derive submenu
+  // says so rather than opening onto nothing (this file's own header rule).
+  repurposeTargets: [],
+  // One job kind only, and that is the whole point of the field (ADR 0021): a naming
+  // sheet belongs to a campaign's hand off and to no video's job, so it declares
+  // `publish.campaign` and not `publish.long-video`.
+  deliverableSetIds: ['publish.campaign'],
+  // A naming sheet is born blank rather than derived — the Short's own declaration and
+  // the Short's own reason, related by production rather than by derivation (ADR 0135).
+  // WHICH project types offer it is a second fact with its own home: the type's
+  // `standaloneFormatIds` (ADR 0207), so this row cannot leak into a video's File menu.
+  standaloneCreation: true,
+  // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): what a naming sheet
+  // is packaged by is its own writing, and a campaign publishes to nowhere.
+  /**
+   * THE SHEET'S CHECKS (ADR 0191, and ADR 0207's addendum of 2026-09-05).
+   *
+   * The Message's list exactly, and for the Message's own stated reason: everything a
+   * written Format runs, EXCEPT Coverage. Coverage calls a section a stub when its body
+   * runs under a quarter of the piece's average section length, which is a comparison
+   * between comparable stretches of prose. A naming sheet has none: every section here is
+   * ONE LINE by construction, so the average it would be measured against is a line, and
+   * the check would report either nothing or noise depending on which candidate happened
+   * to be longest. The Message omits it because its slots are deliberately unequal; this
+   * Format omits it because its slots are deliberately equal and tiny. Same check, same
+   * reason it does not belong, opposite shape of writing.
+   *
+   * Everything else earns its place over one line of copy: filler and filter words, an
+   * echo between two candidates, a weak opener, a figure to eyeball, a cliché, the
+   * writer's own pulled constraints, the job's must-say and must-not-say terms, and the
+   * superlative check (ADR 0191), which is the one a tagline most needs — "the best",
+   * "the number one" is exactly what a line of naming copy reaches for and exactly what
+   * an advertising standards body asks a writer to substantiate.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'naming'],
+}
+
+/**
+ * THE LINE SHEET (roadmap C6, ADR 0214) — where a campaign's load-bearing lines are
+ * worked, and the first home the studio has ever given the organic social caption.
+ *
+ * WHAT A LOAD-BEARING LINE IS. The archived copywriting pass separates this deliverable
+ * from every other for one stated reason: these are "load-bearing single lines reused
+ * everywhere; needs variant + provenance, not long-form flow"
+ * (`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * §2A, the Line/Fragment Bench row). A positioning line, the words under a post and a
+ * client's bio are each one sentence other assets quote, and each is rewritten at the
+ * lengths the places it goes will take.
+ *
+ * THE CANONICAL LINE AND ITS LENGTHS ARE TAKES, not a mechanism of this Format's own.
+ * §2A's reason for keeping this surface apart from the naming sheet is "a canonical +
+ * length-variants link", and the studio has shipped that link since N5: a Take is an
+ * alternate of one section with one active, and ADR 0194 gave a Take a name and a note,
+ * so "40 characters, for the profile" and why it was chosen are written where the
+ * alternate is. A second variants mechanism beside Takes is the invention ADR 0201
+ * backed out, one field over.
+ *
+ * WHAT IT TAKES AND WHAT IT LEAVES. It holds the lines with no other home, and only
+ * those. The tagline is the naming sheet's (ADR 0207); the email subject line is the
+ * Newsletter's `subject` slot; the article headline is the Article's, and an ad's is the
+ * ad Format's. The campaign's proposition and its boilerplate paragraph are the
+ * Message's own slots (ADR 0158), and this sheet quotes them rather than restating them.
+ * What was left over is the positioning line, the bio and the organic caption — and the
+ * caption had no surface at all: `deliverable.teaser` requires `spoken-surface`
+ * (`deliverableSpecs.ts`), so the one caption the studio knew how to write belongs to a
+ * video's announcement and a campaign gets none of it.
+ *
+ * WHY IT IS CUT FROM THE MESSAGE rather than born blank, which is the opposite of the
+ * naming sheet's answer one Format up. The placement rule decides it: a derived
+ * document's sections land in the target slot sharing their role, and everything else in
+ * the target's first repeatable slot (`deriveDocumentFromSource`). For the naming sheet
+ * that rule was wrong, because a Boilerplate paragraph is not a name candidate. Here it
+ * is exactly right: a Message's proposition, its pillars and its proof ARE the sentences
+ * the campaign leans on, and they arrive as Lines with the birth record that says which
+ * Message sentence each came from (ADR 0149 phases 1 and 2). That record is the
+ * "provenance" half of §2A's sentence, already built.
+ *
+ * THE BOARD IS THE SKIM LENS, for the naming sheet's reason (ADR 0207): Skim collapses
+ * every section to its role label, its opening line and a word count, which over
+ * one-line sections is the side-by-side read of every candidate. A gallery of its own
+ * would be a hand-rolled copy of a shipped pattern (ADR 0046) and would take the
+ * Findings, the craft instruments and the Arabic checks off the writing with it.
+ */
+export const LINE_SHEET_FORMAT: Format = {
+  id: 'format.lines',
+  family: 'campaign',
+  label: 'Line sheet',
+  lengthUnit: 'lines',
+  // No `tempoWpm` and no `tempoSource`, the naming sheet's case and the `Format` type's
+  // own words for the field: "omitted where tempo is meaningless (a tagline)". A sheet
+  // of single lines has no clock, and the readout for `lines` arrives with ADR 0207.
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      // FIRST and repeatable, so this is where the derive lands: every sentence cut from
+      // the Message arrives here, and the writer gives the ones that are captions,
+      // positioning or bios their role from the Inspector.
+      role: 'line',
+      label: 'Line',
+      hint: 'One sentence other assets reuse. Its shorter and longer versions are its takes.',
+    },
+    {
+      role: 'caption',
+      label: 'Caption',
+      seed: false,
+      hint: 'The words under an organic post.',
+    },
+    {
+      role: 'positioning',
+      label: 'Positioning',
+      max: 1,
+      seed: false,
+      hint: 'The standing line that says who this is for and what it stands instead of.',
+    },
+    {
+      role: 'bio',
+      label: 'Bio',
+      seed: false,
+      hint: 'The standing few lines about a person, written once and cut to length.',
+    },
+  ],
+  // The Thread's two lanes, for a campaign's reasons: `threads` because a campaign's
+  // pillars are declared once in the Message and named on the sections that carry them,
+  // so a writer can read which line carries which pillar; `takes` because a line's
+  // lengths ARE its alternates, which is this Format's whole mechanism.
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.skim'],
+  // The deck the campaign hands over is a Word file in the trade
+  // (`research/copywriting-deliverables-and-tools.md` §1), and the lines are part of it —
+  // the same two presets the Message and the naming sheet declare.
+  shipPresets: ['export.docx', 'export.pdf'],
+  // Nothing is cut FROM a line sheet. Its lines are quoted into other assets by the
+  // writer, which is not a derivation, and an empty list makes the derive submenu say so
+  // rather than open onto nothing (this file's own header rule).
+  repurposeTargets: [],
+  deliverableSetIds: ['publish.campaign'],
+  // Deliberately no `standaloneCreation`: a line sheet with nothing above it is a page of
+  // sentences about nothing. It is cut from the Message, which is the paragraph above.
+  /**
+   * THE MESSAGE'S LIST, AND FOR A SHARPER VERSION OF ITS REASON (ADR 0191, ADR 0214).
+   *
+   * Coverage is omitted. It calls a section a stub when its body is under a quarter of
+   * the document's average section length, which needs sections that are comparable
+   * stretches of prose; the Message drops it because a one-sentence Proposition stands
+   * beside paragraph-length Pillars. A line sheet is that case taken to its end: every
+   * section is ONE LINE by design, so a two-word caption sitting beside a bio would be
+   * reported as too short for being exactly what it is. There is no length here for the
+   * comparison to mean anything about.
+   *
+   * Superlative IS declared, for the Newsletter's reason and more directly than any
+   * Format that has it: a caption and a positioning line are the shortest, most exposed
+   * marketing claims a campaign makes, which is the condition the check is about.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'line'],
+}
+
+/* ---- the landing page: the other half of a campaign's first two assets (ADR 0211) ----
+ *
+ * One Format, an asset of a Campaign in exactly the sense a Newsletter or a search ad is:
+ * cut from the Message (`MESSAGE_FORMAT.repurposeTargets` above), written on the same
+ * prose canvas as every other document (ADR 0014), handed over in the same copy deck.
+ *
+ * WHAT MADE IT WAIT, AND WHAT THE PASS FOUND. ADR 0158 held this Format back until "its
+ * search-result row and its fold are drawn", the same shape of condition it set for the ad
+ * set ("its card is drawn"). The ad set's condition was re-decided on evidence when that
+ * unit was built (ADR 0206 §"What this does not do"), and this one is too, on evidence of
+ * its own: `research/landing-page-copy-conventions.md` (2026-09-05) found that Google
+ * states it may show a title it generated from the page rather than the one the writer
+ * wrote, and that there is no fixed length for a snippet. A drawn search-result row would
+ * therefore show a title the destination may replace and a snippet it may not use, cut at
+ * a width nobody publishes — three invented facts in one frame, which is what the shipped
+ * packaging preview's own second rule forbids ("nothing false is drawn",
+ * `PackagingPreview.tsx`). The fold is the same answer from the other side: the corpus
+ * already grounds it (`the-fold-and-scroll-cues.md`) and no source publishes a length a
+ * hero must fit inside. What the trade DOES state about the fold is structural — which
+ * parts belong above it — and that is a fact about ORDER, which is what the slots below
+ * are. The two drawn frames belong to the WEB PAGE type, where the studio's own feature
+ * map already puts them and names them as seams that type has to build
+ * (`reference/copywriting-studio/02-feature-map.md` §4, the "Web page" row).
+ *
+ * WHY IT CARRIES NO CAP AT ALL, and this is the finding rather than a gap. An ad slot has
+ * a published maximum because the destination owns the field. A landing page is a page the
+ * writer controls end to end: no platform enforces a length on a headline, a subhead, body
+ * copy or a button, and the pass found no first-party number for any of them. The two
+ * fields a search engine does touch have no published length either — Google's own
+ * position is that there is no fixed length for a snippet — so there is nothing to cite
+ * and therefore nothing to cap (`caps.ts`, rule 1). This is the Meta ad's finding again in
+ * a different shape, and the honest declaration is the same one: no cap, no invented
+ * number, and the writer told where the real answer lives.
+ *
+ * WHY THE SLOTS ARE THESE. Every name below is the trade's own, transcribed from the pass
+ * above rather than composed here (ADR 0046 addendum). The pass also found what the trade
+ * does NOT agree on — how many of these blocks a page must have, and in what order beyond
+ * "headline first" — so only the parts every source names as always present are seeded,
+ * and the rest are declared roles a writer gives a section they add. Seeding a nine-part
+ * skeleton the trade itself does not agree on would be the studio deciding something about
+ * the writer's page that it has no business deciding, which is the same reason a search
+ * ad's display path is not seeded and a script's sponsor read is not.
+ */
+export const LANDING_PAGE_FORMAT: Format = {
+  id: 'format.landing-page',
+  // The first member of the WEB PAGE family the feature map names (§4). A campaign's
+  // landing page is one web page written for one campaign; the about, feature and pricing
+  // pages of that same family are that type's own unit, not this one's.
+  family: 'web',
+  label: 'Landing page',
+  // Read, not spoken and not counted at a destination — so the reading clock, which the
+  // feature map lists among the web page's own instruments, is the honest unit. The ad
+  // Formats are measured in characters because a destination counts characters; nothing
+  // counts a landing page but a reader.
+  lengthUnit: 'words',
+  tempoWpm: 240,
+  tempoSource: READING_PACE_SOURCE, // ADR 0042 §1 — the same citation the Article carries
+  editorSurface: 'prose',
+  structureTemplate: [
+    // THE HERO, and it is the one arrangement every source in the pass agrees on: the
+    // headline, the subhead and the one action, together, before a visitor scrolls.
+    {
+      role: 'headline',
+      label: 'Headline',
+      max: 1,
+      hint: 'The line a visitor decides on. It carries the offer on its own.',
+    },
+    {
+      role: 'subhead',
+      label: 'Subhead',
+      max: 1,
+      hint: 'Under the headline: the claim made specific, or how it works.',
+    },
+    {
+      role: 'cta',
+      label: 'Call to action',
+      max: 1,
+      hint: 'The one action the page is for, where a visitor meets it without scrolling.',
+    },
+    {
+      role: 'problem',
+      label: 'Problem',
+      max: 1,
+      // Not seeded: sources name it as its own block and disagree about whether a given
+      // page needs one — a short single-offer page often goes hero straight to proof.
+      // The trade's full name for it pairs the problem with the promise; the second word
+      // is not used here, because a promise in this studio is a setup and its payoff
+      // (ADR 0133) and one word means one thing (ADR 0039).
+      seed: false,
+      hint: 'The visitor’s own problem, in their words, before the offer.',
+    },
+    // The body. It is the first slot with no maximum, so it is where the Message's own
+    // sections land when a landing page is cut from one — which is right: a proposition
+    // and its pillars are the material a page is written from.
+    {
+      role: 'section',
+      label: 'Section',
+      hint: 'One part of the page under its own heading. It reads better as what the reader gets than as a list of what the product has.',
+    },
+    {
+      role: 'proof',
+      label: 'Proof',
+      // The SAME role and the same word the Message already uses for the same thing
+      // (ADR 0158), which is why a Message's Proof sections land in this slot by role
+      // when the page is cut from it rather than being poured into the body. The trade
+      // calls it social proof; the studio already calls it Proof, and one word means one
+      // thing (ADR 0039).
+      hint: 'A testimonial, a number, a logo or a result a claim can rest on.',
+    },
+    {
+      role: 'objection',
+      label: 'Objections',
+      seed: false,
+      // Risk reversal — a guarantee, a refund, a free trial — is deliberately NOT its own
+      // slot: the pass found the trade split on whether it is a section of its own or part
+      // of this one, so it is named here rather than declared as a part nobody agrees on.
+      hint: 'What makes a visitor hesitate — price, time, trust, risk, a comparison, the work of switching — answered before the last ask. Often written as questions and answers, and the place a guarantee goes.',
+    },
+    {
+      role: 'closing-cta',
+      label: 'Closing call to action',
+      max: 1,
+      seed: false,
+      hint: 'The same action again at the end. It restates the offer rather than introducing a second one.',
+    },
+  ],
+  // The Message's own three lanes, for the Message's own reasons (ADR 0158) — and one of
+  // them answers this Format's named pain directly. "The ad says one thing, the landing
+  // page opens on another" (`reference/copywriting-studio/01-pains-and-answers.md` §2) is
+  // a promise made in one document and paid off in another, which is what the promises
+  // lane already carries across a campaign's documents.
+  timelineLanes: ['threads', 'promises', 'takes'],
+  // Skim and not `preview.paginated`: a landing page is one continuous page a visitor
+  // scrolls, not a thing cut into pages, so the lens that reads it as its own sections is
+  // the one that tells the truth about it.
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE PAGE'S CHECKS, AND THE ONE IT DOES NOT DECLARE (ADR 0191).
+   *
+   * The ad set's list exactly, arrived at by the same seam and for the same reason.
+   * COVERAGE calls a section a stub when its body is under a quarter of the document's
+   * average section length, which means something only where a document is made of
+   * comparable stretches of prose. A landing page is deliberately not: its headline is a
+   * line, its subhead is a line, its call to action is two to five words, and they stand
+   * beside paragraph-length Sections and Proof. Coverage would report the page's
+   * highest-leverage line as too short, every time, on a page that is correct — the same
+   * failure the Message's own note describes for a one-sentence Proposition above
+   * paragraph-length Pillars.
+   *
+   * Everything else runs. `superlative` is a check against advertising claim rules and a
+   * landing page is where an ad's claim is repeated at length; `must-say` and
+   * `must-not-say` read the campaign brief's mandatories, which on a page are the lines
+   * legal put there. The rest are the ordinary prose checks, and a headline is prose.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  // Nothing is cut FROM a landing page, so the derive menu is empty and `sourceRoleLabel`
+  // is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
+  repurposeTargets: [],
+  methodTags: ['campaign', 'web'],
 }
 
 /* ---- the web page: the campaign's section stack (ADR 0210) ---------------------------

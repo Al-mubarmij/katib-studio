@@ -1203,8 +1203,46 @@ describe('takes tuck into one “1 of N” switcher (ADR 0140)', () => {
     expect(label.length).toBeLessThan(60)
 
     // Removing a take stayed reachable — it moved into the same one menu rather than
-    // being dropped when the rows it used to sit on went away.
-    expect(host.querySelectorAll('[role="menuitem"]')).toHaveLength(2)
+    // being dropped when the rows it used to sit on went away. Saying why one exists
+    // (ADR 0194) joined it there for the same reason: the menu is where a writer acts
+    // on ONE named version, so neither needs a row per take underneath.
+    const actions = [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    expect(actions.filter((a) => a.textContent?.startsWith('Remove:'))).toHaveLength(2)
+    expect(actions.filter((a) => a.textContent?.startsWith('Say why:'))).toHaveLength(2)
+  })
+
+  it('says why ONE version exists, in place, without a row for every take (ADR 0194)', async () => {
+    const { studio, host } = mountTakes()
+    await seedTakes(studio, ['first take', 'second take'])
+
+    const control = host.querySelector<HTMLButtonElement>('.ed-takes-switch')!
+    act(() => { control.focus(); control.click() })
+    const why = [...host.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((a) =>
+      a.textContent?.startsWith('Say why:'),
+    )!
+    act(() => why.click())
+
+    // Exactly one version is being written about, and the stack is still tucked.
+    const fields = [...host.querySelectorAll<HTMLInputElement>('.ed-takes-field')]
+    expect(fields).toHaveLength(2)
+    expect(host.querySelectorAll('.ed-takes-item')).toHaveLength(0)
+
+    const [name, note] = fields as [HTMLInputElement, HTMLInputElement]
+    act(() => {
+      // React owns the value setter on a controlled input, so type through the native
+      // one — the same way PackagingView's and MaterialReader's own tests do.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+        note,
+        'Too close to the competitor’s line.',
+      )
+      note.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    act(() => {
+      note.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    })
+    const filed = studio().takes.takes.find((t) => t.note.length > 0)
+    expect(filed?.note).toBe('Too close to the competitor’s line.')
+    expect(name.value).toBe('')
   })
 
   it('keeps the switcher focused when a take is chosen, and swaps the words in', async () => {

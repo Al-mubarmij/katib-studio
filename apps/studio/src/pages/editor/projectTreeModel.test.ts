@@ -94,12 +94,15 @@ describe('the project tree model', () => {
       'Brief',
       'Documents',
       'Materials',
+      // The words this project spells its own way (ADR 0186) — declared by the type, like
+      // the Brief, and last because it is a reference list rather than a stage of the work.
+      'Names and terms',
       // Packaging and Deliverables are NOT here: they hang under each document now
       // (ADR 0037 §2), because the records were always the document's. The Transcripts
       // root node was CUT (de-personalization #6); translations live under Deliverables.
     ])
-    // All three are ROOTS: depth 0, which the renderer publishes as `aria-level="1"`.
-    expect(rows.map((row) => row.depth)).toEqual([0, 0, 0])
+    // All four are ROOTS: depth 0, which the renderer publishes as `aria-level="1"`.
+    expect(rows.map((row) => row.depth)).toEqual([0, 0, 0, 0])
   })
 
   it('never states the project"s name or its type — that fact"s one home is the bar', () => {
@@ -149,11 +152,14 @@ describe('the project tree model', () => {
     }
   })
 
-  it('gives a PLAIN project only the two nodes it really has', () => {
+  it('gives a PLAIN project the nodes it really has, and no stage it has not got', () => {
     // The lossless-migration rule: a project written before types existed resolves to
-    // the plain type and must not grow a node with nothing behind it.
+    // the plain type and must not grow a node with nothing behind it. It still has no
+    // Brief — a plain project declares no brief fields, so that row would open onto a
+    // pack record it does not have. Names and terms is the other case: the thing behind
+    // it is the writer's own list, which every project can hold (ADR 0186).
     const rows = buildProjectTree(input({ projectType: BLANK_PROJECT_TYPE, expanded: new Set() }))
-    expect(labels(rows)).toEqual(['Documents', 'Materials'])
+    expect(labels(rows)).toEqual(['Documents', 'Materials', 'Names and terms'])
   })
 
   it('routes each node to the container that already owns its fact', () => {

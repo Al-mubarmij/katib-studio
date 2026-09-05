@@ -1,0 +1,110 @@
+/* The Sequence node (ADR 0205).
+ *
+ * One narrow column, an ordered list, and two fields per step. It obeys the same CSS law
+ * as the Brief, Packaging and Deliverables: colours only from --w-* tokens, fields FLAT
+ * (the sunken fill and the caret are the affordance), edges belong to panels, and nothing
+ * carries meaning by colour.
+ *
+ * There is no canvas and no connector line between steps: the precedent this transcribes
+ * is a plain list, and the flowchart family it deliberately does not follow draws its
+ * lines to carry branching this studio has none of (SequenceView.tsx's head).
+ */
+
+.sq-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  /* Start and sides only — the block-end belongs to `app/scrollport.css`, the same rule
+     `brief.css` states. */
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
+  background-color: var(--w-surface-page);
+  container-type: inline-size;
+}
+
+.sq-head {
+  max-inline-size: var(--w-max-content);
+  margin-block-end: var(--w-space-6);
+}
+.sq-head__title {
+  margin: 0;
+  font-family: var(--w-font-reading);
+}
+
+.sq-empty {
+  margin: 0;
+  max-inline-size: 46rem;
+}
+
+.sq-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-6);
+  max-inline-size: 46rem;
+  margin: 0;
+  padding: 0;
+  /* No visible ordinal: the derived day is the anchor a reader looks for, and no
+     surveyed tool numbers the emails in its own list (SequenceView.tsx's head). The
+     element stays an `<ol>` because the ORDER is part of what this says. */
+  list-style: none;
+}
+
+.sq-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+}
+
+.sq-step__day {
+  margin: 0;
+}
+.sq-step__open {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  /* Family only, never the `font` shorthand: the title inside carries its own type role
+     (`.w-row-title`) and the shorthand would silently reset size, weight and leading. */
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+.sq-step__open:hover .sq-step__title {
+  text-decoration: underline;
+}
+.sq-step__title {
+  font-family: var(--w-font-reading);
+}
+
+ /* Two columns down the whole list, so the gaps read as a column and the reasons read
+    as a column. The first step has no gap field, and its cell is simply empty — an
+    aligned blank, never a control that does nothing. */
+.sq-step__fields {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--w-space-3) var(--w-space-4);
+  align-items: start;
+}
+.sq-field--reason {
+  grid-column: 2;
+}
+
+.sq-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  margin: 0;
+}
+.sq-field__label {
+  margin: 0;
+}
+.sq-field__days {
+  inline-size: 6rem;
+}
+.sq-field__reason {
+  inline-size: 100%;
+}

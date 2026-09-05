@@ -23,8 +23,12 @@
 //    This is not a style preference: it is the exact trap that hid a 16px string in
 //    the History panel for months.
 //
-// Scope: the studio's own CSS. The canvas (`.pc-*`) sets the manuscript's typography
-// and is left alone — it is the writing, not the chrome.
+// Scope: the studio's own CHROME. Two surfaces set the manuscript's own typography and
+// are left alone, because they are the writing rather than the chrome around it: the
+// canvas (`.pc-*`), and the print sheet (`.pr-*`, ADR 0143) — the same manuscript on
+// paper. The sheet cannot take a `w-` role class in any case: its inks are literal
+// because paper is white whichever theme the writer is using, and a role class would
+// bring a theme token onto the page (`shared/printSheet.css`'s own header says so).
 
 import stylelint from 'stylelint';
 
@@ -45,8 +49,8 @@ const ROLE_CLASS = /-(note|error|empty|key|sub|meta|when|where|tag|val|value)$/;
 /** The properties the role class owns. */
 const TYPE_PROPS = /^(font-size|font-weight|color|text-transform|letter-spacing|line-height)$/;
 
-/** The canvas owns the manuscript's own typography. */
-const CANVAS = /\.pc-|\.ed-reels-body|\.ed-empty\b|\.ed-reels-none|\.ed-cov-none/;
+/** The canvas and the print sheet own the manuscript's own typography. */
+const CANVAS = /\.pc-|\.pr-|\.ed-reels-body|\.ed-empty\b|\.ed-reels-none|\.ed-cov-none/;
 
 function namesARole(selectorList) {
   return selectorList.split(',').some((compound) => {
