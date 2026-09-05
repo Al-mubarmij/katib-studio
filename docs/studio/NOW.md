@@ -119,6 +119,11 @@ chooser and checks Preferences ▸ Backups, as ADR 0162 requires. All nine PWA c
 across three browser engines; evidence and limits are in ADR 0126's dated addendum.
 The product sequence below is unchanged.
 
+Library replacement, 2026-09-05 (ADR 0199): the owner retired the stacked identity and
+card grid. A compact action rail and project list now use the Studio surfaces.
+Interaction checks pass; real-browser visual acceptance is pending a browser-policy
+check that is currently unavailable. This is not visually accepted yet.
+
 ## 3. The next unit
 
 **Destination profiles for copy — the search-ad set and the landing page as real

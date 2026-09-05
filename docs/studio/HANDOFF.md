@@ -34,6 +34,12 @@ Per-unit state lives in [`NOW.md`](NOW.md) (the window) and each unit's ADR — 
 
 The LIVE stop boundary is [`NOW.md`](NOW.md)'s "Stop boundary" section — one fact, one home (ADR 0109). The boundary prose that used to sit here (the N7/N8-era detail) is preserved verbatim in `reference/now-archive-2026-08.md`; the standing prohibitions that outlive any phase are listed in NOW.md and owned by their ADRs.
 
+## Library redesign acceptance
+
+ADR 0199 replaces the Library presentation. Its PR stays draft until desktop/mobile,
+both themes, Arabic names and project-action hit targets have been checked in a real
+browser. The current browser policy check is unavailable; do not bypass it.
+
 ## Run and verify
 
 - Studio: `pnpm --filter @katib/studio dev` → `http://localhost:5175`.
