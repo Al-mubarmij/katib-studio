@@ -70,6 +70,10 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // The naming sheet is written and never spoken (ADR 0207), so it carries the same two
   // the other written Formats do, for the same reason.
   'format.naming': ['deliverable.translations', 'deliverable.handoff'],
+  // A strings sheet is written and never spoken (ADR 0212), so it carries the same two.
+  // Translations belong here more plainly than anywhere else on this table: the same
+  // product string written for a second language is the ordinary case, not the exception.
+  'format.microcopy': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {

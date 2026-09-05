@@ -2,6 +2,9 @@
 
 **Provenance:** Claude Sonnet 5 · subagent · 2026-09-04
 
+**Index summary (moved from `INDEX.md` 2026-09-05 to answer its byte budget, ADR 0154's
+one-line-per-entry rule; text unchanged):** a DISCOVERY pass on the life of an "ignore"/"dismiss" decision afterwards: GitHub's three sibling alert families (code scanning, Dependabot, secret scanning) each with a different dismissal-reason vocabulary and a different extra life-after-dismissal mechanic (future-analysis suppression, an `auto_dismissed` state, a continuously rechecked `validity` fact); SonarQube's dismissed issues that reopen themselves on the next scan and a documented cross-branch desync bug; Snyk's ignores as a time-boxed lease (30-day default) stored in a version-controlled `.snyk` file; ESLint's `reportUnusedDisableDirectives`, which flags a dismissal gone STALE rather than a problem still there; and Word/Google Docs/Grammarly's three different dismissal-scope tiers (session, document-and-forever, account-and-every-surface). Four converging axes: storage medium, scope, resurfacing trigger, and whether the dismissed set is itself a visitable, auditable list. Checked 2026-09-04
+
 **The question.** When a writer or developer sets a finding aside — "ignore," "dismiss,"
 "not a problem," "leave it" — what happens to that decision AFTERWARDS, in real shipping
 software: where it is stored, how long it lasts, whether it is visible again, whether it

@@ -133,6 +133,29 @@ function ledgerRows() {
     })
 }
 
+/**
+ * Is this ADR file the ledger HOLDER'S OWN file, carried here unchanged?
+ *
+ * A branch based on another branch legitimately carries its base's ADR — a stack is how
+ * this repository builds a unit that needs an unmerged seam, and the base's ADR is not on
+ * `main` yet, so `added` above sees it and the ownership rule failed every stacked branch
+ * for a number nobody was fighting over (found by C4, ADR 0212, stacked on ADR 0207's).
+ *
+ * The narrow question that separates inheriting from taking: does the holder's own ref
+ * carry this exact path at this exact blob? If it does, both branches hold ONE file and
+ * the ledger is right about whose it is; the file leaves this diff when the holder merges
+ * and this branch takes `main`. If the blob differs, or the holder does not carry the path
+ * at all, this branch really is holding the number against the ledger and still fails.
+ */
+function inheritedFrom(holderBranch, file) {
+  if (!holderBranch) return false
+  const path = `${DECISIONS}${file}`
+  const theirs = git(['rev-parse', `--verify`, `--quiet`, `origin/${holderBranch}:${path}`])
+  if (!theirs) return false
+  const mine = git(['rev-parse', '--verify', '--quiet', `HEAD:${path}`])
+  return !!mine && mine === theirs
+}
+
 function refFindings({ fetch = true } = {}) {
   if (fetch) {
     git(['fetch', '--quiet', '--prune', 'origin'])
@@ -191,7 +214,14 @@ function refFindings({ fetch = true } = {}) {
       for (const adr of added) {
         const row = rows.find((r) => r.number === adr.number && r.status === 'claimed')
         if (!row) problems.push(`${DECISIONS}${adr.file} holds a number nothing claimed on the ledger. Run: pnpm run studio:adr-claim <slug>`)
-        else if (row.branch !== branch) {
+        else if (row.branch === branch) continue
+        else if (inheritedFrom(row.branch, adr.file)) {
+          notices.push(
+            `${DECISIONS}${adr.file}: ${pad(adr.number)} is ${row.branch}'s, and this branch carries that ` +
+              'branch\'s own file unchanged, so it is INHERITED rather than taken — this build is not ' +
+              'failed for it. It leaves this diff when that branch merges and this one takes main.',
+          )
+        } else {
           problems.push(`${DECISIONS}${adr.file}: ${pad(adr.number)} is claimed on the ledger by ${row.branch}, not by ${branch}.`)
         }
       }

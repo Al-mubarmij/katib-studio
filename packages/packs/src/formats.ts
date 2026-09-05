@@ -761,3 +761,195 @@ export const NAMING_FORMAT: Format = {
   ],
   methodTags: ['campaign', 'naming'],
 }
+
+/**
+ * THE STRINGS SHEET (roadmap C4, ADR 0212) — the campaign's product copy, one string a
+ * section, and the studio's first Format whose section TITLES are not headings.
+ *
+ * THE LABEL IS "Strings sheet" and it is a singular noun phrase on purpose: File ▸ Add
+ * document builds its row as "Add a <label>" (`commands.ts`), which the plural this
+ * Format first carried made ungrammatical — caught in the browser, not in a test. It
+ * pairs with the naming sheet beside it, and "strings" is the one word the writer, the
+ * developer and the file all use for the same thing.
+ *
+ * THE PAIN IT ANSWERS. A campaign that launches a product writes the product's own text
+ * too — the button the reader presses, the label above the field, the sentence shown when
+ * a list is empty, the message when something fails — and that text is handed to a
+ * developer, not to a reader. The archived copywriting pass named the surface
+ * ("Spreadsheet-like **key → string** table … export CSV/JSON",
+ * `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * §2A) and named why it must differ: microcopy is "closer to a localization file than a
+ * document". The studio had the FILE from ADR 0195 and not the WRITING: a campaign could
+ * hand over keyed strings derived from whatever prose it happened to hold, and had
+ * nowhere to write forty product strings on purpose.
+ *
+ * WHAT MAKES IT KEYED, and it is one word of data. `keyedStrings: true` declares that a
+ * section of this Format is a PAIR: the section title is the key somebody else looks the
+ * string up by, the section body is the string. Nothing else in the studio changes shape
+ * for it — the writing is sections of prose on the ADR 0014 canvas, so Findings, the
+ * craft instruments, Names and terms, the copy checks and the Arabic checks all reach
+ * every string without one of them being wired again, and the hand-off file is built from
+ * the sections themselves rather than from a second grid holding a private copy.
+ *
+ * NO SECOND EXPORTER, and the word is what makes that possible. The copy deck already
+ * hands a developer `copy-strings.csv` and `copy-strings.json` (ADR 0195), and it derives
+ * a key for every document by slugifying the document title and the section title —
+ * because ordinary prose has no key to read. A strings sheet does: the writer typed it.
+ * So this Format changes what the ONE exporter reads, not how many exporters there are —
+ * `cart.checkout` goes out verbatim rather than as `cart-and-upload.cart-checkout`, and
+ * the column that carries a section's title for every other document carries this one's
+ * slot label instead. A second serializer would have been a second answer to a question
+ * ADR 0195 had already answered.
+ *
+ * THE GRID IS THE SKIM LENS, the same answer the naming sheet gives (ADR 0207). Skim
+ * collapses every section to its role label, its title and its opening line
+ * (`apps/studio/src/pages/editor/SkimView.tsx`), which over one-line sections IS the
+ * key → string table read down a page: kind, key, string. Building a spreadsheet surface
+ * would hand-roll a shipped pattern (ADR 0046) and take the writing off the canvas — the
+ * mistake ADR 0201 backed out.
+ *
+ * THE SLOTS ARE KINDS OF CONTROL, and that carving was chosen rather than assumed. A
+ * 2026-09-05 pass read four published design systems and found four taxonomies that do
+ * not match each other (`research/ui-text-kinds-and-published-guidance.md`). Shopify
+ * Polaris divides its guidance by CONCERN — Fundamentals, Grammar and mechanics, Naming,
+ * Error messages, Alternative text, Inclusive language — a shape for a rulebook, not a
+ * label one string can wear: no string is "grammar and mechanics". The other three
+ * divide by the control the text lives in: the GOV.UK Design System by component
+ * (Error message, Hint, Label, Legend, Character count…), Mailchimp's content style guide
+ * by control type (button, checkbox, menu, form field), and IBM Carbon by carving buttons
+ * out into an action-label glossary of their own. A role is what the writer picks when
+ * they add a line, so a role here is a control. Every label below is transcribed from one
+ * of those sources and cited on its own slot; none is composed.
+ *
+ * THERE ARE NO CAPS, and that is a finding rather than an omission. `SectionSlot.cap`
+ * (ADR 0208) states a destination's PUBLISHED maximum, and the same pass looked for one:
+ * neither Polaris nor GOV.UK publishes a character or word limit for any kind of UI copy,
+ * and both refuse to, explicitly. GOV.UK's own character-count component says "Always
+ * test your service without a character count first" and, where a limit is warranted,
+ * "Find out what this is by doing user research and data analysis"; Polaris declines a
+ * number for truncation and for alt text and calls the decision contextual. The only
+ * numbers either publishes are for real-world DATA FORMATS — an email address at 254
+ * characters, a National Insurance number at 13 — which are not copy. A cap whose source
+ * cannot be named is not a cap (`caps.ts`, rule 1), so this Format declares none, and the
+ * per-key limit the archive imagined is a WRITER'S limit rather than a destination's —
+ * a different field, not this one, and recorded as open in ADR 0212.
+ *
+ * WHAT IS DELIBERATELY NOT HERE. No state column (default/empty/error/loading): the
+ * archive's own row lists it beside the kinds, and reading the real sources shows it IS
+ * the kind — an empty state and an error message are two of the sections below, not two
+ * values of a field on one section. No aria-label column: Polaris makes alternative text
+ * a kind of writing in its own right, so it is a slot here, where the checks reach it,
+ * rather than a second box beside another string. No short-variant column: keeping
+ * alternate wordings is what Takes already are (ADR 0194), and a second mechanism for the
+ * same thing is the duplication the pattern table exists to stop.
+ */
+export const MICROCOPY_FORMAT: Format = {
+  id: 'format.microcopy',
+  family: 'campaign',
+  label: 'Strings sheet',
+  // A sheet of strings has no clock, and its length is how many strings are on it — one
+  // section is one string, the same reading the naming sheet gives `'lines'` (ADR 0207)
+  // and the Thread gives `'posts'`. `tempoWpm`/`tempoSource` are omitted for the
+  // `Format` type's own stated reason: tempo is meaningless here.
+  lengthUnit: 'lines',
+  editorSurface: 'prose',
+  // The one word that makes this Format what it is. See the header.
+  keyedStrings: true,
+  structureTemplate: [
+    {
+      role: 'heading',
+      label: 'Heading',
+      hint: 'The heading is the key a developer looks this string up by. Write the string underneath it.',
+    },
+    {
+      role: 'label',
+      label: 'Label',
+      hint: 'The words above or beside a field. GOV.UK gives a label its own component, separate from the hint under it.',
+    },
+    {
+      role: 'button',
+      label: 'Button',
+      // The one kind all four sources agree is its own thing, and the one IBM Carbon
+      // gives a whole glossary to — one approved meaning per verb, which is this
+      // studio's own reserved-word rule (ADR 0039) arrived at independently.
+      hint: 'What the button says. Mailchimp’s rule is a verb, in sentence case; Carbon keeps one meaning per verb.',
+    },
+    {
+      role: 'hint',
+      label: 'Hint',
+      hint: 'The line under a field that says what to enter. GOV.UK calls it hint text and keeps it out of the label.',
+    },
+    {
+      role: 'error',
+      label: 'Error message',
+      hint: 'Polaris writes an error in three parts: a heading that states the effect, a body that explains how to fix it, and an optional one-step action.',
+    },
+    {
+      role: 'empty-state',
+      label: 'Empty state',
+      hint: 'What the screen says when there is nothing in it yet.',
+    },
+    {
+      role: 'alt-text',
+      label: 'Alternative text',
+      hint: 'What an image says to somebody who cannot see it. Polaris treats it as its own kind of writing, not a field on the image.',
+    },
+  ],
+  // The Thread's two lanes, for the campaign's reasons — `threads` because a campaign's
+  // pillars are declared in the Message and named on the sections that carry them, and
+  // `takes` because an alternate wording is what a Take already is (ADR 0194), which is
+  // why the archive's "short-variant column" is not a column here.
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  // Nothing is cut FROM a strings sheet. Empty means the derive submenu says so rather
+  // than opening onto nothing (this file's own header rule).
+  repurposeTargets: [],
+  deliverableSetIds: ['publish.campaign'],
+  // Born blank, not derived, and for a sharper version of the naming sheet's reason
+  // (ADR 0207, ADR 0135): a product's button labels are not cut from a marketing
+  // message, and `deriveDocumentFromSource` would prove it — with no role id in common
+  // every one of the Message's sections lands in the target's first repeatable slot
+  // (`derivedDocument.ts`), so a campaign's proposition paragraph would arrive as a
+  // button label. WHICH project types offer it is the type's own `standaloneFormatIds`
+  // (ADR 0207), so this row cannot leak into a video's File menu.
+  standaloneCreation: true,
+  // No `packagingProfileIds`: what a strings sheet is packaged by is the product it is
+  // written for, and a campaign publishes to nowhere (ADR 0169's reason).
+  /**
+   * WHICH CHECKS RUN OVER A SHEET OF STRINGS (ADR 0191, ADR 0212). Two are omitted, each
+   * for a reason a published source gives.
+   *
+   * COVERAGE is out for the naming sheet's reason in the opposite shape. It calls a
+   * section a stub when it runs under a quarter of the piece's average section length,
+   * which needs comparable stretches of prose. Here the sections are deliberately
+   * INCOMPARABLE by kind: a button is a verb, an error message is a sentence naming the
+   * failure and the way out (GOV.UK's own error templates,
+   * `research/ui-text-kinds-and-published-guidance.md` §2), so an average across them is
+   * an average of a word and a paragraph, and every button on the sheet would read as a
+   * stub.
+   *
+   * ECHO is out because repetition here is the STANDARD, not the defect. IBM Carbon
+   * ships an action-label glossary of one entry per approved verb, each carrying the one
+   * meaning that word may hold — Add, Apply, Cancel, Update — so the same verb on every
+   * button that does the same thing is exactly what a product's strings are supposed to
+   * do (same entry, §3b). A check that flagged the second "Cancel" would be arguing with
+   * the published convention.
+   *
+   * The rest earn their place over one line of product copy: filler and filter words
+   * (plain English is what every source in that entry asks for), a weak opener where a
+   * button is supposed to start with its verb, a figure to eyeball, a cliché, the
+   * writer's own pulled constraints, and the campaign brief's must-say and must-not-say
+   * terms — a legal line lands in an error message as readily as in an advert. The
+   * superlative check (ADR 0191) stays for the same reason it does on the naming sheet:
+   * puffery in an empty state is puffery.
+   */
+  checkIds: [
+    'filler', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'microcopy'],
+}

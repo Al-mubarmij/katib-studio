@@ -307,6 +307,10 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // Same as the Message, and for the same reason: the campaign's set names no file that
   // depends on words being spoken, so a naming sheet's surface withholds nothing.
   'format.naming': [],
+  // Same again for the strings sheet (ADR 0212). The developer's keyed-strings files are
+  // ADR 0195's, produced for every document in a campaign, so declaring `keyedStrings`
+  // changes what the KEYS are and never whether the file exists — nothing is withheld.
+  'format.microcopy': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

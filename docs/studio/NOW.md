@@ -183,10 +183,13 @@ the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough
 has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
 limits). M14's walkthrough found its second instance on 2026-09-05: a Naming sheet, which
 declares no tempo at all, still reads `Reading ≈ 0 min` in the status bar, because ADR 0015's
-reading clock prints for every Format (ADR 0207's limits). Also unowned, named by ADR 0195:
-the deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is what the
-trade actually hands over — the seam is `export.ts`'s shared block model, and it is its own
-unit.
+reading clock prints for every Format (ADR 0207's limits). C4's walkthrough found the third
+on 2026-09-05, on the Strings sheet, and named the condition that covers all of them: a
+Format whose length unit is not a clock (ADR 0212 §5.1). PR #78 is changing the same lines
+for `'chars'`, so it lands there rather than in a fourth branch. Also unowned, named by ADR
+0195: the deck's per-section **notes do not reach File ▸ Export ▸ Word or PDF**, which is
+what the trade actually hands over — the seam is `export.ts`'s shared block model, and it is
+its own unit.
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.
@@ -202,17 +205,25 @@ needed, and that seam was already broken: `File ▸ Add document` read a Format'
 "Add a Short". From-scratch creation is now declared per project type
 (`ProjectType.standaloneFormatIds`).
 
+**C4 shipped on 2026-09-05 (ADR 0212): the Strings sheet**, the campaign's product copy.
+One Format record again, one optional word on the `Format` type, and no new serializer.
+A section IS a keyed string — the title is the key, the body is the string, the role is the
+kind of control — so the Skim lens reads as the archive's key → string table with nothing
+built for it, and the studio's checks reach every string. It adds NO exporter: ADR 0195's
+`copy-strings.csv`/`.json` already leave the copy deck, and this unit makes that one
+exporter take the writer's OWN key — `cart.checkout` verbatim rather than
+`cart-and-upload.cart-checkout` — where the Format says the title is a key. Its roadmap row
+is C4 in PR #76 and is not tickable from this branch; the merge ticks it. **No caps, and that is a finding:** neither
+Shopify Polaris nor the GOV.UK Design System publishes a character limit for UI copy and
+both refuse to in writing (`research/ui-text-kinds-and-published-guidance.md`), so the
+archive's "per-key char limit" is a WRITER'S limit, not a destination's, and is not built.
+
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
 
-**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
-owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
-cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
-`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
-which is what makes an Arabic description honest against YouTube's byte limit, where the
-panel had been reporting characters remaining of a field already refused. Live for
-YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
-is still the Campaign spec's, and nothing here answers part 1's four open calls.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): roadmap **M5**, the slot and its published cap (ADR 0208), shipped
+2026-09-04 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
