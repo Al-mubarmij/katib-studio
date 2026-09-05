@@ -52,7 +52,7 @@ function documentWith(overrides: Partial<StudioDocument> = {}): StudioDocument {
   }
 }
 
-function render(document: StudioDocument, lanes: readonly TimelineLane[]) {
+function render(document: StudioDocument, lanes: readonly TimelineLane[], ladderId?: string) {
   return renderToStaticMarkup(
     <TimelineLanes
       document={document}
@@ -61,6 +61,7 @@ function render(document: StudioDocument, lanes: readonly TimelineLane[]) {
       renderCurve={() => <p data-testid="curve">Existing curve</p>}
       takes={NO_TAKES}
       tempoWpm={TEMPO}
+      ladderId={ladderId}
     />,
   )
 }
@@ -504,5 +505,64 @@ describe('format-driven Timeline lanes', () => {
       const absent = render(source, ['sections'])
       expect(absent).not.toContain('data-timeline-lane="exposure"')
     })
+  })
+})
+
+/**
+ * THE AWARENESS-LADDER RIBBON (ADR 0216) — the sales page's blocks in document order,
+ * each showing the rung the writer marked it for.
+ *
+ * The three things worth pinning: it reads DOCUMENT order rather than ladder order (the
+ * point is the sequence the page climbs, including where it doubles back), it shows only
+ * marked blocks, and it counts nothing — there is no readout anywhere saying a rung is
+ * missing, which is the one thing this lane refuses (ADR 0004).
+ */
+describe('the awareness-ladder ribbon', () => {
+  const marked = () =>
+    documentWith({
+      sections: [
+        { id: 'first', title: 'Lead', body: 'The problem, in their words.', stage: 'problem-aware' },
+        { id: 'second', title: 'Proof', body: 'A result to rest on.' },
+        { id: 'third', title: 'Offer', body: 'The terms and the ask.', stage: 'unaware' },
+      ],
+    })
+
+  function laneMeta(markup: string): string[] {
+    const host = document.createElement('div')
+    host.innerHTML = markup
+    return [...host.querySelectorAll('[data-timeline-lane="stages"] .ed-timeline-card-meta')].map(
+      (node) => node.textContent ?? '',
+    )
+  }
+
+  it('shows the marked blocks in DOCUMENT order, with each rung’s own plain name', () => {
+    const markup = render(marked(), ['stages'], 'ladder.reader-awareness')
+    expect(laneCards(markup, 'stages')).toEqual(['Lead', 'Offer'])
+    // Document order, not ladder order: `most-aware` is the last rung and the block
+    // marked `unaware` is the last block, and the ribbon says so.
+    expect(laneMeta(markup)).toEqual(['That something is wrong', 'Nothing at all'])
+  })
+
+  it('leaves an unmarked block out, exactly as the keywords lane leaves an untagged one out', () => {
+    expect(laneCards(render(marked(), ['stages'], 'ladder.reader-awareness'), 'stages')).not.toContain('Proof')
+  })
+
+  it('says so plainly when nothing is marked yet, and never that something is missing', () => {
+    const markup = render(documentWith(), ['stages'], 'ladder.reader-awareness')
+    expect(markup).toContain('No blocks marked yet.')
+    expect(markup).not.toMatch(/missing|incomplete|of 5|coverage/i)
+  })
+
+  it('shows a rung id it cannot resolve rather than a blank card', () => {
+    const later = documentWith({
+      sections: [{ id: 'first', title: 'Lead', body: 'Words.', stage: 'a-rung-from-a-later-build' }],
+    })
+    expect(laneMeta(render(later, ['stages'], 'ladder.reader-awareness'))).toEqual([
+      'a-rung-from-a-later-build',
+    ])
+  })
+
+  it('renders nothing at all for a Format that does not declare the lane', () => {
+    expect(render(marked(), ['sections'])).not.toContain('data-timeline-lane="stages"')
   })
 })

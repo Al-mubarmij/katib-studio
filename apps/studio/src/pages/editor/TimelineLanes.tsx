@@ -13,6 +13,7 @@ import {
   type StudioDocument,
   type TimelineLane,
 } from '@katib/core'
+import { ladderFor, ladderRungFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
 import { shotCoverage } from './preview'
@@ -27,6 +28,12 @@ const LANE_LABELS: Record<TimelineLane, string> = {
   reels: 'Shorts',
   'held-beats': 'Held beats',
   takes: 'Takes',
+  // The awareness-ladder ribbon (ADR 0216). "Awareness" is the trade's own word for
+  // this ladder and the word the Campaign brief already uses to a writer — "Advertising
+  // calls these the stages of awareness" — so the lane, the Inspector's row and the
+  // brief all say one thing (ADR 0039). Not "Stages": that would name the ladder's
+  // rungs rather than what they are rungs OF, and it is the vaguer of the two.
+  stages: 'Awareness',
   // Not "Coverage": that word is already the Coverage lens (sections linked to a
   // research Material, `CoverageView.tsx`) — a different fact entirely (ADR 0039,
   // ADR 0095). "Exposure" is the corpus's own settled name for this reading
@@ -86,6 +93,14 @@ interface TimelineLanesProps {
   takes: DocTakes
   /** The Format's spoken tempo — what turns a section's words into a card width. */
   tempoWpm: number
+  /**
+   * The ladder this Format declares, by id (`Format.sectionLadderId`, ADR 0216) — what
+   * the `stages` lane resolves its rung labels through. A prop rather than another read
+   * off `document`, for the Takes store's own reason: the rungs are pack data, not the
+   * writer's manuscript, and this component keeps knowing nothing about any vocabulary
+   * until it is handed one. Absent on every Format that declares no ladder.
+   */
+  ladderId?: string
 }
 
 /** A short, neutral preview: enough to recognise a place without creating a second editor. */
@@ -156,6 +171,7 @@ export function TimelineLanes({
   renderCurve,
   takes,
   tempoWpm,
+  ladderId,
 }: TimelineLanesProps) {
   // A malformed third-party pack should not duplicate a lane, but its declaration order
   // otherwise remains authoritative.
@@ -400,6 +416,55 @@ export function TimelineLanes({
                       onJump={onJump}
                       seconds={spokenSeconds(section.body, tempoWpm)}
                       meta={`${kept.length} ${kept.length === 1 ? 'take' : 'takes'}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </Lane>
+          )
+        }
+
+        /*
+         * THE AWARENESS-LADDER RIBBON (ADR 0216) — the page's blocks in document order,
+         * each showing the rung of the reader's ladder the writer marked it for.
+         *
+         * A long persuasive page is a stage-sequenced argument, and this is the reading
+         * that shows the sequence: where the page starts, where it moves, and whether it
+         * doubles back. The archive's own mapping of that overlay onto this studio is a
+         * lane here rather than a new strip beside the writing
+         * (`RESEARCH-copywriting-deliverables.md` line 183).
+         *
+         * A block the writer has NOT marked is left out, exactly as an untagged section
+         * is left out of `threads` — this is a lane about where the marks ARE. Nothing
+         * counts them, nothing says a rung is missing, and no order is called wrong: a
+         * coverage meter over these marks is the one thing this lane refuses, because
+         * the copywriting corpus found no real tool that scores a draft's structural
+         * coverage and ADR 0004 forbids inventing one
+         * (`research/copywriting-studio-features.md`).
+         */
+        if (lane === 'stages') {
+          const ladder = ladderFor(ladderId)
+          const marked = document.sections.filter((section) => section.stage !== undefined)
+          return (
+            <Lane key={lane} lane={lane}>
+              {marked.length === 0 ? (
+                <p className="w-empty ed-timeline-empty">
+                  No blocks marked yet. Say who a block is written for in the Inspector.
+                </p>
+              ) : (
+                <div className="ed-timeline-track">
+                  {marked.map((section) => (
+                    <SectionCard
+                      key={section.id}
+                      id={section.id}
+                      title={sectionTitle(section.title)}
+                      body={section.body}
+                      onJump={onJump}
+                      seconds={spokenSeconds(section.body, tempoWpm)}
+                      // A rung this build cannot resolve shows its stored id rather than
+                      // nothing: the writer's mark is still theirs, and a blank card
+                      // would read as an unmarked block.
+                      meta={ladderRungFor(ladder, section.stage)?.label ?? section.stage}
                     />
                   ))}
                 </div>

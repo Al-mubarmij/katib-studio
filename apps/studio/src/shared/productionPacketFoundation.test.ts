@@ -31,6 +31,9 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.thread': ['publish.long-video', 'publish.campaign'],
   'format.article': ['publish.long-video', 'publish.campaign'],
   'format.message': ['publish.campaign'],
+  // The long sales page is a campaign asset and nothing else (ADR 0216): it belongs to no
+  // video's job, so it names the campaign's deck alone.
+  'format.sales-page': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

@@ -201,6 +201,10 @@ export function Shelf({
               // including the writer's own pace. Re-deriving it here from the bare Format
               // clock was the drift that made these cards count at 150 alone.
               tempoWpm={timelineTempoWpm}
+              // The ladder the Format declares, for the Awareness lane's rung labels
+              // (ADR 0216). Undefined on every Format that declares none, which is every
+              // Format but the sales page.
+              ladderId={format?.sectionLadderId}
             />
           </div>
         )}

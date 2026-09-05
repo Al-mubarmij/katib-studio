@@ -55,6 +55,7 @@ import {
   toggleSectionReel,
   toggleSectionThread,
   setSectionRole,
+  setSectionStage,
   updateMaterial,
   updateHeldBeat,
   updateSection,
@@ -1341,6 +1342,60 @@ describe('setSectionRole', () => {
     const doc = createDocument(FORMAT, { now: NOW })
     setSectionRole(doc, doc.sections[0]!.id, 'sponsor')
     expect(doc.sections[0]?.role).toBe('hook')
+  })
+})
+
+/**
+ * The rung mark (ADR 0216) — who a block is written for, beside the role that says what
+ * it is. It shares `setSectionRole`'s one implementation, so these tests are the same
+ * four questions asked of the other field: the two marks cannot drift apart silently, and
+ * if they ever do, one of these fails.
+ */
+describe('setSectionStage', () => {
+  it('marks a section with a rung, and leaves its role alone', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const id = doc.sections[0]!.id
+    const marked = setSectionStage(doc, id, 'problem-aware')
+    expect(marked.sections[0]?.stage).toBe('problem-aware')
+    expect(marked.sections[0]?.role).toBe('hook')
+  })
+
+  it('takes the mark off by DELETING the key, not by storing an empty string', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const id = doc.sections[0]!.id
+    const cleared = setSectionStage(setSectionStage(doc, id, 'unaware'), id, null)
+    expect(cleared.sections[0]?.stage).toBeUndefined()
+    expect('stage' in cleared.sections[0]!).toBe(false)
+  })
+
+  it('is residue-free: marked and unmarked again is the document that never was', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const id = doc.sections[0]!.id
+    const round = setSectionStage(setSectionStage(doc, id, 'most-aware'), id, null)
+    expect(JSON.stringify(round)).toBe(JSON.stringify(doc))
+  })
+
+  it('returns the SAME document on a no-op or an unknown section', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const id = doc.sections[0]!.id
+    const marked = setSectionStage(doc, id, 'unaware')
+    expect(setSectionStage(marked, id, 'unaware')).toBe(marked)
+    expect(setSectionStage(doc, 'nope', 'unaware')).toBe(doc)
+    expect(setSectionStage(doc, id, null)).toBe(doc)
+  })
+
+  it('keeps a rung id it has never heard of — core learns no vocabulary', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    const id = doc.sections[0]!.id
+    expect(setSectionStage(doc, id, 'a-rung-from-a-later-build').sections[0]?.stage).toBe(
+      'a-rung-from-a-later-build',
+    )
+  })
+
+  it('never mutates the document handed to it', () => {
+    const doc = createDocument(FORMAT, { now: NOW })
+    setSectionStage(doc, doc.sections[0]!.id, 'unaware')
+    expect(doc.sections[0]?.stage).toBeUndefined()
   })
 })
 

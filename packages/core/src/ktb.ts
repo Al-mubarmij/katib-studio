@@ -667,6 +667,12 @@ function parseSection(value: unknown, path: string): Section {
   }
   const role = optionalString(value.role, `${path}.role`)
   if (role !== undefined) section.role = role
+  // The rung this block is written for (ADR 0216), read exactly as `role` is: a plain
+  // string, kept as written. A rung id THIS build does not know is left where it is
+  // rather than dropped — an archive written by a later build carries marks this one has
+  // never heard of, and rewriting it would silently delete the writer's decision.
+  const stage = optionalString(value.stage, `${path}.stage`)
+  if (stage !== undefined) section.stage = stage
   if (value.threads !== undefined) {
     if (!Array.isArray(value.threads) || !value.threads.every((thread) => typeof thread === 'string')) {
       invalidArchiveField(`${path}.threads`)

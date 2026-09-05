@@ -598,7 +598,15 @@ export const MESSAGE_FORMAT: Format = {
    * those exist would be an id with nothing behind it, and this file's own header rule is
    * that a dangling id stays inert rather than being rendered as a promise kept.
    */
-  repurposeTargets: ['format.newsletter', 'format.article', 'format.thread'],
+  repurposeTargets: [
+    'format.newsletter',
+    'format.article',
+    'format.thread',
+    // The LONG SALES PAGE joins them (ADR 0216). It needed no seam that did not exist —
+    // its parts are sections, its ladder is pack data, and nobody publishes a cap on a
+    // sentence of it — which is what separates it from the two assets still absent.
+    'format.sales-page',
+  ],
   /**
    * A campaign's source document is the Message, so the derive menu says so (ADR 0167).
    * Without this line a writer cutting an email out of a Message would read "from Script",
@@ -632,4 +640,259 @@ export const MESSAGE_FORMAT: Format = {
     'superlative',
   ],
   methodTags: ['campaign', 'message'],
+}
+
+/* ---- the long sales page: the campaign's stage-sequenced argument (ADR 0216) ---------
+ *
+ * The archive's Long Sales-Page Editor, one of the eight surface archetypes its research
+ * says a copywriter's work actually needs:
+ *
+ *   "Long-form editor with **section blocks tagged to awareness stage**; a framework rail
+ *    (AIDA/PAS/FAB) and an **awareness-ladder ribbon**; runtime/read-length meter …
+ *    Long-form persuasion is *stage-sequenced argument*; needs structure overlays a plain
+ *    editor lacks"
+ *   — `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ *     §2A, line 82.
+ *
+ * WHAT IT IS THAT THE LANDING PAGE IS NOT. Both are pages that sell, and they are not the
+ * same deliverable. A landing page is one offer and one action a visitor meets without
+ * scrolling (ADR 0211); a long sales page is the direct-response tradition's sales LETTER,
+ * read at length, and its distinguishing claim is the one the archive gives above — the
+ * argument is sequenced by where the READER is standing, block by block. So the two share
+ * the roles that are the same thing (`headline`, `subhead`, `proof`, `objection`, `cta` —
+ * one word, one thing, ADR 0039) and this one adds the parts only the long-form tradition
+ * names: a lead, a story, the benefit bullets, a guarantee, urgency and a P.S.
+ *
+ * WHERE THE PARTS COME FROM, and what the sources do NOT settle.
+ * `research/long-form-sales-page-structure.md` (2026-09-05) §1 checked what the published
+ * record says such a page is built from and found strong convergence on the SET of jobs
+ * across Copyhackers, AWAI, CoSchedule, Systeme.io, ThriveThemes and two practitioners'
+ * own guides — and NO convergence on one canonical order: "No two secondary sources
+ * checked this pass gave an identical page-by-page anatomy; what converges is the SET of
+ * jobs, not one canonical sequence." So the order below is the one those accounts most
+ * commonly present, and it is a STARTING ARRANGEMENT the writer reorders on the canvas,
+ * never a schema a draft is checked against. Only the four parts every account names —
+ * the headline, the lead, the offer and the ask — are seeded; the rest are declared roles
+ * a writer gives a section they add (`seed: false`, ADR 0026's sponsor-read rule), because
+ * seeding a twelve-part skeleton the trade itself does not agree on would be the studio
+ * deciding something about the writer's page it has no business deciding.
+ *
+ * NO CAP ON ANY SLOT, and it is the finding rather than a gap (ADR 0208's rule 1: a number
+ * whose source cannot be named is not a cap). §2 of the same pass went looking for a
+ * published length and found none: nobody states a maximum, the reference word counts that
+ * circulate disagree with each other (short-form under about 1,200 words; "long-form"
+ * variously 2,500 to 8,000; one platform's own stated average of 5,000), every teller
+ * frames their own number as non-binding, and the trade's own maxim is "as long as it takes
+ * to make the sale, no longer" — whose usual attribution the pass could not verify. A
+ * disputed range from secondary sources is not a cap, so nothing here declares one.
+ *
+ * WHAT IS DELIBERATELY NOT HERE. A coverage meter over the stage marks — "which awareness
+ * stages / framework beats are present or missing" — which the archive itself ranks as an
+ * idea (§4, line 167). It is refused twice over: this corpus already checked and found NO
+ * real shipped tool that scores a draft's framework coverage
+ * (`research/copywriting-studio-features.md`, correcting the archived idea), and a
+ * structural verdict over a writer's page is exactly what ADR 0004 forbids. The marks are
+ * a reading, never a readout.
+ */
+export const SALES_PAGE_FORMAT: Format = {
+  id: 'format.sales-page',
+  // The archive's own tier for this kind of writing (§1D, "Long-form & sequenced"), which
+  // is also where the spot and the VSL land when they arrive as timed variants of this
+  // surface (§2A, line 85) — grouping only, and it groups the right things.
+  family: 'long-form',
+  label: 'Sales page',
+  // Read, not spoken, and counted by nobody but a reader — so the reading clock, at the
+  // Article's number and with the Article's citation (ADR 0042 §1). This is also §2A:82's
+  // own "runtime/read-length meter": a long page's length is the thing a writer of it
+  // most wants stated, and `tempoWpm` is what turns the word count into the estimate the
+  // Inspector and the status bar already show. No new instrument is built for it.
+  lengthUnit: 'words',
+  tempoWpm: 240,
+  tempoSource: READING_PACE_SOURCE,
+  editorSurface: 'prose',
+  /**
+   * THE LADDER A BLOCK MAY BE MARKED AGAINST (`ladders.ts`, ADR 0216) — Schwartz's five
+   * stages of awareness, the one thing every source on this kind of page names as what
+   * orders it. Declared HERE and on no other Format, which is what makes it a capability
+   * of this kind of writing rather than a control wired to appear everywhere: a video
+   * script's beats have no reader-stage to be written for, and a landing page is one
+   * stage by definition.
+   */
+  sectionLadderId: 'ladder.reader-awareness',
+  structureTemplate: [
+    {
+      // Named first by every account in the pass (§1). Seeded: a sales page without a
+      // headline is not one.
+      role: 'headline',
+      label: 'Headline',
+      max: 1,
+      hint: 'The promise the whole page has to earn, in one line.',
+    },
+    {
+      // "a headline (and often a sub-headline)" — OFTEN, not always, so it is offered
+      // rather than seeded. The same word the landing page uses for the same thing.
+      role: 'subhead',
+      label: 'Subhead',
+      max: 1,
+      seed: false,
+      hint: 'Under the headline: the claim made specific, or who it is for.',
+    },
+    {
+      // The long-form tradition's own named opener, and the part a landing page has no
+      // equivalent of: it names the reader's problem or desire in the reader's own
+      // language before anything is offered (§1, block 2).
+      role: 'lead',
+      label: 'Lead',
+      max: 1,
+      hint: 'The opening. The reader’s own problem or want, in their words, before a word about the thing.',
+    },
+    {
+      // THE RUNNING ARGUMENT, and the slot that makes a derived page work. AWAI's own
+      // account of a long sales letter is "a headline and lead as foundational elements;
+      // a **body** built around a core story or big idea" (§1) — the middle of the page
+      // is prose under its own headings, and the named blocks below are the parts of it
+      // the trade singles out, not a replacement for it. It is also the FIRST seeded slot
+      // with no maximum, which is what `deriveDocumentFromSource` means by "the body": a
+      // Message's proposition and its pillars land HERE when a page is cut from one, which
+      // is right, because a proposition and its pillars are the material a page is written
+      // from. Without it they landed on the ask, which is where the browser pass found
+      // them. Same role and same word as the Message's own body sections (ADR 0039).
+      role: 'section',
+      label: 'Section',
+      hint: 'One part of the argument under its own heading. It reads better as what the reader gets than as a list of what the thing has.',
+    },
+    {
+      // §1 block 3, "Story or agitation" — narrative or amplification of the pain. No
+      // maximum: the accounts differ on whether it is one passage or several.
+      role: 'story',
+      label: 'Story',
+      seed: false,
+      hint: 'What the problem costs, or the story that makes it felt. Written to be stayed with, not hurried past.',
+    },
+    {
+      // §1 block 4. The SAME role and the same word the Message already uses for the same
+      // thing (ADR 0158, ADR 0039) — and it is SEEDED for that reason: a Message's Proof
+      // sections then land in this slot BY ROLE when a page is cut from one, rather than
+      // being poured into the body with everything else.
+      role: 'proof',
+      label: 'Proof',
+      hint: 'A testimonial, a number, a result or a credential a claim can rest on.',
+    },
+    {
+      // §1 block 5. Seeded: the page exists to make one.
+      role: 'offer',
+      label: 'Offer',
+      max: 1,
+      hint: 'What is actually being sold, what is included, and what it costs.',
+    },
+    {
+      // §1 block 6 — a distinct, named block in the trade rather than a bulleted list
+      // inside the body. AWAI's own term of art for the kind that teases a result without
+      // revealing how it is reached is a "fascination"; the studio uses the plain word
+      // and names the trade's in the hint, the rule ADR 0004 sets for a trade label.
+      role: 'benefits',
+      label: 'Benefits',
+      seed: false,
+      hint: 'One-line benefits, each its own line. The trade calls the kind that tease a result without giving away how “fascinations”.',
+    },
+    {
+      // §1 block 7, and the accounts split on whether it is its own block or part of the
+      // offer — so it is declared and not seeded. Same role and word as the landing page.
+      role: 'objection',
+      label: 'Objections',
+      max: 1,
+      seed: false,
+      hint: 'The reasons not to buy, answered before the last ask. Often written as questions and answers.',
+    },
+    {
+      // §1 block 8, "a named, recurring block across nearly every source". Nearly is not
+      // every: a page for something free has no guarantee, so it is offered, not seeded.
+      role: 'guarantee',
+      label: 'Guarantee',
+      max: 1,
+      seed: false,
+      hint: 'What the reader risks, and who carries it instead of them.',
+    },
+    {
+      // §1 block 9. Not seeded, and worth saying why: a deadline that is not real is the
+      // one part of this page a writer can invent, and the studio will not put an empty
+      // one in front of them.
+      role: 'urgency',
+      label: 'Urgency',
+      max: 1,
+      seed: false,
+      hint: 'The real reason to act now — a date, a number left, a price that changes. Only if there is one.',
+    },
+    {
+      // §1 block 10, and the one slot with no maximum on purpose: the accounts converge
+      // on the ask being made "repeated multiple times down the page in most accounts,
+      // not only once at the end". Seeded once. Same word as every other Format's ask.
+      role: 'cta',
+      label: 'Call to action',
+      hint: 'What to do next, said plainly. A long page asks more than once.',
+    },
+    {
+      // §1 block 11 — named as its own separately-read block, carried over from the print
+      // sales-letter tradition. The same role id and the same label the Newsletter
+      // already uses for the same thing.
+      role: 'ps',
+      label: 'P.S.',
+      max: 1,
+      seed: false,
+      hint: 'The last thing read first. It restates the offer or the deadline, never a new one.',
+    },
+  ],
+  /**
+   * The Message's own three lanes, for the Message's own reasons (ADR 0158), plus this
+   * Format's own fourth: `stages`, the awareness-ladder ribbon — the page's blocks in
+   * order, each showing the rung it is written for. It is declared HERE and nowhere else
+   * for the same reason `sectionLadderId` is, and it is the archive's own mapping of that
+   * overlay onto this studio rather than a new strip invented beside the writing:
+   * "Structure overlays (awareness stages, framework beats) | Promise primitive + timeline
+   * shelf | Repurpose as 'beat/stage coverage' lanes on a sales page"
+   * (`RESEARCH-copywriting-deliverables.md` line 183).
+   */
+  timelineLanes: ['threads', 'promises', 'takes', 'stages'],
+  // Skim alone, the landing page's reason (ADR 0211): a sales page is one continuous page
+  // a reader scrolls, not a thing cut into pages, so the lens that reads it as its own
+  // blocks is the one that tells the truth about it. Neither lens draws a designed page.
+  previewLenses: ['preview.skim'],
+  // The deck a copywriter hands over is a Word file across three practitioner sources
+  // (`research/copywriting-deliverables-and-tools.md` §1); PDF is the approval copy. Plain
+  // text and Markdown arrive as universals (`exportMenuEntries`).
+  shipPresets: ['export.docx', 'export.pdf'],
+  // Nothing is cut FROM a sales page: it is a destination, so the derive menu is empty and
+  // `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
+  repurposeTargets: [],
+  // One set: a video job has no sales page in it.
+  deliverableSetIds: ['publish.campaign'],
+  // No `packagingProfileIds`, for the Newsletter's and the Article's reason (ADR 0169): a
+  // YouTube-shaped Packaging record beside a sales page would be the wrong fact in a
+  // second home (ADR 0013). What packages this page is its own headline.
+  /**
+   * EVERY DECLARABLE CHECK (ADR 0191's seam), which is the Newsletter's and the Article's
+   * list exactly — and it is the only Format in the campaign that takes `coverage`
+   * alongside the copy checks.
+   *
+   * The reasoning, per half. The prose checks and `coverage` belong because this is LONG
+   * running prose read by one reader — coverage needs the piece's own average length to
+   * mean anything, which is why the Message declines it (its parts are short declared
+   * blocks) and why a page of several thousand words is exactly what it was built for.
+   * The copy checks belong for the campaign's reason: a sales page is where a client's
+   * must-say terms are actually said and where a must-not-say claim would do real damage,
+   * and `superlative` matters here more than anywhere in the studio, because a page of
+   * claims is the one place unearned superlatives collect.
+   *
+   * Bidi and Arabic are absent because they are not declarable: their condition is
+   * has-Arabic-content, and they gate themselves on it (ADR 0191).
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'coverage',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'sales-page'],
 }

@@ -71,6 +71,17 @@ export type TimelineLane =
   // a Format may still declare them, and a document on disk may — but as of N5 none of
   // the three first-party Formats asks for either; see `packages/packs/src/formats.ts`.
   | 'takes'
+  // Stages — the awareness-ladder ribbon (ADR 0216). The page's blocks in document
+  // order, each showing the rung of the reader's ladder the writer marked it for, so a
+  // long persuasive page can be read as the sequence of stages it climbs rather than as
+  // one column of prose. It is the archive's own mapping of that overlay onto this
+  // studio: "Structure overlays (awareness stages, framework beats) | Promise primitive
+  // + timeline shelf | Repurpose as 'beat/stage coverage' lanes on a sales page"
+  // (`docs/_archive/2026-08-12/studio-vision/market-research/
+  // RESEARCH-copywriting-deliverables.md` line 183). Nothing is counted and nothing is
+  // missing: a block the writer has not marked simply does not appear, exactly as an
+  // untagged section does not appear in `threads` (ADR 0004).
+  | 'stages'
   // Exposure — the footage-coverage bar (P7 Feature B, ADR 0095). A 1-D positioned bar
   // over the video's own estimated runtime showing which passages have footage marked
   // (`shotCoverage`, ADR 0078) and where the gaps are — a gap is left as a plain,
@@ -317,6 +328,24 @@ export interface Format {
    * purpose (formats.ts) and must not be resurrected there (the leakage audit's own note).
    */
   reelCapable?: boolean
+  /**
+   * The LADDER whose rungs a section of this Format may be marked with, by ladder id —
+   * the `stages` lane's data half (ADR 0216).
+   *
+   * The same optional shape as `deliverableSetIds` and `packagingProfileIds` above, and
+   * for the same reason: which capabilities a kind of writing carries is DATA in the
+   * pack, never a control wired to appear everywhere because the studio has one project
+   * type today (`CLAUDE.md`'s feature-availability rule, sharpening ADR 0002). Only the
+   * sales page declares one, because the reader's stage is what orders a long persuasive
+   * page and is nothing at all in a video script.
+   *
+   * Core never resolves it and never reads a rung: a section stores the rung's id in
+   * `Section.stage` as a plain string, exactly as it stores `role`, and the caller reads
+   * the offered rungs from the pack (`ladderFor`). An id this build cannot resolve shows
+   * no control and marks nothing, which is the inert-dangling-id rule the Format pack's
+   * leaf ids already follow.
+   */
+  sectionLadderId?: string
   /**
    * WHICH WRITING CHECKS RUN over a document written in this Format (ADR 0191).
    *

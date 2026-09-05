@@ -62,6 +62,7 @@ import {
   KtbFormatError,
   linkMaterialToSection,
   setSectionRole as setSectionRolePure,
+  setSectionStage as setSectionStagePure,
   linksForSection,
   matchPastedText,
   createScreenNote as createScreenNotePure,
@@ -655,6 +656,12 @@ export interface StudioValue {
   setSectionThreads: (sectionId: string, threads: string[]) => void
   /** Say what a section IS, from the Format's own roles — or take the role off (`null`). */
   setSectionRole: (sectionId: string, role: string | null) => void
+  /**
+   * Say which reader a section is written FOR, from the rungs of the ladder its Format
+   * declares — or take the mark off (`null`). The sibling of `setSectionRole` above, on
+   * the question `role` does not answer (ADR 0216).
+   */
+  setSectionStage: (sectionId: string, stage: string | null) => void
   /**
    * Mark a section for a reel, or take the mark off again (surface brief 002). The mark
    * is part of the document, so it goes through the same door as every other edit: one
@@ -3205,6 +3212,17 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  // Saying who a block is written FOR is the same kind of structural change as saying
+  // what it is: no coalesce key, its own undo step, and the rungs on offer are the
+  // active Format's own ladder — read from the pack by the caller, so nothing about any
+  // vocabulary lands here either (ADR 0216).
+  const setSectionStage = useCallback(
+    (sectionId: string, stage: string | null) => {
+      applyEdit((cur) => setSectionStagePure(cur, sectionId, stage))
+    },
+    [applyEdit],
+  )
+
   // Marking a moment for a reel is a structural change, not typing: no coalesce key, so
   // it cuts its own undo step and ⌘Z takes the mark straight back off.
   const toggleReel = useCallback(
@@ -4962,6 +4980,7 @@ export function StudioProvider({
       applyDocumentOperation,
       setSectionThreads,
       setSectionRole,
+      setSectionStage,
       toggleReel,
       markPromiseSetup,
       markPromisePayoff,
@@ -5127,6 +5146,7 @@ export function StudioProvider({
       applyDocumentOperation,
       setSectionThreads,
       setSectionRole,
+      setSectionStage,
       toggleReel,
       markPromiseSetup,
       markPromisePayoff,

@@ -196,6 +196,16 @@ prose canvas, not a project type of its own with its own field editor. Its prima
 platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
 acceptance correction merged the same morning stands.
 
+**The copywriting road is being built in parallel** (2026-09-05, the owner's direction to
+keep going). Landed here: roadmap **C7**, the long sales page (ADR 0216) — the trade's own
+thirteen blocks as one Format cut from the Message, and the studio's first per-block mark
+saying WHO a block is written for, read by a new Awareness lane that shows the page as the
+sequence of rungs it climbs. No slot carries a cap: the research pass looked for a published
+length and found that nobody states one and the counts that circulate disagree. The
+framework rail the same archive line asks for is ADR 0192's Craft drawer and is not built
+twice; the coverage meter it ranks as an idea is refused outright (ADR 0004, and this
+corpus's own finding that no real tool scores a draft's structural coverage).
+
 ## 4. Waiting on the owner
 
 The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),
