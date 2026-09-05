@@ -8,6 +8,7 @@ import {
   ARTICLE_FORMAT,
   GOOGLE_SEARCH_AD_FORMAT,
   LINE_SHEET_FORMAT,
+  LANDING_PAGE_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
   META_AD_FORMAT,
@@ -55,6 +56,10 @@ const FORMATS: Record<string, Format> = {
   // studio gives the organic social caption. Registered like any other; it is offered
   // where the Message names it as a repurpose target, and nowhere else.
   [LINE_SHEET_FORMAT.id]: LINE_SHEET_FORMAT,
+  // The page an ad sends people to (ADR 0211) — the other half of the campaign's first
+  // two assets, registered on the same terms: derive-only, because a landing page written
+  // for no campaign is a page with no offer on it.
+  [LANDING_PAGE_FORMAT.id]: LANDING_PAGE_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

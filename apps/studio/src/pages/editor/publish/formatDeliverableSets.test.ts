@@ -315,6 +315,8 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The Line sheet declares the same campaign set and is written rather than spoken
   // (ADR 0214), so it withholds nothing for the Message's reason.
   'format.lines': [],
+  // And the landing page (ADR 0211), for the same reason: a page is written, never spoken.
+  'format.landing-page': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

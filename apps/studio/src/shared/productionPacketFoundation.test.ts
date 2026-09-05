@@ -42,6 +42,8 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   // The Line sheet belongs to a campaign's hand off and to no video's job (ADR 0214),
   // for the Message's reason: nothing in a video's script is a positioning line.
   'format.lines': ['publish.campaign'],
+  // The landing page (ADR 0211): the copy deck and nothing else, like the ads beside it.
+  'format.landing-page': ['publish.campaign'],
 }
 
 describe('recipient-neutral pack seams', () => {

@@ -9,6 +9,34 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the ADR 0211 entry
+
+The Campaign is the studio's second production kind and the first that is not a video:
+unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
+first to belong to two job kinds. On 2026-09-04 it stopped being only a Message document:
+the writing checks gained a reading of the whole JOB (ADR 0193), so a pillar no asset
+carries, a promise made in one document that no other keeps, and a claim cut from no proof
+are named in Findings beside the filler words. Which readings a job runs is
+`ProjectType.jobObservations`, and which slots hold its lanes and its proof is the source
+Format's `laneRole` and `proofRole` — so a second type gets them by declaring them and the
+video type gets none by omission. Its deck grew up the same day (roadmap M12, ADR 0195):
+the writer's **note for the next person** now travels inside the deck under its own
+section, the report before hand off says what the deck is **missing** — an empty section,
+a Format part with no section, a named brief line left empty, a promise never paid off,
+none of it refusing anything — and the folder goes out as one of three **packs**, the
+developer's carrying the copy as keyed strings. The rest of the Copywriting family (naming, ad
+variants, microcopy, sales page, email sequence, brand coherence) is researched and
+specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
+naming the units after this one. The first mechanism of that family landed 2026-09-04
+(ADR 0194, roadmap M6): a version now carries the writer's own name for it and the reason
+it exists, the Memory panel draws from the slot in hand rather than only from other
+pieces, and the deck prints the options considered — the versions the writer explained,
+and only those. It also settled by evidence what the row had guessed: no tool in four
+families offers a closed list of headline "kinds", so the studio ships a name and refuses
+the picker. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
+built); the phone shell lacks its keyboard unit, which needs a real Android device (ADR
+0110 row 6b); the site's Arabic pages are not written; nobody outside the owner uses it yet.
+
 ## Moved 2026-09-05, by the ADR 0214 entry
 
 **The Library card's rename gesture is fixed (ADR 0204).** Double-clicking a project's

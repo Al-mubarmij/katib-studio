@@ -238,6 +238,11 @@ rather than resolved here.
   is declared anywhere, because neither Google nor Microsoft publishes what it does to typed text
   past the cap in anything this studio could reach; “Meta folds past 125” is dropped outright, and
   the Meta Format ships with no cap at all.
+  **The landing page landed beside it the same day (ADR 0211)** as the campaign's other first asset,
+  on the same seam and the same canvas, declaring NO cap on any slot — a landing page is a page the
+  writer controls end to end, and nothing publishes a length for a headline, a subhead, body copy or
+  a button; Google states there is no fixed length for a search snippet, which is also why no
+  search-result row is drawn.
 - [ ] **C2 · The web page — the Section-Stack** (§2A:81: "Vertical stack of typed section blocks
   (hero / about / feature / pricing / FAQ), each with headline+body+CTA slots; responsive
   preview"; "Web copy is *modular, scannable sections*, each with its own slots"). §6 puts it

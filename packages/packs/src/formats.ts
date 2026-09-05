@@ -599,9 +599,12 @@ export const MESSAGE_FORMAT: Format = {
    * Formats joined them once the condition this comment used to state was met: "an ad set
    * is only real once its slots carry the platform's published caps". They do — every
    * slot below carries a `LengthCap` with the destination's own sentence on it (ADR 0206,
-   * on ADR 0208's counted slot). The LANDING PAGE is still absent for the reason that has
-   * not changed: it needs its search-result row and its fold drawn, and an id here with
-   * nothing behind it is a promise rendered as kept.
+   * on ADR 0208's counted slot). The LANDING PAGE closes the list part 1 names, and its
+   * own held-back condition — "its search-result row and its fold drawn" — was re-decided
+   * on evidence rather than met: there is nothing honest to draw, and the reasons are in
+   * `LANDING_PAGE_FORMAT`'s own comment below and in ADR 0211. It sits after the ads
+   * because that is the order the campaign's own page reads them in, an ad and the page it
+   * sends people to (`reference/copywriting-studio/01-pains-and-answers.md` §1).
    */
   repurposeTargets: [
     'format.newsletter',
@@ -614,6 +617,7 @@ export const MESSAGE_FORMAT: Format = {
     // first whose sections are single sentences rather than a piece of writing: the
     // campaign's positioning line, its captions and its bios.
     'format.lines',
+    'format.landing-page',
   ],
   /**
    * A campaign's source document is the Message, so the derive menu says so (ADR 0167).
@@ -1236,4 +1240,173 @@ export const LINE_SHEET_FORMAT: Format = {
     'superlative',
   ],
   methodTags: ['campaign', 'line'],
+}
+
+/* ---- the landing page: the other half of a campaign's first two assets (ADR 0211) ----
+ *
+ * One Format, an asset of a Campaign in exactly the sense a Newsletter or a search ad is:
+ * cut from the Message (`MESSAGE_FORMAT.repurposeTargets` above), written on the same
+ * prose canvas as every other document (ADR 0014), handed over in the same copy deck.
+ *
+ * WHAT MADE IT WAIT, AND WHAT THE PASS FOUND. ADR 0158 held this Format back until "its
+ * search-result row and its fold are drawn", the same shape of condition it set for the ad
+ * set ("its card is drawn"). The ad set's condition was re-decided on evidence when that
+ * unit was built (ADR 0206 §"What this does not do"), and this one is too, on evidence of
+ * its own: `research/landing-page-copy-conventions.md` (2026-09-05) found that Google
+ * states it may show a title it generated from the page rather than the one the writer
+ * wrote, and that there is no fixed length for a snippet. A drawn search-result row would
+ * therefore show a title the destination may replace and a snippet it may not use, cut at
+ * a width nobody publishes — three invented facts in one frame, which is what the shipped
+ * packaging preview's own second rule forbids ("nothing false is drawn",
+ * `PackagingPreview.tsx`). The fold is the same answer from the other side: the corpus
+ * already grounds it (`the-fold-and-scroll-cues.md`) and no source publishes a length a
+ * hero must fit inside. What the trade DOES state about the fold is structural — which
+ * parts belong above it — and that is a fact about ORDER, which is what the slots below
+ * are. The two drawn frames belong to the WEB PAGE type, where the studio's own feature
+ * map already puts them and names them as seams that type has to build
+ * (`reference/copywriting-studio/02-feature-map.md` §4, the "Web page" row).
+ *
+ * WHY IT CARRIES NO CAP AT ALL, and this is the finding rather than a gap. An ad slot has
+ * a published maximum because the destination owns the field. A landing page is a page the
+ * writer controls end to end: no platform enforces a length on a headline, a subhead, body
+ * copy or a button, and the pass found no first-party number for any of them. The two
+ * fields a search engine does touch have no published length either — Google's own
+ * position is that there is no fixed length for a snippet — so there is nothing to cite
+ * and therefore nothing to cap (`caps.ts`, rule 1). This is the Meta ad's finding again in
+ * a different shape, and the honest declaration is the same one: no cap, no invented
+ * number, and the writer told where the real answer lives.
+ *
+ * WHY THE SLOTS ARE THESE. Every name below is the trade's own, transcribed from the pass
+ * above rather than composed here (ADR 0046 addendum). The pass also found what the trade
+ * does NOT agree on — how many of these blocks a page must have, and in what order beyond
+ * "headline first" — so only the parts every source names as always present are seeded,
+ * and the rest are declared roles a writer gives a section they add. Seeding a nine-part
+ * skeleton the trade itself does not agree on would be the studio deciding something about
+ * the writer's page that it has no business deciding, which is the same reason a search
+ * ad's display path is not seeded and a script's sponsor read is not.
+ */
+export const LANDING_PAGE_FORMAT: Format = {
+  id: 'format.landing-page',
+  // The first member of the WEB PAGE family the feature map names (§4). A campaign's
+  // landing page is one web page written for one campaign; the about, feature and pricing
+  // pages of that same family are that type's own unit, not this one's.
+  family: 'web',
+  label: 'Landing page',
+  // Read, not spoken and not counted at a destination — so the reading clock, which the
+  // feature map lists among the web page's own instruments, is the honest unit. The ad
+  // Formats are measured in characters because a destination counts characters; nothing
+  // counts a landing page but a reader.
+  lengthUnit: 'words',
+  tempoWpm: 240,
+  tempoSource: READING_PACE_SOURCE, // ADR 0042 §1 — the same citation the Article carries
+  editorSurface: 'prose',
+  structureTemplate: [
+    // THE HERO, and it is the one arrangement every source in the pass agrees on: the
+    // headline, the subhead and the one action, together, before a visitor scrolls.
+    {
+      role: 'headline',
+      label: 'Headline',
+      max: 1,
+      hint: 'The line a visitor decides on. It carries the offer on its own.',
+    },
+    {
+      role: 'subhead',
+      label: 'Subhead',
+      max: 1,
+      hint: 'Under the headline: the claim made specific, or how it works.',
+    },
+    {
+      role: 'cta',
+      label: 'Call to action',
+      max: 1,
+      hint: 'The one action the page is for, where a visitor meets it without scrolling.',
+    },
+    {
+      role: 'problem',
+      label: 'Problem',
+      max: 1,
+      // Not seeded: sources name it as its own block and disagree about whether a given
+      // page needs one — a short single-offer page often goes hero straight to proof.
+      // The trade's full name for it pairs the problem with the promise; the second word
+      // is not used here, because a promise in this studio is a setup and its payoff
+      // (ADR 0133) and one word means one thing (ADR 0039).
+      seed: false,
+      hint: 'The visitor’s own problem, in their words, before the offer.',
+    },
+    // The body. It is the first slot with no maximum, so it is where the Message's own
+    // sections land when a landing page is cut from one — which is right: a proposition
+    // and its pillars are the material a page is written from.
+    {
+      role: 'section',
+      label: 'Section',
+      hint: 'One part of the page under its own heading. It reads better as what the reader gets than as a list of what the product has.',
+    },
+    {
+      role: 'proof',
+      label: 'Proof',
+      // The SAME role and the same word the Message already uses for the same thing
+      // (ADR 0158), which is why a Message's Proof sections land in this slot by role
+      // when the page is cut from it rather than being poured into the body. The trade
+      // calls it social proof; the studio already calls it Proof, and one word means one
+      // thing (ADR 0039).
+      hint: 'A testimonial, a number, a logo or a result a claim can rest on.',
+    },
+    {
+      role: 'objection',
+      label: 'Objections',
+      seed: false,
+      // Risk reversal — a guarantee, a refund, a free trial — is deliberately NOT its own
+      // slot: the pass found the trade split on whether it is a section of its own or part
+      // of this one, so it is named here rather than declared as a part nobody agrees on.
+      hint: 'What makes a visitor hesitate — price, time, trust, risk, a comparison, the work of switching — answered before the last ask. Often written as questions and answers, and the place a guarantee goes.',
+    },
+    {
+      role: 'closing-cta',
+      label: 'Closing call to action',
+      max: 1,
+      seed: false,
+      hint: 'The same action again at the end. It restates the offer rather than introducing a second one.',
+    },
+  ],
+  // The Message's own three lanes, for the Message's own reasons (ADR 0158) — and one of
+  // them answers this Format's named pain directly. "The ad says one thing, the landing
+  // page opens on another" (`reference/copywriting-studio/01-pains-and-answers.md` §2) is
+  // a promise made in one document and paid off in another, which is what the promises
+  // lane already carries across a campaign's documents.
+  timelineLanes: ['threads', 'promises', 'takes'],
+  // Skim and not `preview.paginated`: a landing page is one continuous page a visitor
+  // scrolls, not a thing cut into pages, so the lens that reads it as its own sections is
+  // the one that tells the truth about it.
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE PAGE'S CHECKS, AND THE ONE IT DOES NOT DECLARE (ADR 0191).
+   *
+   * The ad set's list exactly, arrived at by the same seam and for the same reason.
+   * COVERAGE calls a section a stub when its body is under a quarter of the document's
+   * average section length, which means something only where a document is made of
+   * comparable stretches of prose. A landing page is deliberately not: its headline is a
+   * line, its subhead is a line, its call to action is two to five words, and they stand
+   * beside paragraph-length Sections and Proof. Coverage would report the page's
+   * highest-leverage line as too short, every time, on a page that is correct — the same
+   * failure the Message's own note describes for a one-sentence Proposition above
+   * paragraph-length Pillars.
+   *
+   * Everything else runs. `superlative` is a check against advertising claim rules and a
+   * landing page is where an ad's claim is repeated at length; `must-say` and
+   * `must-not-say` read the campaign brief's mandatories, which on a page are the lines
+   * legal put there. The rest are the ordinary prose checks, and a headline is prose.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  // Nothing is cut FROM a landing page, so the derive menu is empty and `sourceRoleLabel`
+  // is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
+  repurposeTargets: [],
+  methodTags: ['campaign', 'web'],
 }

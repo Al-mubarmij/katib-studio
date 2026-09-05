@@ -81,6 +81,8 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // is one of the first things a campaign needs in a second language, and the Arabic is
   // its own write beside the English (ADR 0064).
   'format.lines': ['deliverable.translations', 'deliverable.handoff'],
+  // The campaign's landing page (ADR 0211). Written, not shot or spoken, so the same two.
+  'format.landing-page': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {
