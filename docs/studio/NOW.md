@@ -109,15 +109,21 @@ for a figure, a link or a keep-as-is phrase that is in one language and in neith
 of the other. Held back with reasons in ADR 0203: the bilingual deck page, the `.docx` and
 print sheet (§B13 item 4), and counting each language against the same cap.
 
-**And it found the copywriting road's real next blocker.** A **Campaign has no Deliverables
-view at all** — the type declares no `deliverablesProfileId`, so its rail button is greyed
-with "This kind of project has no deliverables to derive." ADR 0158 left it out on purpose
-while the designer's per-asset notes did not exist. The consequence is that a copywriter
-cannot write the Arabic in a Campaign at all, so M11's writer-facing half is reachable only
-on the YouTube type today. Closing it means making `DeliverablesProfile`'s video-shaped
-halves (shot columns, shorts columns, footage types, caption norms) optional so a campaign
-profile can declare only what a Message really carries — a pack-contract change with its own
-design, and the reason it is a unit rather than a line.
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): the blocker ADR 0203 found, a Campaign with no Deliverables page, answered by
+ADR 0213 below — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
+
+**Landed 2026-09-05: a campaign has a Deliverables page (ADR 0213).** The deliverables
+profile demanded shot columns, footage types, caption norms and a short frame of every
+production kind, so the Campaign declared none (ADR 0158) and its Deliverables button was
+greyed: the Arabic of a copy job could be written nowhere in the app, and the deck could
+only be handed over in English. Those fields are optional now and PAIRED with the nodes
+that read them, so a profile can never declare a shot list with no columns, and the
+Campaign declares its own — one node, Translations, offered to the Message and to every
+asset cut from it. A YouTube project's page is unchanged, node for node, and a test says
+so. What a campaign still does not derive is named in the ADR rather than left to be
+noticed: no editor-handoff page beside the deck, and no second copy of the designer's
+per-asset note, which lives on the section (ADR 0195).
 
 **Both assets the Campaign named are now built, and the copywriting family is next.** ADR
 0158 shipped the Campaign holding back its first two assets, each with a condition: an ad

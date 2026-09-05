@@ -217,17 +217,89 @@ export interface DeliverableNodeSpec {
   requires?: readonly FormatRequirement[]
 }
 
+/**
+ * WHAT ABSENCE LOOKS LIKE when a surface reads a field the profile does not declare
+ * (ADR 0213) — empty headings and zero norms, never another production kind's words.
+ *
+ * The posture is `exportLabels.ts`'s own, written when the Campaign first declared no
+ * profile at all (ADR 0158) and now the one home for it: a table drawn with a visibly
+ * blank heading is honest, and one quietly labelled "Footage type" for a copy job is not.
+ * `profileDataGaps` makes every one of these unreachable for a node that needs the data,
+ * so they are the shape of a bug rather than a fallback anyone is meant to hit.
+ */
+export const NO_SHOT_COLUMNS: NonNullable<DeliverablesProfile['shotColumns']> = {
+  ordinal: '',
+  section: '',
+  passage: '',
+  start: '',
+  end: '',
+  visual: '',
+  footageType: '',
+  source: '',
+  notes: '',
+  delivery: '',
+}
+
+export const NO_SHORT_COLUMNS: NonNullable<DeliverablesProfile['shortColumns']> = {
+  ordinal: '',
+  section: '',
+  title: '',
+  hook: '',
+  coverLine: '',
+  caption: '',
+  duration: '',
+  position: '',
+  end: '',
+  script: '',
+}
+
+const NO_NORM: DeliverableNorm = { value: 0, source: '' }
+
+export const NO_CAPTION_NORMS: CaptionNorms = {
+  charactersPerLine: NO_NORM,
+  linesPerCaption: NO_NORM,
+  charactersPerSecond: NO_NORM,
+  wordsPerMinute: { low: 0, high: 0, source: '' },
+  untimedNote: '',
+  handoffNote: '',
+  automationCaution: '',
+}
+
+/**
+ * WHICH FIELDS A PROFILE MUST DECLARE, and which it declares only if it has them
+ * (ADR 0213).
+ *
+ * Four fields are required of every production kind: its `id`, its `label`, the `nodes`
+ * it hands over, and the `languages` those nodes are written in — with the Arabic
+ * register and numeral options that ride with a language. Nothing there is a fact about
+ * video. A studio whose first law is that both languages are one writer's work has no
+ * production kind that answers "none" to which languages it writes in.
+ *
+ * Everything else is OPTIONAL, and every optional field belongs to a node: the shot
+ * columns and the footage vocabulary to the shot list, the caption norms to the caption
+ * draft, the screen-note specs and the graphic hold to on-screen text and quote cards,
+ * the short columns and the frame to the shorts export. A campaign has no shoot, so it
+ * declares none of them — which is the difference between a profile that says nothing
+ * about a shot list and one that declares an empty one.
+ *
+ * The pairing is not left to a reader: `profileDataGaps` below states which data each
+ * node needs, and `deliverablesProfileData.test.ts` fails the build for a profile that
+ * declares a node whose data is missing. So optional here never means a node with
+ * nothing behind it.
+ */
 export interface DeliverablesProfile {
   id: string
   label: string
   nodes: readonly DeliverableNodeSpec[]
-  footageTypes: readonly FootageTypeOption[]
+  /** The shot list's origin vocabulary. Declared only by a kind that is shot. */
+  footageTypes?: readonly FootageTypeOption[]
   /**
    * The delivery vocabulary this production speaks. An empty list means this kind of
    * production has no delivery channel, and the shot-list column and the canvas marker
    * both disappear — a surface never opens onto something that does not exist here.
+   * Absent says the same thing one step earlier: this kind is not performed at all.
    */
-  deliveryMarks: readonly DeliveryMarkOption[]
+  deliveryMarks?: readonly DeliveryMarkOption[]
   /**
    * The languages this production's Translations node offers in its "Add a language"
    * picker (LANG-011). DATA per project type (ADR 0002): a production that ships a
@@ -245,7 +317,8 @@ export interface DeliverablesProfile {
    * shown only when the picked language is Arabic. Data; core's `toNumerals` does the map.
    */
   numeralSystems: readonly NumeralSystemOption[]
-  captions: CaptionNorms
+  /** The caption draft's published norms. Declared only by a kind that is spoken. */
+  captions?: CaptionNorms
   /**
    * The default hold (in seconds) an on-screen graphic — a lower third or a quote card —
    * stays up in the preview when the writer has authored no hold of its own on the note
@@ -256,14 +329,15 @@ export interface DeliverablesProfile {
    * `ScreenNote.holdSeconds` overrides it. One default is enough — a name card and a quote
    * card can each be overridden individually where they need to differ.
    */
-  defaultGraphicHoldSeconds: number
-  screenNotes: readonly ScreenNoteSpec[]
+  defaultGraphicHoldSeconds?: number
+  /** The on-screen text kinds. Declared only by a kind that puts words over a picture. */
+  screenNotes?: readonly ScreenNoteSpec[]
   /**
    * The shot list's column headers, in order, as the trade names them. Data because
    * they are somebody else's words: "Visual" is Boords', "Notes" is universal, and
    * "Footage type" exists because "Shot type" is already taken (see above).
    */
-  shotColumns: {
+  shotColumns?: {
     ordinal: string
     section: string
     passage: string
@@ -279,13 +353,13 @@ export interface DeliverablesProfile {
     delivery: string
   }
   /** Where the shot list's one-row-per-marked-passage shape comes from. */
-  shotListNote: string
+  shotListNote?: string
   /**
    * The shorts list's column headers, in order — data for the same reason
    * `shotColumns` is: they are the destination's words, not the studio's, and a second
    * destination is a second record rather than a second panel (ADR 0030).
    */
-  shortColumns: {
+  shortColumns?: {
     ordinal: string
     section: string
     title: string
@@ -311,7 +385,7 @@ export interface DeliverablesProfile {
    * aspect is DATA because it belongs to the destination — 9:16 is the shape a short
    * is watched in, not a fact about this studio.
    */
-  shortFrame: {
+  shortFrame?: {
     /** The name creators already use for this place. */
     label: string
     /** The frame's aspect, as two numbers so the drawing can compute its own box. */
@@ -369,11 +443,77 @@ export interface DeliverablesProfile {
 }
 
 /**
+ * THE LANGUAGES A PRODUCTION IS WRITTEN IN, and the two choices that ride with Arabic —
+ * shared by every profile rather than copied into each (ADR 0213).
+ *
+ * A curated set of real languages, each with its BCP 47 code and base direction: the set
+ * a subtitle tool's "Add language" dropdown offers (YouTube Studio's own list is this
+ * shape), which is also the set a campaign runs in. Codes are BCP 47 / the IANA subtag
+ * registry; `dir` is the language's base direction, so an RTL language renders right. Not
+ * the full registry (~8000 entries): the common languages every tool actually lists
+ * (research/register-and-language-variety.md). Nothing in it is a fact about video, so a
+ * second production kind reads the same list rather than keeping a second copy of it. A
+ * kind that genuinely writes in a different set declares its own array instead.
+ */
+const WRITTEN_LANGUAGES: readonly LanguageOption[] = [
+  { code: 'ar', label: 'Arabic', dir: 'rtl' },
+  { code: 'en', label: 'English', dir: 'ltr' },
+  { code: 'es', label: 'Spanish', dir: 'ltr' },
+  { code: 'fr', label: 'French', dir: 'ltr' },
+  { code: 'de', label: 'German', dir: 'ltr' },
+  { code: 'pt', label: 'Portuguese', dir: 'ltr' },
+  { code: 'it', label: 'Italian', dir: 'ltr' },
+  { code: 'nl', label: 'Dutch', dir: 'ltr' },
+  { code: 'pl', label: 'Polish', dir: 'ltr' },
+  { code: 'ru', label: 'Russian', dir: 'ltr' },
+  { code: 'uk', label: 'Ukrainian', dir: 'ltr' },
+  { code: 'tr', label: 'Turkish', dir: 'ltr' },
+  { code: 'fa', label: 'Persian', dir: 'rtl' },
+  { code: 'ur', label: 'Urdu', dir: 'rtl' },
+  { code: 'he', label: 'Hebrew', dir: 'rtl' },
+  { code: 'hi', label: 'Hindi', dir: 'ltr' },
+  { code: 'bn', label: 'Bengali', dir: 'ltr' },
+  { code: 'ta', label: 'Tamil', dir: 'ltr' },
+  { code: 'id', label: 'Indonesian', dir: 'ltr' },
+  { code: 'vi', label: 'Vietnamese', dir: 'ltr' },
+  { code: 'th', label: 'Thai', dir: 'ltr' },
+  { code: 'ja', label: 'Japanese', dir: 'ltr' },
+  { code: 'ko', label: 'Korean', dir: 'ltr' },
+  { code: 'zh', label: 'Chinese', dir: 'ltr' },
+  { code: 'sw', label: 'Swahili', dir: 'ltr' },
+]
+
+/**
+ * The Arabic varieties, each a BCP 47 subtag. `ar` is Modern Standard (Fusha) — the
+ * pan-Arab default; the others are the region varieties a conversational piece may want
+ * (research/register-and-language-variety.md). `ajp` (South Levantine) is deprecated in
+ * favour of `apc`, so Levantine stores `apc`. A campaign reads the same list: which
+ * Arabic an ad speaks is the same question a subtitle asks.
+ */
+const ARABIC_REGISTERS: readonly RegisterOption[] = [
+  { id: 'ar', label: 'Modern Standard (Fusha)' },
+  { id: 'arz', label: 'Egyptian' },
+  { id: 'apc', label: 'Levantine' },
+  { id: 'afb', label: 'Gulf' },
+  { id: 'ary', label: 'Moroccan (Maghrebi)' },
+]
+
+/**
+ * The three numeral families CLDR names (UTS #35 Part 3). `latn` is the default, so a
+ * translation left on it stores nothing. The sample previews the family beside its name.
+ */
+const NUMERAL_SYSTEMS: readonly NumeralSystemOption[] = [
+  { id: 'latn', label: 'Western', sample: '0123456789' },
+  { id: 'arab', label: 'Arabic-Indic', sample: '٠١٢٣٤٥٦٧٨٩' },
+  { id: 'arabext', label: 'Extended (Eastern)', sample: '۰۱۲۳۴۵۶۷۸۹' },
+]
+
+/**
  * The long-video (YouTube documentary/explainer) deliverable set, as of the
  * 2026-08-16 research pass. Every `source` below names a real published document;
  * see ADR 0025's research record.
  */
-export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
+export const LONG_VIDEO_DELIVERABLES_PROFILE = {
   id: 'deliverables.long-video',
   label: 'YouTube video',
   nodes: [
@@ -485,56 +625,9 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
     { id: 'delivery.off-camera', label: 'Off camera' },
     { id: 'delivery.interview', label: 'Interview answer' },
   ],
-  // A curated set of real subtitle languages — the set a subtitle tool's "Add language"
-  // dropdown offers (YouTube Studio's own list is this shape). Codes are BCP 47 / the IANA
-  // subtag registry; `dir` is the language's base direction, so RTL languages render right.
-  // Not the full IANA registry (~8000 entries): the common subtitle languages, which is
-  // what every tool actually lists (research/register-and-language-variety.md).
-  languages: [
-    { code: 'ar', label: 'Arabic', dir: 'rtl' },
-    { code: 'en', label: 'English', dir: 'ltr' },
-    { code: 'es', label: 'Spanish', dir: 'ltr' },
-    { code: 'fr', label: 'French', dir: 'ltr' },
-    { code: 'de', label: 'German', dir: 'ltr' },
-    { code: 'pt', label: 'Portuguese', dir: 'ltr' },
-    { code: 'it', label: 'Italian', dir: 'ltr' },
-    { code: 'nl', label: 'Dutch', dir: 'ltr' },
-    { code: 'pl', label: 'Polish', dir: 'ltr' },
-    { code: 'ru', label: 'Russian', dir: 'ltr' },
-    { code: 'uk', label: 'Ukrainian', dir: 'ltr' },
-    { code: 'tr', label: 'Turkish', dir: 'ltr' },
-    { code: 'fa', label: 'Persian', dir: 'rtl' },
-    { code: 'ur', label: 'Urdu', dir: 'rtl' },
-    { code: 'he', label: 'Hebrew', dir: 'rtl' },
-    { code: 'hi', label: 'Hindi', dir: 'ltr' },
-    { code: 'bn', label: 'Bengali', dir: 'ltr' },
-    { code: 'ta', label: 'Tamil', dir: 'ltr' },
-    { code: 'id', label: 'Indonesian', dir: 'ltr' },
-    { code: 'vi', label: 'Vietnamese', dir: 'ltr' },
-    { code: 'th', label: 'Thai', dir: 'ltr' },
-    { code: 'ja', label: 'Japanese', dir: 'ltr' },
-    { code: 'ko', label: 'Korean', dir: 'ltr' },
-    { code: 'zh', label: 'Chinese', dir: 'ltr' },
-    { code: 'sw', label: 'Swahili', dir: 'ltr' },
-  ],
-  // The Arabic varieties, each a BCP 47 subtag. `ar` is Modern Standard (Fusha) — the
-  // pan-Arab subtitle default; the others are the region varieties a conversational piece
-  // may want (research/register-and-language-variety.md). `ajp` (South Levantine) is
-  // deprecated in favour of `apc`, so Levantine stores `apc`.
-  arabicRegisters: [
-    { id: 'ar', label: 'Modern Standard (Fusha)' },
-    { id: 'arz', label: 'Egyptian' },
-    { id: 'apc', label: 'Levantine' },
-    { id: 'afb', label: 'Gulf' },
-    { id: 'ary', label: 'Moroccan (Maghrebi)' },
-  ],
-  // The three numeral families CLDR names (UTS #35 Part 3). `latn` is the default, so a
-  // translation left on it stores nothing. The sample previews the family beside its name.
-  numeralSystems: [
-    { id: 'latn', label: 'Western', sample: '0123456789' },
-    { id: 'arab', label: 'Arabic-Indic', sample: '٠١٢٣٤٥٦٧٨٩' },
-    { id: 'arabext', label: 'Extended (Eastern)', sample: '۰۱۲۳۴۵۶۷۸۹' },
-  ],
+  languages: WRITTEN_LANGUAGES,
+  arabicRegisters: ARABIC_REGISTERS,
+  numeralSystems: NUMERAL_SYSTEMS,
   shotColumns: {
     ordinal: '#',
     section: 'Section',
@@ -676,10 +769,57 @@ export const LONG_VIDEO_DELIVERABLES_PROFILE: DeliverablesProfile = {
         'The quote is the script’s own words, taken from the line you marked — it is not a field you retype, so it cannot drift from what the script says. In a newsroom this is a “fullscreen”, which is the word NBCU uses for a quotation held on screen. Leave the source blank to use the one the script already records for that passage.',
     },
   ],
-}
+  // `satisfies`, not an annotation: the video profile declares every field, and the code
+  // that reads THIS constant by name — the Help pages' shot-list and screen-note pages —
+  // reads them as present rather than as maybe-absent. The contract is still checked, and
+  // the registry below still holds it as a `DeliverablesProfile` (ADR 0213).
+} satisfies DeliverablesProfile
+
+/**
+ * THE CAMPAIGN's deliverable set (ADR 0213) — what a copy job hands over that is derived
+ * from the Message, and nothing else.
+ *
+ * ADR 0158 declared no profile at all for this type, on the stated ground that the
+ * designer's per-asset notes did not exist yet. Those notes shipped as a section field
+ * declared by the publish RECIPE (`PublishRecipe.sectionNote`, ADR 0195), written in the
+ * Inspector beside the section they belong to, so they are not a node here and this
+ * profile does not carry a second copy of them. What the absent profile actually cost was
+ * something else: with no profile, a Campaign has no Deliverables view, so the Arabic of
+ * a copy job could not be written anywhere in the app, and File ▸ Publish offered no
+ * language to hand the deck over in.
+ *
+ * ONE node, and the absences are the design:
+ *  · NO shot list, on-screen text, quote cards, caption draft, pronunciation guide,
+ *    shorts export or teaser post. Every one of those is paperwork for a shoot.
+ *  · NO editor handoff node. A campaign's hand off is the deck — one folder per document,
+ *    declared by `publish.campaign` (ADR 0158) — and a second read-only page beside it
+ *    would be a second home for one fact (ADR 0013).
+ *  · NO footage vocabulary, delivery marks, screen notes, caption norms, shot columns,
+ *    short columns or frame. The fields are optional above precisely so that this profile
+ *    can decline them rather than declare a video's words it will never print.
+ */
+export const CAMPAIGN_DELIVERABLES_PROFILE = {
+  id: 'deliverables.campaign',
+  label: 'Campaign',
+  nodes: [
+    {
+      id: 'deliverable.translations',
+      label: 'Translations',
+      blurb:
+        'The copy in other languages, section by section. Type or paste each one — the studio never translates.',
+      // No `requires`: every document in a campaign is written words, and every one of
+      // them is handed over in whichever languages the campaign runs in. The Message and
+      // each asset cut from it carry this node alike.
+    },
+  ],
+  languages: WRITTEN_LANGUAGES,
+  arabicRegisters: ARABIC_REGISTERS,
+  numeralSystems: NUMERAL_SYSTEMS,
+} satisfies DeliverablesProfile
 
 const PROFILES: Record<string, DeliverablesProfile> = {
   [LONG_VIDEO_DELIVERABLES_PROFILE.id]: LONG_VIDEO_DELIVERABLES_PROFILE,
+  [CAMPAIGN_DELIVERABLES_PROFILE.id]: CAMPAIGN_DELIVERABLES_PROFILE,
 }
 
 /** Every registered deliverables profile, in registration order. */
@@ -698,14 +838,51 @@ export function deliverablesProfileFor(id: string | null | undefined): Deliverab
   return PROFILES[id] ?? null
 }
 
+/**
+ * WHAT EACH NODE NEEDS FROM ITS PROFILE (ADR 0213) — the pairing that makes the optional
+ * fields above safe.
+ *
+ * A production kind declares the outputs it makes; each output is drawn from data that
+ * belongs to it. This table says which, and `profileDataGaps` reads it, so a profile can
+ * never declare a shot list and leave the columns to be invented at render time. Every
+ * shipped profile is checked against it by `deliverablesProfileData.test.ts`.
+ *
+ * A node absent from the table needs no data of its own beyond the writing: the editor
+ * handoff page prints what the other nodes already hold, and the pronunciation guide is
+ * the writer's own list of words.
+ */
+const NODE_DATA_NEEDS: Readonly<Record<string, readonly (keyof DeliverablesProfile)[]>> = {
+  'deliverable.shot-list': ['shotColumns', 'shotListNote', 'footageTypes'],
+  'deliverable.on-screen-text': ['screenNotes', 'defaultGraphicHoldSeconds'],
+  'deliverable.quote-cards': ['screenNotes', 'defaultGraphicHoldSeconds'],
+  'deliverable.captions': ['captions'],
+  'deliverable.shorts': ['shortColumns', 'shortFrame'],
+  'deliverable.teaser': ['teaserFrame'],
+  'deliverable.translations': ['languages'],
+}
+
+/**
+ * Every node this profile declares whose data it does not carry, as one plain sentence
+ * each. An empty list is a complete profile.
+ */
+export function profileDataGaps(profile: DeliverablesProfile): string[] {
+  const gaps: string[] = []
+  for (const node of profile.nodes) {
+    for (const field of NODE_DATA_NEEDS[node.id] ?? []) {
+      if (profile[field] === undefined) gaps.push(`${node.id} needs ${field}`)
+    }
+  }
+  return gaps
+}
+
 /** One footage-type option's writer-facing label, or the raw id when it is unknown. */
 export function footageTypeLabel(profile: DeliverablesProfile, id: string): string {
-  return profile.footageTypes.find((option) => option.id === id)?.label ?? id
+  return profile.footageTypes?.find((option) => option.id === id)?.label ?? id
 }
 
 /** The same, for the delivery vocabulary (ADR 0036 §2). An unknown id prints itself. */
 export function deliveryMarkLabel(profile: DeliverablesProfile, id: string): string {
-  return profile.deliveryMarks.find((option) => option.id === id)?.label ?? id
+  return profile.deliveryMarks?.find((option) => option.id === id)?.label ?? id
 }
 
 /** One language option by code, or undefined — so a surface can name a picked language. */
@@ -776,5 +953,5 @@ export function screenNoteSpecFor(
   profile: DeliverablesProfile,
   kind: ScreenNoteKindId,
 ): ScreenNoteSpec | undefined {
-  return profile.screenNotes.find((spec) => spec.kind === kind)
+  return profile.screenNotes?.find((spec) => spec.kind === kind)
 }

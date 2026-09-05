@@ -133,41 +133,41 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 339,
+    line: 341,
     classes: 'w-note dl-overview__blurb',
     reason: 'A node’s own one-line summary in the overview list — the template-picker-caption shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 650,
+    line: 655,
     classes: 'w-note dl-head__blurb',
     reason:
       'Captions’ own node summary — the one blurb the 2026-08-21 census’s verdict did NOT move (its "pick a language" line is a unique, functional instruction the untimed-draft citation does not carry).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 716,
+    line: 721,
     classes: 'w-note dl-facts__src',
     reason:
       'The Speaking clock’s own pace-basis method line — ADR 0034 §5’s own named example ("the method line under a derived figure"), not an external citation, so the owner’s 2026-08-21 citation-prose note does not reach it.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
-    line: 1456,
+    line: 1461,
     classes: 'w-note dl-facts__src',
     reason:
       'Shorts export’s "Each duration is counted…" line — the census’s own named load-bearing method line, already the ONE shared pace-basis sentence (ADR 0042 §1), not a hand-written duplicate.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 419,
+    line: 424,
     classes: 'w-note dl-note',
     reason:
       'SourceOrigin’s "linked" branch — a field-consequence qualifier (census). The guard cannot see the enclosing function’s early-return by source.origin, which is the real conditional.',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/ScreenNotesView.tsx',
-    line: 427,
+    line: 432,
     classes: 'w-note dl-note',
     reason: 'SourceOrigin’s "none" branch — same field-consequence shape and the same mechanical limit as the row above.',
   },

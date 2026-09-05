@@ -1122,7 +1122,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const deliveryLabelFor = useCallback(
     (markId: string): string => {
-      if (!deliverablesProfile || deliverablesProfile.deliveryMarks.length === 0) return ''
+      if (!deliverablesProfile || (deliverablesProfile.deliveryMarks ?? []).length === 0) return ''
       return markId ? deliveryMarkLabel(deliverablesProfile, markId) : ''
     },
     [deliverablesProfile],

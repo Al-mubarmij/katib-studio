@@ -9,6 +9,18 @@ one-line pointer where the entry stood. The August window is
 Entries are listed newest first, each under the date it left the window.
 
 
+## Moved 2026-09-05, by the ADR 0213 entry
+
+**And it found the copywriting road's real next blocker.** A **Campaign has no Deliverables
+view at all** — the type declares no `deliverablesProfileId`, so its rail button is greyed
+with "This kind of project has no deliverables to derive." ADR 0158 left it out on purpose
+while the designer's per-asset notes did not exist. The consequence is that a copywriter
+cannot write the Arabic in a Campaign at all, so M11's writer-facing half is reachable only
+on the YouTube type today. Closing it means making `DeliverablesProfile`'s video-shaped
+halves (shot columns, shorts columns, footage types, caption norms) optional so a campaign
+profile can declare only what a Message really carries — a pack-contract change with its own
+design, and the reason it is a unit rather than a line.
+
 ## Moved 2026-09-05, by the ADR 0210 entry
 
 **The family's road was re-cut on 2026-09-05 (ADR 0202).** It listed fourteen MECHANISMS,

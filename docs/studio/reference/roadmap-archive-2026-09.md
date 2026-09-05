@@ -353,6 +353,10 @@ the Campaign's spec is written from the rows the owner keeps.
   the print sheet, which share `manuscriptBlocks` and a round-trip contract with the importer
   (OPEN-QUESTIONS §B13 item 4); and counting each language against the same cap, which needs seam 6's
   grapheme slots and belongs to that row.
+  **Landed 2026-09-05 (ADR 0213):** a Campaign has a Deliverables view at all. The profile is
+  data per project type now — its shoot-shaped fields optional and paired with the nodes that
+  read them — so the Campaign declares one node, Translations, and this row's writer-facing
+  half is reachable on a copy job rather than only on a video.
 - [x] **M12 · The deck, its missing-list and its packs** (pain 12) — **ADR 0195**, 2026-09-04.
   Three things landed. A per-section **note that goes out** (`Section.handoffNote`, declared by
   `PublishRecipe.sectionNote`), authored in the Inspector and printed inside the deck under its

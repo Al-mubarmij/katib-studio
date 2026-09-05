@@ -400,9 +400,13 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
  *    clock — and none of that is written as a rule about campaigns. Every one of those
  *    instruments already follows the FORMAT's own surface and declared capabilities
  *    (ADR 0081, ADR 0149 phase 2b), so they gate themselves off.
- *  · NO `deliverablesProfileId` yet. The designer's per-asset notes are the deck's most
- *    load-bearing convention and they are a unit of their own; declaring the profile
- *    before it exists would put a node in the tree with nothing behind it.
+ *  · It DOES declare a `deliverablesProfileId` since ADR 0213, and that line is the
+ *    correction of an absence this ADR originally recorded on purpose. The reason given
+ *    then was that the designer's per-asset notes were a unit of their own; they shipped
+ *    as a section field declared by the publish recipe (ADR 0195), not as a deliverable
+ *    node, so nothing was waiting on them. What the absence cost meanwhile was the
+ *    Arabic: with no profile there is no Deliverables view, and a copywriter could not
+ *    write a campaign's second language anywhere in the app.
  */
 export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   id: 'project.campaign',
@@ -441,6 +445,12 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // declares none: a Short and a newsletter cut from one script are alternatives, not
   // a series.
   sequenceProfileId: 'sequence.email',
+  // What a campaign hands over that is DERIVED from the copy: the other languages it
+  // runs in, and nothing else (ADR 0213). The profile declares one node and declines
+  // every video-shaped field, which is what made it a pack-contract change rather than
+  // one line: the shot columns, footage vocabulary, caption norms, short columns and
+  // frame are optional now, so a kind that is never shot declares none of them.
+  deliverablesProfileId: 'deliverables.campaign',
   // What a hand-off folder for a campaign holds: the deck — the Message and every asset,
   // each in its own folder — and the writer's own material named and left behind
   // (ADR 0027).

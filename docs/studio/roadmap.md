@@ -185,7 +185,7 @@ which the 2026-08-11 pass predates.
 | **M6** options with their reasons | "the **Take/variant** primitive (every deliverable needs 'keep alternate versions')" (:91) | in PR [#66](https://github.com/Al-mubarmij/katib-studio/pull/66), ADR 0194 |
 | **M7** the version panel and the change note | "versions" (:91) | in draft PR [#71](https://github.com/Al-mubarmij/katib-studio/pull/71), ADR 0198, landed in part: the History field and the hand-off pass-through are the next M7 unit |
 | **M10** mandatories and disclosure | the craft-lens ENGINE is core, "lenses are *declared per pack*" (:92) | in PR [#65](https://github.com/Al-mubarmij/katib-studio/pull/65), ADR 0191 |
-| **M11** the Arabic as its own write | the studio's own (ADR 0183), not §2B's | shipped in part 2026-09-05, ADR 0203: the Arabic goes out, a note per language, the `translation` check; the bilingual deck page, `.docx`/print and the per-language cap stay open |
+| **M11** the Arabic as its own write | the studio's own (ADR 0183), not §2B's | shipped in part 2026-09-05, ADR 0203: the Arabic goes out, a note per language, the `translation` check; the bilingual deck page, `.docx`/print and the per-language cap stay open; ADR 0213 (2026-09-05) gave the Campaign a Deliverables page, so the writer-facing half is reachable on a copy job |
 | **M12** the deck, its missing-list and its packs | "export framework" is core, the export ITSELF is per pack (:93, :100) | in PR [#64](https://github.com/Al-mubarmij/katib-studio/pull/64), ADR 0195; the notes reach File ▸ Export ▸ Word and PDF since 2026-09-05 (ADR 0209) |
 
 **M15 stays out** (part 1 §15, part 2 §5): cross-project reuse, review states and a paid
