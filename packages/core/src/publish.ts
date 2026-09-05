@@ -35,6 +35,7 @@ import {
   sourceLines,
 } from './packaging'
 import { briefOf, type Brief } from './brief'
+import { type LexiconEntry } from './lexicon'
 import { type LengthCap } from './types'
 import { type PaceDefaults } from './pace'
 // The honest clock (ADR 0042 §3): the SAME basis sentence every in-app surface
@@ -307,6 +308,13 @@ export interface PublishContext {
    * exactly the read-forward rule and what a project written before the move still has.
    */
   brief?: Brief
+  /**
+   * The project's own names and terms (ADR 0186) — passed in exactly like `brief` above,
+   * and for the same reason: the record belongs to the PROJECT and a serializer is handed
+   * one document. Absent means this project has none, which is every project written
+   * before the list existed.
+   */
+  ownWords?: readonly LexiconEntry[]
   /**
    * The document's Format, for the one thing a serializer cannot derive from the
    * document alone: the pace a marked Short's estimated duration is counted at
@@ -629,6 +637,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
       context.chrome,
       spansFor(context),
       context.sectionNote,
+      context.ownWords ?? [],
     ).content,
   // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
   // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
