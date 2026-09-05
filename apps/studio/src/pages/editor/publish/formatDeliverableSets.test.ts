@@ -280,6 +280,9 @@ const WITHHELD_BY_SURFACE: Record<string, readonly string[]> = {
   // The Message declares the campaign's own set (ADR 0158), which names no file that
   // depends on words being spoken, so its surface withholds nothing.
   'format.message': [],
+  // The Line sheet declares the same campaign set and is written rather than spoken
+  // (ADR 0214), so it withholds nothing for the Message's reason.
+  'format.lines': [],
 }
 
 describe('a Format may declare only a Deliverable Set whose deliverables it can produce', () => {

@@ -6,6 +6,7 @@
 import { sourceRoleLabelFor, type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
+  LINE_SHEET_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
   NEWSLETTER_FORMAT,
@@ -34,6 +35,10 @@ const FORMATS: Record<string, Format> = {
   // here that belongs to no video's job. Registered like any other, so `formatFor`
   // resolves it and File ▸ New lists it with the rest.
   [MESSAGE_FORMAT.id]: MESSAGE_FORMAT,
+  // C6's Format (ADR 0214) — the campaign's load-bearing lines, and the first home the
+  // studio gives the organic social caption. Registered like any other; it is offered
+  // where the Message names it as a repurpose target, and nowhere else.
+  [LINE_SHEET_FORMAT.id]: LINE_SHEET_FORMAT,
 }
 
 /** Every registered format, in registration order — for the "start any format" picker (ADR 0007). */

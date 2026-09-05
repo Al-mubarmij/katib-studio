@@ -534,7 +534,15 @@ export const MESSAGE_FORMAT: Format = {
    * those exist would be an id with nothing behind it, and this file's own header rule is
    * that a dangling id stays inert rather than being rendered as a promise kept.
    */
-  repurposeTargets: ['format.newsletter', 'format.article', 'format.thread'],
+  repurposeTargets: [
+    'format.newsletter',
+    'format.article',
+    'format.thread',
+    // C6's Format (ADR 0214). The fourth asset kind a Message is cut into, and the
+    // first whose sections are single sentences rather than a piece of writing: the
+    // campaign's positioning line, its captions and its bios.
+    'format.lines',
+  ],
   /**
    * A campaign's source document is the Message, so the derive menu says so (ADR 0167).
    * Without this line a writer cutting an email out of a Message would read "from Script",
@@ -543,4 +551,108 @@ export const MESSAGE_FORMAT: Format = {
   sourceRoleLabel: 'Message',
   deliverableSetIds: ['publish.campaign'],
   methodTags: ['campaign', 'message'],
+}
+
+/**
+ * THE LINE SHEET (roadmap C6, ADR 0214) — where a campaign's load-bearing lines are
+ * worked, and the first home the studio has ever given the organic social caption.
+ *
+ * WHAT A LOAD-BEARING LINE IS. The archived copywriting pass separates this deliverable
+ * from every other for one stated reason: these are "load-bearing single lines reused
+ * everywhere; needs variant + provenance, not long-form flow"
+ * (`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * §2A, the Line/Fragment Bench row). A positioning line, the words under a post and a
+ * client's bio are each one sentence other assets quote, and each is rewritten at the
+ * lengths the places it goes will take.
+ *
+ * THE CANONICAL LINE AND ITS LENGTHS ARE TAKES, not a mechanism of this Format's own.
+ * §2A's reason for keeping this surface apart from the naming sheet is "a canonical +
+ * length-variants link", and the studio has shipped that link since N5: a Take is an
+ * alternate of one section with one active, and ADR 0194 gave a Take a name and a note,
+ * so "40 characters, for the profile" and why it was chosen are written where the
+ * alternate is. A second variants mechanism beside Takes is the invention ADR 0201
+ * backed out, one field over.
+ *
+ * WHAT IT TAKES AND WHAT IT LEAVES. It holds the lines with no other home, and only
+ * those. The tagline is the naming sheet's (ADR 0207); the email subject line is the
+ * Newsletter's `subject` slot; the article headline is the Article's, and an ad's is the
+ * ad Format's. The campaign's proposition and its boilerplate paragraph are the
+ * Message's own slots (ADR 0158), and this sheet quotes them rather than restating them.
+ * What was left over is the positioning line, the bio and the organic caption — and the
+ * caption had no surface at all: `deliverable.teaser` requires `spoken-surface`
+ * (`deliverableSpecs.ts`), so the one caption the studio knew how to write belongs to a
+ * video's announcement and a campaign gets none of it.
+ *
+ * WHY IT IS CUT FROM THE MESSAGE rather than born blank, which is the opposite of the
+ * naming sheet's answer one Format up. The placement rule decides it: a derived
+ * document's sections land in the target slot sharing their role, and everything else in
+ * the target's first repeatable slot (`deriveDocumentFromSource`). For the naming sheet
+ * that rule was wrong, because a Boilerplate paragraph is not a name candidate. Here it
+ * is exactly right: a Message's proposition, its pillars and its proof ARE the sentences
+ * the campaign leans on, and they arrive as Lines with the birth record that says which
+ * Message sentence each came from (ADR 0149 phases 1 and 2). That record is the
+ * "provenance" half of §2A's sentence, already built.
+ *
+ * THE BOARD IS THE SKIM LENS, for the naming sheet's reason (ADR 0207): Skim collapses
+ * every section to its role label, its opening line and a word count, which over
+ * one-line sections is the side-by-side read of every candidate. A gallery of its own
+ * would be a hand-rolled copy of a shipped pattern (ADR 0046) and would take the
+ * Findings, the craft instruments and the Arabic checks off the writing with it.
+ */
+export const LINE_SHEET_FORMAT: Format = {
+  id: 'format.lines',
+  family: 'campaign',
+  label: 'Line sheet',
+  lengthUnit: 'lines',
+  // No `tempoWpm` and no `tempoSource`, the naming sheet's case and the `Format` type's
+  // own words for the field: "omitted where tempo is meaningless (a tagline)". A sheet
+  // of single lines has no clock, and the readout for `lines` arrives with ADR 0207.
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      // FIRST and repeatable, so this is where the derive lands: every sentence cut from
+      // the Message arrives here, and the writer gives the ones that are captions,
+      // positioning or bios their role from the Inspector.
+      role: 'line',
+      label: 'Line',
+      hint: 'One sentence other assets reuse. Its shorter and longer versions are its takes.',
+    },
+    {
+      role: 'caption',
+      label: 'Caption',
+      seed: false,
+      hint: 'The words under an organic post.',
+    },
+    {
+      role: 'positioning',
+      label: 'Positioning',
+      max: 1,
+      seed: false,
+      hint: 'The standing line that says who this is for and what it stands instead of.',
+    },
+    {
+      role: 'bio',
+      label: 'Bio',
+      seed: false,
+      hint: 'The standing few lines about a person, written once and cut to length.',
+    },
+  ],
+  // The Thread's two lanes, for a campaign's reasons: `threads` because a campaign's
+  // pillars are declared once in the Message and named on the sections that carry them,
+  // so a writer can read which line carries which pillar; `takes` because a line's
+  // lengths ARE its alternates, which is this Format's whole mechanism.
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.skim'],
+  // The deck the campaign hands over is a Word file in the trade
+  // (`research/copywriting-deliverables-and-tools.md` §1), and the lines are part of it —
+  // the same two presets the Message and the naming sheet declare.
+  shipPresets: ['export.docx', 'export.pdf'],
+  // Nothing is cut FROM a line sheet. Its lines are quoted into other assets by the
+  // writer, which is not a derivation, and an empty list makes the derive submenu say so
+  // rather than open onto nothing (this file's own header rule).
+  repurposeTargets: [],
+  deliverableSetIds: ['publish.campaign'],
+  // Deliberately no `standaloneCreation`: a line sheet with nothing above it is a page of
+  // sentences about nothing. It is cut from the Message, which is the paragraph above.
+  methodTags: ['campaign', 'line'],
 }

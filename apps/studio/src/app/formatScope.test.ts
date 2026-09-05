@@ -67,6 +67,11 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // The Message is written, not shot or spoken (ADR 0158), so inside a video project's
   // deliverables profile it carries what the other written Formats carry and nothing else.
   'format.message': ['deliverable.translations', 'deliverable.handoff'],
+  // The Line sheet is written, and its sections are single sentences (ADR 0214), so it
+  // carries the two the written Formats carry. Translations because a load-bearing line
+  // is one of the first things a campaign needs in a second language, and the Arabic is
+  // its own write beside the English (ADR 0064).
+  'format.lines': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {

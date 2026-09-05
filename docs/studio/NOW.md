@@ -177,6 +177,16 @@ prose canvas, not a project type of its own with its own field editor. Its prima
 platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
 acceptance correction merged the same morning stands.
 
+**C6 shipped 2026-09-05: the line sheet (ADR 0214).** The campaign's load-bearing lines —
+the positioning line, the bio, and the organic social caption, which had no surface anywhere
+before this — are one Format cut from the Message onto the prose canvas. A line's shorter and
+longer versions are Takes with ADR 0194's name and note, and where each line came from is the
+birth record; the whole unit is one pack record. Its Caption states NO character cap, on
+purpose: of ten platforms only X, Bluesky and Mastodon publish their counting rule as
+inspectable source from here, and the figures for Instagram, LinkedIn, Facebook and TikTok
+exist only as search summaries (`research/social-caption-published-limits.md`). Two readouts
+it shares with the naming sheet are left open in ADR 0214 §5.
+
 ## 4. Waiting on the owner
 
 The list is [`open-questions/A-waiting-on-the-owner.md`](open-questions/A-waiting-on-the-owner.md),
