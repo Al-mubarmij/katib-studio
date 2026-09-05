@@ -3,7 +3,7 @@ import { listFormats, listPackagingProfiles } from '@katib/packs'
 import { type LengthCap } from '@katib/core'
 
 /**
- * EVERY CAP IN SHIPPED DATA IS CITED (ADR 0176) — the executable half of the rule
+ * EVERY CAP IN SHIPPED DATA IS CITED (ADR 0208) — the executable half of the rule
  * `caps.ts` states in words: "a number we cannot cite is not a cap".
  *
  * The failure this closes is the one the studio already had twice. `Format.hardCap`

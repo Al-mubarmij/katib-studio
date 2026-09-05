@@ -22,6 +22,7 @@
  * `document.ts`. The storage of saved lines lives in the app layer.
  */
 import { type Section, type StudioDocument } from './document'
+import { pickIndex } from './pick'
 import { countWords } from './runtime'
 
 /* ========================================================================== */
@@ -33,54 +34,8 @@ import { countWords } from './runtime'
  * — always a plain, generic name; `attribution` is the help-text credit that sits
  * UNDER it as a caption, which is the only place a person's name ever appears.
  */
-export interface CraftTemplate {
-  id: CraftTemplateId
-  /** The plain name. Never a trademarked or branded title (ADR 0004). */
-  name: string
-  /** One line: what laying this over your piece actually does. */
-  summary: string
-  /** The credit, shown as a caption under the name. Never part of the name. */
-  attribution: string
-}
-
 /** The templates this build actually ships. Adding one is adding a row + a view. */
 export type CraftTemplateId = 'act-ruler' | 'beat-sheet' | 'scene-card'
-
-/**
- * The catalogue. Three real ones first (the ones that need no new machinery); the
- * rest of the ranked list in `docs/studio/reference/salvage.md` §2b joins here one
- * row at a time — Story Circle (after Harmon), hero's-journey lens (after Vogler),
- * index-card / corkboard, the fixed-form poetry scaffolds, the ʿarūḍ meter pack.
- *
- * NOT here on purpose: the setup/payoff ("unfired guns") tracker, which is being
- * built as the promise tracker in its own instrument rather than twice.
- */
-export const CRAFT_TEMPLATES: readonly CraftTemplate[] = [
-  {
-    id: 'act-ruler',
-    name: 'Act-structure ruler',
-    summary: 'Lay act breaks over your piece and see which section each one lands in.',
-    attribution: 'Traditional dramatic structure — public domain.',
-  },
-  {
-    id: 'beat-sheet',
-    name: '15-beat sheet',
-    summary: 'Fifteen story beats at the places they usually fall. Tick the ones you have.',
-    attribution:
-      'After Snyder. The beat names here are plain descriptions written for this tool, not a published set.',
-  },
-  {
-    id: 'scene-card',
-    name: 'Scene intention / obstacle card',
-    summary: 'Two questions per section: who wants what, and what stands in the way.',
-    attribution: 'Common scene-analysis practice — public domain.',
-  },
-]
-
-/** Look a template up by id. Returns null for anything this build does not have. */
-export function craftTemplate(id: string): CraftTemplate | null {
-  return CRAFT_TEMPLATES.find((t) => t.id === id) ?? null
-}
 
 /* ========================================================================== */
 /* 2. Act-structure ruler — a READ-ONLY overlay, no data of its own           */
@@ -175,109 +130,41 @@ export function actRuler(doc: StudioDocument, acts: number): ActRulerView {
  * this method is trademarked and never appears here (ADR 0004) — the positions are
  * the useful part, and positions are not ownable.
  */
-export interface Beat {
-  id: string
-  name: string
-  /** Where it usually falls, as a percentage of the whole. */
-  at: number
-  /** For a beat that covers a stretch, where that stretch ends. */
-  to?: number
-  /** One line of help — what the beat is for. */
-  note: string
-}
+/**
+ * The fifteen beats, in sheet order — the IDS only. This is the half the DOCUMENT needs:
+ * `toggleBeat` stores its list in this order, and `markedBeatCount` counts against it.
+ *
+ * The half a writer READS — each beat's plain name, its one-line note and where it
+ * usually falls — is `BEAT_SHEET` in `craftCatalogue.ts`, which joins the two. They are
+ * apart for one measured reason, the same one that split the constraints: a bundler
+ * assigns whole MODULES, and this one is reached by the entry bundle (`StudioProvider`
+ * ticks a beat, `savedLinesStore` keeps a line), while the prose is reached only by the
+ * Craft drawer, which loads on demand (ADR 0187 §9, ADR 0129). A test fails if a beat
+ * here loses its words there.
+ */
+export const BEAT_IDS = [
+  'first-image',
+  'what-its-about',
+  'world-as-it-is',
+  'the-disturbance',
+  'the-hesitation',
+  'crossing-over',
+  'second-thread',
+  'the-new-world',
+  'middle-turn',
+  'the-squeeze',
+  'lowest-point',
+  'dark-stretch',
+  'last-push',
+  'the-finish',
+  'last-image',
+] as const
 
-export const BEAT_SHEET: readonly Beat[] = [
-  { id: 'first-image', name: 'First image', at: 0, note: 'The first thing the reader sees.' },
-  {
-    id: 'what-its-about',
-    name: "What it's about, said early",
-    at: 5,
-    note: 'Someone says the thing the piece is really about, before it is earned.',
-  },
-  {
-    id: 'world-as-it-is',
-    name: 'The world as it is',
-    at: 1,
-    to: 10,
-    note: 'How things stand before anything moves.',
-  },
-  {
-    id: 'the-disturbance',
-    name: 'The thing that disturbs it',
-    at: 10,
-    note: 'The event that makes carrying on as before impossible.',
-  },
-  {
-    id: 'the-hesitation',
-    name: 'The hesitation',
-    at: 10,
-    to: 20,
-    note: 'The stretch spent arguing with the decision.',
-  },
-  {
-    id: 'crossing-over',
-    name: 'Crossing over',
-    at: 20,
-    note: 'The decision is made and the new situation begins.',
-  },
-  {
-    id: 'second-thread',
-    // "Line", not "thread" — the note below already says it, and the studio now ships a
-    // Format called Thread (ADR 0038/0039). The stored id is untouched: a beat a writer
-    // has already ticked keeps its identity, exactly as every other rename here does.
-    name: 'The second line',
-    at: 22,
-    note: 'The other line — usually the one carrying the feeling — starts.',
-  },
-  {
-    id: 'the-new-world',
-    name: 'Living in the new world',
-    at: 20,
-    to: 50,
-    note: 'The stretch that delivers what the piece promised it was about.',
-  },
-  {
-    id: 'middle-turn',
-    name: 'The middle turn',
-    at: 50,
-    note: 'A win or a loss that changes what is at stake.',
-  },
-  {
-    id: 'the-squeeze',
-    name: 'The squeeze',
-    at: 50,
-    to: 75,
-    note: 'Pressure builds and the room gets smaller.',
-  },
-  {
-    id: 'lowest-point',
-    name: 'The lowest point',
-    at: 75,
-    note: 'The worst of it — what looks like the end of the attempt.',
-  },
-  {
-    id: 'dark-stretch',
-    name: 'The dark stretch',
-    at: 75,
-    to: 80,
-    note: 'The pause after the loss, before anything is figured out.',
-  },
-  {
-    id: 'last-push',
-    name: 'The last push',
-    at: 80,
-    note: 'What was learned turns into one more attempt.',
-  },
-  { id: 'the-finish', name: 'The finish', at: 80, to: 99, note: 'The attempt plays out.' },
-  {
-    id: 'last-image',
-    name: 'Last image',
-    at: 100,
-    note: 'The closing picture — usually answering the first one.',
-  },
-]
+/** One of the fifteen. Lets `craftCatalogue.ts` prove it has words for every beat. */
+export type BeatId = (typeof BEAT_IDS)[number]
 
-const BEAT_ORDER: readonly string[] = BEAT_SHEET.map((b) => b.id)
+/** The same list as plain strings, for the membership tests below. */
+const BEAT_ORDER: readonly string[] = BEAT_IDS
 
 /** Is this beat ticked on this document? */
 export function beatMarked(doc: StudioDocument, beatId: string): boolean {
@@ -367,321 +254,6 @@ export function setSceneCard(
     return changed ? next : s
   })
   return changed ? { ...doc, sections } : doc
-}
-
-/* ========================================================================== */
-/* 5. The ideation engine — ONE engine, three primitives                      */
-/* ========================================================================== */
-
-/**
- * Every idea tool in the catalogue (oblique cards, a morphological grid, the
- * verb-list methods) is one of three moves: DRAW one card, look at what you already
- * wrote through a LENS, or COMBINE two cards. So there is one engine with three
- * primitives rather than a menu of branded exercises.
- *
- * All three are DETERMINISTIC — they take a seed and return the same answer for it —
- * so they are testable, and "show me another" is just a different seed. The content
- * is curated and written for this tool: no published card deck is reproduced, and
- * nothing here calls a model. These are PROMPTS, never judgments about the writing.
- *
- * A fourth move that is NOT a draw — a named, attributed set of questions run over a
- * subject — is section 5b below, with its own reasons.
- */
-export interface CraftCard {
-  id: string
-  text: string
-}
-
-/** Pick one, deterministically, from any seed (negative or huge included). */
-function pickIndex(length: number, seed: number): number {
-  if (length <= 0) return 0
-  const n = Math.trunc(seed)
-  return ((n % length) + length) % length
-}
-
-/** The list rotated to start at the seed's pick — distinct items, stable order. */
-function rotate<T>(list: readonly T[], seed: number): T[] {
-  const start = pickIndex(list.length, seed)
-  return [...list.slice(start), ...list.slice(0, start)]
-}
-
-/** PRIMITIVE 1 — random draw: one prompt, pulled from the deck. */
-export const IDEA_PROMPTS: readonly CraftCard[] = [
-  { id: 'cut-the-opening', text: 'Cut the first paragraph. Does anything actually break?' },
-  { id: 'half-the-words', text: 'Say the same thing in half as many words.' },
-  { id: 'who-is-missing', text: 'Who is not in the room? Write one line of what they would say.' },
-  { id: 'start-at-the-end', text: 'Start at the end and work backwards.' },
-  { id: 'the-boring-version', text: 'Write one line of the most boring version of this.' },
-  { id: 'weakest-last-word', text: 'Give the last word to whoever has the least power here.' },
-  { id: 'letter-to-one', text: 'Rewrite a paragraph as a letter to one particular person.' },
-  { id: 'no-adjectives', text: 'Take every adjective out of one page. Read it again.' },
-  { id: 'promise-unkept', text: 'What if the thing you promised never arrives?' },
-  { id: 'embarrassing-draft', text: 'Write the version you would be embarrassed to show anyone.' },
-  { id: 'what-it-smells-like', text: 'What does this place smell like? Put one detail in.' },
-  { id: 'where-they-stop', text: 'Where does the reader put this down? Move that moment.' },
-  { id: 'order-remembered', text: 'Tell it in the order it was remembered, not the order it happened.' },
-  { id: 'the-avoided-fact', text: 'What is the fact you have been avoiding stating plainly?' },
-  { id: 'one-line-against', text: 'Give one honest line to someone who disagrees with you.' },
-  { id: 'true-tomorrow', text: 'What changes if this were happening tomorrow instead of long ago?' },
-  { id: 'last-sentence-first', text: 'Read the last sentence first. Does it still land?' },
-  { id: 'room-not-argument', text: 'Describe the room instead of the argument.' },
-]
-
-/** PRIMITIVE 2 — a lens over what is already written: generic reframing questions. */
-export const IDEA_LENSES: readonly CraftCard[] = [
-  { id: 'opposite-pov', text: 'What if this were said by the person it is about?' },
-  { id: 'as-the-last-line', text: 'What if this were the last line in the piece?' },
-  { id: 'what-is-hidden', text: 'What is this line hiding?' },
-  { id: 'read-aloud', text: 'Read it aloud. Which words do you stumble on?' },
-  { id: 'what-is-lost', text: 'What would be lost if you cut this entirely?' },
-  { id: 'whose-side', text: 'Whose side is this line on?' },
-  { id: 'opposite-true', text: 'What if the opposite were true?' },
-  { id: 'assumed-knowledge', text: 'What does this ask the reader to already know?' },
-  { id: 'as-a-question', text: 'Turn it into a question. Is that a better line?' },
-]
-
-/** PRIMITIVE 3 — combinator: two small decks, mashed. A tone, and a way of telling. */
-export const COMBINATOR_TONES: readonly string[] = [
-  'patient',
-  'furious',
-  'tender',
-  'deadpan',
-  'reverent',
-  'impatient',
-  'bewildered',
-  'conspiratorial',
-  'plain',
-  'elegiac',
-  'playful',
-  'clinical',
-]
-
-export const COMBINATOR_FORMS: readonly string[] = [
-  'a list',
-  'a confession',
-  'an instruction manual',
-  'an argument with a friend',
-  'a weather report',
-  'an apology',
-  'a recipe',
-  'a court record',
-  'a bedtime story',
-  'a complaint letter',
-  'a eulogy',
-  'a field note',
-]
-
-/** Draw one prompt. */
-export function drawPrompt(seed: number): CraftCard {
-  const card = IDEA_PROMPTS[pickIndex(IDEA_PROMPTS.length, seed)]
-  // The deck is a non-empty constant; the fallback only satisfies the type checker.
-  return card ?? { id: 'none', text: '' }
-}
-
-/** Draw `count` DIFFERENT lenses to hold over the selected words. */
-export function drawLenses(seed: number, count = 3): CraftCard[] {
-  const wanted = Math.max(1, Math.min(count, IDEA_LENSES.length))
-  return rotate(IDEA_LENSES, seed).slice(0, wanted)
-}
-
-/** Draw one tone and one way of telling — two cards, taken together. */
-export function drawCombination(seed: number): { tone: string; form: string } {
-  const tone = COMBINATOR_TONES[pickIndex(COMBINATOR_TONES.length, seed)] ?? ''
-  // A second, independent index so the two decks don't advance in lockstep.
-  const form = COMBINATOR_FORMS[pickIndex(COMBINATOR_FORMS.length, seed * 7 + 3)] ?? ''
-  return { tone, form }
-}
-
-
-/* ========================================================================== */
-/* 5b. Questions over a subject — the named sets                              */
-/* ========================================================================== */
-
-/**
- * The three primitives above are DRAWN — a card comes up, and what it says is a
- * one-off. This is the fourth move and it is not a draw: a NAMED set of questions,
- * in the order its own tradition puts them, run over the subject the writer is
- * writing about. The lens primitive holds a question over WORDS ALREADY WRITTEN;
- * these are held over the SUBJECT, before or beside the words.
- *
- * WHY THESE AND NOT MORE CARDS (`research/ideation-and-thinking-tools.md`, 2026-09-03):
- * §R is a real negative result — no mainstream writing editor ships a non-AI prompt
- * deck at all, so there is no software surface to transcribe here. §E is the other
- * half: rhetoric's first canon, *inventio*, is exactly this panel's subject, and it
- * ships two mechanisms that are procedures rather than vibes — the topics and stasis
- * theory — and the pass found NO tool that ships either as a control. They are public
- * domain, fully documented, and already the shape this file has (an ordered list of
- * questions), which is why they arrive as data here and not as a new engine.
- *
- * THE IP LINE (ADR 0004) is the same as the beat sheet's one section up: the set is
- * named PLAINLY, the credit is a caption, and the question wordings below are plain
- * descriptions written for this tool rather than any published set of words.
- *
- * ONE WORD, ONE THING (ADR 0039), twice over, and both cost a wording:
- *  · This is never called a "method" anywhere a writer reads — the Craft drawer's
- *    first tab is already Method, and that word means a structure template there.
- *  · The five terms below are NOT the published ones. The tradition's first term is
- *    "Act", and the studio already says "Act 2" out loud in the act-structure ruler
- *    one section up, meaning a division of the piece. Two meetings of one word on one
- *    screen is the exact failure the vocabulary guard exists for, so the terms are
- *    said plainly instead: the deed, the setting, the person, the means, the reason.
- */
-
-/** One question in a set: its short name, and the question itself. */
-export interface IdeaStep {
-  id: string
-  /** The short name — what a pairing reads as, and what labels the row. */
-  term: string
-  /** The question, in the writer's own plain language. */
-  question: string
-}
-
-/**
- * How a set is meant to be worked. The distinction is not decoration: stasis theory
- * is USELESS out of order (you stop at the first question people would answer
- * differently), the topics are a menu, and the five terms only generate anything once
- * two of them are taken together.
- */
-export type IdeaRun = 'in-order' | 'any-order' | 'in-pairs'
-
-export type IdeaQuestionSetId =
-  | 'four-questions'
-  | 'where-the-disagreement-is'
-  | 'five-terms'
-  | 'the-reporters-six'
-  | 'already-failed'
-
-/** A named set of questions — the `CraftTemplate` shape, for the same reason. */
-export interface IdeaQuestionSet {
-  id: IdeaQuestionSetId
-  /** The plain name. Never a branded title (ADR 0004). */
-  name: string
-  /** One line: what running this over a subject actually does. */
-  summary: string
-  /** The credit, shown as a caption under the name. Never part of the name. */
-  attribution: string
-  run: IdeaRun
-  steps: readonly IdeaStep[]
-}
-
-export const IDEA_QUESTION_SETS: readonly IdeaQuestionSet[] = [
-  {
-    id: 'four-questions',
-    name: 'Four questions on a subject',
-    summary: 'What it is, what it resembles, what it causes, and who has already spoken.',
-    attribution:
-      'The classical topics, in the four-question teaching form. Public domain; the wordings here are written for this tool.',
-    run: 'any-order',
-    steps: [
-      { id: 'definition', term: 'What it is', question: 'What is it? What was it before?' },
-      { id: 'analogy', term: 'What it is like', question: 'What is it like, and what is it unlike?' },
-      { id: 'consequence', term: 'What follows', question: 'What caused it, and what will it cause?' },
-      {
-        id: 'testimony',
-        term: 'Who has spoken',
-        question: 'Who with standing has already said something about it, and what?',
-      },
-    ],
-  },
-  {
-    id: 'where-the-disagreement-is',
-    name: 'Where the disagreement really sits',
-    summary:
-      'Four questions in order. The first one your readers would answer differently is where the piece has work to do.',
-    attribution: 'Stasis theory, classical rhetoric. Public domain; the wordings here are written for this tool.',
-    run: 'in-order',
-    steps: [
-      { id: 'conjectural', term: 'Whether', question: 'Did it happen? Is it there at all?' },
-      { id: 'definitional', term: 'What', question: 'What is it? What do we call it?' },
-      { id: 'qualitative', term: 'How bad', question: 'How good or bad is it, and measured against what?' },
-      { id: 'translative', term: 'Whose call', question: 'Whose call is this, and where should it be settled?' },
-    ],
-  },
-  {
-    id: 'five-terms',
-    name: 'Five terms, taken two at a time',
-    summary:
-      'Name the deed, the setting, the person, the means and the reason — then take two together and ask how each bears on the other.',
-    attribution:
-      'After Burke, whose five terms generate through their pairings. The terms and questions here are plain descriptions written for this tool, not the published set.',
-    run: 'in-pairs',
-    steps: [
-      { id: 'deed', term: 'The deed', question: 'What happened?' },
-      { id: 'setting', term: 'The setting', question: 'Where, and when?' },
-      { id: 'person', term: 'The person', question: 'Who did it?' },
-      { id: 'means', term: 'The means', question: 'By what means was it done?' },
-      { id: 'reason', term: 'The reason', question: 'Why?' },
-    ],
-  },
-  {
-    id: 'the-reporters-six',
-    name: "The reporter's six",
-    summary: 'The oldest check that a piece has told the reader the things it owes them.',
-    attribution: 'The journalistic questions. Public domain.',
-    run: 'any-order',
-    steps: [
-      { id: 'who', term: 'Who', question: 'Who is this about?' },
-      { id: 'what', term: 'What', question: 'What happened?' },
-      { id: 'when', term: 'When', question: 'When did it happen?' },
-      { id: 'where', term: 'Where', question: 'Where did it happen?' },
-      { id: 'why', term: 'Why', question: 'Why did it happen?' },
-      { id: 'how', term: 'How', question: 'How did it happen?' },
-    ],
-  },
-  {
-    id: 'already-failed',
-    name: 'It has already failed',
-    summary:
-      'Assume it is out and nobody finished it, then say why. A different question from what could go wrong.',
-    attribution:
-      'After Klein’s pre-mortem. The steps here are plain descriptions written for this tool.',
-    run: 'in-order',
-    steps: [
-      {
-        id: 'assert',
-        term: 'Say it plainly',
-        question: 'It is published, and it failed. Nobody finished it. Write that down first.',
-      },
-      { id: 'why', term: 'Why', question: 'Why did it fail? Write three reasons, fast, without arguing back.' },
-      {
-        id: 'already',
-        term: 'Already true',
-        question: 'Which of those is already true of the draft in front of you?',
-      },
-    ],
-  },
-]
-
-/** Look a set up by id. Returns null for anything this build does not have. */
-export function ideaQuestionSet(id: string): IdeaQuestionSet | null {
-  return IDEA_QUESTION_SETS.find((s) => s.id === id) ?? null
-}
-
-/**
- * PRIMITIVE 4 — every unordered pairing of a set's own steps, in a stable order.
- *
- * This is a combinator whose two decks are the SAME deck, which is a shape
- * `drawCombination` above does not have and cannot be made to have: it draws one
- * card from each of two independent lists. Five terms give ten pairs, which is the
- * count the tradition itself names.
- */
-export function stepPairs(steps: readonly IdeaStep[]): Array<[IdeaStep, IdeaStep]> {
-  const pairs: Array<[IdeaStep, IdeaStep]> = []
-  for (let i = 0; i < steps.length; i += 1) {
-    for (let j = i + 1; j < steps.length; j += 1) {
-      const a = steps[i]
-      const b = steps[j]
-      if (a && b) pairs.push([a, b])
-    }
-  }
-  return pairs
-}
-
-/** One pairing, deterministically, from any seed — "show me another" is a new seed. */
-export function drawPair(steps: readonly IdeaStep[], seed: number): [IdeaStep, IdeaStep] | null {
-  const pairs = stepPairs(steps)
-  if (pairs.length === 0) return null
-  return pairs[pickIndex(pairs.length, seed)] ?? null
 }
 
 /* ========================================================================== */

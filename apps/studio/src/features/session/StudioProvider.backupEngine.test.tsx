@@ -165,6 +165,23 @@ async function flush(): Promise<void> {
   })
 }
 
+/**
+ * Wait for a fire-and-forget backup to actually reach the disk writer.
+ *
+ * `flush()` above is one timer tick, and one tick was enough until ADR 0190 put a dynamic
+ * `import()` in the automatic-backup path (`@/shared/persistence/ktbArchive`, loaded only
+ * when a file is really being written). A module load is not a microtask and the FIRST one
+ * is not even the same cost as the next — the module cache makes every later test in this
+ * file faster than the first — so any fixed number of ticks is a number that will be wrong
+ * on somebody's machine. This waits for the CONDITION instead, and returns the moment it
+ * holds.
+ */
+async function settled(check: () => void): Promise<void> {
+  await act(async () => {
+    await vi.waitFor(check)
+  })
+}
+
 function connectedHandle(name = 'MyBackups'): { handle: { name: string }; grantedAt: string } {
   return { handle: { name }, grantedAt: '2026-08-26T00:00:00.000Z' }
 }
@@ -257,7 +274,7 @@ describe('the engine: save() success triggers a write, and never throws on failu
     await act(async () => {
       await harness?.studio().save()
     })
-    await flush()
+    await settled(() => expect(writeAndRotateBackupMock).toHaveBeenCalledTimes(1))
 
     expect(writeAndRotateBackupMock).toHaveBeenCalledTimes(1)
     expect(recordBackupSuccessMock).toHaveBeenCalledWith(
@@ -278,7 +295,7 @@ describe('the engine: save() success triggers a write, and never throws on failu
     await act(async () => {
       await harness?.studio().save()
     })
-    await flush()
+    await settled(() => expect(recordBackupFailureMock).toHaveBeenCalled())
 
     expect(recordBackupFailureMock).toHaveBeenCalledWith(
       DEFAULT_PROJECT_ID,

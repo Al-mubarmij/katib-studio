@@ -1,12 +1,13 @@
 import { type PointerEvent as ReactPointerEvent } from 'react'
-import { type CheckFinding, type DocTakes, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type ShotListRow, type StudioDocument } from '@katib/core'
+import { type CheckFinding, type DocTakes, type FindingDismissal, type FindingDismissalGrain, type Format, type MaterialPassageLink, type RangeComment, type ScreenNote, type Section, type ShotListRow, type StudioDocument } from '@katib/core'
 import { ChevronDownIcon } from '@/shared/icons'
 import { FindingsPanel, type OpenPromiseRow } from './FindingsPanel'
 import { Resizer } from './Resizer'
 import { RhythmTab } from './RhythmTab'
 import { TensionStrip } from './TensionStrip'
 import { TimelineLanes } from './TimelineLanes'
-import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
+import { TabPanel, TabStrip } from './TabStrip'
+import { SHELF_TABS, type ShelfTab } from './shelfTabs'
 
 /**
  * The bottom SHELF (ADR 0013, container 3) — the workspace's missing fourth region,
@@ -24,18 +25,6 @@ import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
  * both of the jumpable lists live in Findings: a new reading of the piece arrives as a
  * row or a category inside an existing tab, never as a third tab.
  */
-
-export type ShelfTab = 'findings' | 'rhythm'
-
-const TABS: TabSpec<ShelfTab>[] = [
-  { id: 'findings', label: 'Findings' },
-  { id: 'rhythm', label: 'Rhythm' },
-]
-
-/** Is this a tab the shelf actually has? Guards what comes back out of a saved layout. */
-export function isShelfTab(value: unknown): value is ShelfTab {
-  return typeof value === 'string' && TABS.some((t) => t.id === value)
-}
 
 interface ShelfProps {
   activeTab: ShelfTab
@@ -56,6 +45,12 @@ interface ShelfProps {
    *  about what the English-only checks can read (ADR 0163). */
   arabicManuscript?: boolean
   onJump: (sectionId: string) => void
+  /** Apply a finding's one correction (ADR 0176) — passed straight to `FindingsPanel`. */
+  onFixFinding?: (finding: CheckFinding) => void
+  /** Set a finding aside at one of its two scopes, and take one back (ADR 0177). */
+  onIgnoreFinding?: (finding: CheckFinding, grain: FindingDismissalGrain) => void
+  dismissals?: readonly FindingDismissal[]
+  onRestoreDismissal?: (key: string) => void
   /**
    * The promises still waiting for a payoff (ADR 0015). They sit in Findings as their
    * own category: an open promise is exactly a jumpable row — "you promised this
@@ -112,6 +107,10 @@ export function Shelf({
   onRunChecks,
   arabicManuscript,
   onJump,
+  onFixFinding,
+  onIgnoreFinding,
+  dismissals,
+  onRestoreDismissal,
   promises,
   comments,
   sourceLinks,
@@ -144,7 +143,7 @@ export function Shelf({
       {/* The panel convention: the tab strip IS the header, with the panel's own
           controls at its trailing edge — no second title bar to repeat the tabs. */}
       <header className="ed-shelf-head">
-        <TabStrip container="Shelf" tabs={TABS} active={activeTab} onChange={onTabChange} />
+        <TabStrip container="Shelf" tabs={SHELF_TABS} active={activeTab} onChange={onTabChange} />
         <button
           type="button"
           className="ed-dock-collapse"
@@ -170,6 +169,10 @@ export function Shelf({
             onJumpComment={onJumpComment}
             onRun={onRunChecks}
             onJump={onJump}
+            onFix={onFixFinding}
+            onIgnore={onIgnoreFinding}
+            dismissals={dismissals}
+            onRestoreDismissal={onRestoreDismissal}
             arabicManuscript={arabicManuscript}
             structuralSearch={
               noMaterialSectionIds && noTranslationSectionIds

@@ -12,6 +12,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from '../EditorPage'
 import { RUNTIME_TARGET_HOME, RUNTIME_TARGET_SHOW } from '../RuntimeTargetPointer'
 
@@ -153,6 +154,8 @@ async function openPackaging(sections?: { title: string; body: string }[]) {
     }
   }
   act(() => treeRow('Packaging').click())
+  // Packaging is fetched on demand now (ADR 0188) — wait for it to really mount.
+  await lazyViewReady(() => host, '.pk-view')
 }
 
 /** Enough words that a section is comfortably longer than the 10-second minimum. */
@@ -614,7 +617,7 @@ describe('the Arabic rendering check (ROOM-007, P6, ADR 0082)', () => {
   })
 })
 
-describe('a counted slot and its published cap (ADR 0176)', () => {
+describe('a counted slot and its published cap (ADR 0208)', () => {
   it('prints whose limit it is under the field, not only on the Help page', async () => {
     await openPackaging()
     // The description states its 5,000 twice — YouTube's Help page in characters, its
@@ -635,7 +638,7 @@ describe('a counted slot and its published cap (ADR 0176)', () => {
   it('counts an Arabic description against the BYTE limit, which it reaches first', async () => {
     await openPackaging()
     // 2,600 Arabic letters: inside YouTube's 5,000-CHARACTER limit and already past its
-    // 5,000-BYTE one. Before ADR 0176 this field said "2,400 characters remaining".
+    // 5,000-BYTE one. Before ADR 0208 this field said "2,400 characters remaining".
     setValue(q<HTMLTextAreaElement>('.pk-textarea--tall'), 'م'.repeat(2600))
     const shown = all('.pk-count')
       .map((el) => el.textContent ?? '')

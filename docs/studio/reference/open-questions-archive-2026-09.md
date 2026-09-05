@@ -530,3 +530,187 @@ sitting (register found-item F8).
 _(B7f — the three reveal copies — closed 2026-08-21 by ADR 0054: the fourth caller
 arrived exactly as the row predicted, and `revealInProperties` now carries all four.
 See §C.)_
+
+## Answered §B rows, moved 2026-09-04
+
+_Moved here while merging PR #42 and PR #57, each of which added a §B row of its own and
+took the file past its 32,000-byte budget. The rule is to archive answered rows rather than
+thin the writing (CLAUDE.md, ADR 0168); these two were answered by work that has since
+landed on main, and their text below is verbatim._
+
+### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
+
+ADR 0169 closed the owner's report that "the newsletter and thread are treated like the
+script": a capability now declares what it needs and a Format declares what it is. One
+thing is left, and it is left because another branch owns the line.
+
+- **`deliverableSetIds` still points all five Formats at `publish.long-video`**
+  (`packages/packs/src/formats.ts`). ADR 0169 filters what a document is OFFERED; the SET
+  a Format declares is a different fact, and the three written Formats' lines are rewritten
+  by the Campaign branch (ADR 0158, PR #3), while roadmap row 5's guard is what makes a
+  Format declaring a set it cannot produce fail the suite. **Depends on:** PR #3 landing,
+  then row 5. Touching it here would collide with #3 for no gain — the leak the owner
+  reported is closed either way, because nothing reads `deliverableSetIds` to decide what a
+  document is offered.
+
+**Three things this row used to carry, now closed rather than parked** (2026-09-04, same
+unit, second pass):
+
+- The **Shortcuts page** listing format-bound commands on every Format is **not a leak**.
+  Its own words are "Every key the studio claims, read from the same list the menus are
+  built from" — it is a global keyboard reference reached from Preferences, not a
+  document-scoped surface, and a writer looking up what a key does should find the answer
+  whichever document is open. The document-scoped surface is the **command palette**, and
+  it already filters on `commandEnabled` (`CommandPalette.tsx:67`), so ADR 0169's gates
+  close it with no further change. Menus grey with a reason, per ADR 0013.
+- **`clockTempos` and `formatClockWpm` now key on `isSpokenSurface`**, not on
+  `lengthUnit === 'run-min' || 'sec'`. The predicate moved to `types.ts` beside the
+  `EditorSurface` enum it reads, and `publish.ts` re-exports it, so there is still one
+  implementation and every existing import path resolves. A guard in `formatScope.test.ts`
+  now fails the build if any Format makes the two spellings disagree — which caught three
+  core test fixtures that called themselves read or spoken formats while declaring the
+  opposite surface.
+- **The `publish.packaging.*` serializers stay ungated, and that is now proven rather than
+  asserted.** They are closed at the input: a Format declaring no `packagingProfileIds`
+  has no Packaging node and no fields to fill, and `selectedPublishItems` drops any item
+  that serializes to nothing, so a written document hands off no packaging file
+  (`publish.test.ts`, with the positive control that a document carrying packaging still
+  ships both files). Gating them instead would make a Format declare a set it cannot
+  produce and fail roadmap row 5's guard.
+
+_(B21 — closed 2026-09-04 by ADR 0158's own branch landing, PR #3: the row's one live
+item said `deliverableSetIds` still points all five Formats at `publish.long-video`, and it
+no longer does — the Newsletter, Thread and Article each name `['publish.long-video',
+'publish.campaign']` at `packages/packs/src/formats.ts:257,334,394`, which is exactly the
+line the row said another branch owned. What is left of the paragraph is roadmap row 5's
+guard, which is a roadmap item and not this row's open work.)_
+
+### B20. The Deliverables NODE list is per project type, not per Format (NEW, 2026-09-03)
+
+ADR 0156 made the caption draft format-true in the hand-off packet and on the hand-off
+page. The IN-APP **Captions node** is still offered for a Newsletter, Thread or Article
+inside a video project, deliberately: node availability is declared per PROJECT TYPE (the
+`nodes` list on `LONG_VIDEO_DELIVERABLES_PROFILE`, `packages/packs/src/
+deliverableSpecs.ts:342`) and holds no per-Format condition to read, so hiding it means
+either a hardcoded branch (forbidden) or a new pack field — the same question for the
+Shot list and Shorts export nodes. ADR 0081 drew this boundary and ADR 0156 held it; the
+reasoning is in ADR 0156's "What this does NOT change".
+
+**To close:** one unit adding that condition to `DeliverableNodeSpec` as pack data, read
+by `DeliverablesView` — the owner ruling first on what a writer sees when a node does not
+apply (absent from the tree, or present and saying why).
+
+_(B20 — closed 2026-09-04 by ADR 0169, PR #12: the row asked for one unit adding the
+condition to `DeliverableNodeSpec` as pack data, read where the node list is built. That is
+`requires?: readonly FormatRequirement[]` at `packages/packs/src/deliverableSpecs.ts:217`,
+declared on the seven video-only nodes and read by `profile.nodes.filter((node) =>
+formatMeets(format, node.requires))` at the same file's line 760.)_
+
+## Answered §B text, moved 2026-09-04
+
+Two rows had answered text inside them while the rest of the row stayed open, so what moved
+is the answered text rather than the whole row. The live rows point here.
+
+### From B13 (Four things the PDF/Word export left open ON PURPOSE — ADR 0143), item 3
+
+Answered by ADR 0179, 2026-09-04: the import half shipped, and it needed no library —
+`DecompressionStream` and `DOMParser` are already in the browser.
+
+3. **DOCX IMPORT stays its own roadmap row.** Every source the corpus found addresses
+   generating OOXML; none addresses parsing an arbitrary incoming `.docx` back into
+   editable structure, and no browser-side library surfaced that claims to. Bundling it
+   with a shipped export would hide a materially larger problem inside a finished one.
+
+### From B6 (Accessibility guarding stops short in three named places — ADR 0046), two bullets
+
+Both closed 2026-08-26 by the a11y-hardening phase. The row's third bullet — the
+tree/menu/dialog/live-region `patterns.test.ts` rows — stays open on purpose and stays live.
+
+- **No runtime accessibility testing** (`axe-core` / `jest-axe`). **► CLOSED 2026-08-26
+  (ADR 0123 + addendum):** direct `axe.run()` calls run inside the per-commit `studio
+  test` step across the dialog/menu/page surfaces, and full-page real-browser
+  `AxeBuilder` scans (computed contrast included) run in the per-phase suite (ADR 0126);
+  every verified-real violation was fixed.
+- **No CSS accessibility linting.** **► CLOSED 2026-08-26 (ADR 0125), for the RTL/logical-
+  property class specifically:** Stylelint's own built-in `property-layout-mappings` rule
+  now enforces flow-relative CSS in the per-commit gate.
+
+### From B14 (Two members of the inline-affordance family left unbuilt ON PURPOSE — ADR 0145), item 1
+
+Closed 2026-08-28. The row's item 2 — the silent input-rule half of the family — stays open
+on purpose and stays live.
+
+1. **► CLOSED 2026-08-28: the owner overruled it on the corrected axis (register row
+   51), and the build SHIPPED (ADR 0145 addendum)** — the same caret plugin, a second
+   trigger character, the command registry as its contents, exactly the scope this row
+   predicted. The original reasoning is kept below for provenance.
+   **`/` was WEIGHED AND NOT TAKEN, and the owner may still overrule it.** The evidence
+   is one-sided for a prose tool: every pure writing tool checked — Scrivener, Ulysses,
+   iA Writer, Final Draft — ships neither trigger, and the one comparator that shares
+   this studio's document shape, **Google Docs, ships `@` and has never shipped `/`**.
+   `/` is a block-editor convention with no prose-tool precedent found anywhere. But the
+   owner asked for "inline commands like notion" by name, and Notion is where `/` comes
+   from, so this is recorded as a live choice rather than a settled one. **To close it:**
+   the owner says yes or no. If yes, it is a small unit — the same plugin, a second
+   trigger character, and the command registry rather than the sources as its contents.
+
+## Answered §B rows and items, moved 2026-09-05
+
+_Moved here while merging PR #45, which added a §B row of its own and took the file past
+its 32,000-byte budget. The rule is to archive answered rows rather than thin the writing
+(CLAUDE.md, ADR 0168); the text below is verbatim._
+
+### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
+
+ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Three things were left, each
+deliberately. The first and the third are now closed; the second is still open.
+
+**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
+chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
+localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
+`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
+table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
+meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
+was.
+
+**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
+in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
+new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
+branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
+
+**(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
+2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
+the chunk is fetched on the press, Escape left the keyboard on `BODY`, because the shell
+goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
+before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
+named — the element to return to is captured when the window is REQUESTED, not when it
+mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
+can go back to being a chunk. What that row left is now ADR 0189's own.
+
+_(B25 — closed 2026-09-04: all three parts are answered on main. (1) by ADR 0190,
+(2) by ADR 0196, (3) by ADR 0189, each named inside the row itself. Its own last
+sentence, that Preferences can go back to being a chunk, is ADR 0197's unit and not
+this row's remainder.)_
+
+### From B17, item 1 (the inline layer's unit 1) — closed 2026-08-28
+
+1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
+   press Tab, type the comment's words right in the line, Enter lifts them out into the
+   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
+   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
+   its own honest limits recorded there; item 2 below still stands.
+
+_(Closed by ADR 0145 addendum 3, which built unit 2. Items 2 and 3 of B17 are still
+open and stay in the live file.)_
+
+### From B22 (the 360 reconciliation) — the launch-runbook bullet, closed 2026-09-04
+
+- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
+  username's suspected typo, founder amplification, the `/links` page and platform
+  verification spend are tasks rather than decisions about the studio, and that folder is
+  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
+  the line ADR 0181 draws, not an omission.
+
+_(Its own "Closing it" is "nothing": ADR 0181 drew the line deliberately, so the bullet
+records a decision rather than an open question. The other three bullets of B22 stay live.)_

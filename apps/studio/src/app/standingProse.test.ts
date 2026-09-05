@@ -74,34 +74,48 @@ interface StandingNoteRow {
 const TABLE: StandingNoteRow[] = [
   {
     file: 'apps/studio/src/pages/editor/brief/BriefView.tsx',
-    line: 85,
+    line: 102,
     classes: 'w-note br-field__help',
     reason: 'field.help — the one-sentence description beside the input it names (ADR 0026).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 172,
+    line: 228,
     classes: 'w-note ed-craft-pick-summary',
     reason: 'A template’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 305,
+    line: 240,
+    classes: 'w-note ed-craft-pick-summary',
+    reason:
+      'The constraint rack’s own one-line summary, the same picker-caption shape as the three template rows above it (ADR 0187).',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
+    line: 374,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
   {
-    file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 419,
+    file: 'apps/studio/src/pages/editor/IdeatePanel.tsx',
+    line: 70,
     classes: 'w-note ed-craft-pick-summary',
     reason:
-      'A question set’s own one-line summary, the same template-picker-caption shape as the row above it.',
+      'A way-in’s own one-line summary, the same template-picker-caption shape as the row above it.',
+  },
+  {
+    file: 'apps/studio/src/pages/editor/IdeatePanel.tsx',
+    line: 281,
+    classes: 'w-note ed-craft-note',
+    reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 581,
-    classes: 'w-note ed-craft-note',
-    reason: 'An instruction tied to the two words just drawn above it, not a standing explanation (census).',
+    line: 529,
+    classes: 'w-note ed-craft-constraint-summary',
+    reason:
+      'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',
   },
   {
     file: 'apps/studio/src/pages/editor/deliverables/DeliverablesView.tsx',
@@ -152,26 +166,26 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 387,
+    line: 392,
     classes: 'w-note pk-field__note',
     reason:
       'The FTC sponsorship sentence — ADR 0034 §5’s own named example: it makes the "Add a sponsorship line" ACTION honest, not merely a general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 396,
+    line: 401,
     classes: 'w-note pk-field__note',
     reason: 'Whether THIS script marks a sponsor read — a live fact about the open document, not general explanation.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 444,
+    line: 449,
     classes: 'w-note pk-field__note',
     reason: 'The derived chapter count’s own method line (ADR 0004’s proxy-labelling rule).',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/PackagingView.tsx',
-    line: 744,
+    line: 749,
     classes: 'w-note pk-field__note',
     reason: 'A labelled estimate beside the value it qualifies (ADR 0004) — visible-title/thumbnail-word counts.',
   },
@@ -180,14 +194,14 @@ const TABLE: StandingNoteRow[] = [
     line: 1779,
     classes: 'w-note ed-insp-note',
     reason:
-      'Whose limit the Length row above it counts against (ADR 0176) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
+      'Whose limit the Length row above it counts against (ADR 0208) — the same value-qualifier shape as the clock method line, and the fact that makes the number readable as somebody else’s rule rather than the studio’s opinion.',
   },
   {
     file: 'apps/studio/src/pages/editor/packaging/CharacterCount.tsx',
     line: 163,
     classes: 'w-note pk-field__note',
     reason:
-      'CapSource — the destination’s own published limit sentence under the field it caps (ADR 0176). A value qualifier, not explanation: it names whose number the counter above it is counting to, and the description’s two sources are the only place the character/byte divergence is stated.',
+      'CapSource — the destination’s own published limit sentence under the field it caps (ADR 0208). A value qualifier, not explanation: it names whose number the counter above it is counting to, and the description’s two sources are the only place the character/byte divergence is stated.',
   },
   {
     file: 'apps/studio/src/pages/editor/ProjectNodeView.tsx',
@@ -204,25 +218,25 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 742,
+    line: 753,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 761,
+    line: 772,
     classes: 'w-note pb-folder__label',
     reason: 'The scope choice named directly above the checkbox list it describes.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 801,
+    line: 812,
     classes: 'w-note pb-folder__label',
     reason: 'A folder group’s own one-line label, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 824,
+    line: 835,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },
@@ -272,7 +286,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/PreviewLens.tsx',
-    line: 617,
+    line: 619,
     classes: 'w-note pv-estimate',
     reason:
       'The preview clock’s own method line — a value qualifier under a derived time (ADR 0051/0004), the same class-(a) shape as the teleprompter’s “an estimate” and the chapters’ proxy label. Everything longer moved to Help (id: preview) — the overlays’ own "never a file" captions were cut studio-wide (direction 16, register row 45).',

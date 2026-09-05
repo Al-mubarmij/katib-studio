@@ -58,17 +58,79 @@ built); the phone shell lacks its keyboard unit, which needs a real Android devi
 
 Arabic as a writer's language, not only as a script the app renders: the deterministic
 half landed 2026-09-03 (ADR 0163). Find folds tatweel and harakat, the Numbers check reads
-Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, the prompter
-hides diacritics on demand, and the Findings panel now states that five of its eight checks
-read English word lists and so find nothing in Arabic. The lexical half is unbuilt, and the
-reason is now on record rather than assumed: a licence audit of seven named Arabic lexicons
-found one a closed bundle can ship, AyaSpell under its MPL 1.1 arm, and six it cannot — so
-"nobody has published a lexicon", the sentence this window carried, was false (roadmap,
-"Arabic writing tools").
+Arabic-Indic figures, a new Arabic check covers six classes of text hygiene, and the
+prompter hides diacritics on demand. The writing checks followed on 2026-09-04 (ADR 0171):
+the matcher itself was blind — it mapped every Arabic character to a space — and now reads
+Arabic, so Filler, Weak opening and Echo carry sourced Arabic lists. Two checks of the
+eight are still honestly silent, Cliché and Filter word, because no Arabic authority
+publishes the enumeration; the panel names those two. The word level followed the same day (ADR 0173): the
+claim that no Arabic lexicon could be licensed was false — AyaSpell is tri-licensed — so the
+studio now names a word-final ة written as ه or ى written as ي, from a 50,563-stem list
+loaded only when the manuscript carries Arabic. Hamza seats are refused on measurement, not
+on absence: over 184 million tokens that check flags one word in a hundred and is usually
+wrong, where the shipped one speaks about one word in three thousand and was not observed
+wrong on any of 954,264 gold pairs (roadmap, "Arabic writing tools"). Everything to that point
+was a READING instrument, which the owner named on 2026-09-04: the panel reported eleven stray
+tatweels and left the writer to delete eleven characters. The doing half followed the same day
+(ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
+named for the product that already ships it, with tafqit, diacritization and hamza seating
+refused because their result is a judgement. The toolbar half followed the same day (ADR
+0175): per-paragraph direction, the one Arabic control every shipping product puts on a
+toolbar and the one the studio had none of — every paragraph rendered `dir="auto"`, so an
+Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
+Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
+stored span, and every surface that lays the words out honouring it: the canvas, print,
+PDF, .docx, the hand-off page and the prompter. The last of the three followed (ADR 0176):
+a finding now carries where it is and, where there is exactly one correct answer, the
+correction itself, so the row that reports a stray tatweel also removes it. Six of the
+seven Arabic classes qualify; which digit family should win is the writer's decision, and
+so is whether a filler word should go, so those rows carry no button at all. And the panel
+stopped forgetting (ADR 0177): a finding a writer sets aside stays set aside, at either of
+two named scopes, keyed on the words and their surroundings rather than on an offset that
+any edit above it would shift — with an Ignored list that says what was set aside and takes
+it back.
+
+The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
+that had said "do not continue into these without adoption": "why you started" and the
+parked worries under Memory, the obvious takes under Ideate, and the constraint family
+under Method, with Edit ▸ Park a worry (⌥⌘W) as the mid-flow capture and crossings arriving
+in Findings. Still three tabs and three sub-tabs — no container budget moved. Three things
+the exploratory record asked for are refused with their reasons written down: enforcement
+that declines a keystroke (ADR 0003), freezing the founding note against its own writer (no
+craft tool anywhere does it), and pinning a take as TAKEN (no ideation tool ships the
+state). The constraint catalogue holds only rules that need no dictionary, so none of it is
+silently English-only. The drawer loads when it is opened (ADR 0188 made that the rule for
+every surface a writer opens), and its catalogue travels with it through
+`@katib/core/craftCatalogue` — the studio's first subpath export, made because a bundler
+assigns whole modules and this one joins its catalogues at module scope, so re-exported
+from the barrel its credits rode in the first file every writer downloads. Measured both
+ways: 182.72 kB re-exported against 180.98 kB on the subpath, of a 195 kB budget. A writer
+reaching the manuscript downloads less than before this unit, not more.
+
+The owner's launch rulings now live in the records rather than only in the 360 folder
+(2026-09-04). The reconciliation found most of them already in an ADR — ADR 0151 holds D1,
+D4, D7, D10, D12 and D14, ADR 0150 the Arabic mark and the quiet-test-channel posture,
+ADR 0160 the repository, ADR 0117 the licence — so ADR 0181 is the ledger that says where
+each one lives and states the five that had no home at all. Two Charter lines changed with
+it: principle 7 no longer records English as the permanent priority, because the owner's
+equality law calls that a sequence and not a hierarchy (ADR 0183, which also supersedes
+that word in `DEV-D-028`), and the name line now carries the Arabic mark استديو الكاتب
+(ADR 0184, with the identity rule that binds every public surface). Nothing was scheduled
+and no application code changed.
 
 Done and live: the video type end to end in both languages, the hand-off packet, data
 safety, deploy, accessibility, performance, memory, the identity, app.katibstudio.com and
-katibstudio.com. Full gate green at HEAD; read HEAD from `git log`, never from here.
+katibstudio.com. Since 2026-09-04 a writer's existing Word draft comes IN as well as out
+(ADR 0179) — `File > Import older writing` takes `.docx`, which closes the round trip
+ADR 0143 opened and leaves cross-panel drag-to-link as that roadmap row's remainder. And
+the BRIEF takes a file too (ADR 0182): a brief mostly arrives written by somebody else,
+so the file it arrived as fills the fields it names, for every project type that declares
+a brief profile rather than for the video alone. Full gate green at HEAD; read HEAD from `git log`, never from here.
+
+Verification correction, 2026-09-05: the PWA storage test now follows the project-type
+chooser and checks Preferences ▸ Backups, as ADR 0162 requires. All nine PWA cases pass
+across three browser engines; evidence and limits are in ADR 0126's dated addendum.
+The product sequence below is unchanged.
 
 ## 3. The next unit
 
@@ -99,12 +161,21 @@ and Thread as their own types, then Short as its own type.
 
 **One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
 owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
-cap (ADR 0176). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
+cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
 `LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
 which is what makes an Arabic description honest against YouTube's byte limit, where the
 panel had been reporting characters remaining of a field already refused. Live for
 YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
 is still the Campaign spec's, and nothing here answers part 1's four open calls.
+
+**Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
+(ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
+while their own records still said they were not accepted, and both fail the decision
+rule; ADR 0201 gives the evidence and says what a rebuild owes. The Ad-Variant Matrix is
+still wanted, and it is the unit above: a Campaign deliverable cut from the Message on the
+prose canvas, not a project type of its own with its own field editor. Its primary-source
+platform corpus is KEPT at `research/ad-variant-matrix-platforms.md`. The PWA storage
+acceptance correction merged the same morning stands.
 
 ## 4. Waiting on the owner
 
@@ -124,7 +195,8 @@ reader and the moment they open it, and `records-reachability.test.ts` fails any
 ## 6. How to find anything else
 
 A decision: the ADR named in the code comment beside the thing you are changing, in
-[`decisions/`](decisions/). A recovered capability's identity and disposition, before
+[`decisions/`](decisions/). A number for a NEW decision: `pnpm run studio:adr-claim <slug>`,
+before writing it (ADR 0185); never by scanning for a free one. A recovered capability's identity and disposition, before
 touching one: [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md). Whether something was already researched:
 [`research/INDEX.md`](research/INDEX.md), before any web search. Constraints, the gate and
 run commands: [`HANDOFF.md`](HANDOFF.md). What shipped when: `git log`; the retired NOW

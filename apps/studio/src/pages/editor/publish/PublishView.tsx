@@ -130,7 +130,7 @@ export interface PublishViewProps {
   /**
    * The destination this project publishes to, or null where it declares none (ADR
    * 0169). Used for ONE thing here: the packet's index states the published cap on
-   * each packaging file it lists (ADR 0176), so the person about to paste a title into
+   * each packaging file it lists (ADR 0208), so the person about to paste a title into
    * that destination reads what it has to fit beside the file that holds it.
    */
   packagingProfile: PackagingProfile | null
@@ -148,7 +148,7 @@ type Outcome =
 
 /**
  * The published cap on each packaging FILE, by the artifact id that produces it
- * (ADR 0176) — the profile's own field rules, keyed to the packet.
+ * (ADR 0208) — the profile's own field rules, keyed to the packet.
  *
  * Only the three fields the destination publishes a cap for appear. Thumbnail text
  * has none (nothing publishes a maximum for words drawn on an image), the pinned

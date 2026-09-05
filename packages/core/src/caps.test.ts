@@ -13,7 +13,7 @@ import {
 } from './index'
 
 /**
- * The counted slot (ADR 0176) — one cap shape, one counter, and the sentences a
+ * The counted slot (ADR 0208) — one cap shape, one counter, and the sentences a
  * writer reads under a field.
  *
  * The counting tests came from `packaging.test.ts`, where the counter used to live,

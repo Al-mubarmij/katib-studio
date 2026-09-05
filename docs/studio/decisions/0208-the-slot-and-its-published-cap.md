@@ -1,11 +1,11 @@
-# ADR 0176 — The slot and its published cap
+# ADR 0208 — The slot and its published cap
 
 - **Status:** Accepted
 - **Date:** 2026-09-04
-- **Numbering:** taken from a gap. A scan of every remote ref immediately before
-  committing found 0150–0175 and 0179 claimed across sibling branches; 0174 and 0175
-  were taken by other threads while this unit was being built, so it moved to the first
-  free number below the maximum. 0177 and 0178 remain free.
+- **Numbering:** 0208, claimed on the `adr-numbers` ledger before this record was
+  renumbered (ADR 0185). This unit was written as 0176 from a scan, and 0176 landed on
+  main from PR #43 while it was held; the ledger gave it 0208 rather than another
+  guessed gap.
 - **Authority:** roadmap "Row 0's mechanisms, scoped", **M5 · The slot and its published
   cap**, which is seam 6 of
   [`reference/copywriting-studio/02-feature-map.md`](../reference/copywriting-studio/02-feature-map.md)

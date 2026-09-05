@@ -25,6 +25,7 @@
  * below it. Nothing below imports from here — the menu bar is handed plain data.
  */
 import {
+  ARABIC_OPERATION_IDS,
   TEXT_MARK_KINDS,
   type ExportMenuEntry,
   type ExportPresetId,
@@ -33,6 +34,7 @@ import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import {
   ADD_COMMENT_SHORTCUT,
+  ARABIC_OPERATION_LABELS,
   BREATH_MARK_SURFACE_WHY,
   PRONUNCIATION_SURFACE_WHY,
   EMPHASIS_SURFACE_WHY,
@@ -42,6 +44,8 @@ import {
   HANDOFF_LABEL,
   HANDOFF_NO_RECIPE_WHY,
   LINK_SOURCE_PASSAGE_WHY,
+  NO_ARABIC_TEXT_WHY,
+  PARAGRAPH_DIRECTION_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
   NO_PACKAGING_WHY,
@@ -849,7 +853,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'file.importWriting',
-    label: 'Import older writing (.txt, .md)…',
+    label: 'Import older writing (.txt, .md, .docx)…',
     menu: ['File'],
     group: 'import',
     ...NEEDS_LIBRARY_VIEW,
@@ -980,6 +984,42 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.redo(),
   },
   ...FORMAT_COMMANDS,
+  /**
+   * PARAGRAPH DIRECTION (ADR 0175) — the two rows that sit beside the seven marks
+   * because they answer the same kind of question about the same writing, one level up:
+   * a mark is a property of characters, a direction is a property of the paragraph. Word
+   * puts its own pair in Home ▸ Paragraph, immediately beside the character formatting
+   * these rows follow (`research/arabic-invocable-operations.md`).
+   *
+   * NO SHORTCUT, and the reason is evidence rather than caution. Of the five products
+   * that ship the control, Google Docs and Apple Pages ship no chord at all; Word's and
+   * LibreOffice's shared pair is **Ctrl+Right Shift** / **Ctrl+Left Shift**, a Windows
+   * RichEdit-level behaviour with no macOS equivalent and no way to be written in a menu
+   * label this studio's `formatShortcut` can print; and LibreOffice's second, expressible
+   * pair — Ctrl+Shift+D / Ctrl+Shift+A — is one product's own, not a convention. A chord
+   * invented here would advertise a key with nothing behind it, which is exactly the lie
+   * `shortcuts.test.ts` exists to stop (A2d).
+   *
+   * The gate is a BODY paragraph in reach, not has-Arabic-content: a bilingual writer
+   * setting an English pull-quote left-to-right inside an Arabic script needs it as much
+   * as the reverse, and the two directions are equal in this studio by law.
+   */
+  ...([
+    { dir: 'rtl' as const, label: 'Right-to-left text direction' },
+    { dir: 'ltr' as const, label: 'Left-to-right text direction' },
+  ].map(({ dir, label }): Command => ({
+    id: `edit.paragraphDirection.${dir}`,
+    label,
+    menu: ['Edit'],
+    group: 'paragraph',
+    enabled: (c) => inEditor(c) && c.editor?.canSetParagraphDirection === true,
+    whyDisabled: (c) => (inEditor(c) ? PARAGRAPH_DIRECTION_WHY : 'Open a project first.'),
+    // Second press goes home: the row for the direction the paragraph already carries
+    // hands it back to auto, the same behaviour the two toolbar buttons have and the
+    // only way to reach auto again once a direction is set.
+    run: (c) =>
+      c.editor?.setParagraphDirection?.(c.editor.paragraphDirection === dir ? null : dir),
+  }))),
   {
     id: 'edit.findReplace',
     label: 'Find and replace',
@@ -989,6 +1029,44 @@ const REGISTRY: CommandEntry[] = [
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.findReplace(),
   },
+  /**
+   * THE ARABIC OPERATIONS (ADR 0174) — the doing half of ADR 0163's six detectors.
+   *
+   * WHY THEY SIT HERE, BESIDE FIND AND REPLACE. Each one rewrites words across the
+   * script on one press, which is the act `edit.findReplace` above already stands for —
+   * the studio's own precedent for a sweep, and the shape these rows borrow, since no
+   * mainstream editor ships a document-wide Arabic clean-up to copy
+   * (`research/arabic-invocable-operations.md`). Grouping them under one named submenu
+   * rather than scattering six rows through Edit is InDesign's answer to the same
+   * question: its Middle-Eastern items sit together in one group inside a menu they
+   * share with everything else.
+   *
+   * WHY THEY ARE GREYED ON has-Arabic-content AND NOT ON A PACK DECLARATION. A project
+   * type does not decide whether a writer typed Arabic. The real condition is the one
+   * the check itself uses, and it is universal (CLAUDE.md's feature-availability rule
+   * asks for exactly this distinction).
+   *
+   * NO SHORTCUTS. Of the products that ship Arabic operations at all, only paragraph
+   * direction carries a chord anywhere; the transforms carry none in Word, Docs, Pages,
+   * LibreOffice or InDesign. A chord invented here would be one more thing to collide
+   * with (`shortcuts.test.ts`) and nothing to point at as its source.
+   *
+   * DELIBERATELY NOT ON THE RIGHT-CLICK MENU. That menu opens on a selection and already
+   * carries fifteen rows; six more that grey out for every writer working in English is
+   * noise where the studio's answer to "what can I do with THIS?" needs to stay short.
+   * The palette lists all six, because every row here has a menu path.
+   */
+  ...ARABIC_OPERATION_IDS.map(
+    (op): Command => ({
+      id: `edit.arabic.${op}`,
+      label: ARABIC_OPERATION_LABELS[op] ?? op,
+      menu: ['Edit', 'Arabic'],
+      group: 'arabic',
+      enabled: (c) => inEditor(c) && c.editor?.hasArabic === true,
+      whyDisabled: (c) => (inEditor(c) ? NO_ARABIC_TEXT_WHY : 'Open a project first.'),
+      run: (c) => c.editor?.runArabicOperation?.(op),
+    }),
+  ),
   {
     id: 'edit.linkSourcePassage',
     // The EXACT-pointer link (ADR 0020), as distinct from the coarse
@@ -1096,6 +1174,23 @@ const REGISTRY: CommandEntry[] = [
     group: 'memory',
     ...NEEDS_PROJECT,
     run: (c) => c.saveLine(),
+  },
+  {
+    id: 'edit.parkWorry',
+    // The Worry Ledger's capture (ADR 0187). It sits in the same group as "Save this
+    // line" because it is the same act one layer over: something goes beside the piece
+    // without a word of the prose moving. It is the only one of the four reclaimed
+    // instruments with a shortcut, and it has one for the reason the instrument exists —
+    // a worry parked three keystrokes later has already broken the writing.
+    //
+    // The row opens Craft ▸ Memory and puts the caret in the capture field; it does not
+    // open a box over the manuscript, because ADR 0013 allows none.
+    label: 'Park a worry',
+    menu: ['Edit'],
+    group: 'memory',
+    shortcut: 'Mod+Alt+W',
+    ...NEEDS_PROJECT,
+    run: (c) => c.editor?.parkWorry?.(),
   },
 
   // ---- Insert ------------------------------------------------------------

@@ -63,6 +63,8 @@ import { type RuntimeTarget } from './targets'
 // TYPE only again, the same edge shape: `brief.ts` is pure and imports nothing from
 // here, so this cannot be a run-time cycle.
 import { briefOf, type Brief } from './brief'
+// Types only, so the cycle disappears at compile time — the same edge as `packaging.ts`.
+import { type ActiveConstraint, type Spark, type Worry } from './craftInstruments'
 import { countWords, DEFAULT_WPM, frontTimes, runtimeMinutesForText, formatMinutes } from './runtime'
 // The writer's own studio-wide pace (N6). Pure data plus two constants; no cycle.
 import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from './pace'
@@ -86,6 +88,12 @@ import {
   type TextMark,
 } from './textMarks'
 import {
+  paragraphDirectionsOf,
+  readParagraphDirections,
+  remapParagraphDirections,
+  type ParagraphDirectionSpan,
+} from './paragraphDirection'
+import {
   breathMarkPositionIssues,
   captureBreathMark,
   remapBreathMarks,
@@ -96,6 +104,9 @@ import {
 import { isTranslationsEmpty, translationsOf, type Translation } from './translations'
 // Same posture, for the translator's note per section (LEX-036).
 import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
+// TYPE only, and the edge runs one way at runtime: `findingDismissals.ts` reads this
+// module's document, never the reverse (ADR 0177).
+import { type FindingDismissal } from './findingDismissals'
 import { isSpokenSurface, type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -168,6 +179,18 @@ export interface Section {
    * damaged value as `[]`.
    */
   marks?: TextMark[]
+  /**
+   * The paragraphs whose text DIRECTION the writer set by hand, as spans over `body`
+   * (ADR 0175). Absent, and absent from a paragraph, means auto — the browser's
+   * first-strong-character rule, which is the right default and the wrong answer often
+   * enough to need an override.
+   *
+   * Optional and residue-free, the same posture as `marks` and `reel`: a document nobody
+   * has set a direction in carries no key, clearing the last one DELETES the array, and
+   * every reader goes through `paragraphDirectionsOf(section)`, which reads a missing or
+   * damaged value as `[]` and snaps every surviving span to a real paragraph.
+   */
+  paragraphDirections?: ParagraphDirectionSpan[]
 }
 
 /**
@@ -458,9 +481,22 @@ export interface StudioDocument {
     // reused rather than a second word for the same "never resolved" fact.
     sourceTrail: Extract<UnresolvedState, 'unknown'>
     originalFilename: string
-    sourceFormat: 'txt' | 'markdown'
+    // 'docx' joined the pair when the Word round trip closed (ADR 0174).
+    sourceFormat: 'txt' | 'markdown' | 'docx'
     importedAt: string
   }
+  /**
+   * The findings this writer has already judged and set aside (ADR 0177). Document DATA,
+   * not a view setting: a judgement is about THESE words in THIS piece, so it travels
+   * with the writing through save, `.ktb` export/import, duplication and version restore,
+   * and never leaks into another document.
+   *
+   * Optional and residue-free like every optional record here — a document nobody has
+   * ignored anything in carries no key, and taking the last judgement back DELETES the
+   * key rather than storing `[]`. Read it through `dismissalsOf` in
+   * `findingDismissals.ts`, which is also where the whole reasoning lives.
+   */
+  dismissedFindings?: FindingDismissal[]
   /**
    * The beats ticked off on the craft drawer's 15-beat sheet (`craft.ts`), in sheet
    * order. A checklist the writer keeps, nothing more: no score is derived from it and
@@ -471,6 +507,27 @@ export interface StudioDocument {
    * as `[]` (`doc.beatSheet ?? []`).
    */
   beatSheet?: string[]
+  /**
+   * THE FOUR RECLAIMED CRAFT INSTRUMENTS (`craftInstruments.ts`, ADR 0187) — four small
+   * records of the writer's OWN words, kept beside the piece and read back later: the
+   * founding note, the worries parked while drafting, the obvious takes ruled out
+   * before it, and the constraints being written under.
+   *
+   * They sit here for `beatSheet`'s own reason one field up: the writer types into
+   * them, so ⌘Z has to undo THAT. Every one is optional and residue-free — removing the
+   * last thing DELETES the key — so a document nobody used them on is byte-identical to
+   * one written before they existed. Read them through `craftInstruments.ts`'s
+   * tolerant readers (`sparkOf`, `worriesOf`, `obviousTakesOf`, `constraintsOf`), never
+   * directly, so a damaged value can never be the reason a document will not open.
+   *
+   * None of the four leaves the studio: they are the writer's working record, not
+   * anything the next person needs, so no export, packet or hand-off carries them
+   * (ADR 0187's own refusal).
+   */
+  spark?: Spark
+  worries?: Worry[]
+  obviousTakes?: string[]
+  constraints?: ActiveConstraint[]
   /**
    * The words this piece is met by before anyone reads or watches it: title and
    * thumbnail-text candidates, the description, chapter labels, tags and the pinned
@@ -812,6 +869,18 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
+  // The four craft instruments travel with the copy (ADR 0187): a duplicate of a piece
+  // was started by the same spark, under the same constraints, against the same obvious
+  // takes, and carries the worries the writer had not settled yet. The worries own ids,
+  // so they are reminted — two documents must never hold one worry's identity.
+  if (doc.spark !== undefined) copy.spark = { ...doc.spark }
+  if (doc.worries !== undefined) {
+    // Worries own ids, so they are reminted through the same injected minter materials
+    // and takes use — two documents must never hold one worry's identity.
+    copy.worries = doc.worries.map((worry) => ({ ...worry, id: mintOwnedId() }))
+  }
+  if (doc.obviousTakes !== undefined) copy.obviousTakes = [...doc.obviousTakes]
+  if (doc.constraints !== undefined) copy.constraints = structuredClone(doc.constraints)
   // The goal travels with the copy: a duplicate of an eight-minute script is still
   // aiming at eight minutes. It owns no ids, so there is nothing to remint.
   if (doc.target !== undefined) copy.target = { ...doc.target }
@@ -1297,7 +1366,18 @@ export function restorePassageLinks(
 export function updateSection(
   doc: StudioDocument,
   sectionId: string,
-  patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
+  patch: {
+    title?: string
+    body?: string
+    threads?: string[]
+    marks?: readonly TextMark[]
+    /**
+     * Given, this REPLACES the section's directions rather than remapping the old ones
+     * (ADR 0175) — the canvas passes it with every body it pushes out, because it is the
+     * one place that knows which paragraph each override landed on after the keystroke.
+     */
+    paragraphDirections?: readonly ParagraphDirectionSpan[]
+  },
 ): StudioDocument {
   let changed = false
   // Captured for the breath-mark remap below: by the time `sections` is built, `s.body`
@@ -1325,6 +1405,19 @@ export function updateSection(
     // that was formatted and then unformatted is byte-identical to one that never was.
     if (marks.length > 0) next.marks = marks
     else delete next.marks
+    // The writer's per-paragraph direction rides the same rule as the formatting spans
+    // above and for the same reason (ADR 0175): a body that changed under an override
+    // has to carry the override with it, or a Replace all would silently hand every set
+    // paragraph back to the browser's guess. Residue-free, like everything beside it.
+    if (patch.paragraphDirections !== undefined) {
+      const directions = readParagraphDirections(patch.paragraphDirections, body)
+      if (directions.length > 0) next.paragraphDirections = directions
+      else delete next.paragraphDirections
+    } else if (patch.body !== undefined && patch.body !== s.body) {
+      const directions = remapParagraphDirections(paragraphDirectionsOf(s), s.body, body)
+      if (directions.length > 0) next.paragraphDirections = directions
+      else delete next.paragraphDirections
+    }
     return next
   })
   if (!changed) return doc
@@ -2663,7 +2756,7 @@ export function documentWordCount(doc: StudioDocument): number {
 
 /**
  * The manuscript's length in CHARACTERS as a reader counts them — grapheme clusters,
- * the same rule every counted slot uses (`caps.ts`, ADR 0176).
+ * the same rule every counted slot uses (`caps.ts`, ADR 0208).
  *
  * The twin of `documentWordCount` above, and it exists for the same reason: a Format
  * whose length unit is `'chars'` is measured in the thing its destination measures,
@@ -2696,6 +2789,17 @@ export const PREDOMINANTLY_ARABIC_SHARE = 0.5
  * is the identical fraction a single scan of the join would produce (a ratio of sums, not
  * an average of per-section ratios — see `arabicLetterCounts`' own doc comment).
  */
+/**
+ * Does the manuscript carry ANY Arabic at all? The real condition for the Arabic
+ * spelling check, which is about individual words and so helps a mostly-English script
+ * with one Arabic passage exactly as much as an Arabic one — where
+ * `documentIsPredominantlyArabic` above is the right gate for a manuscript-level
+ * judgement like the speaking clock's caution (ADR 0042 §2) and the wrong one here.
+ */
+export function documentHasArabic(doc: StudioDocument): boolean {
+  return doc.sections.some((section) => arabicLetterCounts(section.body).arabicLetters > 0)
+}
+
 export function documentIsPredominantlyArabic(doc: StudioDocument): boolean {
   let letters = 0
   let arabicLetters = 0

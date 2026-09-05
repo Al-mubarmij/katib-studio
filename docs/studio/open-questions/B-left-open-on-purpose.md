@@ -14,9 +14,9 @@ elsewhere in the repo still reads true._
 These are **not** forgotten and **not** backlog. Each was refused by a named phase for a
 stated reason, and each names what closing it would take.
 
-### B24. Three facts a cap should carry and does not yet — ADR 0176 (NEW, 2026-09-04)
+### B28. Three facts a cap should carry and does not yet — ADR 0208 (NEW, 2026-09-04)
 
-ADR 0176 gave the studio one cited cap shape and one counter. Three things it declares
+ADR 0208 gave the studio one cited cap shape and one counter. Three things it declares
 the room for and deliberately does not fill, each because the source does not exist yet
 rather than because nobody got to it. All three are recorded in
 [`research/destination-caps-and-counting.md`](../research/destination-caps-and-counting.md)
@@ -38,7 +38,7 @@ rather than because nobody got to it. All three are recorded in
 - **`Format.hardCap` still shows on no surface.** It is now the shared cited shape, but
   the only one declared is the Short's 45 seconds, which is this studio's own working
   target rather than a published limit and now says so in the pack data. Showing an
-  invented wall to make the seam look wired is what ADR 0176 §4 refuses. **Closing it
+  invented wall to make the seam look wired is what ADR 0208 §4 refuses. **Closing it
   takes:** either a Format declaring a hard cap with a real published source (a single
   post at 280 characters is the obvious first), or a decision that a studio-set target is
   worth showing under its own honest label — which is a different fact from a cap and
@@ -49,59 +49,62 @@ clusters**, with the cap's own source sentence saying so. The method is not publ
 enough detail to implement, and an honest labelled proxy is the studio's standing answer
 to that (ADR 0042 §1). It closes only if X publishes the algorithm.
 
-### B21. One thing the per-format scope pass left open, and its exact dependency — ADR 0169 (NEW, 2026-09-04)
+### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
-ADR 0169 closed the owner's report that "the newsletter and thread are treated like the
-script": a capability now declares what it needs and a Format declares what it is. One
-thing is left, and it is left because another branch owns the line.
+ADR 0165 recorded three areas its own research named and it deliberately did not build,
+and owed this row to this file "in the first commit after that split lands". PR #15 landed
+the split; ADR 0180 is that commit, and it narrowed two of the three.
 
-- **`deliverableSetIds` still points all five Formats at `publish.long-video`**
-  (`packages/packs/src/formats.ts`). ADR 0169 filters what a document is OFFERED; the SET
-  a Format declares is a different fact, and the three written Formats' lines are rewritten
-  by the Campaign branch (ADR 0158, PR #3), while roadmap row 5's guard is what makes a
-  Format declaring a set it cannot produce fail the suite. **Depends on:** PR #3 landing,
-  then row 5. Touching it here would collide with #3 for no gain — the leak the owner
-  reported is closed either way, because nothing reads `deliverableSetIds` to decide what a
-  document is offered.
+**The writer's own axes.** `research/ideation-and-thinking-tools.md` §D found that the
+useful half of the morphological box is the writer naming their own parameters, and that
+the pruning step (cross-consistency assessment, which removes 90–99% of the space) is part
+of the method rather than an optimisation. **Narrowed by ADR 0180:** attribute listing
+(Crawford, 1954) now ships as a named four-step procedure, which is the method stated. What
+is still missing is the built grid — writer-authored parameters held in the document — and
+that is a document schema change and an archive migration. **To close it:** a unit that
+adds the persisted state, not a card.
 
-**Three things this row used to carry, now closed rather than parked** (2026-09-04, same
-unit, second pass):
+**Two methods that need a surface, not a list — added by ADR 0180.** Kawakita's KJ method
+(write each observation on its own card, spread them all out, cluster by feel, let the group
+labels come from the cards) and Matsumura's Lotus Blossom (a 3x3 grid whose eight satellites
+each become the centre of a new 3x3) are real, sourced and solo-performable, and both were
+deliberately NOT shipped as Ideate sets. The mechanism in each is spatial: written out as a
+numbered list, what survives is the name and not the method.
+**To close it:** a canvas control the writer arranges things on, which is the same missing
+capability as the writer's own axes above, and one unit could answer all three.
 
-- The **Shortcuts page** listing format-bound commands on every Format is **not a leak**.
-  Its own words are "Every key the studio claims, read from the same list the menus are
-  built from" — it is a global keyboard reference reached from Preferences, not a
-  document-scoped surface, and a writer looking up what a key does should find the answer
-  whichever document is open. The document-scoped surface is the **command palette**, and
-  it already filters on `commandEnabled` (`CommandPalette.tsx:67`), so ADR 0169's gates
-  close it with no further change. Menus grey with a reason, per ADR 0013.
-- **`clockTempos` and `formatClockWpm` now key on `isSpokenSurface`**, not on
-  `lengthUnit === 'run-min' || 'sec'`. The predicate moved to `types.ts` beside the
-  `EditorSurface` enum it reads, and `publish.ts` re-exports it, so there is still one
-  implementation and every existing import path resolves. A guard in `formatScope.test.ts`
-  now fails the build if any Format makes the two spellings disagree — which caught three
-  core test fixtures that called themselves read or spoken formats while declaring the
-  opposite surface.
-- **The `publish.packaging.*` serializers stay ungated, and that is now proven rather than
-  asserted.** They are closed at the input: a Format declaring no `packagingProfileIds`
-  has no Packaging node and no fields to fill, and `selectedPublishItems` drops any item
-  that serializes to nothing, so a written document hands off no packaging file
-  (`publish.test.ts`, with the positive control that a document carrying packaging still
-  ships both files). Gating them instead would make a Format declare a set it cannot
-  produce and fail roadmap row 5's guard.
-### B20. The Deliverables NODE list is per project type, not per Format (NEW, 2026-09-03)
+**Timed generation with a count target, then a separate screening pass.** §D's transferable
+half of 6-3-5 brainwriting, minus the group: a timed phase with a target count, then a
+separate pass that removes duplicates before anything is chosen. Unchanged by ADR 0180.
+**To close it:** a unit with a clock and two phases; the content already exists.
 
-ADR 0156 made the caption draft format-true in the hand-off packet and on the hand-off
-page. The IN-APP **Captions node** is still offered for a Newsletter, Thread or Article
-inside a video project, deliberately: node availability is declared per PROJECT TYPE (the
-`nodes` list on `LONG_VIDEO_DELIVERABLES_PROFILE`, `packages/packs/src/
-deliverableSpecs.ts:342`) and holds no per-Format condition to read, so hiding it means
-either a hardcoded branch (forbidden) or a new pack field — the same question for the
-Shot list and Shorts export nodes. ADR 0081 drew this boundary and ADR 0156 held it; the
-reasoning is in ADR 0156's "What this does NOT change".
+**The Arabic apparatus.** §F is that pass's strongest finding: *balāgha* has no invention
+branch at all, but the *maʿānī* anthology tradition is a subject-indexed motif corpus a
+writer consults before writing, structurally the same object as the classical topics and as
+a copywriter's swipe file. **Narrowed by ADR 0180:** `research/idea-generation-methods.md`
+adds Ibn Rashīq's *al-ʿUmda*, whose chapter list partly confirms four of the seven *aghrāḍ*
+the prior entry could only half-source, and Qudāma ibn Jaʿfar's four-part scheme, which is
+criticism rather than invention. Both are search-snippet evidence from books nobody fetched,
+so nothing Arabic shipped. **To close it:** one research pass that can actually read the
+sources, then a unit with the Arabic tools rather than bolted onto Ideate.
+### B22. What the 360 reconciliation deliberately did not touch — ADR 0181 (NEW, 2026-09-04)
 
-**To close:** one unit adding that condition to `DeliverableNodeSpec` as pack data, read
-by `DeliverablesView` — the owner ruling first on what a writer sees when a node does not
-apply (absent from the tree, or present and saying why).
+ADR 0181, ADR 0183 and ADR 0184 moved the owner's launch rulings out of the 360 folder and
+into the records. Four things were left where they were, each for a stated reason.
+
+- **The TikTok link is missing from the site.** `14-GAPS-AND-POTENTIAL.md` §5 item 8 names
+  a real repository task: the footer and the `Organization` schema's `sameAs` list on
+  `katibstudio.com` carry X, Instagram, LinkedIn and Facebook but not `katib.studio`. The
+  reconciliation changed no application code, one change per unit, so this was not done in
+  it. **Closing it:** a one-line addition in `apps/web` plus the site deploy, in whatever
+  unit next touches the site.
+- **Two brand deliverables stay deferred.** The Arabic display face is D6, deferred by the
+  owner to the Arabic build; the bilingual wordmark set is delivered as far as ADR 0152
+  took it. **Closing them:** an owner decision in each case, then its own unit.
+- **The legal name beside the brand-first posture is recorded, not resolved.** ADR 0117's
+  copyright line names the owner by legal name while D12 keeps the owner off every public
+  brand surface. ADR 0181 reads them as different channels and says so; if the owner reads
+  them as one posture, §A15 is where that is settled.
 
 ### B19. Two bounded churn sites the memory phase measured, named, and left (NEW, 2026-08-31)
 
@@ -159,13 +162,8 @@ plus one named blind spot:
 Unit 1 of the inline-syntax design shipped (register row 67): the wrap rule, the
 double-tap literal, the scoped `/`. Three things it deliberately did not do.
 
-1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
-   press Tab, type the comment's words right in the line, Enter lifts them out into the
-   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
-   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3):** Tab-entry for
-   the design's four text-carrying acts, red-first, gate green, three engines green.
-   Its own honest limits (screen-reader silence while typing, IME unproven) are recorded
-   in the addendum; item 2 below still stands.
+1. **The inline annotation ENTRY flow — CLOSED 2026-08-28 by ADR 0145 addendum 3.**
+   The row's text is in `../reference/open-questions-archive-2026-09.md`.
 2. **A trigger character that arrives over a selection WITHOUT being a keystroke** — an
    IME commit, a paste — still replaces the words rather than holding them. The wrap is
    claimed on `handleKeyDown` because that is the last moment the browser's own
@@ -177,6 +175,8 @@ double-tap literal, the scoped `/`. Three things it deliberately did not do.
    at reduced ink opacity, or the accent?). Unit 1 invented no colour — the held range
    wears the tint `::selection` already paints and the trigger keeps its shipped quiet
    treatment. **To close it:** the owner picks, in a look pass.
+
+_(One item of this row is closed; its text is in the open-questions archive.)_
 
 ### B16. Three icon-control follow-ups named by the Held Beats build, not built there — ADR 0017 addendum (NEW, 2026-08-28)
 
@@ -243,14 +243,9 @@ by `patterns.test.ts`.
 **► The a11y-hardening phase (ADRs 0122–0126, 2026-08-26) closed this row's substance;
 what stays open is one deliberately-kept design decision, restated below.**
 
-- **No runtime accessibility testing** (`axe-core` / `jest-axe`). **► CLOSED 2026-08-26
-  (ADR 0123 + addendum):** direct `axe.run()` calls run inside the per-commit `studio
-  test` step across the dialog/menu/page surfaces, and full-page real-browser
-  `AxeBuilder` scans (computed contrast included) run in the per-phase suite (ADR 0126);
-  every verified-real violation was fixed.
-- **No CSS accessibility linting.** **► CLOSED 2026-08-26 (ADR 0125), for the RTL/logical-
-  property class specifically:** Stylelint's own built-in `property-layout-mappings` rule
-  now enforces flow-relative CSS in the per-commit gate.
+- **Two of the three CLOSED 2026-08-26** (ADR 0123 + addendum, ADR 0125) — runtime
+  accessibility testing and CSS accessibility linting. Both bullets are in
+  `../reference/open-questions-archive-2026-09.md`.
 - **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
   live regions, because the census found several independent implementations of each and
   deciding which is canonical is a design decision rather than a guard one. **► PARTLY
@@ -258,6 +253,33 @@ what stays open is one deliberately-kept design decision, restated below.**
   home, a second hand-rolled Tab-wrap fails the build).** The tree/menu/dialog/
   live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
   canonicalizing several correct implementations is a design call, not a guard call.
+
+### B24. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
+
+Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
+2026-09-04. All three are held, with the evidence and the revisit condition for each in
+[`../reference/dependency-majors-2026-09-04.md`](../reference/dependency-majors-2026-09-04.md).
+Two of the three point at work this repository could choose to do; neither is scheduled,
+and both are named here so they are not lost to omission (ADR 0008).
+
+1. **Move the runtime to a newer Node LTS, deliberately.** `@types/node` 26 passes the
+   whole gate with no code change and is held anyway, because the types would describe
+   Node 26 while `gate.yml` pins `setup-node` at 22 and no `engines` field exists to say
+   otherwise. The unit is the runtime first and the types after it: `setup-node`, an
+   `engines` field, the Cloudflare runtime, then the matching `@types/node` major.
+   Nothing forces it — Node 22 is supported to 2027-04-30.
+2. **Triage the React hooks findings.** Version 7 moved the React Compiler validation
+   family into the plain `recommended` preset the studio spreads by name, and lint then
+   fails with **156 errors across 31 files** — 110 `refs`, 36 `set-state-in-effect`, 8
+   `immutability`, plus two now-stale disable directives. This studio does not run React
+   Compiler, so some of those are false alarms and some are real; a second render pass and
+   a ref torn during render are things a writer feels. **The unit is reading them**, fixing
+   what is real, and recording any deliberate exception at its site with its reason — never
+   as a rule switched off in the config (ADR 0046). The bump lands at the END of that unit.
+
+The third hold, TypeScript 7, is not ours to close: typescript-eslint's peer range excludes
+it, and the compiler API four of this studio's guard tests import has moved to `unstable/`.
+That one waits on the ecosystem.
 
 ### B15. Directional glyphs in a future RTL UI — deliberately not built — ADR 0147 (NEW, 2026-08-27)
 
@@ -292,19 +314,9 @@ The `@` menu shipped (register issue 18). Two neighbours did not, each for a sta
 reason rather than by omission — and one of them is genuinely an OWNER call, not a
 closed question.
 
-1. **► CLOSED 2026-08-28: the owner overruled it on the corrected axis (register row
-   51), and the build SHIPPED (ADR 0145 addendum)** — the same caret plugin, a second
-   trigger character, the command registry as its contents, exactly the scope this row
-   predicted. The original reasoning is kept below for provenance.
-   **`/` was WEIGHED AND NOT TAKEN, and the owner may still overrule it.** The evidence
-   is one-sided for a prose tool: every pure writing tool checked — Scrivener, Ulysses,
-   iA Writer, Final Draft — ships neither trigger, and the one comparator that shares
-   this studio's document shape, **Google Docs, ships `@` and has never shipped `/`**.
-   `/` is a block-editor convention with no prose-tool precedent found anywhere. But the
-   owner asked for "inline commands like notion" by name, and Notion is where `/` comes
-   from, so this is recorded as a live choice rather than a settled one. **To close it:**
-   the owner says yes or no. If yes, it is a small unit — the same plugin, a second
-   trigger character, and the command registry rather than the sources as its contents.
+1. **The `/` trigger — CLOSED 2026-08-28**: the owner overruled the recommendation on the
+   corrected axis (register row 51) and the build SHIPPED (ADR 0145 addendum). The row's
+   original reasoning is in `../reference/open-questions-archive-2026-09.md`.
 2. **The silent input-rule half of the family** (`**bold**` becoming bold as you type,
    `--` becoming an em dash) is a structurally DIFFERENT mechanism —
    `prosemirror-inputrules`, first-party, no popup, nothing to navigate or dismiss — and
@@ -337,10 +349,8 @@ stated reason rather than by omission.
    because they should never have them but because "add it everywhere since the studio
    only really has one project type today" is the hardcoding ADR 0002 forbids. **To
    close it:** add the two ids to those Formats' `shipPresets`. One data edit, no code.
-3. **DOCX IMPORT stays its own roadmap row.** Every source the corpus found addresses
-   generating OOXML; none addresses parsing an arbitrary incoming `.docx` back into
-   editable structure, and no browser-side library surfaced that claims to. Bundling it
-   with a shipped export would hide a materially larger problem inside a finished one.
+3. **DOCX import stayed its own roadmap row, and ANSWERED 2026-09-04 by ADR 0179** —
+   the row's text is in `../reference/open-questions-archive-2026-09.md`.
 4. **Two human looks nothing automated can replace.** The print DIALOG belongs to the
    operating system — Playwright cannot open or read it, so everything up to the call is
    proven in three engines and the printed page itself is unproven. And no Arabic
@@ -412,3 +422,52 @@ nothing is wrong yet.
 
 **To close it:** check a real Arabic build of Word or Docs before the studio ever ships
 an Arabic UI locale, and record the answer in the corpus entry.
+
+### B9. Three things the Word import left open ON PURPOSE — ADR 0179
+
+**(1) The export writes a soft line break as a character, not as `w:br`.** A single
+newline inside a paragraph goes into `w:t`, so it survives the studio's own round trip
+(pinned by `docxRoundTrip.test.ts`) while Word itself renders it as a space. It is an
+EXPORT defect found by building the import, and it was not fixed inside an import unit —
+one change per unit, and a change to what the encoder writes needs its own gate run and
+its own look at a real Word. **To close it:** emit `w:br` for a lone newline in
+`exportDocx.ts` and re-pin the round-trip test, which will then prove the pair on Word's
+own mechanism rather than on a preserved character.
+
+**(2) No `.docx` from a real Microsoft Word, Google Docs or Pages has been opened.** The
+fixtures are OOXML this repository writes and reads, and every mapping is tested — but a
+specification and a research pass are not a foreign file. This is the same limit ADR 0143
+recorded on the export side, still open, and the two should be closed in one sitting.
+**To close it:** export a script, open it in real Word, edit it there, bring it back, and
+record what happened in `research/docx-import-what-comes-across.md`.
+
+**(3) A file with no `Title` style takes its title from the filename**, even when it
+opens with a Heading 1 that is plainly the title. The rule was chosen because it never
+breaks the round trip, and the writer renames in one click. **To close it:** decide
+whether a leading Heading 1 in a title-less file should be promoted — which is a product
+decision about whose guess wins, not a parsing gap.
+
+### B10. Three things the brief import left open ON PURPOSE — ADR 0182
+
+**(1) An inline label the fields do not know stays where the sender wrote it.** A line
+becomes its own passage only when what stands before the colon is a name some field
+answers to, so `Deliverables: three films` written under `Objective:` is carried into the
+objective rather than shown separately. Recognising labels in general needs a heuristic,
+and every one of them reads "The rule is this: say it once" as a label — splitting a
+writer's prose is the worse failure, so the narrow rule ships and the limit is pinned by
+test. **To close it:** find a discriminator that is a fact rather than a guess, or accept
+the rule permanently and say so.
+
+**(2) No Arabic term ships for the mandatories or for the single-minded proposition.**
+The research pass found real Arabic sources for the objective, the target audience, the
+call to action, the tone of voice and the key message, and none for those two; nothing
+was invented to fill the gap. The terms that did ship rest on search results rather than
+full first-party page reads, because the pass's own fetches were blocked. **To close it:**
+one Arabic-speaking practitioner reading the alias lists, and a re-check of the five
+shipped terms against the sources' own pages.
+
+**(3) Tatweel is folded by one line inside `briefImport.ts`.** The general Arabic hygiene
+module (`arabicText.ts`, ADR 0163) is on a sibling branch and not yet on main; the search
+normaliser this reuses folds diacritics but leaves tatweel, which Unicode classifies as a
+letter. **To close it:** when ADR 0163 merges, point that line at the shared module rather
+than leaving two places that strip U+0640.

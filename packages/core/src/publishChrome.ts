@@ -131,7 +131,7 @@ export interface PublishChrome {
     namingRule: string
     /**
      * The published cap on the field a packaging file holds, stated beside that file
-     * in the listing (ADR 0176). `{max}` is the number; `{unit}` is the word for what
+     * in the listing (ADR 0208). `{max}` is the number; `{unit}` is the word for what
      * was counted, from `capUnitWords` below. The SOURCE sentence is deliberately not
      * printed here: it is English prose owned by the destination profile, and an
      * Arabic packet must not carry an English paragraph. The writer meets the source

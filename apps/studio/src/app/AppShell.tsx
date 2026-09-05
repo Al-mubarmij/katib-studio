@@ -19,6 +19,7 @@ import {
 import { useStudio } from '@/features/session/StudioProvider'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { watchScrollActivity } from '@/shared/scrollActivity'
+import { watchFocusHistory } from '@/shared/focusHistory'
 import { selectedText, watchSelection } from '@/shared/selection'
 import { type EditorCommandBridge } from '@/pages/editor/EditorPage'
 import { type ContextMenuSeam } from '@/pages/editor/ContextMenu'
@@ -27,6 +28,16 @@ import { MobileMenu } from '@/pages/editor/MobileMenu'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
+/**
+ * Preferences stays EAGER, and that is a finding rather than an oversight (ADR 0188).
+ * It was moved behind `import()` with the rest and moved back: a real-browser probe
+ * showed that on the FIRST open the window mounts after the shell has already gone
+ * inert, so `StudioWindow` captures `document.body` as the element to give the keyboard
+ * back to, and Escape strands the writer on the body instead of the menu they came from
+ * (ADR 0124's contract). The second open, with the window already mounted, is correct.
+ * Three and a half kilobytes is not worth that, and the same shape sits under Help —
+ * recorded in open-questions §B25, archived 2026-09-05 to reference/open-questions-archive-2026-09.md, with the measurement.
+ */
 import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
 import { AboutWindow } from '@/pages/about/AboutWindow'
 
@@ -205,6 +216,10 @@ export function AppShell() {
   // spec declines to define any fade or auto-hide behaviour. One listener for the whole
   // app; see the module for why it is not React state.
   useEffect(() => watchScrollActivity(), [])
+  // Where the keyboard was last, so a window that arrives on the press can still give it
+  // back to the control the writer pressed (ADR 0189). The shell is the right owner: it
+  // is always mounted, and the windows are not.
+  useEffect(() => watchFocusHistory(), [])
 
   // The command palette (⌘K) — the same floating surface everywhere, opened the same
   // way whether the library or the editor is showing. It reads `ctx` (below) itself;

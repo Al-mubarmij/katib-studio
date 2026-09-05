@@ -1,6 +1,6 @@
 /**
  * Katib core — THE COUNTED SLOT: a place a writer puts one piece of text that
- * somewhere else has already decided the maximum length of (ADR 0176).
+ * somewhere else has already decided the maximum length of (ADR 0208).
  *
  * A title of a hundred characters. A search-ad headline of thirty. A subject line.
  * A button label inside a fixed box. Every one of them is the same fact wearing a

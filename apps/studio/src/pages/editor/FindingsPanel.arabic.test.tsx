@@ -5,10 +5,10 @@ import { type CheckFinding } from '@katib/core'
 import { FindingsPanel } from './FindingsPanel'
 
 /**
- * The honest absence (ADR 0163). Five of the writing checks are English word and phrase
- * lists, and the matcher behind them turns every character outside `a-z0-9` into a space —
- * so on an Arabic manuscript they return nothing, and an empty list would read as a clean
- * pass. The panel says which checks read only English, and which read both.
+ * The honest absence (ADR 0163), narrowed by ADR 0171. The matcher no longer turns every
+ * Arabic character into a space, and Filler, Echoes and Weak openings now carry Arabic
+ * lists — so the standing line names the two checks that are still English word lists,
+ * and an empty list on an Arabic manuscript still never reads as a clean pass.
  */
 
 beforeEach(() => {
@@ -45,9 +45,12 @@ describe('Findings on an Arabic manuscript', () => {
     })
     const note = host.querySelector('.ed-findings-note')
     expect(note?.textContent).toContain('read English word lists')
-    expect(note?.textContent).toContain('Filler')
-    expect(note?.textContent).toContain('Weak openings')
-    expect(note?.textContent).toContain('Numbers, Coverage, Bidi and Arabic read both')
+    expect(note?.textContent).toContain('Clichés and Filter words')
+    expect(note?.textContent).toContain('Every other check reads both')
+    // The three that were named here before ADR 0171 read Arabic now, so they are gone.
+    expect(note?.textContent).not.toContain('Filler')
+    expect(note?.textContent).not.toContain('Echoes')
+    expect(note?.textContent).not.toContain('Weak openings')
   })
 
   it('says nothing of the kind on an English manuscript', () => {

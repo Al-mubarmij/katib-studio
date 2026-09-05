@@ -198,3 +198,146 @@ export const FORMAT_MARK_SHORTCUTS: Partial<Record<TextMarkKind, string>> = {
   underline: 'Mod+U',
   strikethrough: 'Mod+Shift+X',
 }
+
+/* ---- The Arabic operations (ADR 0174) ------------------------------------- */
+
+/**
+ * WHAT THE SIX ARABIC OPERATIONS ARE CALLED, AND WHAT THE WRITER IS TOLD AFTERWARDS.
+ *
+ * Here rather than in `commands.ts` for the same reason the format-mark labels are: the
+ * registry names the rows, and the editor page writes the sentence that follows the act.
+ * Two places, one wording.
+ *
+ * ── THE NAMES ────────────────────────────────────────────────────────────────────
+ *
+ * Plain English, no product's jargon. "Unshape" is Adawat's word for the third one and
+ * it says nothing to a writer, so the row is named for what the writer gets back. The
+ * two digit rows deliberately do NOT borrow the shipping products' names: Word,
+ * LibreOffice and InDesign all call the WESTERN digits "Arabic" and the Arabic-Indic
+ * ones "Hindi", which the standards pass records as a naming problem rather than a
+ * convention worth following (`research/arabic-script-standards-and-typography.md`
+ * quotes ALReq's own preferred names, and those are what these rows use).
+ */
+export const ARABIC_OPERATION_LABELS: Record<string, string> = {
+  'remove-diacritics': 'Remove diacritics',
+  'remove-tatweel': 'Remove tatweel',
+  'unshape-letters': 'Restore ordinary letters',
+  'arabic-punctuation': 'Use Arabic punctuation',
+  'digits-arabic-indic': 'Arabic-Indic digits',
+  'digits-western': 'Western digits',
+}
+
+/**
+ * The sentence after the act, naming HOW MANY PLACES changed.
+ *
+ * "Places", not "words" or "characters", because that is the honest unit: one place is
+ * one run the operation rewrote, and a word wearing two marks is one place. A count the
+ * writer can check against the Findings panel is the whole point of saying it at all —
+ * an operation that swept a whole script silently would be exactly the machine
+ * normaliser this studio refuses to be.
+ */
+export const arabicOperationDone = (op: string, count: number): string => {
+  const places = count === 1 ? 'one place' : `${count} places`
+  switch (op) {
+    case 'remove-diacritics':
+      return `Removed the diacritics in ${places}.`
+    case 'remove-tatweel':
+      return `Removed the tatweel in ${places}.`
+    case 'unshape-letters':
+      return `Restored ordinary letters in ${places}.`
+    case 'arabic-punctuation':
+      return `Changed the punctuation in ${places}.`
+    case 'digits-arabic-indic':
+      return `Changed ${places === 'one place' ? 'one number' : `${count} numbers`} to Arabic-Indic digits.`
+    case 'digits-western':
+      return `Changed ${places === 'one place' ? 'one number' : `${count} numbers`} to Western digits.`
+    default:
+      return `Changed ${places}.`
+  }
+}
+
+/** What a writer is told when the operation found nothing of its own to change. */
+export const arabicOperationFoundNothing = (op: string): string => {
+  switch (op) {
+    case 'remove-diacritics':
+      return 'No diacritics to remove.'
+    case 'remove-tatweel':
+      return 'No tatweel to remove.'
+    case 'unshape-letters':
+      return 'No shaped letters to restore.'
+    case 'arabic-punctuation':
+      return 'The punctuation is already the Arabic form.'
+    case 'digits-arabic-indic':
+      return 'No numbers to change.'
+    case 'digits-western':
+      return 'No numbers to change.'
+    default:
+      return 'Nothing to change.'
+  }
+}
+
+/**
+ * Why the six rows are greyed. The condition is the real one — has-Arabic-content, the
+ * universal gate CLAUDE.md's feature-availability rule asks for — not a project type and
+ * not a pack declaration: a bidi hygiene operation belongs to any script with Arabic in
+ * it, and to no script without.
+ */
+export const NO_ARABIC_TEXT_WHY = 'There is no Arabic in this script yet.'
+
+/**
+ * Why the two paragraph-direction buttons are greyed (ADR 0175). Direction is a
+ * PARAGRAPH property in every product that ships it, so the condition is having a body
+ * paragraph in reach: the document title and a section heading are not paragraphs and
+ * carry none. Worded like `FORMAT_MARK_WHY` above, which answers the same shape of
+ * question on the same bar.
+ */
+export const PARAGRAPH_DIRECTION_WHY = 'Put the cursor in a paragraph first.'
+
+/**
+ * What the writer is told when a finding's fix could not be applied (ADR 0176). Findings
+ * are a snapshot: the writer keeps typing after Run, and by the time a button is pressed
+ * the offsets it carried can name different words. `applyFindingFix` refuses rather than
+ * rewriting the wrong ones, and this is the sentence for that — the alternative, a button
+ * that silently does nothing, is the one thing a control must never do.
+ */
+export const FINDING_MOVED_ON =
+  'Those words have changed since the checks ran. Run them again to see where things stand.'
+
+/**
+ * WHAT THE FIX CONTROL ON A FINDING ROW SAYS (ADR 0176).
+ *
+ * Two shapes, and which one a fix gets is derived from the fix itself rather than
+ * hand-tagged per check, so a seventh class added later cannot be labelled inconsistently.
+ *
+ * A fix that only DELETES characters says **Remove**. Showing the result would be
+ * useless or actively misleading there: for a tatweel the result is nothing at all, and
+ * for a space before a closing mark it is the mark alone — a button reading "،" beside a
+ * message about a SPACE reads as if pressing it would change nothing. No surveyed product
+ * faces this case, because a spelling suggestion is always a word
+ * (`research/fix-from-a-findings-list.md`), so the word here is the studio's own, from the
+ * six Arabic operations' labels (ADR 0174: "Remove tatweel", "Remove diacritics").
+ *
+ * Every other fix shows the RESULT — the words the writer will have — which is what Word's
+ * Editor pane, Google Docs, Grammarly and ProWritingAid all do, and none of them shows a
+ * strikethrough-and-underline diff inside a list row. The accessible name adds the verb,
+ * because "مدرسة" alone does not say what pressing it does; "Accept" is Google Docs' and
+ * Grammarly's own word for this control.
+ */
+export function findingFixLabel(fix: { was: string; replacement: string }): {
+  text: string
+  accessibleName: string
+} {
+  return deletesOnly(fix.was, fix.replacement)
+    ? { text: 'Remove', accessibleName: 'Remove' }
+    : { text: fix.replacement, accessibleName: `Accept “${fix.replacement}”` }
+}
+
+/** Is `after` just `before` with characters taken out — nothing added, nothing changed? */
+function deletesOnly(before: string, after: string): boolean {
+  if (after.length >= before.length) return false
+  let at = 0
+  for (const character of before) {
+    if (at < after.length && after[at] === character) at += 1
+  }
+  return at === after.length
+}

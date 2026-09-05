@@ -5,7 +5,7 @@
 _A Sonnet subagent made the fetch attempt reported in §0; every finding kept here was
 written by the main session from the corpus and from ADR 0024._
 
-_Checked 2026-09-04, for ADR 0176 (the counted slot). It answers three questions the
+_Checked 2026-09-04, for ADR 0208 (the counted slot). It answers three questions the
 studio had to settle before it could show a writer a cap: what a character IS, whether
 a destination publishes its limit in one unit or two, and what a destination does when
 the writer goes past it. The first two came back with answers. The third did not, and
@@ -54,7 +54,7 @@ ADR 0024's research note recorded this in 2026-08-16 and nothing was built on it
 
 It is very different indeed. An Arabic letter is two UTF-8 bytes, so an Arabic
 description reaches the API's 5,000-byte limit at roughly 2,500 characters — half way
-to the number the Help page states. Until ADR 0176 the studio counted characters and
+to the number the Help page states. Until ADR 0208 the studio counted characters and
 printed the byte count beside it as a footnote, which means **an Arabic writer at 2,600
 characters read "2,400 characters remaining" of a field their upload had already
 outgrown.** The count was right; the sentence built from it was wrong.
@@ -127,7 +127,7 @@ In this order, and each replacing a paraphrase with the page's own sentence:
 | X post | 280 | characters, X's own weighted method | `newsletter-and-thread-tools.md` (2026-08-28) |
 | A Short's runtime | 45 | seconds | **this studio's own working target, not a published limit** — labelled as such in the pack data, and the reason no surface shows it |
 
-Two of these were uncited in code before ADR 0176: X's 280 lived as prose inside a slot
+Two of these were uncited in code before ADR 0208: X's 280 lived as prose inside a slot
 hint where nothing counted it, and the Short's 45 carried no source at all, which is
 precisely why no surface ever dared display it.
 

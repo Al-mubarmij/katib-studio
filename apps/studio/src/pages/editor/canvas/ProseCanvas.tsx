@@ -19,6 +19,8 @@
  *    the lens chips above the canvas are literally the same component (ManuscriptMasthead).
  */
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -32,9 +34,12 @@ import {
   deliverablesOf,
   linkedMaterialsFor,
   marksOf,
+  paragraphDirectionsOf,
   sameTextMarks,
   validHeldBeats,
   type Section,
+  type ParagraphDirection,
+  type ParagraphDirectionSpan,
   type TextMark,
   type TextMarkKind,
 } from '@katib/core'
@@ -44,18 +49,32 @@ import { PlusIcon } from '@/shared/icons'
 import {
   CROSS_SECTION_ANCHOR_WHY,
   FORMAT_MARK_WHY,
+  PARAGRAPH_DIRECTION_WHY,
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { type BuiltContextMenu } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
-import { CoverageView } from '../CoverageView'
 import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
-import { ReelsLens } from '../ReelsLens'
-import { SkimView } from '../SkimView'
-import { TeleprompterLens } from '../TeleprompterLens'
-import { PreviewLens } from '../PreviewLens'
+
+/**
+ * The read lenses, fetched on the first press of one (ADR 0188).
+ *
+ * They are a way of READING what is written — Skim, Coverage, Reels, the teleprompter
+ * and Preview — and only one can be up at a time, so a writer who stays on the canvas
+ * never downloads any of them. One module boundary (`readLenses.ts`) for the whole
+ * family, because pressing one lens after another is one piece of work. Each named
+ * export re-maps to a default for `React.lazy`, the shape the app shell already ships
+ * (`research/code-splitting-and-bundle-budgets.md` §2).
+ */
+const SkimView = lazy(() => import('../readLenses').then((m) => ({ default: m.SkimView })))
+const CoverageView = lazy(() => import('../readLenses').then((m) => ({ default: m.CoverageView })))
+const ReelsLens = lazy(() => import('../readLenses').then((m) => ({ default: m.ReelsLens })))
+const TeleprompterLens = lazy(() =>
+  import('../readLenses').then((m) => ({ default: m.TeleprompterLens })),
+)
+const PreviewLens = lazy(() => import('../readLenses').then((m) => ({ default: m.PreviewLens })))
 import {
   useProseCanvas,
   type AtMenuOpen,
@@ -107,6 +126,19 @@ interface ProseCanvasProps {
    * the Edit menu greys exactly when the bar's own row would be useless.
    */
   onCanFormatChange?: (can: boolean) => void
+  /**
+   * Hand the PARAGRAPH DIRECTION setter up, and report what the caret's paragraph
+   * currently carries (ADR 0175) — the same pair `registerFormatting` and
+   * `onCanFormatChange` above make, for the same reason: the Edit menu's two rows and
+   * this bar's two buttons must reach one engine call and grey on one condition.
+   */
+  registerParagraphDirection?: (
+    set: ((dir: ParagraphDirection | null) => void) | null,
+  ) => void
+  onParagraphDirectionChange?: (state: {
+    dir: ParagraphDirection | null
+    available: boolean
+  }) => void
   onBodySelectionChange?: (selection: CanvasBodySelection | null) => void
   /**
    * Start a comment on the current body selection — the persistent toolbar's own Comment
@@ -259,6 +291,8 @@ export function ProseCanvas({
   registerTitleFocus,
   registerFormatting,
   onCanFormatChange,
+  registerParagraphDirection,
+  onParagraphDirectionChange,
   registerRangeActions,
   onBodySelectionChange,
   onAddComment,
@@ -371,16 +405,28 @@ export function ProseCanvas({
         // edit, which the canvas doesn't allow (see keymap.ts). Leave it alone rather
         // than inventing one.
         if (!old) continue
-        const patch: { title?: string; body?: string; marks?: readonly TextMark[] } = {}
+        const patch: {
+          title?: string
+          body?: string
+          marks?: readonly TextMark[]
+          paragraphDirections?: readonly ParagraphDirectionSpan[]
+        } = {}
         if (old.title !== section.title) patch.title = section.title
         const marksChanged = !sameTextMarks(marksOf(old), section.marks, section.body)
-        if (old.body !== section.body || marksChanged) {
+        // The same test one line up, for the directions (ADR 0175): pressing a direction
+        // button changes no words, so a body-only comparison would drop it on the floor.
+        const directionsChanged =
+          JSON.stringify(paragraphDirectionsOf(old)) !== JSON.stringify(section.paragraphDirections)
+        if (old.body !== section.body || marksChanged || directionsChanged) {
           patch.body = section.body
           // The canvas ALWAYS supplies its marks with its body (ADR 0035 §5): it is the
           // one place that knows where every span landed after the keystroke, so the
           // provider never has to fall back to the conservative remap for an edit
-          // nothing had to guess about.
+          // nothing had to guess about. Its directions ride along for the same reason —
+          // it is the one place that knows which paragraph each one ended up on after a
+          // split, a join or a paste.
           patch.marks = section.marks
+          patch.paragraphDirections = section.paragraphDirections
         }
         if (patch.title !== undefined || patch.body !== undefined) {
           editSection(section.id, patch, options)
@@ -614,6 +660,17 @@ export function ProseCanvas({
   >([])
 
   /*
+   * Which of the two direction buttons draws as pressed, and whether either may be
+   * pressed at all (ADR 0175). Held here for the same reason the marks above are, and
+   * pushed by the same mechanism: the answer changes when the caret merely MOVES between
+   * paragraphs, which is neither a document change nor a selection the page can see.
+   */
+  const [paragraphDirection, setParagraphDirectionState] = useState<{
+    dir: ParagraphDirection | null
+    available: boolean
+  }>({ dir: null, available: false })
+
+  /*
    * The last-used swatch for the two valued marks, owned HERE rather than inside the
    * button (F5). Two reasons, and each was a real defect:
    *
@@ -670,6 +727,7 @@ export function ProseCanvas({
     focusBodyRange,
     placeCaretNear,
     toggleMark,
+    setParagraphDirection,
     takeAtMenu,
     leaveAtMenu,
     enterAtEntry,
@@ -682,6 +740,7 @@ export function ProseCanvas({
     onBodySelectionChange: handleBodySelectionChange,
     onSelectionSpanChange: handleSelectionSpanChange,
     onActiveMarksChange: setActiveMarkList,
+    onParagraphDirectionChange: setParagraphDirectionState,
     atMenu: atMenuBox.current,
     onAtMenuChange: setAtMenuOpen,
     // The caret lands in the writing when a document opens — unless the manuscript is
@@ -791,6 +850,15 @@ export function ProseCanvas({
     registerFormatting(applyMark)
     return () => registerFormatting(null)
   }, [registerFormatting, applyMark])
+  // The direction pair's own half of the same seam (ADR 0175).
+  useEffect(() => {
+    if (!registerParagraphDirection) return
+    registerParagraphDirection(setParagraphDirection)
+    return () => registerParagraphDirection(null)
+  }, [registerParagraphDirection, setParagraphDirection])
+  useEffect(() => {
+    onParagraphDirectionChange?.(paragraphDirection)
+  }, [onParagraphDirectionChange, paragraphDirection])
   useEffect(() => {
     if (!registerRangeActions) return
     registerRangeActions({
@@ -883,6 +951,14 @@ export function ProseCanvas({
                 : SINGLE_SECTION_SELECTION_WHY,
           }}
           selectionToken={selectionSpan.token}
+          direction={{
+            value: paragraphDirection.dir,
+            availability: {
+              enabled: paragraphDirection.available,
+              whyDisabled: PARAGRAPH_DIRECTION_WHY,
+            },
+            onSet: setParagraphDirection,
+          }}
         />
       )}
       {/* THE SESSION-RECOVERY BANNER'S OWN SLOT (G20; C-021 reconciled) — a normal-flow
@@ -960,19 +1036,25 @@ export function ProseCanvas({
             )
           )}
 
-          {skim && <SkimView sections={sections} format={activeFormat} onPick={pickSection} />}
-          {reels && <ReelsLens onPick={pickSection} />}
-          {coverage && <CoverageView onPick={pickSection} />}
-          {prompter && <TeleprompterLens onPick={pickSection} />}
-          {preview && activeDocument && (
-            <PreviewLens
-              document={activeDocument}
-              format={activeFormat}
-              profile={deliverableProfile}
-              tempo={tempo}
-              onPick={pickSection}
-            />
-          )}
+          {/* The manuscript is HIDDEN rather than unmounted behind a lens (above), so
+              the page keeps its height while a lens is fetched and one honest line
+              stands where the lens will be — the app shell's own wording for the same
+              wait (ADR 0046, one implementation, two render sites). */}
+          <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
+            {skim && <SkimView sections={sections} format={activeFormat} onPick={pickSection} />}
+            {reels && <ReelsLens onPick={pickSection} />}
+            {coverage && <CoverageView onPick={pickSection} />}
+            {prompter && <TeleprompterLens onPick={pickSection} />}
+            {preview && activeDocument && (
+              <PreviewLens
+                document={activeDocument}
+                format={activeFormat}
+                profile={deliverableProfile}
+                tempo={tempo}
+                onPick={pickSection}
+              />
+            )}
+          </Suspense>
           {comparisonLens}
 
           {!lensOn && (

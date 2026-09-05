@@ -95,3 +95,43 @@ if (typeof document.fonts?.ready?.then !== 'function') {
     value: { ready: Promise.resolve() },
   })
 }
+
+/**
+ * A FOURTH gap of the same shape: jsdom's `Blob` — and therefore its `File` — has
+ * neither `text()` nor `arrayBuffer()`, both of which every browser this studio
+ * supports has had for years. Any code that READS a file the writer picked works in a
+ * browser and throws "not a function" here (ADR 0182 found it; the document import had
+ * only ever been tested against hand-written stand-ins that supplied their own `text`).
+ *
+ * Filled in from the bytes jsdom already holds, and only when genuinely missing, so a
+ * newer jsdom that implements them keeps its own.
+ */
+if (typeof Blob !== 'undefined') {
+  const blobBytes = async (blob: Blob): Promise<Uint8Array> =>
+    await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onerror = () => reject(reader.error ?? new Error('could not read the blob'))
+      reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer))
+      reader.readAsArrayBuffer(blob)
+    })
+
+  if (typeof Blob.prototype.arrayBuffer !== 'function') {
+    Object.defineProperty(Blob.prototype, 'arrayBuffer', {
+      configurable: true,
+      writable: true,
+      value: async function arrayBuffer(this: Blob): Promise<ArrayBuffer> {
+        const bytes = await blobBytes(this)
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+      },
+    })
+  }
+  if (typeof Blob.prototype.text !== 'function') {
+    Object.defineProperty(Blob.prototype, 'text', {
+      configurable: true,
+      writable: true,
+      value: async function text(this: Blob): Promise<string> {
+        return new TextDecoder().decode(await blobBytes(this))
+      },
+    })
+  }
+}
