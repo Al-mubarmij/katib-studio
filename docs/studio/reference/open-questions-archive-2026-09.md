@@ -685,8 +685,8 @@ the chunk is fetched on the press, Escape left the keyboard on `BODY`, because t
 goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
 before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
 named — the element to return to is captured when the window is REQUESTED, not when it
-mounts — so Help and Preferences both return the keyboard on a first open, and Preferences
-can go back to being a chunk. What that row left is now ADR 0189's own.
+mounts — so Help and Preferences both return the keyboard on a first open. ADR 0197 then
+made Preferences a chunk again, which is what that fix was for. Nothing is left here.
 
 _(B25 — closed 2026-09-04: all three parts are answered on main. (1) by ADR 0190,
 (2) by ADR 0196, (3) by ADR 0189, each named inside the row itself. Its own last
