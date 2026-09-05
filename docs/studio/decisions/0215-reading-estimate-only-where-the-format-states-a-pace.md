@@ -123,6 +123,16 @@ inside a component.
 (`helpContent.ts:1105`), the three Formats that each say in their own declaration why
 they omit a pace, and three browser passes that saw the result.
 
+## The look-pass
+
+Driven in the container's own Chromium against a local production build, on this branch,
+and written up at
+[`reference/reading-estimate-walkthrough-2026-09-05.md`](../reference/reading-estimate-walkthrough-2026-09-05.md):
+a YouTube Script, a Campaign Message and a Newsletter each keep their clocks item and
+their Inspector `Time` row; a Naming sheet carries neither, and its ticker still reads
+`1 word · 2 lines`. The ad Formats were read the same way in a throwaway worktree carrying
+ADR 0206's branch beside this one.
+
 ## Guards
 
 - `packages/core/src/document.test.ts` — `statesAPace` over a Format with a tempo, one
