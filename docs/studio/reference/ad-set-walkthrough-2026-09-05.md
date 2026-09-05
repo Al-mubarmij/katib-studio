@@ -82,3 +82,31 @@ recipe already writes one markdown file per document (ADR 0158).
 - The Inspector shows **two rows labelled "Length"** — the section's cap and the document's
   own length — in two different cards. It reads correctly in place; the word means the same
   thing in both, so no vocabulary row is claimed.
+
+## Re-checked on the merged base, 2026-09-05 09:30
+
+PR #45 merged, so the counted slot arrived under its final number, 0208, and this branch
+took `main` rather than that branch. The surface was walked again on the merged build, in a
+fresh Chromium against `vite preview` of `dist/`, because the base had changed under it.
+
+Everything above still holds. What was read this time, verbatim:
+
+- `File ▸ Add document ▸ Add document from Message` lists **Newsletter · Article · Thread ·
+  Google search ad · Microsoft search ad · Meta ad**.
+- A derived Google search ad opens on the ordinary canvas with Sections in the Navigator,
+  and a Headline slot reads `30 characters left of 30.` above its whole cited sentence,
+  Google's transcription caveat included.
+- Typing 92 characters into a Description reads `2 characters too many of 90.`; deleting
+  back reads `18 characters left of 90.` **The two sentences share a class and a computed
+  colour** — `w-value ed-insp-val`, `rgb(236, 237, 240)` in both states — so over-cap is a
+  different sentence and never a colour verdict (ADR 0004).
+- The status bar reads `Google search ad · Unsaved changes · 14 words · 72 characters`, with
+  **no reading estimate**.
+- Arabic typed into a slot computes `direction: rtl` from `dir="auto"` and counts as a
+  reader counts.
+- Zero page errors across the whole walk.
+
+One thing seen again and still not this unit's: a Campaign's `File ▸ Add document` offers
+**"Add a Short"**, because the menu reads a Format's `standaloneCreation` without asking
+which project type is open. That is PR #79's seam (`ProjectType.standaloneFormatIds`), and
+the three ad Formats are derive-only, so they are correctly absent from it.
