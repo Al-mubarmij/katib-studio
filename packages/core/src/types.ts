@@ -70,6 +70,26 @@ export interface SectionSlot {
   seed?: boolean
 }
 
+/** Destination rules for authored ad assets (ADR 0200). Limits are nominal platform
+ * characters; the local grapheme count does not certify platform acceptance. */
+export interface AdField extends SectionSlot {
+  textLimit?: number
+  singleLine?: boolean
+  kind?: 'url' | 'path' | 'text'
+  pinPositions?: readonly number[]
+}
+
+export interface AdProfile {
+  platform: string
+  preview: 'search' | 'draft'
+  fields: AdField[]
+  sourceUrl: string
+  verifiedOn: string
+  countingNote: string
+  uniqueHeadlines?: boolean
+  pathTwoNeedsOne?: boolean
+}
+
 /**
  * A Format is pure DATA. One record reshapes the length ticker, the editor
  * surface, the starting structure — and (as they land) the preview / ship /
@@ -112,6 +132,8 @@ export interface Format {
   defaultFrameKind?: string
   /** Which core editor surface a new document of this Format mounts. */
   editorSurface: EditorSurface
+  /** Absent for prose formats. The ad's destination rules and editing surface. */
+  adProfile?: AdProfile
   /** The empty structure a new document of this Format starts from. */
   structureTemplate: SectionSlot[]
   timelineLanes: TimelineLane[]

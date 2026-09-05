@@ -491,7 +491,26 @@ export const CAMPAIGN_PUBLISH_RECIPE: PublishRecipe = {
   ],
 }
 
+/** Reuses the packet's document folders and internal-material opt-ins (ADR 0200). */
+export const AD_MATRIX_PUBLISH_RECIPE: PublishRecipe = {
+  ...CAMPAIGN_PUBLISH_RECIPE,
+  id: 'publish.ad-matrix', label: 'Ad copy',
+  blurb: 'Ad assets and pins for review and platform entry.',
+  items: [
+    {
+      id: 'copy', label: 'Ad copy', nature: 'out', folder: '01-copy-deck',
+      note: 'Readable copy and drafting JSON. These are not native platform upload files.',
+      files: [
+        { artifactId: 'publish.ads.copy', filename: 'ad-copy.md' },
+        { artifactId: 'publish.ads.json', filename: 'ad-draft.json' },
+      ],
+    },
+    ...CAMPAIGN_PUBLISH_RECIPE.items.filter((item) => item.nature === 'internal'),
+  ],
+}
+
 const RECIPES: Record<string, PublishRecipe> = {
+  [AD_MATRIX_PUBLISH_RECIPE.id]: AD_MATRIX_PUBLISH_RECIPE,
   [LONG_VIDEO_PUBLISH_RECIPE.id]: LONG_VIDEO_PUBLISH_RECIPE,
   [CAMPAIGN_PUBLISH_RECIPE.id]: CAMPAIGN_PUBLISH_RECIPE,
 }

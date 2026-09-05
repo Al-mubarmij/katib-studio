@@ -119,6 +119,8 @@ export const DOC_STATUSES: DocStatus[] = ['draft', 'revised', 'final']
 
 export interface Section {
   id: string
+  /** Optional destination position, owned by this asset identity (ADR 0200). */
+  adPin?: number
   /** The Format structure-slot this section came from, e.g. 'hook' | 'cta'. Optional. */
   role?: string
   title: string
@@ -647,12 +649,12 @@ export function createDocument(format: Format, opts: CreateDocumentOptions = {})
       }))
     : format.structureTemplate
         .filter((slot) => slot.seed !== false)
-        .map((slot) => ({
+        .flatMap((slot) => Array.from({ length: format.adProfile ? Math.max(1, slot.min ?? 1) : 1 }, () => ({
           id: newId(),
           role: slot.role,
           title: slot.label,
           body: '',
-        }))
+        })))
   const materials: MaterialItem[] = (opts.content?.materials ?? []).map((material) => ({
     id: newId(),
     title: material.title,

@@ -131,12 +131,12 @@ describe('the limit is pack DATA, not a rule in the code', () => {
 })
 
 describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
-  it('offers ONLY the Formats whose pack declares standaloneCreation — the Short, today', () => {
+  it('offers ONLY the Formats whose pack declares standaloneCreation — the Short and ad formats', () => {
     // The pack is the source of truth: the row list is the declaration, resolved.
     const declared = listFormats()
       .filter((format) => format.standaloneCreation === true)
       .map((format) => format.id)
-    expect(declared).toEqual([SHORT])
+    expect(declared).toEqual([SHORT, 'format.google-rsa', 'format.microsoft-rsa', 'format.meta-ad'])
     const rows = addDocumentRows(ctx())
     expect(rows.map((row) => row.id)).toEqual(declared)
     expect(rows.every((row) => row.enabled)).toBe(true)

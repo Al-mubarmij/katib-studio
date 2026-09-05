@@ -536,3 +536,10 @@ in [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) (ADR 0018); run
 `shipped` only in the same commit as its ADR/NOW counterpart. Shipped sequence moves to
 the archive in the same commit that lands it; `records.test.ts` holds this file to its
 byte budget.
+
+## Owner-directed Ad-Variant Matrix, 2026-09-05
+
+ADR 0200 brings Google/Microsoft search ads and Meta draft copy into their own
+project type. It advances destination profiles; landing-page work remains separate.
+Primary source limits and browser acceptance bounds live in the ADR. No Feature
+Register row changes: this type has no recovered-capability identity.

@@ -114,6 +114,9 @@ the BRIEF takes a file too (ADR 0182): a brief mostly arrives written by somebod
 so the file it arrived as fills the fields it names, for every project type that declares
 a brief profile rather than for the video alone. Full gate green at HEAD; read HEAD from `git log`, never from here.
 
+Ad-Variant Matrix (ADR 0200), owner-directed 2026-09-05: Google/Microsoft search ads
+and Meta copy are implemented as a separate type. Browser acceptance is pending.
+
 ## 3. The next unit
 
 **Destination profiles for copy — the search-ad set and the landing page as real

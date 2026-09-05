@@ -36,6 +36,7 @@ import { buildMenus, type CommandContext } from './commands'
 const OFFERED = [
   { id: 'project.long-video', label: 'YouTube video' },
   { id: 'project.campaign', label: 'Campaign' },
+  { id: 'project.ad-matrix', label: 'Ad-Variant Matrix' },
 ]
 
 function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
@@ -110,7 +111,7 @@ function newProjectRows(context: CommandContext): string[] {
 }
 
 describe('File ▸ New project offers exactly the non-hidden types', () => {
-  it('offers two production kinds today, and names them', () => {
+  it('offers three production kinds today, and names them', () => {
     expect(listOfferedProjectTypes().map((type) => ({ id: type.id, label: type.label }))).toEqual(
       OFFERED,
     )

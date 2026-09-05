@@ -183,6 +183,7 @@ import './brief/brief.css'
 import './packaging/packaging.css'
 import './deliverables/deliverables.css'
 import './publish/publish.css'
+import { AdVariantMatrix } from './AdVariantMatrix'
 import { ProseCanvas } from './canvas/ProseCanvas'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
 import { anchoredChooserRows } from './anchoredRecords'
@@ -523,6 +524,8 @@ export interface EditorCommandBridge {
   /** Is the bottom shelf open (Findings · Rhythm)? */
   showShelf: boolean
   hasSavedLayout: boolean
+  /** False for a format with a native asset editor (ADR 0200). */
+  proseLensesAvailable?: boolean
   focusLens: boolean
   skimLens: boolean
   /** The Reels lens — read only what is marked for a reel (surface brief 002). */
@@ -1491,6 +1494,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // paragraph being written) and Skim (collapse the piece to its shape). They live
   // here, not inside the manuscript, because three things drive them now: the header
   // chips, the View menu and a keyboard shortcut. One state, three handles.
+  const proseLensesAvailable = activeFormat?.adProfile === undefined
   const [focusLens, setFocusLens] = useState(false)
   const [skimLens, setSkimLens] = useState(false)
   // Reels (surface brief 002) — read only the sections marked for a reel, in order.
@@ -1544,6 +1548,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    */
   const pressReadLens = useCallback(
     (target: 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview', on: boolean) => {
+      if (!proseLensesAvailable) return
       if (projectView !== null) {
         setProjectView(null)
         transitionReadLens(target)
@@ -1551,18 +1556,19 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       }
       transitionReadLens(on ? 'manuscript' : target)
     },
-    [projectView, transitionReadLens],
+    [projectView, transitionReadLens, proseLensesAvailable],
   )
   /** Focus is not in the exclusive family (it dims, it does not replace the page), so
    *  it keeps its own state — but the go-there step is the same. */
   const pressFocusLens = useCallback(() => {
+    if (!proseLensesAvailable) return
     if (projectView !== null) {
       setProjectView(null)
       setFocusLens(true)
       return
     }
     setFocusLens((v) => !v)
-  }, [projectView])
+  }, [projectView, proseLensesAvailable])
 
   // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
   const [leftWidth, setLeftWidth] = useState(() => readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
@@ -3779,6 +3785,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       showProperties,
       showShelf,
       hasSavedLayout,
+      proseLensesAvailable,
       focusLens,
       skimLens,
       reelsLens,
@@ -3920,6 +3927,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       showProperties,
       showShelf,
       hasSavedLayout,
+      proseLensesAvailable,
       focusLens,
       skimLens,
       reelsLens,
@@ -4042,8 +4050,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // toggle (the bar's leading corner, outside this cluster) and the readouts never
   // collapse — they are structurally different citizens (ADR 0137).
   const statusClusterEntries: StatusClusterEntry[] = [
-    { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: focusLens, press: pressFocusLens },
-    { kind: 'toggle', label: 'Skim', Icon: EyeIcon, pressed: manuscriptOnScreen && skimLens, press: () => pressReadLens('skim', skimLens) },
+    { kind: 'toggle', label: 'Focus', Icon: FocusIcon, pressed: proseLensesAvailable && focusLens, disabled: !proseLensesAvailable, disabledReason: 'This format uses ad fields.', press: pressFocusLens },
+    { kind: 'toggle', label: 'Skim', Icon: EyeIcon, pressed: proseLensesAvailable && manuscriptOnScreen && skimLens, disabled: !proseLensesAvailable, disabledReason: 'This format uses ad fields.', press: () => pressReadLens('skim', skimLens) },
     // THREE OF THE SIX LENSES BELONG TO A FORMAT, and the rail says so the same way the
     // three view switchers below already do — greyed with the reason, never missing
     // (ADR 0169, and ADR 0013's greyed-not-hidden rule). Each condition is the pack's own
@@ -4051,7 +4059,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // one switch can never disagree. Focus, Skim and Coverage carry no condition: they read
     // the writing and the sources behind it, which every Format has.
     { kind: 'toggle', label: 'Shorts', Icon: ClipIcon, pressed: manuscriptOnScreen && reelsLens, disabled: !reelCapable, disabledReason: 'This format does not use Shorts.', press: () => pressReadLens('reels', reelsLens) },
-    { kind: 'toggle', label: 'Coverage', Icon: LinkIcon, pressed: manuscriptOnScreen && coverageLens, press: () => pressReadLens('coverage', coverageLens) },
+    { kind: 'toggle', label: 'Coverage', Icon: LinkIcon, pressed: proseLensesAvailable && manuscriptOnScreen && coverageLens, disabled: !proseLensesAvailable, disabledReason: 'This format uses ad fields.', press: () => pressReadLens('coverage', coverageLens) },
     { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && prompterLens, disabled: !prompterDeclared, disabledReason: 'This format is not read off a prompter.', press: () => pressReadLens('prompter', prompterLens) },
     { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewLens, disabled: !videoFrameDeclared, disabledReason: 'This format has no video frame to preview.', press: () => pressReadLens('preview', previewLens) },
     { kind: 'separator', id: 'sep-views' },
@@ -4341,7 +4349,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             breakpoint toggles has to live one level down (`materials.css`, the same
             fix that made the pane actually shrink instead of wrapping early). */}
         <div className="ed-stage">
-        <ProseCanvas
+        {activeFormat?.adProfile ? (
+          <AdVariantMatrix key={activeDocument.id} profile={activeFormat.adProfile}
+            scrollRef={scrollRef} registerSection={registerSection}
+            registerTitleFocus={registerTitleFocus} onSelectSection={setPickedSectionId}
+            onRemove={handleRemoveSection} banner={crashBanner} findBar={findBar}
+            match={findOpen ? matches[clampedFindIndex] : null} />
+        ) : <ProseCanvas
           scrollRef={scrollRef}
           registerSection={registerSection}
           registerTitleFocus={registerTitleFocus}
@@ -4402,7 +4416,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           // Only a derived document has one; `LineageLine` returns null for every other,
           // so this costs an unstamped document nothing (ADR 0038).
           lineage={<LineageLine />}
-        />
+        />}
         {/* THE CENTRE'S ONE COMPANION PANE (ADR 0031, an accordion of every material
             since ADR 0040, editable since its second addendum) — a flex sibling of
             the manuscript inside the same stage slot, so the two panes divide the
