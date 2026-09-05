@@ -73,6 +73,7 @@ import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from '
 import { arabicLetterCounts } from './searchNormalization'
 import {
   captureDurableTextRange,
+  countGraphemes,
   durableTextRangeIntegrity,
   reanchorDurableTextRange,
   reanchorDurableTextRangeAfterEdit,
@@ -2764,6 +2765,18 @@ export function sectionsWithThread(doc: StudioDocument, thread: string): Section
 /** Total words across every section body (via the core length engine). */
 export function documentWordCount(doc: StudioDocument): number {
   return doc.sections.reduce((sum, s) => sum + countWords(s.body), 0)
+}
+
+/**
+ * The manuscript's length in CHARACTERS as a reader counts them — grapheme clusters,
+ * the same rule every counted slot uses (`caps.ts`, ADR 0208).
+ *
+ * The twin of `documentWordCount` above, and it exists for the same reason: a Format
+ * whose length unit is `'chars'` is measured in the thing its destination measures,
+ * and no arithmetic over words and minutes can produce that number.
+ */
+export function documentCharacterCount(doc: StudioDocument): number {
+  return doc.sections.reduce((sum, s) => sum + countGraphemes(s.body), 0)
 }
 
 /**

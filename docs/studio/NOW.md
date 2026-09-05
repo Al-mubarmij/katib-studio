@@ -159,6 +159,15 @@ in part 4 §8. None blocks the next unit.
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
 
+**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
+owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
+cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
+`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
+which is what makes an Arabic description honest against YouTube's byte limit, where the
+panel had been reporting characters remaining of a field already refused. Live for
+YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
+is still the Campaign spec's, and nothing here answers part 1's four open calls.
+
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
 while their own records still said they were not accepted, and both fail the decision
@@ -177,8 +186,9 @@ which documents are steps is pack data (`sequenceProfiles.ts`), so a video proje
 nothing. It also answers part 1's third open call with evidence: the Email type does NOT
 absorb the Newsletter row — the Newsletter Format already IS the email surface and already
 declares both job kinds' sets. Two things it deliberately left: subject and preheader caps
-belong to the `'chars'` seam (PR #45), never a second cap mechanism; and the sequence does
-not reach the copy deck yet, which is M12's page.
+belong to ADR 0208's one cited `LengthCap`, never a second cap mechanism, and giving the
+Newsletter's two slots their published figures is now a small unit of its own on that
+mechanism; and the sequence does not reach the copy deck yet, which is M12's page.
 
 ## 4. Waiting on the owner
 

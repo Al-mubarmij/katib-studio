@@ -190,7 +190,15 @@ the Campaign's spec is written from the rows the owner keeps.
   **Builds on:** the same seam as M3, plus Skim (`apps/studio/src/pages/editor/SkimView.tsx`).
   **To build:** nothing new in the mechanism — the pages call this the same mechanism doing a
   third job. What it needs is the material tags §2b names, and a Format that declares it.
-- [ ] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+- [x] **M5 · The slot and its published cap** (pain 5: the cap met at the platform, too late).
+  **The MECHANISM landed 2026-09-04 (ADR 0208); the ad set’s slot Format did not, and is the
+  Campaign spec’s.** One cited `LengthCap` and one counter replace the three spellings the studio
+  had; `SectionSlot.cap` and `LengthUnit 'chars'` are wired; a field carries every cap its
+  destination publishes and binds on the tightest, which is what makes an Arabic description
+  honest against YouTube’s byte limit; YouTube’s three fields, X’s per-post 280 and the packet
+  index all read from it. What is NOT built is this row’s own first sentence — a Format whose
+  sections ARE the platform’s slots — because that is a project type and the owner’s type rulings
+  are open. The original scope, for the record:
   A format whose sections are the platform's own slots as data, with the runtime readout saying
   "six characters left of thirty" and the platform's posture in its own words (Google refuses
   the thirty-first; Meta folds past 125).
@@ -283,8 +291,9 @@ the Campaign's spec is written from the rows the owner keeps.
   declares both job kinds' deliverable sets, so a sequence is several of them in an order
   (ADR 0205).
   **Left for its own row:** the sequence does not reach the copy deck yet; that page is
-  M12's, which owns the deck's serializer. Subject and preheader caps are the `'chars'`
-  seam's, not this one's — no second cap mechanism (ADR 0201's lesson).
+  M12's, which owns the deck's serializer. Subject and preheader caps are ADR 0208's one
+  cited `LengthCap`, not a second mechanism (ADR 0201's lesson); giving the Newsletter's
+  two slots their published figures on it is a small unit of its own.
 - [ ] **M14 · The naming and tagline surface** (pain 14). Many one-liners side by side, length
   beside each, sound devices marked BY HAND with the shipped highlight marks, a shortlist, and
   clearance notes as linked materials. Never a scorer.

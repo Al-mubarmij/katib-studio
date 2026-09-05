@@ -151,11 +151,15 @@ craft instruments' posture). It is one line to remove if the owner disagrees.
 
 ## What this deliberately does NOT do
 
-- **No caps on the subject or the preheader.** The `'chars'`/`hardCap` seam is PR #45's
-  unit (`LengthCap`, a required `limitSource`, per-slot on a `structureTemplate` role), and
-  a second cap mechanism beside it is precisely the mistake ADR 0201 backed out of the
-  Ad-Variant Matrix. When #45 lands, the Newsletter's `subject` and `dek` slots get their
-  caps THERE, on the one mechanism, and this surface needs no change.
+- **No caps on the subject or the preheader.** The `'chars'` seam is ADR 0208's unit, which
+  landed on `main` while this one was being built: one cited `LengthCap` with a required
+  `limitSource`, per-slot on a `structureTemplate` role, and one counter. A second cap
+  mechanism beside it is precisely the mistake ADR 0201 backed out of the Ad-Variant
+  Matrix, so this unit builds none. Giving the Newsletter's `subject` and `dek` slots
+  their published caps is now a small unit of its own on that one mechanism — the Format's
+  own comment already quotes the figures as prose in a `hint`, which is exactly the
+  three-spellings-of-one-fact shape ADR 0208 exists to end — and this surface needs no
+  change when it happens.
 - **The sequence does not reach the copy deck yet.** A campaign hands off one folder per
   document (`publish.campaign`), so a recipient gets the emails and not the plan. That page
   belongs to M12 — the deck, its missing-list and its packs, PR #64 — which owns the deck's

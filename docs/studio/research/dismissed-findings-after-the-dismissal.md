@@ -24,6 +24,8 @@ entry is entirely about what is new: everything that happens to that decision fr
 moment after the click. Nothing below repeats the verb/scope material already recorded
 there except where needed to set up what happens next.
 
+**Index summary (moved from INDEX.md on 2026-09-05, ADR 0154's one-line-per-entry rule; text unchanged):** Four converging axes: storage medium, scope, resurfacing trigger, and whether the dismissed set is itself a visitable, auditable list. Checked 2026-09-04
+
 ---
 
 ## Method note on this pass
