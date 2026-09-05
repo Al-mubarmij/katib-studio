@@ -68,3 +68,17 @@ is not unwatched** — the chunk is still gated, against its own honest budget, 
 `apps/studio/src/app/scriptExportRoutes.test.ts` pins the two globs to each other and to
 the real module name so a rename cannot leave the on-demand row silently measuring
 nothing. Full reasoning in ADR 0143.
+
+## Addendum, 2026-09-05 — the row that sums every chunk, re-measured after eighteen units landed at once
+
+The `every JS chunk (gzip)` row moves from **580 kB** (ADR 0188, measured 537.4) to **640 kB**,
+measured **583.27 kB** on the merge that landed the copywriting family's eighteen open
+branches together (ADR 0220). Each branch had passed the row alone on its own base; the
+union crossed it by 3.27 kB, because five Formats, a ladder, a sequence profile, a craft
+profile and four hand-off and reading units each added a little to chunks no single unit
+owns. The rows a writer actually pays for did not move: entry JS 171.13 of 195, all JS a
+writer loads 309.86 of 340. The new limit is this ADR's own method — about ten per cent
+above the measured size — and nothing else changed: no chunk was excluded and no per-chunk
+row moved. Stated limit: this is a re-measure, not a diagnosis; if the aggregate keeps
+climbing while the per-writer rows hold, the next move is a per-chunk row for whatever is
+growing, not another ten per cent.

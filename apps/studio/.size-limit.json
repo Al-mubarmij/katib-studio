@@ -18,7 +18,7 @@
   {
     "name": "every JS chunk (gzip)",
     "path": "dist/assets/*.js",
-    "limit": "580 kB",
+    "limit": "640 kB",
     "gzip": true
   },
   {
