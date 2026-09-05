@@ -840,3 +840,30 @@
   margin: 0;
   margin-block-end: var(--w-space-1);
 }
+
+/* THE FIX CELL ON A FINDING ROW (ADR 0176). The row itself keeps its own four-column
+   grid untouched; the `li` gains one cell beside it, held on every check row so the
+   control lines up down the list and a row with no correction is visibly a row with
+   no correction (Word's Accessibility Checker draws its action control only where an
+   action exists — research/fix-from-a-findings-list.md). */
+.ed-findings-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+/* The empty half of that pair. It draws nothing and only holds the column open. */
+.ed-findings-fix-slot {
+  display: block;
+}
+/* Fills its column rather than shrinking to its content, so every fix control down the
+   list is the same object. Sized to the content it would otherwise collapse to nothing
+   for: a one-character correction — an Arabic comma for a Latin one — is a single mark,
+   and a button the width of a single mark does not read as a button at all. */
+.ed-findings-fix {
+  inline-size: 100%;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

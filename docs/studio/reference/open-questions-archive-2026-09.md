@@ -605,3 +605,51 @@ condition to `DeliverableNodeSpec` as pack data, read where the node list is bui
 `requires?: readonly FormatRequirement[]` at `packages/packs/src/deliverableSpecs.ts:217`,
 declared on the seven video-only nodes and read by `profile.nodes.filter((node) =>
 formatMeets(format, node.requires))` at the same file's line 760.)_
+
+## Answered §B text, moved 2026-09-04
+
+Two rows had answered text inside them while the rest of the row stayed open, so what moved
+is the answered text rather than the whole row. The live rows point here.
+
+### From B13 (Four things the PDF/Word export left open ON PURPOSE — ADR 0143), item 3
+
+Answered by ADR 0179, 2026-09-04: the import half shipped, and it needed no library —
+`DecompressionStream` and `DOMParser` are already in the browser.
+
+3. **DOCX IMPORT stays its own roadmap row.** Every source the corpus found addresses
+   generating OOXML; none addresses parsing an arbitrary incoming `.docx` back into
+   editable structure, and no browser-side library surfaced that claims to. Bundling it
+   with a shipped export would hide a materially larger problem inside a finished one.
+
+### From B6 (Accessibility guarding stops short in three named places — ADR 0046), two bullets
+
+Both closed 2026-08-26 by the a11y-hardening phase. The row's third bullet — the
+tree/menu/dialog/live-region `patterns.test.ts` rows — stays open on purpose and stays live.
+
+- **No runtime accessibility testing** (`axe-core` / `jest-axe`). **► CLOSED 2026-08-26
+  (ADR 0123 + addendum):** direct `axe.run()` calls run inside the per-commit `studio
+  test` step across the dialog/menu/page surfaces, and full-page real-browser
+  `AxeBuilder` scans (computed contrast included) run in the per-phase suite (ADR 0126);
+  every verified-real violation was fixed.
+- **No CSS accessibility linting.** **► CLOSED 2026-08-26 (ADR 0125), for the RTL/logical-
+  property class specifically:** Stylelint's own built-in `property-layout-mappings` rule
+  now enforces flow-relative CSS in the per-commit gate.
+
+### From B14 (Two members of the inline-affordance family left unbuilt ON PURPOSE — ADR 0145), item 1
+
+Closed 2026-08-28. The row's item 2 — the silent input-rule half of the family — stays open
+on purpose and stays live.
+
+1. **► CLOSED 2026-08-28: the owner overruled it on the corrected axis (register row
+   51), and the build SHIPPED (ADR 0145 addendum)** — the same caret plugin, a second
+   trigger character, the command registry as its contents, exactly the scope this row
+   predicted. The original reasoning is kept below for provenance.
+   **`/` was WEIGHED AND NOT TAKEN, and the owner may still overrule it.** The evidence
+   is one-sided for a prose tool: every pure writing tool checked — Scrivener, Ulysses,
+   iA Writer, Final Draft — ships neither trigger, and the one comparator that shares
+   this studio's document shape, **Google Docs, ships `@` and has never shipped `/`**.
+   `/` is a block-editor convention with no prose-tool precedent found anywhere. But the
+   owner asked for "inline commands like notion" by name, and Notion is where `/` comes
+   from, so this is recorded as a live choice rather than a settled one. **To close it:**
+   the owner says yes or no. If yes, it is a small unit — the same plugin, a second
+   trigger character, and the command registry rather than the sources as its contents.
