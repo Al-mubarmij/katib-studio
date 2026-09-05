@@ -30,6 +30,9 @@ function summarise(doc: StudioDocument): DocumentSummary {
     // Carried for the same reason: the Shorts lens says "already a document" beside a
     // promoted short without loading every body to find out (ADR 0037 §4).
     ...(doc.ancestry === undefined ? {} : { ancestry: doc.ancestry }),
+    // Carried for the same reason: the Sequence view draws a whole job's steps and
+    // their spacing without loading every body (ADR 0205).
+    ...(doc.sequenceStep === undefined ? {} : { sequenceStep: doc.sequenceStep }),
   }
 }
 

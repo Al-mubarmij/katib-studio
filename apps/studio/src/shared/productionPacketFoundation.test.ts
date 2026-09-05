@@ -36,6 +36,12 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.google-search-ad': ['publish.campaign'],
   'format.microsoft-search-ad': ['publish.campaign'],
   'format.meta-ad': ['publish.campaign'],
+  // One job kind only, like the Message: a naming sheet belongs to a campaign's hand off
+  // and to no video's job (ADR 0207).
+  'format.naming': ['publish.campaign'],
+  // The Line sheet belongs to a campaign's hand off and to no video's job (ADR 0214),
+  // for the Message's reason: nothing in a video's script is a positioning line.
+  'format.lines': ['publish.campaign'],
   // The landing page (ADR 0211): the copy deck and nothing else, like the ads beside it.
   'format.landing-page': ['publish.campaign'],
 }

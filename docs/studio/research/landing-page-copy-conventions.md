@@ -2,6 +2,8 @@
 
 **Provenance:** claude-sonnet-5 · subagent · 2026-09-05
 
+**Index summary** (moved here verbatim from `INDEX.md` on 2026-09-05, the index's own one-line-per-entry rule, ADR 0154: the index has a byte budget it was about to fail; the shorter row now in the index points here): grounds ADR 0211. The trade's own names for the page's parts, and the disagreement about how many a page needs; and the honest answer on lengths — NOTHING is published, because a landing page is a page the writer controls end to end. Google states there is no fixed length for a snippet and that it may show a title it generated instead of the one written, which is why no search-result row is drawn. Checked 2026-09-05.
+
 This is a DISCOVERY pass on one open question: a landing page as a thing a copywriter
 writes and hands over, not as a thing a developer builds. What it is, what parts it has,
 what the trade calls those parts, what conventions govern them, and what — if anything —

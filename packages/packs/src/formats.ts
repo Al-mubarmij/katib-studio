@@ -579,6 +579,12 @@ export const MESSAGE_FORMAT: Format = {
     },
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
+  // The Pillar slot IS the thread lane's declaration, and the Proof slot is what a claim
+  // rests on (ADR 0193). Naming them here is what lets an asset arrive already carrying
+  // the pillar it was cut from, and what lets the job say which pillar no asset carries
+  // and which proof nothing draws on. No other first-party Format declares either.
+  laneRole: 'pillar',
+  proofRole: 'proof',
   previewLenses: ['preview.skim'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.
@@ -607,6 +613,10 @@ export const MESSAGE_FORMAT: Format = {
     'format.google-search-ad',
     'format.microsoft-search-ad',
     'format.meta-ad',
+    // C6's Format (ADR 0214). The fourth asset kind a Message is cut into, and the
+    // first whose sections are single sentences rather than a piece of writing: the
+    // campaign's positioning line, its captions and its bios.
+    'format.lines',
     'format.landing-page',
   ],
   /**
@@ -976,6 +986,260 @@ export const META_AD_FORMAT: Format = {
     'superlative',
   ],
   methodTags: ['campaign', 'advertising'],
+}
+
+/**
+ * NAMING SHEET (roadmap M14, ADR 0207) — the campaign's names and taglines, one
+ * candidate a line, and the studio's first Format whose length is a COUNT OF OPTIONS.
+ *
+ * THE PAIN IT ANSWERS. Naming is divergent then convergent: dozens of candidates
+ * written down, narrowed to a shortlist of three to five, and cleared for trademark as a
+ * separate LATER step (`reference/copywriting-studio/01-pains-and-answers.md` §14, whose
+ * evidence is the archived naming pass at
+ * `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * §2A). A paragraph editor cannot hold forty options where the writer can see them all;
+ * a naming tool that scores them decides for the writer. This Format is neither.
+ *
+ * THE SLOTS are the two deliverables that archived pass separates, and it separates them
+ * because their measurements differ: a brand name is one word, sometimes coined; a
+ * tagline is three to seven, and it is developed alongside the name rather than after it,
+ * which is why one sheet holds both.
+ *
+ * THE NUMBERS IN THE HINTS ARE THE TRADE'S, not this studio's, exactly as the Thread's
+ * 280 characters and 5–10 posts are. The shortlist of three to five finalists and the
+ * trademark-after-narrowing sequence are the naming pass's own
+ * (`research/naming-and-tagline-craft.md` §1). The two slogan word-counts are published
+ * measurements from the Journal of Business Research, and the corpus entry records the
+ * finding that sits under them: length pulls recall and liking in OPPOSITE directions,
+ * so no single number is a target and none of these is a cap. They are hints on a slot.
+ * The writer is never stopped and nothing here is scored (ADR 0004).
+ *
+ * THE LENGTH UNIT IS THE POINT, the same way it is the Thread's. `LengthUnit` has
+ * reserved `'lines'` since the type was written and no Format has ever spent it. A
+ * naming sheet has no clock — nobody performs a shortlist, so `tempoWpm` and
+ * `tempoSource` are omitted, which is the case the `Format` type itself names ("omitted
+ * where tempo is meaningless (a tagline)"). Its length is how many candidates are on the
+ * table, and one section is one candidate.
+ *
+ * THE BOARD IS THE SKIM LENS, not a new surface. Skim already collapses every section to
+ * its role label, its opening line and an honest word count
+ * (`apps/studio/src/pages/editor/SkimView.tsx`), which over one-line sections IS the
+ * side-by-side read of every candidate with its length beside it. Building a second
+ * gallery would be a hand-rolled copy of a shipped pattern (ADR 0046), and taking the
+ * candidates off the prose canvas would take the Findings, the craft instruments and the
+ * Arabic checks with them — the mistake ADR 0201 backed out.
+ *
+ * WHAT IS DELIBERATELY NOT HERE: `repurposeTargets` is empty, and this Format is
+ * `standaloneCreation` instead. A naming sheet is related to the Message by PRODUCTION,
+ * not by derivation — the Short's own reason (ADR 0135) — and the placement rule in
+ * `deriveDocumentFromSource` is the evidence: with no role id in common, every one of the
+ * Message's sections would land in this Format's first repeatable slot, so a campaign's
+ * Boilerplate paragraph would arrive as a name candidate. Nobody derives a brand name by
+ * copying a paragraph. What the sheet takes from the Message it takes by being in the
+ * same project: the proposition is pinned above the work by the promise strip, the
+ * pillars are on the same `threads` lane, and the clearance notes are Materials.
+ */
+export const NAMING_FORMAT: Format = {
+  id: 'format.naming',
+  family: 'campaign',
+  label: 'Naming sheet',
+  lengthUnit: 'lines',
+  // No `tempoWpm` and no `tempoSource`, and that is a decision rather than an omission:
+  // the `Format` type's own words for this field are "omitted where tempo is meaningless
+  // (a tagline)". This is the first Format to be the case it was written for.
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'name',
+      label: 'Name',
+      hint: 'One candidate a line. A naming round narrows to three to five before any trademark search.',
+    },
+    {
+      role: 'tagline',
+      label: 'Tagline',
+      hint: 'Three to seven words. Most-recalled slogans average 3.9 words, most-liked 4.9.',
+    },
+  ],
+  // A sheet has no clock and nothing is cut from it, so the two lanes it keeps are the
+  // Thread's two, for a campaign's reasons: `threads` because the campaign's pillars are
+  // declared in the Message and named on the sections of every asset that carries them,
+  // so a writer can read which candidates carry which pillar; `takes` because a candidate
+  // is one line the writer chose over others, which is what the alternates are for.
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.skim'],
+  // The deck the campaign hands over is a Word file in the trade
+  // (`research/copywriting-deliverables-and-tools.md` §1), and the shortlist is part of
+  // it — the same two presets the Message declares, for the same reason.
+  shipPresets: ['export.docx', 'export.pdf'],
+  // Nothing is cut from a naming sheet: the name goes on to be used everywhere, but it is
+  // not a document another document is derived FROM. Empty here means the derive submenu
+  // says so rather than opening onto nothing (this file's own header rule).
+  repurposeTargets: [],
+  // One job kind only, and that is the whole point of the field (ADR 0021): a naming
+  // sheet belongs to a campaign's hand off and to no video's job, so it declares
+  // `publish.campaign` and not `publish.long-video`.
+  deliverableSetIds: ['publish.campaign'],
+  // A naming sheet is born blank rather than derived — the Short's own declaration and
+  // the Short's own reason, related by production rather than by derivation (ADR 0135).
+  // WHICH project types offer it is a second fact with its own home: the type's
+  // `standaloneFormatIds` (ADR 0207), so this row cannot leak into a video's File menu.
+  standaloneCreation: true,
+  // No `packagingProfileIds`, for the Newsletter's reason (ADR 0169): what a naming sheet
+  // is packaged by is its own writing, and a campaign publishes to nowhere.
+  /**
+   * THE SHEET'S CHECKS (ADR 0191, and ADR 0207's addendum of 2026-09-05).
+   *
+   * The Message's list exactly, and for the Message's own stated reason: everything a
+   * written Format runs, EXCEPT Coverage. Coverage calls a section a stub when its body
+   * runs under a quarter of the piece's average section length, which is a comparison
+   * between comparable stretches of prose. A naming sheet has none: every section here is
+   * ONE LINE by construction, so the average it would be measured against is a line, and
+   * the check would report either nothing or noise depending on which candidate happened
+   * to be longest. The Message omits it because its slots are deliberately unequal; this
+   * Format omits it because its slots are deliberately equal and tiny. Same check, same
+   * reason it does not belong, opposite shape of writing.
+   *
+   * Everything else earns its place over one line of copy: filler and filter words, an
+   * echo between two candidates, a weak opener, a figure to eyeball, a cliché, the
+   * writer's own pulled constraints, the job's must-say and must-not-say terms, and the
+   * superlative check (ADR 0191), which is the one a tagline most needs — "the best",
+   * "the number one" is exactly what a line of naming copy reaches for and exactly what
+   * an advertising standards body asks a writer to substantiate.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'naming'],
+}
+
+/**
+ * THE LINE SHEET (roadmap C6, ADR 0214) — where a campaign's load-bearing lines are
+ * worked, and the first home the studio has ever given the organic social caption.
+ *
+ * WHAT A LOAD-BEARING LINE IS. The archived copywriting pass separates this deliverable
+ * from every other for one stated reason: these are "load-bearing single lines reused
+ * everywhere; needs variant + provenance, not long-form flow"
+ * (`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * §2A, the Line/Fragment Bench row). A positioning line, the words under a post and a
+ * client's bio are each one sentence other assets quote, and each is rewritten at the
+ * lengths the places it goes will take.
+ *
+ * THE CANONICAL LINE AND ITS LENGTHS ARE TAKES, not a mechanism of this Format's own.
+ * §2A's reason for keeping this surface apart from the naming sheet is "a canonical +
+ * length-variants link", and the studio has shipped that link since N5: a Take is an
+ * alternate of one section with one active, and ADR 0194 gave a Take a name and a note,
+ * so "40 characters, for the profile" and why it was chosen are written where the
+ * alternate is. A second variants mechanism beside Takes is the invention ADR 0201
+ * backed out, one field over.
+ *
+ * WHAT IT TAKES AND WHAT IT LEAVES. It holds the lines with no other home, and only
+ * those. The tagline is the naming sheet's (ADR 0207); the email subject line is the
+ * Newsletter's `subject` slot; the article headline is the Article's, and an ad's is the
+ * ad Format's. The campaign's proposition and its boilerplate paragraph are the
+ * Message's own slots (ADR 0158), and this sheet quotes them rather than restating them.
+ * What was left over is the positioning line, the bio and the organic caption — and the
+ * caption had no surface at all: `deliverable.teaser` requires `spoken-surface`
+ * (`deliverableSpecs.ts`), so the one caption the studio knew how to write belongs to a
+ * video's announcement and a campaign gets none of it.
+ *
+ * WHY IT IS CUT FROM THE MESSAGE rather than born blank, which is the opposite of the
+ * naming sheet's answer one Format up. The placement rule decides it: a derived
+ * document's sections land in the target slot sharing their role, and everything else in
+ * the target's first repeatable slot (`deriveDocumentFromSource`). For the naming sheet
+ * that rule was wrong, because a Boilerplate paragraph is not a name candidate. Here it
+ * is exactly right: a Message's proposition, its pillars and its proof ARE the sentences
+ * the campaign leans on, and they arrive as Lines with the birth record that says which
+ * Message sentence each came from (ADR 0149 phases 1 and 2). That record is the
+ * "provenance" half of §2A's sentence, already built.
+ *
+ * THE BOARD IS THE SKIM LENS, for the naming sheet's reason (ADR 0207): Skim collapses
+ * every section to its role label, its opening line and a word count, which over
+ * one-line sections is the side-by-side read of every candidate. A gallery of its own
+ * would be a hand-rolled copy of a shipped pattern (ADR 0046) and would take the
+ * Findings, the craft instruments and the Arabic checks off the writing with it.
+ */
+export const LINE_SHEET_FORMAT: Format = {
+  id: 'format.lines',
+  family: 'campaign',
+  label: 'Line sheet',
+  lengthUnit: 'lines',
+  // No `tempoWpm` and no `tempoSource`, the naming sheet's case and the `Format` type's
+  // own words for the field: "omitted where tempo is meaningless (a tagline)". A sheet
+  // of single lines has no clock, and the readout for `lines` arrives with ADR 0207.
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      // FIRST and repeatable, so this is where the derive lands: every sentence cut from
+      // the Message arrives here, and the writer gives the ones that are captions,
+      // positioning or bios their role from the Inspector.
+      role: 'line',
+      label: 'Line',
+      hint: 'One sentence other assets reuse. Its shorter and longer versions are its takes.',
+    },
+    {
+      role: 'caption',
+      label: 'Caption',
+      seed: false,
+      hint: 'The words under an organic post.',
+    },
+    {
+      role: 'positioning',
+      label: 'Positioning',
+      max: 1,
+      seed: false,
+      hint: 'The standing line that says who this is for and what it stands instead of.',
+    },
+    {
+      role: 'bio',
+      label: 'Bio',
+      seed: false,
+      hint: 'The standing few lines about a person, written once and cut to length.',
+    },
+  ],
+  // The Thread's two lanes, for a campaign's reasons: `threads` because a campaign's
+  // pillars are declared once in the Message and named on the sections that carry them,
+  // so a writer can read which line carries which pillar; `takes` because a line's
+  // lengths ARE its alternates, which is this Format's whole mechanism.
+  timelineLanes: ['threads', 'takes'],
+  previewLenses: ['preview.skim'],
+  // The deck the campaign hands over is a Word file in the trade
+  // (`research/copywriting-deliverables-and-tools.md` §1), and the lines are part of it —
+  // the same two presets the Message and the naming sheet declare.
+  shipPresets: ['export.docx', 'export.pdf'],
+  // Nothing is cut FROM a line sheet. Its lines are quoted into other assets by the
+  // writer, which is not a derivation, and an empty list makes the derive submenu say so
+  // rather than open onto nothing (this file's own header rule).
+  repurposeTargets: [],
+  deliverableSetIds: ['publish.campaign'],
+  // Deliberately no `standaloneCreation`: a line sheet with nothing above it is a page of
+  // sentences about nothing. It is cut from the Message, which is the paragraph above.
+  /**
+   * THE MESSAGE'S LIST, AND FOR A SHARPER VERSION OF ITS REASON (ADR 0191, ADR 0214).
+   *
+   * Coverage is omitted. It calls a section a stub when its body is under a quarter of
+   * the document's average section length, which needs sections that are comparable
+   * stretches of prose; the Message drops it because a one-sentence Proposition stands
+   * beside paragraph-length Pillars. A line sheet is that case taken to its end: every
+   * section is ONE LINE by design, so a two-word caption sitting beside a bio would be
+   * reported as too short for being exactly what it is. There is no length here for the
+   * comparison to mean anything about.
+   *
+   * Superlative IS declared, for the Newsletter's reason and more directly than any
+   * Format that has it: a caption and a positioning line are the shortest, most exposed
+   * marketing claims a campaign makes, which is the condition the check is about.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'line'],
 }
 
 /* ---- the landing page: the other half of a campaign's first two assets (ADR 0211) ----

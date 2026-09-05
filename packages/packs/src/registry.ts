@@ -7,11 +7,13 @@ import { sourceRoleLabelFor, type Format } from '@katib/core'
 import {
   ARTICLE_FORMAT,
   GOOGLE_SEARCH_AD_FORMAT,
+  LINE_SHEET_FORMAT,
   LANDING_PAGE_FORMAT,
   LONG_VIDEO_FORMAT,
   MESSAGE_FORMAT,
   META_AD_FORMAT,
   MICROSOFT_SEARCH_AD_FORMAT,
+  NAMING_FORMAT,
   NEWSLETTER_FORMAT,
   SHORT_VIDEO_FORMAT,
   THREAD_FORMAT,
@@ -46,6 +48,14 @@ const FORMATS: Record<string, Format> = {
   [GOOGLE_SEARCH_AD_FORMAT.id]: GOOGLE_SEARCH_AD_FORMAT,
   [MICROSOFT_SEARCH_AD_FORMAT.id]: MICROSOFT_SEARCH_AD_FORMAT,
   [META_AD_FORMAT.id]: META_AD_FORMAT,
+  // M14's Format (ADR 0207) — the campaign's names and taglines. Registered like any
+  // other; which project type OFFERS it from scratch is the type's own declaration
+  // (`standaloneFormatIds`), never this registry's business.
+  [NAMING_FORMAT.id]: NAMING_FORMAT,
+  // C6's Format (ADR 0214) — the campaign's load-bearing lines, and the first home the
+  // studio gives the organic social caption. Registered like any other; it is offered
+  // where the Message names it as a repurpose target, and nowhere else.
+  [LINE_SHEET_FORMAT.id]: LINE_SHEET_FORMAT,
   // The page an ad sends people to (ADR 0211) — the other half of the campaign's first
   // two assets, registered on the same terms: derive-only, because a landing page written
   // for no campaign is a page with no offer on it.

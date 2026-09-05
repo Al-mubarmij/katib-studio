@@ -2,6 +2,8 @@
 
 **Provenance:** Claude Opus 5 (1M context) · subagent · 2026-09-05
 
+**Index summary** (moved here verbatim from `INDEX.md` on 2026-09-05, the index's own one-line-per-entry rule, ADR 0154: the index has a byte budget it was about to fail; the shorter row now in the index points here): grounds ADR 0206. The verification pass over the entry above: Microsoft's own docs-as-code source read first-hand and quoted (3–15 headlines at 30 final characters, 2–4 descriptions at 90, paths at 15, Path 2 needs Path 1, no newline, and a double-width class that includes EMOJI); Google's numbers left standing on one transcription because `support.google.com` is unreachable, with the near-miss that would have mis-cited a different ad type's limits recorded; and Meta shipped with no cap at all, because the two first-party SDK files that would carry one do not. Checked 2026-09-05.
+
 A verification pass over the three destinations the Ad-Variant Matrix work names, run
 because the numbers a writer is shown under a field are somebody else's numbers and the
 studio's rule is that a number it cannot cite is not a cap (`packages/core/src/caps.ts`,

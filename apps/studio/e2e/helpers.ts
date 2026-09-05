@@ -3,6 +3,7 @@
  * accessible names first, classes only where a name does not exist — the suite should
  * break when a writer-facing name breaks, not when a div moves.
  */
+import { execFileSync } from 'node:child_process'
 import { expect, type Page } from '@playwright/test'
 
 /** Fresh project from the front door; lands in the editor with the canvas ready.
@@ -48,3 +49,21 @@ export const activeInfo = (page: Page) =>
       inDialog: !!el.closest('[role="dialog"]'),
     }
   })
+
+/**
+ * Extract a ZIP with an extractor that is not ours.
+ *
+ * `coreflow.spec.ts` and `scriptExport.spec.ts` both rest on the same discipline: the
+ * studio writes its own ZIP bytes (`packages/core/src/zip.ts`) and never reads one back,
+ * so the only honest proof an archive is real is a tool that knows nothing about it. That
+ * tool used to be named directly as `/usr/bin/ditto`, which exists only on macOS, so the
+ * two specs could not run anywhere else. Each platform's own is used instead; the
+ * discipline is unchanged, only the assumption that everyone is on a Mac is gone.
+ */
+export function extractZip(zipPath: string, outDir: string): void {
+  if (process.platform === 'darwin') {
+    execFileSync('/usr/bin/ditto', ['-x', '-k', zipPath, outDir])
+    return
+  }
+  execFileSync('unzip', ['-q', zipPath, '-d', outDir])
+}

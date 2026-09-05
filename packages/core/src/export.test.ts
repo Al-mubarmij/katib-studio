@@ -753,6 +753,117 @@ describe('manuscriptBlocks — direction is decided per block, not per document'
   })
 })
 
+/* ---- The note that travels into the Word file and the PDF (ADR 0209) ---- */
+
+const NOTED = makeDoc({
+  title: 'Beirut',
+  sections: [
+    { id: 's1', title: 'Hook', body: 'Open strong.', handoffNote: 'Runs above the fold.' },
+    { id: 's2', title: 'CTA', body: 'Subscribe now.' },
+  ],
+})
+const NOTES = { sectionNote: { label: 'Notes' } }
+
+describe('manuscriptBlocks — the note goes out only when the recipe declares it (ADR 0209)', () => {
+  it('prints nothing at all when no note is declared, however many notes the document holds', () => {
+    expect(manuscriptBlocks(NOTED).some((block) => block.kind === 'note')).toBe(false)
+  })
+
+  it('is byte for byte the old export for a production kind whose recipe declares no note', () => {
+    const stripped = makeDoc({
+      title: 'Beirut',
+      sections: [
+        { id: 's1', title: 'Hook', body: 'Open strong.' },
+        { id: 's2', title: 'CTA', body: 'Subscribe now.' },
+      ],
+    })
+    expect(manuscriptBlocks(NOTED)).toEqual(manuscriptBlocks(stripped))
+    expect(manuscriptPrintHtml(NOTED)).toBe(manuscriptPrintHtml(stripped))
+  })
+
+  it('puts the note after the copy it belongs to, in the deck’s own words', () => {
+    expect(manuscriptBlocks(NOTED, NOTES).map((block) => [block.kind, block.text])).toEqual([
+      ['title', 'Beirut'],
+      ['section-title', 'Hook'],
+      ['paragraph', 'Open strong.'],
+      ['note', 'Notes: Runs above the fold.'],
+      ['section-title', 'CTA'],
+      ['paragraph', 'Subscribe now.'],
+    ])
+  })
+
+  it('says the same words the deck says, so the two files cannot disagree', () => {
+    const note = manuscriptBlocks(NOTED, NOTES).find((block) => block.kind === 'note')
+    expect(toMarkdown(NOTED, NOTES)).toContain(note?.text)
+  })
+
+  it('comes after the held-beat cues, the last thing in its section', () => {
+    const doc = makeDoc({
+      sections: [{ id: 's1', title: 'Hook', body: 'Words.', handoffNote: 'Keep it short.' }],
+      heldBeats: [
+        { id: 'h1', sectionId: 's1', durationSeconds: 3, intention: 'let it land', createdAt: NOW },
+      ],
+    })
+    const kinds = manuscriptBlocks(doc, NOTES).map((block) => block.kind)
+    expect(kinds.slice(-2)).toEqual(['cue', 'note'])
+  })
+
+  it('marks the label bold and leaves the writer’s own words unmarked', () => {
+    const note = manuscriptBlocks(NOTED, NOTES).find((block) => block.kind === 'note')
+    expect(note?.runs).toEqual([
+      { text: 'Notes: ', marks: [{ kind: 'bold', start: 0, end: 7 }] },
+      { text: 'Runs above the fold.', marks: [] },
+    ])
+  })
+
+  it('skips a section whose note is only whitespace, and one with no note at all', () => {
+    const doc = makeDoc({
+      sections: [
+        { id: 's1', title: 'Hook', body: 'Words.', handoffNote: '   ' },
+        { id: 's2', title: 'CTA', body: 'More words.' },
+      ],
+    })
+    expect(manuscriptBlocks(doc, NOTES).some((block) => block.kind === 'note')).toBe(false)
+  })
+
+  it('reads the direction off the writer’s own note, not the English label in front of it', () => {
+    const doc = makeDoc({
+      title: 'Beirut',
+      sections: [{ id: 's1', title: 'Hook', body: 'Open strong.', handoffNote: AR_BODY }],
+    })
+    const note = manuscriptBlocks(doc, NOTES).find((block) => block.kind === 'note')
+    expect(note?.rtl).toBe(true)
+    expect(manuscriptBlocks(doc, NOTES).find((b) => b.kind === 'paragraph')?.rtl).toBe(false)
+  })
+})
+
+describe('manuscriptPrintHtml — the note on paper (ADR 0209)', () => {
+  it('prints it as its own paragraph, labelled, in the block’s own direction', () => {
+    expect(manuscriptPrintHtml(NOTED, NOTES)).toContain(
+      '<p class="pr-note" dir="ltr"><strong>Notes: </strong>Runs above the fold.</p>',
+    )
+  })
+
+  it('prints an Arabic note right-to-left', () => {
+    const doc = makeDoc({
+      title: AR_TITLE,
+      sections: [{ id: 's1', title: 'المقدمة', body: AR_BODY, handoffNote: AR_BODY }],
+    })
+    expect(manuscriptPrintHtml(doc, NOTES)).toContain(
+      `<p class="pr-note" dir="rtl"><strong>Notes: </strong>${AR_BODY}</p>`,
+    )
+  })
+
+  it('escapes a note exactly as it escapes everything else it hands somebody', () => {
+    const doc = makeDoc({
+      sections: [{ id: 's1', title: 'Hook', body: 'Words.', handoffNote: '<script>alert(1)</script>' }],
+    })
+    const html = manuscriptPrintHtml(doc, NOTES)
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(html).not.toContain('<script>')
+  })
+})
+
 describe('manuscriptPrintHtml — the print sheet’s own body (ADR 0143)', () => {
   it('gives each block kind its own element, class and explicit direction', () => {
     const doc = makeDoc({ title: 'Beirut', sections: [{ id: 's1', title: 'Hook', body: 'Words.' }] })

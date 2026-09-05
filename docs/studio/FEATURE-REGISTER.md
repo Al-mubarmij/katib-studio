@@ -15,6 +15,18 @@ The later owner-accepted sequence is different and is the build sequence: the in
 - **`FR-U011` Quick Capture into a Project inbox** — explicitly deferred by ADR 0023 (logged, not built). Still `candidate`; the project tree gives it an obvious future home under the project root, which is why it is worth keeping named.
 - **`FR-U216` Bilingual chrome i18n seam** — still `owner-decision`, and deliberately not invented. The project tree, project bar and promise strip are LTR-English chrome built on logical properties with bidi-isolated content, so mirroring stays free if that decision is ever taken.
 
+**Recorded 2026-09-05 (ADR 0203, both languages out and the pair check).** Roadmap row M11 is
+build-plan work, not a recovery, so **no `FR-U###` row moves**. Two are named so neither drifts:
+
+- **`FR-U216` Bilingual chrome i18n seam** — still `owner-decision`, and untouched. The unit adds
+  writer-facing chrome ("Note on the {language}", "Both languages") in English, exactly as
+  FR-U216 still requires; the only text that renders in the writer's own script is their own
+  words and the language name they picked, through the shipped `Bidi`/`dir="auto"` seams.
+- **`FR-U248` tashkeel overlay / `FR-U271` digit profiles** — untouched, still in the later
+  bucket. The pair check FOLDS digit families to compare a figure across two scripts; it
+  neither displays nor stores a digit convention, which is what FR-U271 is about, and it adds
+  no diacritic display of any kind.
+
 **Recorded 2026-08-16 (ADR 0024, Packaging).** Packaging is new work from the build-plan ledger, not a recovery, so no row moved *into* `shipped`. One row is decided by it, and one is named so the connection is not lost:
 
 - **`FR-U142` Title-promise versus script-delivery check** — still `candidate`, and deliberately so. The phase that owns the title has now shipped and refuses to build it: Packaging states counts, the destination's own published limits, and clearly-labelled estimates, and it never claims a title does or does not "match" the script (ADR 0024, "Not included"; ADR 0004 forbids the fake measure such a check would need). Its disposition is left alone rather than moved to `cut/out-of-scope`, because a cut is an OWNER decision and moving it would also mean loosening this register's mechanical guard — neither belongs in a build phase. It is named here so the refusal is on the record and the row cannot drift into being built by assumption.
@@ -142,6 +154,11 @@ Not touched by the sweep: `FR-U166` and `FR-U250` remain `shipped` — their fat
 - **`FR-U184` names-and-terms index / `FR-U185` entity curation** — both stay `sequenced`. The register's own words for `FR-U184` are "index with canonical spelling and mention list", and this unit ships the middle third: a writer says a word is theirs and how it is spelled, in one place per project. The **mention list** is not built — it needs every document in the project loaded, which is a second change to that tree — and `FR-U185`'s **merge, split and redirect** is not built at all, because there is nothing yet to merge: an entry is a word and one line, with no identity behind it to reconcile. Both gaps are stated in ADR 0186's Limits and left open on these two rows, rather than folded into a row that would then read as done.
 - **`FR-U192` dialect lexicon and spelling-consistency ledger** — stays `candidate`, and its evidence now names the half that landed. The **per-project word list** the roadmap's Arabic-depth row called the "per-show lexicon" is built and the ADR 0173 check reads it. The row's other two parts are untouched: nothing here is a **dialect** profile — the list has no language field at all, because the script the word is written in already says which checks will see it — and there is no **consistency ledger**, which is the opposite direction (flag a place where the writing spells a listed name differently) and needs near-match detection this studio has not measured. That refusal is ADR 0173's own, restated, and it is stated in ADR 0186's Limits with what closing it would take.
 - **`FR-U246` deterministic spoken-form checks** — untouched, still `candidate`, and named here because the Pronunciation list sits next to this one. ADR 0186 deliberately does not merge them: how to SAY a name is Pronunciation's (ADR 0073), and Names and terms neither derives a pronunciation nor checks one.
+
+**Recorded 2026-09-05 (ADR 0205 — the email sequence). No `FR-U###` row moves, and that is the correct outcome rather than an omission.** The register was checked against everything this unit built and none of it is a row: a sequence — the order a job's emails are read in, the days between two of them, and the writer's reason for each — is not a recovered capability from the 2026-08-12 reconciliation, it is roadmap M13 out of the copywriting family's own archive plan, and no union row names it. Two standing rows sit close enough to be named so neither can drift:
+
+- **`FR-U011` Quick Capture into a Project inbox** — still `candidate`. A sequence orders documents that are already in the job; it captures nothing into it.
+- **`FR-U059` Export preflight report** — untouched, still `sequenced`. This unit adds nothing to Hand off and reads nothing back before it; the sequence deliberately does not reach the copy deck at all yet, which ADR 0205 records and M12 owns.
 
 ## Canonical rows
 
