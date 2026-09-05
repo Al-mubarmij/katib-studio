@@ -54,6 +54,8 @@ import {
   type MaterialPassageLink,
   type RangeComment,
   type Section,
+  keptPromisesOf,
+  type KeptPromise,
   type StoryPromise,
   type StudioDocument,
   type Take,
@@ -1419,16 +1421,38 @@ export function HandoffNoteGroup({
 }
 
 export function PromisesGroup({ section }: { section: Section | null }) {
-  const { activeDocument, activeFormat, markPromiseSetup, markPromisePayoff, reopenPromise, removePromise } =
-    useStudio()
+  const {
+    activeDocument,
+    activeFormat,
+    markPromiseSetup,
+    markPromisePayoff,
+    reopenPromise,
+    removePromise,
+    jobPromises,
+    promisesKeptElsewhere,
+    keepPromiseFromElsewhere,
+    dropKeptPromise,
+  } = useStudio()
   // Capability follows the format (ADR 0149 phase 2b): Promises are a section-narrative
   // marker only where the Format declares the lane. A Thread declares neither Promises
   // nor Held Beats — so the whole group is hidden there (a group that is another format's
   // surface is hidden, not greyed — design §8), exactly as HeldBeatsGroup hides itself.
   if (!activeDocument || activeFormat?.timelineLanes.includes('promises') !== true) return null
 
-  const open = openPromises(activeDocument)
+  // A promise another document of the job keeps is not open here either (ADR 0193): the
+  // two ends must not contradict each other on screen.
+  const keptElsewhere = new Map(promisesKeptElsewhere.map((row) => [row.promiseId, row.byTitle]))
+  const open = openPromises(activeDocument).filter((p) => !keptElsewhere.has(p.id))
+  const keptAway = openPromises(activeDocument).filter((p) => keptElsewhere.has(p.id))
   const paid = paidOffPromises(activeDocument)
+  // The job's half (ADR 0193). `jobPromises` is what the OTHER documents left open; a
+  // promise this document already keeps moves from the first list to the second the
+  // moment it is marked, without waiting for the store to be read again.
+  const keptHere = keptPromisesOf(activeDocument)
+  const keptKeys = new Set(keptHere.map((row) => `${row.sourceDocumentId} ${row.promiseId}`))
+  const elsewhere = jobPromises.filter(
+    (row) => !keptKeys.has(`${row.sourceDocumentId} ${row.promiseId}`),
+  )
   const here = section ? promisesSetUpIn(activeDocument, section.id) : []
   const selectedName = section ? section.title.trim() || 'this section' : ''
 
@@ -1500,6 +1524,98 @@ export function PromisesGroup({ section }: { section: Section | null }) {
         </>
       )}
 
+      {keptAway.length > 0 && (
+        <>
+          <p className="w-sub ed-promise-sub">Kept elsewhere</p>
+          <BoundedList
+            items={keptAway}
+            what="promises kept elsewhere"
+            className="ed-promise-list"
+            render={(promise: StoryPromise) => (
+              <li key={promise.id} className="ed-promise-item">
+                <span className="w-prose ed-promise-text is-muted" dir="auto">
+                  {promise.setupText || 'Untitled setup'}
+                </span>
+                <span className="w-meta ed-promise-where">
+                  Paid off in {keptElsewhere.get(promise.id)}
+                </span>
+                <span className="ed-promise-actions">
+                  <button
+                    type="button"
+                    className="ed-link ed-promise-btn"
+                    aria-label={`Remove the promise: ${promise.setupText}`}
+                    onClick={() => removePromise(promise.id)}
+                  >
+                    Remove
+                  </button>
+                </span>
+              </li>
+            )}
+          />
+        </>
+      )}
+
+      {elsewhere.length > 0 && (
+        <>
+          <p className="w-sub ed-promise-sub">Open elsewhere</p>
+          <BoundedList
+            items={elsewhere}
+            what="promises open elsewhere"
+            className="ed-promise-list"
+            render={(promise) => (
+              <li key={`${promise.sourceDocumentId}:${promise.promiseId}`} className="ed-promise-item">
+                <span className="w-prose ed-promise-text" dir="auto">
+                  {promise.setupText || 'Untitled setup'}
+                </span>
+                <span className="w-meta ed-promise-where">Set up in {promise.sourceTitle}</span>
+                <span className="ed-promise-actions">
+                  <button
+                    type="button"
+                    className="ed-link ed-promise-btn"
+                    disabled={section === null}
+                    aria-label={`Mark ${selectedName || 'the selected section'} as the payoff for: ${promise.setupText}`}
+                    onClick={() => section && keepPromiseFromElsewhere(promise, section.id)}
+                  >
+                    Payoff here
+                  </button>
+                </span>
+              </li>
+            )}
+          />
+        </>
+      )}
+
+      {keptHere.length > 0 && (
+        <>
+          <p className="w-sub ed-promise-sub">Kept here</p>
+          <BoundedList
+            items={keptHere}
+            what="promises kept here"
+            className="ed-promise-list"
+            render={(row: KeptPromise) => (
+              <li key={row.id} className="ed-promise-item">
+                <span className="w-prose ed-promise-text is-muted" dir="auto">
+                  {row.setupText || 'Untitled setup'}
+                </span>
+                <span className="w-meta ed-promise-where">
+                  Set up in {row.sourceTitle}, paid off in {sectionName(activeDocument, row.payoffSectionId)}
+                </span>
+                <span className="ed-promise-actions">
+                  <button
+                    type="button"
+                    className="ed-link ed-promise-btn"
+                    aria-label={`Reopen the promise: ${row.setupText}`}
+                    onClick={() => dropKeptPromise(row.id)}
+                  >
+                    Reopen
+                  </button>
+                </span>
+              </li>
+            )}
+          />
+        </>
+      )}
+
       {paid.length > 0 && (
         <>
           <p className="w-sub ed-promise-sub">Paid off</p>
@@ -1531,7 +1647,12 @@ export function PromisesGroup({ section }: { section: Section | null }) {
         </>
       )}
 
-      {open.length === 0 && paid.length === 0 && section !== null && (
+      {open.length === 0 &&
+        paid.length === 0 &&
+        elsewhere.length === 0 &&
+        keptHere.length === 0 &&
+        keptAway.length === 0 &&
+        section !== null && (
         <p className="w-note ed-promise-note">
           Nothing marked yet. Mark a section as a setup, then mark the section that pays
           it off.

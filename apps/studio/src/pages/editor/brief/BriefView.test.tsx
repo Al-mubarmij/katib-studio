@@ -346,3 +346,68 @@ describe('the Brief node (ADR 0026)', () => {
     })
   })
 })
+
+/**
+ * THE CLOSED-CHOICE FIELD (ADR 0192) — driven the way a writer drives it, in a Campaign
+ * project, because that is the only kind of project that asks it.
+ *
+ * The set itself and its agreement with the craft side are guarded in
+ * `app/readerAwareness.test.ts`. What is only true once something RENDERS is here: that
+ * the field is a real radio group, that "not decided yet" is reachable again after a
+ * choice, and that nothing is stored until the writer chooses.
+ */
+describe('a closed choice on the brief (ADR 0192)', () => {
+  async function openCampaignBrief() {
+    await mount(new MemoryDocuments(), new MemoryProjects())
+    await act(async () => { await studio().createProjectOfType('project.campaign') })
+    act(() => treeRow('Brief').click())
+  }
+
+  function rungs(field: string): HTMLInputElement[] {
+    return all<HTMLInputElement>(`input[type="radio"][name="br-${field}"]`)
+  }
+
+  it('offers the five rungs and the empty answer, as one real radio group', async () => {
+    await openCampaignBrief()
+    const inputs = rungs('reader-awareness')
+    // Five stages plus "not decided yet" — and they are native radios, which is what
+    // gives the group arrow keys for free (ADR 0044's finding 2).
+    expect(inputs).toHaveLength(6)
+    expect(inputs.every((input) => input.type === 'radio')).toBe(true)
+    expect(new Set(inputs.map((input) => input.name)).size).toBe(1)
+    expect(host?.textContent).toContain('Not decided yet')
+    expect(host?.textContent).toContain('They feel it, but do not know anything exists that would fix it.')
+    // The group is named by the field's own title rather than a second label.
+    expect(q('.br-choices').getAttribute('aria-labelledby')).toBe('br-reader-awareness-label')
+  })
+
+  it('stores nothing until a rung is chosen, then stores the id and not the words', async () => {
+    await openCampaignBrief()
+    expect(rungs('reader-awareness')[0]?.checked).toBe(true)
+    expect(projectBriefOf(activeProject())).toBeNull()
+
+    act(() => rungs('reader-awareness')[2]?.click())
+    expect(projectBriefOf(activeProject())?.fields).toEqual({ 'reader-awareness': 'problem-aware' })
+  })
+
+  it('lets the writer take it back — the empty answer is a real answer', async () => {
+    await openCampaignBrief()
+    act(() => rungs('market-sophistication')[3]?.click())
+    expect(projectBriefOf(activeProject())?.fields['market-sophistication']).toBe('new-mechanism')
+    act(() => rungs('market-sophistication')[0]?.click())
+    // Cleared, and residue-free: the key is gone rather than holding an empty string.
+    expect(projectBriefOf(activeProject())?.fields['market-sophistication']).toBeUndefined()
+  })
+
+  it('selects nothing at all for a rung stored by a later build', async () => {
+    await openCampaignBrief()
+    act(() => {
+      studio().editProjectBrief((brief) => ({
+        fields: { ...brief.fields, 'reader-awareness': 'a-rung-from-a-later-build' },
+      }))
+    })
+    const inputs = rungs('reader-awareness')
+    expect(inputs[0]?.checked).toBe(true)
+    expect(inputs.filter((input) => input.checked)).toHaveLength(1)
+  })
+})

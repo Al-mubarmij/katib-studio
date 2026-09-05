@@ -145,7 +145,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the seven lines the deck’s own front matter recaps', () => {
+  it('asks the seven lines the deck’s own front matter recaps, and the two rungs (ADR 0192)', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -160,6 +160,8 @@ describe('the type declares a whole production out of pack data', () => {
       // already typed stays where it was.
       'mandatories',
       'must-not-say',
+      'reader-awareness',
+      'market-sophistication',
     ])
     expect(profile?.mustSayFieldId).toBe('mandatories')
     expect(profile?.mustNotSayFieldId).toBe('must-not-say')
@@ -358,6 +360,33 @@ describe('every video instrument stays away by its own rule', () => {
     // recording a campaign will never have.
     expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.autocue')
     expect(MESSAGE_FORMAT.shipPresets).not.toContain('export.captions-srt')
+  })
+
+  /**
+   * ADR 0193 — the campaign that knows itself. The three job-wide observations are pack
+   * DATA, declared by the project type, and the two roles they read are declared by the
+   * Message. Nothing in core, the studio or the Findings panel knows what a campaign is,
+   * which is what makes a second project type a data change (CLAUDE.md's
+   * feature-availability rule).
+   */
+  it('declares the three job-wide observations, and the video type declares none', () => {
+    expect(CAMPAIGN_PROJECT_TYPE.jobObservations).toEqual(['pillar', 'payoff', 'proof'])
+    expect(findProjectType('project.long-video')?.jobObservations).toBeUndefined()
+  })
+
+  it('names the Pillar as the job\u2019s lane and the Proof as what a claim rests on', () => {
+    expect(MESSAGE_FORMAT.laneRole).toBe('pillar')
+    expect(MESSAGE_FORMAT.proofRole).toBe('proof')
+    // Both name real slots of this Format, so the findings can read their labels.
+    const roles = MESSAGE_FORMAT.structureTemplate.map((slot) => slot.role)
+    expect(roles).toContain(MESSAGE_FORMAT.laneRole)
+    expect(roles).toContain(MESSAGE_FORMAT.proofRole)
+    // And no other first-party Format claims either: a script's beats are not ideas its
+    // newsletter must also carry.
+    for (const format of listFormats().filter((f) => f.id !== 'format.message')) {
+      expect(format.laneRole).toBeUndefined()
+      expect(format.proofRole).toBeUndefined()
+    }
   })
 
   it('is not something a writer adds into somebody else’s job', () => {
