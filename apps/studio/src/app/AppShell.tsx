@@ -13,6 +13,7 @@ import {
   deliverablesProfileFor,
   formatsAtDocumentLimit,
   listFormats,
+  standaloneFormatsFor,
   listOfferedProjectTypes,
   projectTypeFor,
 } from '@katib/packs'
@@ -161,6 +162,23 @@ export function AppShell() {
     return formatsAtDocumentLimit(projectTypeFor(projectTypeIdOf(project)), formatIds)
   }, [studio.activeProject, studio.documents])
 
+  // Which Formats the open project's TYPE offers from scratch (ADR 0207). The pack holds
+  // both halves — the Format's own `standaloneCreation` and the type's own list — and
+  // `standaloneFormatsFor` is where they meet, so File ▸ Add document never offers a
+  // campaign's document inside a video's job or the other way round.
+  const standaloneFormatIds = useMemo(() => {
+    const project = studio.activeProject
+    // In the LIBRARY there is no project and so no type to ask, and the rows must still
+    // exist: a command that does not apply is greyed with its reason, never hidden
+    // (ADR 0013; the standing "Open a project first." of ADR 0047). So with nothing open
+    // every Format that declares the capability is listed, and every row greys itself.
+    if (!project)
+      return listFormats()
+        .filter((format) => format.standaloneCreation === true)
+        .map((format) => format.id)
+    return standaloneFormatsFor(projectTypeFor(projectTypeIdOf(project)), listFormats())
+  }, [studio.activeProject])
+
   /**
    * How a marked short can be promoted right now (ADR 0037 §4) — DATA, so the Edit
    * menu's row carries the pack's own word for the act and can say "already a Short
@@ -184,15 +202,26 @@ export function AppShell() {
 
   // The promises still open on the document, as plain rows — DATA the Edit menu reads
   // so its payoff row can NAME the promise it will close (ADR 0015).
+  // The job's open promises come FIRST and the open document's own last, because the
+  // menu row closes `.at(-1)` — the one a writer almost always means is the one they
+  // just set up here, and a promise made next door is offered only when this document
+  // has none of its own still open (ADR 0193).
   const promiseRows = useMemo(
     () =>
       studio.activeDocument
-        ? openPromises(studio.activeDocument).map((p) => ({
-            id: p.id,
-            text: p.setupText,
-          }))
+        ? [
+            ...studio.jobPromises.map((row) => ({
+              id: row.promiseId,
+              text: row.setupText,
+              from: row,
+            })),
+            ...openPromises(studio.activeDocument).map((p) => ({
+              id: p.id,
+              text: p.setupText,
+            })),
+          ]
         : [],
-    [studio.activeDocument],
+    [studio.activeDocument, studio.jobPromises],
   )
 
   // The open document's sources, as plain rows — DATA the Edit ▸ Link to source submenu
@@ -295,6 +324,7 @@ export function AppShell() {
       formats,
       projectTypes,
       formatsAtLimit,
+      standaloneFormatIds,
       projectTitle: studio.activeProject?.title ?? null,
       exportEntries,
       editor: editorBridge,
@@ -344,6 +374,7 @@ export function AppShell() {
       openPromises: promiseRows,
       markPromiseSetup: studio.markPromiseSetup,
       markPromisePayoff: studio.markPromisePayoff,
+      keepPromiseFromElsewhere: studio.keepPromiseFromElsewhere,
       materials: materialRows,
       linkMaterial: studio.linkMaterial,
       // `edit.removeMaterial` (ADR 0040 second addendum) acts on `editor.selectedMaterial`
@@ -366,6 +397,7 @@ export function AppShell() {
       formats,
       projectTypes,
       formatsAtLimit,
+      standaloneFormatIds,
       exportEntries,
       editorBridge,
       promiseRows,

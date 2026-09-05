@@ -67,6 +67,30 @@ const DELIVERABLES_BY_FORMAT: Record<string, readonly string[]> = {
   // The Message is written, not shot or spoken (ADR 0158), so inside a video project's
   // deliverables profile it carries what the other written Formats carry and nothing else.
   'format.message': ['deliverable.translations', 'deliverable.handoff'],
+  // The campaign's ad assets (ADR 0206). Written, not shot or spoken, so the same two —
+  // and the row is here rather than derived for the reason the header gives: when a
+  // Format's scope changes, a person should have to look.
+  'format.google-search-ad': ['deliverable.translations', 'deliverable.handoff'],
+  'format.microsoft-search-ad': ['deliverable.translations', 'deliverable.handoff'],
+  'format.meta-ad': ['deliverable.translations', 'deliverable.handoff'],
+  // The naming sheet is written and never spoken (ADR 0207), so it carries the same two
+  // the other written Formats do, for the same reason.
+  'format.naming': ['deliverable.translations', 'deliverable.handoff'],
+  // The Line sheet is written, and its sections are single sentences (ADR 0214), so it
+  // carries the two the written Formats carry. Translations because a load-bearing line
+  // is one of the first things a campaign needs in a second language, and the Arabic is
+  // its own write beside the English (ADR 0064).
+  'format.lines': ['deliverable.translations', 'deliverable.handoff'],
+  // The campaign's landing page (ADR 0211). Written, not shot or spoken, so the same two.
+  'format.landing-page': ['deliverable.translations', 'deliverable.handoff'],
+  // The campaign's web page (ADR 0210). Written, not shot or spoken, so the same two —
+  // and the row is here rather than derived for the reason the header gives: when a
+  // Format's scope changes, a person should have to look.
+  'format.web-page': ['deliverable.translations', 'deliverable.handoff'],
+  // A strings sheet is written and never spoken (ADR 0212), so it carries the same two.
+  // Translations belong here more plainly than anywhere else on this table: the same
+  // product string written for a second language is the ordinary case, not the exception.
+  'format.microcopy': ['deliverable.translations', 'deliverable.handoff'],
 }
 
 describe('the deliverables a Format carries (ADR 0169)', () => {

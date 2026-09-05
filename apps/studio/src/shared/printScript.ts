@@ -2,6 +2,7 @@ import {
   PRINT_SHEET_CLASS,
   manuscriptPrintHtml,
   slugify,
+  type ManuscriptNoteOptions,
   type StudioDocument,
 } from '@katib/core'
 
@@ -32,7 +33,16 @@ export const PRINT_SHEET_ID = 'katib-print-sheet'
  */
 const CLEANUP_FALLBACK_MS = 120_000
 
-export function printScript(doc: StudioDocument, view: Window = window): void {
+/**
+ * `options` carries the note the writer left for the next person, when the project's
+ * hand-off recipe declares one (ADR 0209). `view` stays last: it is the test's injection
+ * seam, not something a caller in the app ever passes.
+ */
+export function printScript(
+  doc: StudioDocument,
+  options: ManuscriptNoteOptions = {},
+  view: Window = window,
+): void {
   const page = view.document
 
   // A previous print that was somehow not cleaned up must not produce two sheets.
@@ -44,7 +54,7 @@ export function printScript(doc: StudioDocument, view: Window = window): void {
   // `manuscriptPrintHtml` escapes every character of the writer's text through core's
   // own `escapeHtml` — the same function every file this studio hands somebody goes
   // through — so this string is markup the studio built, not text a writer typed.
-  sheet.innerHTML = manuscriptPrintHtml(doc)
+  sheet.innerHTML = manuscriptPrintHtml(doc, options)
   page.body.appendChild(sheet)
 
   // Chrome, Edge and Safari all offer `document.title` as the suggested filename in the

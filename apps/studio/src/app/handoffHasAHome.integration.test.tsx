@@ -222,6 +222,18 @@ const OPEN_VIEW: Record<ProjectViewId, () => void | Promise<void>> = {
   },
   material: () => click(host!.querySelector<HTMLElement>('.pt-add-btn')!),
   publish: () => openHandoff(() => click(menuRow('File', 'Hand off'))),
+  // The one view that belongs to a different KIND of project (ADR 0205): only a type
+  // that declares a sequence profile has the node, and the video type declares none.
+  // `PROJECT_VIEW_IDS` puts it last, so the walk switches project once, at the end.
+  sequence: async () => {
+    await act(async () => {
+      await studio().createProjectOfType('project.campaign')
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    click(treeRow('Sequence'))
+  },
 }
 
 describe('the export step has a standing, named home (C-044)', () => {
