@@ -74,8 +74,21 @@ was a READING instrument, which the owner named on 2026-09-04: the panel reporte
 tatweels and left the writer to delete eleven characters. The doing half followed the same day
 (ADR 0174) — six operations at `Edit ▸ Arabic`, over a selection or the whole script, each one
 named for the product that already ships it, with tafqit, diacritization and hamza seating
-refused because their result is a judgement. Still missing, and next: per-paragraph text
-direction, the one Arabic control every shipping product puts on a toolbar.
+refused because their result is a judgement. The toolbar half followed the same day (ADR
+0175): per-paragraph direction, the one Arabic control every shipping product puts on a
+toolbar and the one the studio had none of — every paragraph rendered `dir="auto"`, so an
+Arabic paragraph opening with a Latin brand name laid out the wrong way with no override.
+Two buttons on the formatting bar, the same two acts in Edit, auto as the absence of a
+stored span, and every surface that lays the words out honouring it: the canvas, print,
+PDF, .docx, the hand-off page and the prompter. The last of the three followed (ADR 0176):
+a finding now carries where it is and, where there is exactly one correct answer, the
+correction itself, so the row that reports a stray tatweel also removes it. Six of the
+seven Arabic classes qualify; which digit family should win is the writer's decision, and
+so is whether a filler word should go, so those rows carry no button at all. And the panel
+stopped forgetting (ADR 0177): a finding a writer sets aside stays set aside, at either of
+two named scopes, keyed on the words and their surroundings rather than on an offset that
+any edit above it would shift — with an Ignored list that says what was set aside and takes
+it back.
 
 The craft drawer's four unbuilt instruments landed 2026-09-04 (ADR 0187), the roadmap row
 that had said "do not continue into these without adoption": "why you started" and the
@@ -145,6 +158,15 @@ in part 4 §8. None blocks the next unit.
 
 Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
 and Thread as their own types, then Short as its own type.
+
+**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
+owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
+cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
+`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
+which is what makes an Arabic description honest against YouTube's byte limit, where the
+panel had been reporting characters remaining of a field already refused. Live for
+YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
+is still the Campaign spec's, and nothing here answers part 1's four open calls.
 
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live

@@ -36,7 +36,7 @@ import { HelpLinkProvider } from '@/shared/helpLink'
  * back to, and Escape strands the writer on the body instead of the menu they came from
  * (ADR 0124's contract). The second open, with the window already mounted, is correct.
  * Three and a half kilobytes is not worth that, and the same shape sits under Help —
- * recorded in open-questions §B25 with the measurement.
+ * recorded in open-questions §B25, archived 2026-09-05 to reference/open-questions-archive-2026-09.md, with the measurement.
  */
 import { PreferencesWindow } from '@/pages/preferences/PreferencesWindow'
 import { AboutWindow } from '@/pages/about/AboutWindow'

@@ -130,7 +130,8 @@ function renderJob(): { script: StudioDocument; short: StudioDocument } {
           deliverablesProfile={profile}
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
-          dirty={false}
+          packagingProfile={null}
+        dirty={false}
           now={() => NOW}
         />
       </HelpLinkProvider>,
@@ -174,7 +175,8 @@ function render(pace?: { speakingWpm?: number; readingWpm?: number }): void {
           briefProfile={LONG_VIDEO_BRIEF_PROFILE}
           chapterClock={{ speakingWpm: 150 }}
           pace={pace}
-          dirty={false}
+          packagingProfile={null}
+        dirty={false}
           now={() => NOW}
         />
       </HelpLinkProvider>,
@@ -636,7 +638,8 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
             deliverablesProfile={profile}
             briefProfile={LONG_VIDEO_BRIEF_PROFILE}
             chapterClock={{ speakingWpm: 150 }}
-            dirty={false}
+            packagingProfile={null}
+        dirty={false}
             now={() => NOW}
           />
         </HelpLinkProvider>,

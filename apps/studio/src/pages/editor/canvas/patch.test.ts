@@ -362,6 +362,11 @@ describe('applying a change to the page', () => {
         title: s.title,
         body: s.body,
         marks: 'marks' in s ? (s.marks ?? []) : [],
+        // Always present on the way out of the canvas, exactly like `marks` above and
+        // for the same reason (ADR 0175). Empty here because no fixture sets one; the
+        // stored `Section` drops an empty list rather than carrying residue.
+        paragraphDirections:
+          'paragraphDirections' in s ? ((s as { paragraphDirections?: unknown[] }).paragraphDirections ?? []) : [],
       })),
     })
   })
