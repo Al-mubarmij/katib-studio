@@ -183,6 +183,7 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0172](0172-both-ends-of-what-a-handoff-file-times.md) — Both ends of what a hand-off file times
 - [0173](0173-the-two-arabic-spelling-questions-a-word-list-can-answer.md) — The two Arabic spelling questions a word list can answer, and the two it cannot
 - [0174](0174-the-arabic-tools-a-writer-runs.md) — The Arabic tools a writer runs, not only reads: six operations, and the three refusals
+- [0175](0175-paragraph-direction-on-the-toolbar.md) — Paragraph direction, on the toolbar: the one Arabic control every product puts there
 - [0178](0178-dependency-updates-arrive-from-the-root-grouped.md) — Dependency updates arrive from the root, grouped
 - [0179](0179-a-word-file-comes-back-in-as-a-document.md) — A Word file comes back in as a document
 - [0180](0180-ideate-holds-the-named-methods.md) — Ideate holds the named methods, taken from their own sources rather than from any deck
