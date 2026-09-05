@@ -179,14 +179,56 @@ describe('the way in — the card itself', () => {
     expect(document.querySelector('[role="menu"]')).not.toBeNull()
   })
 
-  it('double-click on the name still starts the rename, exactly as before', () => {
-    renderRow(() => undefined)
+  /**
+   * THE TEST THAT USED TO STAND HERE PROVED THE WRONG THING (ADR 0204).
+   *
+   * It dispatched a bare `dblclick` at the open control and asserted the name field
+   * appeared, and it passed for as long as the card shipped — while the gesture was
+   * dead in every real browser. jsdom delivers exactly the events a test dispatches;
+   * a browser never delivers `dblclick` without the `click` that precedes it, and that
+   * first click had already opened the project and taken the card off the screen.
+   *
+   * So the replacement dispatches the REAL order. `onOpen` is a spy here rather than a
+   * navigation, which is precisely why the assertion has to be about the first press
+   * winning rather than about what is left on screen afterwards.
+   */
+  it('a double-click opens the project and never renames — the first press has already gone in', () => {
+    const onOpen = vi.fn()
+    renderRow(() => undefined, { onOpen })
+    const open = host.querySelector<HTMLButtonElement>('.project-open')!
     act(() => {
-      host
-        .querySelector('.project-open')!
-        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+      open.click()
+      open.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(host.querySelector<HTMLInputElement>('.project-name-input')).toBeNull()
+  })
+
+  /**
+   * F2 IS THE KEYBOARD ROUTE (ADR 0204, transcribed from VS Code's own Explorer —
+   * `research/rename-on-a-single-click-opens-surface.md`). It sits on the card's one
+   * tab stop, so a writer arriving by Tab can rename without first opening the project
+   * to find the act.
+   */
+  it('F2 on the card\'s own control opens the name field without opening the project', () => {
+    const onOpen = vi.fn()
+    renderRow(() => undefined, { onOpen })
+    const open = host.querySelector<HTMLButtonElement>('.project-open')!
+    expect(open.getAttribute('aria-keyshortcuts')).toBe('F2')
+    act(() => {
+      open.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }))
     })
     expect(host.querySelector<HTMLInputElement>('.project-name-input')).not.toBeNull()
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('leaves every other key to the button itself', () => {
+    renderRow(() => undefined)
+    const open = host.querySelector<HTMLButtonElement>('.project-open')!
+    act(() => {
+      open.dispatchEvent(new KeyboardEvent('keydown', { key: 'F3', bubbles: true }))
+    })
+    expect(host.querySelector<HTMLInputElement>('.project-name-input')).toBeNull()
   })
 })
 
@@ -205,6 +247,18 @@ describe('the card\'s ⋯ menu', () => {
     expect(kebab().getAttribute('aria-expanded')).toBe('true')
     // The destructive row is fenced from the rest (the house separator rule).
     expect(document.querySelector('[role="menu"] [role="separator"]')).not.toBeNull()
+  })
+
+  /**
+   * The menu is where a writer LOOKS for the act, so it is where the key is printed —
+   * VS Code puts the same F2 on the same Explorer-context row (ADR 0204).
+   */
+  it('the Rename… row prints its key, so the shortcut is discoverable at all', () => {
+    renderRow(() => undefined)
+    openMenu()
+    const renameRow = menuRow('Rename…')
+    expect(renameRow.querySelector('.ed-menu-shortcut')?.textContent).toBe('F2')
+    expect(renameRow.getAttribute('aria-keyshortcuts')).toBe('F2')
   })
 
   it('the Download row keeps ADR 0134\'s words and wears the download glyph as decoration', () => {

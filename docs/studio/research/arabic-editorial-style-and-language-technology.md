@@ -3,7 +3,7 @@
 **Provenance:** claude-opus-5 · subagent · 2026-09-03
 
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, dated as checked).
-**Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Checked 2026-09-03
+**Index summary (moved from `INDEX.md` 2026-09-04 and 2026-09-05, ADR 0154's one-line-per-entry rule; text unchanged):** Checked 2026-09-03. a DISCOVERY pass on the language side: what Aramco's دليل التحرير العربي, Unbabel's Arabic guidelines and مجمع اللغة العربية codify, and where two authorities disagree; the تدقيق لغوي versus تحرير لغوي split as two real jobs; CAMeL Tools, Farasa, NADI, ALDi, GEC and diacritization with the projects' own accuracy numbers; Arabic WordNet and what root lookup means; BAREC and SAMER readability beyond OSMAN; ʿarūḍ and the أخطاء شائعة genre; the shipped products (Qalam.ai, Sahehly, النحوي); Al Jazeera Media Institute's teaching; and the converged list of mechanically decidable Arabic text defects, sorted into deterministic, measured-with-caveat, do-not-build-a-verdict, and honest unknowns.
 
 This is a DISCOVERY pass reported whole: what Arabic editors, style authorities,
 lexicographers and language technologists actually offer a writer. It is not a proposal

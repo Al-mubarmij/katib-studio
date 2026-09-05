@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { briefField, setBriefField, type Brief } from '@katib/core'
-import { type BriefProfile } from '@katib/packs'
+import { type BriefField, type BriefProfile } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 import { RuntimeTargetPointer } from '../RuntimeTargetPointer'
@@ -45,6 +45,15 @@ import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
  * transcribes this studio's own shipped import panel
  * (`pages/library/BackCatalogueImport.tsx`), which is where a writer has already met
  * this act (`../../../../../docs/studio/research/brief-fields-and-document-to-form-import.md`).
+ *
+ * The CLOSED-CHOICE field (ADR 0192) is a vertical list of real `<input type="radio">`
+ * with a name and a line of help per row — the shape Preferences and Packaging's
+ * candidate list already ship, reused rather than written a third time (ADR 0046;
+ * `patterns.test.ts` allows a native-radio group written beside its own inputs). Its
+ * first row is the EMPTY answer, because on a brief "not decided yet" is a real
+ * answer and has to be reachable again once something is chosen — the same posture
+ * Preferences' pace field takes with "no pace of my own", and the reason this list
+ * cannot simply be five rows.
  */
 interface BriefViewProps {
   profile: BriefProfile
@@ -94,10 +103,15 @@ export function BriefView({
           const id = `br-${field.id}`
           const value = briefField(brief, field.id)
           const pins = profile.promiseFieldId === field.id
+          const write = (text: string) =>
+            onEdit((current) => setBriefField(current, field.id, text), `brief:${field.id}`)
           return (
             <section className="br-field" key={field.id} aria-labelledby={`${id}-label`}>
               <h2 className="w-view-title br-field__title" id={`${id}-label`}>
-                <label htmlFor={id}>{field.label}</label>
+                {/* A choice field is a group of inputs, not one control, so its title
+                    labels the group through `aria-labelledby` on the section and must
+                    NOT be a `<label for>` pointing at an element that does not exist. */}
+                {field.shape === 'choice' ? field.label : <label htmlFor={id}>{field.label}</label>}
               </h2>
               <p className="w-note br-field__help" id={`${id}-help`}>
                 {field.help}
@@ -105,7 +119,9 @@ export function BriefView({
                     to discover: this is the line that pins above the manuscript. */}
                 {pins ? ' It pins to the promise strip while you write.' : ''}
               </p>
-              {field.shape === 'line' ? (
+              {field.shape === 'choice' ? (
+                <ChoiceField field={field} id={id} value={value} onChoose={write} />
+              ) : field.shape === 'line' ? (
                 <input
                   id={id}
                   className="ed-input ed-input--well br-input"
@@ -143,6 +159,72 @@ export function BriefView({
         })}
       </div>
     </div>
+  )
+}
+
+/**
+ * A closed-choice brief field: the settled set the pack declares, as a real native
+ * radio group, plus the empty answer at the top.
+ *
+ * WHY THE EMPTY ROW IS FIRST AND NOT A "CLEAR" BUTTON. A radio group has no way back
+ * to nothing once a button is pressed — that is the platform's own behaviour, not an
+ * oversight — and a brief field must always be clearable, because every field here is
+ * optional and an unanswered brief is a perfectly good brief (ADR 0026). A row that
+ * says so is reachable by the same arrow keys as every other answer; a separate clear
+ * button would be a second control for the same fact.
+ *
+ * The stored value is the choice's id, and an id this build does not offer selects
+ * NOTHING rather than adding a row — a brief written by a later build stays readable
+ * and stays honest about what this build knows (`briefChoiceFor`'s own rule).
+ */
+function ChoiceField({
+  field,
+  id,
+  value,
+  onChoose,
+}: {
+  field: BriefField
+  id: string
+  value: string
+  onChoose: (choiceId: string) => void
+}) {
+  const choices = field.choices ?? []
+  const chosen = choices.some((choice) => choice.id === value) ? value : ''
+  return (
+    <ul className="br-choices" role="radiogroup" aria-labelledby={`${id}-label`}>
+      <li className="br-choice">
+        <label className="br-choice__label">
+          <input
+            type="radio"
+            name={id}
+            value=""
+            checked={chosen === ''}
+            aria-describedby={`${id}-help`}
+            onChange={() => onChoose('')}
+          />
+          <span className="br-choice__text">
+            <span className="w-value br-choice__name">Not decided yet</span>
+          </span>
+        </label>
+      </li>
+      {choices.map((choice) => (
+        <li className="br-choice" key={choice.id}>
+          <label className="br-choice__label">
+            <input
+              type="radio"
+              name={id}
+              value={choice.id}
+              checked={chosen === choice.id}
+              onChange={() => onChoose(choice.id)}
+            />
+            <span className="br-choice__text">
+              <span className="w-value br-choice__name">{choice.label}</span>
+              <span className="w-note br-choice__help">{choice.help}</span>
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
   )
 }
 

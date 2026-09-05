@@ -35,6 +35,7 @@ import {
   sourceLines,
 } from './packaging'
 import { briefOf, type Brief } from './brief'
+import { type LexiconEntry } from './lexicon'
 import { type LengthCap } from './types'
 import { type PaceDefaults } from './pace'
 // The honest clock (ADR 0042 §3): the SAME basis sentence every in-app surface
@@ -81,7 +82,7 @@ import {
 } from './deliverables'
 import { materialCredit, openPromises, type Section, type StudioDocument } from './document'
 import { type DocTakes, isLabelledTake, sectionOptions, type Take } from './takes'
-import { isSpokenSurface, type Format } from './types'
+import { hasKeyedStrings, isSpokenSurface, type Format } from './types'
 import { escapeHtml, slugify, toAutocue, toMarkdown } from './export'
 import { handoffNoteOf } from './handoffNotes'
 import { ZIP_MIME, type ZipEntry, zipArchive } from './zip'
@@ -309,6 +310,13 @@ export interface PublishContext {
    */
   brief?: Brief
   /**
+   * The project's own names and terms (ADR 0186) — passed in exactly like `brief` above,
+   * and for the same reason: the record belongs to the PROJECT and a serializer is handed
+   * one document. Absent means this project has none, which is every project written
+   * before the list existed.
+   */
+  ownWords?: readonly LexiconEntry[]
+  /**
    * The document's Format, for the one thing a serializer cannot derive from the
    * document alone: the pace a marked Short's estimated duration is counted at
    * (ADR 0030). Null when the Format is unknown, which falls back to the labelled
@@ -400,8 +408,15 @@ function spansFor(context: PublishContext): HandoffSpans | undefined {
  */
 function copyStringRows(
   document: StudioDocument,
+  format?: Format | null,
   sectionTitle: (section: Section) => string = (section) => section.title,
 ): readonly { key: string; section: string; copy: string; note: string }[] {
+  // A Format whose titles ARE keys (ADR 0212) takes each one verbatim, and its SECTION
+  // column carries the slot's label — the kind of control this string lives in — because
+  // repeating the key there would say nothing. Everything else is unchanged, including
+  // the clash suffix: two sections given the same key both go out, in the writer's own
+  // order, where the developer can see the clash rather than losing one of them.
+  const keyed = hasKeyedStrings(format)
   const documentKey = slugify(document.title) || 'document'
   const used = new Map<string, number>()
   const rows: { key: string; section: string; copy: string; note: string }[] = []
@@ -409,12 +424,25 @@ function copyStringRows(
     const copy = section.body.trim()
     if (!copy) continue
     const title = section.title.trim()
-    const stem = slugify(title) || slugify(section.role ?? '') || 'section'
+    // Where the writer minted the key, the stem IS what they typed — not slugified and
+    // not prefixed with the document, because both rewrite a name the developer is
+    // already using. Everything after this line is the same for both kinds, the clash
+    // suffix included: two sections given one key would collapse into a single entry in
+    // the flat map below, and losing a written string out of a hand-off file is worse
+    // than a suffixed key the CSV shows the writer beside its twin.
+    const stem = keyed
+      ? title || slugify(section.role ?? '') || 'section'
+      : slugify(title) || slugify(section.role ?? '') || 'section'
     const seen = used.get(stem) ?? 0
     used.set(stem, seen + 1)
+    const suffix = seen > 0 ? `-${seen + 1}` : ''
     rows.push({
-      key: `${documentKey}.${stem}${seen > 0 ? `-${seen + 1}` : ''}`,
-      section: sectionTitle(section).trim(),
+      key: keyed ? `${stem}${suffix}` : `${documentKey}.${stem}${suffix}`,
+      // For a keyed Format this column is the SLOT — the kind of control the string
+      // lives in — because the title is the key and repeating it here says nothing.
+      section: keyed
+        ? (format?.structureTemplate.find((entry) => entry.role === section.role)?.label ?? '')
+        : sectionTitle(section).trim(),
       copy,
       note: handoffNoteOf(section),
     })
@@ -524,8 +552,17 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
   // as those titles are — which the CSV's own note says out loud rather than implying a
   // permanence the studio cannot promise. The section id is deliberately not used: a
   // UUID is stable and unreadable, and nobody types one into a template.
+  //
+  // WITH ONE EXCEPTION, and it is the better case (ADR 0212). A Format that declares
+  // `keyedStrings` says its section titles ARE keys — the writer typed
+  // `cart.checkout` as the heading, meaning it. There the key is taken VERBATIM: not
+  // slugified, and not prefixed with the document, because both would rewrite something
+  // the writer chose and the developer is already using. The derivation above exists
+  // because ordinary prose has no key to read; where the writer has minted one, the
+  // studio's own is the worse answer, and this is the same file's own rule about never
+  // inventing what the writing already says.
   'publish.copy.strings-csv': (context) => {
-    const rows = copyStringRows(context.document, (section) =>
+    const rows = copyStringRows(context.document, context.format, (section) =>
       deliverySectionTitle(section, context.format, context.language),
     )
     if (rows.length === 0) return ''
@@ -537,7 +574,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
     ])
   },
   'publish.copy.strings-json': (context) => {
-    const rows = copyStringRows(context.document)
+    const rows = copyStringRows(context.document, context.format)
     if (rows.length === 0) return ''
     // A flat key-to-string map, which is the shape every localization file already has;
     // the note and the section title are not in it, because a string file holds strings.
@@ -649,6 +686,7 @@ export const PUBLISH_SERIALIZERS: Readonly<Record<string, PublishSerializer>> = 
       context.chrome,
       spansFor(context),
       context.sectionNote,
+      context.ownWords ?? [],
     ).content,
   // FORMAT-TRUE (C-082, ADR 0081): a shot list — what is on screen, what kind of
   // footage, where it comes from — is meaningless for a Newsletter/Thread/Article,
@@ -2227,6 +2265,13 @@ export type PublishFindingKind =
    * with these showing, exactly as it is with a held-back item showing.
    */
   | 'missing'
+  /**
+   * This document has edits that were never saved, and the folder is being made from
+   * its last save rather than from them (ADR 0217). A statement, never a gate: the
+   * caller supplies the fact, because whether a document has work newer than its last
+   * save is a question about the studio's storage, not about the packet.
+   */
+  | 'unsaved'
 
 export interface PublishFinding {
   /** Stable identity, so a list can be keyed and a test can name one. */
@@ -2245,6 +2290,15 @@ export interface PublishPreflightReport {
 export interface PublishPreflightOptions extends PublishRegistryOptions {
   document: StudioDocument
   format: Format
+  /**
+   * True when this document holds edits that were never saved and the packet is being
+   * assembled from its last save instead (ADR 0217). Only ever true of a document the
+   * writer is NOT looking at: the open one is handed to the packet live, edits and all.
+   *
+   * The caller decides it, because the fact lives in the studio's crash backup and not
+   * in the document — core stays pure and simply says the sentence.
+   */
+  editsNotSaved?: boolean
 }
 
 /**
@@ -2256,6 +2310,27 @@ export function publishPreflight(options: PublishPreflightOptions): PublishPrefl
   const findings: PublishFinding[] = []
   const registry = buildPublishRegistry(options)
   const chosen = selectedPublishItems(options)
+
+  // FIRST, BECAUSE IT EXPLAINS WHAT FOLLOWS (ADR 0217). A document that is not on
+  // screen reaches the packet from its last save, so a writer who typed into it and
+  // never saved is reading a report about text they cannot see. Said before the
+  // refusals rather than after them, because "the manuscript has no written body text"
+  // about a document you just wrote in is only answerable once this sentence is there.
+  //
+  // THE WAY OUT NAMES ALL THREE STEPS, and that is not padding. Leaving a dirty
+  // document puts its edits in the crash backup, so simply opening it and saving would
+  // write the EMPTY last save over them — the opposite of what the sentence promises.
+  // The studio offers them back on open (`StudioProvider.openDocument`'s restore
+  // banner) under exactly the condition that produces this finding, so Restore is
+  // always really on screen when a writer follows this line.
+  if (options.editsNotSaved) {
+    findings.push({
+      id: 'unsaved:document',
+      kind: 'unsaved',
+      message:
+        'This document has edits you have not saved, so the folder holds its last save. Open it, choose Restore, and save.',
+    })
+  }
 
   // The engine's own checks, in its own words, in its own stable order.
   const declared = registry.artifacts.flatMap((artifact) => artifact.inputs)

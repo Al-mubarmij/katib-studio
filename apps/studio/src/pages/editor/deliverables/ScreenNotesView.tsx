@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   handoffSpans,
+  GRAPHIC_HOLD_FALLBACK_SECONDS,
   materialAttribution,
   onScreenTextCsv,
   quoteCardsText,
@@ -72,6 +73,10 @@ export function ScreenNotesView({
   onNewScreenNoteRevealed,
 }: ScreenNotesViewProps) {
   const spec = screenNoteSpecFor(profile, kind)
+  // A profile declares the hold only if it puts words over a picture (ADR 0213), and only
+  // such a profile offers this node; core's own last-resort window stands in for a profile
+  // that somehow reaches here without one, exactly as the preview lens's read always has.
+  const holdSeconds = profile.defaultGraphicHoldSeconds ?? GRAPHIC_HOLD_FALLBACK_SECONDS
   const notes = useMemo(() => screenNotesOfKind(deliverables, kind), [deliverables, kind])
   const labels = useMemo(() => exportLabelsFor(profile), [profile])
   // The downloaded file states each graphic's own display window — the SAME one deriver
@@ -80,8 +85,8 @@ export function ScreenNotesView({
   // cannot disagree.
   const { pace } = usePreferences()
   const spans = useMemo(
-    () => handoffSpans(doc, format, pace, profile.defaultGraphicHoldSeconds),
-    [doc, format, pace, profile.defaultGraphicHoldSeconds],
+    () => handoffSpans(doc, format, pace, holdSeconds),
+    [doc, format, pace, holdSeconds],
   )
   const listRef = useRef<HTMLUListElement>(null)
   /**
@@ -273,7 +278,7 @@ export function ScreenNotesView({
                       inputMode="decimal"
                       dir="ltr"
                       value={note.holdSeconds ?? ''}
-                      placeholder={String(profile.defaultGraphicHoldSeconds)}
+                      placeholder={String(holdSeconds)}
                       onChange={(event) =>
                         onSetScreenNoteHold(
                           note.id,
@@ -287,7 +292,7 @@ export function ScreenNotesView({
                   {note.holdSeconds === undefined && (
                     <p className="w-note dl-note">
                       How long it stays up. Blank uses the default{' '}
-                      {profile.defaultGraphicHoldSeconds} seconds.
+                      {holdSeconds} seconds.
                     </p>
                   )}
                 </div>

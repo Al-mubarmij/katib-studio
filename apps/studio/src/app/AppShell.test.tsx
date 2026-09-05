@@ -318,10 +318,11 @@ describe('the project workspace — a project you are inside (ADR 0023)', () => 
     await openDocument()
     const first = treeRows()[0]
     expect(first?.getAttribute('aria-level')).toBe('1')
-    // TWO roots, not one: the tree roots at the project's CHILDREN, so this plain
-    // project's Documents and Materials are both top-level treeitems. The APG permits
-    // several roots in one tree, and `aria-setsize` has to say how many there are.
-    expect(first?.getAttribute('aria-setsize')).toBe('2')
+    // THREE roots, not one: the tree roots at the project's CHILDREN, so this plain
+    // project's Documents, Materials and Names and terms are all top-level treeitems.
+    // The APG permits several roots in one tree, and `aria-setsize` has to say how many
+    // there are.
+    expect(first?.getAttribute('aria-setsize')).toBe('3')
     expect(first?.getAttribute('aria-posinset')).toBe('1')
     for (const row of treeRows()) {
       expect(row.getAttribute('aria-level')).not.toBeNull()

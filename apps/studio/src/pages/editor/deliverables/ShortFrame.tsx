@@ -88,7 +88,7 @@ function MockChrome() {
 }
 
 interface ShortFrameProps {
-  frame: DeliverablesProfile['shortFrame']
+  frame: NonNullable<DeliverablesProfile['shortFrame']>
   /** The short's own title — not the video's. */
   title: string
   /** Which moment is the cover, in the writer's words. */

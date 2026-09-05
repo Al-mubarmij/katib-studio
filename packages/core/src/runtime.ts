@@ -270,7 +270,11 @@ export function formatTickerReadout(
    */
   characters?: number,
 ): string {
-  const w = `${words.toLocaleString('en-US')} words`
+  // "1 words" was the readout for a one-word document until the Naming sheet made small
+  // counts ordinary (ADR 0207): a name candidate really is one word, and the bar said so
+  // ungrammatically. The plural rule is the one the `posts` and `lines` cases below
+  // already use, applied to the count every unit prints.
+  const w = `${words.toLocaleString('en-US')} word${words === 1 ? '' : 's'}`
   switch (unit) {
     case 'sec':
       return `${w} · ${formatSeconds(minutes * 60)}`
@@ -288,6 +292,14 @@ export function formatTickerReadout(
       return characters === undefined
         ? formatRuntime(words, minutes)
         : `${w} · ${characters.toLocaleString('en-US')} character${characters === 1 ? '' : 's'}`
+    // The third reserved unit to be spent, and the Thread's case one medium over: the
+    // Naming sheet (ADR 0207). A sheet of name and tagline candidates has no clock to
+    // read — nobody performs a shortlist — and its length is how many candidates are on
+    // the table, which is its section count. The same fallback rule as `posts` and
+    // `chars`: a caller that cannot say the count says words and minutes rather than
+    // guessing.
+    case 'lines':
+      return parts === undefined ? formatRuntime(words, minutes) : `${w} · ${parts} line${parts === 1 ? '' : 's'}`
     case 'read-min':
       return `${w} · ${formatMinutes(minutes)} read`
     case 'run-min':

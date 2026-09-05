@@ -26,6 +26,7 @@ import { translationSectionBodies, type Translation } from './translations'
 import { handoffNoteOf } from './handoffNotes'
 import { translatorNoteFor, translatorNotesOf } from './translatorNotes'
 import { CSV_MIME, toCsv } from './csv'
+import { type LexiconEntry } from './lexicon'
 import {
   DEFAULT_PUBLISH_CHROME,
   DEFAULT_PUBLISH_LANGUAGE,
@@ -1176,18 +1177,47 @@ export function editorHandoffHtml(
   chrome: PublishChrome = DEFAULT_PUBLISH_CHROME,
   spans?: HandoffSpans,
   sectionNote?: { label: string },
+  /**
+   * The project's own names and terms (ADR 0186). Passed in rather than read off the
+   * document for the reason `PublishContext.brief` is: the record belongs to the PROJECT
+   * and a serializer is handed one document. Empty for a project that has none, which is
+   * every project written before the list existed. It is LAST, after every parameter that
+   * was already here when it landed, so a caller that passes none of them still calls this
+   * the way it always did.
+   */
+  ownWords: readonly LexiconEntry[] = [],
 ): ExportedFile {
   const deliverables = deliverablesOf(doc)
   const sectionsHtml = doc.sections
     .map((_, index) => handoffSectionHtml(doc, labels, index, language, chrome, spans, sectionNote, format))
     .join('\n')
   const terms = (deliverables.terms ?? []).filter((term) => term.term.trim() || term.respelling.trim())
+  // The project's own words, blank rows dropped the same way the pronunciation list drops
+  // its own: a row the writer opened and never filled in is not a fact to hand anyone.
+  const named = ownWords.filter((entry) => entry.word.trim().length > 0)
   const shorts = shortRows(doc, deliverables)
   // Derived from the prose, so — unlike every other block on this page — it would
   // otherwise appear for a Format that produces no spoken words at all (ADR 0156).
   const captions = isSpokenSurface(format) ? captionTranscript(derivedCaptions(doc, labels.captions)) : ''
 
   const extras: string[] = []
+  // FIRST of the extras, and deliberately so: it is the block a reader needs BEFORE the
+  // others rather than after. The trade's own version of this page — a copyeditor's style
+  // sheet, a show's own glossary handed to a translator — exists so the next person spells
+  // the work's names the way the work does, and a list they meet after the pronunciation
+  // guide and the captions has already been needed and missed
+  // (research/writers-own-words-dictionaries-and-glossaries.md §2, §4).
+  if (named.length > 0) {
+    extras.push(
+      `<h2>${escapeHtml(chrome.editorHandoff.namesAndTermsHeading)}</h2>`,
+      `<table class="facts">${named
+        .map(
+          (entry) =>
+            `<tr><th scope="row"${autoDirAttrs(entry.word, language)}>${escapeHtml(entry.word)}</th><td${autoDirAttrs(entry.note ?? '', language)}>${escapeHtml(entry.note ?? '')}</td></tr>`,
+        )
+        .join('')}</table>`,
+    )
+  }
   if (terms.length > 0) {
     extras.push(
       `<h2>${escapeHtml(chrome.editorHandoff.pronunciationHeading)}</h2>`,

@@ -92,4 +92,14 @@
     font-size: var(--w-text-body-sm);
     font-weight: var(--w-weight-semibold);
   }
+
+  .pr-note {
+    /* The note the writer left for the next person (ADR 0209, ADR 0195). It is not the
+       copy, so it is not set as the copy: the same smaller UI face a cue already takes,
+       which is how this sheet has always printed a line that is about the work rather
+       than part of it. Its own label is bold, from the mark core puts on it. */
+    margin-block: 0 var(--w-space-3);
+    font-family: var(--w-font-ui);
+    font-size: var(--w-text-body-sm);
+  }
 }

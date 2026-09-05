@@ -26,8 +26,40 @@
  * against it (ADR 0004; ADR 0024 refused the same thing for titles).
  */
 
-/** How much room a field's answer needs. Both are plain text; neither is formatted. */
-export type BriefFieldShape = 'line' | 'block'
+/**
+ * What kind of answer a field takes.
+ *
+ * `line` and `block` are plain text and differ only in how much room the answer needs.
+ * `choice` is the third and it is a different kind of question: the answer is one of a
+ * SETTLED, PUBLISHED set, so the field offers that set rather than an empty box. It
+ * exists because two of the trade's own fields genuinely are closed — a reader is at
+ * one of five stages of awareness, a market at one of five stages of sophistication
+ * (`CAMPAIGN_BRIEF_PROFILE` below cites the source) — and typing one of those names
+ * into a free box would be transcription, not a decision.
+ *
+ * A `choice` field is still OPTIONAL and still ungated, exactly like the other two:
+ * nothing is chosen until the writer chooses it, the choice can be cleared, and nothing
+ * anywhere reads it back to judge the writing (ADR 0004). What it may do is REORDER
+ * what the studio offers — the craft drawer puts the sheets that suit the chosen stage
+ * first — which is a different act from scoring.
+ */
+import { READER_AWARENESS_LADDER } from './ladders'
+
+export type BriefFieldShape = 'line' | 'block' | 'choice'
+
+/**
+ * One of a `choice` field's answers. The stored value is the `id`, so the words a
+ * writer reads can be corrected without a stored brief changing meaning — the same
+ * id-not-label rule every pack record here follows.
+ */
+export interface BriefChoice {
+  /** Stable id — what the brief stores. Never renamed. */
+  id: string
+  /** The plain name of this answer, as the writer reads it. */
+  label: string
+  /** One line: what this answer means, in the writer's own terms. */
+  help: string
+}
 
 export interface BriefField {
   /** Stable id — the key the writer's text is stored under. Never renamed. */
@@ -43,6 +75,13 @@ export interface BriefField {
   shape: BriefFieldShape
   /** The quiet example in an empty field. Never text that could be mistaken for theirs. */
   placeholder?: string
+  /**
+   * The settled set this field's answer comes from, in the published order. Required
+   * for `shape: 'choice'` and forbidden for the other two — `briefProfiles.test.ts`
+   * holds both halves, so a choice field can never ship with nothing to choose and a
+   * text field can never carry a list nothing reads.
+   */
+  choices?: readonly BriefChoice[]
   /**
    * What a SENDER might head this section in a brief file, beyond this field's own
    * label — the trade's own words, which are already named in each field's `help` and
@@ -189,10 +228,15 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
  * would be two places to keep one fact in step (ADR 0013). The brief is a fact about the
  * JOB, and every asset in the campaign reads the same one (ADR 0037 §1).
  *
- * NOT HERE YET: reader AWARENESS and market SOPHISTICATION, the two closed choices part 1
- * §8 names as what decides where copy starts. `BriefFieldShape` is `line` or `block`
- * today; a closed choice is a new shape and a new thing for the craft drawer to read, so
- * it is its own unit rather than a field invented in passing.
+ * THE TWO CLOSED CHOICES ARRIVED IN ADR 0192, and they are the seventh and eighth
+ * lines. The header above records that six is already more than the four this file warns
+ * about, so two more asks for its reason: these two are the only fields in either brief
+ * that are not written but CHOSEN, they take one click each, and between them they
+ * decide where the copy has to start — which is the one thing the client's brief never
+ * says and the copywriter has to settle before the first sentence. They are also the
+ * only fields anything downstream reads: the craft drawer puts the sheets the source
+ * says suit the chosen rung first. Nothing else changes, and nothing reads them back
+ * against the writing (ADR 0004).
  *
  * Three of the video's four are asked again in the same words, so a writer who has
  * briefed a video reads the same questions here: `audience` and `call-to-action` carry
@@ -309,6 +353,59 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       // which is the one field where a wrong guess reads as the opposite of the truth.
       placeholder: 'The claim you may not make…',
     },
+    {
+      id: 'reader-awareness',
+      label: 'What the reader already knows',
+      // Eugene Schwartz's five stages of awareness, published 1966. The count, the
+      // order and the names are the most settled thing in this trade — every source
+      // the 2026-09-04 research pass checked agrees on all three
+      // (`research/copy-scaffolds-and-reader-awareness.md`). What the copy must DO at
+      // each rung is craft, so it lives with the craft drawer, not here: this field
+      // asks only where the reader is standing.
+      help: 'Where the reader is standing before they read a word. Advertising calls these the stages of awareness.',
+      shape: 'choice',
+      // The rungs live in `ladders.ts` (ADR 0216) and are spread here rather than repeated,
+      // so the brief's choice and the section's mark read one ladder (ADR 0013).
+      choices: [...READER_AWARENESS_LADDER.rungs],
+    },
+    {
+      id: 'market-sophistication',
+      label: 'How worn the claims are',
+      // Schwartz's five stages of market sophistication, from the same 1966 book and
+      // the same research pass. He did NOT give these five one-word names the way he
+      // named the awareness stages — the sources describe each by its situation — so
+      // the labels below say the SITUATION, which is what the record attests, rather
+      // than putting a coined noun in his mouth.
+      help: 'How many times this market has heard a claim like yours. Advertising calls these the stages of sophistication.',
+      shape: 'choice',
+      choices: [
+        {
+          id: 'plain-claim',
+          label: 'Nobody has said this here',
+          help: 'The claim is new to this market.',
+        },
+        {
+          id: 'bigger-claim',
+          label: 'Others say it now',
+          help: 'The same claim is being made by people who were not there before.',
+        },
+        {
+          id: 'new-mechanism',
+          label: 'The claim is worn out',
+          help: 'Everyone says it and nobody is moved by it any more.',
+        },
+        {
+          id: 'bigger-mechanism',
+          label: 'How it works is worn out too',
+          help: 'The explanation that was fresh last year is now everybody\u2019s.',
+        },
+        {
+          id: 'identification',
+          label: 'Nothing about the thing lands',
+          help: 'No claim and no explanation is believed. What is left is who the reader is.',
+        },
+      ],
+    },
   ],
   promiseFieldId: 'key-message',
   // The two the copy checks read (ADR 0191).
@@ -341,4 +438,15 @@ export function briefProfileFor(id: string | undefined): BriefProfile | null {
 /** One field by id, or undefined. */
 export function briefFieldFor(profile: BriefProfile, fieldId: string): BriefField | undefined {
   return profile.fields.find((field) => field.id === fieldId)
+}
+
+/**
+ * One of a choice field's answers by id, or null.
+ *
+ * Null for an id the field does not offer, which is the honest reading of a brief
+ * written by an older build (or a hand-edited file): the stored word names nothing this
+ * build knows, so nothing is chosen — never a crash and never an invented row.
+ */
+export function briefChoiceFor(field: BriefField, choiceId: string): BriefChoice | null {
+  return field.choices?.find((choice) => choice.id === choiceId) ?? null
 }

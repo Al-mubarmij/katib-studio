@@ -9,7 +9,7 @@ import { newProject, activeInfo } from './helpers'
 
 test('the command palette traps Tab, and Escape always works (ADR 0124)', async ({ page }) => {
   await newProject(page)
-  await page.keyboard.press('Meta+k')
+  await page.keyboard.press('ControlOrMeta+k')
   await expect(page.locator('.cmdk-input')).toBeVisible()
   // Pre-ADR-0124 this walked out to <body> in two presses, stranding Escape.
   for (let i = 0; i < 6; i++) {

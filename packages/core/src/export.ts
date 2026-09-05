@@ -36,6 +36,7 @@ import {
 import { arabicLetterCounts } from './searchNormalization'
 import { splitSentences } from './sentences'
 import { markClassName, markSemanticTag, marksOf, textRuns, type TextMark, type TextRun } from './textMarks'
+import { translationNoteFor, translationsOf, type Translation } from './translations'
 import { type Format } from './types'
 
 /**
@@ -126,8 +127,19 @@ function plainTextSectionBlock(doc: StudioDocument, section: Section): string | 
  * followed by its body, blank-line separated. Same empty-section skipping
  * rule as `toPlainText`. Nothing exotic is escaped — the body is passed
  * through as-is.
- */
-/**
+ *
+ * BOTH LANGUAGES LEAVE THE STUDIO (ADR 0203). Where a section has been written in
+ * another language, that language's own text follows it under a `###` heading naming the
+ * language, with its transcreation note beneath. Until this, a translation reached an
+ * outside reader ONLY as a caption file — a video artifact — so a campaign, whose whole
+ * hand off is this one markdown file per document (`packs/publishRecipes.ts`,
+ * `CAMPAIGN_PUBLISH_RECIPE`'s `copy` item), handed over the English alone and left the
+ * Arabic inside the app. The Charter's seventh law says neither language is the original
+ * and neither is the translation; a packet that carries only one of them says otherwise.
+ *
+ * A document with no translated text is byte-identical to before: the whole block is
+ * gated on there being words, so this changes nothing for a script nobody has translated.
+ *
  * `options.sectionNote` is the ONE thing this serializer prints that is not the
  * manuscript: the note the writer wrote for the next person, under the section it
  * belongs to (ADR 0195). It is passed in — never read off the document unasked — so
@@ -146,29 +158,52 @@ export function toMarkdown(
   doc: StudioDocument,
   options?: { sectionNote?: { label: string }; sectionTitle?: (section: Section) => string },
 ): string {
+  const translations = translationsOf(doc)
   const blocks = [
     `# ${doc.title}`,
     ...doc.sections
-      .map((section) => markdownSectionBlock(doc, section, options?.sectionNote, options?.sectionTitle))
+      .map((section) => markdownSectionBlock(doc, section, translations, options?.sectionNote, options?.sectionTitle))
       .filter(isNonEmpty),
   ]
   return `${blocks.join('\n\n')}\n`
 }
 
+/**
+ * One language's version of one section, as markdown. `###` and not `##`: the section's
+ * own heading is `##`, and the studio's own markdown reader splits sections on exactly
+ * two hashes (`backCatalogueImport.ts`), so a third keeps the pair inside its section
+ * rather than turning a language into a section of its own.
+ */
+function markdownTranslationBlock(section: Section, translation: Translation): string | null {
+  const text = (translation.sections[section.id] ?? '').trim()
+  if (!text) return null
+  const language = translation.language.trim() || 'Another language'
+  const note = translationNoteFor(translation, section.id).trim()
+  // The note goes out with the words it is about — it exists so the person reading the
+  // copy can read WHY this language's version says something different (ADR 0203).
+  return [`### ${language}`, text, note ? `**Note on this language:** ${note}` : ''].filter(Boolean).join('\n\n')
+}
+
 function markdownSectionBlock(
   doc: StudioDocument,
   section: Section,
+  translations: readonly Translation[],
   sectionNote?: { label: string },
   sectionTitle?: (section: Section) => string,
 ): string | null {
   const title = (sectionTitle ? sectionTitle(section) : section.title).trim()
   const body = section.body.trim()
   const cues = sectionHeldBeatCues(doc, section)
+  const pairs = translations
+    .map((translation) => markdownTranslationBlock(section, translation))
+    .filter(isNonEmpty)
   const note = handoffNoteOf(section).trim()
   // Named, on its own line, after the copy it belongs to — the deck's notes column read
-  // down a page rather than across a table, which is the shape Markdown has.
+  // down a page rather than across a table, which is the shape Markdown has. It stays
+  // ABOVE the other languages: it annotates this section's own copy, and each language
+  // carries its own note inside its block (ADR 0203).
   const noteBlock = sectionNote && note ? `${sectionNote.label}: ${note}` : ''
-  const content = [body, ...cues, noteBlock].filter(Boolean).join('\n\n')
+  const content = [body, ...cues, noteBlock, ...pairs].filter(Boolean).join('\n\n')
   if (!title && !content) return null
   if (!title) return content
   if (!content) return `## ${title}`
@@ -695,12 +730,13 @@ export function escapeHtml(s: string): string {
 /* ---- The manuscript as blocks (export.pdf + export.docx) ----------------- */
 
 /**
- * What a manuscript block IS. Four kinds, which between them are the whole
+ * What a manuscript block IS. Five kinds, which between them are the whole
  * single-column script shape `toPlainText` has always printed — the document's title,
  * each section's title, each body paragraph, and the held-beat cues (ADR 0017) that
- * belong to a section.
+ * belong to a section — plus the note the writer wrote for the next person, which is
+ * printed only when the caller asks for it (`ManuscriptNoteOptions`, ADR 0209).
  */
-export type ManuscriptBlockKind = 'title' | 'section-title' | 'paragraph' | 'cue'
+export type ManuscriptBlockKind = 'title' | 'section-title' | 'paragraph' | 'cue' | 'note'
 
 /** ONE block of the manuscript, ready for a page or a `.docx` paragraph. */
 export interface ManuscriptBlock {
@@ -716,6 +752,22 @@ export interface ManuscriptBlock {
    * inherits the document's own direction rather than guessing.
    */
   rtl: boolean
+}
+
+/**
+ * The one thing a manuscript destination prints that is not the manuscript: the note the
+ * writer wrote for the next person, under the section it belongs to (ADR 0209).
+ *
+ * It is PASSED IN, never read off the document unasked — the same posture `toMarkdown`
+ * already takes for the deck (ADR 0195). The note exists FOR the hand-off, so its
+ * existence and its word are declared by the hand-off recipe (`PublishRecipe.sectionNote`),
+ * and a production kind whose recipe declares none exports exactly the bytes it always
+ * did: File ▸ Export ▸ Word and PDF from a video project are byte for byte unchanged,
+ * which `export.test.ts` and `exportCarriesTheNote.test.ts` both assert.
+ */
+export interface ManuscriptNoteOptions {
+  /** The recipe's own word for the note, printed in front of it. Absent: no note prints. */
+  sectionNote?: { label: string }
 }
 
 /**
@@ -737,7 +789,7 @@ export interface ManuscriptBlock {
  *
  * Materials are excluded, exactly as every other manuscript export excludes them.
  */
-export function manuscriptBlocks(doc: StudioDocument): ManuscriptBlock[] {
+export function manuscriptBlocks(doc: StudioDocument, options?: ManuscriptNoteOptions): ManuscriptBlock[] {
   // The fallback direction for a block that carries no letters of its own. One
   // detector, not two: this is the same Arabic-share reading `documentIsPredominantlyArabic`
   // and the Findings bidi check already use (`searchNormalization.ts`).
@@ -761,6 +813,32 @@ export function manuscriptBlocks(doc: StudioDocument): ManuscriptBlock[] {
     blocks.push({ kind, text, runs: runs ?? [{ text, marks: [] }], rtl })
   }
 
+  // THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0209). Same place the deck puts it —
+  // after the copy it belongs to, cues and all (`markdownSectionBlock`) — and the same
+  // words, `Notes: …`, so the Word file and the PDF read exactly as the deck does. The
+  // label wears a bold mark rather than a style of its own, which is how the hand-off
+  // page already keeps the recipe's word from being read as the writer's prose
+  // (`deliverableExports.ts`'s `<strong>`); both destinations render that mark already.
+  const noteLabel = options?.sectionNote?.label
+  const pushNote = (section: Section) => {
+    if (!noteLabel) return
+    const note = handoffNoteOf(section).trim()
+    if (!note) return
+    const label = `${noteLabel}: `
+    blocks.push({
+      kind: 'note',
+      text: `${label}${note}`,
+      runs: [
+        { text: label, marks: [{ kind: 'bold', start: 0, end: label.length }] },
+        { text: note, marks: [] },
+      ],
+      // The WRITER'S OWN WORDS decide this block's direction, not the English label in
+      // front of them (chrome is English, FR-U216): an Arabic note prints right-to-left
+      // in both files, and the label lands where a right-to-left paragraph starts.
+      rtl: blockRtl(note),
+    })
+  }
+
   push('title', doc.title.trim())
   for (const section of doc.sections) {
     push('section-title', section.title.trim())
@@ -774,6 +852,7 @@ export function manuscriptBlocks(doc: StudioDocument): ManuscriptBlock[] {
       )
     }
     for (const cue of sectionHeldBeatCues(doc, section)) push('cue', cue)
+    pushNote(section)
   }
   return blocks
 }
@@ -789,6 +868,7 @@ const PRINT_BLOCK_HTML: Record<ManuscriptBlockKind, { tag: string; className: st
   'section-title': { tag: 'h2', className: 'pr-section' },
   paragraph: { tag: 'p', className: 'pr-line' },
   cue: { tag: 'p', className: 'pr-cue' },
+  note: { tag: 'p', className: 'pr-note' },
 }
 
 /**
@@ -810,8 +890,8 @@ const PRINT_BLOCK_HTML: Record<ManuscriptBlockKind, { tag: string; className: st
  * Text is escaped by `runsToHtml`/`escapeHtml`, exactly as in every other file this
  * studio hands somebody, so the caller may set it as `innerHTML` safely.
  */
-export function manuscriptPrintHtml(doc: StudioDocument): string {
-  return manuscriptBlocks(doc)
+export function manuscriptPrintHtml(doc: StudioDocument, options?: ManuscriptNoteOptions): string {
+  return manuscriptBlocks(doc, options)
     .map((block) => {
       const { tag, className } = PRINT_BLOCK_HTML[block.kind]
       const dir = block.rtl ? 'rtl' : 'ltr'
