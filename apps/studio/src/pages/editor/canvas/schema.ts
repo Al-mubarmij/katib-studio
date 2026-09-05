@@ -131,11 +131,22 @@ const nodes: Record<CanvasNodeName, NodeSpec> = {
     },
   },
 
-  /** One paragraph of body prose. `sep` is the exact blank run that followed it. */
+  /**
+   * One paragraph of body prose. `sep` is the exact blank run that followed it, and
+   * `dir` is the writer's own text direction for it (ADR 0175) — `''` means they have
+   * not said, which renders as `dir="auto"`, the browser's first-strong-character rule
+   * and the default every surveyed product ships. Both ride as node attributes for the
+   * same reason: ProseMirror carries an attribute through a split, a join and a paste
+   * without anything here having to track it.
+   */
   paragraph: {
     content: 'inline*',
-    attrs: { sep: { default: PARAGRAPH_BREAK } },
-    toDOM: (): DOMOutputSpec => ['p', { class: 'pc-para', dir: 'auto' }, 0],
+    attrs: { sep: { default: PARAGRAPH_BREAK }, dir: { default: '' } },
+    toDOM: (node): DOMOutputSpec => [
+      'p',
+      { class: 'pc-para', dir: typeof node.attrs.dir === 'string' && node.attrs.dir ? node.attrs.dir : 'auto' },
+      0,
+    ],
   },
 
   text: { group: 'inline' },

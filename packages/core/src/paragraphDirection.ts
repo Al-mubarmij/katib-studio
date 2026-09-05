@@ -1,0 +1,213 @@
+/**
+ * Katib core — PER-PARAGRAPH TEXT DIRECTION (ADR 0175).
+ *
+ * Until this file, every paragraph in the studio rendered `dir="auto"` and the writer had
+ * no say. `dir="auto"` is the first-strong-character rule: the browser reads the
+ * paragraph's first strongly-directional character and lays the whole paragraph out that
+ * way. It is the right DEFAULT — every product surveyed defaults to content-based
+ * inference, and Word ships the same rule under the name "Context"
+ * (`research/arabic-invocable-operations.md`) — and it is wrong often enough to need an
+ * override: an Arabic paragraph that opens with a Latin brand name, a Latin quotation
+ * mark, or an English term in parentheses lays out left to right, and nothing in the
+ * studio could say otherwise.
+ *
+ * Every product that ships Arabic support ships that override, and it is the ONE Arabic
+ * control any of them puts on a toolbar: Word's Left-to-right / Right-to-left pair in
+ * Home ▸ Paragraph, Google Docs' **Paragraph direction** button, Apple Pages'
+ * **Paragraph Direction** in the Format sidebar, LibreOffice's pair once CTL is on, and
+ * InDesign's four separate scopes.
+ *
+ * ── WHAT IS STORED, AND WHY IT IS AN OFFSET SPAN ────────────────────────────────
+ *
+ * A `Section` gains `paragraphDirections`: spans over its own `body`, in the same UTF-16
+ * coordinate space as `marks`, comments and Material-passage links. Only a paragraph the
+ * writer has SET carries one; auto is the absence of a span, so a document nobody has
+ * touched this way is byte-identical to one from before the field existed.
+ *
+ * Offsets rather than a paragraph INDEX, for a reason the codebase forces: three
+ * different paragraph splitters live in this repo — `/\n{2,}/` in the canvas's `sync.ts`,
+ * `/\n\s*\n/` in `export.ts` and `anchor.ts`, and the checks' own — and they disagree
+ * about a blank line that holds spaces. An index would silently mean a different
+ * paragraph to each of them. An offset means the same character to all three, and every
+ * consumer reads its own paragraph's direction by asking which stored span CONTAINS that
+ * paragraph's first character. The spans are normalised against the CANVAS's paragraph
+ * ranges, the widest of the three, so where a downstream splitter cuts one written
+ * paragraph into two, both halves fall inside the one span and inherit the direction
+ * rather than half of them reverting to auto.
+ *
+ * PURE: no clock, no DOM, no I/O.
+ */
+
+/** The two directions a writer can set. Auto is the absence of a value, never 'auto'. */
+export type ParagraphDirection = 'rtl' | 'ltr'
+
+/** One paragraph the writer has taken off auto. */
+export interface ParagraphDirectionSpan {
+  /** Inclusive UTF-16 offset of the paragraph's first character. */
+  start: number
+  /** Exclusive UTF-16 offset of the paragraph's end. */
+  end: number
+  dir: ParagraphDirection
+}
+
+/** Anything carrying the field — a `Section`, or a section-shaped value from a file. */
+interface DirectionCarrier {
+  paragraphDirections?: readonly ParagraphDirectionSpan[]
+}
+
+/**
+ * The canvas's own paragraph rule (`sync.ts`'s `PARAGRAPH_BREAK`), and the one this
+ * file normalises against: a run of two or more newlines. Kept as the widest of the
+ * three splitters on purpose — see the header.
+ */
+const CANVAS_PARAGRAPH_BREAK = /\n{2,}/
+
+/** Every paragraph of a body as a half-open range, in reading order. */
+export function bodyParagraphRanges(body: string): { start: number; end: number }[] {
+  const ranges: { start: number; end: number }[] = []
+  let at = 0
+  for (const part of body.split(CANVAS_PARAGRAPH_BREAK)) {
+    ranges.push({ start: at, end: at + part.length })
+    at += part.length
+    // Step over the break itself. Its length varies (\n\n, \n\n\n …), so it is measured
+    // from the text rather than assumed.
+    const rest = body.slice(at)
+    const match = /^\n{2,}/.exec(rest)
+    at += match ? match[0].length : 0
+  }
+  return ranges
+}
+
+/** The paragraph containing `offset`, or null if the body has none. */
+export function paragraphRangeAt(
+  body: string,
+  offset: number,
+): { start: number; end: number } | null {
+  const ranges = bodyParagraphRanges(body)
+  for (const range of ranges) {
+    if (offset >= range.start && offset <= range.end) return range
+  }
+  return ranges[ranges.length - 1] ?? null
+}
+
+const isDirection = (value: unknown): value is ParagraphDirection =>
+  value === 'rtl' || value === 'ltr'
+
+/**
+ * Read a stored value tolerantly and snap it to this body's paragraphs — the same
+ * posture `marksOf` takes for formatting: a damaged, stale or hand-edited value reads as
+ * "no override" rather than throwing, and nothing out of range survives.
+ *
+ * Snapping is what makes the offsets durable. A span is kept for the paragraph that
+ * CONTAINS its start, re-cut to that paragraph's current bounds; a second span landing in
+ * a paragraph that already has one is dropped, so an edit that merged two differently
+ * directed paragraphs resolves to the first rather than to a contradiction.
+ */
+export function readParagraphDirections(
+  value: unknown,
+  body: string,
+): ParagraphDirectionSpan[] {
+  if (!Array.isArray(value)) return []
+  const ranges = bodyParagraphRanges(body)
+  const claimed = new Set<number>()
+  const out: ParagraphDirectionSpan[] = []
+  for (const raw of value) {
+    if (typeof raw !== 'object' || raw === null) continue
+    const span = raw as { start?: unknown; dir?: unknown }
+    const { start, dir } = span
+    if (typeof start !== 'number' || !Number.isFinite(start)) continue
+    if (!isDirection(dir)) continue
+    const index = ranges.findIndex((range) => start >= range.start && start <= range.end)
+    const range = ranges[index]
+    if (!range || range.end === range.start) continue
+    if (claimed.has(index)) continue
+    claimed.add(index)
+    out.push({ start: range.start, end: range.end, dir })
+  }
+  return out.sort((a, b) => a.start - b.start)
+}
+
+/** Every override on a section, read the tolerant way. Residue-free: absent reads as none. */
+export function paragraphDirectionsOf(
+  section: DirectionCarrier & { body: string },
+): ParagraphDirectionSpan[] {
+  return readParagraphDirections(section.paragraphDirections, section.body)
+}
+
+/**
+ * The direction of the paragraph containing `offset`, or null for auto.
+ *
+ * Containment, not equality, is the lookup — that is what lets a downstream splitter cut
+ * one written paragraph into two and have both halves answer the same way.
+ */
+export function paragraphDirectionAt(
+  spans: readonly ParagraphDirectionSpan[],
+  offset: number,
+): ParagraphDirection | null {
+  for (const span of spans) {
+    if (offset >= span.start && offset <= span.end) return span.dir
+  }
+  return null
+}
+
+/**
+ * Set — or clear, with `null` — the direction of the paragraph containing `offset`.
+ *
+ * Clearing returns the paragraph to auto by DELETING its span rather than storing a
+ * third value, which is what keeps an untouched document byte-identical to one written
+ * before the field existed. It is also the second-press-goes-home behaviour the studio's
+ * own lens and tree rows already ship: pressing the direction the paragraph is already
+ * set to hands it back to the browser's inference.
+ */
+export function setParagraphDirection(
+  body: string,
+  spans: readonly ParagraphDirectionSpan[],
+  offset: number,
+  dir: ParagraphDirection | null,
+): ParagraphDirectionSpan[] {
+  const range = paragraphRangeAt(body, offset)
+  if (!range || range.end === range.start) return [...spans]
+  const others = spans.filter((span) => !(offset >= span.start && offset <= span.end))
+  if (dir === null) return others.sort((a, b) => a.start - b.start)
+  return [...others, { start: range.start, end: range.end, dir }].sort(
+    (a, b) => a.start - b.start,
+  )
+}
+
+/**
+ * Move the overrides through a body edit made OUTSIDE the canvas — Replace all, an Arabic
+ * operation, an imported change.
+ *
+ * The same conservative common-prefix / common-suffix reading `remapTextMarks` uses
+ * (ADR 0035 §5), and it is enough here for a reason a formatting span cannot rely on: a
+ * direction span is only ever read by what CONTAINS its start, and `readParagraphDirections`
+ * re-cuts every span to the paragraph it lands in. So the end offset does not have to
+ * survive the edit — only the start has to stay inside the same paragraph, which a
+ * prefix/suffix shift gives for every edit that does not delete the paragraph itself.
+ */
+export function remapParagraphDirections(
+  spans: readonly ParagraphDirectionSpan[],
+  before: string,
+  after: string,
+): ParagraphDirectionSpan[] {
+  if (spans.length === 0) return []
+  if (before === after) return readParagraphDirections(spans, after)
+
+  let head = 0
+  const shortest = Math.min(before.length, after.length)
+  while (head < shortest && before[head] === after[head]) head += 1
+  let tail = 0
+  while (
+    tail < shortest - head &&
+    before[before.length - 1 - tail] === after[after.length - 1 - tail]
+  ) {
+    tail += 1
+  }
+  const beforeTailStart = before.length - tail
+  const delta = after.length - tail - beforeTailStart
+
+  const moved = spans.map((span) =>
+    span.start >= beforeTailStart ? { ...span, start: span.start + delta } : span,
+  )
+  return readParagraphDirections(moved, after)
+}

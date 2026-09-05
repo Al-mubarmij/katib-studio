@@ -104,6 +104,7 @@ describe('the File menu really runs them', () => {
       openPromises: [],
       markPromiseSetup: () => {},
       markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
       materials: [],
       linkMaterial: () => {},
       removeMaterial: () => {},
@@ -201,18 +202,29 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
     expect(loader).toContain("await import('./arabicStems.data')")
   })
 
-  it('measures the Word READER in its own right too (ADR 0179)', () => {
-    const chunk = row('Word import chunk (gzip, on demand)')
-    expect(chunk?.path).toBe('dist/assets/importDocx-*.js')
+  it('measures the file-reading chunk in its own right too (ADR 0179, ADR 0182)', () => {
+    const chunk = row('File import chunk (gzip, on demand)')
+    expect(chunk?.path).toBe('dist/assets/fileImports-*.js')
     expect(chunk?.limit).toBeDefined()
-    // Same naming rule as the two chunks above: Vite names the chunk after the module the
-    // dynamic import reaches, so the glob is only right while that module keeps its name.
-    expect(() => readFileSync(join(STUDIO, 'src/shared/importDocx.ts'), 'utf8')).not.toThrow()
+    // Both file acts — a Word document into the library, a brief file into the Brief page
+    // — go through the one module, so the reader it imports rides in the same chunk.
+    // Vite names that chunk after the module the dynamic import reaches, so the glob is
+    // right only while these modules keep their names.
+    for (const module of ['src/shared/importDocx.ts', 'src/shared/fileImports.ts']) {
+      expect(() => readFileSync(join(STUDIO, module), 'utf8')).not.toThrow()
+    }
     const provider = readFileSync(join(STUDIO, 'src/features/session/StudioProvider.tsx'), 'utf8')
-    expect(provider).toContain("await import('@/shared/importDocx')")
-    // And the reader is reached ONLY that way. A static import of it anywhere would put
-    // the reader — and core's Word-only block conversion behind it — back in the entry.
+    expect(provider).toContain("await import('@/shared/fileImports')")
+    // And they are reached ONLY that way. A static import from anywhere in the app would
+    // put the OOXML walker — and core's Word-only block conversion behind it — back in
+    // the entry bundle.
     expect(provider).not.toContain("from '@/shared/importDocx'")
+    // A `import type { … } from '@/shared/fileImports'` is fine — TypeScript erases it and
+    // the bundler never sees an edge. A VALUE import is the one that would undo the split.
+    for (const line of provider.split('\n')) {
+      if (!line.includes("from '@/shared/fileImports'")) continue
+      expect(line.trim().startsWith('import type '), `${line.trim()} is a value import of the file-reading module`).toBe(true)
+    }
     expect(provider).not.toContain('prepareBackCatalogueWordFile')
   })
 

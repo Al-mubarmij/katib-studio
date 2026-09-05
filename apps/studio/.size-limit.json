@@ -34,8 +34,8 @@
     "gzip": true
   },
   {
-    "name": "Word import chunk (gzip, on demand)",
-    "path": "dist/assets/importDocx-*.js",
+    "name": "File import chunk (gzip, on demand)",
+    "path": "dist/assets/fileImports-*.js",
     "limit": "10 kB",
     "gzip": true
   },
@@ -72,13 +72,19 @@
   {
     "name": "Read lenses chunk (gzip, on demand)",
     "path": "dist/assets/readLenses-*.js",
-    "limit": "12 kB",
+    "limit": "11 kB",
     "gzip": true
   },
   {
     "name": "Help window chunk (gzip, on demand)",
     "path": "dist/assets/HelpWindow-*.js",
     "limit": "24 kB",
+    "gzip": true
+  },
+  {
+    "name": "Preferences window chunk (gzip, on demand)",
+    "path": "dist/assets/PreferencesWindow-*.js",
+    "limit": "6 kB",
     "gzip": true
   },
   {
@@ -90,7 +96,7 @@
   {
     "name": "Craft tab chunk (gzip, on demand)",
     "path": "dist/assets/CraftTab-*.js",
-    "limit": "8 kB",
+    "limit": "11 kB",
     "gzip": true
   },
   {

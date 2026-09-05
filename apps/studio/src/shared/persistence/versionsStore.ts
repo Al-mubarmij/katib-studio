@@ -31,7 +31,12 @@ function readAll(): Record<string, DocumentVersion[]> {
     for (const docId in stored) {
       out[docId] = (stored[docId] ?? []).map((version) => {
         const snapshot = migrateLegacyMaterials(version.snapshot)
-        return snapshot === version.snapshot ? version : { ...version, snapshot }
+        // The change note (ADR 0198) is read FORWARD the same way the snapshot is: a
+        // version saved before notes existed has none, and reads as an empty one rather
+        // than as `undefined` leaking into a template.
+        const note = version.note ?? ''
+        if (snapshot === version.snapshot && version.note !== undefined) return version
+        return { ...version, snapshot, note }
       })
     }
     return out
@@ -75,6 +80,28 @@ export function getVersion(id: string): DocumentVersion | undefined {
     if (found) return found
   }
   return undefined
+}
+
+/**
+ * WRITE THE CHANGE NOTE on a stored version (ADR 0198), or clear it. No-op if the id is
+ * unknown. Sibling of `updateVersionLabel` below in every respect — the label is what the
+ * version is called, the note is what changed in it.
+ */
+export function updateVersionNote(id: string, note: string): void {
+  const all = readAll()
+  for (const docId in all) {
+    const list = all[docId]
+    if (!list) continue
+    const idx = list.findIndex((v) => v.id === id)
+    if (idx !== -1) {
+      const found = list[idx]
+      if (found) {
+        list[idx] = { ...found, note: note.trim() }
+        writeAll(all)
+      }
+      return
+    }
+  }
 }
 
 /** Rename a stored version's label (naming a milestone). No-op if the id is unknown. */

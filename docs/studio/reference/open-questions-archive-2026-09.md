@@ -605,3 +605,112 @@ condition to `DeliverableNodeSpec` as pack data, read where the node list is bui
 `requires?: readonly FormatRequirement[]` at `packages/packs/src/deliverableSpecs.ts:217`,
 declared on the seven video-only nodes and read by `profile.nodes.filter((node) =>
 formatMeets(format, node.requires))` at the same file's line 760.)_
+
+## Answered §B text, moved 2026-09-04
+
+Two rows had answered text inside them while the rest of the row stayed open, so what moved
+is the answered text rather than the whole row. The live rows point here.
+
+### From B13 (Four things the PDF/Word export left open ON PURPOSE — ADR 0143), item 3
+
+Answered by ADR 0179, 2026-09-04: the import half shipped, and it needed no library —
+`DecompressionStream` and `DOMParser` are already in the browser.
+
+3. **DOCX IMPORT stays its own roadmap row.** Every source the corpus found addresses
+   generating OOXML; none addresses parsing an arbitrary incoming `.docx` back into
+   editable structure, and no browser-side library surfaced that claims to. Bundling it
+   with a shipped export would hide a materially larger problem inside a finished one.
+
+### From B6 (Accessibility guarding stops short in three named places — ADR 0046), two bullets
+
+Both closed 2026-08-26 by the a11y-hardening phase. The row's third bullet — the
+tree/menu/dialog/live-region `patterns.test.ts` rows — stays open on purpose and stays live.
+
+- **No runtime accessibility testing** (`axe-core` / `jest-axe`). **► CLOSED 2026-08-26
+  (ADR 0123 + addendum):** direct `axe.run()` calls run inside the per-commit `studio
+  test` step across the dialog/menu/page surfaces, and full-page real-browser
+  `AxeBuilder` scans (computed contrast included) run in the per-phase suite (ADR 0126);
+  every verified-real violation was fixed.
+- **No CSS accessibility linting.** **► CLOSED 2026-08-26 (ADR 0125), for the RTL/logical-
+  property class specifically:** Stylelint's own built-in `property-layout-mappings` rule
+  now enforces flow-relative CSS in the per-commit gate.
+
+### From B14 (Two members of the inline-affordance family left unbuilt ON PURPOSE — ADR 0145), item 1
+
+Closed 2026-08-28. The row's item 2 — the silent input-rule half of the family — stays open
+on purpose and stays live.
+
+1. **► CLOSED 2026-08-28: the owner overruled it on the corrected axis (register row
+   51), and the build SHIPPED (ADR 0145 addendum)** — the same caret plugin, a second
+   trigger character, the command registry as its contents, exactly the scope this row
+   predicted. The original reasoning is kept below for provenance.
+   **`/` was WEIGHED AND NOT TAKEN, and the owner may still overrule it.** The evidence
+   is one-sided for a prose tool: every pure writing tool checked — Scrivener, Ulysses,
+   iA Writer, Final Draft — ships neither trigger, and the one comparator that shares
+   this studio's document shape, **Google Docs, ships `@` and has never shipped `/`**.
+   `/` is a block-editor convention with no prose-tool precedent found anywhere. But the
+   owner asked for "inline commands like notion" by name, and Notion is where `/` comes
+   from, so this is recorded as a live choice rather than a settled one. **To close it:**
+   the owner says yes or no. If yes, it is a small unit — the same plugin, a second
+   trigger character, and the command registry rather than the sources as its contents.
+
+## Answered §B rows and items, moved 2026-09-05
+
+_Moved here while merging PR #45, which added a §B row of its own and took the file past
+its 32,000-byte budget. The rule is to archive answered rows rather than thin the writing
+(CLAUDE.md, ADR 0168); the text below is verbatim._
+
+### B25. What ADR 0188 left when it moved the startup chunk — ADR 0188 (NEW, 2026-09-04)
+
+ADR 0188 moved four surfaces out of what the studio downloads before a writer chooses
+anything, and measured everything it did not move. Three things were left, each
+deliberately. The first and the third are now closed; the second is still open.
+
+**(1) The `.ktb` archive — ANSWERED by ADR 0190.** It was the largest occupant of the entry
+chunk after that unit. Closed exactly as this row said to: `hasPendingKtbImport()` reads one
+localStorage key before the `import()`, `backupFolderStore.ts` fetches the writer inside
+`writeAndRotateBackup`, and the chunk has its own budget row and its line in the guard's
+table. One thing this row did not see: `KtbFormatError` sharing a module with the reader
+meant naming a bad file downloaded the whole format, which is where most of the 12.10 kB
+was.
+
+**(2) The tutorial project's seed — ANSWERED by ADR 0196.** Closed as this row said to,
+in two chunks rather than one: the script became `packs/tutorialContent.ts` reached by a
+new `loadContent()` on the seed, and `tutorialSeed.ts` is fetched inside the tutorial
+branch. Two budget rows, two lines in the guard's table, 6.39 kB off the entry.
+
+**(3) A window that loads on first open gives the keyboard back to the body** — CLOSED
+2026-09-04 by ADR 0189. ADR 0188 measured it in Chromium: on a window's FIRST open, where
+the chunk is fetched on the press, Escape left the keyboard on `BODY`, because the shell
+goes `inert` for the modal in the render that opens it, which blurs the trigger to the body
+before the window mounts and reads `document.activeElement`. ADR 0189 took the fix this row
+named — the element to return to is captured when the window is REQUESTED, not when it
+mounts — so Help and Preferences both return the keyboard on a first open. ADR 0197 then
+made Preferences a chunk again, which is what that fix was for. Nothing is left here.
+
+_(B25 — closed 2026-09-04: all three parts are answered on main. (1) by ADR 0190,
+(2) by ADR 0196, (3) by ADR 0189, each named inside the row itself. Its own last
+sentence, that Preferences can go back to being a chunk, is ADR 0197's unit and not
+this row's remainder.)_
+
+### From B17, item 1 (the inline layer's unit 1) — closed 2026-08-28
+
+1. **The inline annotation ENTRY flow is unit 2, not built here** — filter to "Comment",
+   press Tab, type the comment's words right in the line, Enter lifts them out into the
+   record. It is the design's own part 1.2 and its own gated unit. **To close it:** build
+   unit 2. **► CLOSED 2026-08-28 — unit 2 BUILT (ADR 0145 addendum 3)**, with
+   its own honest limits recorded there; item 2 below still stands.
+
+_(Closed by ADR 0145 addendum 3, which built unit 2. Items 2 and 3 of B17 are still
+open and stay in the live file.)_
+
+### From B22 (the 360 reconciliation) — the launch-runbook bullet, closed 2026-09-04
+
+- **The launch-runbook tasks stay in the 360 folder.** The handles and the Facebook
+  username's suspected typo, founder amplification, the `/links` page and platform
+  verification spend are tasks rather than decisions about the studio, and that folder is
+  reachable from `CLAUDE.md` through its own `INDEX.md`. **Closing it:** nothing. This is
+  the line ADR 0181 draws, not an omission.
+
+_(Its own "Closing it" is "nothing": ADR 0181 drew the line deliberately, so the bullet
+records a decision rather than an open question. The other three bullets of B22 stay live.)_

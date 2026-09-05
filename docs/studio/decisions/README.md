@@ -183,15 +183,31 @@ Architecture Decision Records, after Michael Nygard. The point: **a decision is 
 - [0172](0172-both-ends-of-what-a-handoff-file-times.md) — Both ends of what a hand-off file times
 - [0173](0173-the-two-arabic-spelling-questions-a-word-list-can-answer.md) — The two Arabic spelling questions a word list can answer, and the two it cannot
 - [0174](0174-the-arabic-tools-a-writer-runs.md) — The Arabic tools a writer runs, not only reads: six operations, and the three refusals
+- [0175](0175-paragraph-direction-on-the-toolbar.md) — Paragraph direction, on the toolbar: the one Arabic control every product puts there
+- [0176](0176-the-findings-offer-their-fix.md) — The findings offer their fix: a correction on the row, only where there is exactly one
+- [0177](0177-a-finding-you-have-judged-stays-judged.md) — A finding you have judged stays judged: an Ignore the document remembers, at two scopes
 - [0178](0178-dependency-updates-arrive-from-the-root-grouped.md) — Dependency updates arrive from the root, grouped
 - [0179](0179-a-word-file-comes-back-in-as-a-document.md) — A Word file comes back in as a document
 - [0180](0180-ideate-holds-the-named-methods.md) — Ideate holds the named methods, taken from their own sources rather than from any deck
 - [0181](0181-the-owner-rulings-live-in-the-records.md) — The owner's launch rulings live in the records, not only in the launch folder
+- [0182](0182-a-brief-usually-arrives-as-a-file.md) — A brief usually arrives as a file
 - [0183](0183-the-language-equality-law-is-the-studios.md) — The language-equality law is the studio's, not only the website's
 - [0184](0184-the-brand-is-the-studio-in-both-scripts.md) — The brand is the studio, in both scripts: the identity rule and the Arabic mark
 - [0185](0185-adr-numbers-are-claimed-not-guessed.md) — ADR numbers are claimed before the ADR is written, not guessed at the end
+- [0186](0186-the-words-this-project-spells-its-own-way.md) — The words this project spells its own way: one list per project, three ways in, and what it does not silence
 - [0187](0187-the-four-reclaimed-craft-instruments.md) — The four reclaimed craft instruments: why you started, parked worries, the obvious takes, and constraints
 - [0188](0188-what-the-studio-downloads-before-the-writer-chooses.md) — What the studio downloads before the writer chooses anything
 - [0189](0189-the-window-gives-the-keyboard-back-where-it-came-from.md) — The window gives the keyboard back where it came from, on the first open too
 - [0190](0190-the-project-file-arrives-when-a-file-is-made-or-read.md) — The project file arrives when a file is being made or read, not when the studio opens
+- [0191](0191-checks-declared-per-format.md) — Checks are declared per Format, and copy's own checks arrive
+- [0192](0192-reader-awareness-and-copy-scaffolds.md) — The reader in the brief, and the copy structures that read it
+- [0193](0193-findings-that-read-the-whole-job.md) — Findings that read the whole job: the campaign that knows itself
+- [0194](0194-options-carry-their-reasons-and-lines-come-back.md) — Options carry their reasons, and the lines you kept come back on the slot they belong to
+- [0195](0195-copy-deck-missing-list-packs-and-notes.md) — The copy deck grows up: the note that goes out, the missing-list, and three packs
 - [0196](0196-the-tutorial-arrives-when-a-writer-opens-it.md) — The tutorial arrives when a writer opens it
+- [0197](0197-preferences-arrives-when-a-writer-opens-it.md) — Preferences arrives when a writer opens it, now that the keyboard comes back
+- [0198](0198-the-version-panel-and-the-change-note.md) — The version panel and the change note
+- [0199](0199-library-workspace-redesign.md) — The Library belongs to the Studio workspace (reverted by ADR 0201)
+- [0200](0200-ad-variant-matrix.md) — Ad-Variant Matrix across platforms (reverted by ADR 0201)
+- [0201](0201-back-out-the-unaccepted-codex-surfaces.md) — Two surfaces go back, and what a rebuild owes
+- [0208](0208-the-slot-and-its-published-cap.md) — The slot and its published cap. Three spellings of one fact — a destination profile’s `PackagingFieldRule`, a `Format.hardCap` no surface ever showed because it carried no source, and X’s 280 living as prose inside a slot’s `hint` where nothing counted it — become one cited `LengthCap` and one counter (`capCount`). The load-bearing fix is Arabic: YouTube publishes the description’s 5,000 as CHARACTERS on its Help page and as BYTES in its Data API, so an Arabic description reaches the real wall at about half the character count, and the field had been reporting “2,400 characters remaining” of something already refused. A field now carries every cap its destination publishes and the readout binds on whichever has least room. `SectionSlot.cap` is new (a per-slot cap, distinct from `max`, which counts sections) and `LengthUnit ‘chars’` is finally handled. What YouTube DOES at a limit is deliberately not declared: Google’s pages were unreachable on 2026-09-04, and an unstated posture is not “refuses”. Guarded by `publishedCaps.test.ts` — every shipped cap carries a source, every stated posture carries its own.

@@ -96,8 +96,10 @@ import {
   emptyBrief,
   isBriefEmpty,
   projectBriefOf,
+  projectLexiconOf,
   resolveProjectBrief,
   withProjectBrief,
+  withProjectLexicon,
   packagingOf,
   runtimeTargetOf,
   setPronunciationField,
@@ -105,7 +107,11 @@ import {
   withRuntimeTarget,
   makeSavedLine,
   makeVersion,
+  openPromises,
   markPromisePayoff as markPromisePayoffPure,
+  keepForeignPromise as keepForeignPromisePure,
+  dropKeptPromise as dropKeptPromisePure,
+  type ForeignPromise,
   migrateLegacyMaterials,
   migrateLegacyNotes,
   groupDocumentsByProject,
@@ -126,6 +132,7 @@ import {
   translatorNotesOf,
   withTranslatorNotes,
   setTranslatorNote as setTranslatorNotePure,
+  type ParagraphDirectionSpan,
   type TextMark,
   heldBeatIntegrity,
   heldBeatsForSection,
@@ -157,12 +164,16 @@ import {
   restoreRangeComments,
   restoreLinks,
   restorePassageLinks,
+  labelTake as labelTakePure,
   restoreTake as restoreTakePure,
   searchDocuments,
   prepareBackCatalogueFile,
+  type BriefImportField,
   type BackCataloguePreparation,
   setSceneCard as setSceneCardPure,
+  setHandoffNote as setHandoffNotePure,
   toggleBeat as toggleBeatPure,
+  toggleScaffoldStep as toggleScaffoldStepPure,
   parkWorry as parkWorryPure,
   removeWorry as removeWorryPure,
   setConstraint as setConstraintPure,
@@ -192,6 +203,7 @@ import {
   type RuntimeTarget,
   type ScreenNoteKind,
   type ShotRowField,
+  type LexiconEntry,
   type Project,
   type ProjectRepository,
   type SavedLine,
@@ -212,6 +224,7 @@ import {
   type ProjectTypeDocumentSeed,
 } from '@katib/packs'
 import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+import type { readBriefFile } from '@/shared/fileImports'
 import {
   checkPersisted,
   requestPersistOnce,
@@ -252,6 +265,7 @@ import {
   getVersion,
   listVersions,
   updateVersionLabel,
+  updateVersionNote,
 } from '@/shared/persistence/versionsStore'
 import {
   appendCutVerified,
@@ -326,6 +340,20 @@ export interface BackCatalogueFileResult {
    */
   left?: readonly string[]
 }
+
+/**
+ * What one brief file did (ADR 0182). Never a boolean: the writer has to be able to see
+ * which of their fields the file filled and, just as importantly, which of its passages
+ * this studio's brief had no field for.
+ */
+export type BriefFileImportOutcome =
+  | {
+      ok: true
+      placed: readonly { fieldId: string; heading: string }[]
+      unplaced: readonly { heading: string; text: string; reason: 'no-matching-field' | 'field-already-written' }[]
+      left: readonly string[]
+    }
+  | { ok: false; reason: string }
 
 /** The small persistence seam is injectable so every failure point can be proved. */
 export interface BackCataloguePersistence {
@@ -604,7 +632,13 @@ export interface StudioValue {
   // Editing (in memory; dirty until saved)
   editSection: (
     sectionId: string,
-    patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
+    patch: {
+      title?: string
+      body?: string
+      threads?: string[]
+      marks?: readonly TextMark[]
+      paragraphDirections?: readonly ParagraphDirectionSpan[]
+    },
     options?: EditOptions,
   ) => void
   /**
@@ -620,7 +654,12 @@ export interface StudioValue {
    * document is the one to keep. Marks dirty, records one ⌘Z step, and speaks up if
    * anything detached, exactly as `editSection` does.
    */
-  applyProseOperation: (run: (doc: StudioDocument) => StudioDocument) => void
+  // Named `applyProseOperation` when ADR 0174 added it, and renamed here (ADR 0176) by
+  // its second caller: a finding's fix can land in a Packaging title, which is
+  // writer-typed text the same checks judge but is not prose in the manuscript. The door
+  // was always about the whole DOCUMENT, and the narrower name would have misled the
+  // next reader.
+  applyDocumentOperation: (run: (doc: StudioDocument) => StudioDocument) => void
   /** Set a section's threads (the named lanes it belongs to) — tagging from the manuscript. */
   setSectionThreads: (sectionId: string, threads: string[]) => void
   /** Say what a section IS, from the Format's own roles — or take the role off (`null`). */
@@ -643,6 +682,23 @@ export interface StudioValue {
   reopenPromise: (promiseId: string) => void
   /** Take a promise mark off the piece entirely. */
   removePromise: (promiseId: string) => void
+  /**
+   * Open promises made in the OTHER documents of this job that nothing there keeps
+   * (ADR 0193). Read from the store when the open document changes, so the Inspector and
+   * the Markers menu read one list rather than each building their own. Empty for a
+   * project type that declares no cross-document payoff.
+   */
+  jobPromises: readonly ForeignPromise[]
+  /**
+   * This document's own open promises that another document of the job has taken as its
+   * payoff, with the document that took it. Read alongside `jobPromises` and for the same
+   * reason: without it a promise reads as open here and as kept there.
+   */
+  promisesKeptElsewhere: readonly { promiseId: string; byTitle: string }[]
+  /** Mark the given section as the payoff for a promise made in another document. */
+  keepPromiseFromElsewhere: (promise: ForeignPromise, sectionId: string) => void
+  /** Take that mark off — the promise goes open again across the job. */
+  dropKeptPromise: (id: string) => void
   /** Add measured silence associated with a Section. */
   addHeldBeat: (sectionId: string, durationSeconds: number, intention: string) => void
   editHeldBeat: (
@@ -718,11 +774,28 @@ export interface StudioValue {
    */
   editProjectBrief: (updater: (brief: Brief) => Brief, coalesceKey?: string) => void
   /**
+   * Fill this job's brief from a file it arrived as (ADR 0182). The FIELDS come from
+   * the caller, which reads them off the project type's own profile — so every project
+   * type that has a brief has this, in its own words, and none of them is named here.
+   * One undoable step, and it never overwrites a field the writer has written.
+   */
+  importProjectBrief: (file: File, fields: readonly BriefImportField[]) => Promise<BriefFileImportOutcome>
+  /**
+   * Change this project's own names and terms (ADR 0186). Rides the same edit ledger the
+   * brief does, so ⌘Z in one of its fields undoes THAT field.
+   */
+  editProjectTerms: (
+    updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
+    coalesceKey?: string,
+  ) => void
+  /**
    * The resolved brief for the job the open document belongs to — the project's own, or
    * the one still on a document from before the move. Always a record, never null: a
    * job always has a brief, even when every line of it is blank.
    */
   projectBrief: Brief
+  /** This project's own names and terms. Empty for a project that has never had any. */
+  projectTerms: readonly LexiconEntry[]
   /**
    * Read one stored document in full, by id. Used where a surface genuinely needs the
    * BODY of a document that is not open — Hand off's chosen scope (ADR 0037 §3), which
@@ -894,6 +967,8 @@ export interface StudioValue {
   lockDraft: (label: string) => void
   /** Rename a stored version's label (naming a milestone). */
   renameVersion: (versionId: string, label: string) => void
+  /** Write (or clear) one version's own account of what changed (ADR 0198). */
+  describeVersion: (versionId: string, note: string) => void
 
   // Cuts tray (removed sections, kept so nothing is lost — the PERSISTENT layer
   // beyond the 6-second undo toast; the two coexist). Browse/search/restore from
@@ -919,6 +994,12 @@ export interface StudioValue {
   removeTake: (takeId: string) => void
   /** Put a removed alternate back in its list. */
   restoreTake: (takeId: string) => void
+  /**
+   * Give an alternate the writer's own name, or the reason it exists (ADR 0194). Either
+   * half alone is a legitimate call; both are free text. A removed alternate can be
+   * named too — the killed line is the one whose reason goes missing.
+   */
+  labelTake: (takeId: string, patch: { name?: string; note?: string }) => void
 
   // The craft drawer (roadmap Phase 3) — optional, pull-only, post-hoc (Charter
   // principle 6). None of this leads: nothing below runs, appears or changes a word
@@ -928,8 +1009,25 @@ export interface StudioValue {
    * one ⌘Z step, dirty until saved.
    */
   toggleBeat: (beatId: string) => void
+  /**
+   * Tick a step off one of the craft drawer's copy scaffolds, or untick it (ADR 0192).
+   * The same document edit `toggleBeat` is — one ⌘Z step, dirty until saved.
+   *
+   * It is handed the sheet's OWN step order because the catalogue those steps come from
+   * is deliberately not reachable from here: this provider is in the first file a
+   * writer downloads, and importing a lookup would bring every credit and step note
+   * with it (`scaffoldSheets.ts`'s own header states the measurement). The drawer that
+   * ticks a step already has the sheet in its hand.
+   */
+  toggleScaffoldStep: (scaffoldId: string, stepId: string, stepIds: readonly string[]) => void
   /** Write a section's scene card ("who wants what" / "what blocks it"). */
   setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
+  /**
+   * Write the note that goes out with a section — what the next person needs to build
+   * this piece of copy (ADR 0195). A document edit like any other: one ⌘Z step per
+   * phrase, dirty until saved. Blanking it deletes the record.
+   */
+  setHandoffNote: (sectionId: string, note: string) => void
   /**
    * The lines the writer has kept, newest first. LIBRARY-WIDE, not per document —
    * a line is only worth resurfacing once you are working on something else.
@@ -1347,6 +1445,21 @@ export function StudioProvider({
     // the answer. Depending on the project OBJECT would re-run this on every keystroke.
   }, [activeProjectId, projectMemberKey, hasStoredProjectBrief, repository])
 
+  /**
+   * This project's own names and terms (ADR 0186). Read straight off the project record —
+   * there is no read-forward here and no migration, because unlike the brief this record
+   * never lived anywhere else: a project with no stored list has no words of its own,
+   * which is the true answer for every project on disk.
+   */
+  const projectTerms = useMemo(
+    () => (activeProjectRecord ? projectLexiconOf(activeProjectRecord) : []),
+    [activeProjectRecord],
+  )
+  const projectTermsRef = useRef<readonly LexiconEntry[]>(projectTerms)
+  useEffect(() => {
+    projectTermsRef.current = projectTerms
+  }, [projectTerms])
+
   /** The one brief the whole job is decided by — what every reader here is handed. */
   const projectBrief = useMemo(
     () => storedProjectBrief ?? inheritedBrief ?? emptyBrief(),
@@ -1598,6 +1711,58 @@ export function StudioProvider({
       const next = updater(current)
       if (next === current) return
       const nextProject = withProjectBrief(project, next)
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc, takes: filed, project },
+        { doc, takes: filed, project: nextProject },
+        { coalesceKey },
+      )
+    },
+    [commitSnapshot, projectOf],
+  )
+
+  /**
+   * Fill the brief from a file (ADR 0182). The reader is lazy for the same reason the
+   * Word one is, and the whole fill is ONE `editProjectBrief` call, so ⌘Z takes the
+   * import back in a single step exactly as it takes back a typed line.
+   */
+  const importProjectBrief = useCallback(
+    async (file: File, fields: readonly BriefImportField[]): Promise<BriefFileImportOutcome> => {
+      let reading: Awaited<ReturnType<typeof readBriefFile>>
+      try {
+        const { readBriefFile: read } = await import('@/shared/fileImports')
+        reading = await read(file, fields)
+      } catch {
+        return { ok: false, reason: 'That file could not be read. It takes .txt, Markdown and Word (.docx) files.' }
+      }
+      const result = reading.fill(projectBriefRef.current)
+      if (result.placed.length > 0) editProjectBrief(() => result.brief)
+      return { ok: true, placed: result.placed, unplaced: result.unplaced, left: reading.left }
+    },
+    [editProjectBrief],
+  )
+
+  /**
+   * Change this project's own names and terms (ADR 0186) — `editProjectBrief`'s twin, and
+   * deliberately the same three lines: read the project the open document belongs to, run
+   * the updater, and commit the changed PROJECT beside the document on one undo step. The
+   * list is a fact about the project, so it is written through exactly as a rename and a
+   * reorder already are.
+   */
+  const editProjectTerms = useCallback(
+    (
+      updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
+      coalesceKey?: string,
+    ) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const current = projectTermsRef.current
+      const next = updater(current)
+      if (next === current) return
+      const nextProject = withProjectLexicon(project, next)
       if (nextProject === project) return
       const filed = takesRef.current
       commitSnapshot(
@@ -2071,7 +2236,8 @@ export function StudioProvider({
     async (targetFormatId: string) => {
       const doc = activeDocRef.current
       if (!doc) return
-      const targets = repurposeTargetsFor(formatFor(doc.formatId), listFormats())
+      const sourceFormat = formatFor(doc.formatId)
+      const targets = repurposeTargetsFor(sourceFormat, listFormats())
       const target = targets.find((candidate) => candidate.id === targetFormatId)
       if (!target) return
       if (!protectVisibleWork('start the new document')) return
@@ -2083,6 +2249,9 @@ export function StudioProvider({
         const derived = deriveDocumentFromSource({
           source: doc,
           target,
+          // The source Format's lane role, when it declares one (ADR 0193): a section
+          // cut from a Pillar arrives already carrying that Pillar's name as a thread.
+          ...(sourceFormat.laneRole === undefined ? {} : { sourceLaneRole: sourceFormat.laneRole }),
           ...(newestVersion
             ? {
                 sourceVersion: {
@@ -2684,15 +2853,13 @@ export function StudioProvider({
       if (file.name.toLowerCase().endsWith('.docx')) {
         try {
           // Reached the same way the Word ENCODER is (ADR 0130's code-split seam, ADR
-          // 0143 §2): a writer who never opens a Word file never loads the reader. It
-          // is small — nothing like the encoder — but the entry budget is the studio's
-          // tightest, and a reader used once a project has no business sitting in it.
-          // The PREPARATION goes with it: `importWordFile` does both halves inside the
-          // chunk, so core's Word-only block conversion is not entry code either.
-          const { importWordFile } = await import('@/shared/importDocx')
-          const reading = await importWordFile(file, options)
-          left = reading.left
-          prepared = reading.prepared
+          // 0143 §2): a writer who never opens a Word file never loads the reader, the
+          // OOXML walker, or the core function that turns its blocks into sections. The
+          // entry budget is this studio's tightest and none of that belongs in it.
+          const { importWordDocument } = await import('@/shared/fileImports')
+          const done = await importWordDocument(file, options)
+          left = done.left
+          prepared = done.prepared
         } catch {
           results.push({ filename: file.name, imported: false, reason: backCatalogueFailureMessage('unreadable-file') })
           continue
@@ -3063,7 +3230,13 @@ export function StudioProvider({
   const editSection = useCallback(
     (
       sectionId: string,
-      patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
+      patch: {
+        title?: string
+        body?: string
+        threads?: string[]
+        marks?: readonly TextMark[]
+        paragraphDirections?: readonly ParagraphDirectionSpan[]
+      },
       options?: EditOptions,
     ) => {
       // Typing runs merge per field, so ⌘Z takes back a phrase rather than a letter —
@@ -3104,7 +3277,7 @@ export function StudioProvider({
    * a deliberate act, so ⌘Z takes the whole sweep back in one press and never merges
    * into the typing run that preceded it.
    */
-  const applyProseOperation = useCallback(
+  const applyDocumentOperation = useCallback(
     (run: (doc: StudioDocument) => StudioDocument) => {
       const before = activeDocRef.current
       applyEdit((cur) => run(cur))
@@ -3153,6 +3326,24 @@ export function StudioProvider({
   const toggleBeat = useCallback(
     (beatId: string) => {
       applyEdit((cur) => toggleBeatPure(cur, beatId))
+    },
+    [applyEdit],
+  )
+
+  const toggleScaffoldStep = useCallback(
+    (scaffoldId: string, stepId: string, stepIds: readonly string[]) => {
+      applyEdit((cur) => toggleScaffoldStepPure(cur, scaffoldId, stepId, stepIds))
+    },
+    [applyEdit],
+  )
+
+  const setHandoffNote = useCallback(
+    (sectionId: string, note: string) => {
+      // Same coalescing rule as the scene card above: typing merges into one undo step,
+      // so ⌘Z takes back a phrase rather than a letter.
+      applyEdit((cur) => setHandoffNotePure(cur, sectionId, note), {
+        coalesceKey: `handoff-note:${sectionId}`,
+      })
     },
     [applyEdit],
   )
@@ -3341,6 +3532,38 @@ export function StudioProvider({
   const removePromise = useCallback(
     (promiseId: string) => {
       applyEdit((cur) => removePromisePure(cur, promiseId))
+    },
+    [applyEdit],
+  )
+
+  /**
+   * KEEP A PROMISE MADE NEXT DOOR (ADR 0193) — the section the writer is in pays off a
+   * promise made in another document of the same job. The record lands HERE, on the
+   * document that keeps it, so it goes through the same single edit door as every other
+   * mark and is one undo step (see `KeptPromise` for why it is not a field on the
+   * promise itself).
+   */
+  const keepPromiseFromElsewhere = useCallback(
+    (promise: ForeignPromise, sectionId: string) => {
+      const before = activeDocRef.current
+      applyEdit((cur) =>
+        keepForeignPromisePure(cur, promise, sectionId, { id: crypto.randomUUID(), now: nowIso() }),
+      )
+      if (activeDocRef.current !== before) {
+        setNotice(
+          infoNotice(
+            `Payoff marked. That promise was set up in "${promise.sourceTitle}" and is closed across this project.`,
+          ),
+        )
+      }
+    },
+    [applyEdit],
+  )
+
+  /** Take that mark off — the promise goes open again everywhere in the job. */
+  const dropKeptPromise = useCallback(
+    (id: string) => {
+      applyEdit((cur) => dropKeptPromisePure(cur, id))
     },
     [applyEdit],
   )
@@ -4320,6 +4543,15 @@ export function StudioProvider({
     [applyTakes],
   )
 
+  // Name an alternate, or say why it exists (ADR 0194). One undo step, like every other
+  // take operation, and a no-op — no commit, no store write — when nothing changed.
+  const labelTake = useCallback(
+    (takeId: string, patch: { name?: string; note?: string }) => {
+      applyTakes((filed) => labelTakePure(filed, takeId, patch))
+    },
+    [applyTakes],
+  )
+
   // The alternates for one section, newest first — what the Takes group and the
   // section's "N takes" chip both read. A section nothing has been filed against
   // answers with an empty list, so the zero-state renders nothing at all.
@@ -4683,6 +4915,18 @@ export function StudioProvider({
     [bumpVersions],
   )
 
+  // Write a version's change note (ADR 0198) — the writer's own account of what changed
+  // in it, which a copy deck's start-here page prints verbatim. Store-only, exactly like
+  // the rename above, so it bumps the same revision to re-render the tab. No notice: the
+  // sentence they typed is on screen, in the row, which is the whole of the feedback.
+  const describeVersion = useCallback(
+    (versionId: string, note: string) => {
+      updateVersionNote(versionId, note)
+      bumpVersions()
+    },
+    [bumpVersions],
+  )
+
   // The Cuts tray reader. Like `versions`, it re-reads the store whenever `cutsRev`
   // changes (a record/restore/clear), so the Cuts tab always shows the current tray.
   const cuts = useCallback(
@@ -4787,6 +5031,91 @@ export function StudioProvider({
     )
   }, [activeDocument, projects])
 
+  /**
+   * THE JOB'S OPEN PROMISES (ADR 0193) — the setups made in the other documents of this
+   * project that nothing there pays off.
+   *
+   * Read from the store rather than held in memory, because the studio keeps SUMMARIES
+   * of the library and only ever loads the body it is editing. The read runs when the
+   * open document changes and when the project's membership changes, which is exactly
+   * when the answer can differ; it never runs on a keystroke.
+   *
+   * Gated on pack data, not on a project type's name: a type declares `'payoff'` among
+   * its `jobObservations` when a promise in it legitimately crosses documents (the
+   * Campaign does; a video job, whose promises are paid off inside the script, does not),
+   * so the read does not happen at all where the capability is not declared.
+   *
+   * What the writer's OWN document keeps is deliberately left in: the consumer subtracts
+   * it live, so a promise leaves the list the moment it is marked rather than on the next
+   * read.
+   */
+  const [jobPromises, setJobPromises] = useState<readonly ForeignPromise[]>([])
+  /**
+   * The OPEN document's own promises that another document of the job has taken as its
+   * payoff (ADR 0193). Without this the two ends contradict each other on screen: the
+   * Message says the promise is kept and the Newsletter that made it still calls it open,
+   * because a promise's own document cannot see a record that lives next door.
+   */
+  const [promisesKeptElsewhere, setPromisesKeptElsewhere] = useState<
+    readonly { promiseId: string; byTitle: string }[]
+  >([])
+  const activeProjectTypeId = activeProject ? projectTypeIdOf(activeProject) : null
+  const siblingIds = useMemo(() => {
+    if (!activeDocument) return ''
+    const projectId = projectIdOf(activeDocument)
+    return documents
+      .filter((row) => projectIdOf(row) === projectId && row.id !== activeDocument.id)
+      .map((row) => row.id)
+      .sort()
+      .join(' ')
+  }, [documents, activeDocument])
+  useEffect(() => {
+    const doc = activeDocRef.current
+    const declares =
+      activeProjectTypeId !== null &&
+      (projectTypeFor(activeProjectTypeId).jobObservations ?? []).includes('payoff')
+    if (!doc || !declares || siblingIds === '') {
+      setJobPromises([])
+      setPromisesKeptElsewhere([])
+      return
+    }
+    let alive = true
+    void Promise.all(
+      siblingIds.split(' ').map((id) => repository.get(id).catch(() => undefined)),
+    ).then((loaded) => {
+      if (!alive) return
+      const others = loaded.filter((found): found is StudioDocument => found !== undefined)
+      // A promise another document already keeps is closed, and is not offered again.
+      const kept = new Set<string>()
+      for (const other of others) {
+        for (const row of other.keptPromises ?? []) kept.add(`${row.sourceDocumentId} ${row.promiseId}`)
+      }
+      setPromisesKeptElsewhere(
+        others.flatMap((other) =>
+          (other.keptPromises ?? [])
+            .filter((row) => row.sourceDocumentId === doc.id)
+            .map((row) => ({ promiseId: row.promiseId, byTitle: other.title })),
+        ),
+      )
+      const rows: ForeignPromise[] = []
+      for (const other of others) {
+        for (const promise of openPromises(other)) {
+          if (kept.has(`${other.id} ${promise.id}`)) continue
+          rows.push({
+            sourceDocumentId: other.id,
+            sourceTitle: other.title,
+            promiseId: promise.id,
+            setupText: promise.setupText,
+          })
+        }
+      }
+      setJobPromises(rows)
+    })
+    return () => {
+      alive = false
+    }
+  }, [siblingIds, activeProjectTypeId, repository])
+
   // The pace the LENGTH ticker counts at — the same resolution the Two Clocks readout
   // beside it uses, including the writer's own pace (N6). It was `activeFormat
   // ?.tempoWpm ?? DEFAULT_WPM`, which ignored the writer entirely, so setting a pace
@@ -4866,7 +5195,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
-      applyProseOperation,
+      applyDocumentOperation,
       setSectionThreads,
       setSectionRole,
       toggleReel,
@@ -4874,6 +5203,10 @@ export function StudioProvider({
       markPromisePayoff,
       reopenPromise,
       removePromise,
+      jobPromises,
+      promisesKeptElsewhere,
+      keepPromiseFromElsewhere,
+      dropKeptPromise,
       addHeldBeat,
       editHeldBeat,
       reorderHeldBeat,
@@ -4896,7 +5229,10 @@ export function StudioProvider({
       editTarget,
       editBrief,
       editProjectBrief,
+      importProjectBrief,
       projectBrief,
+      editProjectTerms,
+      projectTerms,
       readDocument,
       addTranslation,
       removeTranslation,
@@ -4947,6 +5283,7 @@ export function StudioProvider({
       restoreVersion,
       lockDraft,
       renameVersion,
+      describeVersion,
       cuts,
       restoreCut,
       takes,
@@ -4955,8 +5292,11 @@ export function StudioProvider({
       chooseTake,
       removeTake,
       restoreTake,
+      labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
+      setHandoffNote,
       setSpark,
       parkWorry,
       setWorrySettled,
@@ -5028,7 +5368,7 @@ export function StudioProvider({
       activeDocument,
       activeFormat,
       editSection,
-      applyProseOperation,
+      applyDocumentOperation,
       setSectionThreads,
       setSectionRole,
       toggleReel,
@@ -5036,6 +5376,10 @@ export function StudioProvider({
       markPromisePayoff,
       reopenPromise,
       removePromise,
+      jobPromises,
+      promisesKeptElsewhere,
+      keepPromiseFromElsewhere,
+      dropKeptPromise,
       addHeldBeat,
       editHeldBeat,
       reorderHeldBeat,
@@ -5058,7 +5402,10 @@ export function StudioProvider({
       editTarget,
       editBrief,
       editProjectBrief,
+      importProjectBrief,
       projectBrief,
+      editProjectTerms,
+      projectTerms,
       readDocument,
       addTranslation,
       removeTranslation,
@@ -5108,6 +5455,7 @@ export function StudioProvider({
       restoreVersion,
       lockDraft,
       renameVersion,
+      describeVersion,
       cuts,
       restoreCut,
       takes,
@@ -5116,8 +5464,11 @@ export function StudioProvider({
       chooseTake,
       removeTake,
       restoreTake,
+      labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
+      setHandoffNote,
       setSpark,
       parkWorry,
       setWorrySettled,

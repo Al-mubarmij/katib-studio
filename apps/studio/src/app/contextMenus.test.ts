@@ -133,6 +133,7 @@ function contextWithEditor(): CommandContext {
     openPromises: [{ id: 'p1', text: 'A promise' }],
     markPromiseSetup: noop,
     markPromisePayoff: noop,
+    keepPromiseFromElsewhere: noop,
     materials: [],
     linkMaterial: noop,
     removeMaterial: noop,

@@ -79,6 +79,7 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     openPromises: [],
     markPromiseSetup: () => {},
     markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
     materials: [],
     linkMaterial: () => {},
     removeMaterial: () => {},
@@ -139,7 +140,7 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     expect(projectTypeFor('project.from-a-pack-nobody-installed').id).toBe(BLANK_PROJECT_TYPE.id)
     // And it still resolves to a real, working type — two nodes and nothing behind
     // anything it does not have.
-    expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials'])
+    expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials', 'terms'])
   })
 
   it('offers a SECOND production kind that declares no video anything (ADR 0158)', () => {

@@ -72,6 +72,7 @@ import { ARABIC_SPEAKING_BAND, normalisePaceDefaults, type PaceDefaults } from '
 import { arabicLetterCounts } from './searchNormalization'
 import {
   captureDurableTextRange,
+  countGraphemes,
   durableTextRangeIntegrity,
   reanchorDurableTextRange,
   reanchorDurableTextRangeAfterEdit,
@@ -87,6 +88,12 @@ import {
   type TextMark,
 } from './textMarks'
 import {
+  paragraphDirectionsOf,
+  readParagraphDirections,
+  remapParagraphDirections,
+  type ParagraphDirectionSpan,
+} from './paragraphDirection'
+import {
   breathMarkPositionIssues,
   captureBreathMark,
   remapBreathMarks,
@@ -97,6 +104,9 @@ import {
 import { isTranslationsEmpty, translationsOf, type Translation } from './translations'
 // Same posture, for the translator's note per section (LEX-036).
 import { isTranslatorNotesEmpty, type TranslatorNotes } from './translatorNotes'
+// TYPE only, and the edge runs one way at runtime: `findingDismissals.ts` reads this
+// module's document, never the reverse (ADR 0177).
+import { type FindingDismissal } from './findingDismissals'
 import { isSpokenSurface, type Format } from './types'
 
 /** A plainly-labeled status. The label IS the signal; rendering never carries meaning by colour alone (ADR 0004). */
@@ -155,6 +165,26 @@ export interface Section {
   intention?: string
   obstacle?: string
   /**
+   * THE NOTE THAT GOES OUT WITH THIS SECTION (ADR 0195) — what the next person needs to
+   * know to build this piece of copy: where it sits, what the link points at, what the
+   * picture beside it shows. A copy deck's own most load-bearing convention is a notes
+   * column beside each page or asset, and it is read by the designer and the developer,
+   * not kept by the writer (`research/copywriting-deliverables-and-tools.md` §1).
+   *
+   * So it is NOT a comment. `comments` are the writer's own margin notes and are held
+   * back by default (ADR 0027); this is part of the hand-off and is written to be read
+   * by somebody else. It is also not `intention`/`obstacle` above, which are the craft
+   * drawer's scene card and stay behind.
+   *
+   * Whether a section can carry one at all is DATA: the project's hand-off recipe
+   * declares `sectionNote` or it does not (`PublishRecipe.sectionNote`), so a kind of
+   * production with no deck shows no such field. Its absence never blocks a hand-off.
+   *
+   * Optional and residue-free, the same posture as `intention`: blanking it DELETES the
+   * key rather than storing an empty string. Read it through `handoffNoteOf`.
+   */
+  handoffNote?: string
+  /**
    * The writer's own formatting — bold, italic, underline, highlight and text colour —
    * as SPANS over `body`, never as characters in it (ADR 0035).
    *
@@ -169,6 +199,18 @@ export interface Section {
    * damaged value as `[]`.
    */
   marks?: TextMark[]
+  /**
+   * The paragraphs whose text DIRECTION the writer set by hand, as spans over `body`
+   * (ADR 0175). Absent, and absent from a paragraph, means auto — the browser's
+   * first-strong-character rule, which is the right default and the wrong answer often
+   * enough to need an override.
+   *
+   * Optional and residue-free, the same posture as `marks` and `reel`: a document nobody
+   * has set a direction in carries no key, clearing the last one DELETES the array, and
+   * every reader goes through `paragraphDirectionsOf(section)`, which reads a missing or
+   * damaged value as `[]` and snaps every surviving span to a real paragraph.
+   */
+  paragraphDirections?: ParagraphDirectionSpan[]
 }
 
 /**
@@ -259,6 +301,44 @@ export interface StoryPromise {
   setupText: string
   /** The section marked as the payoff. Absent while the promise is still OPEN. */
   payoffSectionId?: string
+  createdAt: string // ISO
+}
+
+/**
+ * A promise made in ANOTHER document of the same job, and the section HERE that keeps it
+ * (ADR 0193, roadmap M2).
+ *
+ * WHY IT IS NOT A FIELD ON `StoryPromise`. A promise's payoff has always been a section
+ * of the promise's own document, and for a script that is the whole truth. A campaign's
+ * is not: the ad promises and the landing page pays off
+ * (`reference/copywriting-studio/01-pains-and-answers.md` section 2). The obvious change
+ * - a `payoffDocumentId` beside `payoffSectionId` - would put the record on the document
+ * that made the promise, which is the one document the writer is NOT in when they mark
+ * it. That is a write into a document nobody has open: outside the single edit door, so
+ * outside undo (ADR 0003's direct-manipulation rule), and a mark the writer could not
+ * take back with one keystroke.
+ *
+ * So the KEEPING is a fact about the document that keeps it, and it is written where the
+ * writer is standing. One fact, one home (ADR 0013): `StoryPromise.payoffSectionId` still
+ * means "the payoff is a section of mine", and this means "a section of mine keeps one
+ * made next door". Neither can say what the other says.
+ *
+ * `setupText` and `sourceTitle` are copies taken at the moment of the mark, for the same
+ * reason `SectionLink.sourceTitle` is one: the row still reads after the other document
+ * is renamed, and still names what was promised after it is deleted.
+ */
+export interface KeptPromise {
+  id: string
+  /** The document the promise was set up in. */
+  sourceDocumentId: string
+  /** That document's title when the mark was made. */
+  sourceTitle: string
+  /** The promise's own id inside that document. */
+  promiseId: string
+  /** The setup in the writer's own words, as it read when the mark was made. */
+  setupText: string
+  /** The section in THIS document that keeps it. */
+  payoffSectionId: string
   createdAt: string // ISO
 }
 
@@ -368,6 +448,13 @@ export interface StudioDocument {
    * so it travels with save, export/import and version restore.
    */
   promises?: StoryPromise[]
+  /**
+   * Promises made in OTHER documents of the same job that a section here pays off (see
+   * `KeptPromise`, ADR 0193). Optional and residue-free, the same posture as `promises`
+   * above: a document that keeps none carries no key, and dropping the last one DELETES
+   * the array.
+   */
+  keptPromises?: KeptPromise[]
   /** Ordered measured silences associated with Sections. Missing means none. */
   heldBeats?: HeldBeat[]
   /** Writer-authored comments attached to durable manuscript body ranges. */
@@ -464,6 +551,18 @@ export interface StudioDocument {
     importedAt: string
   }
   /**
+   * The findings this writer has already judged and set aside (ADR 0177). Document DATA,
+   * not a view setting: a judgement is about THESE words in THIS piece, so it travels
+   * with the writing through save, `.ktb` export/import, duplication and version restore,
+   * and never leaks into another document.
+   *
+   * Optional and residue-free like every optional record here — a document nobody has
+   * ignored anything in carries no key, and taking the last judgement back DELETES the
+   * key rather than storing `[]`. Read it through `dismissalsOf` in
+   * `findingDismissals.ts`, which is also where the whole reasoning lives.
+   */
+  dismissedFindings?: FindingDismissal[]
+  /**
    * The beats ticked off on the craft drawer's 15-beat sheet (`craft.ts`), in sheet
    * order. A checklist the writer keeps, nothing more: no score is derived from it and
    * nothing is ever rewritten because of it (ADR 0004).
@@ -473,6 +572,21 @@ export interface StudioDocument {
    * as `[]` (`doc.beatSheet ?? []`).
    */
   beatSheet?: string[]
+  /**
+   * The steps ticked off on the craft drawer's copy scaffolds (`copyScaffolds.ts`,
+   * ADR 0192), keyed by the scaffold's id and stored in that sheet's own order. A
+   * writer can keep more than one sheet on one piece, so this is a bag rather than a
+   * list — the same reason `Packaging.chapterLabels` is one.
+   *
+   * The same checklist `beatSheet` above is, for a catalogue with more than one sheet
+   * in it, and under the same rule: no score is derived from it and nothing is ever
+   * rewritten because of it (ADR 0004).
+   *
+   * Optional and residue-free in both directions: unticking a sheet's last step drops
+   * the sheet, and dropping the last sheet DELETES the key. Read a missing value as
+   * `{}` (`doc.scaffoldSheets ?? {}`).
+   */
+  scaffoldSheets?: Record<string, string[]>
   /**
    * THE FOUR RECLAIMED CRAFT INSTRUMENTS (`craftInstruments.ts`, ADR 0187) — four small
    * records of the writer's OWN words, kept beside the piece and read back later: the
@@ -770,6 +884,14 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
     }
     return next
   })
+  // The foreign promises this document keeps travel with the copy, re-pointed at the
+  // copy's own sections and with fresh ids, exactly as `promises` above: the copy is a
+  // real document of the job, and a payoff it keeps is a payoff it keeps.
+  const keptPromises: KeptPromise[] = (doc.keptPromises ?? []).map((row) => ({
+    ...row,
+    id: mintOwnedId(),
+    payoffSectionId: idMap.get(row.payoffSectionId) ?? row.payoffSectionId,
+  }))
   const heldBeats: HeldBeat[] = (doc.heldBeats ?? []).map((beat) => ({
     ...beat,
     id: opts.heldBeatId?.(beat.id) ?? mintOwnedId(),
@@ -835,6 +957,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (doc.projectId !== undefined) copy.projectId = doc.projectId
   if (doc.importRecord !== undefined) copy.importRecord = structuredClone(doc.importRecord)
   if (doc.beatSheet !== undefined) copy.beatSheet = [...doc.beatSheet]
+  if (doc.scaffoldSheets !== undefined) copy.scaffoldSheets = structuredClone(doc.scaffoldSheets)
   // The four craft instruments travel with the copy (ADR 0187): a duplicate of a piece
   // was started by the same spark, under the same constraints, against the same obvious
   // takes, and carries the worries the writer had not settled yet. The worries own ids,
@@ -853,6 +976,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   // The brief travels with the copy: a duplicate of a script is still about the same
   // idea, for the same people. It owns no ids either.
   if (doc.brief !== undefined) copy.brief = { fields: { ...briefOf(doc).fields } }
+  if (keptPromises.length > 0) copy.keptPromises = keptPromises
   if (heldBeats.length > 0) copy.heldBeats = heldBeats
   if (comments.length > 0) copy.comments = comments
   if (breathMarks.length > 0) copy.breathMarks = breathMarks
@@ -1332,7 +1456,18 @@ export function restorePassageLinks(
 export function updateSection(
   doc: StudioDocument,
   sectionId: string,
-  patch: { title?: string; body?: string; threads?: string[]; marks?: readonly TextMark[] },
+  patch: {
+    title?: string
+    body?: string
+    threads?: string[]
+    marks?: readonly TextMark[]
+    /**
+     * Given, this REPLACES the section's directions rather than remapping the old ones
+     * (ADR 0175) — the canvas passes it with every body it pushes out, because it is the
+     * one place that knows which paragraph each override landed on after the keystroke.
+     */
+    paragraphDirections?: readonly ParagraphDirectionSpan[]
+  },
 ): StudioDocument {
   let changed = false
   // Captured for the breath-mark remap below: by the time `sections` is built, `s.body`
@@ -1360,6 +1495,19 @@ export function updateSection(
     // that was formatted and then unformatted is byte-identical to one that never was.
     if (marks.length > 0) next.marks = marks
     else delete next.marks
+    // The writer's per-paragraph direction rides the same rule as the formatting spans
+    // above and for the same reason (ADR 0175): a body that changed under an override
+    // has to carry the override with it, or a Replace all would silently hand every set
+    // paragraph back to the browser's guess. Residue-free, like everything beside it.
+    if (patch.paragraphDirections !== undefined) {
+      const directions = readParagraphDirections(patch.paragraphDirections, body)
+      if (directions.length > 0) next.paragraphDirections = directions
+      else delete next.paragraphDirections
+    } else if (patch.body !== undefined && patch.body !== s.body) {
+      const directions = remapParagraphDirections(paragraphDirectionsOf(s), s.body, body)
+      if (directions.length > 0) next.paragraphDirections = directions
+      else delete next.paragraphDirections
+    }
     return next
   })
   if (!changed) return doc
@@ -1943,6 +2091,78 @@ export function paidOffPromises(doc: StudioDocument): StoryPromise[] {
  */
 export function promisesSetUpIn(doc: StudioDocument, sectionId: string): StoryPromise[] {
   return (doc.promises ?? []).filter((p) => p.setupSectionId === sectionId)
+}
+
+/* ---- Promises kept from another document of the job (ADR 0193) ----------- */
+
+/** Injected id + clock for keeping a foreign promise (this file mints neither). */
+export interface KeptPromiseStamp {
+  id: string
+  /** ISO timestamp. */
+  now: string
+}
+
+/** What the writer is marking: the promise, and the document it was made in. */
+export interface ForeignPromise {
+  sourceDocumentId: string
+  sourceTitle: string
+  promiseId: string
+  setupText: string
+}
+
+/**
+ * KEEP IT HERE - record that this section pays off a promise made in another document of
+ * the job. Same posture as every other mark: the SAME doc back on a no-op (an unknown
+ * section, or this promise already kept by this very section), a NEW doc otherwise, and
+ * one undo step through the app's single edit door.
+ *
+ * Re-pointing an already-kept promise at a different section is allowed and replaces the
+ * row rather than adding a second: a promise is kept in one place, and the writer moved
+ * the payoff.
+ */
+export function keepForeignPromise(
+  doc: StudioDocument,
+  promise: ForeignPromise,
+  sectionId: string,
+  stamp: KeptPromiseStamp,
+): StudioDocument {
+  if (!doc.sections.some((s) => s.id === sectionId)) return doc
+  const rows = doc.keptPromises ?? []
+  const existing = rows.find(
+    (r) => r.sourceDocumentId === promise.sourceDocumentId && r.promiseId === promise.promiseId,
+  )
+  if (existing && existing.payoffSectionId === sectionId) return doc
+  const row: KeptPromise = {
+    id: existing ? existing.id : stamp.id,
+    sourceDocumentId: promise.sourceDocumentId,
+    sourceTitle: promise.sourceTitle,
+    promiseId: promise.promiseId,
+    setupText: promise.setupText,
+    payoffSectionId: sectionId,
+    createdAt: existing ? existing.createdAt : stamp.now,
+  }
+  const next = existing ? rows.map((r) => (r.id === existing.id ? row : r)) : [...rows, row]
+  return { ...doc, keptPromises: next }
+}
+
+/**
+ * TAKE THE MARK OFF - the way back, so the promise goes open again everywhere in the job.
+ * Removes the key rather than storing an empty array, so a document that kept one and
+ * gave it back is byte-identical to one that never did (the `Section.reel` posture).
+ */
+export function dropKeptPromise(doc: StudioDocument, id: string): StudioDocument {
+  const rows = doc.keptPromises ?? []
+  if (!rows.some((r) => r.id === id)) return doc
+  const next = rows.filter((r) => r.id !== id)
+  if (next.length > 0) return { ...doc, keptPromises: next }
+  const copy = { ...doc }
+  delete copy.keptPromises
+  return copy
+}
+
+/** The foreign promises this document keeps, in the order they were marked. */
+export function keptPromisesOf(doc: StudioDocument): KeptPromise[] {
+  return doc.keptPromises ?? []
 }
 
 /* ---- Held Beats (measured silence associated with a Section) ------------ */
@@ -2694,6 +2914,18 @@ export function sectionsWithThread(doc: StudioDocument, thread: string): Section
 /** Total words across every section body (via the core length engine). */
 export function documentWordCount(doc: StudioDocument): number {
   return doc.sections.reduce((sum, s) => sum + countWords(s.body), 0)
+}
+
+/**
+ * The manuscript's length in CHARACTERS as a reader counts them — grapheme clusters,
+ * the same rule every counted slot uses (`caps.ts`, ADR 0208).
+ *
+ * The twin of `documentWordCount` above, and it exists for the same reason: a Format
+ * whose length unit is `'chars'` is measured in the thing its destination measures,
+ * and no arithmetic over words and minutes can produce that number.
+ */
+export function documentCharacterCount(doc: StudioDocument): number {
+  return doc.sections.reduce((sum, s) => sum + countGraphemes(s.body), 0)
 }
 
 /**

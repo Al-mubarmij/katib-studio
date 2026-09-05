@@ -29,6 +29,7 @@ import {
   TEXT_MARK_KINDS,
   type ExportMenuEntry,
   type ExportPresetId,
+  type ForeignPromise,
 } from '@katib/core'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
@@ -38,6 +39,8 @@ import {
   BREATH_MARK_SURFACE_WHY,
   PRONUNCIATION_SURFACE_WHY,
   EMPHASIS_SURFACE_WHY,
+  ADD_TO_TERMS_LABEL,
+  ADD_TO_TERMS_WHY,
   FORMAT_MARK_LABELS,
   FORMAT_MARK_SHORTCUTS,
   FORMAT_MARK_WHY,
@@ -45,6 +48,7 @@ import {
   HANDOFF_NO_RECIPE_WHY,
   LINK_SOURCE_PASSAGE_WHY,
   NO_ARABIC_TEXT_WHY,
+  PARAGRAPH_DIRECTION_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
   NO_PACKAGING_WHY,
@@ -199,11 +203,17 @@ export interface CommandContext {
    * The promises still waiting for a payoff, oldest first (ADR 0015) — DATA, so the
    * Edit ▸ payoff row can name the one it will close instead of guessing.
    */
-  openPromises: readonly { id: string; text: string }[]
+  openPromises: readonly { id: string; text: string; from?: ForeignPromise }[]
   /** Mark a section as a setup — "this section promises something". */
   markPromiseSetup: (sectionId: string) => void
   /** Mark a section as the payoff that keeps a given promise. */
   markPromisePayoff: (promiseId: string, sectionId: string) => void
+  /**
+   * Mark a section as the payoff for a promise made in ANOTHER document of the job
+   * (ADR 0193). The same action from the writer's side, and a different record, because
+   * the promise lives next door; the row above routes to whichever one it is naming.
+   */
+  keepPromiseFromElsewhere: (promise: ForeignPromise, sectionId: string) => void
   /**
    * The open document's research materials — DATA, so Edit ▸ Link to source is one row
    * per source the writer actually has, with no code change when they add another.
@@ -983,6 +993,42 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => c.redo(),
   },
   ...FORMAT_COMMANDS,
+  /**
+   * PARAGRAPH DIRECTION (ADR 0175) — the two rows that sit beside the seven marks
+   * because they answer the same kind of question about the same writing, one level up:
+   * a mark is a property of characters, a direction is a property of the paragraph. Word
+   * puts its own pair in Home ▸ Paragraph, immediately beside the character formatting
+   * these rows follow (`research/arabic-invocable-operations.md`).
+   *
+   * NO SHORTCUT, and the reason is evidence rather than caution. Of the five products
+   * that ship the control, Google Docs and Apple Pages ship no chord at all; Word's and
+   * LibreOffice's shared pair is **Ctrl+Right Shift** / **Ctrl+Left Shift**, a Windows
+   * RichEdit-level behaviour with no macOS equivalent and no way to be written in a menu
+   * label this studio's `formatShortcut` can print; and LibreOffice's second, expressible
+   * pair — Ctrl+Shift+D / Ctrl+Shift+A — is one product's own, not a convention. A chord
+   * invented here would advertise a key with nothing behind it, which is exactly the lie
+   * `shortcuts.test.ts` exists to stop (A2d).
+   *
+   * The gate is a BODY paragraph in reach, not has-Arabic-content: a bilingual writer
+   * setting an English pull-quote left-to-right inside an Arabic script needs it as much
+   * as the reverse, and the two directions are equal in this studio by law.
+   */
+  ...([
+    { dir: 'rtl' as const, label: 'Right-to-left text direction' },
+    { dir: 'ltr' as const, label: 'Left-to-right text direction' },
+  ].map(({ dir, label }): Command => ({
+    id: `edit.paragraphDirection.${dir}`,
+    label,
+    menu: ['Edit'],
+    group: 'paragraph',
+    enabled: (c) => inEditor(c) && c.editor?.canSetParagraphDirection === true,
+    whyDisabled: (c) => (inEditor(c) ? PARAGRAPH_DIRECTION_WHY : 'Open a project first.'),
+    // Second press goes home: the row for the direction the paragraph already carries
+    // hands it back to auto, the same behaviour the two toolbar buttons have and the
+    // only way to reach auto again once a direction is set.
+    run: (c) =>
+      c.editor?.setParagraphDirection?.(c.editor.paragraphDirection === dir ? null : dir),
+  }))),
   {
     id: 'edit.findReplace',
     label: 'Find and replace',
@@ -1030,6 +1076,35 @@ const REGISTRY: CommandEntry[] = [
       run: (c) => c.editor?.runArabicOperation?.(op),
     }),
   ),
+  /**
+   * ADD THE SELECTED WORDS TO THIS PROJECT'S OWN NAMES AND TERMS (ADR 0186).
+   *
+   * WHY IT IS A MENU ROW AND NOT ONLY A FINDING'S BUTTON. Every checker surveyed offers
+   * this from two places — the flag in the text, and a page of its own — and this studio
+   * has a third problem neither of them has: it ships no English spell check at all, so
+   * for a writer working in English NOTHING is ever flagged and the finding row is a
+   * route they will never see. Without this row, half the studio's writers could only
+   * reach the list through its own page
+   * (research/writers-own-words-dictionaries-and-glossaries.md §1; §2 for the practice it
+   * follows, a style sheet's line added the moment the decision is made, while reading).
+   *
+   * NO SHORTCUT, for the reason the paragraph-direction rows above have none: nothing in
+   * the trade ships a chord for it, and a chord invented here would advertise a key with
+   * nothing behind it (`shortcuts.test.ts`).
+   *
+   * GREYED ON A SELECTION, not on a language and not on a pack declaration. A writer's
+   * own name is a writer's own name in either script, which is the same distinction the
+   * Arabic operations below draw from the other side.
+   */
+  {
+    id: 'edit.addToTerms',
+    label: ADD_TO_TERMS_LABEL,
+    menu: ['Edit'],
+    group: 'links',
+    enabled: (c) => inEditor(c) && c.editor?.canAddToTerms === true,
+    whyDisabled: (c) => (inEditor(c) ? ADD_TO_TERMS_WHY : 'Open a project first.'),
+    run: (c) => c.editor?.addToTerms?.(),
+  },
   {
     id: 'edit.linkSourcePassage',
     // The EXACT-pointer link (ADR 0020), as distinct from the coarse
@@ -1594,7 +1669,12 @@ const REGISTRY: CommandEntry[] = [
     run: (c) => {
       const sectionId = c.editor?.selectedSection?.id
       const promise = c.openPromises.at(-1)
-      if (sectionId && promise) c.markPromisePayoff(promise.id, sectionId)
+      if (!sectionId || !promise) return
+      // One row, two records: a promise made here closes with `payoffSectionId`, one
+      // made in another document of the job is kept HERE (ADR 0193). The writer's
+      // action is the same either way, which is why it is one menu row.
+      if (promise.from) c.keepPromiseFromElsewhere(promise.from, sectionId)
+      else c.markPromisePayoff(promise.id, sectionId)
     },
   },
   // ---- View --------------------------------------------------------------

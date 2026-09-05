@@ -91,6 +91,19 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
   responses), `_headers` with hashed `_astro/*` opted into `immutable`, sitemap, robots,
   `security.txt`.
 
+## The copywriting programme (ADR 0158's family), shipped rows
+
+- [x] **M8 · Awareness and sophistication, and the craft drawer that reads them** (pain 8:
+  writing at the wrong altitude) — **shipped 2026-09-04, ADR 0192**. The Campaign brief asks
+  two closed choices, the third `BriefFieldShape`; a `CraftProfile` on the project type says
+  which named methods the drawer offers, so a campaign gets ten published copy structures and
+  a video project the same three story ones it always had; the chosen rung prints what the
+  source says the copy must do, and the sheets a source claims for it come first. Three
+  claims are declared and seven sheets claim nothing, which is the honest state. Three live
+  trademarked frameworks, two untraceable acronyms, one sequence with no stable wording and
+  pain 8's own "identity sheet" were refused, each with its reason on the record. Grounded in
+  `research/copy-scaffolds-and-reader-awareness.md`. Nothing detects a step and nothing
+  scores.
 ## From "Phase 3/4 rows never built (live, unscheduled)"
 
 - [x] **The remaining craft instruments** — **Spark** · **Worry Ledger** · the widened
@@ -102,3 +115,84 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
   hard "whalebone" enforcement, freezing the founding note, and pinning a take TAKEN —
   and the constraint catalogue holds only rules that need no dictionary, so it is not
   English-only.
+
+## Arabic writing tools (ADR 0163's list) — the three rows built on 2026-09-04, moved out 2026-09-05
+
+> Moved VERBATIM from [`../roadmap.md`](../roadmap.md) when its byte guard bound again.
+> Their numbers in that list (6, 8, 9) are unchanged, and the rows still open there stayed
+> there. Each unit's record is its ADR in [`../decisions/`](../decisions/README.md).
+
+6. [x] **Lexical orthography help — final ى against ي and ة against ه** — built 2026-09-04
+   (ADR 0173). The blocker written here was wrong twice over. A lexicon does exist and can be
+   licensed: AyaSpell is GPL 2 / LGPL 2.1 / MPL 1.1 tri-licensed and the studio elects the MPL
+   arm. And the class list was wrong: **hamza seats are refused**, not for want of data but
+   because they were measured — a hamza check over the same lexicon flags one word in a
+   hundred of ordinary prose and its commonest fires are wrong, because the seat is a mid-word,
+   four-way, morphologically conditioned decision that a stem list cannot make. Word-final ة/ه
+   and ى/ي are single-position and binary: the shipped check speaks about one word in three
+   thousand with zero wrong answers across 954,264 gold pairs. It observes and never rewrites.
+   **Still open: ض against ظ**, which Ghalatawi enumerates 490,897 times and which has no
+   positional rule to hang a check on.
+8. [x] **The Arabic tools a writer RUNS** — built 2026-09-04 (ADR 0174). The row the 2026-09-03
+   pass never wrote, because the whole pass was framed as reading. Six operations at
+   `Edit ▸ Arabic`, applied to a selection or to the whole script and taken back with one ⌘Z:
+   remove diacritics, remove tatweel, restore ordinary letters, use Arabic punctuation, and the
+   two digit families. Each names the product that already ships it; tafqit, diacritization and
+   hamza seating are refused under the same rule, because their result is a judgement and not a
+   fact about the characters. Building them found two defects in the detectors: the check was
+   calling a thousands separator bad punctuation, and nothing distinguished a decorative tatweel
+   from the teaching carrier `ـَ`.
+9. [x] **Per-paragraph text direction** — built 2026-09-04 (ADR 0175). The one Arabic control
+   every shipping product puts on a toolbar, and the studio had none: every paragraph rendered
+   `dir="auto"`, so an Arabic paragraph opening with a Latin brand name laid out left to right
+   with no override. Two buttons on the formatting toolbar, transcribed from Word's Home ▸
+   Paragraph pair, with the same two acts as rows in Edit; auto is the absence of a stored span,
+   so pressing the direction a paragraph already carries hands it back. Stored as an offset span
+   rather than a paragraph index, because three paragraph splitters in this repository disagree
+   about a blank line holding spaces. Honoured on every surface that lays the words out: the
+   canvas, print/PDF/.docx through `manuscriptBlocks`, the hand-off page, and the teleprompter
+   and preview, whose sentence-cut lines now carry the direction of the paragraph they came from.
+   No keyboard chord: two of the five products ship none, the pair Word and LibreOffice share is
+   a Windows-only Ctrl+Right/Left Shift with no macOS equivalent, and the only expressible pair
+   is LibreOffice's alone.
+
+## The Campaign's first three pains (roadmap M1–M3), shipped 2026-09-04 under ADR 0193
+
+- [x] **M1 · The campaign that knows itself** (pain 1: one idea, thirty assets, they drift).
+  Every asset is cut from one **Message** document — the idea, the proposition, the pillars,
+  the proof, the mandatories, the boilerplate — and keeps its birth record; the pillars are
+  the studio's threads, and the coverage bar reads which pillar each asset carries.
+  **Builds on:** `deriveDocumentFromSource` (`packages/core/src/derivedDocument.ts:138`, ADR
+  0038) and the birth record with its three states (ADR 0149 phases 1–2b, shipped);
+  `Section.threads` (`packages/core/src/document.ts:132`); the masthead's keyword filter
+  (`apps/studio/src/pages/editor/ManuscriptMasthead.tsx`); the exposure lane
+  (`apps/studio/src/pages/editor/TimelineLanes.tsx:169`, ADR 0095).
+  **To build:** the Message as a Format whose roles are the message hierarchy's parts;
+  derivation into several documents of several formats (one target per call today); ADR 0149
+  **phases 3 and 4** — the marker at the changed sentence, and "used in 14 assets" — designed
+  and not built; the coverage bar reading across a job's documents instead of one.
+- [x] **M2 · Promise pairs across documents** (pain 2: the ad's promise the page does not keep).
+  The ad's promise is a setup, the page's opening its payoff; the promises lane lists every
+  open pair in the campaign.
+  **Builds on:** the promise marks, `StoryPromise` (`packages/core/src/document.ts:238`, ADR
+  0133); the cross-document passage links ADR 0149 phase 5 names.
+  **To build:** a promise pair whose setup and payoff sit in two documents. Today both ends
+  are section ids inside one document, and phase 5's links are named, not built.
+- [x] **M3 · Claims carried by their proof** (pain 3). Proof is material, a claim links to the
+  exact passage it rests on, and the deck prints each claim with its source line. The studio
+  never says a claim is true (ADR 0004; the sourcing posture is ADR 0080).
+  **Builds on:** Materials and exact passage links (`packages/core/src/document.ts:388`, ADR
+  0020), the Coverage view (`apps/studio/src/pages/editor/CoverageView.tsx`), and the
+  script-with-sources serializer (`publish.script.sources`).
+  **To build:** the deck's own claim-with-source layout. The link model and the unused-material
+  read are shipped as they stand.
+
+  **M1, M2 and M3 shipped together on 2026-09-04 as [ADR 0193](decisions/0193-findings-that-read-the-whole-job.md)**,
+  because they are three readers of one change: no check in the studio could see past the
+  document it ran on. What landed: the lanes travel with a derived section, and a pillar no
+  asset carries, a setup no document in the job keeps, and an asset cut from no proof are
+  named in Findings. Which readings a job runs is `ProjectType.jobObservations`; which slots
+  hold the lanes and the proof is the source Format's `laneRole` and `proofRole`. What each
+  row still names and this unit did NOT build: ADR 0149 phases 3 and 4 (the marker at the
+  changed sentence, and "used in 14 assets"), the coverage bar reading across a job, and the
+  deck's own claim-with-source layout.
