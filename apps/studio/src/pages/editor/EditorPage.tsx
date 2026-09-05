@@ -68,9 +68,11 @@ import {
   documentIsPredominantlyArabic,
   runChecks,
   addLexiconEntry,
+  findJobObservations,
   lexiconHasWord,
   lexiconWords,
   type LexiconEntry,
+  sourceRoleLabelFor,
   applyFindingFix,
   dismissFinding,
   dismissalsOf,
@@ -87,6 +89,8 @@ import {
   type CheckFinding,
   type FindingDismissalGrain,
   type DocumentVersion,
+  type JobObservationId,
+  type JobWords,
   type MaterialPassageLink,
   type ParagraphDirection,
   type Section,
@@ -875,6 +879,19 @@ function projectStageLabel(
  * Every container collapses and resizes, and the arrangement can be saved (View ▸ Save
  * current layout). The writing never moves out of reach.
  */
+/**
+ * What the job-wide findings are read against (ADR 0193) — the pack's answers, resolved
+ * once and handed to core, which knows nothing about campaigns.
+ */
+interface JobPlan {
+  observations: readonly JobObservationId[]
+  documents: readonly { id: string; title: string }[]
+  sourceDocumentId: string
+  laneRole?: string
+  proofRole?: string
+  words: JobWords
+}
+
 export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const {
     activeDocument,
@@ -931,6 +948,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editProjectTerms,
     projectTerms,
     readDocument,
+    promisesKeptElsewhere,
     addTranslation,
     removeTranslation,
     setTranslationLanguage,
@@ -975,6 +993,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // `useProseCanvas`'s wiringRef already follows).
   const activeDocumentRef = useRef(activeDocument)
   activeDocumentRef.current = activeDocument
+
+  /**
+   * The job as ADR 0193's reading needs it, kept in a ref for exactly the reason
+   * `activeDocumentRef` is: `runChecksNow` and Tools ▸ Review's bridge row must not be
+   * re-minted on every keystroke for a read that happens only when the writer asks.
+   * Filled from pack data below, once the job's documents and Formats are resolved.
+   */
+  const jobPlanRef = useRef<JobPlan | null>(null)
 
   // The project you are inside, resolved to its TYPE (DATA, ADR 0023). A project with
   // no recorded type — every project made before types existed — resolves to the plain
@@ -2222,6 +2248,49 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   /**
+   * THE JOB'S HALF OF THE FINDINGS (ADR 0193) — what only the whole job can see: a
+   * Pillar no asset carries, a setup no document pays off, a Proof nothing draws on.
+   *
+   * It is READ ON DEMAND, exactly as the Arabic stem list is (ADR 0173): the job's other
+   * documents are in the store, not in memory (the studio holds SUMMARIES, never every
+   * body), and this is the one moment a writer has asked for a reading. A document that
+   * fails to load is left out rather than failing the run, which is the same posture the
+   * stem fetch takes — a reason to say less, never a reason to say nothing.
+   *
+   * Everything the reading needs is pack DATA resolved here: which observations this
+   * project type declares, which document is the one the assets are cut from, and the
+   * source Format's own words for its lane and proof slots. Core is handed facts and
+   * never asked what a campaign is.
+   */
+  const jobObservationsFor = useCallback(
+    async (doc: StudioDocument): Promise<CheckFinding[]> => {
+      const plan = jobPlanRef.current
+      if (plan === null || plan.observations.length === 0) return []
+      const loaded = await Promise.all(
+        plan.documents.map(async (row) =>
+          row.id === doc.id
+            ? { document: doc, title: row.title }
+            : await readDocument(row.id).then(
+                (found) => (found ? { document: found, title: row.title } : null),
+                () => null,
+              ),
+        ),
+      )
+      const documents = loaded.filter((row): row is { document: StudioDocument; title: string } => row !== null)
+      return findJobObservations({
+        observations: plan.observations,
+        documents,
+        sourceDocumentId: plan.sourceDocumentId,
+        ...(plan.laneRole === undefined ? {} : { laneRole: plan.laneRole }),
+        ...(plan.proofRole === undefined ? {} : { proofRole: plan.proofRole }),
+        words: plan.words,
+        activeDocumentId: doc.id,
+      })
+    },
+    [readDocument],
+  )
+
+  /**
    * Run the checks over one named document. Separate from `runChecksNow` below, and
    * deliberately NOT the same function with an optional argument: `runChecksNow` is
    * handed straight to a button's `onClick`, so a first parameter would arrive as a
@@ -2243,6 +2312,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // and a judgement re-derived from the current text would be re-derived from the wrong
     // words. Running it here also costs nothing per keystroke, which the memo would.
     const judged = (findings: CheckFinding[]) => partitionDismissedFindings(doc, findings).kept
+    // The job's findings land in the same list as the document's own, so the panel keeps
+    // one list and one set of chips (ADR 0193). The document's half is shown first and
+    // immediately; the job's half is appended when the store has answered. Both halves go
+    // through `judged`, because a job's observation the writer has already dismissed is
+    // dismissed like any other finding — the Ignore they pressed means what it says.
+    const withJob = (own: CheckFinding[]) => {
+      setChecks(own)
+      void jobObservationsFor(doc).then(
+        (job) => {
+          const kept = judged(job)
+          if (kept.length > 0 && activeDocumentRef.current?.id === doc.id) {
+            setChecks([...own, ...kept])
+          }
+        },
+        () => {},
+      )
+    }
     // No Arabic in the manuscript, no reason to fetch 48 kB of Arabic stems (ADR 0173).
     // With Arabic, the list is fetched once and the run waits for it; if that fetch fails
     // the other seven checks still run, because a missing word list is a reason to say
@@ -2266,14 +2352,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       ownWords,
     }
     if (!documentHasArabic(doc)) {
-      setChecks(judged(runChecks(doc, inputs)))
+      withJob(judged(runChecks(doc, inputs)))
       return
     }
     void loadArabicStemLexicon().then(
-      (arabicStems) => setChecks(judged(runChecks(doc, { ...inputs, arabicStems }))),
-      () => setChecks(judged(runChecks(doc, inputs))),
+      (arabicStems) => withJob(judged(runChecks(doc, { ...inputs, arabicStems }))),
+      () => withJob(judged(runChecks(doc, inputs))),
     )
-  }, [brief, briefProfile])
+  }, [brief, briefProfile, jobObservationsFor])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on
@@ -2510,6 +2596,43 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         formatId: doc.formatId,
       }))
   }, [documents, activeDocument, activeProject])
+
+  /**
+   * WHAT THE JOB'S FINDINGS ARE READ AGAINST (ADR 0193), resolved from pack data alone.
+   *
+   * The SOURCE is the document the assets are cut from, and the pack already says which
+   * one that is: the type's `singleDocumentFormatIds` — one Message per campaign, one
+   * Script per video (ADR 0029). The lane and proof roles, and the three words the
+   * findings are written in, come from that document's own Format. A type that declares
+   * no observations produces a null plan and the reading never runs.
+   */
+  const jobPlan = useMemo<JobPlan | null>(() => {
+    const observations = activeProjectType.jobObservations ?? []
+    if (observations.length === 0 || publishScopeDocuments.length < 2) return null
+    const capped = activeProjectType.singleDocumentFormatIds ?? []
+    const source = publishScopeDocuments.find((doc) => capped.includes(doc.formatId)) ?? null
+    if (!source) return null
+    const format = formatFor(source.formatId)
+    const labelOf = (role: string | undefined): string | undefined =>
+      role === undefined
+        ? undefined
+        : format.structureTemplate.find((slot) => slot.role === role)?.label
+    const lane = labelOf(format.laneRole)
+    const proof = labelOf(format.proofRole)
+    return {
+      observations,
+      documents: publishScopeDocuments.map((doc) => ({ id: doc.id, title: doc.title })),
+      sourceDocumentId: source.id,
+      ...(format.laneRole === undefined ? {} : { laneRole: format.laneRole }),
+      ...(format.proofRole === undefined ? {} : { proofRole: format.proofRole }),
+      words: {
+        source: sourceRoleLabelFor(format) ?? format.label,
+        lane: lane ?? 'Lane',
+        proof: proof ?? 'Proof',
+      },
+    }
+  }, [activeProjectType, publishScopeDocuments])
+  jobPlanRef.current = jobPlan
 
   const treeRows = useMemo(
     () =>
@@ -2805,18 +2928,24 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // setup section has since gone still shows — flagged, never quietly dropped.
   const promiseRows = useMemo(() => {
     if (!activeDocument) return []
-    return openPromises(activeDocument).map((promise) => {
-      const section = activeDocument.sections.find((s) => s.id === promise.setupSectionId)
-      return {
-        id: promise.id,
-        text: promise.setupText,
-        sectionId: promise.setupSectionId,
-        sectionTitle: section
-          ? section.title.trim() || 'Untitled section'
-          : 'the section is gone',
-      }
-    })
-  }, [activeDocument])
+    // A promise another document of the job has taken as its payoff is not open (ADR
+    // 0193). Without this subtraction the same promise reads as kept over there and as
+    // waiting over here, which is one fact with two answers.
+    const keptElsewhere = new Set(promisesKeptElsewhere.map((row) => row.promiseId))
+    return openPromises(activeDocument)
+      .filter((promise) => !keptElsewhere.has(promise.id))
+      .map((promise) => {
+        const section = activeDocument.sections.find((s) => s.id === promise.setupSectionId)
+        return {
+          id: promise.id,
+          text: promise.setupText,
+          sectionId: promise.setupSectionId,
+          sectionTitle: section
+            ? section.title.trim() || 'Untitled section'
+            : 'the section is gone',
+        }
+      })
+  }, [activeDocument, promisesKeptElsewhere])
 
   /**
    * Structural search's two data facts (ADR 0079, IDE-007) — "Hook sections with no
@@ -4998,6 +5127,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             findings={checks}
             onRunChecks={runChecksNow}
             arabicManuscript={arabicManuscript}
+            readsWholeJob={jobPlan !== null}
             // On a phone the Shelf is its own surface, so a jump has to bring the manuscript
             // (the stage) back to show the writer where it landed (ADR 0110 Phase 4).
             onJump={(id) => {
@@ -5254,16 +5384,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             which is draw.io's at-the-decision-point precedent and the one place a
             writer can act on it. A permanent "Storage at risk" chip is the pattern
             Excalidraw shipped, was challenged on, and revised. */}
-        <span
-          className="ed-statusbar-item ed-statusbar-clocks"
-          title={
-            spokenSurface
-              ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
-              : readingClockMethod(twoClocks, pace)
-          }
-        >
-          {`Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
-        </span>
+        {/* NO CLOCK WHERE THE DESTINATION COUNTS CHARACTERS (ADR 0206), the same rule
+            the Inspector's own Time row follows one pane over. A search ad is met in a
+            result list, not read at a pace, and "Reading ≈ 0 min" under a thirty-character
+            headline is a figure for a delivery that never happens — one layer up from the
+            speaking pace ADR 0169 stopped quoting for a Format nobody speaks. The `length`
+            item beside this one still prints, and for a `chars` Format it prints the number
+            that Format is actually measured in. */}
+        {activeFormat?.lengthUnit === 'chars' ? null : (
+          <span
+            className="ed-statusbar-item ed-statusbar-clocks"
+            title={
+              spokenSurface
+                ? twoClocksMethod(activeDocument, activeFormat, twoClocks, pace)
+                : readingClockMethod(twoClocks, pace)
+            }
+          >
+            {`Reading ≈ ${formatMinutes(twoClocks.readingMinutes)}`}
+          </span>
+        )}
         {/* THE SPEAKING FIGURE'S OWN BASIS (ADR 0042 §1). On a run-minutes Format this
             ticker's "N min run" IS the speaking figure — the one §4 above stopped
             printing a second time — so it carries the same method sentence its

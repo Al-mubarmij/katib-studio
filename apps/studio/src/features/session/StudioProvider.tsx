@@ -107,7 +107,11 @@ import {
   withRuntimeTarget,
   makeSavedLine,
   makeVersion,
+  openPromises,
   markPromisePayoff as markPromisePayoffPure,
+  keepForeignPromise as keepForeignPromisePure,
+  dropKeptPromise as dropKeptPromisePure,
+  type ForeignPromise,
   migrateLegacyMaterials,
   migrateLegacyNotes,
   groupDocumentsByProject,
@@ -170,6 +174,7 @@ import {
   setSceneCard as setSceneCardPure,
   setHandoffNote as setHandoffNotePure,
   toggleBeat as toggleBeatPure,
+  toggleScaffoldStep as toggleScaffoldStepPure,
   parkWorry as parkWorryPure,
   removeWorry as removeWorryPure,
   setConstraint as setConstraintPure,
@@ -678,6 +683,23 @@ export interface StudioValue {
   reopenPromise: (promiseId: string) => void
   /** Take a promise mark off the piece entirely. */
   removePromise: (promiseId: string) => void
+  /**
+   * Open promises made in the OTHER documents of this job that nothing there keeps
+   * (ADR 0193). Read from the store when the open document changes, so the Inspector and
+   * the Markers menu read one list rather than each building their own. Empty for a
+   * project type that declares no cross-document payoff.
+   */
+  jobPromises: readonly ForeignPromise[]
+  /**
+   * This document's own open promises that another document of the job has taken as its
+   * payoff, with the document that took it. Read alongside `jobPromises` and for the same
+   * reason: without it a promise reads as open here and as kept there.
+   */
+  promisesKeptElsewhere: readonly { promiseId: string; byTitle: string }[]
+  /** Mark the given section as the payoff for a promise made in another document. */
+  keepPromiseFromElsewhere: (promise: ForeignPromise, sectionId: string) => void
+  /** Take that mark off — the promise goes open again across the job. */
+  dropKeptPromise: (id: string) => void
   /** Add measured silence associated with a Section. */
   addHeldBeat: (sectionId: string, durationSeconds: number, intention: string) => void
   editHeldBeat: (
@@ -989,6 +1011,17 @@ export interface StudioValue {
    * one ⌘Z step, dirty until saved.
    */
   toggleBeat: (beatId: string) => void
+  /**
+   * Tick a step off one of the craft drawer's copy scaffolds, or untick it (ADR 0192).
+   * The same document edit `toggleBeat` is — one ⌘Z step, dirty until saved.
+   *
+   * It is handed the sheet's OWN step order because the catalogue those steps come from
+   * is deliberately not reachable from here: this provider is in the first file a
+   * writer downloads, and importing a lookup would bring every credit and step note
+   * with it (`scaffoldSheets.ts`'s own header states the measurement). The drawer that
+   * ticks a step already has the sheet in its hand.
+   */
+  toggleScaffoldStep: (scaffoldId: string, stepId: string, stepIds: readonly string[]) => void
   /** Write a section's scene card ("who wants what" / "what blocks it"). */
   setSceneCard: (sectionId: string, patch: Partial<SceneCard>) => void
   /**
@@ -2205,7 +2238,8 @@ export function StudioProvider({
     async (targetFormatId: string) => {
       const doc = activeDocRef.current
       if (!doc) return
-      const targets = repurposeTargetsFor(formatFor(doc.formatId), listFormats())
+      const sourceFormat = formatFor(doc.formatId)
+      const targets = repurposeTargetsFor(sourceFormat, listFormats())
       const target = targets.find((candidate) => candidate.id === targetFormatId)
       if (!target) return
       if (!protectVisibleWork('start the new document')) return
@@ -2217,6 +2251,9 @@ export function StudioProvider({
         const derived = deriveDocumentFromSource({
           source: doc,
           target,
+          // The source Format's lane role, when it declares one (ADR 0193): a section
+          // cut from a Pillar arrives already carrying that Pillar's name as a thread.
+          ...(sourceFormat.laneRole === undefined ? {} : { sourceLaneRole: sourceFormat.laneRole }),
           ...(newestVersion
             ? {
                 sourceVersion: {
@@ -3295,6 +3332,13 @@ export function StudioProvider({
     [applyEdit],
   )
 
+  const toggleScaffoldStep = useCallback(
+    (scaffoldId: string, stepId: string, stepIds: readonly string[]) => {
+      applyEdit((cur) => toggleScaffoldStepPure(cur, scaffoldId, stepId, stepIds))
+    },
+    [applyEdit],
+  )
+
   const setHandoffNote = useCallback(
     (sectionId: string, note: string) => {
       // Same coalescing rule as the scene card above: typing merges into one undo step,
@@ -3490,6 +3534,38 @@ export function StudioProvider({
   const removePromise = useCallback(
     (promiseId: string) => {
       applyEdit((cur) => removePromisePure(cur, promiseId))
+    },
+    [applyEdit],
+  )
+
+  /**
+   * KEEP A PROMISE MADE NEXT DOOR (ADR 0193) — the section the writer is in pays off a
+   * promise made in another document of the same job. The record lands HERE, on the
+   * document that keeps it, so it goes through the same single edit door as every other
+   * mark and is one undo step (see `KeptPromise` for why it is not a field on the
+   * promise itself).
+   */
+  const keepPromiseFromElsewhere = useCallback(
+    (promise: ForeignPromise, sectionId: string) => {
+      const before = activeDocRef.current
+      applyEdit((cur) =>
+        keepForeignPromisePure(cur, promise, sectionId, { id: crypto.randomUUID(), now: nowIso() }),
+      )
+      if (activeDocRef.current !== before) {
+        setNotice(
+          infoNotice(
+            `Payoff marked. That promise was set up in "${promise.sourceTitle}" and is closed across this project.`,
+          ),
+        )
+      }
+    },
+    [applyEdit],
+  )
+
+  /** Take that mark off — the promise goes open again everywhere in the job. */
+  const dropKeptPromise = useCallback(
+    (id: string) => {
+      applyEdit((cur) => dropKeptPromisePure(cur, id))
     },
     [applyEdit],
   )
@@ -4973,6 +5049,91 @@ export function StudioProvider({
     )
   }, [activeDocument, projects])
 
+  /**
+   * THE JOB'S OPEN PROMISES (ADR 0193) — the setups made in the other documents of this
+   * project that nothing there pays off.
+   *
+   * Read from the store rather than held in memory, because the studio keeps SUMMARIES
+   * of the library and only ever loads the body it is editing. The read runs when the
+   * open document changes and when the project's membership changes, which is exactly
+   * when the answer can differ; it never runs on a keystroke.
+   *
+   * Gated on pack data, not on a project type's name: a type declares `'payoff'` among
+   * its `jobObservations` when a promise in it legitimately crosses documents (the
+   * Campaign does; a video job, whose promises are paid off inside the script, does not),
+   * so the read does not happen at all where the capability is not declared.
+   *
+   * What the writer's OWN document keeps is deliberately left in: the consumer subtracts
+   * it live, so a promise leaves the list the moment it is marked rather than on the next
+   * read.
+   */
+  const [jobPromises, setJobPromises] = useState<readonly ForeignPromise[]>([])
+  /**
+   * The OPEN document's own promises that another document of the job has taken as its
+   * payoff (ADR 0193). Without this the two ends contradict each other on screen: the
+   * Message says the promise is kept and the Newsletter that made it still calls it open,
+   * because a promise's own document cannot see a record that lives next door.
+   */
+  const [promisesKeptElsewhere, setPromisesKeptElsewhere] = useState<
+    readonly { promiseId: string; byTitle: string }[]
+  >([])
+  const activeProjectTypeId = activeProject ? projectTypeIdOf(activeProject) : null
+  const siblingIds = useMemo(() => {
+    if (!activeDocument) return ''
+    const projectId = projectIdOf(activeDocument)
+    return documents
+      .filter((row) => projectIdOf(row) === projectId && row.id !== activeDocument.id)
+      .map((row) => row.id)
+      .sort()
+      .join(' ')
+  }, [documents, activeDocument])
+  useEffect(() => {
+    const doc = activeDocRef.current
+    const declares =
+      activeProjectTypeId !== null &&
+      (projectTypeFor(activeProjectTypeId).jobObservations ?? []).includes('payoff')
+    if (!doc || !declares || siblingIds === '') {
+      setJobPromises([])
+      setPromisesKeptElsewhere([])
+      return
+    }
+    let alive = true
+    void Promise.all(
+      siblingIds.split(' ').map((id) => repository.get(id).catch(() => undefined)),
+    ).then((loaded) => {
+      if (!alive) return
+      const others = loaded.filter((found): found is StudioDocument => found !== undefined)
+      // A promise another document already keeps is closed, and is not offered again.
+      const kept = new Set<string>()
+      for (const other of others) {
+        for (const row of other.keptPromises ?? []) kept.add(`${row.sourceDocumentId} ${row.promiseId}`)
+      }
+      setPromisesKeptElsewhere(
+        others.flatMap((other) =>
+          (other.keptPromises ?? [])
+            .filter((row) => row.sourceDocumentId === doc.id)
+            .map((row) => ({ promiseId: row.promiseId, byTitle: other.title })),
+        ),
+      )
+      const rows: ForeignPromise[] = []
+      for (const other of others) {
+        for (const promise of openPromises(other)) {
+          if (kept.has(`${other.id} ${promise.id}`)) continue
+          rows.push({
+            sourceDocumentId: other.id,
+            sourceTitle: other.title,
+            promiseId: promise.id,
+            setupText: promise.setupText,
+          })
+        }
+      }
+      setJobPromises(rows)
+    })
+    return () => {
+      alive = false
+    }
+  }, [siblingIds, activeProjectTypeId, repository])
+
   // The pace the LENGTH ticker counts at — the same resolution the Two Clocks readout
   // beside it uses, including the writer's own pace (N6). It was `activeFormat
   // ?.tempoWpm ?? DEFAULT_WPM`, which ignored the writer entirely, so setting a pace
@@ -5060,6 +5221,10 @@ export function StudioProvider({
       markPromisePayoff,
       reopenPromise,
       removePromise,
+      jobPromises,
+      promisesKeptElsewhere,
+      keepPromiseFromElsewhere,
+      dropKeptPromise,
       addHeldBeat,
       editHeldBeat,
       reorderHeldBeat,
@@ -5148,6 +5313,7 @@ export function StudioProvider({
       restoreTake,
       labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       setHandoffNote,
       setSpark,
@@ -5229,6 +5395,10 @@ export function StudioProvider({
       markPromisePayoff,
       reopenPromise,
       removePromise,
+      jobPromises,
+      promisesKeptElsewhere,
+      keepPromiseFromElsewhere,
+      dropKeptPromise,
       addHeldBeat,
       editHeldBeat,
       reorderHeldBeat,
@@ -5316,6 +5486,7 @@ export function StudioProvider({
       restoreTake,
       labelTake,
       toggleBeat,
+      toggleScaffoldStep,
       setSceneCard,
       setHandoffNote,
       setSpark,

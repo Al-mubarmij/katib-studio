@@ -2,6 +2,8 @@
 
 **Provenance:** Sonnet · subagent · 2026-09-05
 
+**Index summary** (moved here verbatim from `INDEX.md` on 2026-09-05, the index's own one-line-per-entry rule, ADR 0154: the index has a byte budget it was about to fail; the shorter row now in the index points here): what shipped software checks across a piece written in two languages, non-scored and mechanical. Weblate's engine read FIRST-PARTY from source (`GlossaryCheck`, `PlaceholderCheck`, `URLCheck`); Xbench, Okapi CheckMate, Trados and Verifika are search-summary only, every vendor domain blocked. The entry names what could not be verified anywhere, in either direction. Grounds ADR 0203. Checked 2026-09-05.
+
 _A DISCOVERY pass answering: when a piece of writing exists in two languages, what
 MECHANICAL, non-scored checks does real shipped software run over the source/target
 pair? Corpus-first per CLAUDE.md; web research only for what the corpus lacks. Method:

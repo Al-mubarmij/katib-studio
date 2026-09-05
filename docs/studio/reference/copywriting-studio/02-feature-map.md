@@ -212,3 +212,37 @@ The owner decides:
 
 Nothing is built until this page carries the owner's answers as its next dated section;
 the type spec is then written from the rows kept.
+
+## 7. The answers, 2026-09-05 (ADR 0202) — decided, each overturnable in one line
+
+Call 2 was answered by the owner on 2026-09-03 (the Campaign, INDEX.md's rulings). The other
+three were decided under the same standing instruction, "you recommend and continue", rather
+than left queued. They sit in the owner queue as
+[`open-questions/A-waiting-on-the-owner.md`](../../open-questions/A-waiting-on-the-owner.md)
+§A23; the evidence is [ADR 0202](../../decisions/0202-the-copywriting-surfaces-road.md) §3.
+
+**Call 1 — which features are in, out or later.** All fourteen of part 1's mechanisms are IN,
+and none of them is a road row. The archived 2026-08-11 pass splits exactly this way
+(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+§2B): a shared core built once, and five things a pack DECLARES — length unit, structure
+schema, applicable craft lenses, preview, export. Nine of the fourteen are core (M1, M2, M3,
+M4, M6, M7, M10, M11, M12), five belong to one surface each (M5 to the ad set, M8 to the long
+sales page, M9 to the web page, M13 to the email sequence, M14 to naming). M15 stays out where
+part 1 §15 put it. Nothing in §2 of this page is struck.
+
+**Call 3 — does the Email type absorb the Newsletter row.** YES. §4 of this page already said
+so in its own words: "The Newsletter row already on the road (row 1) is the Email type's first
+member; the two should be one decision, not two." The instruments §4 lists for Email (subject,
+preheader, from, the inbox frame, live counts, a plain-text part, a links list) are the same
+ones roadmap row 1 listed for Newsletter. What folds is the ROW. `format.newsletter` does not
+move, and a writer still starts a newsletter, so the Charter's five formats are untouched.
+
+**Call 4 — cross-project reuse, now or later.** LATER, and its place is named rather than left
+floating: it is C5's own first question. §4 makes it a seam of the brand-voice row alone, and §5
+says it and review states "need their own decision before any type relies on it". No surface
+today reads it, so deciding it now would decide a persistence question against nothing running
+(ADR 0006). The candidate shape is the archive's Client/Brand object (§3 of the same file).
+Review states and the paid pre-launch panel stay out, unscheduled.
+
+The road that follows from these answers is `roadmap.md`, "The copywriting family — the eight
+surfaces, and the mechanisms under them".
