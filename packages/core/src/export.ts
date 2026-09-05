@@ -25,6 +25,7 @@ import {
   type StudioDocument,
 } from './document'
 import { type BreathMark } from './breathMarks'
+import { handoffNoteOf } from './handoffNotes'
 import { deliverablesOf, type PronunciationTerm } from './documentDeliverables'
 import {
   paragraphDirectionAt,
@@ -138,12 +139,23 @@ function plainTextSectionBlock(doc: StudioDocument, section: Section): string | 
  *
  * A document with no translated text is byte-identical to before: the whole block is
  * gated on there being words, so this changes nothing for a script nobody has translated.
+ *
+ * `options.sectionNote` is the ONE thing this serializer prints that is not the
+ * manuscript: the note the writer wrote for the next person, under the section it
+ * belongs to (ADR 0195). It is passed in — never read off the document unasked — so
+ * File ▸ Export ▸ Markdown and every video packet produce exactly the bytes they always
+ * have, and only a hand-off whose recipe DECLARES the note carries it.
  */
-export function toMarkdown(doc: StudioDocument): string {
+export function toMarkdown(
+  doc: StudioDocument,
+  options?: { sectionNote?: { label: string } },
+): string {
   const translations = translationsOf(doc)
   const blocks = [
     `# ${doc.title}`,
-    ...doc.sections.map((section) => markdownSectionBlock(doc, section, translations)).filter(isNonEmpty),
+    ...doc.sections
+      .map((section) => markdownSectionBlock(doc, section, translations, options?.sectionNote))
+      .filter(isNonEmpty),
   ]
   return `${blocks.join('\n\n')}\n`
 }
@@ -168,6 +180,7 @@ function markdownSectionBlock(
   doc: StudioDocument,
   section: Section,
   translations: readonly Translation[],
+  sectionNote?: { label: string },
 ): string | null {
   const title = section.title.trim()
   const body = section.body.trim()
@@ -175,7 +188,13 @@ function markdownSectionBlock(
   const pairs = translations
     .map((translation) => markdownTranslationBlock(section, translation))
     .filter(isNonEmpty)
-  const content = [body, ...cues, ...pairs].filter(Boolean).join('\n\n')
+  const note = handoffNoteOf(section).trim()
+  // Named, on its own line, after the copy it belongs to — the deck's notes column read
+  // down a page rather than across a table, which is the shape Markdown has. It stays
+  // ABOVE the other languages: it annotates this section's own copy, and each language
+  // carries its own note inside its block (ADR 0203).
+  const noteBlock = sectionNote && note ? `${sectionNote.label}: ${note}` : ''
+  const content = [body, ...cues, noteBlock, ...pairs].filter(Boolean).join('\n\n')
   if (!title && !content) return null
   if (!title) return content
   if (!content) return `## ${title}`

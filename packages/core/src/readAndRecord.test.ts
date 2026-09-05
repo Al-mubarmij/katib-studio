@@ -21,6 +21,7 @@ import {
   markTranslationSectionReviewed,
   removeSection,
   replaceAll,
+  setHandoffNote,
   setTranslationNumerals,
   setTranslationRegister,
   setTranslationNote,
@@ -415,6 +416,21 @@ describe('translations are not the script', () => {
     const markdown = toMarkdown(noted)
     expect(markdown).toContain('**Note on this language:** White Friday, not Black Friday')
     expect(markdown.indexOf('الجمعة البيضاء')).toBeLessThan(markdown.indexOf('**Note on this language:**'))
+  })
+
+  it('sits below the note the writer wrote for the next person (ADR 0203 with ADR 0195)', () => {
+    // The two records met when this branch merged ADR 0195's `sectionNote`. Both print in
+    // the same block, and the order is the decision: the hand-off note annotates THIS
+    // section's own copy, so it stays with it, and each language carries its own note
+    // inside its own block below.
+    const { document: d, sectionId } = withOneLanguage('Black Friday starts now.', 'الجمعة البيضاء تبدأ الآن.')
+    const noted = setHandoffNote(d, sectionId, 'Sits under the fold, beside the photo.')
+    const markdown = toMarkdown(noted, { sectionNote: { label: 'Notes' } })
+    expect(markdown).toContain('Notes: Sits under the fold, beside the photo.')
+    expect(markdown.indexOf('Notes: Sits under the fold')).toBeLessThan(markdown.indexOf('### Arabic'))
+    // And a recipe that does not declare the note prints only the languages.
+    expect(toMarkdown(noted)).not.toContain('Sits under the fold')
+    expect(toMarkdown(noted)).toContain('### Arabic')
   })
 
   it('leaves a document with no translated words byte-identical', () => {

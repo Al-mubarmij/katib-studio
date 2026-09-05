@@ -126,3 +126,22 @@ test('Help gives the keyboard back on its FIRST open, when the window arrives on
       .toContain('Help')
   }
 })
+
+test('Preferences gives the keyboard back on its FIRST open too (ADR 0197)', async ({ page }) => {
+  // Preferences is now fetched on the press like Help (ADR 0197), which is the shape
+  // ADR 0188 measured as broken and ADR 0189 fixed at the cause. This is the proof the
+  // fix really covers it: both rounds in one session, so a first-open regression cannot
+  // hide behind a correct second.
+  await newProject(page)
+  for (const round of ['first', 'second']) {
+    await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Preferences…', exact: true }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    // The restore is rAF-deferred (ADR 0126) — poll rather than read the same frame.
+    await expect
+      .poll(async () => (await activeInfo(page)).label, { message: `${round} open` })
+      .toContain('File')
+  }
+})

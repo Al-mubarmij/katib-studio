@@ -49,7 +49,12 @@ since ADR 0158 those three Formats name TWO sets, `publish.long-video` and
 
 The Campaign is the studio's second production kind and the first that is not a video:
 unit 1 landed 2026-09-03 as pack data alone, and the three written formats became the
-first to belong to two job kinds. The rest of the Copywriting family (naming, ad
+first to belong to two job kinds. Its deck grew up on 2026-09-04 (roadmap M12, ADR 0195):
+the writer's **note for the next person** now travels inside the deck under its own
+section, the report before hand off says what the deck is **missing** — an empty section,
+a Format part with no section, a named brief line left empty, a promise never paid off,
+none of it refusing anything — and the folder goes out as one of three **packs**, the
+developer's carrying the copy as keyed strings. The rest of the Copywriting family (naming, ad
 variants, microcopy, sales page, email sequence, brand coherence) is researched and
 specified but not built — `reference/copywriting-studio/` parts 1–4, with part 4 §7
 naming the units after this one. Also short of the destination: the UI chrome is English only (Arabic UI, `FR-U216`, not
@@ -171,7 +176,9 @@ a Message, is ADR 0167's: the derive submenu reads the open document's own sourc
 the pack. Still unfixed and unowned, found in the Campaign's browser walkthrough: the
 **speaking clock and Runtime target shown for a Format nobody speaks**, which the Article
 has carried all along and which is the caption leak's own shape one layer up (ADR 0158's
-limits).
+limits). Also unowned, named by ADR 0195: the deck's per-section **notes do not reach
+File ▸ Export ▸ Word or PDF**, which is what the trade actually hands over — the seam is
+`export.ts`'s shared block model, and it is its own unit.
 
 Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
 in part 4 §8. None blocks the next unit.

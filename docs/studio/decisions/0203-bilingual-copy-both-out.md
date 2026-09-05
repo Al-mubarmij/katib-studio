@@ -134,7 +134,7 @@ the repeatable form is `apps/studio/e2e/bilingualPair.spec.ts`, run in Chromium 
   `manuscriptBlocks`, and `docxRoundTrip.test.ts` holds a contract that an import reads
   back exactly what the export wrote. Adding translated text there would make a round trip
   read the Arabic back as script body. Doing it properly is its own unit; recorded in
-  OPEN-QUESTIONS §B26 rather than half-done here.
+  OPEN-QUESTIONS §B13 item 4 rather than half-done here.
 - **Nothing counts the pair against a cap.** "Each counted against the same cap in its own
   script" needs seam 6 (character-unit slots, grapheme counts), which the roadmap records
   as reserved and unwired. It is a different row's work.
@@ -156,3 +156,16 @@ writer who wants to know whether the two versions carry the same promise reads t
 **One line to overturn:** delete the `...pairs.filter(...)` line in `runChecks` and the
 check is gone; delete the `pairs` entry in `markdownSectionBlock` and the packet is back to
 one language.
+
+## Addendum, 2026-09-05 — where the hand-off note sits, once ADR 0195 landed
+
+This unit and ADR 0195 both write into `markdownSectionBlock`, and they met when this
+branch merged `main`. ADR 0195's `sectionNote` is the note the writer wrote for the next
+person; this unit's is the note about a language. Both print, and the order is a decision
+rather than an accident of the merge: the hand-off note stays with the section's own copy,
+directly under it, because that is what it annotates — and each language's note travels
+inside that language's own block below, because that is what IT annotates. So one section
+reads: the copy, its cues, the note for the next person, then `### Arabic` with the Arabic
+and its own note. Guarded by `readAndRecord.test.ts`, "sits below the note the writer wrote
+for the next person", which also holds the other half of ADR 0195's posture — a recipe that
+does not declare the note prints the languages and no note.
