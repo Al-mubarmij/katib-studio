@@ -204,20 +204,28 @@ limits). Also unowned, named by ADR 0195: the deck's per-section **notes do not 
 File ▸ Export ▸ Word or PDF**, which is what the trade actually hands over — the seam is
 `export.ts`'s shared block model, and it is its own unit.
 
-Still open from the Campaign's own page: three of the owner's four calls in part 1, listed
-in part 4 §8. None blocks the next unit.
+All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
+first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
+recommend and continue" (ADR 0202 §3). None blocked the next unit, and none is built on.
 
-Where the road goes after: the rest of the Copywriting family, then Newsletter, Article
-and Thread as their own types, then Short as its own type.
+Where the road goes after: the rest of the Copywriting family, then Article and Thread as
+their own types, then Short as its own type. The Newsletter row is no longer one of them —
+it folded into the family's email surface on 2026-09-05 (ADR 0202).
 
-**One of the family's mechanisms is now built ahead of the type rulings** (2026-09-04,
-owner's direction to keep enhancing in parallel): roadmap M5, the slot and its published
-cap (ADR 0208). A cap is one cited shape in core with one counter, `SectionSlot.cap` and
-`LengthUnit 'chars'` are wired, and a field carries every cap its destination publishes —
-which is what makes an Arabic description honest against YouTube's byte limit, where the
-panel had been reporting characters remaining of a field already refused. Live for
-YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Format
-is still the Campaign spec's, and nothing here answers part 1's four open calls.
+**The family's road was re-cut on 2026-09-05 (ADR 0202).** It listed fourteen MECHANISMS,
+one per difficulty in part 1, so it said what the studio does about a copywriter's problems
+and never what a copywriter is hired to PRODUCE. The archived 2026-08-11 pass had that list
+already: eight surfaces over one shared core
+(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+§2A). `roadmap.md` now carries the eight as rows C1 to C8, with the same fourteen mechanisms
+under their same M ids, each under the core or the one surface it belongs to. The next unit
+is unchanged: C1 is the ad set above. Three of part 1's four owner calls were decided in the
+same unit and each takes one line to overturn (`open-questions/A-waiting-on-the-owner.md`
+§A23).
+
+Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
+(ADR 0109): roadmap **M5**, the slot and its published cap (ADR 0208), shipped
+2026-09-04 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 **Two surfaces came back off `main` on 2026-09-05 (ADR 0201).** The Library redesign
 (ADR 0199) and the Ad-Variant Matrix project type (ADR 0200) were merged and served live
