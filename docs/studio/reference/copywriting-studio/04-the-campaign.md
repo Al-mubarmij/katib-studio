@@ -167,18 +167,25 @@ lost by omission. Part 2 §5 holds the seam every one of them needs.
 3. **The version panel and what changed** — part 1 §7.
 4. **Cross-project reuse** — part 1 §14, and one of the owner's open calls.
 
-## 8. What the owner has not ruled on
+## 8. The owner's four calls — all four now answered
 
-Part 1 ends with four calls. One is answered; three are open, and none of them blocks what
-unit 1 ships.
+Part 1 ends with four calls. One was answered by the owner; the other three were DECIDED on
+2026-09-05 under the same standing instruction, "you recommend and continue"
+([ADR 0202](../../decisions/0202-the-copywriting-surfaces-road.md) §3, queued for overturn at
+[`open-questions/A-waiting-on-the-owner.md`](../../open-questions/A-waiting-on-the-owner.md)
+§A23). None of them blocked what unit 1 ships, and none is built on yet.
 
-1. **Which pains and answers are in, out or later** — OPEN. Unit 1 implements none of the
-   fourteen answers; it builds the type they all hang off.
+1. **Which pains and answers are in, out or later** — DECIDED 2026-09-05. All fourteen are in,
+   none as a road row: nine are the shared core, five belong to one surface each, M15 stays
+   out. Part 2 §7 holds the reasoning.
 2. **Campaign first, or a different first type** — ANSWERED 2026-09-03. The owner asked for
    a recommendation and authorised building it; the recommendation is the Campaign, for
    §1's reason. Overturning it costs one pack file and one test file.
-3. **Whether the Email type absorbs the Newsletter row** — OPEN. Unit 1 takes no position:
-   the Newsletter Format is reused as a campaign asset, which is compatible with either
-   answer.
-4. **Whether cross-project reuse and review states are decided now** — OPEN, and named as
-   unit 4 above so it stays visible.
+3. **Whether the Email type absorbs the Newsletter row** — DECIDED 2026-09-05: it does.
+   Roadmap row 1 folds into the family's C3, and `format.newsletter` does not move. Unit 1
+   took no position and needs no change: the Newsletter Format reused as a campaign asset is
+   what C3 is built on.
+4. **Whether cross-project reuse and review states are decided now** — DECIDED 2026-09-05:
+   not now. Reuse becomes C5's own first question, because C5 is the only surface that reads
+   it; review states and the pre-launch panel stay out. Unit 4 in §7 above is that question,
+   and it now has a row to hang on rather than a floating name.

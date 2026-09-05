@@ -31,6 +31,11 @@ const SETS_BY_FORMAT: Record<string, string[]> = {
   'format.thread': ['publish.long-video', 'publish.campaign'],
   'format.article': ['publish.long-video', 'publish.campaign'],
   'format.message': ['publish.campaign'],
+  // The campaign's ad assets (ADR 0206): the copy deck and nothing else. A video job has
+  // no use for a search ad, so unlike the three written Formats above they name one set.
+  'format.google-search-ad': ['publish.campaign'],
+  'format.microsoft-search-ad': ['publish.campaign'],
+  'format.meta-ad': ['publish.campaign'],
   // One job kind only, like the Message: a naming sheet belongs to a campaign's hand off
   // and to no video's job (ADR 0207).
   'format.naming': ['publish.campaign'],

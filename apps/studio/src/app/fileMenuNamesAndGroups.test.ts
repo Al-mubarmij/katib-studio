@@ -133,6 +133,7 @@ function fullCtx(): CommandContext {
     openPromises: [],
     markPromiseSetup: () => {},
     markPromisePayoff: () => {},
+  keepPromiseFromElsewhere: () => {},
     materials: [],
     linkMaterial: () => {},
     removeMaterial: () => {},

@@ -579,6 +579,12 @@ export const MESSAGE_FORMAT: Format = {
     },
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
+  // The Pillar slot IS the thread lane's declaration, and the Proof slot is what a claim
+  // rests on (ADR 0193). Naming them here is what lets an asset arrive already carrying
+  // the pillar it was cut from, and what lets the job say which pillar no asset carries
+  // and which proof nothing draws on. No other first-party Format declares either.
+  laneRole: 'pillar',
+  proofRole: 'proof',
   previewLenses: ['preview.skim'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.
@@ -589,16 +595,22 @@ export const MESSAGE_FORMAT: Format = {
    * (ADR 0038), so `File ▸ Add document ▸ Add document from …` is exactly this list and
    * adding an asset kind is adding an id here.
    *
-   * The three named are the written Formats the studio already ships and has already
-   * grounded. The SEARCH-AD SET and the LANDING PAGE — which part 1 names as the
-   * campaign's first two assets — are deliberately NOT here yet: an ad set is only real
-   * once its slots carry the platform's published caps and its card is drawn, and a
-   * landing page is only real once its search-result row and its fold are, and both need
-   * the destination-profile seam that part 2 §5 lists first. Naming them here before
-   * those exist would be an id with nothing behind it, and this file's own header rule is
-   * that a dangling id stays inert rather than being rendered as a promise kept.
+   * The first three are the written Formats the studio already ships. The three ad
+   * Formats joined them once the condition this comment used to state was met: "an ad set
+   * is only real once its slots carry the platform's published caps". They do — every
+   * slot below carries a `LengthCap` with the destination's own sentence on it (ADR 0206,
+   * on ADR 0208's counted slot). The LANDING PAGE is still absent for the reason that has
+   * not changed: it needs its search-result row and its fold drawn, and an id here with
+   * nothing behind it is a promise rendered as kept.
    */
-  repurposeTargets: ['format.newsletter', 'format.article', 'format.thread'],
+  repurposeTargets: [
+    'format.newsletter',
+    'format.article',
+    'format.thread',
+    'format.google-search-ad',
+    'format.microsoft-search-ad',
+    'format.meta-ad',
+  ],
   /**
    * A campaign's source document is the Message, so the derive menu says so (ADR 0167).
    * Without this line a writer cutting an email out of a Message would read "from Script",
@@ -632,6 +644,340 @@ export const MESSAGE_FORMAT: Format = {
     'superlative',
   ],
   methodTags: ['campaign', 'message'],
+}
+
+/* ---- the ad set: a campaign's assets, on the destination's own slots (ADR 0206) ----
+ *
+ * Three Formats, one for each destination the campaign's copy is written FOR. They are
+ * assets of a Campaign in exactly the sense a Newsletter is: cut from the Message
+ * (`MESSAGE_FORMAT.repurposeTargets` above), written on the same prose canvas as every
+ * other document in the studio (ADR 0014), handed over in the same copy deck
+ * (`deliverableSetIds`). Nothing here is a project type and nothing here is a form: an
+ * ad's headline is a SECTION, so Findings, the craft instruments, Names and terms, the
+ * copy checks and the Arabic checks all reach it without one of them being wired again.
+ *
+ * WHAT MAKES THEM REAL, and it is the one thing the Campaign shipped without (ADR 0158,
+ * part 4 §4): every slot carries the destination's published cap as DATA — a `LengthCap`
+ * with the sentence the destination itself publishes (ADR 0208's counted slot). That is
+ * why they are three Formats and not one with a switch: 30 characters is Google's number
+ * on Google's page and Microsoft's number on Microsoft's page, and a cap whose source
+ * cannot be named is not a cap (`caps.ts`, rule 1). The Inspector's own `SectionCapRow`
+ * prints the count and that sentence under it, and `lengthUnit: 'chars'` — reserved since
+ * `LengthUnit` was written and never spent — is what the length ticker reads for a
+ * document measured in characters.
+ *
+ * WHERE THE NUMBERS COME FROM, and they are not all known equally well.
+ * `research/ad-copy-published-limits.md` (2026-09-05) is the verification pass and says
+ * which is which: MICROSOFT's are quoted from Microsoft's own documentation source, read
+ * first-hand, because Microsoft writes its docs as code in a public repository; GOOGLE's
+ * are a transcription of a Help page no session here can open, recorded in
+ * `research/ad-variant-matrix-platforms.md` and not re-checkable; META's do not exist to
+ * cite, so there are none. Each cap's own sentence carries its own standing, so a writer
+ * reads it rather than trusting the studio's.
+ *
+ * WHAT IS DELIBERATELY NOT HERE. The final URL, the campaign and ad-group names, the
+ * budget, the bid, the pin positions and the delivery states: none of them is writing,
+ * and the studio's place is before the work is made. A path is here because a display
+ * path is words a reader sees. Nothing previews an assembled ad as the destination
+ * would render it — the destination's own preview shows a rotation this studio cannot
+ * know (the entry's own caution), so `preview.skim` reads the assets as what they are,
+ * a list of written lines.
+ */
+
+/**
+ * Google's responsive search ad, as its Help page states it — 3 to 15 headlines at 30
+ * characters, 2 to 4 descriptions at 90, and two display paths at 15.
+ *
+ * THESE THREE ARE THE WEAKEST CITATION IN THE FILE, and the sentences say so. Google's
+ * Help page is not reachable from this studio's sessions; the numbers come from a
+ * transcription of it dated 2026-09-05 in `research/ad-variant-matrix-platforms.md`, and
+ * a second pass on the same day could not re-open the page to check the transcription.
+ * Google's OWN published API definitions were reached and do not restate them: the
+ * `ResponsiveSearchAdInfo` message in `google/ads/googleads/v22/common/ad_type_infos.proto`
+ * carries no numeric limit, though the same file states one for other ad types — so the
+ * absence is Google's editorial choice, not evidence against the numbers. What that proto
+ * DOES state first-hand is the path rule, and it is the same one Microsoft publishes:
+ * "This field can only be set when `path1` is also set."
+ *
+ * The counting caveat rides in the sentence rather than in a footnote, the same posture
+ * X's per-post cap takes. The studio counts what a reader counts (grapheme clusters) and
+ * says so, because an unlabelled proxy is the thing ADR 0004 forbids. No `posture` is
+ * declared: whether Google refuses the text or accepts and shortens it is not stated
+ * anywhere reached, and an unstated posture is not "refuses".
+ */
+const GOOGLE_HEADLINE_CAP: LengthCap = {
+  max: 30,
+  unit: 'chars',
+  limitSource:
+    'Google Ads Help: a responsive search ad takes 3 to 15 headlines, each up to 30 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md), and this studio has not been able to re-open the page since to check it. Counted here the way you read them; Google’s own count is reported to be two per character for Korean, Japanese and Chinese, and nothing was found about Arabic marks.',
+}
+
+const GOOGLE_DESCRIPTION_CAP: LengthCap = {
+  max: 90,
+  unit: 'chars',
+  limitSource:
+    'Google Ads Help: a responsive search ad takes 2 to 4 descriptions, each up to 90 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md), and this studio has not been able to re-open the page since to check it. Counted here the way you read them; Google’s own count is reported to be two per character for Korean, Japanese and Chinese, and nothing was found about Arabic marks.',
+}
+
+const GOOGLE_PATH_CAP: LengthCap = {
+  max: 15,
+  unit: 'chars',
+  limitSource:
+    'Google Ads Help: a responsive search ad has two display paths, each up to 15 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md). Google’s own ad definitions add that the second path can only be set when the first one is. The path is not part of the address; it is the words shown after the domain.',
+}
+
+export const GOOGLE_SEARCH_AD_FORMAT: Format = {
+  id: 'format.google-search-ad',
+  family: 'advertising',
+  label: 'Google search ad',
+  // The unit the destination itself measures in. Reserved in `LengthUnit` since the type
+  // was written and spent here for the first time: the ticker reads the document's own
+  // character count rather than a clock, because a clock over an ad set means nothing.
+  lengthUnit: 'chars',
+  // No `tempoWpm` and no `tempoSource`: an ad is not read at a pace, the way a tagline is
+  // not (the field's own note in `types.ts`). Omitting it is the honest declaration.
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'headline',
+      label: 'Headline',
+      min: 3,
+      max: 15,
+      hint: 'One line. Google shows three of these at a time and chooses which.',
+      cap: GOOGLE_HEADLINE_CAP,
+    },
+    {
+      role: 'description',
+      label: 'Description',
+      min: 2,
+      max: 4,
+      hint: 'The sentence under the headlines. Google shows two of these at a time.',
+      cap: GOOGLE_DESCRIPTION_CAP,
+    },
+    {
+      role: 'display-path',
+      label: 'Display path',
+      max: 2,
+      // Not seeded: an ad without a display path is a complete ad, and starting every one
+      // with two empty paths would be the studio deciding something it has no business
+      // deciding — the same reason the sponsor read is not seeded into a script.
+      seed: false,
+      hint: 'Words shown after your domain. The second only counts if the first is filled.',
+      cap: GOOGLE_PATH_CAP,
+    },
+  ],
+  // The Message's own three lanes, for the Message's own three reasons (ADR 0158): a
+  // pillar declared in the Message is named on the ad that carries it; a promise made in
+  // one document is paid off in another; and `takes` is where the lines this one was
+  // chosen over stay — which for an ad set is the whole working method.
+  timelineLanes: ['threads', 'promises', 'takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  deliverableSetIds: ['publish.campaign'],
+  /**
+   * THE AD SET'S CHECKS (ADR 0191, declared here by ADR 0206).
+   *
+   * The Message's own list, for the Message's own reason. Coverage calls a section a stub
+   * when its body is under a quarter of the piece's average section length, and a search
+   * ad is the shape that breaks hardest: a thirty-character headline standing beside a
+   * ninety-character description is not a short section, it is the destination's own slot
+   * at the destination's own size. Running Coverage here would report every headline in
+   * the ad as too short, every time, on a document that is correct.
+   *
+   * Everything else runs, and two of them are the reason an ad wants checking at all.
+   * `superlative` is a check against advertising claim rules — a Newsletter declares it
+   * because a copy job hands it off, and an ad IS the copy job. `must-say` and
+   * `must-not-say` read the campaign brief's mandatories, which for an ad are the lines
+   * legal put there. The rest are the ordinary prose checks, and they read a thirty-
+   * character line the same way they read a paragraph.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  // Nothing is cut FROM an ad set: it is the end of the line, so the derive menu is empty
+  // and `sourceRoleLabel` is omitted with it (`deriveMenuSourceRole.test.ts`'s rule).
+  repurposeTargets: [],
+  methodTags: ['campaign', 'advertising'],
+}
+
+/**
+ * Microsoft's responsive search ad. The same four numbers as Google's, from a different
+ * company's page — which is exactly why they are declared twice rather than shared.
+ *
+ * These are the STRONGEST citation in the file, and the difference is worth stating.
+ * Microsoft writes its documentation as code in the open, so the exact markdown source of
+ * the page behind `learn.microsoft.com` is fetchable where the page itself is not:
+ * `MicrosoftDocs/Advertising`, `advertising/bingads-13/campaign-management-service/
+ * responsivesearchad.md`, read on 2026-09-05. Every number below is transcribed from a
+ * quoted sentence in it (`research/ad-variant-matrix-platforms.md` §"Microsoft, verified
+ * first-hand").
+ *
+ * Three of its rules reach a writer and are in the sentences: headlines are 3 to 15 and
+ * descriptions 2 to 4; a newline is invalid in either; and for double-width characters —
+ * which Microsoft defines as Korean, Japanese and Chinese characters AND emoji — the
+ * final limits are 15 and 45 rather than 30 and 90. The rest are the machine's, not the
+ * writer's, and are deliberately absent: the 1,000-character input allowance before
+ * dynamic substitution, the 67-character domain-plus-paths total, the asset pin
+ * positions, the ad-group type. No `posture` is declared here either. Microsoft states
+ * what happens when DYNAMIC text substitution overruns ("the ad will fail to display or
+ * default text will be used"); it does not state what happens to plainly-typed text over
+ * the limit, and the two are not the same claim.
+ */
+const MICROSOFT_HEADLINE_CAP: LengthCap = {
+  max: 30,
+  unit: 'chars',
+  limitSource:
+    'Microsoft Advertising: “You must set between 3-15 headlines”, and “no more than 30 final characters are allowed”; the text “cannot contain the newline (\\n) character” (Microsoft’s own documentation source, read 2026-09-05). Counted here the way you read them. For Korean, Japanese and Chinese characters and for emoji, Microsoft allows 15 final characters instead of 30.',
+}
+
+const MICROSOFT_DESCRIPTION_CAP: LengthCap = {
+  max: 90,
+  unit: 'chars',
+  limitSource:
+    'Microsoft Advertising: “You must set between 2-4 descriptions”, and “no more than 90 final characters are allowed”; the text “cannot contain the newline (\\n) character” (Microsoft’s own documentation source, read 2026-09-05). Counted here the way you read them. For Korean, Japanese and Chinese characters and for emoji, Microsoft allows 45 final characters instead of 90.',
+}
+
+const MICROSOFT_PATH_CAP: LengthCap = {
+  max: 15,
+  unit: 'chars',
+  limitSource:
+    'Microsoft Advertising: “No more than 15 final (not dynamic text) characters can be input”; the path “cannot contain the forward slash (/) or newline (\\n) characters”, a space “will be replaced with an underscore (_) when the ad is shown”, and “You can only specify Path2 if Path1 is also set” (Microsoft’s own documentation source, read 2026-09-05). For double-width characters the allowance is 7, not 15.',
+}
+
+export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
+  id: 'format.microsoft-search-ad',
+  family: 'advertising',
+  label: 'Microsoft search ad',
+  lengthUnit: 'chars',
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'headline',
+      label: 'Headline',
+      min: 3,
+      max: 15,
+      hint: 'One line, and no two the same. Microsoft shows up to three at a time.',
+      cap: MICROSOFT_HEADLINE_CAP,
+    },
+    {
+      role: 'description',
+      label: 'Description',
+      min: 2,
+      max: 4,
+      hint: 'The sentence under the headlines. Microsoft shows up to two at a time.',
+      cap: MICROSOFT_DESCRIPTION_CAP,
+    },
+    {
+      role: 'display-path',
+      label: 'Display path',
+      max: 2,
+      seed: false,
+      hint: 'Words shown after your domain. Path 2 only shows if Path 1 is filled.',
+      cap: MICROSOFT_PATH_CAP,
+    },
+  ],
+  timelineLanes: ['threads', 'promises', 'takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  deliverableSetIds: ['publish.campaign'],
+  repurposeTargets: [],
+  /** The Google search ad's list, and for the same reasons (ADR 0191). */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'advertising'],
+}
+
+/**
+ * Meta's ad copy — and the reason it carries NO cap at all.
+ *
+ * Two passes on 2026-09-05 failed to reach any first-party statement of a Meta text
+ * limit: the Ads Guide redirected to a login wall, the marketing-API asset-feed reference
+ * returned 429, and every `developers.facebook.com` fetch was refused. The figures in
+ * circulation (125 / 40 / 30) trace only to secondary blogs that disagree with each other
+ * and are placement-specific.
+ *
+ * What IS first-party and WAS read is Meta's own published Python Business SDK, generated
+ * from the live Marketing API schema. `AdCreativeLinkData` names the four fields a writer
+ * fills — `message` (the primary text), `name` (the headline), `description` and
+ * `call_to_action` — and `AdAssetFeedSpec` names their plural forms, `bodies`, `titles`
+ * and `descriptions`, which is Meta's own evidence that an ad carries SEVERAL of each. A
+ * search of both files for a length or a count found nothing: no character constant, no
+ * maximum array length.
+ *
+ * So the slots are the fields Meta's own schema names, not one of them declares a `cap`,
+ * and not one declares a `max` either. Both absences are the same discipline: a number
+ * we cannot cite is not a cap (`caps.ts`, rule 1), and "Meta publishes no limit" is
+ * itself a claim this studio has not verified — the SDK's silence is consistent with it
+ * and does not prove it. What the writer gets instead is the ordinary word count and a
+ * sentence naming the one place the real limit is settled, which is Ads Manager. When a
+ * first-party page becomes reachable the caps go in as data and nothing here changes.
+ */
+export const META_AD_FORMAT: Format = {
+  id: 'format.meta-ad',
+  family: 'advertising',
+  label: 'Meta ad',
+  // `chars`, like the two search formats above, and the absence of a CAP does not change
+  // it: an ad is met at a length, not at a pace, whether or not the destination publishes
+  // the number. Measured in words instead, the studio told a writer their Meta ad was a
+  // "0 min" read, which is the figure ADR 0206 removed everywhere else. No `tempoWpm` and
+  // no `tempoSource` for the same reason the two above omit them.
+  lengthUnit: 'chars',
+  editorSurface: 'prose',
+  structureTemplate: [
+    {
+      role: 'primary-text',
+      label: 'Primary text',
+      hint: 'The paragraph above the image. Meta takes several and no published length was found; check yours in Ads Manager.',
+    },
+    {
+      role: 'headline',
+      label: 'Headline',
+      hint: 'The bold line under the image. Meta takes several and no published length was found; check yours in Ads Manager.',
+    },
+    {
+      role: 'description',
+      label: 'Description',
+      seed: false,
+      hint: 'The quieter line beside the button. Not every placement shows it.',
+    },
+    {
+      role: 'call-to-action',
+      label: 'Call to action',
+      seed: false,
+      // The four named are transcribed from Meta's own SDK enum, not chosen here. Which
+      // are actually available depends on the objective and the placement, which the SDK
+      // does not publish — so the sentence sends the writer to the one place that knows.
+      hint: 'The button’s words — for example Learn more, Shop now or Sign up. Which are available depends on the objective; check in Ads Manager.',
+    },
+  ],
+  timelineLanes: ['threads', 'promises', 'takes'],
+  previewLenses: ['preview.skim'],
+  shipPresets: ['export.docx', 'export.pdf'],
+  deliverableSetIds: ['publish.campaign'],
+  repurposeTargets: [],
+  /**
+   * The Google search ad's list, and for the same reasons (ADR 0191). Coverage is left out
+   * here too, and on a Meta ad the reason is if anything plainer: its slots declare no
+   * maximum at all, so a one-line headline sits beside a primary text that can run for
+   * paragraphs, and the average those two produce describes neither.
+   */
+  checkIds: [
+    'filler', 'echo', 'weak-opening', 'number', 'cliche', 'filter-word',
+    'constraint',
+    'must-say',
+    'must-not-say',
+    'superlative',
+  ],
+  methodTags: ['campaign', 'advertising'],
 }
 
 /**

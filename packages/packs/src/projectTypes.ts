@@ -21,6 +21,8 @@
  * Format pack's leaf ids do — it is never rendered as a promise that is kept.
  */
 
+import type { JobObservationId } from '@katib/core'
+
 /**
  * The root nodes a project tree can show, as ids the tree resolves to a view.
  * `documents` and `materials` are the two every project has; the rest are declared by
@@ -158,6 +160,23 @@ export interface ProjectType {
    */
   singleDocumentFormatIds?: readonly string[]
   /**
+   * The job-wide observations this type's Findings carry (ADR 0193), by id. They read
+   * the WHOLE job - the source document and the assets cut from it - rather than one
+   * document, and each one is a fact about marks the writer made, never a judgement
+   * about the writing (ADR 0004).
+   *
+   * DATA per project type, which is the whole point (CLAUDE.md's feature-availability
+   * rule; ADR 0002): the Campaign declares all three because a campaign is one idea and
+   * the assets cut from it, and drift between them is the pain it exists to answer. The
+   * YouTube video type declares none - a script's beats are not ideas its newsletter
+   * must also carry, and its promises are paid off inside the script - so the reading
+   * never runs there and no code anywhere asks what a campaign is.
+   *
+   * Absent or empty means this type makes no job-wide observations, which is what every
+   * type made before this looked like.
+   */
+  jobObservations?: readonly JobObservationId[]
+  /**
    * The Formats this type offers FROM SCRATCH — a blank document, not derived from
    * anything (ADR 0207, completing ADR 0135's seam).
    *
@@ -227,6 +246,23 @@ export interface ProjectType {
    */
   briefProfileId?: string
   /**
+   * Which named craft methods the Craft drawer offers this kind of production, by
+   * craft-profile id (ADR 0192). It is what the drawer's Method picker reads its rows
+   * from, in order.
+   *
+   * It exists because the catalogue used to be ONE list in core, shown to every project
+   * — so the 15-beat story sheet stood in a copywriter's drawer and the copy scaffolds
+   * would have stood in a scriptwriter's. Which methods a production kind is offered is
+   * a fact about the production kind, so it is DATA here, exactly like the brief it is
+   * briefed with and the destination it is packaged for (the feature-availability rule
+   * in `CLAUDE.md`, sharpening ADR 0002).
+   *
+   * Undefined means this type names no methods, so the Method picker offers only what
+   * every piece of writing carries whatever it is (the constraint rack). A dangling id
+   * inside a profile stays inert, the same rule the Format pack's leaf ids follow.
+   */
+  craftProfileId?: string
+  /**
    * What a handoff folder for this production kind holds, by publish-recipe id (ADR
    * 0027) — which files, in which folders, and which of them are the writer's own
    * material that stays behind. Undefined means this type has nothing to publish, so
@@ -265,6 +301,11 @@ export const BLANK_PROJECT_TYPE: ProjectType = {
   // to keep its own names, and no project on disk is rewritten to give it one.
   rootNodes: ['documents', 'materials', 'terms'],
   deliverableSetIds: [],
+  // A blank project is whatever the writer makes of it, and what it made of it before
+  // this field existed was the three story-structure methods — the only ones there
+  // were. It keeps them, so an untyped project on disk opens showing exactly what it
+  // showed yesterday (ADR 0023's lossless rule, applied to an offer rather than a file).
+  craftProfileId: 'craft.story-structure',
 }
 
 /**
@@ -313,6 +354,9 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   // (ADR 0027). The same id is what the Video script Format declares as its
   // deliverable SET, because a publish recipe is exactly ADR 0021's set: a named
   // list of artifacts a Format vouches for.
+  // The three story-structure methods: an act ruler, the fifteen-step story sheet and
+  // the scene card. They are the ones a script is written with (ADR 0192).
+  craftProfileId: 'craft.story-structure',
   publishRecipeId: 'publish.long-video',
 }
 
@@ -364,6 +408,11 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // inherit; this type decides yes.
   rootNodes: ['brief', 'documents', 'materials', 'terms'],
   documentNodes: ['deliverables'],
+  // All three, because all three are the campaign's own pain (ADR 0193): the pillars the
+  // Message declares and an asset does not carry, a promise made in one document that no
+  // other keeps, and a proof nothing draws on. The Message's `laneRole` and `proofRole`
+  // are the other half of the declaration (`formats.ts`).
+  jobObservations: ['pillar', 'payoff', 'proof'],
   // Empty on purpose, exactly as the video type's is — see the field's own note. The set
   // is declared by each Format, and the recipe is named by `publishRecipeId` below.
   deliverableSetIds: [],
@@ -374,6 +423,12 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // What a hand-off folder for a campaign holds: the deck — the Message and every asset,
   // each in its own folder — and the writer's own material named and left behind
   // (ADR 0027).
+  // The published copy structures, ordered by the two closed choices on the brief
+  // (ADR 0192). The story-structure methods are NOT offered here: an act ruler measures
+  // a drama in acts and the fifteen-step sheet is a story's, and a campaign tells no
+  // story — the same reason this type's brief declares no story spine. Offering them
+  // anyway is one word in this field.
+  craftProfileId: 'craft.copy-structure',
   publishRecipeId: 'publish.campaign',
 }
 

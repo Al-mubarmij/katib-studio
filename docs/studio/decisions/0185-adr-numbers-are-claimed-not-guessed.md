@@ -175,3 +175,28 @@ present. CI fetches in its own step, and it is what makes this behaviour testabl
   number.
 - **This does not order the sequence.** Two units can still land out of order, so 0186 may reach
   `main` before 0185. Nothing depends on that ordering; the README index is sorted by number.
+
+## Addendum, 2026-09-05 — a stacked base's ADR is not this branch's to claim
+
+PR #45 renumbered its ADR from 0176 to 0208 to end the collision this ADR's last limit
+names. PR #78 is stacked on #45's branch, so the moment it merged that base in, it carried
+`0208-the-slot-and-its-published-cap.md` — an ADR at or above `FLOOR` that is on this
+branch and not yet on `main`. The claim check read that as a skipped claim and failed a
+branch with nothing to fix.
+
+The gap was always there; it had never fired, because every stacked base until now carried
+numbers below `FLOOR`, where the guard exempts everything. So the check now asks one more
+question before it fails: does the ledger name a claiming branch whose tip this branch has
+already merged? If it does, the ADR arrived by merge and belongs to that branch, and the
+build says so as a note instead of a failure.
+
+The test is deliberately narrow — `git merge-base --is-ancestor origin/<claimant> HEAD`,
+and only after the ledger has named `<claimant>`. A number nobody claimed still fails, and
+a number claimed by a branch this one has not merged still fails. What it stops is a
+stacked PR going red for its base's bookkeeping.
+
+**Limit, stated:** it reads the merged base from the ledger row, not from the pull
+request's declared base branch, because the guard runs offline as well as in CI and has no
+GitHub API. A stacked branch that carries a base's ADR *without* merging that base — a
+cherry-pick, say — is still failed, and correctly so: nothing proves where the file came
+from.

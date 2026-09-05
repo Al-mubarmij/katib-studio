@@ -20,6 +20,11 @@ export * from './checks'
 export * from './findingDismissals'
 export * from './craft'
 export * from './handoffNotes'
+// `scaffoldSheets` only — the copy-scaffold CATALOGUE is reached at
+// `@katib/core/copyScaffolds`, deliberately NOT from this barrel, so its credits and
+// step notes travel with the drawer that shows them rather than with the entry chunk
+// (the measurement is ADR 0188's; the shape is ADR 0187 §9's).
+export * from './scaffoldSheets'
 export * from './ideaSets'
 export * from './craftInstruments'
 // NOT re-exported here on purpose: `./craftCatalogue` is a subpath export
@@ -62,4 +67,5 @@ export * from './zip'
 export * from './publish'
 export * from './shortDocument'
 export * from './derivedDocument'
+export * from './jobFindings'
 export * from './sectionSplit'

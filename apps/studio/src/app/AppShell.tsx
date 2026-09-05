@@ -202,15 +202,26 @@ export function AppShell() {
 
   // The promises still open on the document, as plain rows — DATA the Edit menu reads
   // so its payoff row can NAME the promise it will close (ADR 0015).
+  // The job's open promises come FIRST and the open document's own last, because the
+  // menu row closes `.at(-1)` — the one a writer almost always means is the one they
+  // just set up here, and a promise made next door is offered only when this document
+  // has none of its own still open (ADR 0193).
   const promiseRows = useMemo(
     () =>
       studio.activeDocument
-        ? openPromises(studio.activeDocument).map((p) => ({
-            id: p.id,
-            text: p.setupText,
-          }))
+        ? [
+            ...studio.jobPromises.map((row) => ({
+              id: row.promiseId,
+              text: row.setupText,
+              from: row,
+            })),
+            ...openPromises(studio.activeDocument).map((p) => ({
+              id: p.id,
+              text: p.setupText,
+            })),
+          ]
         : [],
-    [studio.activeDocument],
+    [studio.activeDocument, studio.jobPromises],
   )
 
   // The open document's sources, as plain rows — DATA the Edit ▸ Link to source submenu
@@ -363,6 +374,7 @@ export function AppShell() {
       openPromises: promiseRows,
       markPromiseSetup: studio.markPromiseSetup,
       markPromisePayoff: studio.markPromisePayoff,
+      keepPromiseFromElsewhere: studio.keepPromiseFromElsewhere,
       materials: materialRows,
       linkMaterial: studio.linkMaterial,
       // `edit.removeMaterial` (ADR 0040 second addendum) acts on `editor.selectedMaterial`

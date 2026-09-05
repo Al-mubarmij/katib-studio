@@ -45,9 +45,12 @@
  *
  * ── WHAT TRAVELS ────────────────────────────────────────────────────────────────
  *
- * The titles, the bodies **verbatim**, and the writer's own FORMATTING (ADR 0035's marks)
+ * The titles, the bodies **verbatim**, the writer's own FORMATTING (ADR 0035's marks)
  * — which is safe precisely because a mark is a span over the same plain string and the
- * string is copied unchanged, so every offset still points at the character it pointed at.
+ * string is copied unchanged, so every offset still points at the character it pointed at
+ * — and the writer's own THREADS (ADR 0193): a thread is a plain label on those same
+ * words, so the copy carries the labels the words were written under, plus the source
+ * slot's own name where the source Format declares a lane role.
  *
  * What does not travel, deliberately: the brief (it belongs to the JOB, and the derived
  * document is in the same job — ADR 0037 §1), the comments, the research links, the held
@@ -78,6 +81,17 @@ export type SourceVersionStamp = Pick<DocumentVersion, 'id' | 'label' | 'created
 export interface DeriveDocumentOptions {
   /** The Script the words come from. Read only; never modified. */
   source: StudioDocument
+  /**
+   * The SOURCE Format's lane-slot role, when it declares one (`Format.laneRole`, ADR
+   * 0193) - the role whose sections name the ideas the job carries, a Message's Pillar.
+   * A section copied out of one of those slots arrives in the derived document already
+   * carrying that slot's own title as a thread.
+   *
+   * Optional and absent for every Format that declares no lane role, which is every one
+   * of them but the Message: a script derived into a newsletter behaves exactly as it
+   * did before this field existed.
+   */
+  sourceLaneRole?: string
   /** The Format the new document is written in — pack DATA the source's Format declared. */
   target: Format
   /**
@@ -95,8 +109,22 @@ function bodySlotIndex(skeleton: readonly SectionSlot[]): number {
 }
 
 /** Copy one section's words, verbatim, under a fresh identity. */
-function copySection(section: Section, role: string | undefined, mintId: () => string): Section {
+function copySection(
+  section: Section,
+  role: string | undefined,
+  mintId: () => string,
+  extraThread?: string,
+): Section {
   const marks = marksOf(section)
+  // The source section's own labels, plus - when the source section IS one of the
+  // source Format's lane slots - that slot's own name. A Pillar titled "Speed" makes
+  // every section cut from it a section in the Speed lane, which is the record the
+  // writer would otherwise have to make by hand on every asset.
+  const own = section.threads ?? []
+  const threads =
+    extraThread !== undefined && extraThread !== '' && !own.includes(extraThread)
+      ? [...own, extraThread]
+      : own
   return {
     id: mintId(),
     ...(role === undefined ? {} : { role }),
@@ -105,6 +133,13 @@ function copySection(section: Section, role: string | undefined, mintId: () => s
     // Structurally cloned so the two documents can never share one array: editing the
     // newsletter's bold must not reach into the script's.
     ...(marks.length > 0 ? { marks: marks.map((mark) => ({ ...mark })) } : {}),
+    // THE LANES TRAVEL (ADR 0193). A thread is the writer's own plain label on their own
+    // words (`Section.threads`), so a copy of those words carries the labels they were
+    // written under - the same reason the marks above travel, and the same clone so the
+    // two arrays can never be one. A campaign's Pillars are these threads doing their
+    // real job: an asset cut from the Message arrives already carrying which idea it
+    // carries, which is what makes "no asset carries this Pillar" a fact and not a chore.
+    ...(threads.length > 0 ? { threads: [...threads] } : {}),
   }
 }
 
@@ -136,7 +171,12 @@ function derivedTitle(source: StudioDocument, target: Format): string {
  * membership, ADR 0012/0016).
  */
 export function deriveDocumentFromSource(options: DeriveDocumentOptions): StudioDocument {
-  const { source, target, sourceVersion, now, mintId } = options
+  const { source, target, sourceVersion, now, mintId, sourceLaneRole } = options
+  /** The lane a source section declares by BEING one, or nothing at all. */
+  const laneOf = (section: Section): string | undefined =>
+    sourceLaneRole !== undefined && section.role === sourceLaneRole
+      ? section.title.trim() || undefined
+      : undefined
   const skeleton = target.structureTemplate.filter((slot) => slot.seed !== false)
   const bodyIndex = bodySlotIndex(skeleton)
 
@@ -176,10 +216,13 @@ export function deriveDocumentFromSource(options: DeriveDocumentOptions): Studio
       // A Format with no repeatable slot at all. Nothing is dropped: the remainder
       // arrives as plain sections after the structure, which is what a writer pasting
       // into that Format would end up with anyway.
-      tail.push(recordLink(copySection(section, undefined, mintId), section))
+      tail.push(recordLink(copySection(section, undefined, mintId, laneOf(section)), section))
       continue
     }
-    const copied = recordLink(copySection(section, skeleton[index]!.role, mintId), section)
+    const copied = recordLink(
+      copySection(section, skeleton[index]!.role, mintId, laneOf(section)),
+      section,
+    )
     if (used[index] === 0) groups[index] = [copied]
     else groups[index]!.push(copied)
     used[index]! += 1

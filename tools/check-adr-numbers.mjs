@@ -180,6 +180,19 @@ function refFindings({ fetch = true } = {}) {
     .map((m) => ({ number: Number(m[1]), file: m[0].split('/').pop() }))
     .filter((adr) => adr.number >= FLOOR && !merged.has(adr.number))
 
+  /**
+   * An ADR that arrived by MERGING the branch that claimed it is not this branch's to claim.
+   * A unit stacked on another PR's branch carries that PR's ADRs until the base lands on
+   * `main`, and until 2026-09-05 those numbers were exempt only by accident — every stacked
+   * base happened to sit below `FLOOR`. The first time a stacked base renumbered into the
+   * ledger's range, the claim check fired on a branch with nothing to fix. The test is strict:
+   * the ledger has to name the claiming branch AND that branch's tip has to be an ancestor of
+   * HEAD, so a number nobody claimed, and a number claimed by a branch this one has not merged,
+   * both still fail.
+   */
+  const cameFromMergedBase = (row) =>
+    row.branch !== branch && git(['merge-base', '--is-ancestor', `origin/${row.branch}`, 'HEAD']) !== null
+
   if (!onMain && added.length > 0) {
     if (rows === null) {
       const message =
@@ -192,7 +205,14 @@ function refFindings({ fetch = true } = {}) {
         const row = rows.find((r) => r.number === adr.number && r.status === 'claimed')
         if (!row) problems.push(`${DECISIONS}${adr.file} holds a number nothing claimed on the ledger. Run: pnpm run studio:adr-claim <slug>`)
         else if (row.branch !== branch) {
-          problems.push(`${DECISIONS}${adr.file}: ${pad(adr.number)} is claimed on the ledger by ${row.branch}, not by ${branch}.`)
+          if (cameFromMergedBase(row)) {
+            notices.push(
+              `${DECISIONS}${adr.file}: ${pad(adr.number)} is claimed by ${row.branch}, which this branch has merged in. ` +
+                "It is that branch's ADR, not this one's, so this build is not failed for it.",
+            )
+          } else {
+            problems.push(`${DECISIONS}${adr.file}: ${pad(adr.number)} is claimed on the ledger by ${row.branch}, not by ${branch}.`)
+          }
         }
       }
     }
