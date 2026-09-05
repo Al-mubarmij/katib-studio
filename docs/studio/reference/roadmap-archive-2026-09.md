@@ -102,3 +102,20 @@ shipping a chrome that links nowhere. Full reasoning in ADR 0151 addendum 3.
   hard "whalebone" enforcement, freezing the founding note, and pinning a take TAKEN —
   and the constraint catalogue holds only rules that need no dictionary, so it is not
   English-only.
+
+## From the copywriting road (ADR 0158), shipped rows
+
+_Moved 2026-09-05, verbatim, when the roadmap's byte guard bound after `main` took in
+the M6, M7 and M10 units. The unit's own record is
+[`../decisions/0157-a-format-may-declare-only-a-set-it-can-produce.md`](../decisions/0157-a-format-may-declare-only-a-set-it-can-produce.md)._
+
+- [x] **5 · A guard that makes the gap impossible to hide** (SHIPPED, ADR 0157) — a format
+  may declare only a deliverable set whose deliverables it can produce; a Newsletter
+  pointed at a shot list fails the suite. Built ahead of rows 0–4 because it touches none
+  of their seams: `pages/editor/publish/formatDeliverableSets.test.ts` reads one maximal
+  document under each Format and under a teleprompter-surfaced twin of it, so what the
+  FORMAT withholds separates from what the writer simply did not write. Today's five all
+  pass — each writes real files of `publish.long-video`, so ADR 0037 §3's declaration is
+  honest — and the four files the three text Formats withhold (ADR 0081) are a table a
+  change has to come through. The rows above still have to give the written Formats their
+  own sets; this is what holds the line when they do.
