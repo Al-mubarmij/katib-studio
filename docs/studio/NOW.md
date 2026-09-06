@@ -158,20 +158,9 @@ The report now names each document it is about to take from its last save and na
 three steps out, and the header claims only the document it is true of. ADR 0011 is
 untouched: the crash backup is read to say the fact, never applied to make the folder.
 
-**The campaign's WEB PAGE landed on 2026-09-05 (ADR 0210)**, and it landed ahead of the two
-above because it needed none of their seams. It is the archive's Web Page Section-Stack as
-one Format record: five typed section roles — hero, about, feature, pricing, FAQ, in the
-archive's own order — cut from the Message on the ordinary canvas, printed in the copy
-deck, derive-only. Not one slot carries a cap, and that is the finding rather than an
-omission: nobody publishes a maximum for a hero headline, and the title-tag and
-meta-description figures that circulate belong to the search result row. The LANDING PAGE
-is a SIBLING Format, not a profile over this stack: its own record in the same `web`
-family, with its own section vocabulary, built the same day (ADR 0211). ADR 0210 §4 carries the correction and
-the split: this unit owns the general web page and the Web page type's future seams (the
-search-result row, the share card, title/slug/meta, heading level on a section); ADR 0211
-owns the campaign's landing page. What ADR 0210 leaves open on purpose is §2A:81's
-per-section headline/body/CTA sub-slot, which the flat canvas cannot express and which is
-not invented there; M9, the five-second read the roadmap hangs on this row, is untouched.
+Moved out of the window on 2026-09-06, verbatim, to answer this file's byte budget
+(ADR 0109): the campaign's web page (ADR 0210)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 All four of the owner's calls in part 1 are now answered (part 4 §8): the Campaign as the
 first type by the owner on 2026-09-03, the other three decided 2026-09-05 under "you
