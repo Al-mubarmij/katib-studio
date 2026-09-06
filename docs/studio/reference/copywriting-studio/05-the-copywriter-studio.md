@@ -424,7 +424,9 @@ the forms and frames, one asset kind at a time, in the order a launch meets them
 
 ## 10. How the next session starts
 
-Read [`NOW.md`](../../NOW.md) §3, which points here. Take unit 1. For each instrument in
+Read [`NOW.md`](../../NOW.md) §3, which points here. First run the discovery pass in
+[part 6](06-discovery-handoff.md) and reconcile its findings into this page by adding, never
+by replacing; the owner rules on what is new. Then take unit 1. For each instrument in
 §4 open the precedent this page names, look at the real product's form, and pin the form
 in the build brief before writing code. Build the catalogue and the bars as pack data
 declared by the copy project type, the rest as the instrument. Gate, walk through it as

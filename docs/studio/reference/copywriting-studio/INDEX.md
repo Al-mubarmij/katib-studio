@@ -28,6 +28,10 @@ are parts of one thing, not competing drafts._
    from brief to hand-off, the workspace, the nine instruments, what runs across a job, what
    stays out, the overlap counted last, and the build order with what "done" means per
    unit. The spec the next session builds from.
+6. [**The discovery hand-off**](06-discovery-handoff.md) — the brief for the next session's
+   Sonnet agents: find what a studio can give copywriters that parts 1 to 5 do not yet
+   hold. The open questions, the method, the quality bar, the output contract, and what
+   the session does with the findings. Written 2026-09-06 on the owner's instruction.
 
 The evidence the parts cite is in the corpus, not here:
 [`research/copywriting-deliverables-and-tools.md`](../../research/copywriting-deliverables-and-tools.md)

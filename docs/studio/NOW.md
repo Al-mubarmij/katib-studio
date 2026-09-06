@@ -90,7 +90,12 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**The next unit is unit 1 of the Copywriter Studio, planned as if the studio were empty
+**The next unit is the discovery pass in
+[`reference/copywriting-studio/06-discovery-handoff.md`](reference/copywriting-studio/06-discovery-handoff.md)
+(owner, 2026-09-06): Sonnet agents, corpus first, going wide on what a studio can give
+copywriters that the plan does not yet hold; the session harvests from disk, reconciles into
+part 5 by complementing it, shows the owner from the user's side, and writes no code until the
+owner rules. Then unit 1 of the Copywriter Studio, planned as if the studio were empty
 (owner, 2026-09-05).** The plan is
 [`reference/copywriting-studio/05-the-copywriter-studio.md`](reference/copywriting-studio/05-the-copywriter-studio.md):
 a job from brief to hand-off as the writer lives it, the workspace, nine instruments (the
