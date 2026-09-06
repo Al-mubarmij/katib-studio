@@ -134,9 +134,11 @@ decision the owner still holds (part 1 §15), named here so it is not lost.
 
 Described from the job outward, not from any existing layout. The writer has:
 
-- **The job, on the left**: the client and brand, the brief, the Message, the assets by
-  where they will live, the sequence, the materials (proof, the reader's own words, the
-  swipe file, references), the terms.
+- **The job, on the left**: the client and brand (identity, voice and terms, positioning,
+  proof), the brief, the Message, the assets grouped by where they will live (ads, pages,
+  emails, strings, names and lines), the sequence, the materials (proof, the reader's own
+  words from reviews and interviews, the swipe file, references), the terms. Selecting an
+  asset opens its instrument, not a page.
 - **The writing, in the middle**: always on the one editable canvas so every finding and
   aid reaches the words, held in the FORM the asset needs (§5), with its frame beside it.
 - **The facts about what is selected, on the right**: §4.3.
@@ -258,13 +260,16 @@ style guide (`research/copywriting-deliverables-and-tools.md` §2.3–2.4).
 **I1 · The Message.** The messaging canvas: idea, proposition, pillars, proof points,
 mandatories, boilerplate, as the slots they are; each pillar a thread, each proof point
 linked. On `main`: the Message Format, derivation with birth records, threads, the
-job-wide readings. To build: "used in N assets" and the marker at the changed sentence
+job-wide readings (a pillar no asset carries, a promise no document keeps, a claim cut
+from no proof). To build: "used in N assets" and the marker at the changed sentence
 (ADR 0149 phases 3 and 4), the canvas form.
 
 **I2 · The ad matrix (C1).** A grid of the platform's slots with the meter in each cell,
 the search result card and the feed card drawn beside it, options per cell. On `main`:
 three ad Formats with cited caps, the count and sentence in the facts panel. To build:
-the grid form, the two cards, the headline-repeat finding, options per cell. Precedent:
+the grid form itself (rows are slots, cells are the text with the meter in the cell), the
+search result card and the feed card as frames, the headline-repeat finding, options per
+cell. Precedent:
 Google Ads' own preview and the platforms' specs (`research/ad-variant-matrix-platforms.md`,
 `research/ad-copy-published-limits.md`, `research/copywriting-studio-features.md` §Preview).
 
@@ -307,8 +312,11 @@ the rail beside it, the five-second line and first screen, claims linked to proo
 page itself, the rail, the pull lines, the page frame. Precedent:
 `research/copy-scaffolds-and-reader-awareness.md`, `research/long-form-sales-page-structure.md`.
 
-**I9 · The design-copy canvas (C8).** Words placed on an image frame with safe zones,
-never a picture. To build entirely, after a check against the visuals rule.
+**I9 · The design-copy canvas (C8).** A few words placed on an image frame with safe
+zones and hierarchy, the frame a static template with a slot for the picture, never a
+picture. To build entirely; the safe-zone overlay pattern exists in the packaging frames.
+Precedent: to be checked against a standing prohibition before it is specified (the
+roadmap's own note).
 
 ## 6. What reads across the whole job
 
@@ -393,22 +401,24 @@ the row ticks then and not before (ADR 0202's addendum). Each unit: one ADR, the
 pinned in the brief from the named precedent before code, pack data for what varies by
 type, the gate, a walkthrough. No new discovery research.
 
-| Unit | What it ships | Done when a writer can | On `main` already |
-|---|---|---|---|
-| 1 | **The live core of the Copywriter Studio**: the Rule-of-One header and the altitude beside it (§4.1); copy's finders (§4.2); the facts panel for copy (§4.3); the job's bars — coverage, promises, proof ledger, the offer's facts, mandatories, the Arabic strip (§4.4); the Slide and Pair lenses (§4.5); the craft rail's copy catalogue reordered by the rungs (§4.6); I0 the brand object and its rail; I1 the Message as a canvas | open a job, fill the brand once, write the Message, cut an asset, and write it with the header above, the findings pointing at words, the facts beside, the bars below, the rail reordered by the reader's rung | brief rungs, terms, Message Format, derivation, threads, job readings, promise marks, materials, takes, the drawer's three tabs, the checks engine |
-| 2 | I2 the ad matrix | fill a search ad as a grid under live meters and see both cards | three ad Formats and caps |
-| 3 | I3 the web page stack | write a page as typed sections and see the result row, the share card and the phone's first screen | five sections, paginated page |
-| 4 | I4 the email and the sequence | lay out a sequence on the shelf and see each email's inbox row with the phone's cut | sequence node, Newsletter fields |
-| 5 | I8 the long sales page | see the ribbon over the page, tick the rail, see the pull lines | thirteen blocks, rung marks, awareness lane |
-| 6 | I5 the strings grid | edit strings in a table with limits and states and see each in its control | keyed sections and export |
-| 7 | I6 the naming gallery | lay forty candidates on a board, shortlist, clear, and see the name land in the brand | one candidate per line |
-| 8 | I7 the line bench | keep a line's variants in sync and see a caption as its post | lines and takes |
-| 9 | The deck's bilingual page and the packs printed from the job | hand off a bilingual job as one deck and three packs | deck, missing-list, packs, notes in export |
-| 10 | I9 the design-copy canvas | place words on an image frame with safe zones | nothing |
-| later | Cross-project reuse; review states | the owner's calls | |
+| Unit | What it ships | Done when a writer can | Declares as data | On `main` already |
+|---|---|---|---|---|
+| 1 | **The live core of the Copywriter Studio**: the Rule-of-One header and the altitude beside it (§4.1); copy's finders (§4.2); the facts panel for copy (§4.3); the job's bars — coverage, promises, proof ledger, the offer's facts, mandatories, the Arabic strip (§4.4); the Slide and Pair lenses (§4.5); the craft rail's copy catalogue reordered by the rungs (§4.6); I0 the brand object and its rail; I1 the Message as a canvas | open a job, fill the brand once, write the Message, cut an asset, and write it with the header above, the findings pointing at words, the facts beside, the bars below, the rail reordered by the reader's rung | the copy project type's catalogue of rails, bars, lenses and finders; the brand object's groups; the coverage bar's readings | brief rungs, terms, Message Format, derivation, threads, job readings, promise marks, materials, takes, the drawer's three tabs, the checks engine |
+| 2 | I2 the ad matrix | fill a search ad as a grid under live meters and see both cards | slot rows, caps with sentences, card frames per platform | three ad Formats and caps |
+| 3 | I3 the web page stack | write a page as typed sections and see the result row, the share card and the phone's first screen | section slots, the three frames, title/slug/meta | five sections, paginated page |
+| 4 | I4 the email and the sequence | lay out a sequence on the shelf and see each email's inbox row with the phone's cut | the shelf, the inbox frame, the derived plain-text and links, the facts with sources | sequence node, Newsletter fields |
+| 5 | I8 the long sales page | see the ribbon over the page, tick the rail, see the pull lines | the ribbon, the rail as a craft catalogue, the page frame | thirteen blocks, rung marks, awareness lane |
+| 6 | I5 the strings grid | edit strings in a table with limits and states and see each in its control | the table columns, the control frame, headroom | keyed sections and export |
+| 7 | I6 the naming gallery | lay forty candidates on a board, shortlist, clear, and see the name land in the brand | the board, the tray, the clearance items | one candidate per line |
+| 8 | I7 the line bench | keep a line's variants in sync and see a caption as its post | the canonical link, the post frames | lines and takes |
+| 9 | The deck's bilingual page and the packs printed from the job | hand off a bilingual job as one deck and three packs | the deck's page recipe | deck, missing-list, packs, notes in export |
+| 10 | I9 the design-copy canvas | place words on an image frame with safe zones | the frame and its zones | nothing |
+| later | Cross-project reuse; review states | the owner's calls |  | |
 
-Unit 1 is the studio. It is first because it is what makes every later form a
-copywriter's instrument and not a page: a writer typing in any asset already has the
+Unit 1 is the studio. It is first because everything after it reads the brand and the
+Message, because the bar across assets is the one thing no other tool has (archive §5,
+ranks 1 to 4), and because it is what makes every later form a copywriter's instrument
+and not a page: a writer typing in any asset already has the
 header, the findings, the facts, the bars, the lenses and the rail. Units 2 to 10 add
 the forms and frames, one asset kind at a time, in the order a launch meets them.
 
