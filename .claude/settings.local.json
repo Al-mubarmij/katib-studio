@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(sqlite3 \"file:bus_state.sqlite?mode=ro\" \".tables\")",
-      "Bash(python3 -c ' *)"
-    ]
-  }
-}
