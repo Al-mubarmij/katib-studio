@@ -13,7 +13,7 @@ it could not corroborate against a second source.
 
 ## 1. The deliverables and the sequence — from this repository, already checked
 
-`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
 §2A, whose own sources are Ignyte, The Identity Bureau, Catchword and KickCharge:
 
 | | Length | How it is worked | The risks named |
@@ -25,7 +25,7 @@ it could not corroborate against a second source.
 narrowing, not before it.** The same file's §2.9 records Squadhelp's sequence the same way.
 That is why a naming surface that stops on clearance stops at the wrong moment.
 
-`RESEARCH-copywriting-craft.md` §D1–D2 carries the craft under it: sound symbolism as
+`research-2026-08-11-copywriting-craft.md` §D1–D2 carries the craft under it: sound symbolism as
 public-domain linguistics (Lexicon Branding's process is proprietary, and the example names
 are trademarks — cite, never reuse), and tagline mechanics as generic consolidated craft —
 brevity, rhythm, rhyme, alliteration, assonance, contrast. Its own proposed tool shape is

@@ -1029,7 +1029,7 @@ export const META_AD_FORMAT: Format = {
  * written down, narrowed to a shortlist of three to five, and cleared for trademark as a
  * separate LATER step (`reference/copywriting-studio/01-pains-and-answers.md` §14, whose
  * evidence is the archived naming pass at
- * `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
  * §2A). A paragraph editor cannot hold forty options where the writer can see them all;
  * a naming tool that scores them decides for the writer. This Format is neither.
  *
@@ -1156,7 +1156,7 @@ export const NAMING_FORMAT: Format = {
  * WHAT A LOAD-BEARING LINE IS. The archived copywriting pass separates this deliverable
  * from every other for one stated reason: these are "load-bearing single lines reused
  * everywhere; needs variant + provenance, not long-form flow"
- * (`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * (`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
  * §2A, the Line/Fragment Bench row). A positioning line, the words under a post and a
  * client's bio are each one sentence other assets quote, and each is rewritten at the
  * lengths the places it goes will take.
@@ -1452,7 +1452,7 @@ export const LANDING_PAGE_FORMAT: Format = {
  *   "Vertical stack of typed section blocks (hero / about / feature / pricing / FAQ),
  *    each with headline+body+CTA slots; responsive preview … Web copy is *modular,
  *    scannable sections*, each with its own slots"
- *   — `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ *   — `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
  *     §2A, line 81.
  *
  * The ORDER below is the one the same document's "new client from zero" journey gives at
@@ -1617,7 +1617,7 @@ export const WEB_PAGE_FORMAT: Format = {
  * a list is empty, the message when something fails — and that text is handed to a
  * developer, not to a reader. The archived copywriting pass named the surface
  * ("Spreadsheet-like **key → string** table … export CSV/JSON",
- * `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
  * §2A) and named why it must differ: microcopy is "closer to a localization file than a
  * document". The studio had the FILE from ADR 0195 and not the WRITING: a campaign could
  * hand over keyed strings derived from whatever prose it happened to hold, and had
@@ -1803,7 +1803,7 @@ export const MICROCOPY_FORMAT: Format = {
  *    (AIDA/PAS/FAB) and an **awareness-ladder ribbon**; runtime/read-length meter …
  *    Long-form persuasion is *stage-sequenced argument*; needs structure overlays a plain
  *    editor lacks"
- *   — `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ *   — `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
  *     §2A, line 82.
  *
  * WHAT IT IS THAT THE LANDING PAGE IS NOT. Both are pages that sell, and they are not the
@@ -2002,7 +2002,7 @@ export const SALES_PAGE_FORMAT: Format = {
    * overlay onto this studio rather than a new strip invented beside the writing:
    * "Structure overlays (awareness stages, framework beats) | Promise primitive + timeline
    * shelf | Repurpose as 'beat/stage coverage' lanes on a sales page"
-   * (`RESEARCH-copywriting-deliverables.md` line 183).
+   * (`research-2026-08-11-copywriting-deliverables.md` line 183).
    */
   timelineLanes: ['threads', 'promises', 'takes', 'stages'],
   // Skim alone, the landing page's reason (ADR 0211): a sales page is one continuous page

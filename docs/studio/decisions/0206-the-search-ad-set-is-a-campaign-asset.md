@@ -9,7 +9,7 @@
   published caps". [`reference/copywriting-studio/04-the-campaign.md`](../reference/copywriting-studio/04-the-campaign.md)
   part 1 names the search-ad set as the campaign's first asset, and part 4 §4 records why
   it was withheld. The eight-pack plan behind it is
-  `docs/_archive/2026-08-12/studio-vision/RESEARCH-copywriting-deliverables.md` §2A, where
+  `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md` §2A, where
   the Ad-Variant Matrix is one of eight surfaces OVER the shared Campaign core — not a
   ninth studio beside it.
 - **Grounding:** [`research/ad-copy-published-limits.md`](../research/ad-copy-published-limits.md)

@@ -4,7 +4,7 @@ _Part 5 of the copywriting solution ([`INDEX.md`](INDEX.md)). Written 2026-09-05
 owner's directive: plan the copywriter's studio as if the studio were EMPTY. Every
 instrument here comes from what a copywriter does, taken from parts 1 to 4, the two corpus
 entries they cite, and the archived craft pass
-(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-craft.md`,
+(`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-craft.md`,
 its summary table and its top fifteen). Nothing is taken from the video project type.
 Where a shipped mechanism turns out to be the same thing, it is counted in §8, last, as a
 saving, never as the shape. Revised the same day after the owner read the first draft:
@@ -432,3 +432,140 @@ in the build brief before writing code. Build the catalogue and the bars as pack
 declared by the copy project type, the rest as the instrument. Gate, walk through it as
 the writer in §2 would at step 5, and only then tick. Do not begin the next unit on top
 of an uncommitted one. When the walkthrough finds a gap, write it in the unit's ADR.
+
+## 11. Found on 2026-09-06, not yet ruled on
+
+_The discovery pass the hand-off (part 6) asked for ran on 2026-09-06: five Sonnet
+agents on the hand-off's eight questions, one sweep of the atlas (part 7), one catalogue
+of twenty-three real briefs and hand-off documents (`research/real-briefs-and-hand-offs.md`).
+The hand-off's §7 says findings complement this plan and never replace it, so they are
+gathered here, keyed to the section of this plan each belongs to, each marked as found and
+not yet ruled on. Nothing above this section changed. The evidence, with sources and
+confidence per finding, is in the five entries `research/copywriting-discovery-*.md` (cited
+below as day, tools, rev, ar, client with the finding number), the sweep's table (part 7
+§4, cited by atlas ID), the catalogue (cited as briefs D-number), and part 7 §6, the
+session's own reading and suggestions (cited as S-number). The owner rules; then the build
+order in §9 is revised in place._
+
+**§2 step 0, the brief, and the step before it.** A client questionnaire the writer
+sends, answered by the client and refined by the writer, with a provenance mark per
+field (day F1, tools F39); or a kick-off call instead, an unsettled trade choice (day
+F3). Objectives typed as commercial, behavioural and attitudinal, and evaluation criteria
+agreed into the brief (briefs D1). A commercial envelope, budget and contract dates,
+counted against and never priced (briefs D5; client F6, S26). An Owner, a Campaign Type,
+Expected Outcomes (briefs D2). The writer's restatement of the brief, kept (client F7,
+S17). A register field, formal or colloquial, and "this brief names no dialect" as a
+derived fact (ar F2, F6). Assumptions made, and a question to the client anchored to the
+exact line (S17; ARC-019, KNOW-002/025, CLIN-004/PRESS-010). Routes: two whole
+directions from one brief, the client picks (client F5; ARC-014; S1).
+
+**§2 steps 1 to 2, the name.** Pick, reject, survey and compare as the gallery's form
+(S13; ARC-015, COMIC-016). A declared constraint such as "under three syllables",
+checked (LEX-045). Domain availability inline per candidate (tools F24). Clearance as a
+per-candidate, per-step status table (client F21) and the opinion letter's shape beside a
+finalist: conclusion, conflicts, analysis, stated limits (rev F16). A name that reads
+badly in another Arab country, flagged never corrected (ar F18). A naming PROCESS
+document handed off beside the gallery (briefs D18).
+
+**§2 step 3, the voice, and I0.** Voice as a short list of named traits, each explained
+(briefs D17, D19; ar F24's three pillars and four tone axes); voice fixed, tone shifting
+with the reader's situation (briefs D19, D21). A living style guide that changes across
+jobs with a dated reason per change (day F22); a mini tone guide made inside a first job
+and promoted later (day F27). Term states: suggested, confirmed, preferred, deprecated,
+disputed (LANG-007). An organisation-wide word-ruling tier above any brief (briefs D13,
+D6). The brand's rules as lint data the way Vale holds house styles (rev F8); a controlled
+vocabulary with one meaning per word as the mature precedent (rev F20). "Writing about
+people" as its own section (briefs D16, D23). A hierarchy of identities under one system
+(briefs D8; PUB-009). The brand's Arabic form renamed once and propagated (IDE-004).
+
+**§2 step 4, the Message, and I1.** A client-APPROVED messaging blueprint as its own
+step with its own review round before any asset (day F5). A price or a stat as one
+controlled value every asset reads from (ENG-003/KNOW-017; the owner rules whether this
+is transclusion, ADR 0038 §3). A phrase marked to survive verbatim (CORE-005). Cutting a
+pillar shows every asset it touches before the edit (S5; LAW-003). The strongest rejected
+direction kept beside the chosen one (ARC-010).
+
+**§4.2, copy's finders.** A placeholder marked temp that cannot silently ship (FILM-007)
+and a proof that goes stale on a date (CRAFT-017). A term used but never defined, defined
+twice, a stale cross-reference (rev F7). One line in three spellings across assets (S6;
+rev F15). The fold cutting off a disclosure or a claim's context (CRAFT-011). A headline
+that claims more certainty than its proof supports, as a wording fact (CRAFT-024; the
+owner draws the line against KNOW-024 and REJECT-118). Latin-script words counted inside
+Arabic copy (ar F26). A register that fails read aloud, warned per medium (ar F7).
+Parallel structure and repetition shown, not flagged (ar F5). Rhymed prose and wordplay:
+craft in a slogan, a defect in a news piece, so per Format only (ar F16). Arabic on the
+right or on top as a frame fact (ar F15). Conditions before instructions (briefs D22). A
+mandatory relaxed on one asset with a reason (S16; IDE-050, ENG-002, LAW-006; client F14).
+A third constraint kind, "may reference, only this way" (briefs D12). Originality and
+AI-detection as a gate the trade runs and the stance does not mention (tools F4, F13).
+
+**§4.3, the facts panel.** Which version introduced this line and the round's note
+(S20; CRAFT-019, LAW-017). A claim's fine print travelling with it (RHET-004). Why this
+proof supports this claim (RHET-003). A placeholder's sample value (S7).
+
+**§4.4, the job's bars.** The brief answered line by line, a compliance matrix (rev F11;
+S9). An objection ledger beside the proof ledger (S12; FILM-020). The launch calendar
+across channels with day offsets (S10; ARC-002, PUB-011/013). "Researched and set aside"
+and "open by agreement" beside missing and omitted on purpose (MAP-009, LAW-015). A
+campaign map of how the ad, page and email connect for one reader (ARC-002, S19).
+
+**§4.5, lenses.** The reader's step-through: what the reader has been told by this block
+(IDE-017; S4). A minimap of the long page (S21). Several destination frames at once
+(LIVE-003; S22). Rehearsing the sequence as the reader's week (PUB-011/013; S28). A
+status board over the same assets, once review states exist (tools F21; day F34; S25).
+
+**§4.6, the craft rail.** The swipe file by niche, keeping disliked examples, opened at
+the outline step (day F15 to F17); its unsolved problem is retrieval (client F22). A
+named outline step between brief and draft (day F4). A structured note on swiped
+material: the mechanism, and what not to copy (ARC-017). The Dubai Lynx and ArabAd
+archive as the MENA reference (ar F20).
+
+**§4.7 and §7, options, versions, hand-off.** Writer-private versions apart from
+client-facing ones (day F6). Each option with a one-line client-facing reason (client
+F5), and the client's choice recorded with their reason (client F19). Take comping (S11).
+A second bin for good-but-unused lines (CRAFT-008/029). The revision round as a record
+with a clock and a count (client F1; rev F23; S3). The returned Word file as proposals
+accepted one by one (S2). Proofreading marks and "stet" (rev F1); the editor's yes/no
+query on a span (rev F15); conceptual versus taste feedback, and the brief read beside
+the feedback (rev F26; day F11). Several reviewers' comments merged first (client F3;
+rev F18). Revision marks on the deck page (S14). Stable IDs on every asset and slot
+(S15; rev F5). Questions for the client and assumptions made as a deck page (S17). A
+claims pack: every claim with its reference number, kind, proof and source, and for a
+testimonial its consent and rights (S18; rev F3, F9, F24; FIELD-010/011/024,
+CHAIN-004/RECON-003). A sign-off field in the exported PDF (tools F31). What the Word
+export could not carry, said (philosophy #52). Per-market facts stated, never enforced:
+Saudi's advertiser licence, Egypt's contest notice (ar F11, F13). The customer's consent
+to be quoted (day F8c).
+
+**§5, the forms.** I2: the traffic sheet's per-outlet spec as the matrix across outlets
+(rev F5). I3: a runt word in a card (S23). I4 and I5: placeholders as typed slots with a
+sample value, plural forms as rows, and the Arabic reader's gender and number as forms of
+one string (S7, S8). I5: pseudo-expansion drawn (S24); Contentful's refuse-to-save as a
+third cap posture (tools F23). I6: above. I8: the reader's step-through. I9: hotspot
+comments on a static mockup as its review precedent (tools F34). Candidate forms not in
+the nine: a press-format family (briefs D6, D7), packaging copy (S29), radio drama (rev
+F17), grant and regulated copy (rev F11, F25, F27).
+
+**§6, across the job, and the next job.** No view across a copywriter's several jobs
+(client F23). The same client returning on a cadence (day F32). A claims library tagged
+by language, so an English and an Arabic version of one cleared claim are siblings (rev
+F29). Cross-project reuse stays the owner's call (part 1 §15), now with a shape.
+
+**§8, what stays out: past the line, for the owner.** Live performance numbers shaping
+the next brief (client F17). Portfolio case studies needing measured work (client F15).
+CMS publishing (client F16). Corrections policies (rev F10). Pre-launch panels in three
+forms (tools F29, F40). Competitor gap reports (tools F28). Predictive copy scores
+(tools F3). Pricing, time tracking, welcome packets, the pause clause (client F9, F10,
+F24, F25; day F13, F14, F20, F21, F30, F33). Real-screenshot overlays and edit-inside-the-
+page previews (tools F16, F18, F35). Grant scores and statutory readability floors (rev
+F25, F27).
+
+**Contradicts, or strains, the corpus.** Rhetoric as slogan craft against the editorial
+entry's "oratorical tendency" defect (ar F16; both kept, per Format). The "bigger Arabic
+font" claim repeated by design sources and unconfirmed by the typography entry (ar F23;
+stays unconfirmed). Back-translation and MQM built for translation fidelity against
+"Arabic is its own write" (rev F19, F30; reframed as "does the round trip still land the
+brief"). Whether Arabic counts as one or two characters against a platform cap is
+disputed and Google's page was unreachable (ar F14; the counter must say so). The
+hand-off's own "never a translation column" line is what the trade calls the old,
+rejected practice (ar F9), which corroborates it from the trade's side.

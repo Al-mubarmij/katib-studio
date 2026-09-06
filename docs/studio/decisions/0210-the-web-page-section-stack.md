@@ -12,7 +12,7 @@
   [`reference/copywriting-studio/02-feature-map.md`](../reference/copywriting-studio/02-feature-map.md)
   §6 ranks second of the copywriting types, "for the two frames, the outline and the
   notes". The pack it names is
-  `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+  `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
   §2A line 81, the **Web Page Section-Stack**: one of eight surfaces over the shared
   Campaign core, not a ninth studio beside it.
 - **Grounding:** the archive research above, quoted line by line in `formats.ts` and

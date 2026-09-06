@@ -11,7 +11,7 @@
   [`reference/copywriting-studio/04-the-campaign.md`](../reference/copywriting-studio/04-the-campaign.md)
   part 1 names the search-ad set and the landing page as the campaign's first two assets,
   and part 4 §4 records why both were withheld. The eight-pack plan behind them is
-  `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+  `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
   §2A, where the page belongs to the "Web Page Section-Stack" archetype.
 - **Grounding:** [`research/landing-page-copy-conventions.md`](../research/landing-page-copy-conventions.md)
   (checked 2026-09-05, written for this unit), which reuses the tier method

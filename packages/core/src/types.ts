@@ -89,7 +89,7 @@ export type TimelineLane =
   // studio: "Structure overlays (awareness stages, framework beats) | Promise primitive
   // + timeline shelf | Repurpose as 'beat/stage coverage' lanes on a sales page"
   // (`docs/_archive/2026-08-12/studio-vision/market-research/
-  // RESEARCH-copywriting-deliverables.md` line 183). Nothing is counted and nothing is
+  // research-2026-08-11-copywriting-deliverables.md` line 183). Nothing is counted and nothing is
   // missing: a block the writer has not marked simply does not appear, exactly as an
   // untagged section does not appear in `threads` (ADR 0004).
   | 'stages'

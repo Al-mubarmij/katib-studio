@@ -61,8 +61,8 @@ hold. Reading them is the whole reason the pass can go wide instead of re-listin
   [`copy-scaffolds-and-reader-awareness.md`](../../research/copy-scaffolds-and-reader-awareness.md),
   [`source-target-pair-checks.md`](../../research/source-target-pair-checks.md),
   [`arabic-section-role-words.md`](../../research/arabic-section-role-words.md).
-- The archived 2026-08-11 passes: `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-craft.md`
-  and `RESEARCH-copywriting-deliverables.md`.
+- The archived 2026-08-11 passes: `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-craft.md`
+  and `research-2026-08-11-copywriting-deliverables.md`.
 - Parts [1](01-pains-and-answers.md), [2](02-feature-map.md), [3](03-copy-deck-and-hand-off.md),
   [4](04-the-campaign.md) and [5](05-the-copywriter-studio.md) of this solution.
 

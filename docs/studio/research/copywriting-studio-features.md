@@ -351,7 +351,7 @@ card, a SERP row, an inbox row), not a finished artwork.
 
 - **Craft frameworks as fill-in scaffolds (AIDA, PAS, BAB, FAB, the 4 U's/4 C's,
   Schwartz's awareness and sophistication ladders).** The archived 2026-08-11 craft pass
-  (`RESEARCH-copywriting-craft.md`) already did the deep, sourced, IP-flagged work here
+  (`research-2026-08-11-copywriting-craft.md`) already did the deep, sourced, IP-flagged work here
   — dozens of named schools/masters, each framework's copyright status (public domain vs.
   in-copyright idea vs. trademarked name), and an inferred [I] tool shape per framework.
   This pass's own searching (checked 2026-09-03) did **not find a real shipped product**
@@ -810,7 +810,7 @@ precedent in any family.
 
 ### 2. Is there a documented, generic, non-proprietary vocabulary of HEADLINE KINDS?
 
-The in-repo lead (archived `RESEARCH-copywriting-craft.md` §A2) names an 8-item list —
+The in-repo lead (archived `research-2026-08-11-copywriting-craft.md` §A2) names an 8-item list —
 News · How-To · Question · Direct-Benefit · Curiosity/Reveal · Testimonial · Command ·
 List/Number — and states plainly, in its own text, that this is **not Caples' own
 numbered canon**: "the widely circulated '35 headline formulas' lists are third-party

@@ -21,7 +21,7 @@
  * inserting or reordering a step does not silently make every later number wrong: the
  * absolute day is DERIVED here and never stored. That the trade writes cadence as the
  * spacing between messages, in days, is the archive's own reading of the sources
- * (`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+ * (`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
  * §1D and §2A: "cadence 1/day -> every 3-7 days", "cadence spacing between nodes").
  *
  * HONEST ABOUT WHAT THE WRITER HAS NOT SAID (ADR 0004): an undeclared gap is absent,

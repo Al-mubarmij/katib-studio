@@ -1,6 +1,6 @@
 # Copywriting + extensibility — integration synthesis
 
-*Synthesis over three investigations: RESEARCH-copywriting-craft.md (schools/masters), RESEARCH-copywriting-deliverables.md (deliverables/tools/journey/opportunity), and EXTENSIBILITY-ARCHITECTURE.md (core + packs). With a deliberately critical read.*
+*Synthesis over three investigations: research-2026-08-11-copywriting-craft.md (schools/masters), research-2026-08-11-copywriting-deliverables.md (deliverables/tools/journey/opportunity), and EXTENSIBILITY-ARCHITECTURE.md (core + packs). With a deliberately critical read.*
 
 ---
 

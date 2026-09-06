@@ -432,7 +432,7 @@ export function TimelineLanes({
          * that shows the sequence: where the page starts, where it moves, and whether it
          * doubles back. The archive's own mapping of that overlay onto this studio is a
          * lane here rather than a new strip beside the writing
-         * (`RESEARCH-copywriting-deliverables.md` line 183).
+         * (`research-2026-08-11-copywriting-deliverables.md` line 183).
          *
          * A block the writer has NOT marked is left out, exactly as an untagged section
          * is left out of `threads` — this is a lane about where the marks ARE. Nothing

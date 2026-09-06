@@ -30,7 +30,7 @@ What exists for each, verified in code at HEAD `a43570d`:
 |---|---|---|
 | Format as data | all three (`packages/packs/src/formats.ts`, ADR 0038) | none; core reserves the `grid` and `oneliners` editor surfaces and nothing uses them |
 | Project type, deliverable set, packaging / brief / deliverables profile | none; all five formats borrow `publish.long-video` | none |
-| Landscape research in the live corpus | Newsletter and Thread: `research/newsletter-and-thread-tools.md` (2026-08-28). Article: only `reference/repurposing-research-2026-08-17.md` §4 (headline, dek, length); no tool survey | none in `research/`; only the archived 2026-08-11 pass (`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`, `RESEARCH-copywriting-craft.md`, `COPYWRITING-AND-EXTENSIBILITY-SYNTHESIS.md`) and the 2026-08-23 gap check |
+| Landscape research in the live corpus | Newsletter and Thread: `research/newsletter-and-thread-tools.md` (2026-08-28). Article: only `reference/repurposing-research-2026-08-17.md` §4 (headline, dek, length); no tool survey | none in `research/`; only the archived 2026-08-11 pass (`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`, `research-2026-08-11-copywriting-craft.md`, `research-2026-08-11-copywriting-and-extensibility-synthesis.md`) and the 2026-08-23 gap check |
 | Implementation grounding (real source to shipped control) | none for any of the three as a project type | none |
 | Spec page the owner approved | none | none |
 | Preview | `preview.paginated` is declared on Newsletter and Article and no lens implements it (registered lenses: focus, skim, reels, coverage, teleprompter, preview); `previewLenses` is read nowhere | none |

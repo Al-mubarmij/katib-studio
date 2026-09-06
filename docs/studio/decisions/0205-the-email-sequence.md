@@ -143,7 +143,7 @@ zero, because it genuinely is not known (ADR 0004).
 **The one addition beyond any shipped tool, said plainly:** "Why this one is here". No
 product checked ships a field for the writer's reason. It stands on the archive's own
 finding that a sequence has an ARC and that its arc labels are first-class
-(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+(`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
 §1D and §2A: "sequence-arc labels", "arc e.g. Welcome → Big Problem → Quick Win → Proof →
 Next Step"), and it is the writer's OWN words rather than a closed list of arc labels,
 because inventing that taxonomy is exactly what this studio does not do (ADR 0004, and the
@@ -168,7 +168,7 @@ craft instruments' posture). It is one line to remove if the owner disagrees.
 - **Hours, weeks and business days are not offered.** Kit's own field takes hours or days,
   and the canvas family goes from minutes to months, with HubSpot adding a business-days
   checkbox — all of them because they SEND, and a send has a moment. A plan does not, and
-  the trade writes cadence in days (`RESEARCH-copywriting-deliverables.md` §1D: "cadence
+  the trade writes cadence in days (`research-2026-08-11-copywriting-deliverables.md` §1D: "cadence
   1/day → every 3–7 days"). One field in `sequenceProfiles.ts` is where a second unit
   would put a second unit of time.
 

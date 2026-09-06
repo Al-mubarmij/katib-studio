@@ -32,6 +32,26 @@ are parts of one thing, not competing drafts._
    Sonnet agents: find what a studio can give copywriters that parts 1 to 5 do not yet
    hold. The open questions, the method, the quality bar, the output contract, and what
    the session does with the findings. Written 2026-09-06 on the owner's instruction.
+7. [**The Idea Atlas swept for copywriting**](07-atlas-sweep-for-copywriting.md) — one
+   agent's sweep of every candidate in the atlas for what serves a copywriter as it
+   stands or with a twist, kept in full on the owner's instruction (2026-09-06), and
+   below it the session's own suggestions: analogies from software that is not for
+   writing, and what the seven discovery files add up to.
+
+The discovery pass the hand-off asked for ran on 2026-09-06; its five entries are in the
+corpus under `copywriting-discovery-*.md`, and the real briefs and hand-off documents
+it downloaded are catalogued in
+[`research/real-briefs-and-hand-offs.md`](../../research/real-briefs-and-hand-offs.md).
+
+The three copywriting research passes of 2026-08-11, moved here from the archive on
+2026-09-06 on the owner's instruction so they sit beside the work they inform (they are
+evidence, not authority; the parts above cite them by section):
+[`research-2026-08-11-copywriting-craft.md`](research-2026-08-11-copywriting-craft.md)
+(the schools, the masters, the methods, its top fifteen),
+[`research-2026-08-11-copywriting-deliverables.md`](research-2026-08-11-copywriting-deliverables.md)
+(the deliverables, the tools, the journey, the opportunity), and
+[`research-2026-08-11-copywriting-and-extensibility-synthesis.md`](research-2026-08-11-copywriting-and-extensibility-synthesis.md)
+(the synthesis over both, with the core-plus-packs architecture).
 
 The evidence the parts cite is in the corpus, not here:
 [`research/copywriting-deliverables-and-tools.md`](../../research/copywriting-deliverables-and-tools.md)
@@ -82,7 +102,7 @@ seam, and the copy-deck hand off, all as pack data
 **The family's road was re-cut on 2026-09-05** ([ADR 0202](../../decisions/0202-the-copywriting-surfaces-road.md)).
 The Campaign is the family's shared CORE, and the road after it is the eight SURFACES a
 copywriter is hired to produce, which the archived 2026-08-11 pass had already listed
-(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+(`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
 §2A). `roadmap.md` carries them as C1 to C8, with part 1's fourteen mechanisms folded under
 the core or the one surface each belongs to, keeping their M ids. Part 1's three remaining
 owner calls were decided in the same unit and each takes one line to overturn: part 2 §7 holds

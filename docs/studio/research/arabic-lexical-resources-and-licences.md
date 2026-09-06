@@ -3,6 +3,8 @@
 **Provenance:** claude-opus-5 · main session · 2026-09-04
 **Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Refutes ADR 0163's "no published Arabic lexicon exists", and says why the 100 % precision figure is not the number that decides whether it ships. Checked 2026-09-04
 
+**Index summary (moved from INDEX.md on 2026-09-06, ADR 0154's one-line-per-entry rule; text unchanged):** an AUDIT pass over seven named Arabic lexicons and morphology projects, each cloned and read on disk: AyaSpell's GPL 2 / LGPL 2.1 / MPL 1.1 tri-licence and its 465,929 entries, Ghalatawi's 1.45 million gold error pairs, Arramooz, Qalsadi, Tashaphyne, Mishkal and CAMeL Tools, judged against a closed-source, statically bundled, publicly deployed browser app.
+
 _The seven resources were cloned and read on disk by a claude-sonnet-5 subagent; the
 judgements, the licence readings and the correction to the headline precision figure are
 the main session's._

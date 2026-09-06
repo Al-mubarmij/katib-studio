@@ -32,7 +32,7 @@ framework beat in a piece of writing.
   `02-feature-map.md` §2b/§2e — both cite "archived craft §A7/§C1/§C2/§E/§F", which
   point at the archived pass below.
 - **The archived craft pass**, found at
-  `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-craft.md`
+  `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-craft.md`
   (297 lines, dated 2026-08-12, model not recorded — predates ADR 0159). Its §E
   ("The formula layer") and §F (Schwartz deep-dive) are the two sections the feature
   docs cite. **Reused wholesale below** as the starting inventory, then re-verified

@@ -2,6 +2,8 @@
 
 **Provenance:** claude-sonnet-5 · subagent · 2026-09-04
 
+**Index summary (moved from INDEX.md on 2026-09-06, ADR 0154's one-line-per-entry rule; text unchanged):** grounds the four remaining craft instruments in what can be attested: James's "germ"; the facilitator's parking lot and Borkovec's 1983 postponement finding; Sullivan's get-the-obvious-out rule over Osborn's 1953 quantity rule; the Oulipo lipogram and Powell's 2009 novel of questions. Names the software forms to transcribe, and the two mechanics no tool anywhere ships, with what was searched for each. Checked 2026-09-04
+
 **Date checked: 2026-09-04.**
 
 **The question.** `roadmap.md` names four "remaining craft instruments" in the studio's

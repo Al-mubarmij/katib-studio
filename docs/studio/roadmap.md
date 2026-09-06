@@ -124,7 +124,7 @@ listed fourteen MECHANISMS, one per difficulty in
 after the Campaign was a list of answers to problems and never a list of what a copywriter is
 HIRED to produce. That list was already written, in the archived 2026-08-11 pass: eight surface
 archetypes over one shared core
-(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+(`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
 §2A, the table at lines 74–83; the shared-versus-pack split is §2B at lines 87–100). The rows
 below are those eight. The fourteen mechanisms are all still here, under their own M ids so the
 ADRs and pull requests citing them stay true, each sitting under the core or the one surface it
@@ -548,7 +548,7 @@ fiction-ported runtime multipliers · the copywriting coherence graph, after the
 first surfaces (row 0 of the road is the CAMPAIGN, the family's shared core; the family itself is
 the eight surfaces above it, "The copywriting family" section; the
 cluster map is `the-studio-tomorrow/writer-clusters-mapped-and-unmapped.md`; the archived
-taxonomy is `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`;
+taxonomy is `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`;
 the owner's 2026-09-03 ruling is OPEN-QUESTIONS §A20).
 
 ## The separate show product

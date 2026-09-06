@@ -46,3 +46,6 @@ apps/studio/playwright-report/
 
 # Per-machine Claude Code settings (allow rules the harness writes); the shared file is .claude/settings.json
 .claude/settings.local.json
+
+# Third-party documents downloaded for study (research/real-briefs-and-hand-offs.md catalogues them; the files stay on the machine until the owner rules on committing them)
+docs/studio/research/real-briefs-and-hand-offs/

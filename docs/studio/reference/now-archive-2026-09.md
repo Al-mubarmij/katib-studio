@@ -140,7 +140,7 @@ design, and the reason it is a unit rather than a line.
 one per difficulty in part 1, so it said what the studio does about a copywriter's problems
 and never what a copywriter is hired to PRODUCE. The archived 2026-08-11 pass had that list
 already: eight surfaces over one shared core
-(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+(`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
 §2A). `roadmap.md` now carries the eight as rows C1 to C8, with the same fourteen mechanisms
 under their same M ids, each under the core or the one surface it belongs to. The next unit
 is unchanged: C1 is the ad set above. Three of part 1's four owner calls were decided in the
@@ -279,3 +279,21 @@ which is what makes an Arabic description honest against YouTube's byte limit, w
 panel had been reporting characters remaining of a field already refused. Live for
 YouTube's three fields, a Thread's posts and the packet index. The ad set's slot Formats
 then spent it (ADR 0206, part 3 above); nothing here answers part 1's four open calls.
+
+## Moved 2026-09-06, by the discovery-pass entry
+
+**A defect in Hand off is answered (ADR 0218, 2026-09-05).** The pane opened on seven
+complaints that named checkboxes it had itself drawn unticked and greyed — it kept what
+was ticked in two places, a state seeded once and an expression that folded availability
+in, and the report read the state. What is ticked is now one derived value, so the boxes,
+the report and the bytes agree, and an item filled after the pane opens ticks itself. What
+the report still cannot tell apart is "not written yet" from "this kind of document can
+never have one"; the data seam for that is ADR 0213's, and it is its own unit.
+
+**Hand off no longer contradicts itself about unsaved work (ADR 0217).** Every document
+but the open one is assembled from its LAST SAVE, and the pane used to promise the folder
+was made from what is on screen — so a Campaign whose Message had been typed into and
+never saved was refused with "The manuscript has no written body text" under that promise.
+The report now names each document it is about to take from its last save and names the
+three steps out, and the header claims only the document it is true of. ADR 0011 is
+untouched: the crash backup is read to say the fact, never applied to make the folder.

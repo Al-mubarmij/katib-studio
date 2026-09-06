@@ -11,8 +11,8 @@ it onto the studio's own code, data model, or components; that mapping is the
 orchestrator's job. Builds on and cites rather than repeats: `newsletter-and-thread-tools.md`
 (Substack/Ghost/Beehiiv/Mailchimp, Typefully/Hypefury/Buffer/Hootsuite), and the archived
 2026-08-11 pass (`docs/_archive/2026-08-12/studio-vision/market-research/
-RESEARCH-copywriting-deliverables.md`, `RESEARCH-copywriting-craft.md`,
-`COPYWRITING-AND-EXTENSIBILITY-SYNTHESIS.md` — evidence, not authority, its surface
+research-2026-08-11-copywriting-deliverables.md`, `research-2026-08-11-copywriting-craft.md`,
+`research-2026-08-11-copywriting-and-extensibility-synthesis.md` — evidence, not authority, its surface
 proposals marked [I] for inferred), and the 2026-08-23 market-gap check
 (`docs/studio/reference/assessment-research-2026-08-23/uae-setup-and-copywriting-gap.md`
 §Task 4 — copy decks in Word, Ditto, Frontitude, Ziflow, Filestage, Writer.com,
@@ -532,8 +532,8 @@ approval-as-external-process norm elsewhere.
 
 ### 2.9 Naming and tagline practice
 
-The archived 2026-08-11 craft pass (`RESEARCH-copywriting-craft.md` §D, and
-`RESEARCH-copywriting-deliverables.md` §1A/§2A) already covers naming/tagline craft in
+The archived 2026-08-11 craft pass (`research-2026-08-11-copywriting-craft.md` §D, and
+`research-2026-08-11-copywriting-deliverables.md` §1A/§2A) already covers naming/tagline craft in
 depth — sound symbolism (Lexicon Branding), tagline brevity/rhythm data, and the "Naming/
 Tagline Studio" surface it infers [I] (many one-liners in a gallery, scoring columns, a
 shortlist tray, a clearance checklist). This pass adds one real, first-party-adjacent

@@ -8,7 +8,7 @@
   parallel today, and a gap below the top may be a claim whose branch is not pushed yet.
 - **Authority:** [`roadmap.md`](../roadmap.md) row **C7**, "The long sales page — the Long
   Sales-Page Editor", which pull request #76 puts on the road. The pack it names is
-  `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+  `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
   §2A line 82, one of eight surfaces over the shared Campaign core (ADR 0158) — never a
   ninth studio beside it. The owner's ruling that copywriting is the wedge (§A20,
   2026-09-03) is why this family is being built at all.

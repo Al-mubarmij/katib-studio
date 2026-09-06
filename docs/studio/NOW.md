@@ -90,7 +90,7 @@ The product sequence below is unchanged.
 
 ## 3. The next unit
 
-**The next unit is the discovery pass in
+**The discovery pass has run (2026-09-06, the entry after this one); the next unit is the owner's ruling on its findings, then unit 1.** **The next unit is the discovery pass in
 [`reference/copywriting-studio/06-discovery-handoff.md`](reference/copywriting-studio/06-discovery-handoff.md)
 (owner, 2026-09-06): Sonnet agents, corpus first, going wide on what a studio can give
 copywriters that the plan does not yet hold; the session harvests from disk, reconciles into
@@ -111,6 +111,18 @@ the rungs, the brand object and its rail, the Message as a canvas. A unit is don
 when a writer meets the instrument, and the row ticks then (ADR 0202's addendum). ADR 0221 is
 a hole: claimed for a preview lens alone and released the same hour.
 
+**The discovery pass ran on 2026-09-06 (part 6's unit).** Five Sonnet agents on the
+hand-off's eight questions, one sweep of the whole atlas, and one catalogue of
+twenty-three real briefs and hand-off documents, MENA and global, wrote 156 findings to
+disk as they landed. The entries are indexed in `research/INDEX.md`; the sweep is
+[part 7](reference/copywriting-studio/07-atlas-sweep-for-copywriting.md) of the
+copywriting solution, kept in full, with the session's own reading and suggestions
+beneath it; part 5 §11 gathers every finding against the section of the plan it
+belongs to, marked found and not yet ruled on, and names what sits past the line. The
+three 2026-08-11 copywriting research passes moved out of the archive to sit beside the
+parts (owner, 2026-09-06). No code changed. The owner rules on part 7 §6.2's eleven lines
+(OPEN-QUESTIONS A24); then §9's build order is revised in place and unit 1 starts.
+
 Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
 (ADR 0109): both languages leave the studio (M11, ADR 0203)
 — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
@@ -119,13 +131,10 @@ Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budg
 (ADR 0109): the blocker ADR 0203 found, a Campaign with no Deliverables page, answered by
 ADR 0213 below — [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
-**A defect in Hand off is answered (ADR 0218, 2026-09-05).** The pane opened on seven
-complaints that named checkboxes it had itself drawn unticked and greyed — it kept what
-was ticked in two places, a state seeded once and an expression that folded availability
-in, and the report read the state. What is ticked is now one derived value, so the boxes,
-the report and the bytes agree, and an item filled after the pane opens ticks itself. What
-the report still cannot tell apart is "not written yet" from "this kind of document can
-never have one"; the data seam for that is ADR 0213's, and it is its own unit.
+
+Moved out of the window on 2026-09-06, verbatim, to answer this file's byte budget
+(ADR 0109): a defect in Hand off answered (ADR 0218)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 Moved out of the window on 2026-09-05, verbatim, to answer this file's byte budget
 (ADR 0109): a campaign has a Deliverables page (ADR 0213)
@@ -150,13 +159,10 @@ English label rather than an invented word, and ADR 0219 §4 says why for each. 
 also found that `slugify` keys every Arabic document and section as `untitled`, a larger
 defect in the same file with a different cause, unowned.
 
-**Hand off no longer contradicts itself about unsaved work (ADR 0217).** Every document
-but the open one is assembled from its LAST SAVE, and the pane used to promise the folder
-was made from what is on screen — so a Campaign whose Message had been typed into and
-never saved was refused with "The manuscript has no written body text" under that promise.
-The report now names each document it is about to take from its last save and names the
-three steps out, and the header claims only the document it is true of. ADR 0011 is
-untouched: the crash backup is read to say the fact, never applied to make the folder.
+
+Moved out of the window on 2026-09-06, verbatim, to answer this file's byte budget
+(ADR 0109): Hand off no longer contradicts itself about unsaved work (ADR 0217)
+— [`reference/now-archive-2026-09.md`](reference/now-archive-2026-09.md).
 
 Moved out of the window on 2026-09-06, verbatim, to answer this file's byte budget
 (ADR 0109): the campaign's web page (ADR 0210)

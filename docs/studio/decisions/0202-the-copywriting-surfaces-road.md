@@ -31,7 +31,7 @@ It had not been lost. It is on disk, in the archive, and the road did not read i
   held, and "a structured, non-generation-first copy-deck/workflow tool for campaign
   and video copy, bilingual Arabic/English, does not appear to exist as a named
   product."
-- `docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+- `docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
   §2A, lines 74–83 — the eight surface archetypes, with what each one IS, what it
   produces, and why a paragraph editor cannot be it. §2B, lines 87–100 — what is
   shared and what a pack declares.

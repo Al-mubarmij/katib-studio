@@ -16,7 +16,7 @@ searched for and not found; this pass does not re-search that question, it stays
 physical pieces (outer envelope, letter, brochure, lift note, buck slip, reply vehicle) —
 adjacent to but not the same deliverable as a single long-form web sales page, and cited
 below where the two intersect. The archived 2026-08-12 pass
-(`RESEARCH-copywriting-deliverables.md`, evidence not authority) names a "Sales page /
+(`research-2026-08-11-copywriting-deliverables.md`, evidence not authority) names a "Sales page /
 sales letter" row (Eugene Schwartz's 5 awareness stages; AIDA/PAS/BAB/FAB/4Ps, "often
 stacked") and a "Long Sales-Page Editor" surface archetype (section blocks tagged to
 awareness stage, a framework rail, an awareness-ladder ribbon, a runtime/read-length

@@ -223,7 +223,7 @@ than left queued. They sit in the owner queue as
 
 **Call 1 — which features are in, out or later.** All fourteen of part 1's mechanisms are IN,
 and none of them is a road row. The archived 2026-08-11 pass splits exactly this way
-(`docs/_archive/2026-08-12/studio-vision/market-research/RESEARCH-copywriting-deliverables.md`
+(`docs/studio/reference/copywriting-studio/research-2026-08-11-copywriting-deliverables.md`
 §2B): a shared core built once, and five things a pack DECLARES — length unit, structure
 schema, applicable craft lenses, preview, export. Nine of the fourteen are core (M1, M2, M3,
 M4, M6, M7, M10, M11, M12), five belong to one surface each (M5 to the ad set, M8 to the long
