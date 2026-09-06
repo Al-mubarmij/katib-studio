@@ -35,56 +35,100 @@ and the strings a developer keys in. Nothing here publishes.
 
 ## 2. A job, from the writer's side
 
-The flagship walk the archive's research lays out (§4, "the new client from zero"), told
-as the writer lives it. A job with an existing client starts at step 5. What surrounds
-the writer at every step is §4; this section is the sequence.
+This is the flagship walk the archive's own research lays out (§4, "the new client from
+zero"), told as the writer lives it. A job with an existing client starts at step 5.
+What surrounds the writer at every step is §4; this section is the sequence.
 
-**Step 0 · The brief.** A new Copywriter job opens on the brief: who the reader is and
-what they already know (the five awareness rungs, one choice), how many times this
-market has heard a claim like this (the five sophistication rungs, one choice), the one
-reader, the one idea, the one promise, the one ask, the tone words, what must be said and
-what may never be said, the competitors, the deadline. Every later instrument reads
-these. The two rungs reorder the craft aids. The four "ones" become the header pinned
-above every draft. The mandatories become checks.
+**Step 0 · The brief.** The writer opens a new Copywriter job and the brief is the first
+thing on the page: who the reader is and what they already know (the five awareness
+rungs, one choice), how many times this market has heard a claim like this (the five
+sophistication rungs, one choice), the one idea, the promise, the ask, the tone words,
+what must be said and what may never be said, the competitors, the deadline. These are
+the fields the trade's own brief canon carries. Filling them is not paperwork: every
+later instrument reads them. The craft drawer reorders itself around the two rungs.
+The mandatories become checks. The tone words sit beside every draft.
 
-**Step 1 and 2 · The name and the tagline.** The naming gallery: a board, one candidate
-per card, forty cards side by side, each with its length, the sound devices the writer
-marked by hand, and notes on sound, meaning and recall. A shortlist tray holds the
-finalists; each carries a clearance checklist as notes linked to materials. The chosen
-name writes itself into the brand.
+**Step 1 and 2 · The name and the tagline.** The writer opens the naming gallery. It is
+not a page. It is a board: one candidate per card, forty cards side by side, each with
+its length beside it and the writer's own notes on sound, meaning and recall. The
+writer marks a device by hand (alliteration, rhyme, a hard consonant) with the highlight
+marks; nothing scores. A shortlist tray holds the three to five finalists. Each finalist
+carries a clearance checklist (domain, trademark search, meaning in Arabic) as notes and
+links to the materials that answered them. The chosen name writes itself into the brand.
 
-**Step 3 · The voice.** The line bench: the positioning line, the value proposition, the
-boilerplate, the bio, each with its canonical form and its length variants kept in sync,
-and the brand's voice chart: traits, tone words, words to use and avoid, do-and-don't
-pairs. From here on every draft reads this voice.
+**Step 3 · The voice.** The writer builds the brand's voice on the line bench: a handful
+of load-bearing sentences (the positioning line, the value proposition, the boilerplate,
+the founder's bio) each with its canonical form and its length variants kept in sync,
+and a term list of the brand's words with do-and-don't pairs. From here on, every asset
+in the job reads this voice: the term list is one lookup away beside any draft, and a
+must-not-say word shows up as a finding wherever it appears.
 
-**Step 4 · The Message.** The messaging canvas: the one idea, the proposition, the three
-to five pillars, the proof points, the mandatories, the boilerplate. Every asset is cut
-from it and keeps its birth record. The pillars are the job's threads. The proof points
-link to their proof.
+**Step 4 · The Message.** The writer writes the messaging canvas: the one idea, the
+proposition, three to five pillars, the proof points, the mandatories, the boilerplate.
+This is the document every asset is cut from. The pillars become the job's threads. The
+proof points link to their proof (a testimonial, a number, a case result) held as
+materials. From now on the studio knows what the job is about.
 
-**Step 5 · The website.** A stack of typed sections (hero, about, feature, pricing, FAQ),
-each with headline, body and call-to-action slots, drawn beside it as the search result
-row and as the page on a phone with the first screen marked.
+**Step 5 · The website.** The writer cuts a web page from the Message. It arrives as a
+stack of typed sections (hero, about, feature, pricing, FAQ), each with its headline,
+body and call-to-action slots, in the order the archive's research gives. Beside it the
+page is drawn twice: once as the search result row it will be (title, slug, meta, on a
+desktop and on a phone, the text clipping where the row clips it), and once as the page
+on a phone with the first screen marked. The heading outline is read off the sections.
+The reading time is stated. The page's hero can hold options.
 
-**Step 6 · The landing page and the sales page.** One page for one offer; and the long
-page as stage-sequenced argument, its blocks tagged with the reader rung, the awareness
-ribbon over the page, the framework rail beside it, the five-second line drawn.
+**Step 6 · The landing page and the sales page.** The landing page is one page for one
+offer: headline, subhead, the one action, problem, proof, objections, the closing ask. The
+long sales page is the trade's stage-sequenced argument: its blocks are each tagged with
+the reader rung they are written for, an awareness ribbon runs across the top showing
+the sequence of rungs the page climbs, and a framework rail (attention, interest,
+desire, action; problem, agitate, solve; before, after, bridge) sits beside the writing
+as a checklist the writer ticks. A five-second line and the phone's first screen are
+drawn on the page at the reading pace, as an estimate with its source stated. Every
+claim on either page links to its proof; a claim with no link is a plain finding.
 
-**Step 7 · The email launch.** The sequence shelf: nodes, days between them, arc labels
-seeded from the Message. Each node is one email with the inbox row drawn beside it.
+**Step 7 · The email launch.** The writer opens the sequence builder: a horizontal shelf,
+one node per email, the days between nodes, the arc labels (welcome, problem, proof,
+ask) seeded from the Message. Each node opens as one email: from name, subject,
+preheader, body. Beside it the inbox row is drawn: from, subject, preheader, with the
+phone's cut, so a subject line shows itself too long by clipping, not by a number. The
+plain-text part and the links list are derived. The opt-out facts and the disclosure
+line are stated with their sources. Nothing sends.
 
-**Step 8 · The ads.** The ad matrix: the platform's slots as a grid with live meters and
-the cards drawn beside it.
+**Step 8 · The ads.** The writer opens the ad matrix. It is a grid: rows are the
+platform's own slots (fifteen headlines at thirty, four descriptions at ninety, two paths
+at fifteen for a search ad; primary text, headline, description, call to action for a
+feed ad). Each cell has a live count against the platform's published cap, with the
+platform's own sentence under it, and the platform's posture where one is published.
+Beside the grid the card is drawn: the search result card with three headlines and two
+descriptions recombined, the feed card with the fold. Two headlines that start the same
+way are pointed out (the platform asks against it). Options per cell are kept with a
+note. The Arabic cell counts itself in its own script, and the expansion headroom is
+stated as an estimate with its source.
 
-**Step 9 · The social lines.** Variants on the line bench, drawn as posts where a
-platform publishes its counting rule.
+**Step 9 · The social lines.** Captions and announcement lines live on the line bench as
+variants of the Message's lines, each with its length beside it, and are drawn as the
+post they will be where the platform publishes its counting rule.
 
-**Step 10 · The product strings.** The strings grid: key, text, control, limit, state,
-note, short variant; each string drawn in its control's width; CSV and JSON out.
+**Step 10 · The product strings.** The writer opens the strings grid: a table, one row
+per string, with its key, the text, the control it lives in, the character limit, the
+state column (default, empty, error, loading), a context note, and a short variant. Each
+string is drawn inside a control of its declared width. Expansion headroom is stated.
+The grid exports as CSV and JSON with the writer's own keys.
 
-**Step 11 · Hand-off.** The missing-list first, then the deck with its version panel and
-what changed, then the packs. The Arabic goes out beside the English.
+**Step 11 · Hand-off.** The writer opens Hand off. The missing-list is first: slots over
+cap, open promises, claims without proof, mandatories missing, an Arabic section
+missing, an empty section, a named brief line left empty. Then the deck: a title page
+with the version panel ("V2 of 3, 5 September"), the front matter from the brief, what
+changed since the last version as plain facts plus the writer's one sentence, the style
+notes, the common elements once, and one table per asset with the copy and the writer's
+notes for the designer. The packs: the client's (deck and change note), the designer's
+(deck and notes), the developer's (keyed strings). The Arabic goes out beside the
+English, both in the deck, with the transcreation note where the client can read why.
+
+**Ongoing.** The next job for the same client starts with the brand already there: the
+voice, the terms, the boilerplate, the proof library, the winning lines. That is a
+decision the owner still holds (part 1 §15), named here so it is not lost.
 
 ## 3. The workspace, as the copywriter sees it
 
@@ -268,13 +312,32 @@ never a picture. To build entirely, after a check against the visuals rule.
 
 ## 6. What reads across the whole job
 
-Part 1's fourteen answers, as the cross-asset instruments of §4.4 and §4.5: the campaign
-that knows itself (pillars, "used in N assets", the marker at the changed sentence);
-promises kept across documents; claims carried by their proof; the reader's own words;
-options with reasons and the writer's own swipe file; what changed without a red page;
-the right altitude; mandatories and disclosure as plain checks; the Arabic as its own
-write with the pair checks and expansion headroom; the deck and its missing-list;
-sequences in time; names and lines that stick.
+Part 1's fourteen answers, each a cross-asset instrument that lives in the bars and lenses
+of §4.4 and §4.5. None belongs to one form; each reads the whole job.
+
+- **The campaign that knows itself** (pain 1): pillars carried across assets on the
+  coverage bar, "used in N assets" on the Message, the marker at the changed sentence.
+- **Promises kept across documents** (pain 2): the ad's promise is a setup, the page's
+  opening its payoff; every open pair listed; closed by writing.
+- **Claims carried by their proof** (pain 3): a claim links to the passage it rests on;
+  the deck prints each claim with its source line; the studio never says a claim is true.
+- **The reader's own words** (pain 4): reviews and interview notes as materials; lines
+  swiped from them marked as theirs; the unused ones shown.
+- **Options with their reasons, and the writer's own swipe file** (pain 6): options per
+  slot with a name and a note; killed lines kept; the ones from this job resurface on
+  the slot they belong to; the deck prints "options considered".
+- **What changed, without a red page** (pain 7): the version panel on the deck; "since
+  V1" as plain facts plus the writer's sentence; the compare lens for whoever asks.
+- **Writing at the right altitude** (pain 8): the two rungs on the brief; the craft
+  sheets reordered by them; the per-block rung on a long page.
+- **Mandatories and disclosure as plain checks** (pain 10): present, absent, where, per
+  asset and on the coverage bar; the disclosure and opt-out lines with their sources.
+- **The Arabic as its own write** (pain 11): the Arabic beside the English per section,
+  both out, both in the deck, each counted in its own script; the transcreation note; the
+  pair checks (numbers, mandatories, links present in both); the expansion headroom.
+- **The deck and its missing-list** (pain 12): §2 step 11.
+- **Sequences in time** (pain 13): the shelf.
+- **Names and lines that stick** (pain 14): the gallery and the bench.
 
 ## 7. Hand-off
 
