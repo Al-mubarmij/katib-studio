@@ -1,8 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { listProjectTypes, type ProjectType } from '@katib/packs'
+import { listProjectTypes, LONG_VIDEO_PROJECT_TYPE, type ProjectType } from '@katib/packs'
 import { ADD_TO_TERMS_LABEL, ADD_TO_TERMS_WHY } from '@/shared/commandFacts'
+import {
+  buildProjectTree,
+  defaultExpanded,
+  type ProjectTreeInput,
+} from '@/pages/editor/projectTreeModel'
 import { buildMenus, resolveCommands, type CommandContext } from './commands'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
+
+/** One open Script in a long-video project — the floor the tree claims below are read against. */
+const TREE_DOC_ID = 'doc-1'
+const treeInput: ProjectTreeInput = {
+  projectType: LONG_VIDEO_PROJECT_TYPE,
+  documents: [{ id: TREE_DOC_ID, title: 'Script', formatLabel: 'Video script' }],
+  activeDocumentId: TREE_DOC_ID,
+  sections: [{ id: 's1', title: 'Hook', body: '' }],
+  roleLabels: {},
+  comments: [],
+  cuts: [],
+  versionCount: 0,
+  materials: [],
+  activeMaterialId: null,
+  materialUsage: { materials: [], used: 0, unused: 0 },
+  expanded: defaultExpanded(TREE_DOC_ID),
+  activeView: null,
+  visibleSectionId: null,
+  deliverableNodes: [],
+  activeDeliverableId: null,
+  showsPackaging: true,
+  showsReels: true,
+  activeDocumentNodeId: null,
+}
 
 /**
  * NAMES AND TERMS (ADR 0186) — the two claims a table has to hold.
@@ -41,6 +70,20 @@ describe('the Names and terms node is declared per project type', () => {
       listProjectTypes().some((type: ProjectType) => type.id === row.id && type.rootNodes.includes('terms')),
     ).map((row) => row.id)
     expect(stale).toEqual([])
+  })
+
+  it('a type that does not declare it gets no node — and so no rename either (ADR 0225)', () => {
+    // The act that changes a word in every document of the job lives on a row of this
+    // page and nowhere else, so its availability is this node's and needs no second
+    // declaration (ADR 0222 §7). Strip `terms` from a shipped type and the tree stops
+    // offering the page, which is the only way in.
+    const withoutTerms: ProjectType = {
+      ...LONG_VIDEO_PROJECT_TYPE,
+      rootNodes: LONG_VIDEO_PROJECT_TYPE.rootNodes.filter((node) => node !== 'terms'),
+    }
+    const rows = buildProjectTree({ ...treeInput, projectType: withoutTerms })
+    expect(rows.map((row) => row.label)).not.toContain('Names and terms')
+    expect(buildProjectTree(treeInput).map((row) => row.label)).toContain('Names and terms')
   })
 
   it('the PLAIN project declares it too, because a project with no type still has names', () => {

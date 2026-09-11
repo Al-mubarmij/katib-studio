@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { type LexiconEntry } from '@katib/core'
+import { type LexiconEntry, type TermRenamePlace } from '@katib/core'
 import { TermsView } from './TermsView'
 
 /**
@@ -22,25 +22,34 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-function mount(entries: readonly LexiconEntry[]) {
+type ExtraProps = Partial<{
+  onRenameEverywhere: (from: string, to: string) => Promise<TermRenamePlace[]>
+  onOpenDocument: (id: string) => void
+  openDocumentId: string
+}>
+
+function mount(entries: readonly LexiconEntry[], extra: ExtraProps = {}) {
   const host = document.createElement('div')
   document.body.append(host)
   let current = entries
   const edits: string[] = []
-  const render = () =>
-    act(() =>
-      createRoot(host).render(
-        <TermsView
-          entries={current}
-          onEdit={(updater, key) => {
-            current = updater(current)
-            if (key) edits.push(key)
-          }}
-          mintId={() => 'minted'}
-        />,
-      ),
+  const root = createRoot(host)
+  // One root, redrawn on every edit, because the list is controlled: without the redraw
+  // a field the test types into would snap back to the prop it was given.
+  const draw = () =>
+    root.render(
+      <TermsView
+        entries={current}
+        onEdit={(updater, key) => {
+          current = updater(current)
+          if (key) edits.push(key)
+          draw()
+        }}
+        mintId={() => 'minted'}
+        {...extra}
+      />,
     )
-  render()
+  act(() => draw())
   return {
     host,
     edits,
@@ -66,6 +75,17 @@ function type(field: HTMLInputElement, value: string) {
   })
 }
 
+/**
+ * Press the rename and let its promise settle: the act answers asynchronously, and the
+ * list of places is drawn from what it answers with.
+ */
+async function press(view: { button: (label: string) => HTMLButtonElement | undefined }) {
+  await act(async () => {
+    view.button('Rename in every document')?.click()
+    await Promise.resolve()
+  })
+}
+
 describe('the Names and terms page', () => {
   it('says plainly that it is empty, and what would be here', () => {
     const view = mount([])
@@ -78,7 +98,9 @@ describe('the Names and terms page', () => {
 
   it('adds an empty row for the writer to type into', () => {
     const view = mount([])
-    act(() => view.button('Add a word')?.click())
+    act(() => {
+      view.button('Add a word')?.click()
+    })
     expect(view.entries()).toEqual([{ id: 'minted', word: '' }])
   })
 
@@ -119,5 +141,147 @@ describe('the Names and terms page', () => {
     const view = mount([{ id: 'a', word: 'Khartoum', note: 'the capital' }])
     type(view.field('What it is')!, '')
     expect(view.entries()).toEqual([{ id: 'a', word: 'Khartoum' }])
+  })
+
+  it('offers no rename at all to a shell that cannot do one', () => {
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }])
+    expect(view.button('Rename in every document')).toBeUndefined()
+  })
+})
+
+/**
+ * RENAME A TERM ACROSS THE JOB (ADR 0225) — the act the row grew. The job-wide swap
+ * itself is core's (`renameTerm.test.ts`); what is held here is the row: when the act is
+ * offered, which two words it is given, and what the writer is shown afterwards.
+ */
+describe('renaming a word in every document of the job', () => {
+  const two: TermRenamePlace[] = [
+    { id: 'message', title: 'Message', count: 2 },
+    { id: 'email', title: 'Launch email', count: 1 },
+  ]
+
+  it('has nothing to do until the word actually changes', () => {
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
+      onRenameEverywhere: () => Promise.resolve([]),
+    })
+    expect(view.button('Rename in every document')?.disabled).toBe(true)
+    type(view.field('Word or name')!, 'Acme Nimbus')
+    expect(view.button('Rename in every document')?.disabled).toBe(false)
+  })
+
+  it('lets a word added on this visit be renamed once its first spelling is committed', async () => {
+    // Found by the walkthrough of 2026-09-11: a row added blank seeded a blank "as the
+    // documents spell it", so the control stayed grey for the whole visit. The first
+    // spelling the field loses focus with is the seed; the correction after it renames.
+    const asked: [string, string][] = []
+    const view = mount([], {
+      onRenameEverywhere: (from, to) => {
+        asked.push([from, to])
+        return Promise.resolve([])
+      },
+    })
+    act(() => view.button('Add a word')?.click())
+    const field = view.field('Word or name')!
+    type(field, 'delivery')
+    expect(view.button('Rename in every document')?.disabled).toBe(true)
+    act(() => {
+      field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    })
+    type(view.field('Word or name')!, 'shipping')
+    expect(view.button('Rename in every document')?.disabled).toBe(false)
+    await press(view)
+    expect(asked).toEqual([['delivery', 'shipping']])
+  })
+
+  it('never offers to rename a word to nothing', () => {
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
+      onRenameEverywhere: () => Promise.resolve([]),
+    })
+    type(view.field('Word or name')!, '')
+    expect(view.button('Rename in every document')?.disabled).toBe(true)
+  })
+
+  it('names the word it acts on, so the control can be reached by voice', () => {
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
+      onRenameEverywhere: () => Promise.resolve([]),
+    })
+    type(view.field('Word or name')!, 'Acme Nimbus')
+    const control = view.button('Rename in every document')
+    expect(control?.getAttribute('aria-label')).toBe('Rename in every document: Acme Nimbus')
+  })
+
+  it('is given the word the documents still spell and the word the writer typed', async () => {
+    const asked: [string, string][] = []
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
+      onRenameEverywhere: (from, to) => {
+        asked.push([from, to])
+        return Promise.resolve(two)
+      },
+    })
+    type(view.field('Word or name')!, 'Acme Nimbus')
+    await press(view)
+    expect(asked).toEqual([['Acme Cloud', 'Acme Nimbus']])
+  })
+
+  it('reports one row per document, with the count, each one opening that document', async () => {
+    const opened: string[] = []
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
+      onRenameEverywhere: () => Promise.resolve(two),
+      onOpenDocument: (id) => opened.push(id),
+      openDocumentId: 'message',
+    })
+    type(view.field('Word or name')!, 'Acme Nimbus')
+    await press(view)
+    const rows = [...view.host.querySelectorAll<HTMLButtonElement>('.tm-result .ed-findings-row')]
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.textContent).toContain('Message')
+    expect(rows[0]?.textContent).toContain('2 places')
+    expect(rows[1]?.textContent).toContain('Launch email')
+    expect(rows[1]?.textContent).toContain('one place')
+    act(() => rows[1]?.click())
+    expect(opened).toEqual(['email'])
+  })
+
+  it('says plainly that the documents it saved cannot be taken back by Undo', async () => {
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
+      onRenameEverywhere: () => Promise.resolve(two),
+      openDocumentId: 'message',
+    })
+    type(view.field('Word or name')!, 'Acme Nimbus')
+    await press(view)
+    const note = view.host.querySelector('.tm-result__note')?.textContent ?? ''
+    expect(note).toContain('Changed in 2 documents.')
+    expect(note).toContain('Undo takes back the open one only')
+  })
+
+  it('says so when the word is in none of them, instead of an empty list', async () => {
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
+      onRenameEverywhere: () => Promise.resolve([]),
+      openDocumentId: 'message',
+    })
+    type(view.field('Word or name')!, 'Acme Nimbus')
+    await press(view)
+    expect(view.host.querySelector('.tm-result__note')?.textContent).toBe(
+      '“Acme Cloud” is not in any document.',
+    )
+    expect(view.host.querySelectorAll('.tm-result .ed-findings-row')).toHaveLength(0)
+  })
+
+  it('renames from the word that landed the next time, not from the one before it', async () => {
+    const asked: [string, string][] = []
+    const view = mount([{ id: 'a', word: 'Acme Cloud' }], {
+      onRenameEverywhere: (from, to) => {
+        asked.push([from, to])
+        return Promise.resolve(two)
+      },
+    })
+    type(view.field('Word or name')!, 'Acme Nimbus')
+    await press(view)
+    type(view.field('Word or name')!, 'Acme Aurora')
+    await press(view)
+    expect(asked).toEqual([
+      ['Acme Cloud', 'Acme Nimbus'],
+      ['Acme Nimbus', 'Acme Aurora'],
+    ])
   })
 })

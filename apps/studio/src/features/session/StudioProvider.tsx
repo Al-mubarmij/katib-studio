@@ -98,6 +98,7 @@ import {
   isBriefEmpty,
   projectBriefOf,
   projectLexiconOf,
+  renameTermInDocuments,
   resolveProjectBrief,
   withProjectBrief,
   withProjectLexicon,
@@ -207,6 +208,9 @@ import {
   type ScreenNoteKind,
   type ShotRowField,
   type LexiconEntry,
+  type TermRenameInput,
+  type TermRenamePlace,
+  type TermRenameResult,
   type Project,
   type ProjectRepository,
   type SavedLine,
@@ -807,6 +811,17 @@ export interface StudioValue {
     updater: (entries: readonly LexiconEntry[]) => readonly LexiconEntry[],
     coalesceKey?: string,
   ) => void
+  /**
+   * Change one of this project's own words everywhere in the job (ADR 0225). Exact
+   * match, the case included: the open document changes through the edit ledger so ⌘Z
+   * takes it back, and every other document in the job is saved.
+   *
+   * Answers with one row per document that changed. Nothing is stored — the rows are
+   * for the writer to walk, and they go when the view does. It never rejects: a
+   * document that will not load or will not save is left out and said in a notice, the
+   * way every other async action here behaves.
+   */
+  renameTermEverywhere: (from: string, to: string) => Promise<TermRenamePlace[]>
   /**
    * The resolved brief for the job the open document belongs to — the project's own, or
    * the one still on a document from before the move. Always a record, never null: a
@@ -3503,6 +3518,99 @@ export function StudioProvider({
   )
 
   /**
+   * RENAME ONE OF THE PROJECT'S OWN WORDS IN EVERY DOCUMENT OF THE JOB (ADR 0225).
+   *
+   * The READ is `jobObservationsFor`'s, which already ships: the job's other documents
+   * are in the store and not in memory, this runs on an explicit press, and a document
+   * that will not load is left out rather than failing the whole run.
+   *
+   * The WRITE is `setSequenceStep`'s two branches above, and it is the same fork for the
+   * same reason. The OPEN document goes through the ordinary edit door, so one ⌘Z takes
+   * the sweep back and the manuscript stays dirty until an explicit save — ADR 0011's
+   * contract for the writing the writer is looking at is untouched. Any OTHER document
+   * in the job is read, changed and saved through the repository, which is the only
+   * route a document nobody has open has, and each one also gets a restorable version
+   * the way `renameDocument`'s closed branch does: ⌘Z cannot reach a document that is
+   * not open, so History is the way back.
+   *
+   * NOT AUTOSAVE, and the difference is the press. ADR 0011 refuses a durable checkpoint
+   * that happens on its own while the writer types; this one happens because the writer
+   * asked for it, on the documents they were shown, and the count of what changed is
+   * given back to them.
+   *
+   * A save that fails takes its document out of the list rather than out of the run, the
+   * same posture the read takes, and one notice says how many did not make it.
+   */
+  const renameTermEverywhere = useCallback(
+    async (from: string, to: string): Promise<TermRenamePlace[]> => {
+      const active = activeDocRef.current
+      if (!active) return []
+      const before = from.trim()
+      const after = to.trim()
+      if (before.length === 0 || before === after) return []
+      let places: TermRenameResult[] = []
+      try {
+        const rows = documentsInProjectOrder(projectIdOf(active))
+        const loaded = await Promise.all(
+          rows.map(async (row) =>
+            row.id === active.id
+              ? { document: active, title: active.title }
+              : await repository.get(row.id).then(
+                  (found) => (found ? { document: found, title: row.title } : null),
+                  () => null,
+                ),
+          ),
+        )
+        places = renameTermInDocuments(
+          loaded.filter((row): row is TermRenameInput => row !== null),
+          before,
+          after,
+        )
+      } catch {
+        setNotice(errorNotice('Sorry, that word could not be changed.'))
+        return []
+      }
+      const done: TermRenamePlace[] = []
+      let failed = 0
+      for (const place of places) {
+        if (place.id === active.id) {
+          // The document core already built is the one to keep, exactly as the Arabic
+          // sweep keeps its own; the recompute is only for a document that moved
+          // underneath us between the read and the press.
+          applyDocumentOperation((cur) =>
+            cur === active
+              ? place.document
+              : (renameTermInDocuments([{ document: cur, title: cur.title }], before, after)[0]
+                  ?.document ?? cur),
+          )
+          done.push({ id: place.id, title: place.title, count: place.count })
+          continue
+        }
+        try {
+          const stamped = { ...place.document, updatedAt: nowIso() }
+          await repository.save(stamped)
+          appendVersion(makeVersion(stamped, stamped.updatedAt))
+          done.push({ id: place.id, title: place.title, count: place.count })
+        } catch {
+          failed += 1
+        }
+      }
+      if (failed > 0) {
+        setNotice(
+          errorNotice(
+            failed === 1
+              ? 'One document could not be saved with the new word.'
+              : `${failed} documents could not be saved with the new word.`,
+          ),
+        )
+      }
+      await refreshLibrary()
+      return done
+    },
+    [repository, refreshLibrary, documentsInProjectOrder, applyDocumentOperation],
+  )
+
+  /**
    * Keep a line. The memory is a side store like the Cuts tray — NOT part of the
    * document — so this writes through immediately and never marks the manuscript
    * dirty: keeping a copy of your own words should not put an "unsaved" badge on
@@ -5343,6 +5451,7 @@ export function StudioProvider({
       importProjectBrief,
       projectBrief,
       editProjectTerms,
+      renameTermEverywhere,
       projectTerms,
       readDocument,
       addTranslation,
@@ -5519,6 +5628,7 @@ export function StudioProvider({
       importProjectBrief,
       projectBrief,
       editProjectTerms,
+      renameTermEverywhere,
       projectTerms,
       readDocument,
       addTranslation,

@@ -142,6 +142,10 @@ build.
   every document in it loaded — the machinery `resolveProjectBrief` already has, and a
   second change to this tree. It is its own unit, left open on the Feature Register's own
   `FR-U184`/`FR-U185` rows rather than quietly folded into a row that would then read as done.
+  - **2026-09-11:** the unit this line named has landed, as ADR 0225. The job-wide read
+    and write now ship, and the list's first act over them is renaming a word in every
+    document of the job. The mention index itself is still not built, so `FR-U184` and
+    `FR-U185` stay open.
 - **A term-consistency check is not built.** Three independent domains ship the opposite
   direction — flag a place where the writing spells a listed name differently (Trados and
   memoQ's QA, subtitling QA tools' "glossary check", Grammarly Business's preferred/rejected

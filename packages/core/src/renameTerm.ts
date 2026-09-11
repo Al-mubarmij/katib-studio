@@ -1,0 +1,75 @@
+/**
+ * Katib core — rename one of the project's own words in every document of the job
+ * (ADR 0225).
+ *
+ * ONE REPLACER, NOT TWO. The swap itself is `replaceAll` in `findReplace.ts`, untouched:
+ * it already walks every section's TITLE and BODY, and it already carries the writer's
+ * formatting across the edit through `remapTextMarks` — which is what stops a rename
+ * breaking a bold run, a comment or a link. Find and replace's scope is one document, in
+ * its own first lines; this file adds only what a JOB-wide caller needs. A second
+ * replacer written here would be the same interactive behaviour implemented twice
+ * (ADR 0046).
+ *
+ * EXACT MATCH, AND THAT INCLUDES THE CASE. Find and replace defaults to
+ * case-insensitive, which is the familiar default for someone hunting a phrase. A name is
+ * not a phrase: "Nimbus" and "nimbus" are two spellings, and deciding the second one
+ * meant the first is a near-match judgement. ADR 0186's Limits refused near-match for the
+ * term-consistency check it did not build, because this studio has not measured one
+ * (ADR 0173), and that refusal holds here too. So `caseSensitive: true`, and a spelling
+ * the writer did not list is left exactly where it is.
+ *
+ * A DOCUMENT WITH NO MATCH IS LEFT OUT rather than returned with a count of 0. The caller
+ * shows this list to the writer as the places the word changed, and a document where
+ * nothing changed is not one of them.
+ */
+import { type StudioDocument } from './document'
+import { replaceAll } from './findReplace'
+
+/** One document the word changed in, as a reader of the list needs it. */
+export interface TermRenamePlace {
+  /** The document's id — what the caller saves, and what a row opens. */
+  id: string
+  /** The document's title, as the caller already knows it. */
+  title: string
+  /** How many places changed in this document. Never 0. */
+  count: number
+}
+
+/** The same row, carrying the changed document for the caller to persist. */
+export interface TermRenameResult extends TermRenamePlace {
+  document: StudioDocument
+}
+
+/** One document handed in, with the title the caller reads it by. */
+export interface TermRenameInput {
+  document: StudioDocument
+  title: string
+}
+
+/**
+ * Replace `from` with `to` everywhere it appears in these documents, in the order they
+ * were handed in. Pure: every input document is left as it was, and each result carries
+ * a new one.
+ *
+ * Nothing happens for a blank `from`, or when the two words are the same — there is no
+ * rename in either, and doing the work would rewrite every document for no change.
+ */
+export function renameTermInDocuments(
+  documents: readonly TermRenameInput[],
+  from: string,
+  to: string,
+): TermRenameResult[] {
+  if (from.length === 0 || from === to) return []
+  const places: TermRenameResult[] = []
+  for (const input of documents) {
+    const { doc, count } = replaceAll(input.document, from, to, { caseSensitive: true })
+    if (count === 0) continue
+    places.push({ id: input.document.id, title: input.title, count, document: doc })
+  }
+  return places
+}
+
+/** How many places changed across the whole job — the one number the act reports. */
+export function termRenameTotal(places: readonly TermRenamePlace[]): number {
+  return places.reduce((total, place) => total + place.count, 0)
+}

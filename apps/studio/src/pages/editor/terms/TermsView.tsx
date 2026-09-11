@@ -1,9 +1,12 @@
+import { useRef, useState } from 'react'
 import {
   addLexiconEntry,
   removeLexiconEntry,
   updateLexiconEntry,
   type LexiconEntry,
+  type TermRenamePlace,
 } from '@katib/core'
+import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
 
 /**
@@ -45,10 +48,24 @@ import { HelpLink } from '@/shared/helpLink'
  * own terms: a word taught while writing one thing stops being flagged while writing
  * every other thing, for ever, with nowhere to look at what was taught.
  *
+ * THE ROW ALSO ACTS NOW (ADR 0225). Until this unit the list was read and never applied:
+ * the writer could change a name here and every document in the job kept the old one. The
+ * act on the row changes the word in every document of the job at once, and answers with
+ * the places it changed.
+ *
  * Precedent: research/writers-own-words-dictionaries-and-glossaries.md — §1 for the
  * list-with-a-remove page and the add-from-the-flag route, §2 for the style sheet's
  * word-plus-decision row and its scope of one work, §3 for the termbase richness this
- * refuses, §4 for the list travelling on to whoever receives the script.
+ * refuses, §4 for the list travelling on to whoever receives the script. And for the act
+ * on the row, research/copywriting-discovery-reviewers-eye-and-adjacent-trades.md F7: the
+ * legal-drafting tools (Litera's Contract Companion, Definely, Spellbook, CrossCheck,
+ * Contract Tools) that work a document against its own list of named terms, one of which
+ * updates a term across several files at once, named for the failure it exists to stop —
+ * one document's term drifting from its siblings. That entry records the CAPABILITY and
+ * not the screen: no vendor's control is described in it, so nothing here is transcribed
+ * from one. The list of places wears the form this studio already ships for a list of
+ * places, the jumpable Findings row (`FindingsPanel.tsx`,
+ * research/bottom-panels-across-studios.md).
  */
 interface TermsViewProps {
   entries: readonly LexiconEntry[]
@@ -58,9 +75,77 @@ interface TermsViewProps {
   ) => void
   /** Mint a row id the way every other record in this studio gets one. */
   mintId: () => string
+  /**
+   * Change this word everywhere in the job (ADR 0225), answering with one row per
+   * document that changed. Absent — a bare mount with no shell behind it — no row offers
+   * the act, the rule every other action in this studio follows.
+   */
+  onRenameEverywhere?: (from: string, to: string) => Promise<TermRenamePlace[]>
+  /** Open one of those documents. Absent, a row reports and does not travel. */
+  onOpenDocument?: (id: string) => void
+  /** The document the writer has open, which is the one Undo can still reach. */
+  openDocumentId?: string
 }
 
-export function TermsView({ entries, onEdit, mintId }: TermsViewProps) {
+/** "one place" / "3 places", the studio's own phrasing for a count of changes. */
+const places = (count: number): string => (count === 1 ? 'one place' : `${count} places`)
+
+/** "one document" / "3 documents". */
+const documents = (count: number): string => (count === 1 ? 'one document' : `${count} documents`)
+
+/** What one press changed, held only until the writer leaves this page. */
+interface RenameOutcome {
+  /** The row it came from, so the list sits under the word it is about. */
+  entryId: string
+  /** The word as the documents spelled it, for the sentence when nothing was found. */
+  from: string
+  changed: readonly TermRenamePlace[]
+}
+
+export function TermsView({
+  entries,
+  onEdit,
+  mintId,
+  onRenameEverywhere,
+  onOpenDocument,
+  openDocumentId,
+}: TermsViewProps) {
+  /**
+   * The word each row held when this page first drew it — which is what the documents
+   * still spell, because the list is written through as the writer types. The rename
+   * needs both words, and without this the old one would be gone by the time it is
+   * pressed. A row renamed successfully is re-seeded with the word that landed. A row
+   * ADDED on this visit is drawn blank, so its seed is blank too; the first spelling the
+   * writer commits (the field loses focus with a word in it) becomes the seed, because
+   * that is the spelling they will go on to put in the prose or have already put there.
+   * Found by the walkthrough of 2026-09-11: without this, a word added and then corrected
+   * in one visit could never be renamed, and the control stayed grey with no reason.
+   */
+  const spelledInDocuments = useRef(new Map<string, string>())
+  const wordInDocuments = (entry: LexiconEntry): string => {
+    const known = spelledInDocuments.current.get(entry.id)
+    if (known !== undefined) return known
+    spelledInDocuments.current.set(entry.id, entry.word)
+    return entry.word
+  }
+
+  const [running, setRunning] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<RenameOutcome | null>(null)
+
+  const rename = (entry: LexiconEntry, from: string, to: string) => {
+    if (!onRenameEverywhere) return
+    setRunning(entry.id)
+    setOutcome(null)
+    void onRenameEverywhere(from, to).then(
+      (changed) => {
+        spelledInDocuments.current.set(entry.id, to)
+        setOutcome({ entryId: entry.id, from, changed })
+        setRunning(null)
+      },
+      () => setRunning(null),
+    )
+  }
+
   return (
     <div className="tm-view">
       <header className="tm-head">
@@ -87,47 +172,118 @@ export function TermsView({ entries, onEdit, mintId }: TermsViewProps) {
         </p>
       ) : (
         <ul className="tm-list">
-          {entries.map((entry) => (
-            <li className="tm-row" key={entry.id}>
-              {/* `dir="auto"` on every field, never a language select: the letters
-                  already say which way the word runs, and a writer working in both
-                  languages types both into the same list. */}
-              <input
-                className="ed-input ed-input--well tm-input tm-input--word"
-                dir="auto"
-                value={entry.word}
-                placeholder="Word or name"
-                aria-label="Word or name"
-                onChange={(event) =>
-                  onEdit(
-                    (current) => updateLexiconEntry(current, entry.id, { word: event.target.value }),
-                    `lexicon:${entry.id}:word`,
-                  )
-                }
-              />
-              <input
-                className="ed-input ed-input--well tm-input"
-                dir="auto"
-                value={entry.note ?? ''}
-                placeholder="What it is (optional)"
-                aria-label="What it is"
-                onChange={(event) =>
-                  onEdit(
-                    (current) => updateLexiconEntry(current, entry.id, { note: event.target.value }),
-                    `lexicon:${entry.id}:note`,
-                  )
-                }
-              />
-              <button
-                type="button"
-                className="ed-control tm-btn tm-btn--quiet"
-                aria-label={`Remove ${entry.word || 'this word'}`}
-                onClick={() => onEdit((current) => removeLexiconEntry(current, entry.id))}
-              >
-                Remove
-              </button>
-            </li>
-          ))}
+          {entries.map((entry) => {
+            const was = wordInDocuments(entry).trim()
+            const now = entry.word.trim()
+            // Nothing to rename until the writer has changed the word, and never TO a
+            // blank: emptying the field here would take the name out of the prose, which
+            // is a deletion nobody asked for.
+            const canRename = was.length > 0 && now.length > 0 && was !== now
+            const shown = outcome?.entryId === entry.id ? outcome : null
+            return (
+              <li className="tm-row" key={entry.id}>
+                {/* `dir="auto"` on every field, never a language select: the letters
+                    already say which way the word runs, and a writer working in both
+                    languages types both into the same list. */}
+                <input
+                  className="ed-input ed-input--well tm-input tm-input--word"
+                  dir="auto"
+                  value={entry.word}
+                  placeholder="Word or name"
+                  aria-label="Word or name"
+                  onChange={(event) =>
+                    onEdit(
+                      (current) => updateLexiconEntry(current, entry.id, { word: event.target.value }),
+                      `lexicon:${entry.id}:word`,
+                    )
+                  }
+                  onBlur={(event) => {
+                    const committed = event.target.value.trim()
+                    if (committed && !spelledInDocuments.current.get(entry.id)) {
+                      spelledInDocuments.current.set(entry.id, committed)
+                    }
+                  }}
+                />
+                <input
+                  className="ed-input ed-input--well tm-input"
+                  dir="auto"
+                  value={entry.note ?? ''}
+                  placeholder="What it is (optional)"
+                  aria-label="What it is"
+                  onChange={(event) =>
+                    onEdit(
+                      (current) => updateLexiconEntry(current, entry.id, { note: event.target.value }),
+                      `lexicon:${entry.id}:note`,
+                    )
+                  }
+                />
+                {onRenameEverywhere ? (
+                  /* The accessible name carries the word this press acts on, the way the
+                     Remove beside it does and the way `Move ${label} up` does in the
+                     binder. It reads the visible label first, so someone driving the
+                     studio by voice can say the words they can see (WCAG 2.5.3), and the
+                     word follows after the colon — the shape the Findings row's own
+                     "add this word" control already uses. */
+                  <button
+                    type="button"
+                    className="ed-control tm-btn"
+                    aria-label={`Rename in every document: ${now || was || 'this word'}`}
+                    disabled={!canRename || running === entry.id}
+                    onClick={() => rename(entry, was, now)}
+                  >
+                    Rename in every document
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="ed-control tm-btn tm-btn--quiet"
+                  aria-label={`Remove ${entry.word || 'this word'}`}
+                  onClick={() => onEdit((current) => removeLexiconEntry(current, entry.id))}
+                >
+                  Remove
+                </button>
+                {shown ? (
+                  <div className="tm-result" role="status">
+                    {shown.changed.length === 0 ? (
+                      <p className="w-note tm-result__note">
+                        <Bidi>{`“${shown.from}” is not in any document.`}</Bidi>
+                      </p>
+                    ) : (
+                      <>
+                        <p className="w-note tm-result__note">
+                          {`Changed in ${documents(shown.changed.length)}.`}
+                          {shown.changed.some((place) => place.id !== openDocumentId)
+                            ? ' Every one but the document you have open is saved, so Undo takes back the open one only.'
+                            : ''}
+                        </p>
+                        {/* One row per document, the count on it, each one opening the
+                            document it names — the Findings row, which is this studio's
+                            form for a list of places. */}
+                        <ul className="ed-findings-list tm-result__list">
+                          {shown.changed.map((place) => (
+                            <li key={place.id}>
+                              <button
+                                type="button"
+                                className="ed-findings-row"
+                                onClick={() => onOpenDocument?.(place.id)}
+                              >
+                                <span className="w-stamp w-stamp--accent ed-findings-kind">
+                                  {places(place.count)}
+                                </span>
+                                <Bidi className="w-value ed-findings-msg">
+                                  {place.title || 'Untitled'}
+                                </Bidi>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                ) : null}
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

@@ -954,6 +954,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     importProjectBrief,
     projectBrief,
     editProjectTerms,
+    renameTermEverywhere,
     projectTerms,
     readDocument,
     promisesKeptElsewhere,
@@ -4957,6 +4958,20 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             entries={projectTerms}
             onEdit={editProjectTerms}
             mintId={() => crypto.randomUUID()}
+            /* The act on the row (ADR 0225). Availability needs no new declaration: this
+               view only exists where the project type declares `terms` in its
+               `rootNodes`, so the act is exactly as available as the list it acts on. */
+            onRenameEverywhere={renameTermEverywhere}
+            /* "Go there" is the studio's own three-step, the one `locateSection` makes:
+               leave the read lens, leave the project view, then open. Names and terms is
+               a PROJECT view, so opening a document under it would change which document
+               is open and leave the writer looking at the same page. */
+            onOpenDocument={(id) => {
+              transitionReadLens('manuscript')
+              setProjectView(null)
+              if (id !== activeDocument.id) void openDocument(id)
+            }}
+            openDocumentId={activeDocument.id}
           />
         ) : projectView === 'brief' && briefProfile ? (
           <BriefView

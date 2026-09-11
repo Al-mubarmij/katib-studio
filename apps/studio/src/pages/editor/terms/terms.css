@@ -81,3 +81,18 @@
 .tm-input--word {
   flex: 0 1 14rem;
 }
+
+/* Where one rename landed (ADR 0225) — computed on the press, shown, and gone. It takes
+   the whole row so the list sits under the word it is about, which is the same thing the
+   row's own wrapping already does for a long note. The rows themselves are the Findings
+   row (`properties.css`), unstyled here: one list of places, one implementation. */
+.tm-result {
+  flex: 0 0 100%;
+  min-inline-size: 0;
+}
+.tm-result__note {
+  margin: 0;
+}
+.tm-result__list {
+  margin-block-start: var(--w-space-2);
+}
