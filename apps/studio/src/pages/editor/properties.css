@@ -441,6 +441,20 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* A LIST OF PLACES (ADR 0225, ADR 0229): the same row, with only its stamp and its
+   message — no location column and no action column, because the row IS the jump. On a
+   narrow stage the four-column grid above squeezed the message into its 1.2fr share and
+   clipped it to "Mes…", which the 2026-09-11 walk of the Keywords board met on every row
+   (the board's rows are sentences: a document, a source and a quoted passage). Two
+   columns, and the message wraps rather than clipping, since a quoted passage has no
+   short form. Names and terms' where-list is the other reader. */
+.ed-findings-list--places .ed-findings-row {
+  grid-template-columns: 8rem minmax(0, 1fr);
+}
+.ed-findings-list--places .ed-findings-msg {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .ed-findings-snippet {
   display: block;
   min-inline-size: 0;

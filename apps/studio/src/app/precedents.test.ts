@@ -65,6 +65,13 @@ const CENSUS: readonly string[] = [
   // Word List, Docs' personal dictionary, ProWritingAid's) carrying the editorial style
   // sheet's word-plus-decision row. The file head cites the entry.
   'pages/editor/terms/TermsView.tsx',
+  // The Keywords board (ADR 0229) — Dovetail's tags board in its own documented words
+  // (highlight, pick or create a tag, then a separate board that groups and merges),
+  // minus the AI clustering and the frequency weights the same finding records and
+  // ADR 0004 refuses. Its group is the source reader's own "N keywords in this source"
+  // list one level up, and its rows are the jumpable Findings row. The file head cites
+  // all three, and says plainly that no drag exists here and why.
+  'pages/editor/keywords/KeywordBoardView.tsx',
   'pages/library/LibraryPage.tsx',
   // The Trash — one fixed entry opening a flat list of the deleted things themselves,
   // each with Restore and a permanent-delete action, retention stated only where one

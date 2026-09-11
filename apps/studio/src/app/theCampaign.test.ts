@@ -208,12 +208,15 @@ describe('the type declares a whole production out of pack data', () => {
     // limits, so it takes nothing away from what this assertion is here to prove.
     // `sequence` joined on 2026-09-05 (ADR 0205) and is the other way round: it belongs
     // to this type alone, because only a type declaring a sequence profile has the node.
+    // `keywords` joined on 2026-09-11 (ADR 0229) on `terms`' own footing: a keyword sits
+    // on a section in every kind of project, so the board reads what is already there.
     expect(CAMPAIGN_PROJECT_TYPE.rootNodes).toEqual([
       'brief',
       'documents',
       'sequence',
       'materials',
       'terms',
+      'keywords',
     ])
   })
 })

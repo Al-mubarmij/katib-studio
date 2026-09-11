@@ -12,7 +12,7 @@
  *
  * This file was `formatCommandReasons.ts` while it held only the two sentences.
  */
-import { type TextMarkKind } from '@katib/core'
+import { type TermRenamePlace, type TextMarkKind } from '@katib/core'
 
 /**
  * A control's availability, in the shape ADR 0047 made the registry use: a control
@@ -367,4 +367,50 @@ function deletesOnly(before: string, after: string): boolean {
     if (at < after.length && after[at] === character) at += 1
   }
   return at === after.length
+}
+
+/* ---- what a job-wide change counts, and what it says afterwards ------------- */
+
+/**
+ * THE TWO COUNTS AND THE ONE SENTENCE A JOB-WIDE ACT REPORTS, in one place because two
+ * surfaces now report them: Names and terms' rename (ADR 0225) and the Keywords board's
+ * rename and merge (ADR 0229). They were written once in `TermsView.tsx` and moved here
+ * when the board became the second caller, which is the rule the format-mark labels
+ * above already follow.
+ *
+ * "Places", not "words" or "sections": one place is one thing the act changed, which is
+ * what the writer can go and look at. It is the same unit the Arabic operations report
+ * in, for the same reason.
+ */
+
+/** "one place" / "3 places". */
+export const placesChanged = (count: number): string =>
+  count === 1 ? 'one place' : `${count} places`
+
+/** "one document" / "3 documents". */
+export const documentsChanged = (count: number): string =>
+  count === 1 ? 'one document' : `${count} documents`
+
+/** "3 places in 2 documents" — how far one word reaches across the job. */
+export const placesInDocuments = (places: number, documents: number): string =>
+  `${placesChanged(places)} in ${documentsChanged(documents)}`
+
+/**
+ * What the writer is told once the act has run: how many documents changed, and — when
+ * one of them was not the document they have open — that ⌘Z reaches only the open one.
+ *
+ * That second sentence is ADR 0225's own undo statement, and it is the honest half: the
+ * open document goes through the edit door and is still dirty, every other document in
+ * the job is saved through the repository and History is the way back to it. Said only
+ * when it is true, so a change confined to the open document does not read a warning
+ * about documents nothing touched.
+ */
+export function changedInTheJob(
+  changed: readonly TermRenamePlace[],
+  openDocumentId?: string,
+): string {
+  const sentence = `Changed in ${documentsChanged(changed.length)}.`
+  return changed.some((place) => place.id !== openDocumentId)
+    ? `${sentence} Every one but the document you have open is saved, so Undo takes back the open one only.`
+    : sentence
 }

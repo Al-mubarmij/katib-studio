@@ -118,6 +118,7 @@ export type ProjectViewId =
   | 'publish'
   | 'material'
   | 'terms'
+  | 'keywords'
 
 /**
  * The one list that still keeps a rich Navigator section of its own. Materials left this
@@ -330,6 +331,10 @@ const ROOT_LABELS: Record<ProjectRootNodeId, string> = {
   // beside its decided spellings; a show's glossary keeps character names beside its
   // invented terms — research/writers-own-words-dictionaries-and-glossaries.md §2, §4).
   terms: 'Names and terms',
+  // The studio's own word for this vocabulary, plural because the row opens the whole
+  // job's set (ADR 0229). "Keyword" is what the Inspector's card, the lane menu and the
+  // source reader already call it, so the row names the thing rather than the page.
+  keywords: 'Keywords',
 }
 
 /** A count worth showing: absent at zero, so an empty group reads as empty. */

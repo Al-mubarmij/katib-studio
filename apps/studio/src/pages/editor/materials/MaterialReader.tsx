@@ -210,8 +210,16 @@ export interface MaterialPatch {
   body?: string
 }
 
-/** The name a Material shows under. Never an id — ADR 0013's "internal names never render". */
-export const materialName = (material: MaterialItem): string =>
+/**
+ * The name a Material shows under. Never an id — ADR 0013's "internal names never
+ * render".
+ *
+ * It takes the TITLE and not the whole record, because ADR 0229's keyword board names
+ * sources it has only read out of the store: its rows carry a title and no `MaterialItem`
+ * to hand over. Every existing caller passes a whole Material and still satisfies this,
+ * and the fallback word stays in one place rather than being written a second time.
+ */
+export const materialName = (material: Pick<MaterialItem, 'title'>): string =>
   material.title.trim() || 'Untitled material'
 
 /* ---- the shared body: read it, and select in it to finish a link -------------- */

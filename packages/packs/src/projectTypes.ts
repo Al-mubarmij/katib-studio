@@ -60,6 +60,20 @@ export type ProjectRootNodeId =
    * shows no Packaging.
    */
   | 'terms'
+  /**
+   * Every keyword in the job, with the places that carry it, and the rename that merges
+   * two of them into one (ADR 0229).
+   *
+   * It is DECLARED here for the reason `terms` above is declared, and every type shipped
+   * today declares it for a reason of its own: a keyword already lives on a section in
+   * every kind of project (`Section.threads`, ADR 0193), and a marked passage of a
+   * source carries the same word (ADR 0228), so the thing behind this row exists
+   * wherever there is writing. A video writer who marks interview passages reads them
+   * across the whole job exactly as a copywriter does. The guard in
+   * `keywordBoard.test.ts` makes a LATER type decide rather than inherit: one that
+   * declines writes its reason there and shows no row.
+   */
+  | 'keywords'
   // The as-recorded/translated TRANSCRIPT root node was CUT (de-personalization #6):
   // what was actually said is a post-production record. Translations of the script now
   // live per-document under Deliverables (`deliverable.translations`), not at the project.
@@ -331,7 +345,7 @@ export const BLANK_PROJECT_TYPE: ProjectType = {
   // they put a word in it and honest about being empty until then — so ADR 0023's
   // lossless-migration rule is kept rather than bent: an existing project gains a place
   // to keep its own names, and no project on disk is rewritten to give it one.
-  rootNodes: ['documents', 'materials', 'terms'],
+  rootNodes: ['documents', 'materials', 'terms', 'keywords'],
   deliverableSetIds: [],
   // A blank project is whatever the writer makes of it, and what it made of it before
   // this field existed was the three story-structure methods — the only ones there
@@ -367,7 +381,7 @@ export const LONG_VIDEO_PROJECT_TYPE: ProjectType = {
   standaloneFormatIds: ['format.short-video'],
   // Packaging and Deliverables left this list in N8: they are per-DOCUMENT and now sit
   // under each document, so the target is never ambiguous (ADR 0029 → ADR 0037).
-  rootNodes: ['brief', 'documents', 'materials', 'terms'],
+  rootNodes: ['brief', 'documents', 'materials', 'terms', 'keywords'],
   documentNodes: ['packaging', 'deliverables'],
   // Stays empty on purpose — see the field's own note. The set is declared by the
   // Video script Format, and the recipe is named by `publishRecipeId` below.
@@ -443,7 +457,7 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // spelling this campaign has settled on, and none of those is a word any dictionary
   // holds. The guard in `namesAndTerms.test.ts` makes a new type decide rather than
   // inherit; this type decides yes.
-  rootNodes: ['brief', 'documents', 'sequence', 'materials', 'terms'],
+  rootNodes: ['brief', 'documents', 'sequence', 'materials', 'terms', 'keywords'],
   documentNodes: ['deliverables'],
   // All three, because all three are the campaign's own pain (ADR 0193): the pillars the
   // Message declares and an asset does not carry, a promise made in one document that no

@@ -8,6 +8,7 @@ import {
 } from '@katib/core'
 import { Bidi } from '@katib/ui'
 import { HelpLink } from '@/shared/helpLink'
+import { changedInTheJob, placesChanged } from '@/shared/commandFacts'
 
 /**
  * NAMES AND TERMS (ADR 0186) — the words this project spells its own way.
@@ -86,12 +87,6 @@ interface TermsViewProps {
   /** The document the writer has open, which is the one Undo can still reach. */
   openDocumentId?: string
 }
-
-/** "one place" / "3 places", the studio's own phrasing for a count of changes. */
-const places = (count: number): string => (count === 1 ? 'one place' : `${count} places`)
-
-/** "one document" / "3 documents". */
-const documents = (count: number): string => (count === 1 ? 'one document' : `${count} documents`)
 
 /** What one press changed, held only until the writer leaves this page. */
 interface RenameOutcome {
@@ -251,15 +246,12 @@ export function TermsView({
                     ) : (
                       <>
                         <p className="w-note tm-result__note">
-                          {`Changed in ${documents(shown.changed.length)}.`}
-                          {shown.changed.some((place) => place.id !== openDocumentId)
-                            ? ' Every one but the document you have open is saved, so Undo takes back the open one only.'
-                            : ''}
+                          {changedInTheJob(shown.changed, openDocumentId)}
                         </p>
                         {/* One row per document, the count on it, each one opening the
                             document it names — the Findings row, which is this studio's
                             form for a list of places. */}
-                        <ul className="ed-findings-list tm-result__list">
+                        <ul className="ed-findings-list ed-findings-list--places tm-result__list">
                           {shown.changed.map((place) => (
                             <li key={place.id}>
                               <button
@@ -268,7 +260,7 @@ export function TermsView({
                                 onClick={() => onOpenDocument?.(place.id)}
                               >
                                 <span className="w-stamp w-stamp--accent ed-findings-kind">
-                                  {places(place.count)}
+                                  {placesChanged(place.count)}
                                 </span>
                                 <Bidi className="w-value ed-findings-msg">
                                   {place.title || 'Untitled'}

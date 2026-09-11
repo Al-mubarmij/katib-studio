@@ -194,7 +194,13 @@ describe('the tutorial project', () => {
   })
 
   it('is a YouTube video project in every other respect, so it teaches the real studio', () => {
-    expect(TUTORIAL_PROJECT_TYPE.rootNodes).toEqual(['brief', 'documents', 'materials', 'terms'])
+    expect(TUTORIAL_PROJECT_TYPE.rootNodes).toEqual([
+      'brief',
+      'documents',
+      'materials',
+      'terms',
+      'keywords',
+    ])
     // Packaging and Deliverables hang under each DOCUMENT (ADR 0037 §2), so the
     // tutorial teaches the shape a real job has.
     expect(TUTORIAL_PROJECT_TYPE.documentNodes).toEqual(['packaging', 'deliverables'])

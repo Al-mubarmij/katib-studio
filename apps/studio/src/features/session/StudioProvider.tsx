@@ -99,6 +99,8 @@ import {
   projectBriefOf,
   projectLexiconOf,
   readBackConfirmation,
+  jobKeywordPlaces,
+  renameKeywordInDocuments,
   renameTermInDocuments,
   resolveProjectBrief,
   withProjectBrief,
@@ -217,6 +219,7 @@ import {
   type ScreenNoteKind,
   type ShotRowField,
   type LexiconEntry,
+  type JobKeywordRow,
   type TermRenameInput,
   type TermRenamePlace,
   type TermRenameResult,
@@ -831,6 +834,21 @@ export interface StudioValue {
    * way every other async action here behaves.
    */
   renameTermEverywhere: (from: string, to: string) => Promise<TermRenamePlace[]>
+  /**
+   * Change one keyword to another everywhere in the job, which is also how two keywords
+   * become one (ADR 0229). Exact match, the case included, and the same durability as
+   * the rename above: ⌘Z reaches the open document and History reaches the rest.
+   *
+   * A keyword is carried by a section and by a marked passage, never by the prose, so
+   * nothing the writer typed changes. Answers with one row per document that changed.
+   */
+  renameKeywordEverywhere: (from: string, to: string) => Promise<TermRenamePlace[]>
+  /**
+   * Every keyword in the job with the places that carry it (ADR 0229), read on demand
+   * because the job's other documents are in the store and not in memory. Answers with
+   * an empty list rather than rejecting when nothing can be read.
+   */
+  readJobKeywords: () => Promise<JobKeywordRow[]>
   /**
    * The resolved brief for the job the open document belongs to — the project's own, or
    * the one still on a document from before the move. Always a record, never null: a
@@ -3632,7 +3650,7 @@ export function StudioProvider({
   )
 
   /**
-   * RENAME ONE OF THE PROJECT'S OWN WORDS IN EVERY DOCUMENT OF THE JOB (ADR 0225).
+   * ONE JOB-WIDE WRITE LOOP, TWO ACTS (ADR 0225, ADR 0229).
    *
    * The READ is `jobObservationsFor`'s, which already ships: the job's other documents
    * are in the store and not in memory, this runs on an explicit press, and a document
@@ -3650,38 +3668,53 @@ export function StudioProvider({
    * NOT AUTOSAVE, and the difference is the press. ADR 0011 refuses a durable checkpoint
    * that happens on its own while the writer types; this one happens because the writer
    * asked for it, on the documents they were shown, and the count of what changed is
-   * given back to them.
+   * given back to them. Said once here, for both acts.
    *
    * A save that fails takes its document out of the list rather than out of the run, the
    * same posture the read takes, and one notice says how many did not make it.
+   *
+   * WHY IT IS ONE LOOP. ADR 0225 wrote this for a term; ADR 0229 needed the identical
+   * fork for a keyword, and the only line that differs between them is the pure
+   * per-document transform. A second copy would be the same durability contract written
+   * twice, which is exactly what ADR 0046 exists to stop — so the transform is a
+   * parameter and the two acts below are each four lines.
    */
-  const renameTermEverywhere = useCallback(
-    async (from: string, to: string): Promise<TermRenamePlace[]> => {
+  const loadTheJob = useCallback(async (): Promise<TermRenameInput[]> => {
+    const active = activeDocRef.current
+    if (!active) return []
+    const rows = documentsInProjectOrder(projectIdOf(active))
+    const loaded = await Promise.all(
+      rows.map(async (row) =>
+        row.id === active.id
+          ? { document: active, title: active.title }
+          : await repository.get(row.id).then(
+              (found) => (found ? { document: found, title: row.title } : null),
+              () => null,
+            ),
+      ),
+    )
+    return loaded.filter((row): row is TermRenameInput => row !== null)
+  }, [repository, documentsInProjectOrder])
+
+  /** What one job-wide act has to say for itself: its change, and its two sentences. */
+  interface JobWideChange {
+    /** The pure per-document transform — the one line that differs between the acts. */
+    change: (documents: readonly TermRenameInput[]) => TermRenameResult[]
+    /** Said when the read itself failed, so nothing was attempted. */
+    whenTheRunFails: string
+    /** Said when this many documents changed but could not be saved. */
+    whenSavesFail: (failed: number) => string
+  }
+
+  const changeEveryDocumentInTheJob = useCallback(
+    async ({ change, whenTheRunFails, whenSavesFail }: JobWideChange): Promise<TermRenamePlace[]> => {
       const active = activeDocRef.current
       if (!active) return []
-      const before = from.trim()
-      const after = to.trim()
-      if (before.length === 0 || before === after) return []
       let places: TermRenameResult[] = []
       try {
-        const rows = documentsInProjectOrder(projectIdOf(active))
-        const loaded = await Promise.all(
-          rows.map(async (row) =>
-            row.id === active.id
-              ? { document: active, title: active.title }
-              : await repository.get(row.id).then(
-                  (found) => (found ? { document: found, title: row.title } : null),
-                  () => null,
-                ),
-          ),
-        )
-        places = renameTermInDocuments(
-          loaded.filter((row): row is TermRenameInput => row !== null),
-          before,
-          after,
-        )
+        places = change(await loadTheJob())
       } catch {
-        setNotice(errorNotice('Sorry, that word could not be changed.'))
+        setNotice(errorNotice(whenTheRunFails))
         return []
       }
       const done: TermRenamePlace[] = []
@@ -3694,8 +3727,7 @@ export function StudioProvider({
           applyDocumentOperation((cur) =>
             cur === active
               ? place.document
-              : (renameTermInDocuments([{ document: cur, title: cur.title }], before, after)[0]
-                  ?.document ?? cur),
+              : (change([{ document: cur, title: cur.title }])[0]?.document ?? cur),
           )
           done.push({ id: place.id, title: place.title, count: place.count })
           continue
@@ -3709,20 +3741,77 @@ export function StudioProvider({
           failed += 1
         }
       }
-      if (failed > 0) {
-        setNotice(
-          errorNotice(
-            failed === 1
-              ? 'One document could not be saved with the new word.'
-              : `${failed} documents could not be saved with the new word.`,
-          ),
-        )
-      }
+      if (failed > 0) setNotice(errorNotice(whenSavesFail(failed)))
       await refreshLibrary()
       return done
     },
-    [repository, refreshLibrary, documentsInProjectOrder, applyDocumentOperation],
+    [repository, refreshLibrary, applyDocumentOperation, loadTheJob],
   )
+
+  /**
+   * RENAME ONE OF THE PROJECT'S OWN WORDS IN EVERY DOCUMENT OF THE JOB (ADR 0225) — the
+   * words themselves, inside the prose, which is why the transform is the text replacer.
+   *
+   * The two guards are here rather than inside the loop above: with nothing to change,
+   * nothing should be read, saved or refreshed at all.
+   */
+  const renameTermEverywhere = useCallback(
+    async (from: string, to: string): Promise<TermRenamePlace[]> => {
+      const before = from.trim()
+      const after = to.trim()
+      if (before.length === 0 || before === after) return []
+      return changeEveryDocumentInTheJob({
+        change: (documents) => renameTermInDocuments(documents, before, after),
+        whenTheRunFails: 'Sorry, that word could not be changed.',
+        whenSavesFail: (failed) =>
+          failed === 1
+            ? 'One document could not be saved with the new word.'
+            : `${failed} documents could not be saved with the new word.`,
+      })
+    },
+    [changeEveryDocumentInTheJob],
+  )
+
+  /**
+   * RENAME ONE KEYWORD IN EVERY DOCUMENT OF THE JOB, WHICH IS ALSO THE MERGE (ADR 0229).
+   *
+   * The same loop, the same durability, a different transform: a keyword lives in
+   * `Section.threads` and in `MarkedPassage.keywords`, never in the prose, so nothing a
+   * writer typed is touched. Renaming onto a keyword the job already carries leaves one
+   * keyword on every place that held either, which is the merge.
+   */
+  const renameKeywordEverywhere = useCallback(
+    async (from: string, to: string): Promise<TermRenamePlace[]> => {
+      const before = from.trim()
+      const after = to.trim()
+      if (before.length === 0 || after.length === 0 || before === after) return []
+      return changeEveryDocumentInTheJob({
+        change: (documents) => renameKeywordInDocuments(documents, before, after),
+        whenTheRunFails: 'Sorry, that keyword could not be changed.',
+        whenSavesFail: (failed) =>
+          failed === 1
+            ? 'One document could not be saved with the new keyword.'
+            : `${failed} documents could not be saved with the new keyword.`,
+      })
+    },
+    [changeEveryDocumentInTheJob],
+  )
+
+  /**
+   * EVERY KEYWORD IN THE JOB, WITH THE PLACES THAT CARRY IT (ADR 0229) — the board's
+   * whole reading, on the same load the rename uses.
+   *
+   * It answers with nothing rather than raising when the job will not load: the board
+   * then says it has nothing marked yet, which is the posture the job findings already
+   * take (a reason to say less, never a reason to say nothing).
+   */
+  const readJobKeywords = useCallback(async (): Promise<JobKeywordRow[]> => {
+    try {
+      return jobKeywordPlaces(await loadTheJob())
+    } catch {
+      return []
+    }
+  }, [loadTheJob])
 
   /**
    * Keep a line. The memory is a side store like the Cuts tray — NOT part of the
@@ -5602,6 +5691,8 @@ export function StudioProvider({
       confirmReadBack,
       editProjectTerms,
       renameTermEverywhere,
+      renameKeywordEverywhere,
+      readJobKeywords,
       projectTerms,
       jobConstraints,
       setJobConstraint,
@@ -5784,6 +5875,8 @@ export function StudioProvider({
       confirmReadBack,
       editProjectTerms,
       renameTermEverywhere,
+      renameKeywordEverywhere,
+      readJobKeywords,
       projectTerms,
       jobConstraints,
       setJobConstraint,

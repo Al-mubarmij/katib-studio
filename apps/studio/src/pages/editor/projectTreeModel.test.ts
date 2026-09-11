@@ -95,14 +95,18 @@ describe('the project tree model', () => {
       'Documents',
       'Materials',
       // The words this project spells its own way (ADR 0186) — declared by the type, like
-      // the Brief, and last because it is a reference list rather than a stage of the work.
+      // the Brief, and after the stages because it is a reference list rather than a
+      // stage of the work.
       'Names and terms',
+      // The job's whole keyword set (ADR 0229), beside it for the same reason: the other
+      // list the job keeps about its own words.
+      'Keywords',
       // Packaging and Deliverables are NOT here: they hang under each document now
       // (ADR 0037 §2), because the records were always the document's. The Transcripts
       // root node was CUT (de-personalization #6); translations live under Deliverables.
     ])
-    // All four are ROOTS: depth 0, which the renderer publishes as `aria-level="1"`.
-    expect(rows.map((row) => row.depth)).toEqual([0, 0, 0, 0])
+    // All five are ROOTS: depth 0, which the renderer publishes as `aria-level="1"`.
+    expect(rows.map((row) => row.depth)).toEqual([0, 0, 0, 0, 0])
   })
 
   it('never states the project"s name or its type — that fact"s one home is the bar', () => {
@@ -157,9 +161,11 @@ describe('the project tree model', () => {
     // the plain type and must not grow a node with nothing behind it. It still has no
     // Brief — a plain project declares no brief fields, so that row would open onto a
     // pack record it does not have. Names and terms is the other case: the thing behind
-    // it is the writer's own list, which every project can hold (ADR 0186).
+    // it is the writer's own list, which every project can hold (ADR 0186) — and
+    // Keywords is the same case again, reading the keywords already on its sections
+    // (ADR 0229).
     const rows = buildProjectTree(input({ projectType: BLANK_PROJECT_TYPE, expanded: new Set() }))
-    expect(labels(rows)).toEqual(['Documents', 'Materials', 'Names and terms'])
+    expect(labels(rows)).toEqual(['Documents', 'Materials', 'Names and terms', 'Keywords'])
   })
 
   it('routes each node to the container that already owns its fact', () => {

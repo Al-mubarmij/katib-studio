@@ -434,7 +434,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Keywords',
-          note: 'Tag sections with a keyword — a motif, a point of view, a running argument — then pick it from the Keywords menu to dim everything else and read just that one. While it is picked, the strip at the top states how many sections it reaches — “N of M sections” — beside the menu.',
+          note: 'Tag sections with a keyword — a motif, a point of view, a running argument — then pick it from the Keywords menu to dim everything else and read just that one. While it is picked, the strip at the top states how many sections it reaches — “N of M sections” — beside the menu. The Keywords page in the project tree gathers every keyword in this job with every place that carries it.',
         },
         {
           term: 'Comments',
@@ -619,6 +619,53 @@ const NAMES_AND_TERMS: HelpPage = {
     {
       kind: 'para',
       text: 'An Arabic word is matched as you wrote it, with the marks and the tatweel taken off and nothing else changed. Adding a word spelled with one hamza seat does not quiet a different seat: which seat is right is a question the spelling check already refuses to answer, and a list cannot answer it either.',
+    },
+  ],
+}
+
+const KEYWORDS: HelpPage = {
+  id: 'keywords',
+  title: 'Keywords',
+  summary: 'Every keyword in this job, everywhere it is carried, and how two of them become one.',
+  section: 'The pipeline',
+  keywords: ['keyword', 'merge', 'themes', 'passages', 'interviews', 'board'],
+  blocks: [
+    {
+      kind: 'para',
+      text: 'A keyword is a word you put on something to say what it is about. A section carries one from the Inspector’s Keywords card; a passage of a source carries one from “+ keyword” under the source’s text. They are the same word: mark a paragraph of the script “price” and a line of an interview “price”, and that is one keyword in this job.',
+    },
+    {
+      kind: 'para',
+      text: 'The Keywords page in the project tree is where you read the whole set. One group per keyword, and under it every place that carries it, in every document of the job. Press a place to go to it: the section in its document, or the source’s own page with the marked words on it.',
+    },
+    {
+      kind: 'para',
+      text: 'Two keywords that mean one thing are made one here. Change a keyword’s name to a name the board already has, and the page says so before you press: the places that carried either end up carrying one. Nothing groups keywords for you and nothing ranks them; you group, the studio counts.',
+    },
+    {
+      kind: 'facts',
+      items: [
+        {
+          term: 'Where a keyword is put',
+          note: 'On a section, from the Keywords card in the Inspector. On a passage of a source, from “+ keyword” under the source’s text with the words selected. Not on this page; this page reads what you marked.',
+        },
+        {
+          term: 'What the board shows',
+          note: 'Every keyword in the job in alphabetical order, how many places carry it and across how many documents, and a row per place: which document, and the section or the quoted words.',
+        },
+        {
+          term: 'What merging does',
+          note: 'It renames a keyword to one the board already has, in every document at once, matching the spelling exactly. A section or a passage that carried both ends up carrying it once. Nothing you wrote changes: a keyword is not a word in the prose.',
+        },
+        {
+          term: 'What Undo reaches',
+          note: 'The document you have open, which changes like any other edit and is still unsaved until you save it. Every other document in the job is saved as the change is made, and Properties ▸ History is the way back to those.',
+        },
+        {
+          term: 'Taking a keyword off',
+          note: 'One place at a time, where it was put: the × on the chip in the Inspector, or “Remove keyword” under the source’s passage. There is no remove-everywhere here, so nothing disappears from a document you are not looking at.',
+        },
+      ],
     },
   ],
 }
@@ -1439,6 +1486,7 @@ export function buildHelpPages(): HelpPage[] {
     CRAFT,
     BRIEF,
     NAMES_AND_TERMS,
+    KEYWORDS,
     packagingPage(),
     deliverablesOverviewPage(),
     handoffPage(),

@@ -196,7 +196,13 @@ describe('the per-document nodes (ADR 0037 §2)', () => {
     // Level 1 — the TOP level — is the project's own children: Brief · Documents ·
     // Materials. It used to be level 2, under a row naming the project; that row is gone
     // and the tree roots at these three (Transcripts was cut in de-personalization #6).
-    expect(labelsAtLevel('1')).toEqual(['Brief', 'Documents', 'Materials', 'Names and terms'])
+    expect(labelsAtLevel('1')).toEqual([
+      'Brief',
+      'Documents',
+      'Materials',
+      'Names and terms',
+      'Keywords',
+    ])
   })
 
   it('sit among the open document’s own records, under it', async () => {

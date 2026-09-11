@@ -139,9 +139,16 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     expect(projectTypeFor(undefined).id).toBe(BLANK_PROJECT_TYPE.id)
     expect(projectTypeFor(null).id).toBe(BLANK_PROJECT_TYPE.id)
     expect(projectTypeFor('project.from-a-pack-nobody-installed').id).toBe(BLANK_PROJECT_TYPE.id)
-    // And it still resolves to a real, working type — two nodes and nothing behind
-    // anything it does not have.
-    expect(projectTypeFor(undefined).rootNodes).toEqual(['documents', 'materials', 'terms'])
+    // And it still resolves to a real, working type — its nodes and nothing behind
+    // anything it does not have. The two reference lists (ADR 0186, ADR 0229) are there
+    // because the things behind them are the writer's own list and the keywords already
+    // on their sections, both of which a project with no type still holds.
+    expect(projectTypeFor(undefined).rootNodes).toEqual([
+      'documents',
+      'materials',
+      'terms',
+      'keywords',
+    ])
   })
 
   it('offers a SECOND production kind that declares no video anything (ADR 0158)', () => {

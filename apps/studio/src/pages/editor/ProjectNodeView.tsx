@@ -36,6 +36,14 @@ const VIEWS: Record<ProjectViewId, { title: string; blurb: string; note: string 
       'The words this project spells its own way: the people in it, the places, and any term it coined.',
     note: 'This kind of project keeps no list of its own names, so there is nothing to add here.',
   },
+  // The job's whole keyword set (ADR 0229), beside Names and terms because it is the
+  // other list the job keeps about its own words.
+  keywords: {
+    title: 'Keywords',
+    blurb:
+      'Every keyword in this job, and under each one every section and every marked passage that carries it, across all its documents.',
+    note: 'This kind of project gathers no keywords, so there is nothing to read across it here.',
+  },
   brief: {
     title: 'Brief',
     blurb:

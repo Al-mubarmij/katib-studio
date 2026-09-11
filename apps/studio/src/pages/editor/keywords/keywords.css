@@ -1,0 +1,81 @@
+/* The Keywords board (ADR 0229).
+ *
+ * One narrow column, the same setting as Names and terms beside it: colours only from
+ * --w-* tokens, fields flat (the sunken fill and the caret are the affordance), edges
+ * belong to panels, nothing carries meaning by colour. A group is a keyword's field and
+ * its act on one line with the places under it — the shape the source reader's own
+ * "N keywords in this source" block already uses one level down (ADR 0046), and the
+ * places themselves are the Findings row (`properties.css`), unstyled here.
+ */
+
+.kb-view {
+  grid-area: stage;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  /* Start and sides only — the block-end belongs to `app/scrollport.css` (F6, C-047). */
+  padding-block-start: var(--w-space-6);
+  padding-inline: var(--w-space-6);
+  background-color: var(--w-surface-page);
+}
+
+.kb-head {
+  max-inline-size: var(--w-max-content);
+  margin-block-end: var(--w-space-6);
+}
+.kb-head__title {
+  margin: 0;
+  font-family: var(--w-font-reading);
+}
+.kb-head__meta {
+  margin: var(--w-space-1) 0 0;
+}
+
+.kb-empty {
+  max-inline-size: 46rem;
+  margin: 0;
+}
+
+/* The gap between groups is wider than anything inside one, so the eye reads a keyword
+   and its places as one block. The trailing space `scrollport.css` adds beats it. */
+.kb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-6);
+  max-inline-size: 46rem;
+}
+
+.kb-group {
+  min-inline-size: 0;
+}
+
+/* Wrapping always, not at a breakpoint: on a narrow stage the act drops under the field
+   rather than being pushed off the end, which is the whole job a query would have done. */
+.kb-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.kb-input {
+  flex: 0 1 14rem;
+  min-inline-size: 0;
+}
+
+.kb-merge,
+.kb-result {
+  margin: var(--w-space-2) 0 0;
+}
+
+.kb-count {
+  margin: var(--w-space-1) 0 0;
+}
+
+.kb-places {
+  margin-block-start: var(--w-space-2);
+}

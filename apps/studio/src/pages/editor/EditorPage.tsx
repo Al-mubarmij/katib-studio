@@ -185,6 +185,7 @@ import { MaterialView, ReadBesidePane } from './materials/MaterialReader'
 import { BriefView } from './brief/BriefView'
 import { SequenceView } from './sequence/SequenceView'
 import { TermsView } from './terms/TermsView'
+import { KeywordBoardView } from './keywords/KeywordBoardView'
 import { roleLabel } from './InspectorTab'
 
 /**
@@ -213,6 +214,7 @@ const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 import './projectTree.css'
 import './brief/brief.css'
 import './terms/terms.css'
+import './keywords/keywords.css'
 import './packaging/packaging.css'
 import './deliverables/deliverables.css'
 import './publish/publish.css'
@@ -962,6 +964,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     confirmReadBack,
     editProjectTerms,
     renameTermEverywhere,
+    renameKeywordEverywhere,
+    readJobKeywords,
     projectTerms,
     jobConstraints,
     readDocument,
@@ -2057,6 +2061,50 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       if (id) revealSection(id)
     },
     [addSection, revealSection],
+  )
+
+  /**
+   * GO TO A SECTION IN ANY DOCUMENT OF THE JOB (ADR 0229) — the Keywords board's rows
+   * point at places in documents the writer may not have open, and `locateSection` above
+   * can only reach the open one.
+   *
+   * The closed case is `revealSection`'s own problem one step later: after `openDocument`
+   * resolves, the section is not on the page yet — the provider has the new document,
+   * React has to render it and the canvas has to patch it in — which is exactly why
+   * `revealSection` waits for the section to really exist before it scrolls, puts the
+   * caret in and pulses. So this is the two moves in order and no third mechanism.
+   */
+  const locateSectionInDocument = useCallback(
+    (documentId: string, sectionId: string) => {
+      if (documentId === activeDocId) {
+        locateSection(sectionId)
+        return
+      }
+      void openDocument(documentId).then(() => revealSection(sectionId))
+    },
+    [activeDocId, locateSection, openDocument, revealSection],
+  )
+
+  /**
+   * The same for a source's own page, which is where a marked passage is read — and it
+   * needs the wait for a second reason as well. Opening a document RESETS two things
+   * this jump is about to set: the project view (the branch-reveal effect above) and the
+   * open material (the research-surface reset further down, ADR 0031). Doing the work
+   * inside the promise would be undone by both a moment later. So the material is held
+   * pending here and opened by an effect declared BELOW the last of those resets, which
+   * is what puts it last in the same pass — the ordering `revealSection`'s own effect
+   * already relies on.
+   */
+  const [pendingMaterial, setPendingMaterial] = useState<string | null>(null)
+  const openMaterialInDocument = useCallback(
+    (documentId: string, materialId: string) => {
+      if (documentId === activeDocId) {
+        openMaterial(materialId)
+        return
+      }
+      void openDocument(documentId).then(() => setPendingMaterial(materialId))
+    },
+    [activeDocId, openDocument, openMaterial],
   )
 
   /**
@@ -3819,6 +3867,21 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [activeDocId])
 
   /**
+   * …and the Keywords board's passage jump lands HERE, after that reset (ADR 0229). It
+   * is the second half of `openMaterialInDocument` above: the source is opened only once
+   * its document has really arrived, and only after the resets that clear the project
+   * view and the open material have run for that same document switch. Declared below
+   * them on purpose — effects run in the order they are written, and that order is the
+   * whole of why this works.
+   */
+  useEffect(() => {
+    if (!pendingMaterial) return
+    if (!(activeDocument?.materials ?? []).some((item) => item.id === pendingMaterial)) return
+    setPendingMaterial(null)
+    openMaterial(pendingMaterial)
+  }, [pendingMaterial, activeDocument, openMaterial])
+
+  /**
    * "Add material" reveals what it created (C-011, the 2026-08-18 run) — a material is
    * edited only where it is READ now (`MaterialView`'s full page or the pane's own
    * accordion section, ADR 0040's two addenda), so the reveal opens the right ONE of
@@ -5039,6 +5102,30 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               if (id !== activeDocument.id) void openDocument(id)
             }}
             openDocumentId={activeDocument.id}
+          />
+        ) : projectView === 'keywords' ? (
+          <KeywordBoardView
+            /* The whole job's reading, asked for on open and again after each act
+               (ADR 0229). Availability needs no new declaration for the same reason
+               Names and terms' does not: this view only exists where the project type
+               declares `keywords` in its `rootNodes`. */
+            onRead={readJobKeywords}
+            onRenameEverywhere={renameKeywordEverywhere}
+            /* Both jumps leave the read lens and the project view first — the studio's
+               own three-step — and then reach a place that may be in a document nobody
+               has open, which is what these two callbacks add over `locateSection`. */
+            onOpenSection={(documentId, sectionId) => {
+              transitionReadLens('manuscript')
+              locateSectionInDocument(documentId, sectionId)
+            }}
+            onOpenPassage={(documentId, materialId) => {
+              transitionReadLens('manuscript')
+              openMaterialInDocument(documentId, materialId)
+            }}
+            openDocumentId={activeDocument.id}
+            /* The open document's keywords as they stand, so an undo of a rename, or a
+               keyword put on or taken off while the board shows, re-reads the job. */
+            openDocumentKeywords={keywordSuggestions}
           />
         ) : projectView === 'brief' && briefProfile ? (
           <BriefView

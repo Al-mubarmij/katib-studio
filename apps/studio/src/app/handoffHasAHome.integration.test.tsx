@@ -212,6 +212,7 @@ const manuscriptShowing = (): boolean =>
 const OPEN_VIEW: Record<ProjectViewId, () => void | Promise<void>> = {
   brief: () => click(treeRow('Brief')),
   terms: () => click(treeRow('Names and terms')),
+  keywords: () => click(treeRow('Keywords')),
   packaging: async () => {
     click(treeRow('Packaging'))
     await lazyViewReady(() => host, '.pk-view')

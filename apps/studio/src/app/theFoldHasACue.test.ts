@@ -127,6 +127,12 @@ const SCROLLPORTS: Scrollport[] = [
     gapRule: '.tm-list',
   },
   {
+    listed: '.kb-view',
+    own: '.kb-view',
+    sheet: 'src/pages/editor/keywords/keywords.css',
+    gapRule: '.kb-list',
+  },
+  {
     listed: '.pk-view',
     own: '.pk-view',
     sheet: 'src/pages/editor/packaging/packaging.css',
