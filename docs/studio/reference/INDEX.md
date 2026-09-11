@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (33)
+## Grounding (34)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -27,6 +27,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [memory-fix-grounding-2026-08-31.md](memory-fix-grounding-2026-08-31.md) | 0153 | 2026-08-31 |
 | [owner-feedback-grounding-2026-08-27.md](owner-feedback-grounding-2026-08-27.md) | 0091 0132-0134 0143-0145 | 2026-08-27 |
 | [p10-grounding-2026-08-23.md](p10-grounding-2026-08-23.md) | 0094 0096 0098 | 2026-08-23 |
+| [c0-grounding-2026-09-11.md](c0-grounding-2026-09-11.md) | C0 0223 | 2026-09-11 |
 | [p11-grounding-2026-08-23.md](p11-grounding-2026-08-23.md) | 0100 | 2026-08-23 |
 | [p4-grounding-2026-08-22.md](p4-grounding-2026-08-22.md) | 0079 | 2026-08-22 |
 | [p5-grounding-2026-08-22.md](p5-grounding-2026-08-22.md) | 0077 0080 | 2026-08-22 |
@@ -133,12 +134,13 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [website-copy-audit-2026-08-30.md](website-copy-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 | [website-form-audit-2026-08-30.md](website-form-audit-2026-08-30.md) | 0151 | 2026-08-30 |
 
-## Research pass (24)
+## Research pass (25)
 
 _What was read in the world and kept whole. The indexed corpus is `../research/INDEX.md`; these are the passes that sit outside it._
 
 | File | Feeds | Date |
 |---|---|---|
+| [c0-operations-harvest-2026-09-11.md](c0-operations-harvest-2026-09-11.md) | C0 0223 | 2026-09-11 |
 | [ai-written-code-reception.md](assessment-research-2026-08-23/ai-written-code-reception.md) | — | 2026-08-23 |
 | [deployment-and-subscription-costs.md](assessment-research-2026-08-23/deployment-and-subscription-costs.md) | — | 2026-08-23 |
 | [market-comparables.md](assessment-research-2026-08-23/market-comparables.md) | — | 2026-08-23 |

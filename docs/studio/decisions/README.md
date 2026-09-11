@@ -234,3 +234,4 @@ One line per decision: the number, the file, and the first sentence of its Decis
 - [0220](0220-the-working-repository-is-local-again-and-github-is-the-backup.md) — The working repository is local again, and GitHub is the backup
 - [0221](0221-records-hierarchy.md) — One file per level. Each has one owner question, a byte budget, a moment it is read, and an update rule.
 - [0222](0222-session-working-rules.md) — The session working rules: the owner's directives of August 2026 as one decision
+- [0223](0223-c0-the-studio-around-the-copywriter.md) — C0, the studio around the copywriter, is six instruments the writer operates, built 6 → 4 → 1 → 5 → 2 → 3; A24's eleven lines ruled under "recommend and continue".

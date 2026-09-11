@@ -151,94 +151,83 @@ Described from the job outward, not from any existing layout. The writer has:
 
 ## 4. What surrounds the writer while writing
 
-This is the studio. Each instrument names the craft it holds and where it lives. None
-scores; each states a fact the writer can act on, or offers an aid the writer pulls.
+_Rewritten 2026-09-11 by ADR 0223, by the operations the writer performs (ADR 0222 §3). The
+earlier text of this section is §12 below, verbatim. The evidence is
+[`../c0-operations-harvest-2026-09-11.md`](../c0-operations-harvest-2026-09-11.md) and the
+code map is [`../c0-grounding-2026-09-11.md`](../c0-grounding-2026-09-11.md)._
 
-### 4.1 Pinned above every draft: the Rule of One and the altitude
+This is the studio: six instruments, each named by what the writer does with it. What the
+earlier §4 listed (the header, the findings, the facts panel, the bars, the lenses, the rails)
+survives only as the meter of one of these; the harvest's last section says which, row by row.
 
-The four "ones" from the brief — the reader, the idea, the promise, the ask — sit in one
-line above the work on every asset (the Rule-of-One header; craft pass top-15 item 2). It
-is the one thing the trade agrees a writer must never lose sight of. Beside it, the two
-rungs: where this reader stands, how tired this market is. The Big Idea in one line
-(Ogilvy) is the Message's proposition, pinned. On a sales page, the block in hand shows
-its own rung against the reader's, so writing a product-aware block for an unaware reader
-is visible before it is a mistake.
+### 4.1 Cut the brief to one strategy, and read it back
 
-### 4.2 Findings that read the copy as it is typed
+The brief arrives naming three things it wants. The writer strikes two. The one left is pinned
+at the top of every document in the job; that pin is the Rule-of-One header, now the meter of a
+cut the writer made. Then the writer writes the brief back in their own words on a page the
+client confirms or corrects, and marks it confirmed with the date, before any drafting.
+Precedent: "one brief = one strategy" (briefs D1); the read-back on the briefing call that three
+copywriters describe and nothing keeps (client F7). Ships: the brief profile and its import
+(ADR 0182). New: the strike, the pin, the read-back page with its confirmed mark.
 
-Copy's own finders, in the same finding shape every check uses, each pointing at the
-exact words: a slot over its published cap, with the platform's sentence; a must-say term
-absent from an asset, a must-not-say term present; a vague superlative with the trade's
-nudge to add the specific or the "because" (Hopkins, public domain); a figure, a link or
-a keep-as-is phrase in one language and not the other; two headlines that start the same
-way (the platform asks against it); an open promise; a claim with no proof linked; a
-passive span; an empty required slot; a heading that will read as an H1 twice. Findings
-are pull-only and silent in an ugly-draft pass the writer switches on (Handley).
+### 4.2 Mine the material
 
-### 4.3 The facts panel: what is true of the thing selected
+The writer marks a phrase in one interview transcript with a keyword. The same keyword across
+every transcript in the job becomes one set. Two keywords that mean one thing are merged. A
+passage is inserted from the set into the draft and arrives marked as the customer's words with
+its source on it. Precedent: the pass over all interviews at once (day F8b); Dovetail's
+highlight-then-tag and its tags board that merges and regroups (tools F25); Airstory's clipper
+that carries the citation into the draft (tools F7). Ships: the material passage link with its
+captured quote (ADR 0077). New: keywords over passages across files, the merge, the insert.
+The studio's word is Keyword; "Tags" is Packaging's word already.
 
-For a slot: the count, the cap with the platform's sentence, the posture, the Arabic
-expansion headroom as an estimate with its source. For a section: which Message section
-it was cut from and whether it still matches, which pillar it carries, which rung it is
-written for, its options kept with their names and notes, the note that will go out to
-the designer. For a claim: its proof passage. For an Arabic section: register, numerals,
-whether the pair still agrees. For a name candidate: length, marked devices, notes. For a
-string: key, control, limit, state.
+### 4.3 Sketch the skeleton, write routes, cull to one
 
-### 4.4 The job's instruments, below the writing
+Before prose, the writer lays down the named sequence the piece will follow as empty sections.
+Then they write two or three whole routes from the same brief, side by side, and cull to the
+one the client will see; the killed routes stay, nothing is lost. Precedent: the wireframe step
+(day F4); "never send one" against "only the best" (client F5, F13). Ships: sections with roles
+as pack data; Takes for one slot (M6, ADR 0194); the cull with its shortlist for names (C5,
+ADR 0207). New: the skeleton as an act, a route as a whole alternative Message, the side by
+side on the translations grid's own pattern (the Pair lens is not shipped), the cull of a route.
 
-Not a clock. Bars and shelves that read the whole job as it grows:
+### 4.4 Rename a term across the job
 
-- **The coverage bar**: which pillar each asset carries, which asset carries none.
-- **The promise lane**: every setup in an ad or a headline and where it is paid off; the
-  open ones listed.
-- **The proof ledger** (Bencivenga): every claim in the job with the proof it rests on;
-  claims with none; proof never used.
-- **The offer's facts**: the price, the guarantee, the deadline, the ask, as the brief
-  states them and as each asset states them; a difference is a plain finding. (The same
-  mechanism as the pair check, run across assets instead of across languages.)
-- **The mandatories strip**: present, absent, where, per asset.
-- **The Arabic strip**: which sections have their second write and which pairs disagree.
-- **The awareness ribbon** on a long page: the sequence of rungs the page climbs.
-- **The rhythm strip** on any prose: sentence lengths at a glance.
-- **The sequence shelf** on an email job: nodes, days, arc.
-- **The reading pull**: reading time; the five-second line and the phone's first screen
-  drawn at the reading pace, as estimates with their source.
+The writer changes the product's name, or a claim's wording, in Names and terms, and every
+document in the job changes with it, exact match, marks carried, with the list of where.
+Precedent: Spellbook's cross-file term update and the four contract tools that flag a term
+defined twice or never (rev F7). Ships: canonical spellings (ADR 0186). New: the act and its
+where-list, in the Findings shape.
 
-### 4.5 Lenses: other ways of reading the same words
+### 4.5 Write the house rule as data
 
-- **Skim**: the skimmer's read, title and first line per block.
-- **Slide** (Sugarman's read-on): each block's first and last line only, so the writer
-  sees whether each beat pulls to the next. No verdict; the lines themselves.
-- **Coverage**: the proof and the reader's words used and unused.
-- **Pair**: the English and the Arabic side by side per section, with the pair findings.
-- **Preview**: the asset drawn in its destination's frame (§5), nothing false drawn.
-- **Compare**: two versions side by side, for whoever asks for the red page.
+In the brand rail the writer writes a rule in the brand's words, with the reason, and the rule
+fires on the exact span in every document of the job. The small tone guide a writer drafts when
+the client has none lives here too, with a dated reason per change. Precedent: Vale, a rule as
+a small file and a style as a folder of them (rev F8); ASD-STE100's one meaning per word
+(rev F20); the lightweight guide written early (day F27, F22). Ships: findings, the term list,
+must-say and must-not-say. New: writer-authored rules with a reason. The certainty words beside
+an unproven claim ship as one such rule (ADR 0223 §3 item 4). The brand object that carries
+rules across jobs is M15's row.
 
-### 4.6 The craft rail: aids the writer pulls, reordered by the altitude
+### 4.6 See a pillar's reach before cutting it; cut an asset out of the Message
 
-The drawer a copywriter reaches into between passes (top-15 items 1, 3–15), as
-checklists and fill-in scaffolds the writer ticks or fills, never detection:
+The writer selects a Pillar section in the Message and sees, before editing or cutting it,
+every asset in the job that carries it, and can jump to each. Cutting an asset out of the
+Message already ships as `File ▸ Add document ▸ Add document from the Message`, the pillars
+travelling with it (ADR 0193); nothing is built for the cut. Precedent: the studio's own
+2026-08-11 deliverables pass ("change the value prop once, see the ten assets that use it") and
+one targeted check of a "where used" list, kept as a corpus entry. Ships: job findings
+(ADR 0193; there is no coverage bar). New: the reach card in the Inspector.
 
-- **Memory**: why you started (the Big Idea pinned); parked worries; the reader's own
-  words swiped from the materials and marked as theirs (Wiebe); the writer's own saved
-  and killed lines from this job, resurfacing on the slot they belong to.
-- **Ideate**: headline archetypes as fill-in scaffolds side by side, with the four U's as
-  a checklist the writer ticks (Caples; Masterson and Bly); "what is the reader already
-  thinking?" as an opening prompt (Collier); the inherent drama prompt (Burnett); the
-  starving-crowd opener check (Halbert); the one word you own (Reeves).
-- **Method**: the formulas as scaffolds — attention, interest, desire, action; problem,
-  agitate, solve with "is the problem vivid?"; before, after, bridge; feature, advantage,
-  benefit as a three-column ladder; the three-gate proposition builder; the four C's as
-  the polish pass (Bly); the voice and concision toggles with the brand's own voice chart
-  (Podmajersky); the plain-language checklist. The order changes with the two rungs: at
-  problem-aware the problem sheet is first, at product-aware the proof and proposition
-  sheets, at a tired market the identity sheet.
+### 4.7 The meters, under their instruments
 
-### 4.7 Options, versions, and what changed, as you write
-
-Options per slot with the headline's kind and a note; the tray of killed lines; the
-version panel and "since V1" as plain facts. All of it feeds the deck (§7).
+The Rule-of-One header under 4.1; the findings under 4.4 and 4.5; the facts panel's "options
+kept with their names and notes" under 4.3; the mandatories strip under 4.5; the Arabic strip,
+the awareness ribbon and the sequence shelf under the asset rows they already serve (M11, C7,
+C3). A meter of no operation found (the promise lane, the rhythm strip, the reading pull, the
+Slide lens) is not in C0; it stays here as a candidate until an operation is found for it or
+the owner cuts it.
 
 ## 5. The nine forms the writing is held in
 
@@ -405,7 +394,7 @@ type, the gate, a walkthrough. No new discovery research.
 
 | Unit | What it ships | Done when a writer can | Declares as data | On `main` already |
 |---|---|---|---|---|
-| 1 | **The live core of the Copywriter Studio**: the Rule-of-One header and the altitude beside it (§4.1); copy's finders (§4.2); the facts panel for copy (§4.3); the job's bars — coverage, promises, proof ledger, the offer's facts, mandatories, the Arabic strip (§4.4); the Slide and Pair lenses (§4.5); the craft rail's copy catalogue reordered by the rungs (§4.6); I0 the brand object and its rail; I1 the Message as a canvas | open a job, fill the brand once, write the Message, cut an asset, and write it with the header above, the findings pointing at words, the facts beside, the bars below, the rail reordered by the reader's rung | the copy project type's catalogue of rails, bars, lenses and finders; the brand object's groups; the coverage bar's readings | brief rungs, terms, Message Format, derivation, threads, job readings, promise marks, materials, takes, the drawer's three tabs, the checks engine |
+| 1 | **C0, the studio around the copywriter**: the six instruments of §4, built 6 → 4 → 1 → 5 → 2 → 3, one ADR and one commit each (ADR 0223) | strike the brief to one strategy and read it back; mine the material by keyword and insert a line with its source; sketch, write routes, cull; rename a term across the job; write a house rule that fires; see a pillar's reach before the cut | the brief field, the keyword on a passage, the rule with its reason, the route; availability on the shipped seams | the brief profile, the passage link, Takes, the cull, canonical spellings, must-not-say, job findings, the cut from the Message |
 | 2 | I2 the ad matrix | fill a search ad as a grid under live meters and see both cards | slot rows, caps with sentences, card frames per platform | three ad Formats and caps |
 | 3 | I3 the web page stack | write a page as typed sections and see the result row, the share card and the phone's first screen | section slots, the three frames, title/slug/meta | five sections, paginated page |
 | 4 | I4 the email and the sequence | lay out a sequence on the shelf and see each email's inbox row with the phone's cut | the shelf, the inbox frame, the derived plain-text and links, the facts with sources | sequence node, Newsletter fields |
@@ -417,18 +406,11 @@ type, the gate, a walkthrough. No new discovery research.
 | 10 | I9 the design-copy canvas | place words on an image frame with safe zones | the frame and its zones | nothing |
 | later | Cross-project reuse; review states | the owner's calls |  | |
 
-Unit 1 is the studio. It is first because everything after it reads the brand and the
-Message, because the bar across assets is the one thing no other tool has (archive §5,
-ranks 1 to 4), and because it is what makes every later form a copywriter's instrument
-and not a page: a writer typing in any asset already has the
-header, the findings, the facts, the bars, the lenses and the rail. Units 2 to 10 add
-the forms and frames, one asset kind at a time, in the order a launch meets them.
+Unit 1 is the studio, and it is six instruments the writer operates, not a set of readouts (ADR 0223, after two plans were rejected as forms). It is first because everything after it acts on the brief, the material and the Message, and because a writer typing in any asset already has the cut brief pinned, the material by keyword, the term list that renames, the rule that fires and the pillar's reach. Units 2 to 10 add the forms and frames, one asset kind at a time, in the order a launch meets them.
 
 ## 10. How the next session starts
 
-Read [`NOW.md`](../../NOW.md) §3, which points here. First run the discovery pass in
-[part 6](06-discovery-handoff.md) and reconcile its findings into this page by adding, never
-by replacing; the owner rules on what is new. Then take unit 1. For each instrument in
+The hook prints [`NOW.md`](../../NOW.md) §3, which names the active row; the roadmap holds the order. The discovery pass of part 6 ran on 2026-09-06 and its findings became §4 through ADR 0223. Take the active instrument. For each instrument in
 §4 open the precedent this page names, look at the real product's form, and pin the form
 in the build brief before writing code. Build the catalogue and the bars as pack data
 declared by the copy project type, the rest as the instrument. Gate, walk through it as
@@ -571,3 +553,98 @@ brief"). Whether Arabic counts as one or two characters against a platform cap i
 disputed and Google's page was unreachable (ar F14; the counter must say so). The
 hand-off's own "never a translation column" line is what the trade calls the old,
 rejected practice (ar F9), which corroborates it from the trade's side.
+
+## 12. History: §4 as it stood until 2026-09-11
+
+_Kept verbatim when ADR 0223 rewrote §4 by the operations the writer performs; the meters listed here are attached to their instruments in §4.7 and in the harvest's last section._
+
+### The earlier §4. What surrounds the writer while writing
+
+This is the studio. Each instrument names the craft it holds and where it lives. None
+scores; each states a fact the writer can act on, or offers an aid the writer pulls.
+
+#### 4.1 Pinned above every draft: the Rule of One and the altitude
+
+The four "ones" from the brief — the reader, the idea, the promise, the ask — sit in one
+line above the work on every asset (the Rule-of-One header; craft pass top-15 item 2). It
+is the one thing the trade agrees a writer must never lose sight of. Beside it, the two
+rungs: where this reader stands, how tired this market is. The Big Idea in one line
+(Ogilvy) is the Message's proposition, pinned. On a sales page, the block in hand shows
+its own rung against the reader's, so writing a product-aware block for an unaware reader
+is visible before it is a mistake.
+
+#### 4.2 Findings that read the copy as it is typed
+
+Copy's own finders, in the same finding shape every check uses, each pointing at the
+exact words: a slot over its published cap, with the platform's sentence; a must-say term
+absent from an asset, a must-not-say term present; a vague superlative with the trade's
+nudge to add the specific or the "because" (Hopkins, public domain); a figure, a link or
+a keep-as-is phrase in one language and not the other; two headlines that start the same
+way (the platform asks against it); an open promise; a claim with no proof linked; a
+passive span; an empty required slot; a heading that will read as an H1 twice. Findings
+are pull-only and silent in an ugly-draft pass the writer switches on (Handley).
+
+#### 4.3 The facts panel: what is true of the thing selected
+
+For a slot: the count, the cap with the platform's sentence, the posture, the Arabic
+expansion headroom as an estimate with its source. For a section: which Message section
+it was cut from and whether it still matches, which pillar it carries, which rung it is
+written for, its options kept with their names and notes, the note that will go out to
+the designer. For a claim: its proof passage. For an Arabic section: register, numerals,
+whether the pair still agrees. For a name candidate: length, marked devices, notes. For a
+string: key, control, limit, state.
+
+#### 4.4 The job's instruments, below the writing
+
+Not a clock. Bars and shelves that read the whole job as it grows:
+
+- **The coverage bar**: which pillar each asset carries, which asset carries none.
+- **The promise lane**: every setup in an ad or a headline and where it is paid off; the
+  open ones listed.
+- **The proof ledger** (Bencivenga): every claim in the job with the proof it rests on;
+  claims with none; proof never used.
+- **The offer's facts**: the price, the guarantee, the deadline, the ask, as the brief
+  states them and as each asset states them; a difference is a plain finding. (The same
+  mechanism as the pair check, run across assets instead of across languages.)
+- **The mandatories strip**: present, absent, where, per asset.
+- **The Arabic strip**: which sections have their second write and which pairs disagree.
+- **The awareness ribbon** on a long page: the sequence of rungs the page climbs.
+- **The rhythm strip** on any prose: sentence lengths at a glance.
+- **The sequence shelf** on an email job: nodes, days, arc.
+- **The reading pull**: reading time; the five-second line and the phone's first screen
+  drawn at the reading pace, as estimates with their source.
+
+#### 4.5 Lenses: other ways of reading the same words
+
+- **Skim**: the skimmer's read, title and first line per block.
+- **Slide** (Sugarman's read-on): each block's first and last line only, so the writer
+  sees whether each beat pulls to the next. No verdict; the lines themselves.
+- **Coverage**: the proof and the reader's words used and unused.
+- **Pair**: the English and the Arabic side by side per section, with the pair findings.
+- **Preview**: the asset drawn in its destination's frame (§5), nothing false drawn.
+- **Compare**: two versions side by side, for whoever asks for the red page.
+
+#### 4.6 The craft rail: aids the writer pulls, reordered by the altitude
+
+The drawer a copywriter reaches into between passes (top-15 items 1, 3–15), as
+checklists and fill-in scaffolds the writer ticks or fills, never detection:
+
+- **Memory**: why you started (the Big Idea pinned); parked worries; the reader's own
+  words swiped from the materials and marked as theirs (Wiebe); the writer's own saved
+  and killed lines from this job, resurfacing on the slot they belong to.
+- **Ideate**: headline archetypes as fill-in scaffolds side by side, with the four U's as
+  a checklist the writer ticks (Caples; Masterson and Bly); "what is the reader already
+  thinking?" as an opening prompt (Collier); the inherent drama prompt (Burnett); the
+  starving-crowd opener check (Halbert); the one word you own (Reeves).
+- **Method**: the formulas as scaffolds — attention, interest, desire, action; problem,
+  agitate, solve with "is the problem vivid?"; before, after, bridge; feature, advantage,
+  benefit as a three-column ladder; the three-gate proposition builder; the four C's as
+  the polish pass (Bly); the voice and concision toggles with the brand's own voice chart
+  (Podmajersky); the plain-language checklist. The order changes with the two rungs: at
+  problem-aware the problem sheet is first, at product-aware the proof and proposition
+  sheets, at a tired market the identity sheet.
+
+#### 4.7 Options, versions, and what changed, as you write
+
+Options per slot with the headline's kind and a note; the tray of killed lines; the
+version panel and "since V1" as plain facts. All of it feeds the deck (§7).

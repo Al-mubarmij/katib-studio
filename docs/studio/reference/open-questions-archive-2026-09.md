@@ -750,3 +750,21 @@ From §B17, item 1 and the row's closing line:
    The row's text is in `../reference/open-questions-archive-2026-09.md`.
 
 _(One item of this row is closed; its text is in the open-questions archive.)_
+
+## Answered §A rows, moved 2026-09-11
+
+_Answered by ADR 0223 §3 under the owner's standing "you recommend and continue" (ADR 0202 §3): item 1 out, item 4 in at the wording line, item 7 in as one brief field, item 11 to M15; the other seven need nothing now; the downloaded documents stay uncommitted. The owner overturns any line by a dated line in ADR 0223._
+
+### A24. The copywriting discovery pass landed; eleven lines wait on the owner (NEW, 2026-09-06)
+
+The pass part 6 asked for ran on 2026-09-06: five discovery entries (156 findings), the
+atlas swept for copywriting (part 7, kept in full), and twenty-three real briefs and
+hand-off documents catalogued. Part 5 §11 gathers what each finding adds, keyed to the
+plan's sections, none ruled on. **What waits:** the eleven lines in part 7 §6.2 (originality
+and AI detection; the real-screenshot preview against the frame rule; scores that exist
+by law elsewhere; claim wording against its proof; Arabic character counting; rhetoric
+per job kind; a performance fact in the next brief; the business edge; never one option
+or only the best; the questionnaire or the call; the client-approved blueprint). Items 1,
+4, 7 and 11 change what unit 1 may hold; the rest can wait. Also: whether the downloaded
+third-party documents (31 MB, on disk, ignored by git) are committed. Then §9's build
+order is revised in place and unit 1 starts. Home: part 7 §6 and part 5 §11.

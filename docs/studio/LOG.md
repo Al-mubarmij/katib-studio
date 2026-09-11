@@ -165,3 +165,5 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
 | 2026-09-11 | R5 | records | Memory: 55 files to 33, old-Deewan and repository duplicates gone, index rebuilt | 0221 | — |
 | 2026-09-11 | R3 | records | Reference indexed by genre, 160 rows; thirteen files archived; eleven banners | 0221 | — |
 | 2026-09-11 | R2 | records | Supersession written back in 21 ADRs, six Decision sections current, README one line each | 0221 | — |
+| 2026-09-11 | C0 | ruled | A24: originality out, claim wording in at the wording line, a brief fact in, the blueprint to M15 | 0223 | — |
+| 2026-09-11 | C0 | records | C0 planned as six instruments from a 52-operation harvest and a grounding of 39 shipped controls | 0223 | — |

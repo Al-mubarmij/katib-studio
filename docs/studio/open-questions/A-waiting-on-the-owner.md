@@ -66,20 +66,6 @@ Everything needed to do it is already sourced: ADR 0045 measured ten published s
 Atlassian) and `reference/panel-depth-mockup-2026-08-19.html` draws both treatments in the
 studio's own tokens, in both themes.
 
-### A24. The copywriting discovery pass landed; eleven lines wait on the owner (NEW, 2026-09-06)
-
-The pass part 6 asked for ran on 2026-09-06: five discovery entries (156 findings), the
-atlas swept for copywriting (part 7, kept in full), and twenty-three real briefs and
-hand-off documents catalogued. Part 5 §11 gathers what each finding adds, keyed to the
-plan's sections, none ruled on. **What waits:** the eleven lines in part 7 §6.2 (originality
-and AI detection; the real-screenshot preview against the frame rule; scores that exist
-by law elsewhere; claim wording against its proof; Arabic character counting; rhetoric
-per job kind; a performance fact in the next brief; the business edge; never one option
-or only the best; the questionnaire or the call; the client-approved blueprint). Items 1,
-4, 7 and 11 change what unit 1 may hold; the rest can wait. Also: whether the downloaded
-third-party documents (31 MB, on disk, ignored by git) are committed. Then §9's build
-order is revised in place and unit 1 starts. Home: part 7 §6 and part 5 §11.
-
 ### A23. Three copywriting calls DECIDED, not left waiting — one line overturns each (NEW, 2026-09-05)
 
 Part 1's four calls had one answer and three open (part 4 §8). Under "you recommend and

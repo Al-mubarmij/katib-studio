@@ -58,13 +58,13 @@ HEAD from `git log`, never from here.
 
 ## 3. The active unit
 
-**None is active. The records family R1 to R5 landed 2026-09-11** (`f85026a1`, `b48df3d3`,
-`e5b8420f` and the R2 commit after them; the memory folder outside the repository with R5).
-The road resumes at C0, the studio around the copywriter (roadmap rank 6), and it waits on
-one ruling: the owner's on part 7 §6.2's eleven lines (open-questions A24). With the ruling,
-part 5 §4 of [`reference/copywriting-studio/05-the-copywriter-studio.md`](reference/copywriting-studio/05-the-copywriter-studio.md)
-is revised in place by the operations the writer performs (ADR 0222 §3), never as forms, and
-C0 becomes the active row. A unit is done when a writer meets the instrument (ADR 0202's
-addendum). Two more owner calls sit in ADR 0221 §4: the native mobile shell of ADR 0110
-against the phone wall of ADR 0150, and whether `reference/visual-identity-concepts-2026-08-27.md`
-is queued or closed.
+**C0, the studio around the copywriter (roadmap rank 6, ADR 0223).** Six instruments the
+writer operates, built 6 → 4 → 1 → 5 → 2 → 3, one ADR and one commit each, in parallel where
+the code is disjoint; the row lands when a writer has met all six in a fresh tab. The plan is
+part 5 §4 of [`reference/copywriting-studio/05-the-copywriter-studio.md`](reference/copywriting-studio/05-the-copywriter-studio.md),
+rewritten 2026-09-11 by the operations, with its evidence and its code map beside it in
+`reference/`. A24's eleven lines were ruled in ADR 0223 §3 under "you recommend and continue";
+the owner overturns any by a line there. The records family R1 to R5 landed the same day.
+Two owner calls stay open in ADR 0221 §4: the native mobile shell of ADR 0110 against the
+phone wall of ADR 0150, and whether `reference/visual-identity-concepts-2026-08-27.md` is
+queued or closed.
