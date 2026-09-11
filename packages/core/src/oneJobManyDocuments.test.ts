@@ -11,10 +11,15 @@ import {
   promoteShortToDocument,
   promotedShortSectionIds,
   publishDocumentFolderNames,
+  readBackConfirmation,
+  readBackConfirmationOf,
+  readBackConfirmedOn,
   resolveProjectBrief,
   sectionPlayableRuntimeMinutes,
   setBriefField,
   withProjectBrief,
+  withReadBackConfirmation,
+  PROJECT_READ_BACK_KEY,
   type Format,
   type KtbBundle,
   type Project,
@@ -168,6 +173,85 @@ describe('the brief belongs to the JOB (ADR 0037 §1)', () => {
     const job = withProjectBrief(project(), brief)
     const read = parseKtb(serializeKtb(bundle(job, [script()])))
     expect(projectBriefOf(read.project)?.fields['key-message']).toBe('الفكرة الواحدة')
+  })
+})
+
+/* ---- §2  The read-back's confirmed mark (ADR 0226) -------------------------- */
+
+describe('the read-back is marked confirmed, with the date (ADR 0226)', () => {
+  const READ_BACK = 'You want more people booking the clinic, not more people knowing it.'
+  const MARKED = new Date(2026, 8, 11)
+
+  it('dates the mark by the writer’s own calendar day, not by UTC', () => {
+    // 21:30 on the 11th in a zone ahead of UTC is still the 11th to the writer, and a
+    // mark that read "12" off their own screen would be wrong in the one way a dated
+    // fact cannot afford. `readBackConfirmation` takes the clock so this is testable.
+    const evening = new Date(2026, 8, 11, 21, 30)
+    expect(readBackConfirmation(READ_BACK, evening).on).toBe('2026-09-11')
+    expect(readBackConfirmation(`  ${READ_BACK}  `, evening).text).toBe(READ_BACK)
+    expect(readBackConfirmation(READ_BACK, new Date(2026, 0, 5)).on).toBe('2026-01-05')
+  })
+
+  it('gives the date back for the words it was given for', () => {
+    const job = withReadBackConfirmation(project(), readBackConfirmation(READ_BACK, MARKED))
+    expect(readBackConfirmedOn(job, READ_BACK)).toBe('2026-09-11')
+    // A trailing newline is not a disagreement; a rewritten sentence is.
+    expect(readBackConfirmedOn(job, `${READ_BACK}\n`)).toBe('2026-09-11')
+    expect(readBackConfirmedOn(job, `${READ_BACK} And fast.`)).toBeNull()
+  })
+
+  it('stops standing the moment the words move, and stands again if they come back', () => {
+    // The whole reason the mark carries its text: a date alone would sit there claiming
+    // a client agreed to a paragraph they never read. ⌘Z restores the words, and with
+    // them the mark, because the mark was never about the keystroke.
+    const job = withReadBackConfirmation(project(), readBackConfirmation(READ_BACK, MARKED))
+    expect(readBackConfirmedOn(job, 'Rewritten.')).toBeNull()
+    expect(readBackConfirmedOn(job, READ_BACK)).toBe('2026-09-11')
+    // An empty read-back is never confirmed, whatever is stored: nothing to agree to.
+    expect(readBackConfirmedOn(job, '   ')).toBeNull()
+  })
+
+  it('reads a project with no mark, and a damaged one, as no mark rather than throwing', () => {
+    expect(readBackConfirmationOf(project())).toBeNull()
+    expect(readBackConfirmationOf({ metadata: { [PROJECT_READ_BACK_KEY]: 'yes' } })).toBeNull()
+    expect(readBackConfirmationOf({ metadata: { [PROJECT_READ_BACK_KEY]: null } })).toBeNull()
+    // Half a mark is no mark: a date with no words cannot say what was agreed, and
+    // words with no date cannot say when.
+    expect(
+      readBackConfirmationOf({ metadata: { [PROJECT_READ_BACK_KEY]: { on: '2026-09-11' } } }),
+    ).toBeNull()
+    expect(
+      readBackConfirmationOf({ metadata: { [PROJECT_READ_BACK_KEY]: { text: READ_BACK } } }),
+    ).toBeNull()
+    expect(
+      readBackConfirmationOf({ metadata: { [PROJECT_READ_BACK_KEY]: { on: '  ', text: READ_BACK } } }),
+    ).toBeNull()
+  })
+
+  it('takes the mark off with null, and leaves every other project fact alone', () => {
+    const briefed = withProjectBrief(project(), setBriefField(emptyBrief(), 'read-back', READ_BACK))
+    const marked = withReadBackConfirmation(briefed, readBackConfirmation(READ_BACK, MARKED))
+    const cleared = withReadBackConfirmation(marked, null)
+    expect(readBackConfirmationOf(cleared)).toBeNull()
+    expect(projectBriefOf(cleared)?.fields['read-back']).toBe(READ_BACK)
+    // Removing a mark that was never there writes nothing at all.
+    const untouched = project()
+    expect(withReadBackConfirmation(untouched, null)).toBe(untouched)
+  })
+
+  it('returns the SAME project on a no-op write, and never stamps `updatedAt`', () => {
+    const job = withReadBackConfirmation(project(), readBackConfirmation(READ_BACK, MARKED))
+    expect(withReadBackConfirmation(job, { on: '2026-09-11', text: READ_BACK })).toBe(job)
+    expect(job.updatedAt).toBe(project().updatedAt)
+  })
+
+  it('survives a `.ktb` round trip beside the brief it belongs to', () => {
+    const job = withReadBackConfirmation(
+      withProjectBrief(project(), setBriefField(emptyBrief(), 'read-back', READ_BACK)),
+      readBackConfirmation(READ_BACK, MARKED),
+    )
+    const read = parseKtb(serializeKtb(bundle(job, [script()])))
+    expect(readBackConfirmedOn(read.project, READ_BACK)).toBe('2026-09-11')
   })
 })
 

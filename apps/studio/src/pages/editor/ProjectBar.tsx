@@ -132,6 +132,11 @@ interface ProjectBarProps {
   handoff: ProjectBarHandoff
   /** The video's live promise — its chosen title and the script's hook (ADR 0024). */
   promise: VideoPromise | null
+  /**
+   * The one aim this job is cut to, as the writer reads it (ADR 0226). Empty for every
+   * production kind whose brief declares no such field, and until the writer chooses.
+   */
+  strategy?: string
   /** Open the name for editing now — the writer just saved and it is still unnamed. */
   askForName?: boolean
   /**
@@ -148,6 +153,7 @@ export function ProjectBar({
   back,
   handoff,
   promise,
+  strategy = '',
   askForName = false,
   onNameChosen,
 }: ProjectBarProps) {
@@ -212,7 +218,7 @@ export function ProjectBar({
         <span className="ed-project-type">{typeLabel}</span>
       )}
 
-      <PromiseStrip promise={promise} />
+      <PromiseStrip promise={promise} strategy={strategy} />
 
       {/* The bar's one ACTION, at the trailing end opposite the way back — Premiere's
           own header layout, and the reason the whole control is documented above. It

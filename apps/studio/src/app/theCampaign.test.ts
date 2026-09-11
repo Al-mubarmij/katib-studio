@@ -147,7 +147,7 @@ describe('the type declares a whole production out of pack data', () => {
     expect(roles).toEqual(['proposition', 'pillar', 'proof', 'boilerplate'])
   })
 
-  it('asks the seven lines the deck’s own front matter recaps, and the two rungs (ADR 0192)', () => {
+  it('asks the deck’s own front matter, the two rungs (ADR 0192) and the last two (ADR 0226)', () => {
     const profile = briefProfileFor(CAMPAIGN_PROJECT_TYPE.briefProfileId)
     expect(profile).toBe(CAMPAIGN_BRIEF_PROFILE)
     expect(profile?.fields.map((field) => field.id)).toEqual([
@@ -164,9 +164,18 @@ describe('the type declares a whole production out of pack data', () => {
       'must-not-say',
       'reader-awareness',
       'market-sophistication',
+      // ADR 0226's two, and they are LAST because neither is a question the client
+      // answers: one is a fact the client said out loud, the other is the writer's own
+      // restatement written back for the client to confirm.
+      'last-result',
+      'read-back',
     ])
     expect(profile?.mustSayFieldId).toBe('mandatories')
     expect(profile?.mustNotSayFieldId).toBe('must-not-say')
+    // The two seams ADR 0226 opened, declared here and on no other profile: the aim that
+    // pins above the work, and the field the confirm control sits beside.
+    expect(profile?.strategyFieldId).toBe('objective')
+    expect(profile?.readBackFieldId).toBe('read-back')
     // The three the video's brief left out on purpose are exactly the three that arrive
     // here (`briefProfiles.ts`'s own header) — and the video's four are untouched.
     const video = briefProfileFor('brief.long-video')
@@ -181,6 +190,10 @@ describe('the type declares a whole production out of pack data', () => {
     // A campaign tells no story, so it traces no spine — and pins its own promise line.
     expect(profile?.storySpineFieldId).toBeUndefined()
     expect(profile?.promiseFieldId).toBe('key-message')
+    // And the video declares neither of ADR 0226's seams, which is what makes its strip
+    // and its brief page exactly what they were.
+    expect(video?.strategyFieldId).toBeUndefined()
+    expect(video?.readBackFieldId).toBeUndefined()
   })
 
   it('declares no destination, so it grows no Packaging node', () => {

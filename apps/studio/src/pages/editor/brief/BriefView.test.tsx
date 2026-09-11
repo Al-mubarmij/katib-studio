@@ -5,6 +5,7 @@ import {
   briefOf,
   exportDocument,
   projectBriefOf,
+  readBackConfirmationOf,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -377,8 +378,13 @@ describe('a closed choice on the brief (ADR 0192)', () => {
     expect(new Set(inputs.map((input) => input.name)).size).toBe(1)
     expect(host?.textContent).toContain('Not decided yet')
     expect(host?.textContent).toContain('They feel it, but do not know anything exists that would fix it.')
-    // The group is named by the field's own title rather than a second label.
-    expect(q('.br-choices').getAttribute('aria-labelledby')).toBe('br-reader-awareness-label')
+    // The group is named by the field's own title rather than a second label. Reached
+    // through THIS field's own inputs: the brief has carried more than one closed choice
+    // since ADR 0192, and three since ADR 0226, so "the first list on the page" would be
+    // asking a different field's question.
+    expect(inputs[0]?.closest('.br-choices')?.getAttribute('aria-labelledby')).toBe(
+      'br-reader-awareness-label',
+    )
   })
 
   it('stores nothing until a rung is chosen, then stores the id and not the words', async () => {
@@ -409,5 +415,108 @@ describe('a closed choice on the brief (ADR 0192)', () => {
     const inputs = rungs('reader-awareness')
     expect(inputs[0]?.checked).toBe(true)
     expect(inputs.filter((input) => input.checked)).toHaveLength(1)
+  })
+})
+
+/**
+ * THE ONE AIM, AND THE BRIEF READ BACK (ADR 0226) — both driven the way a writer drives
+ * them, and both checked on the campaign AND on the video, because the whole claim is
+ * that they belong to the campaign profile and not to the studio (ADR 0222 §7).
+ *
+ * The set of three and its rule are the IPA's, guarded as data in
+ * `app/readerAwareness.test.ts`. What is only true once something RENDERS is here.
+ */
+describe('the brief cut to one aim, and read back (ADR 0226)', () => {
+  const READ_BACK = 'You want more people booking the clinic, not more people knowing it.'
+
+  async function openCampaignBrief() {
+    await mount(new MemoryDocuments(), new MemoryProjects())
+    await act(async () => { await studio().createProjectOfType('project.campaign') })
+    act(() => treeRow('Brief').click())
+  }
+
+  const aims = () => all<HTMLInputElement>('input[type="radio"][name="br-objective"]')
+  const mark = () => all<HTMLElement>('.br-readback__mark')
+  const confirmButton = () => all<HTMLButtonElement>('.br-readback__confirm')
+
+  it('asks the objective as three aims and an empty row, not as a box to fill', async () => {
+    await openCampaignBrief()
+    const inputs = aims()
+    expect(inputs).toHaveLength(4)
+    expect(inputs.every((input) => input.type === 'radio')).toBe(true)
+    // The guide's own three, in the guide's own order — the studio composed none of them.
+    const labels = [...(host?.querySelectorAll<HTMLElement>('.br-choice__name') ?? [])].map(
+      (el) => el.textContent,
+    )
+    expect(labels).toContain('Acquire new customers')
+    expect(labels).toContain('Upsell existing ones')
+    expect(labels).toContain('Increase purchase frequency')
+    // A closed choice is never a text box, so there is no objective input left to type in.
+    expect(all('#br-objective')).toHaveLength(0)
+  })
+
+  it('pins the chosen aim beside the one idea, live, and stores the id', async () => {
+    await openCampaignBrief()
+    expect(all('.promise-strip__aim')).toHaveLength(0)
+    act(() => aims()[1]?.click())
+    expect(projectBriefOf(activeProject())?.fields['objective']).toBe('acquire')
+    expect(q('.promise-strip__aim').textContent).toContain('Acquire new customers')
+    // Taking it back takes the pin down: the empty row is a real answer here too.
+    act(() => aims()[0]?.click())
+    expect(all('.promise-strip__aim')).toHaveLength(0)
+  })
+
+  it('offers the confirm control only once the read-back has words in it', async () => {
+    await openCampaignBrief()
+    expect(confirmButton()).toHaveLength(0)
+    expect(mark()).toHaveLength(0)
+    setValue(q<HTMLTextAreaElement>('#br-read-back'), READ_BACK)
+    expect(confirmButton()).toHaveLength(1)
+    expect(confirmButton()[0]?.textContent).toBe('Mark confirmed')
+  })
+
+  it('writes a dated fact in WORDS, on the project beside the brief', async () => {
+    await openCampaignBrief()
+    setValue(q<HTMLTextAreaElement>('#br-read-back'), READ_BACK)
+    act(() => confirmButton()[0]?.click())
+
+    // The word carries the state, not a colour and not an icon (WCAG 1.4.1).
+    expect(mark()).toHaveLength(1)
+    expect(mark()[0]?.textContent).toMatch(/^Confirmed on \S/)
+    expect(confirmButton()).toHaveLength(0)
+    // The fact itself is the PROJECT'S, dated today, carrying the words it was given for
+    // — not a brief field, which could not hold a date at all.
+    const now = new Date()
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    expect(readBackConfirmationOf(activeProject())).toEqual({ on: today, text: READ_BACK })
+    expect(projectBriefOf(activeProject())?.fields['read-back']).toBe(READ_BACK)
+  })
+
+  it('takes the mark down when the words move, and ⌘Z puts both back', async () => {
+    await openCampaignBrief()
+    const field = q<HTMLTextAreaElement>('#br-read-back')
+    setValue(field, READ_BACK)
+    act(() => confirmButton()[0]?.click())
+    expect(mark()).toHaveLength(1)
+
+    setValue(field, `${READ_BACK} And fast.`)
+    // Nothing was cleared: the mark simply stops standing, because it was given for
+    // particular words. What the writer sees is the button again.
+    expect(mark()).toHaveLength(0)
+    expect(confirmButton()).toHaveLength(1)
+
+    act(() => studio().undo())
+    expect(q<HTMLTextAreaElement>('#br-read-back').value).toBe(READ_BACK)
+    expect(mark()).toHaveLength(1)
+  })
+
+  it('shows a video brief neither of them — both are the campaign profile’s', async () => {
+    await openBrief()
+    expect(aims()).toHaveLength(0)
+    expect(all('#br-read-back')).toHaveLength(0)
+    expect(confirmButton()).toHaveLength(0)
+    expect(all('.promise-strip__aim')).toHaveLength(0)
+    // The video's own four lines are exactly what they were.
+    expect(all('.br-field')).toHaveLength(LONG_VIDEO_BRIEF_PROFILE.fields.length)
   })
 })

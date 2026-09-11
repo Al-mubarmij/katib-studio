@@ -98,10 +98,12 @@ import {
   isBriefEmpty,
   projectBriefOf,
   projectLexiconOf,
+  readBackConfirmation,
   renameTermInDocuments,
   resolveProjectBrief,
   withProjectBrief,
   withProjectLexicon,
+  withReadBackConfirmation,
   packagingOf,
   runtimeTargetOf,
   setPronunciationField,
@@ -833,6 +835,12 @@ export interface StudioValue {
    * job always has a brief, even when every line of it is blank.
    */
   projectBrief: Brief
+  /**
+   * Mark the read-back confirmed, dated today (ADR 0226) — the writer's own press, on the
+   * text they pass in. An empty read-back marks nothing: there is nothing to have agreed
+   * to. One undoable step, like every other project-level fact.
+   */
+  confirmReadBack: (text: string) => void
   /** This project's own names and terms. Empty for a project that has never had any. */
   projectTerms: readonly LexiconEntry[]
   /**
@@ -1794,6 +1802,31 @@ export function StudioProvider({
         { doc, takes: filed, project: nextProject },
         { coalesceKey },
       )
+    },
+    [commitSnapshot, projectOf],
+  )
+
+  /**
+   * Mark the read-back confirmed, dated today (ADR 0226) — `editProjectBrief`'s sibling,
+   * and deliberately the same three lines, because it moves the same half: the PROJECT.
+   *
+   * It writes on one explicit press of a named control, not on a keystroke, so ADR 0011's
+   * rule holds in the shape that rule is about: nothing here is an autosave burying a
+   * checkpoint. It rides the same ledger as every project fact, so ⌘Z takes the mark back
+   * the way it takes back a typed line, and the store write goes through `writeProject`
+   * without touching `dirty` — the manuscript did not change.
+   */
+  const confirmReadBack = useCallback(
+    (text: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      if (text.trim() === '') return
+      const nextProject = withReadBackConfirmation(project, readBackConfirmation(text, new Date()))
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
     },
     [commitSnapshot, projectOf],
   )
@@ -5522,6 +5555,7 @@ export function StudioProvider({
       editProjectBrief,
       importProjectBrief,
       projectBrief,
+      confirmReadBack,
       editProjectTerms,
       renameTermEverywhere,
       projectTerms,
@@ -5701,6 +5735,7 @@ export function StudioProvider({
       editProjectBrief,
       importProjectBrief,
       projectBrief,
+      confirmReadBack,
       editProjectTerms,
       renameTermEverywhere,
       projectTerms,

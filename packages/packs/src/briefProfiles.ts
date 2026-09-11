@@ -77,9 +77,12 @@ export interface BriefField {
   placeholder?: string
   /**
    * The settled set this field's answer comes from, in the published order. Required
-   * for `shape: 'choice'` and forbidden for the other two — `briefProfiles.test.ts`
-   * holds both halves, so a choice field can never ship with nothing to choose and a
-   * text field can never carry a list nothing reads.
+   * for `shape: 'choice'` and forbidden for the other two — the app's
+   * `apps/studio/src/app/readerAwareness.test.ts` holds both halves, so a choice field
+   * can never ship with nothing to choose and a text field can never carry a list
+   * nothing reads. (This line named `briefProfiles.test.ts` until 2026-09-11. No such
+   * file has ever existed anywhere in the repository; ADR 0226 corrected it to the
+   * guard that does.)
    */
   choices?: readonly BriefChoice[]
   /**
@@ -130,6 +133,21 @@ export interface BriefProfile {
   mustSayFieldId?: string
   /** Which field holds the terms the copy must NEVER carry. The mirror of the line above. */
   mustNotSayFieldId?: string
+  /**
+   * Which CHOICE field holds the one aim this job is cut to — the aim that pins above
+   * every document in it beside the promise (ADR 0226). The same seam `promiseFieldId`
+   * above uses, and for the same reason: the strip reads a brief field, and which field
+   * that is belongs to the profile. A brief with no such field pins nothing extra, which
+   * is what the video brief does.
+   */
+  strategyFieldId?: string
+  /**
+   * Which field holds the brief written back in the writer's own words, for the client
+   * to confirm or correct before any drafting (ADR 0226). Naming it here is what puts
+   * the confirm control beside that one field and nowhere else. A brief with no such
+   * field shows no confirm control at all.
+   */
+  readBackFieldId?: string
 }
 
 /**
@@ -228,15 +246,19 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
  * would be two places to keep one fact in step (ADR 0013). The brief is a fact about the
  * JOB, and every asset in the campaign reads the same one (ADR 0037 §1).
  *
- * THE TWO CLOSED CHOICES ARRIVED IN ADR 0192, and they are the seventh and eighth
- * lines. The header above records that six is already more than the four this file warns
- * about, so two more asks for its reason: these two are the only fields in either brief
- * that are not written but CHOSEN, they take one click each, and between them they
+ * THE READER'S TWO CLOSED CHOICES ARRIVED IN ADR 0192, and they are the eighth and ninth
+ * lines. The header above records that six was already more than the four this file warns
+ * about, so two more asks for its reason: they take one click each, and between them they
  * decide where the copy has to start — which is the one thing the client's brief never
- * says and the copywriter has to settle before the first sentence. They are also the
- * only fields anything downstream reads: the craft drawer puts the sheets the source
- * says suit the chosen rung first. Nothing else changes, and nothing reads them back
- * against the writing (ADR 0004).
+ * says and the copywriter has to settle before the first sentence. The craft drawer reads
+ * them: it puts the sheets the source says suit the chosen rung first. Nothing else
+ * changes, and nothing reads them back against the writing (ADR 0004).
+ *
+ * A THIRD CLOSED CHOICE arrived with ADR 0226, and it is the FIRST line rather than a
+ * late one: the objective, which was a text box from ADR 0155 until then. Its set is the
+ * IPA's published three and its rule is that a brief carries one of them. So three of
+ * eleven fields are chosen rather than written, and the first question the brief asks is
+ * now a decision with a settled answer.
  *
  * Three of the video's four are asked again in the same words, so a writer who has
  * briefed a video reads the same questions here: `audience` and `call-to-action` carry
@@ -246,11 +268,18 @@ export const LONG_VIDEO_BRIEF_PROFILE: BriefProfile = {
  * `angle` is NOT here — the way you come at a subject is journalism's question, and a
  * campaign's equivalent question is the tone the client's brand speaks in.
  *
- * Six is more than the four the header warns about ("a brief that asks for seven things
- * is a form to be cleared"), and that is a judgement about this production kind rather
- * than a drift: a copywriter's brief IS the client's brief, three of these lines are the
- * deck's own front matter, and every field here stays optional and is never read back
- * against the copy (ADR 0004).
+ * ELEVEN LINES ARE MORE THAN THE FOUR the header warns about ("a brief that asks for
+ * seven things is a form to be cleared"), and that is a judgement about this production
+ * kind rather than a drift: a copywriter's brief IS the client's brief, three of these
+ * lines are the deck's own front matter, and every field here stays optional and is never
+ * read back against the copy (ADR 0004). The count went six → seven (ADR 0191's split) →
+ * nine (ADR 0192's two rungs) → eleven (ADR 0226's last-result line and read-back), and
+ * this sentence is rewritten with it rather than left saying six.
+ *
+ * TWO OF THE ELEVEN ARE NOT THE CLIENT'S ANSWERS AT ALL, which is why they are last:
+ * `last-result` is a fact the client said out loud and the writer had nowhere to put, and
+ * `read-back` is the writer's own prose written FOR the client. Everything above them is a
+ * question the brief asks.
  */
 export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
   id: 'brief.campaign',
@@ -261,10 +290,47 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
       label: 'What this copy must do',
       // The IPA reports the objective as the element most marketers and agencies rank
       // critical — the header above records it as the canon field the video left out.
-      help: 'The result the client wants from it. The trade calls this the objective.',
-      shape: 'line',
+      help: 'The one aim this job is for. The trade calls this the objective, and a brief is allowed exactly one.',
+      /*
+       * A CLOSED choice since ADR 0226, and the closed set is not this studio's. The IPA
+       * and BetterBriefs guide states the rule as "One brief = one strategy" and names
+       * the three to choose between — acquire new customers, upsell existing ones,
+       * increase purchase frequency — "never more than one"
+       * (`research/real-briefs-and-hand-offs.md` D1, first-party from ipa.co.uk).
+       *
+       * It was a free text box from ADR 0155 until ADR 0226, which is a different
+       * question: a box asks the writer to compose an aim, and the guide's point is that
+       * there are three and a brief picks one. The rows below say the source's own
+       * three, in the source's own order; the `help` on each says what that aim means in
+       * the writer's terms and nothing more.
+       *
+       * The PLACEHOLDER is gone with the shape, and that is a contract, not a tidy-up:
+       * a closed choice is never a text box, so it has no example text to show
+       * (`readerAwareness.test.ts`).
+       */
+      shape: 'choice',
+      choices: [
+        {
+          id: 'acquire',
+          label: 'Acquire new customers',
+          help: 'Reach people who do not buy from this client yet.',
+        },
+        {
+          id: 'upsell',
+          label: 'Upsell existing ones',
+          help: 'Get people who already buy to buy more, or buy up.',
+        },
+        {
+          id: 'purchase-frequency',
+          label: 'Increase purchase frequency',
+          help: 'Get people who already buy to come back sooner.',
+        },
+      ],
+      // KEPT with the shape change (ADR 0182's importer leaves a choice field alone and
+      // returns the sender's passage unplaced, so the writer reads their words and picks
+      // a row). The headings still earn their place: they are what makes the passage come
+      // back NAMED rather than silently dropped.
       aliases: ['objective', 'objectives', 'الهدف', 'الأهداف'],
-      placeholder: 'Bookings, sign-ups, a change of mind…',
     },
     {
       id: 'key-message',
@@ -406,11 +472,59 @@ export const CAMPAIGN_BRIEF_PROFILE: BriefProfile = {
         },
       ],
     },
+    {
+      /*
+       * ADR 0223 §3 item 7, ruled in and built by ADR 0226. Clients hand a copywriter a
+       * result from the last job ("the last subject line opened at 40%") and the writer
+       * has nowhere to put it, so it lives in an email thread. It is held here the way
+       * the mandatories are held: plain text, exactly as the client said it.
+       *
+       * It is NEVER parsed and never charted, and the field's shape is the guarantee —
+       * a `line` of the writer's own text, with no number anywhere in the record. A
+       * field the studio measured would be the fake measure ADR 0004 forbids, and the
+       * one it would tempt is the worst kind: last quarter's figure read as this job's
+       * target.
+       */
+      id: 'last-result',
+      label: 'What happened last time',
+      help: 'A result the client told you about earlier work, kept in their words. Nothing reads it.',
+      shape: 'line',
+      // NO import aliases (ADR 0182's rule: an unsourced term is not added). No brief
+      // template found publishes a heading for this — it arrives in conversation, which
+      // is exactly why the field exists.
+      placeholder: 'The last subject line opened at 40%…',
+    },
+    {
+      /*
+       * THE READ-BACK (ADR 0226). The brief in the writer's own words, for the client to
+       * confirm or correct before a word is drafted.
+       *
+       * It is LAST because it is written last: a restatement restates the lines above it.
+       * It is the writer's own prose, not the client's, so it has no import alias and no
+       * placeholder — an example here would be a sentence the writer could mistake for
+       * something they wrote (this file's own rule on `placeholder`).
+       *
+       * The practice is `research/copywriting-discovery-client-side-edges-and-unbuilt.md`
+       * F7, which also records that the read-back is verbal today and that no tool ships
+       * it. The confirmed mark that goes with this field is NOT a field: a brief field is
+       * text and a blank deletes it, so a date cannot live here. It is a second key on
+       * the project (`packages/core/src/brief.ts`).
+       */
+      id: 'read-back',
+      label: 'The brief in your own words',
+      help: 'Write back what you understood, for the client to confirm or correct before you draft.',
+      shape: 'block',
+    },
   ],
   promiseFieldId: 'key-message',
   // The two the copy checks read (ADR 0191).
   mustSayFieldId: 'mandatories',
   mustNotSayFieldId: 'must-not-say',
+  // The one aim the job is cut to, and the restatement the client confirms (ADR 0226).
+  // Both are named here rather than known anywhere else, so the video brief — which
+  // declares neither — pins nothing extra and shows no confirm control.
+  strategyFieldId: 'objective',
+  readBackFieldId: 'read-back',
   // No story spine: an angle is a story's way in, and a campaign tells no story
   // (`storySpineFieldId`'s own note — a brief with no such field traces nothing).
 }

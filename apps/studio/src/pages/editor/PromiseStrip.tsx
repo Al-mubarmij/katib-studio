@@ -26,9 +26,18 @@ import { type VideoPromise } from '@katib/core'
 interface PromiseStripProps {
   /** The live promise, or null in a context with no open document. */
   promise: VideoPromise | null
+  /**
+   * The one aim this job is cut to, as the writer reads it: the label of the row they
+   * chose in the brief (ADR 0226). Empty when the production's brief profile declares no
+   * such field — which is every project type but the campaign — and empty until the
+   * writer chooses. The CALLER resolves it from the pack, exactly as it resolves
+   * `promise.idea`: which field it is belongs to the profile, and this strip knows no
+   * field ids.
+   */
+  strategy?: string
 }
 
-export function PromiseStrip({ promise }: PromiseStripProps) {
+export function PromiseStrip({ promise, strategy = '' }: PromiseStripProps) {
   const idea = promise?.idea ?? ''
   const title = promise?.title ?? ''
   const hook = promise?.hook ?? ''
@@ -36,7 +45,7 @@ export function PromiseStrip({ promise }: PromiseStripProps) {
   return (
     <div className="promise-strip" aria-label="Promise">
       <span className="promise-strip__label">Promise</span>
-      {idea || title || hook ? (
+      {idea || strategy || title || hook ? (
         <span className="promise-strip__promise">
           {/* The brief's one idea leads: it is what is being promised, where the title
               is how that promise is sold and the hook is how it opens (ADR 0026). Read
@@ -46,7 +55,18 @@ export function PromiseStrip({ promise }: PromiseStripProps) {
               <Bidi>{idea}</Bidi>
             </span>
           )}
-          {idea && (title || hook) && <span className="promise-strip__sep" aria-hidden="true" />}
+          {/* The aim the job was cut to, beside the idea that has to serve it (ADR 0226).
+              Quieter than the idea on purpose: the idea is what the copy promises, and
+              this is what the promise is FOR. */}
+          {idea && strategy && <span className="promise-strip__sep" aria-hidden="true" />}
+          {strategy && (
+            <span className="promise-strip__aim">
+              <Bidi>{strategy}</Bidi>
+            </span>
+          )}
+          {(idea || strategy) && (title || hook) && (
+            <span className="promise-strip__sep" aria-hidden="true" />
+          )}
           {title && (
             <span className="promise-strip__title">
               <Bidi>{title}</Bidi>

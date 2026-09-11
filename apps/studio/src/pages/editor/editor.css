@@ -224,6 +224,18 @@
   font-weight: var(--w-weight-semibold);
   color: var(--w-ink-primary);
 }
+/* The one aim the job was cut to (ADR 0226) — a pack label, not the writer's prose, so
+   it sits at the strip's quieter weight rather than the idea's. It needs little room:
+   the longest of the three published rows is three words. */
+.promise-strip__aim {
+  flex: none;
+  max-inline-size: 16rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--w-text-caption);
+  color: var(--w-ink-secondary);
+}
 .promise-strip__title {
   flex: none;
   max-inline-size: 32rem;

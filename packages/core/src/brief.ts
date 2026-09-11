@@ -168,6 +168,106 @@ function sameBrief(left: Brief, right: Brief): boolean {
   return keys.every((key) => left.fields[key] === right.fields[key])
 }
 
+/* ---- THE READ-BACK'S CONFIRMED MARK (ADR 0226) -----------------------------
+ *
+ * The writer writes the brief back in their own words, the client confirms or corrects
+ * it, and the writer marks that it happened. The mark is a DATE, and a date cannot be a
+ * brief field: `Brief.fields` is `Record<string, string>` and `setBriefField` deletes a
+ * key when it is blanked, so no field can carry a fact that is not the writer's own
+ * prose. So the mark is its own record, in the same place the brief is — a second key in
+ * the project's `metadata` bag, read with the same tolerant posture `projectBriefOf`
+ * takes, because a damaged mark must never be the reason a project will not open.
+ *
+ * IT CARRIES THE WORDS IT WAS GIVEN FOR, and that is the whole design. A mark that said
+ * only "confirmed on the 11th" would still be sitting there after the writer rewrote the
+ * paragraph underneath it, claiming a client agreed to words they never read. So the
+ * record holds the read-back as it stood when it was marked, and `readBackConfirmedOn`
+ * answers for a PARTICULAR text: the same words get the date back, changed words get
+ * null. Nothing has to be cleared, nothing can drift, and taking the change back with
+ * ⌘Z puts the mark up again, because the mark was never about the keystroke.
+ *
+ * The studio never sends the read-back and never asks the client for anything: the
+ * confirming happens between two people, and this records that it did (ADR 0222 §3b).
+ */
+
+/** The `metadata` key the read-back's confirmed mark is stored under. Never renamed. */
+export const PROJECT_READ_BACK_KEY = 'briefReadBack'
+
+/** What the writer marked: the words the client agreed to, and the day they did. */
+export interface ReadBackConfirmation {
+  /** The day it was marked, as `YYYY-MM-DD` in the writer's own calendar day. */
+  on: string
+  /** The read-back exactly as it stood when it was marked, trimmed. */
+  text: string
+}
+
+/**
+ * Build the mark for this text, dated by the clock the caller passes in.
+ *
+ * The clock is a parameter because this module is pure: the same text and the same
+ * `Date` give the same record, which is what makes the date testable at all. The day is
+ * the LOCAL one, not the UTC one — a writer confirming at nine in the evening in Riyadh
+ * would otherwise read tomorrow's date back off their own screen.
+ */
+export function readBackConfirmation(text: string, now: Date): ReadBackConfirmation {
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return { on: `${now.getFullYear()}-${month}-${day}`, text: text.trim() }
+}
+
+/**
+ * The project's own mark, or null when it has none.
+ *
+ * TOLERANT in the same way `projectBriefOf` is: a project written before this record
+ * existed has no key, and a damaged value reads as null rather than throwing. A mark
+ * missing either half is not half a mark — it is no mark, because a date with no words
+ * cannot say what was agreed.
+ */
+export function readBackConfirmationOf(project: BriefCarrier): ReadBackConfirmation | null {
+  const raw = project.metadata?.[PROJECT_READ_BACK_KEY]
+  if (typeof raw !== 'object' || raw === null) return null
+  const { on, text } = raw as { on?: unknown; text?: unknown }
+  if (typeof on !== 'string' || typeof text !== 'string') return null
+  if (on.trim() === '' || text.trim() === '') return null
+  return { on, text: text.trim() }
+}
+
+/**
+ * The day THIS read-back was confirmed, or null when it has not been — because it never
+ * was, or because the words have moved since.
+ *
+ * An empty read-back is never confirmed, whatever is stored: there is nothing to agree
+ * to. Comparison is on the trimmed text, so a trailing newline is not a disagreement.
+ */
+export function readBackConfirmedOn(project: BriefCarrier, text: string): string | null {
+  const trimmed = text.trim()
+  if (trimmed === '') return null
+  const mark = readBackConfirmationOf(project)
+  return mark !== null && mark.text === trimmed ? mark.on : null
+}
+
+/**
+ * Store the mark, or remove it by passing null. Returns the SAME reference on a no-op,
+ * and never stamps `updatedAt` — the posture every project-level fact here takes
+ * (`withProjectBrief` above, `withProjectType`, `withProjectNamed`): this is a fact about
+ * the job, not an edit to the writing.
+ */
+export function withReadBackConfirmation<T extends BriefCarrier>(
+  project: T,
+  confirmation: ReadBackConfirmation | null,
+): T {
+  const current = readBackConfirmationOf(project)
+  if (confirmation === null) {
+    if (current === null) return project
+    const metadata = { ...project.metadata }
+    delete metadata[PROJECT_READ_BACK_KEY]
+    return { ...project, metadata }
+  }
+  const next: ReadBackConfirmation = { on: confirmation.on, text: confirmation.text.trim() }
+  if (current !== null && current.on === next.on && current.text === next.text) return project
+  return { ...project, metadata: { ...project.metadata, [PROJECT_READ_BACK_KEY]: next } }
+}
+
 /**
  * Which document a project's brief is being read forward FROM, or null when the
  * project has its own (or when no document carries one).

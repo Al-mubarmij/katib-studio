@@ -45,6 +45,7 @@ import {
   formatTickerReadout,
   briefField,
   briefTerms,
+  readBackConfirmedOn,
   materialUsageForDocument,
   clockTempos,
   formatMinutes,
@@ -106,6 +107,8 @@ import {
   deliverablesProfileFor,
   deliveryMarkLabel,
   formatFor,
+  briefChoiceFor,
+  briefFieldFor,
   briefProfileFor,
   sequenceProfileFor,
   packagingProfileFor,
@@ -953,6 +956,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editProjectBrief,
     importProjectBrief,
     projectBrief,
+    confirmReadBack,
     editProjectTerms,
     renameTermEverywhere,
     projectTerms,
@@ -1227,6 +1231,35 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // record, or the one still sitting on a document from before the brief moved up — so
   // this page reads one value and never has to know which of the two it came from.
   const brief = projectBrief
+  /*
+   * The three brief facts this page resolves for surfaces that must not know a field id
+   * (ADR 0226), resolved here for the same reason `idea` and `angle` already are: which
+   * field carries what belongs to the PROFILE, and neither the project bar nor core may
+   * learn a pack's ids.
+   *
+   *  · `strategy` — the LABEL of the aim the writer chose, for the strip. A stored id
+   *    this build does not offer resolves to nothing rather than to itself, which is
+   *    `briefChoiceFor`'s own rule and the reason this is not `briefField` alone.
+   *  · `readBack` — the restatement as it stands, which both the mark below and the
+   *    confirm act are about.
+   *  · `readBackConfirmed` — the day THIS restatement was confirmed, or null. Words that
+   *    have moved since the mark read as null, so editing takes the mark down without
+   *    anything being cleared.
+   */
+  const strategy = useMemo(() => {
+    const fieldId = briefProfile?.strategyFieldId
+    if (!briefProfile || !fieldId) return ''
+    const field = briefFieldFor(briefProfile, fieldId)
+    if (!field) return ''
+    return briefChoiceFor(field, briefField(brief, fieldId))?.label ?? ''
+  }, [briefProfile, brief])
+  const readBack = briefProfile?.readBackFieldId
+    ? briefField(brief, briefProfile.readBackFieldId)
+    : ''
+  const readBackConfirmed = useMemo(
+    () => (activeProject ? readBackConfirmedOn(activeProject, readBack) : null),
+    [activeProject, readBack],
+  )
   // The open document's packaging. `packagingOf` supplies an empty record for a
   // document that has none, so nothing downstream has to ask whether it exists.
   const packaging = useMemo(
@@ -4734,6 +4767,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
               )
             : null
         }
+        // The one aim the job was cut to, beside the idea (ADR 0226). Resolved from the
+        // pack above; empty for a production kind whose brief declares no such field, so
+        // a video's strip is exactly the strip it was.
+        strategy={strategy}
       />
 
       {/* The shelf's own ROW needs no class: it is `auto`, so with the shelf down it
@@ -4987,6 +5024,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onEdit={editProjectBrief}
             onShowRuntimeTarget={showRuntimeTarget}
             onImportFile={importProjectBrief}
+            // The read-back's mark (ADR 0226), resolved above for the restatement as it
+            // stands right now — so a rewritten restatement arrives here unmarked.
+            readBackConfirmedOn={readBackConfirmed}
+            onConfirmReadBack={() => confirmReadBack(readBack)}
           />
         ) : projectView === 'packaging' && packagingProfile && packaging ? (
           <PackagingView

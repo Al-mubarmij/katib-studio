@@ -99,6 +99,20 @@
   display: block;
 }
 
+/* ---- The read-back's confirmed mark (ADR 0226) ----
+   One line under the restatement: the button before, the dated fact after. No colour at
+   all — the WORD carries the state (WCAG 1.4.1), the same rule Packaging's findings
+   follow. */
+.br-readback {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--w-space-2);
+}
+.br-readback__confirm {
+  align-self: start;
+}
+
 /* ---- A brief you were sent (ADR 0182) ----
    The same shape the Library's own import panel already wears: a file, a button, and a
    factual result beneath. */

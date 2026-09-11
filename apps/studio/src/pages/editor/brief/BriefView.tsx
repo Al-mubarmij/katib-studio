@@ -54,6 +54,27 @@ import { type BriefFileImportOutcome } from '@/features/session/StudioProvider'
  * answer and has to be reachable again once something is chosen — the same posture
  * Preferences' pace field takes with "no pace of my own", and the reason this list
  * cannot simply be five rows.
+ *
+ * THE ONE AIM, AND THE BRIEF READ BACK (ADR 0226). The campaign's first question is that
+ * same closed-choice list, and the last field on its page is the writer's own restatement
+ * with one control beside it that records the date the client confirmed it. Both are
+ * declared by the PROFILE (`strategyFieldId`, `readBackFieldId`), so a video brief, which
+ * declares neither, is exactly the page it was. The three rules above still hold: the
+ * confirm control gates nothing and measures nothing.
+ *
+ * Precedent: the aim's form is this view's OWN shipped closed-choice list (ADR 0192) over
+ * a published rule that is not this studio's — the IPA and BetterBriefs guide's
+ * "one brief = one strategy" and its three aims
+ * (`../../../../../docs/studio/research/real-briefs-and-hand-offs.md` D1, first-party
+ * from ipa.co.uk). The read-back's CONFIRM control is transcribed from
+ * `../../../../../docs/studio/research/scope-confirmation-and-acceptance-blocks.md`,
+ * checked 2026-09-11: HoneyBook shows the agreed state in place, a past-tense word with
+ * its date beside the words agreed, which is the plainer of the two shapes found
+ * (PandaDoc puts the who and the when behind an audit-trail menu). The PRACTICE is
+ * `../../../../../docs/studio/research/copywriting-discovery-client-side-edges-and-unbuilt.md`
+ * F7, which records the read-back as verbal and states that F7 itself found NO tool that
+ * ships one — so the control's form is borrowed from a neighbouring trade, not from a
+ * copywriting tool, and this line says so rather than implying a transcription.
  */
 interface BriefViewProps {
   profile: BriefProfile
@@ -69,6 +90,15 @@ interface BriefViewProps {
   onShowRuntimeTarget: () => void
   /** Fill the brief from a file it arrived as. The fields come from the profile above. */
   onImportFile: (file: File, fields: BriefProfile['fields']) => Promise<BriefFileImportOutcome>
+  /**
+   * The day the read-back NOW ON THE PAGE was marked confirmed, `YYYY-MM-DD`, or null
+   * when it has not been. Resolved by the caller, because the mark lives on the project
+   * and this view is handed the brief (ADR 0226). Words that have moved since the mark
+   * read as null, which is how editing takes the mark down without clearing anything.
+   */
+  readBackConfirmedOn: string | null
+  /** Mark the read-back on the page confirmed, dated today. */
+  onConfirmReadBack: () => void
 }
 
 export function BriefView({
@@ -77,6 +107,8 @@ export function BriefView({
   onEdit,
   onShowRuntimeTarget,
   onImportFile,
+  readBackConfirmedOn,
+  onConfirmReadBack,
 }: BriefViewProps) {
   return (
     <div className="br-view">
@@ -154,12 +186,65 @@ export function BriefView({
                   }
                 />
               )}
+              {/* One field on one profile carries the confirm control, and the profile
+                  says which (ADR 0226). Nothing appears until there is something to have
+                  agreed to — an empty restatement has no confirming in it. */}
+              {profile.readBackFieldId === field.id && value.trim() !== '' && (
+                <ReadBackMark confirmedOn={readBackConfirmedOn} onConfirm={onConfirmReadBack} />
+              )}
             </section>
           )
         })}
       </div>
     </div>
   )
+}
+
+/**
+ * The read-back's confirmed mark: the writer's press, and afterwards the date in words.
+ *
+ * TWO STATES AND ONE CONTROL. Before, a button that says what pressing it records; after,
+ * the fact it recorded. The word carries the state and the colour carries nothing (WCAG
+ * 1.4.1, the rule `PackagingView.tsx` states for its own findings), so a screen reader and
+ * a high-contrast theme read it the same way the page does.
+ *
+ * NOTHING UNDOES IT HERE, and that is deliberate rather than missing. Two things already
+ * take it back and neither needs a second control: ⌘Z, because the mark rides the same
+ * ledger as every project fact, and rewriting the restatement, because the mark was given
+ * for particular words and stops standing when they move (`packages/core/src/brief.ts`).
+ */
+function ReadBackMark({
+  confirmedOn,
+  onConfirm,
+}: {
+  confirmedOn: string | null
+  onConfirm: () => void
+}) {
+  if (confirmedOn === null) {
+    return (
+      <p className="br-readback">
+        <button type="button" className="br-readback__confirm" onClick={onConfirm}>
+          Mark confirmed
+        </button>
+      </p>
+    )
+  }
+  return (
+    <p className="br-readback">
+      <span className="w-value br-readback__mark">Confirmed on {readableDay(confirmedOn)}</span>
+    </p>
+  )
+}
+
+/**
+ * `YYYY-MM-DD` as a person reads it, in their own locale. A stamp that will not parse is
+ * shown as it was stored rather than as an em dash: the writer's own record is a better
+ * answer than a placeholder for something that is really there.
+ */
+function readableDay(stamp: string): string {
+  const day = new Date(`${stamp}T00:00:00`)
+  if (Number.isNaN(day.getTime())) return stamp
+  return day.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 /**

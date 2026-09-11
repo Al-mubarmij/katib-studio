@@ -70,10 +70,13 @@ describe('a brief that arrived as a file', () => {
     ])
     const result = await fill(file, CAMPAIGN_BRIEF_PROFILE)
     expect(result.brief.fields).toEqual({
-      objective: 'Bookings.',
       'tone-of-voice': 'Plain, unhurried.',
       mandatories: 'The licence line must run.',
     })
+    // The Objective heading matches a field and is STILL not placed, because that field
+    // is a closed choice since ADR 0226 and a sender's prose is not one of its ids. It
+    // comes back named, for the writer to read and pick a row (ADR 0192's rule 3).
+    expect(result.unplaced.map((row) => row.heading)).toEqual(['Objective'])
     // The very same passages against the VIDEO profile place none of them, because that
     // profile declares none of those fields — availability is data, not a branch.
     const asVideo = await fill(file, LONG_VIDEO_BRIEF_PROFILE)
@@ -92,16 +95,25 @@ describe('a brief that arrived as a file', () => {
     ])
     const result = await fill(file, CAMPAIGN_BRIEF_PROFILE)
     expect(result.brief.fields).toEqual({
-      objective: 'حجوزات.',
       audience: 'من لم يخبز من قبل.',
       'tone-of-voice': 'بسيطة وهادئة.',
     })
+    // الهدف names the closed-choice objective, so it comes back unplaced in Arabic for
+    // exactly the reason it does in English (ADR 0226).
+    expect(result.unplaced.map((row) => row.heading)).toEqual(['الهدف'])
   })
 
   it('fills from a plain text brief written as "Label: value" lines', async () => {
     const file = new File(['Objective: Bookings\nTone of voice: Plain\nStill plain'], 'brief.txt')
     const result = await fill(file, CAMPAIGN_BRIEF_PROFILE)
-    expect(result.brief.fields).toEqual({ objective: 'Bookings', 'tone-of-voice': 'Plain\nStill plain' })
+    expect(result.brief.fields).toEqual({ 'tone-of-voice': 'Plain\nStill plain' })
+    // "Objective:" still BREAKS the passage — the label IS recognised — and what follows
+    // comes back unplaced, because the field is a closed choice since ADR 0226. In a
+    // plain-text brief the leading passage is headed by the file rather than by the
+    // label, so the writer reads the label back inside the text, where the sender put it.
+    expect(result.unplaced).toEqual([
+      { heading: 'brief', text: 'Objective: Bookings', reason: 'no-matching-field' },
+    ])
   })
 
   it('leaves a line it does not recognise as a label where the sender wrote it', async () => {
@@ -110,15 +122,15 @@ describe('a brief that arrived as a file', () => {
     // that reads "The rule is this: say it once" as one, and splitting a writer's prose
     // is worse than carrying one extra line into a field they can see and edit. Pinned
     // as a KNOWN limit rather than left to be discovered (ADR 0182, OPEN-QUESTIONS B10).
-    const file = new File(['Objective: Bookings\nDeliverables: three films'], 'brief.txt')
+    const file = new File(['Tone of voice: Plain\nDeliverables: three films'], 'brief.txt')
     const result = await fill(file, CAMPAIGN_BRIEF_PROFILE)
-    expect(result.brief.fields.objective).toBe('Bookings\nDeliverables: three films')
+    expect(result.brief.fields['tone-of-voice']).toBe('Plain\nDeliverables: three films')
   })
 
   it('fills from a Markdown brief’s own headings', async () => {
-    const file = new File(['# Brief\n## Objective\nBookings\n## Audience\nBakers'], 'brief.md')
+    const file = new File(['# Brief\n## Tone of voice\nPlain\n## Audience\nBakers'], 'brief.md')
     const result = await fill(file, CAMPAIGN_BRIEF_PROFILE)
-    expect(result.brief.fields).toEqual({ objective: 'Bookings', audience: 'Bakers' })
+    expect(result.brief.fields).toEqual({ 'tone-of-voice': 'Plain', audience: 'Bakers' })
   })
 
   it('says what a Word brief carried that has no home here', async () => {
