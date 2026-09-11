@@ -1395,6 +1395,107 @@ export function addMaterialPassageLink(
   return { ...doc, passageLinks: [...(doc.passageLinks ?? []), link] }
 }
 
+/** Which words of which Material go where in the writing (ADR 0230). */
+export interface InsertPassageInput {
+  materialId: string
+  materialStart: number
+  materialEnd: number
+  sectionId: string
+  /** Where the words go in the section's body. */
+  at: number
+  /** Given, the body from `at` to here is REPLACED by the words — insert at a selection. */
+  replaceTo?: number
+}
+
+/**
+ * PUT A SOURCE'S OWN WORDS INTO THE WRITING, CITED (ADR 0230).
+ *
+ * The writer is reading a source and wants a phrase of it in the draft. This writes the
+ * words into one Section's body and records the passage link over exactly the range it
+ * wrote, in ONE document — so the caller commits once and ⌘Z takes the words and the
+ * citation back together. Two halves in two commits would let a writer undo the words
+ * and keep a link pointing at nothing.
+ *
+ * THE WORDS ARE VERBATIM. No quotation marks are added, no "— source" is appended: the
+ * citation is the link record, which the canvas decoration, the Inspector's source links
+ * and the reader's own row already show. A copywriter puts a customer's phrase in a
+ * headline as often as in a quote, and punctuation the writer did not ask for is text
+ * they then have to delete. Only the surrounding whitespace is trimmed, and the link is
+ * pinned to the trimmed range so both ends of it hold the same words.
+ *
+ * THE BODY IS SPLICED THROUGH `updateSection` — the one funnel (see its own head
+ * comment) that re-anchors comments, source links, screen notes, shot rows,
+ * do-not-translate marks and pronunciation terms and remaps formatting marks and breath
+ * marks against the new string. `applyArabicOperation` writes one small edit at a time
+ * through it for the same reason: a body rewritten any other way detaches half the
+ * writer's annotations. The link is captured AFTER the splice, so its manuscript anchor
+ * reads the new body and its prefix/suffix are the real ones.
+ *
+ * A space is added before or after the words only where the character beside them is not
+ * already whitespace and there is a character there at all, so inserted words never fuse
+ * with their neighbours and an insertion at either end of the body gains no stray space.
+ * The rule is the same character in Arabic and in English.
+ *
+ * Returns `null` — and no document — when there is nothing honest to write: an empty
+ * result after trimming, a missing Material or Section, a range either text cannot carry,
+ * or a stamp id this document already owns (the refusal `addMaterialPassageLink` makes,
+ * checked here BEFORE the body is touched so a refused insert leaves no words behind).
+ */
+export function insertPassageIntoSection(
+  doc: StudioDocument,
+  input: InsertPassageInput,
+  stamp: MaterialPassageLinkStamp,
+): { doc: StudioDocument; start: number; end: number } | null {
+  const material = (doc.materials ?? []).find((candidate) => candidate.id === input.materialId)
+  const section = doc.sections.find((candidate) => candidate.id === input.sectionId)
+  if (!material || !section) return null
+
+  // The trimmed range, not merely the trimmed string: the link is pinned to these same
+  // offsets, so the source end and the manuscript end quote one text.
+  const { materialStart: from, materialEnd: to } = input
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to > material.body.length || to <= from) {
+    return null
+  }
+  const raw = material.body.slice(from, to)
+  const start = from + (raw.length - raw.trimStart().length)
+  const end = to - (raw.length - raw.trimEnd().length)
+  const words = material.body.slice(start, end)
+  if (!words) return null
+
+  const body = section.body
+  const at = input.at
+  const until = input.replaceTo ?? at
+  if (!Number.isInteger(at) || !Number.isInteger(until) || at < 0 || until < at || until > body.length) return null
+
+  const ownedIds = new Set((doc.passageLinks ?? []).flatMap((link) => [link.id, link.material.id, link.manuscript.id]))
+  if (ownedIds.has(stamp.linkId) || ownedIds.has(stamp.materialAnchorId) || ownedIds.has(stamp.manuscriptAnchorId)) {
+    return null
+  }
+
+  const before = body.slice(0, at)
+  const after = body.slice(until)
+  const spaceBefore = before.length > 0 && !/\s$/.test(before) ? ' ' : ''
+  const spaceAfter = after.length > 0 && !/^\s/.test(after) ? ' ' : ''
+  const landedStart = at + spaceBefore.length
+  const landedEnd = landedStart + words.length
+  const spliced = updateSection(doc, input.sectionId, {
+    body: `${before}${spaceBefore}${words}${spaceAfter}${after}`,
+  })
+  const linked = addMaterialPassageLink(
+    spliced,
+    input.materialId,
+    start,
+    end,
+    input.sectionId,
+    landedStart,
+    landedEnd,
+    stamp,
+  )
+  // `addMaterialPassageLink` returns the document it was handed when it refuses, so the
+  // splice is thrown away with it rather than shipped uncited.
+  return linked === spliced ? null : { doc: linked, start: landedStart, end: landedEnd }
+}
+
 export function removeMaterialPassageLink(doc: StudioDocument, linkId: string): StudioDocument {
   if (!(doc.passageLinks ?? []).some((link) => link.id === linkId)) return doc
   const passageLinks = (doc.passageLinks ?? []).filter((link) => link.id !== linkId)

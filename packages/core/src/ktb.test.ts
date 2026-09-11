@@ -16,6 +16,7 @@ import {
   createShotRow,
   editScreenNote,
   editShotRow,
+  insertPassageIntoSection,
   markPassage,
   withDeliverables,
   type MaterialItem,
@@ -263,6 +264,26 @@ describe('parseKtb validation', () => {
     })
     doc.markedPassages = [{ ...doc.markedPassages[0]!, keywords: [] }]
     expect(() => validateKtbAggregate(parseKtb(JSON.stringify(bundle)))).toThrow(KtbFormatError)
+  })
+
+  it('carries words put into the writing, and their citation, through a round trip (ADR 0230)', () => {
+    const bundle = makeBundle()
+    const doc = bundle.documents[0]!
+    bundle.project.sharedMaterials = []
+    bundle.materials = []
+    doc.materials = [{ id: 'mat-1', title: 'Interview one', sources: [], body: 'rainfall fell by a third' }]
+    doc.sections[0]!.body = 'We know today.'
+    const landed = insertPassageIntoSection(doc, {
+      materialId: 'mat-1', materialStart: 0, materialEnd: 8, sectionId: doc.sections[0]!.id, at: 8,
+    }, { linkId: 'link-1', materialAnchorId: 'ma-1', manuscriptAnchorId: 'sa-1', now: NOW })!
+    bundle.documents[0] = landed.doc
+    const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
+    expect(parsed.documents[0]?.sections[0]?.body).toBe('We know rainfall today.')
+    expect(parsed.documents[0]?.passageLinks?.[0]).toMatchObject({
+      id: 'link-1',
+      material: { id: 'ma-1', materialId: 'mat-1', quote: 'rainfall' },
+      manuscript: { id: 'sa-1', start: 8, end: 16, quote: 'rainfall' },
+    })
   })
 
   it('rejects malformed and duplicate Held Beats before writes', () => {

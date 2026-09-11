@@ -1,0 +1,278 @@
+/**
+ * A SOURCE'S WORDS INTO THE WRITING, END TO END (ADR 0230) — the real `EditorPage` over
+ * a real `StudioProvider`, driven the way a writer reaches it: pick the section you are
+ * working in, open a source, select a phrase, press Insert into the writing. What lands
+ * is the words and their citation, in one step the writer can take back in one.
+ * `MaterialsBesidePane.integration.test.tsx` is the harness this borrows.
+ *
+ * WHAT jsdom CAN AND CANNOT GIVE, said rather than faked. Clicking a section row really
+ * does put a caret at the start of that section's body (`locateSection` → the canvas's
+ * own `focusSection`), so the target rule's CARET branch is driven through the real
+ * surface below. Its other two branches are not reachable from here: a non-empty canvas
+ * selection is ProseMirror's to make, and the "end of the section the writer last worked
+ * in" branch needs the scroll spy, which needs scrolling, which jsdom does not do. Both
+ * are exercised one layer down instead, at the provider door the page hands its resolved
+ * target to. The look of any of it is the walkthrough's to see.
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { listFormats } from '@katib/packs'
+import {
+  DEFAULT_PROJECT_ID,
+  type DocumentRepository,
+  type DocumentSummary,
+  type Project,
+  type ProjectRepository,
+  type StudioDocument,
+} from '@katib/core'
+import { EditorPage } from './EditorPage'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
+}
+
+class Documents implements DocumentRepository {
+  readonly docs = new Map<string, StudioDocument>()
+  readonly save = vi.fn((document: StudioDocument) => {
+    this.docs.set(document.id, structuredClone(document))
+    return Promise.resolve()
+  })
+  readonly delete = vi.fn((id: string) => {
+    this.docs.delete(id)
+    return Promise.resolve()
+  })
+  list(): Promise<DocumentSummary[]> {
+    return Promise.resolve(
+      [...this.docs.values()].map((document) => ({
+        id: document.id,
+        title: document.title,
+        formatId: document.formatId,
+        status: document.status,
+        updatedAt: document.updatedAt,
+        wordCount: 0,
+      })),
+    )
+  }
+  get(id: string): Promise<StudioDocument | undefined> {
+    return Promise.resolve(this.docs.get(id))
+  }
+}
+
+const noProjects: ProjectRepository = {
+  list: () => Promise.resolve([] as Project[]),
+  save: () => Promise.resolve(),
+  delete: () => Promise.resolve(),
+}
+
+const SOURCE_BODY = 'rainfall fell by a third and the price of water doubled'
+
+let root: Root | null = null
+let host: HTMLElement | null = null
+let latest: StudioValue | null = null
+
+function studio(): StudioValue {
+  if (!latest) throw new Error('Studio was not mounted')
+  return latest
+}
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  localStorage.clear()
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callback(0)
+    return 1
+  })
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } })
+})
+
+afterEach(() => {
+  act(() => root?.unmount())
+  root = null
+  host?.remove()
+  host = null
+  latest = null
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  vi.unstubAllGlobals()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
+})
+
+async function openAScript(): Promise<void> {
+  function Probe() {
+    latest = useStudio()
+    return null
+  }
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  act(() => {
+    root?.render(
+      <StudioProvider repository={new Documents()} projectRepository={noProjects}>
+        <Probe />
+        <EditorPage />
+      </StudioProvider>,
+    )
+  })
+  const format = listFormats()[0]
+  if (!format) throw new Error('A format is required')
+  await act(async () => {
+    await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+  })
+}
+
+function click(element: HTMLElement): void {
+  act(() => {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+}
+
+function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const proto = Object.getPrototypeOf(el) as object
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'value')!
+  descriptor.set!.call(el, value)
+  act(() => {
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
+/** Click one row of the project tree by its visible label. */
+function clickTreeRow(label: string): void {
+  const row = [...document.querySelectorAll<HTMLElement>('.pt-row')].find(
+    (element) => element.querySelector('.pt-label')?.textContent?.trim() === label,
+  )
+  if (!row) throw new Error(`No "${label}" row in the tree`)
+  click(row)
+}
+
+/** Add a source through the tree's own "+", land on its page, and fill in its text. */
+function addSourceWithBody(title: string, body: string): string {
+  click(document.querySelector<HTMLButtonElement>('.pt-add-btn')!)
+  const active = document.activeElement
+  if (!(active instanceof HTMLInputElement)) throw new Error('Add material did not focus the new Title')
+  const materialId = active.id.replace(/^mv-/, '').replace(/-title$/, '')
+  setNativeValue(active, title)
+  setNativeValue(document.querySelector<HTMLTextAreaElement>(`#mv-${materialId}-body`)!, body)
+  return materialId
+}
+
+const sourceText = (materialId: string): HTMLTextAreaElement =>
+  document.querySelector<HTMLTextAreaElement>(`#mv-${materialId}-body`)!
+
+/** Select words in the source the way a writer does, and let the surface hear it. */
+function selectInSource(field: HTMLTextAreaElement, start: number, end: number): void {
+  field.setSelectionRange(start, end)
+  act(() => {
+    field.focus()
+    document.dispatchEvent(new Event('selectionchange', { bubbles: true }))
+    field.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
+  })
+}
+
+const insertButton = (scope: string): HTMLButtonElement => {
+  const found = [...document.querySelectorAll<HTMLButtonElement>(`${scope} button`)].find(
+    (button) => button.textContent === 'Insert into the writing',
+  )
+  if (!found) throw new Error(`No insert button under ${scope}`)
+  return found
+}
+
+const bodies = (): string[] => studio().activeDocument?.sections.map((section) => section.body) ?? []
+
+describe('a source passage goes into the writing, cited (ADR 0230)', () => {
+  it('puts the words where the caret is, with their link, and says where they went', async () => {
+    await openAScript()
+    // Clicking the section puts the caret at the start of its body — the same act a
+    // writer makes when they decide which part of the script they are working on.
+    clickTreeRow('Hook')
+    const materialId = addSourceWithBody('Interview one', SOURCE_BODY)
+
+    selectInSource(sourceText(materialId), 0, 24)
+    click(insertButton('.mr-mark-selection'))
+
+    expect(bodies()[0]).toBe('rainfall fell by a third')
+    const link = studio().activeDocument?.passageLinks?.[0]
+    expect(link?.manuscript).toMatchObject({ start: 0, end: 24, quote: 'rainfall fell by a third' })
+    expect(link?.material).toMatchObject({ materialId, quote: 'rainfall fell by a third' })
+    expect(studio().notice?.text).toBe('Inserted into Hook, linked to Interview one.')
+    // The source is untouched, and the writer is still reading it.
+    expect(sourceText(materialId).value).toBe(SOURCE_BODY)
+
+    // A second passage lands AFTER the first, with one space between: the caret was put
+    // after the inserted words once the canvas held them. The 2026-09-12 walk met the
+    // other order — a caret placed one frame too early, on the old body, stayed at the
+    // start, and every next insert landed before the last.
+    selectInSource(sourceText(materialId), 33, 38)
+    click(insertButton('.mr-mark-selection'))
+    expect(bodies()[0]).toBe('rainfall fell by a third price')
+    expect(studio().activeDocument?.passageLinks).toHaveLength(2)
+  })
+
+  it('takes the words and their citation back together on one undo', async () => {
+    await openAScript()
+    clickTreeRow('Hook')
+    const materialId = addSourceWithBody('Interview one', SOURCE_BODY)
+    selectInSource(sourceText(materialId), 0, 8)
+    click(insertButton('.mr-mark-selection'))
+    expect(bodies()[0]).toBe('rainfall')
+    expect(studio().activeDocument?.passageLinks).toHaveLength(1)
+
+    act(() => studio().undo())
+    expect(bodies()[0]).toBe('')
+    expect(studio().activeDocument?.passageLinks).toBeUndefined()
+  })
+
+  it('says on the marked passage’s own row that it is now in the script', async () => {
+    await openAScript()
+    clickTreeRow('Hook')
+    const materialId = addSourceWithBody('Interview one', SOURCE_BODY)
+    selectInSource(sourceText(materialId), 0, 8)
+
+    // Mark it first, so the row exists to read the fact off (ADR 0228).
+    click(document.querySelector<HTMLButtonElement>('.mr-mark-selection .ed-thread-plus')!)
+    const keyword = document.querySelector<HTMLInputElement>('.ed-thread-input')!
+    setNativeValue(keyword, 'Water')
+    act(() => {
+      keyword.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    expect(document.querySelector('.mr-mark__state')?.textContent).toBe('Attached')
+
+    click(insertButton('.mr-mark__actions'))
+    expect(bodies()[0]).toBe('rainfall')
+    // Derived from the link's own offsets, never stored twice (ADR 0228 §4).
+    expect(document.querySelector('.mr-mark__state')?.textContent).toBe('Attached · Linked to the script')
+  })
+
+  it('replaces a selection, and reaches the end of a section, through the door the page uses', async () => {
+    await openAScript()
+    clickTreeRow('Hook')
+    const materialId = addSourceWithBody('Interview one', SOURCE_BODY)
+    const sectionId = studio().activeDocument!.sections[0]!.id
+    act(() => {
+      studio().editSection(sectionId, { body: 'We know nothing today.' })
+    })
+
+    // A point inside the words, with one space added on each side of the insertion.
+    act(() => {
+      studio().insertMaterialPassage(materialId, 0, 8, { sectionId, at: 8 })
+    })
+    expect(bodies()[0]).toBe('We know rainfall nothing today.')
+
+    // A selection: everything between `at` and `replaceTo` gives way to the words.
+    act(() => {
+      studio().insertMaterialPassage(materialId, 42, 47, { sectionId, at: 17, replaceTo: 24 })
+    })
+    expect(bodies()[0]).toBe('We know rainfall water today.')
+
+    // The end of the section — the branch the page takes when nothing holds a caret.
+    const atEnd = studio().activeDocument!.sections[0]!.body.length
+    act(() => {
+      studio().insertMaterialPassage(materialId, 48, 55, { sectionId, at: atEnd })
+    })
+    expect(bodies()[0]).toBe('We know rainfall water today. doubled')
+    expect(studio().activeDocument?.passageLinks).toHaveLength(3)
+  })
+})

@@ -51,7 +51,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-pages-2026-08-30.md](website-spec-pages-2026-08-30.md) | — | 2026-08-30 |
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 
-## Walkthrough (39)
+## Walkthrough (40)
 
 _A browser run of a unit after it was built, step by step, with what it actually did._
 
@@ -69,6 +69,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [handoff-unsaved-documents-walkthrough-2026-09-05.md](handoff-unsaved-documents-walkthrough-2026-09-05.md) | 0217 | 2026-09-05 |
 | [help-and-preferences-walkthrough-2026-08-17.md](help-and-preferences-walkthrough-2026-08-17.md) | register | 2026-08-17 |
 | [house-rule-walkthrough-2026-09-11.md](house-rule-walkthrough-2026-09-11.md) | 0227 | 2026-09-11 |
+| [insert-source-passage-walkthrough-2026-09-11.md](insert-source-passage-walkthrough-2026-09-11.md) | C0 0230 | 2026-09-11 |
 | [interaction-qa-2026-08-17.md](interaction-qa-2026-08-17.md) | 0023 0034 | 2026-08-17 |
 | [job-findings-walkthrough-2026-09-04.md](job-findings-walkthrough-2026-09-04.md) | 0193 | 2026-09-04 |
 | [landing-page-walkthrough-2026-09-05.md](landing-page-walkthrough-2026-09-05.md) | 0211 0217 | 2026-09-05 |

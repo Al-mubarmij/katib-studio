@@ -356,6 +356,10 @@ const RESEARCH: HelpPage = {
           note: 'Select words in the script, start Link source passage, then select the matching words in the source. Both ends survive editing on their own, and if one drifts too far the studio says so rather than quietly pointing at the wrong words.',
         },
         {
+          term: 'Putting a source’s words in',
+          note: 'Select words in a source, or use a marked passage’s own row below it, and press Insert into the writing. They land where the cursor is, replacing anything you had selected, exactly as they stand in the source. Nothing is added around them; the link is the credit. One undo takes the words and the link back together.',
+        },
+        {
           term: 'Used and unused',
           note: 'The Materials panel filters to what you have drawn on and what you have not, with a count.',
         },

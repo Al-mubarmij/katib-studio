@@ -59,7 +59,7 @@ import {
 import { firstBodyPos, placeCaretNear as placeCaretAtPoint } from './caret'
 import { chromeSignature, type CanvasChrome } from './chrome'
 import { FIND_CURRENT_CLASS } from './find'
-import { matchRanges } from './find'
+import { bodyPointPosition, matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
@@ -899,15 +899,44 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     return at ? { sectionId: at.sectionId, position: at.offset } : null
   }, [])
 
-  const focusBodyRange = useCallback((sectionId: string, start: number, end: number) => {
+  /**
+   * Put the writer on a body range — or, when the range is collapsed, put the caret AT
+   * that point. `matchRanges` drops a zero-width span on purpose (the same rule a
+   * formatting span follows), so a point takes `bodyPointPosition`, the breath mark's
+   * own arithmetic. Found by the 2026-09-12 walk of ADR 0230: `focus(id, end, end)` after
+   * an inserted passage matched nothing, did nothing, and the next passage landed before
+   * the last.
+   */
+  const focusBodyRange = useCallback((
+    sectionId: string,
+    start: number,
+    end: number,
+    // `quiet`: move the selection and nothing else — no scroll, no focus. For a caret
+    // advanced behind a project view, where the writer is looking at a source and must
+    // keep their place in it; the manuscript's caret still waits after the words.
+    options?: { quiet?: boolean },
+  ) => {
     const view = viewRef.current
     if (!view) return
+    const land = (tr: Transaction): void => {
+      if (options?.quiet) {
+        view.dispatch(tr)
+        return
+      }
+      view.dispatch(tr.scrollIntoView())
+      view.focus()
+    }
+    if (end <= start) {
+      const pos = bodyPointPosition(view.state.doc, sectionId, start)
+      if (pos === null) return
+      land(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)))
+      return
+    }
     const ranges = matchRanges(view.state.doc, { sectionId, field: 'body', start, end })
     const first = ranges[0]
     const last = ranges.at(-1)
     if (!first || !last) return
-    view.dispatch(view.state.tr.setSelection(TextSelection.between(view.state.doc.resolve(first.from), view.state.doc.resolve(last.to))).scrollIntoView())
-    view.focus()
+    land(view.state.tr.setSelection(TextSelection.between(view.state.doc.resolve(first.from), view.state.doc.resolve(last.to))))
   }, [])
 
   const placeCaretNear = useCallback((x: number, y: number): boolean => {

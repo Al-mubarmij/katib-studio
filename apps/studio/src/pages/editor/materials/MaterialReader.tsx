@@ -29,10 +29,21 @@
  * Tag, because "Tags" already means a YouTube upload's tags in Packaging and one word
  * carries one thing here (ADR 0039). Two honest notes the same entry forces. Dovetail
  * also groups tags by AI and Enterpret weights them by frequency; both are refused here,
- * because the writer groups and the studio counts (ADR 0004). And F7's Airstory Cards,
- * the drag of a cited clip INTO a draft, describes an application sunsetted in February
- * 2019 — the corpus says so first-hand — so there is no live form to transcribe and the
- * later insert is a command on the registry, not a drag.
+ * because the writer groups and the studio counts (ADR 0004).
+ *
+ * Precedent (ADR 0230): the same entry's F7, for the half of it that is still alive.
+ * Airstory ships two things and the corpus checked both. The WRITING application, whose
+ * Cards were dragged into a draft, was sunsetted in February 2019 — SourceForge's own
+ * listing, checked 2026-09-06 — so the drag half describes a retired application and
+ * there is no live form to transcribe. The Airstory RESEARCHER clipper is still active,
+ * and it clips text "WITH its citation automatically attached": that is the form
+ * transcribed here. So the act is a BUTTON ON THE PASSAGE, where the passage already is,
+ * the same shape "Link selection" takes above — not a drag, and not a menu row (a menu
+ * row would need this reader's selection in the command bridge, a channel that does not
+ * exist; ADR 0230 records it as a stated limit). The studio's own second half of the
+ * same idea is `capturePaste` (`features/session/StudioProvider.tsx`): text pasted into
+ * the writing that matches a Material records the attribution by itself. One press does
+ * both at once here — the words and their citation, on one undo step.
  *
  * (The Sourcing/Rights fact groups this file used to carry — DACS Acquisition and
  * Conditions Governing Access, First Draft News' named unknowns, Aprimo's licence and
@@ -191,6 +202,17 @@ export interface MaterialReaderProps {
   onMarkPassage: (materialId: string, start: number, end: number, keyword: string) => void
   /** Take one keyword off a marked passage; the last one takes the mark with it. */
   onUnmarkPassage: (passageId: string, keyword: string) => void
+  /**
+   * Put these words of this Material into the writing, cited (ADR 0230). Where they go
+   * is `EditorPage`'s to decide, because only it can see the writing.
+   */
+  onInsertPassage: (materialId: string, start: number, end: number) => void
+  /**
+   * Why there is nowhere to put them right now, or `null` when there is somewhere. The
+   * one condition this surface cannot see for itself, so it arrives already said rather
+   * than left to be guessed (ADR 0047).
+   */
+  insertUnavailableReason: string | null
   /** Open this Material beside the manuscript (or close the pane, from the pane). */
   onReadBeside: (materialId: string) => void
   /**
@@ -416,6 +438,49 @@ function MaterialBody({
   )
 }
 
+/* ---- putting a source's words into the writing (ADR 0230) --------------------- */
+
+/**
+ * ONE INSERT BUTTON, TWO PLACES (ADR 0230) — the selection bar beside `+ keyword`, and
+ * every row of the marked-passage list below. Both do the same thing to the same kind of
+ * range, so they are one control written once rather than two that drift.
+ *
+ * "The writing" is the studio's own generic word for the writer's text, and it is the
+ * right one here: "the script" belongs to the video type, and a copywriter putting an
+ * interview phrase into an email is not writing a script (ADR 0039).
+ *
+ * Greyed through the shared `Tooltip`, never a native `title`: a `title` shows nothing on
+ * keyboard focus and nothing on touch, which is the whole finding ADR 0142 exists for and
+ * the one the ADR 0228 merge had to correct on the control beside this one.
+ */
+function InsertPassageButton({
+  words,
+  reason,
+  onInsert,
+}: {
+  /** The words this press would put into the writing — the button's own subject. */
+  words: string
+  /** Why it cannot run, or `null` when it can. */
+  reason: string | null
+  onInsert: () => void
+}) {
+  return (
+    <Tooltip label={reason ?? undefined}>
+      <button
+        type="button"
+        className="ed-control"
+        disabled={reason !== null}
+        // With no words in hand the visible label IS the whole name; naming the source
+        // instead would promise an act on the whole document.
+        aria-label={words ? `Insert “${words}” into the writing` : undefined}
+        onClick={onInsert}
+      >
+        Insert into the writing
+      </button>
+    </Tooltip>
+  )
+}
+
 /* ---- marking a passage with a keyword (ADR 0228) ------------------------------ */
 
 /**
@@ -436,6 +501,8 @@ function MarkSelection({
   suggestions,
   onMarkPassage,
   onUnmarkPassage,
+  onInsertPassage,
+  insertUnavailableReason,
 }: {
   material: MaterialItem
   /** The mount's own DOM-id prefix — the pane and the full page can show ONE material at
@@ -446,6 +513,8 @@ function MarkSelection({
   suggestions: readonly string[]
   onMarkPassage: MaterialReaderProps['onMarkPassage']
   onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
+  onInsertPassage: MaterialReaderProps['onInsertPassage']
+  insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
 }) {
   // The mark already on these exact words, if there is one — so selecting them again
   // shows what they carry, with each keyword's own remove.
@@ -469,6 +538,16 @@ function MarkSelection({
         disabled={!selection}
         disabledReason="Select words in this source first."
       />
+      {/* Beside the keyword, because it is the other thing a writer does with words they
+          have just picked out of a source (ADR 0230). Same selection, same sentence when
+          there is none, so the two controls never disagree about what is in hand. */}
+      <InsertPassageButton
+        words={words}
+        reason={selection ? insertUnavailableReason : 'Select words in this source first.'}
+        onInsert={() => {
+          if (selection) onInsertPassage(material.id, selection.start, selection.end)
+        }}
+      />
     </div>
   )
 }
@@ -484,12 +563,16 @@ function MarkedPassages({
   links,
   onUnmarkPassage,
   onGoToPassage,
+  onInsertPassage,
+  insertUnavailableReason,
 }: {
   material: MaterialItem
   marked: readonly MarkedPassage[]
   links: readonly MaterialPassageLink[]
   onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
   onGoToPassage: (passage: MarkedPassage) => void
+  onInsertPassage: MaterialReaderProps['onInsertPassage']
+  insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
 }) {
   if (marked.length === 0) return null
   const label = materialName(material)
@@ -542,6 +625,19 @@ function MarkedPassages({
                   >
                     Go to the words
                   </button>
+                  {/* The act the marking was for (ADR 0230): these words, in the
+                      writing, carrying their citation. A detached passage has no words
+                      left to take, which is the same condition "Go to the words" greys
+                      on — said here rather than left to be guessed. */}
+                  <InsertPassageButton
+                    words={passage.material.quote}
+                    reason={
+                      passage.material.state === 'attached'
+                        ? insertUnavailableReason
+                        : 'These words are not in the source any more.'
+                    }
+                    onInsert={() => onInsertPassage(material.id, passage.material.start, passage.material.end)}
+                  />
                   <button
                     type="button"
                     className="ed-control"
@@ -853,6 +949,8 @@ function MaterialFieldStack({
   keywordSuggestions,
   onMarkPassage,
   onUnmarkPassage,
+  onInsertPassage,
+  insertUnavailableReason,
   onAddSource,
   onEditSource,
   onMoveSource,
@@ -888,6 +986,8 @@ function MaterialFieldStack({
   keywordSuggestions: MaterialReaderProps['keywordSuggestions']
   onMarkPassage: MaterialReaderProps['onMarkPassage']
   onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
+  onInsertPassage: MaterialReaderProps['onInsertPassage']
+  insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
   onAddSource: MaterialReaderProps['onAddSource']
   onEditSource: MaterialReaderProps['onEditSource']
   onMoveSource: MaterialReaderProps['onMoveSource']
@@ -947,6 +1047,8 @@ function MaterialFieldStack({
         suggestions={keywordSuggestions}
         onMarkPassage={onMarkPassage}
         onUnmarkPassage={onUnmarkPassage}
+        onInsertPassage={onInsertPassage}
+        insertUnavailableReason={insertUnavailableReason}
       />
 
       <MaterialSources
@@ -963,6 +1065,8 @@ function MaterialFieldStack({
         marked={markedPassages}
         links={passageLinks}
         onUnmarkPassage={onUnmarkPassage}
+        onInsertPassage={onInsertPassage}
+        insertUnavailableReason={insertUnavailableReason}
         onGoToPassage={(passage) =>
           setReveal((previous) => ({
             start: passage.material.start,
@@ -1003,6 +1107,8 @@ export function MaterialView({
   keywordSuggestions,
   onMarkPassage,
   onUnmarkPassage,
+  onInsertPassage,
+  insertUnavailableReason,
   focusToken,
   sectionLinks = [],
   onJumpSection,
@@ -1095,6 +1201,8 @@ export function MaterialView({
         keywordSuggestions={keywordSuggestions}
         onMarkPassage={onMarkPassage}
         onUnmarkPassage={onUnmarkPassage}
+        onInsertPassage={onInsertPassage}
+        insertUnavailableReason={insertUnavailableReason}
         onAddSource={onAddSource}
         onEditSource={onEditSource}
         onMoveSource={onMoveSource}
@@ -1288,6 +1396,8 @@ export interface ReadBesidePaneProps {
   keywordSuggestions: MaterialReaderProps['keywordSuggestions']
   onMarkPassage: MaterialReaderProps['onMarkPassage']
   onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
+  onInsertPassage: MaterialReaderProps['onInsertPassage']
+  insertUnavailableReason: MaterialReaderProps['insertUnavailableReason']
   onAddSource: MaterialReaderProps['onAddSource']
   onEditSource: MaterialReaderProps['onEditSource']
   onMoveSource: MaterialReaderProps['onMoveSource']
@@ -1344,6 +1454,8 @@ export function ReadBesidePane({
   keywordSuggestions,
   onMarkPassage,
   onUnmarkPassage,
+  onInsertPassage,
+  insertUnavailableReason,
   onAddSource,
   onEditSource,
   onMoveSource,
@@ -1509,6 +1621,8 @@ export function ReadBesidePane({
               keywordSuggestions={keywordSuggestions}
               onMarkPassage={onMarkPassage}
               onUnmarkPassage={onUnmarkPassage}
+              onInsertPassage={onInsertPassage}
+              insertUnavailableReason={insertUnavailableReason}
               onAddSource={onAddSource}
               onEditSource={onEditSource}
               onMoveSource={onMoveSource}

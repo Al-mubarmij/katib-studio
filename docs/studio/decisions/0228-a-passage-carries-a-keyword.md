@@ -75,9 +75,12 @@ declared at type level; piece two decides the board's declaration.
 ### 5. What is out
 
 - The board across every source, and merging two keywords into one: piece two.
-- Inserting a marked passage into the draft with its citation: piece three, a command
-  rather than a drag. Airstory's Cards (`research/copywriting-discovery-tools-of-the-trade.md`
-  F7) describe an application sunsetted in February 2019, so no live drag exists to copy.
+- Inserting a marked passage into the draft with its citation: piece three, an act on
+  the passage rather than a drag. Airstory's Cards
+  (`research/copywriting-discovery-tools-of-the-trade.md` F7) describe an application
+  sunsetted in February 2019, so no live drag exists to copy. This ADR expected the
+  command registry to be its home; ADR 0230 found the registry cannot see a Material
+  body's selection and put a button on the passage instead.
 - Any grouping the studio works out for itself: Dovetail's AI clusters and Enterpret's
   frequency weights are both in F25 and refused here (ADR 0004).
 - "Tag" as a noun: Packaging owns Tags (`PackagingView.tsx:515`) and Help keeps "tag" as a

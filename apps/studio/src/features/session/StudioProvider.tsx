@@ -162,6 +162,7 @@ import {
   removeMaterialPassageLink as removeMaterialPassageLinkPure,
   markPassage as markPassagePure,
   unmarkPassage as unmarkPassagePure,
+  insertPassageIntoSection as insertPassageIntoSectionPure,
   renameProject as renameProjectPure,
   withProjectNamed,
   reopenPromise as reopenPromisePure,
@@ -997,6 +998,18 @@ export interface StudioValue {
   markMaterialPassage: (materialId: string, start: number, end: number, keyword: string) => void
   /** Take one keyword off a marked passage; the last one takes the mark with it. */
   unmarkMaterialPassage: (passageId: string, keyword: string) => void
+  /**
+   * Put a Material's own words into one Section of the writing, cited (ADR 0230). The
+   * words and the link land in ONE commit, so ⌘Z takes both back; `replaceTo` given, the
+   * body between `at` and it is replaced. Returns where the words landed, or `null` when
+   * core refused and said so.
+   */
+  insertMaterialPassage: (
+    materialId: string,
+    start: number,
+    end: number,
+    target: { sectionId: string; at: number; replaceTo?: number },
+  ) => { sectionId: string; start: number; end: number } | null
   reattachMaterialPassage: (
     linkId: string,
     endpoint: 'material' | 'manuscript',
@@ -4914,6 +4927,61 @@ export function StudioProvider({
     applyEdit((cur) => unmarkPassagePure(cur, passageId, keyword))
   }, [applyEdit])
 
+  /**
+   * THE SOURCE'S OWN WORDS, PUT INTO THE WRITING WITH THEIR CITATION (ADR 0230).
+   *
+   * The writer presses one control on a passage while reading, and the words land where
+   * the caret is, verbatim, already linked to where they came from.
+   *
+   * ONE COMMIT, so ⌘Z takes the words and the link back together. Core writes both
+   * halves into one document (`insertPassageIntoSection`) and this hands that single
+   * document to `commitEdit` the way `linkMaterialPassage` above does; two commits would
+   * let a writer undo the words and keep a citation pointing at nothing. And a commit is
+   * not a checkpoint: nothing reaches disk until the writer saves (ADR 0011).
+   *
+   * Core refuses rather than guesses — no words after trimming, a range neither text
+   * carries, a Material or Section that is gone — and a refusal leaves the document
+   * exactly as it was, so the notice is the only thing that happens.
+   */
+  const insertMaterialPassage = useCallback((
+    materialId: string,
+    start: number,
+    end: number,
+    target: { sectionId: string; at: number; replaceTo?: number },
+  ): { sectionId: string; start: number; end: number } | null => {
+    const cur = activeDocRef.current
+    if (!cur) return null
+    const landed = insertPassageIntoSectionPure(
+      cur,
+      {
+        materialId, materialStart: start, materialEnd: end,
+        sectionId: target.sectionId, at: target.at,
+        ...(target.replaceTo === undefined ? {} : { replaceTo: target.replaceTo }),
+      },
+      {
+        linkId: crypto.randomUUID(),
+        materialAnchorId: crypto.randomUUID(),
+        manuscriptAnchorId: crypto.randomUUID(),
+        now: nowIso(),
+      },
+    )
+    if (!landed) {
+      setNotice(errorNotice('Select words in this source, and a place in the writing to put them.'))
+      return null
+    }
+    commitEdit(cur, { ...landed.doc, updatedAt: nowIso() })
+    // Both names read off the document the writer now has, the same way `capturePaste`
+    // above names a matched source; a title the writer never typed reads as the studio's
+    // own word for it, never as an id (ADR 0013).
+    const section = landed.doc.sections.find((candidate) => candidate.id === target.sectionId)
+    const material = (landed.doc.materials ?? []).find((candidate) => candidate.id === materialId)
+    setNotice(infoNotice(
+      `Inserted into ${section?.title.trim() || 'Untitled section'}, ` +
+      `linked to ${material?.title.trim() || 'Untitled material'}.`,
+    ))
+    return { sectionId: target.sectionId, start: landed.start, end: landed.end }
+  }, [commitEdit])
+
   const reattachMaterialPassage = useCallback((
     linkId: string,
     endpoint: 'material' | 'manuscript',
@@ -5734,6 +5802,7 @@ export function StudioProvider({
       unlinkMaterialPassage,
       markMaterialPassage,
       unmarkMaterialPassage,
+      insertMaterialPassage,
       reattachMaterialPassage,
       undo,
       redo,
@@ -5918,6 +5987,7 @@ export function StudioProvider({
       unlinkMaterialPassage,
       markMaterialPassage,
       unmarkMaterialPassage,
+      insertMaterialPassage,
       reattachMaterialPassage,
       undo,
       redo,

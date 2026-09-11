@@ -112,7 +112,7 @@ interface ProseCanvasProps {
    * select it.
    */
   registerTitleFocus?: (focus: (() => void) | null) => void
-  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null) => void
+  registerRangeActions?: (actions: { read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string) => void } | null) => void
   /**
    * Hand the FORMATTING toggle up while this canvas is on screen, so ⌘B and the Edit
    * menu reach the same engine call the persistent toolbar's own buttons make (ADR

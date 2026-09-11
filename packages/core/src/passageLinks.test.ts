@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   addMaterialPassageLink,
+  addRangeComment,
   duplicateDocument,
+  insertPassageIntoSection,
+  markPassage,
+  markedPassageIntegrity,
   materialPassageLinkIntegrity,
   passageLinksForMaterial,
   passageLinksForSection,
@@ -92,5 +96,126 @@ describe('exact Material passage links', () => {
     })
     expect(toPlainText(linked)).toBe(toPlainText(doc()))
     expect(toMarkdown(linked)).toBe(toMarkdown(doc()))
+  })
+})
+
+/**
+ * ADR 0230: the writer is reading a source and presses one control on a passage; the
+ * words land in the writing, verbatim, already carrying the link that says where they
+ * came from. One document out, so one ⌘Z takes both back.
+ */
+const INSERT_STAMP = { linkId: 'link', materialAnchorId: 'ma', manuscriptAnchorId: 'sa', now: NOW }
+
+const insertDoc = (body = 'We know today.'): StudioDocument => ({
+  ...doc(),
+  sections: [{ id: 's', title: 'Opening', body }],
+})
+
+/** The whole of `rainfall fell by a third` (4–28 of the source), put at `at`. */
+function insert(
+  source: StudioDocument,
+  at: number,
+  options: { replaceTo?: number; range?: [number, number]; stamp?: typeof INSERT_STAMP } = {},
+) {
+  const [materialStart, materialEnd] = options.range ?? [4, 28]
+  return insertPassageIntoSection(
+    source,
+    {
+      materialId: 'm', materialStart, materialEnd, sectionId: 's', at,
+      ...(options.replaceTo === undefined ? {} : { replaceTo: options.replaceTo }),
+    },
+    options.stamp ?? INSERT_STAMP,
+  )
+}
+
+describe('a source passage put into the writing, cited (ADR 0230)', () => {
+  it('writes the words verbatim and pins the link over exactly them', () => {
+    const landed = insert(insertDoc(), 8)!
+    expect(landed.doc.sections[0]?.body).toBe('We know rainfall fell by a third today.')
+    expect([landed.start, landed.end]).toEqual([8, 32])
+    const link = landed.doc.passageLinks?.[0]
+    // No quotation marks, no attribution suffix: the citation is the link record.
+    expect(link?.manuscript).toMatchObject({ sectionId: 's', start: 8, end: 32, quote: 'rainfall fell by a third', state: 'attached' })
+    expect(link?.material).toMatchObject({ materialId: 'm', quote: 'rainfall fell by a third', state: 'attached' })
+    expect(materialPassageLinkIntegrity(landed.doc)).toEqual([])
+    expect(landed.doc.materials).toEqual(insertDoc().materials)
+  })
+
+  it('adds a space only where the words would otherwise fuse with their neighbours', () => {
+    // Both neighbours are already whitespace — nothing is added.
+    expect(insert(insertDoc('We know  today.'), 8)?.doc.sections[0]?.body)
+      .toBe('We know rainfall fell by a third today.')
+    // Neither is — one on each side.
+    const both = insert(insertDoc('Wetoday.'), 2)!
+    expect(both.doc.sections[0]?.body).toBe('We rainfall fell by a third today.')
+    expect(both.start).toBe(3)
+    // The start of the body has no neighbour before it, and the end none after it.
+    expect(insert(insertDoc(), 0)?.doc.sections[0]?.body).toBe('rainfall fell by a third We know today.')
+    expect(insert(insertDoc(), 14)?.doc.sections[0]?.body).toBe('We know today. rainfall fell by a third')
+    const empty = insert(insertDoc(''), 0)!
+    expect(empty.doc.sections[0]?.body).toBe('rainfall fell by a third')
+    expect([empty.start, empty.end]).toEqual([0, 24])
+  })
+
+  it('replaces a selection, which is what inserting at one means', () => {
+    const landed = insert(insertDoc('We know nothing today.'), 8, { replaceTo: 15 })!
+    expect(landed.doc.sections[0]?.body).toBe('We know rainfall fell by a third today.')
+    expect([landed.start, landed.end]).toEqual([8, 32])
+  })
+
+  it('trims the words the selection carried, and pins both ends to the trimmed range', () => {
+    // 3–29 takes the spaces on either side of the phrase with it.
+    const landed = insert(insertDoc(), 8, { range: [3, 29] })!
+    expect(landed.doc.sections[0]?.body).toBe('We know rainfall fell by a third today.')
+    expect(landed.doc.passageLinks?.[0]?.material).toMatchObject({ start: 4, end: 28, quote: 'rainfall fell by a third' })
+  })
+
+  it('keeps a comment that sits after the insertion point attached to its own words', () => {
+    const commented = addRangeComment(insertDoc(), 's', 8, 13, 'check this', {
+      commentId: 'c1', anchorId: 'c1-anchor', now: NOW,
+    })
+    const landed = insert(commented, 7)!
+    expect(landed.doc.sections[0]?.body).toBe('We know rainfall fell by a third today.')
+    expect(landed.doc.comments?.[0]?.anchor).toMatchObject({ start: 33, end: 38, quote: 'today', state: 'attached' })
+  })
+
+  it('leaves the document untouched when there is nothing honest to write', () => {
+    const source = insertDoc()
+    // Whitespace only, an unknown Material, an unknown Section, and a range neither text carries.
+    expect(insert(source, 8, { range: [3, 4] })).toBeNull()
+    expect(insert(source, 8, { range: [28, 4] })).toBeNull()
+    expect(insert(source, 8, { range: [4, 999] })).toBeNull()
+    expect(insert(source, -1)).toBeNull()
+    expect(insert(source, 99)).toBeNull()
+    expect(insert(source, 8, { replaceTo: 2 })).toBeNull()
+    expect(insertPassageIntoSection(source, {
+      materialId: 'nope', materialStart: 4, materialEnd: 28, sectionId: 's', at: 8,
+    }, INSERT_STAMP)).toBeNull()
+    expect(insertPassageIntoSection(source, {
+      materialId: 'm', materialStart: 4, materialEnd: 28, sectionId: 'nope', at: 8,
+    }, INSERT_STAMP)).toBeNull()
+  })
+
+  it('refuses a stamp id the document already owns, and a range that splits a grapheme', () => {
+    const once = insert(insertDoc(), 8)!
+    expect(insert(once.doc, 8)).toBeNull()
+    const emoji: StudioDocument = {
+      ...insertDoc(),
+      materials: [{ id: 'm', title: 'Report', sources: [], body: 'é 👩🏽‍💻 evidence' }],
+    }
+    // The link refuses it, so the spliced body goes with it rather than shipping uncited.
+    expect(insert(emoji, 8, { range: [0, 1] })).toBeNull()
+    expect(insert(emoji, 8, { range: [0, 10] })?.doc.sections[0]?.body)
+      .toBe('We know é 👩🏽‍💻 today.')
+  })
+
+  it('leaves a marked passage on the same source whole, and both integrity checks clean', () => {
+    const marked = markPassage(insertDoc(), 'm', 4, 28, 'Water', {
+      passageId: 'p', anchorId: 'p-anchor', now: NOW,
+    })
+    const landed = insert(marked, 8)!
+    expect(landed.doc.markedPassages?.[0]).toMatchObject({ keywords: ['Water'], material: { state: 'attached' } })
+    expect(markedPassageIntegrity(landed.doc)).toEqual([])
+    expect(materialPassageLinkIntegrity(landed.doc)).toEqual([])
   })
 })

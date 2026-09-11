@@ -937,6 +937,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     unlinkMaterialPassage,
     markMaterialPassage,
     unmarkMaterialPassage,
+    insertMaterialPassage,
     reattachMaterialPassage,
     wordCount,
     runtimeMinutes,
@@ -1278,7 +1279,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // by the binder (scroll-into-view) and the scroll-spy (highlight what's on screen).
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionEls = useRef(new Map<string, HTMLElement>())
-  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number) => void; focusSection: (sectionId: string) => void } | null>(null)
+  const rangeActions = useRef<{ read: () => CanvasBodySelection | null; readCaret: () => { sectionId: string; position: number } | null; focus: (sectionId: string, start: number, end: number, options?: { quiet?: boolean }) => void; focusSection: (sectionId: string) => void } | null>(null)
   const [commentSelection, setCommentSelection] = useState<CanvasBodySelection | null>(null)
   const [canAddComment, setCanAddComment] = useState(false)
   const [passageTarget, setPassageTarget] = useState<CanvasBodySelection | null>(null)
@@ -3791,6 +3792,92 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
 
   /**
+   * Where a source's words would go if the writer pressed Insert right now, or `null`
+   * when there is nowhere (ADR 0230). Only this page can answer it — the reader knows
+   * the passage, never the writing — so it travels to both mounts as ONE prop and the
+   * greyed button says the sentence rather than leaving it to be guessed.
+   *
+   * The section is the reactive half of the target rule below: `selectedSectionId` is
+   * where the writer last put the cursor, falling back to what is on screen, so a
+   * document with sections always has somewhere to receive words. The exact POINT inside
+   * it is read live at the press, because a caret moves without re-rendering this page.
+   */
+  const insertPassageUnavailable = selectedSection
+    ? null
+    : 'Put the cursor in the section that should receive the words.'
+
+  /**
+   * PUT A SOURCE'S OWN WORDS INTO THE WRITING, CITED (ADR 0230) — the act both of the
+   * reader's insert controls call.
+   *
+   * The target rule, in the order it is asked:
+   *
+   *  1. A live selection in the canvas is REPLACED by the words. That is what inserting
+   *     at a selection means in every editor, and saying it here is the whole reason
+   *     `read()` is asked before `readCaret()` — `readInsertPoint` answers with the END
+   *     of a selection, so asking it first would insert after the words the writer had
+   *     picked out and leave them standing.
+   *  2. Otherwise the caret, in the section it is in — the same `readCaret` the breath
+   *     mark and the section split already aim with.
+   *  3. Otherwise the end of the section the writer last worked in, with no blank line
+   *     added: the writer is reading a source, not looking at the manuscript, and the
+   *     section they were last in is the honest answer to "where was I".
+   *
+   * A selection spanning TWO sections is not one body range, so `read()` refuses it and
+   * the caret branch takes it: the words land at the end of that selection rather than
+   * replacing both halves of it. That is the refusal `Link source passage` and
+   * `Add comment` already make on a cross-section selection, not a new rule.
+   *
+   * After it lands, stay where the writer is, and the manuscript's caret goes after the
+   * inserted words in EVERY case, so the next passage lands after them. From the
+   * Read-beside pane the manuscript is on screen and the caret is put there in the open:
+   * the writer can keep typing. From the Material's own page the caret advances quietly —
+   * no scroll, no focus — because a writer inserting several passages in a row should not
+   * be thrown out of the source between each one. The notice says where the words went
+   * either way.
+   *
+   * The caret is placed the way `revealSection` places its own: a pending state, consumed
+   * by the effect below once the section's body really holds the words. A first cut waited
+   * one animation frame, as `jumpToLinkedPassage` does — but a jump's words are already on
+   * the page, and these are not: the canvas takes the new body in its own effect, after
+   * paint, so the frame fired on the old body and the caret stayed where it was. The
+   * 2026-09-12 walk met it as two passages landing in reverse order, from the pane and from
+   * the page alike (the page case never moved the caret at all).
+   */
+  const [pendingInsertCaret, setPendingInsertCaret] = useState<{ sectionId: string; position: number; quiet: boolean } | null>(null)
+  useEffect(() => {
+    if (!pendingInsertCaret) return
+    const body = activeDocument?.sections.find((section) => section.id === pendingInsertCaret.sectionId)?.body
+    if (body === undefined || body.length < pendingInsertCaret.position) return
+    setPendingInsertCaret(null)
+    rangeActions.current?.focus(
+      pendingInsertCaret.sectionId,
+      pendingInsertCaret.position,
+      pendingInsertCaret.position,
+      { quiet: pendingInsertCaret.quiet },
+    )
+  }, [pendingInsertCaret, activeDocument])
+  const insertSourcePassage = useCallback(
+    (materialId: string, start: number, end: number) => {
+      const selection = rangeActions.current?.read() ?? null
+      const caret = selection ? null : (rangeActions.current?.readCaret() ?? null)
+      const target = selection
+        ? { sectionId: selection.sectionId, at: selection.start, replaceTo: selection.end }
+        : caret
+          ? { sectionId: caret.sectionId, at: caret.position }
+          : selectedSection
+            ? { sectionId: selectedSection.id, at: selectedSection.body.length }
+            : null
+      if (!target) return
+      const landed = insertMaterialPassage(materialId, start, end, target)
+      if (!landed) return
+      setPickedSectionId(landed.sectionId)
+      setPendingInsertCaret({ sectionId: landed.sectionId, position: landed.end, quiet: projectView !== null })
+    },
+    [insertMaterialPassage, selectedSection, projectView],
+  )
+
+  /**
    * The way to a source before the "pull the source's words" copy can offer anything
    * (de-personalization #5): arm `Link source passage` over the card's OWN anchor and
    * open the pane, so the writer keeps looking at the card while they choose the source
@@ -5014,6 +5101,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             keywordSuggestions={keywordSuggestions}
             onMarkPassage={markMaterialPassage}
             onUnmarkPassage={unmarkMaterialPassage}
+            onInsertPassage={insertSourcePassage}
+            insertUnavailableReason={insertPassageUnavailable}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}
             onLinkPassage={completePassageLink}
@@ -5232,6 +5321,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             keywordSuggestions={keywordSuggestions}
             onMarkPassage={markMaterialPassage}
             onUnmarkPassage={unmarkMaterialPassage}
+            onInsertPassage={insertSourcePassage}
+            insertUnavailableReason={insertPassageUnavailable}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}
             onLinkPassage={completePassageLink}
