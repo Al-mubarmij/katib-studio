@@ -1554,6 +1554,35 @@ export function findConstraintBreaks(
           contextSnippet(text, span.start, span.end),
         )
       }
+      continue
+    }
+
+    /*
+     * THE WORDING RULES (ADR 0227) — the same match as `avoid` above, carrying the two
+     * things a rule has that a list does not: the word to say instead, and the reason.
+     *
+     * EVERY NOUN IN THE SENTENCE IS THE WRITER'S. The frame is four words long and the
+     * rest is quoted from the rule they wrote, which is the posture `JobWords` takes for
+     * the pack's words (`jobFindings.ts`): a studio that paraphrased the reason would be
+     * writing the brand's line for it. The reason is printed exactly as typed, with no
+     * punctuation added.
+     *
+     * EXACT MATCH, NO JUDGEMENT. It reports that the word is there. Whether the claim
+     * beside it is proven, and whether this is the one line the rule should bend for, is
+     * the writer's (ADR 0004) — the same posture `findSuperlatives` takes above.
+     */
+    if (constraint.id === 'say-instead') {
+      const norm = normalize(text)
+      for (const rule of constraint.rules ?? []) {
+        const words = rule.avoid.filter((w) => w.trim() !== '')
+        if (words.length === 0) continue
+        for (const span of phraseSpans(norm, withArabicArticle(words))) {
+          const parts = [`"${text.slice(span.start, span.end)}" is here.`]
+          if (rule.instead) parts.push(`You say "${rule.instead}".`)
+          if (rule.reason) parts.push(rule.reason)
+          say(parts.join(' '), contextSnippet(text, span.start, span.end))
+        }
+      }
     }
   }
   return out
@@ -1878,6 +1907,16 @@ export interface CheckInputs {
   readonly mustSay?: readonly string[]
   /** The terms the brief rules out. The mirror of `mustSay` above, same shape, same source. */
   readonly mustNotSay?: readonly string[]
+  /**
+   * The constraints the whole JOB declares (ADR 0227) — the wording rules the writer has
+   * written on the project, or the ones its project type seeds.
+   *
+   * They arrive as records rather than being read off the document, because the project
+   * is not here: core is handed the job's facts by the caller that holds them, the same
+   * way it is handed the brief's words above. They are `ActiveConstraint`s, which is
+   * core's own type, so nothing about a project leaks in with them.
+   */
+  readonly jobConstraints?: readonly ActiveConstraint[]
 }
 
 export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckFinding[] {
@@ -1906,8 +1945,12 @@ export function runChecks(doc: StudioDocument, inputs: CheckInputs = {}): CheckF
       ? lexiconWithOwnWords(inputs.arabicStems, ownArabic)
       : inputs.arabicStems
   // Read once for the whole document: the writer's constraints are the document's, not
-  // a section's, and they produce nothing at all until the writer has declared one.
-  const constraints = runs('constraint') ? constraintsOf(doc) : []
+  // a section's, and they produce nothing at all until the writer has declared one. The
+  // job's own are appended rather than merged (ADR 0227): they are a different scope, no
+  // id belongs to both, and a document that carries none still runs under the job's.
+  const constraints = runs('constraint')
+    ? [...constraintsOf(doc), ...(inputs.jobConstraints ?? [])]
+    : []
   // The language pair (ADR 0203): nothing at all until the document carries a language
   // with words in it, which is the real condition rather than a project type — so it is
   // in `UNIVERSAL_CHECKS` and asks `runs` nothing.

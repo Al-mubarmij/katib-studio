@@ -462,7 +462,7 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Constraints (Craft > Method)',
-          note: 'Rules you set yourself for this piece: a cap on the sentence, words you are avoiding, every sentence a question. Nothing is ever blocked as you type — where the writing crosses a rule you set, Findings says so under Constraints, and you decide.',
+          note: 'Rules you set yourself: a cap on the sentence, words you are avoiding, every sentence a question, and the words this job says instead. The first three are this piece’s. The wording rules hold across the job, and each carries your own reason, which Findings quotes where the word appears. Nothing is ever blocked as you type — where the writing crosses a rule you set, Findings says so under Constraints, and you decide.',
         },
       ],
     },

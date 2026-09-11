@@ -15,6 +15,12 @@ import {
   setWorrySettled,
   sparkOf,
   worriesOf,
+  projectConstraintsOf,
+  resolveJobConstraints,
+  setConstraintIn,
+  withProjectConstraints,
+  wordingRulesOf,
+  type ActiveConstraint,
 } from './craftInstruments'
 import { CONSTRAINT_KINDS, CRAFT_INSTRUMENTS, constraintKind, craftInstrument } from './craftCatalogue'
 import { duplicateDocument, type StudioDocument } from './document'
@@ -154,6 +160,7 @@ describe('the constraint family', () => {
       'sentence-cap',
       'avoid',
       'every-sentence-a-question',
+      'say-instead',
     ])
     // The shape and the words live in two modules so the credits do not travel with the
     // library (ADR 0187 §9). The catalogue is the join, and it is still ONE list in one
@@ -208,6 +215,72 @@ describe('the constraint family', () => {
       ],
     })
     expect(read).toEqual([{ id: 'sentence-cap', number: 7 }])
+  })
+})
+
+/**
+ * THE WORDING RULES (ADR 0227) — a writer's own rule, with its reason, over a whole job.
+ *
+ * The two halves proven here are the ones a wrong answer would be silent about: the rule
+ * lives on the PROJECT and nowhere else, and a rule the project type seeded stops being
+ * consulted the moment the writer has written anything of their own — including when
+ * what they wrote is nothing at all.
+ */
+describe('the job’s wording rules', () => {
+  const SEED: readonly ActiveConstraint[] = [
+    { id: 'say-instead', rules: [{ avoid: ['guaranteed'], reason: 'It needs a proof.' }] },
+  ]
+  const project = (): { metadata?: Record<string, unknown> } => ({})
+
+  it('carries the words, the word to say instead and the reason', () => {
+    const written = withProjectConstraints(project(), [
+      {
+        id: 'say-instead',
+        rules: [{ avoid: ['cheap'], instead: 'affordable', reason: 'The price is the proof.' }],
+      },
+    ])
+    expect(wordingRulesOf(resolveJobConstraints(written))).toEqual([
+      { avoid: ['cheap'], instead: 'affordable', reason: 'The price is the proof.' },
+    ])
+  })
+
+  it('reads the project type’s seed until the writer has written their own', () => {
+    const fresh = project()
+    expect(projectConstraintsOf(fresh)).toBeNull()
+    expect(wordingRulesOf(resolveJobConstraints(fresh, SEED))[0]?.avoid).toEqual(['guaranteed'])
+
+    const edited = withProjectConstraints(fresh, [
+      { id: 'say-instead', rules: [{ avoid: ['always'], reason: 'It needs a proof.' }] },
+    ])
+    expect(wordingRulesOf(resolveJobConstraints(edited, SEED))[0]?.avoid).toEqual(['always'])
+  })
+
+  it('does not hand a deleted seed back on the next read', () => {
+    const cleared = withProjectConstraints(project(), [])
+    expect(projectConstraintsOf(cleared)).toEqual([])
+    expect(resolveJobConstraints(cleared, SEED)).toEqual([])
+  })
+
+  it('keeps the rule off the document, where nothing would read it', () => {
+    const empty = doc()
+    expect(setConstraint(empty, 'say-instead', { rules: [{ avoid: ['cheap'] }] })).toBe(empty)
+    // And a rule that somehow reached a document on disk is not read back from one.
+    expect(constraintsOf({ constraints: [{ id: 'say-instead', rules: [{ avoid: ['cheap'] }] }] }))
+      .toEqual([])
+  })
+
+  it('treats a rule with no word in it as no rule at all, in either language', () => {
+    expect(setConstraintIn([], 'say-instead', { rules: [{ avoid: ['  ', ''] }] })).toEqual([])
+    const arabic = setConstraintIn([], 'say-instead', {
+      rules: [{ avoid: ['مضمون'], reason: 'يحتاج إلى دليل.' }],
+    })
+    expect(wordingRulesOf(arabic)[0]?.avoid).toEqual(['مضمون'])
+  })
+
+  it('returns the same project when nothing moved, and never stamps the writing', () => {
+    const written = withProjectConstraints(project(), SEED)
+    expect(withProjectConstraints(written, SEED)).toBe(written)
+    expect('updatedAt' in written).toBe(false)
   })
 })
 

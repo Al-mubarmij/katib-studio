@@ -21,7 +21,7 @@
  * Format pack's leaf ids do — it is never rendered as a promise that is kept.
  */
 
-import type { JobObservationId } from '@katib/core'
+import type { ActiveConstraint, JobObservationId } from '@katib/core'
 
 /**
  * The root nodes a project tree can show, as ids the tree resolves to a view.
@@ -184,6 +184,22 @@ export interface ProjectType {
    * type made before this looked like.
    */
   jobObservations?: readonly JobObservationId[]
+  /**
+   * The job-scoped constraints a project of this type starts under (ADR 0227) — today,
+   * the wording rules in its Craft drawer's rack.
+   *
+   * It is a SEED and not a setting: the list here is what a project reads while its
+   * writer has written nothing of their own, and the first edit in the rack stores the
+   * whole list on the project, so every rule can be reworded or deleted and none of them
+   * comes back (`resolveJobConstraints`, `craftInstruments.ts`).
+   *
+   * This is the type's OWN seam rather than the document seeds above, because a wording
+   * rule is a fact about the job and not about any document in it — the same level the
+   * brief and the names and terms already sit at. Absent means this type seeds no rule,
+   * which is what the video type and every type made before this means by saying
+   * nothing: the rack is there, and it is empty until the writer writes one.
+   */
+  constraints?: readonly ActiveConstraint[]
   /**
    * The Formats this type offers FROM SCRATCH — a blank document, not derived from
    * anything (ADR 0207, completing ADR 0135's seam).
@@ -434,6 +450,36 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   // other keeps, and a proof nothing draws on. The Message's `laneRole` and `proofRole`
   // are the other half of the declaration (`formats.ts`).
   jobObservations: ['pillar', 'payoff', 'proof'],
+  /*
+   * ONE WORDING RULE TO START WITH: the certainty words (ADR 0227, ruling the A24 line
+   * ADR 0223 §3 item 4 made). A campaign's copy reaches for a word that promises a
+   * result, and the rule says beside it that a certainty word needs a proof. The studio
+   * never judges whether the proof is there or whether it holds — the finding says the
+   * word is here and the reason the writer's brand gave, and stops (ADR 0004).
+   *
+   * WHY THESE WORDS AND NOT THE OBVIOUS ONES. "Best", "leading", "premier", "best
+   * selling", "no 1" and "number one" are already the superlative check's, from the one
+   * regulator that publishes an enumeration (`checks.ts`, `research/superlative-and-
+   * unsupported-claims.md`). Restating them here would report one word twice on one
+   * span, so the list holds the certainty words no published list holds — which is
+   * exactly why they are the WRITER's rule rather than the studio's check.
+   *
+   * THE ARABIC IS NOT A TRANSLATION OF THE ENGLISH, and it carries الأفضل where the
+   * English does not. `ARABIC_SUPERLATIVES` is empty on purpose, because no regulator in
+   * the region publishes a list and `checks.ts` refuses to invent one; a writer's own
+   * rule is the studio's answer to that silence, and it is the writer's to edit.
+   */
+  constraints: [
+    {
+      id: 'say-instead',
+      rules: [
+        {
+          avoid: ['guaranteed', 'always', 'proven', 'risk free', 'مضمون', 'دائما', 'الأفضل'],
+          reason: 'A certainty word needs a proof beside it.',
+        },
+      ],
+    },
+  ],
   // Empty on purpose, exactly as the video type's is — see the field's own note. The set
   // is declared by each Format, and the recipe is named by `publishRecipeId` below.
   deliverableSetIds: [],

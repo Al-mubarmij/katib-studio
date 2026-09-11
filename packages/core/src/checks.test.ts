@@ -704,6 +704,61 @@ describe('constraints — the check the WRITER declares (ADR 0187)', () => {
     const declared = { ...base, constraints: [{ id: 'sentence-cap' as const, number: 4 }] }
     expect(runChecks(declared).some((f) => f.check === 'constraint')).toBe(true)
   })
+
+  /**
+   * THE WORDING RULES (ADR 0227) — the writer's own rule, read back in their own words.
+   *
+   * The sentence a hit lands with is the thing worth pinning: every noun in it came from
+   * the rule, so a studio that started paraphrasing the reason would fail here.
+   */
+  describe('the words this job says instead', () => {
+    const rule = [
+      {
+        id: 'say-instead' as const,
+        rules: [
+          { avoid: ['cheap'], instead: 'affordable', reason: 'The price is the proof.' },
+          { avoid: ['مضمون'], reason: 'كل كلمة يقين تحتاج دليلا بجانبها.' },
+        ],
+      },
+    ]
+
+    it('names the word, the word to say instead, and the writer’s own reason', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'It is cheap and it is good.', rule)
+      expect(found).toHaveLength(1)
+      expect(found[0]!.check).toBe('constraint')
+      expect(found[0]!.label).toBe('Constraints')
+      expect(found[0]!.message).toBe('"cheap" is here. You say "affordable". The price is the proof.')
+    })
+
+    it('reads Arabic through the article and the attached prefixes', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'نتيجة مضمونة والمضمون هنا.', rule)
+      expect(found).toHaveLength(1)
+      expect(found[0]!.message).toContain('كل كلمة يقين')
+    })
+
+    it('says only what it can see when the rule names no replacement', () => {
+      const found = findConstraintBreaks(SID, TITLE, 'A guaranteed result.', [
+        { id: 'say-instead', rules: [{ avoid: ['guaranteed'], reason: 'It needs a proof.' }] },
+      ])
+      expect(found[0]!.message).toBe('"guaranteed" is here. It needs a proof.')
+    })
+
+    it('fires on a document that declares no constraint of its own', () => {
+      const doc: StudioDocument = {
+        id: 'd2',
+        title: 'An asset',
+        formatId: 'essay',
+        status: 'draft',
+        sections: [{ id: SID, title: TITLE, body: 'It is cheap.' }],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }
+      expect(runChecks(doc).some((f) => f.check === 'constraint')).toBe(false)
+      const found = runChecks(doc, { jobConstraints: rule }).filter((f) => f.check === 'constraint')
+      expect(found).toHaveLength(1)
+      expect(found[0]!.message).toContain('affordable')
+    })
+  })
 })
 
 

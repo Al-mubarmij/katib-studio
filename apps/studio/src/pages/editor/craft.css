@@ -418,6 +418,27 @@
   resize: vertical;
 }
 
+/* One wording rule (ADR 0227) — the field stack this file already uses, in a fieldset,
+   because the three fields are one record and the legend names it. */
+.ed-craft-rule {
+  margin: 0;
+  margin-block-end: var(--w-space-2);
+  padding: var(--w-space-2);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+}
+.ed-craft-rule-foot {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--w-space-2);
+}
+
 /* The obvious takes — five numbered slots. */
 .ed-craft-obvious {
   list-style: none;

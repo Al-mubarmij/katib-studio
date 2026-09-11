@@ -13,7 +13,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 3 | R3 | records | Reference: an index by genre, dead files archived, banners, index rows required | landed | — | 0221 | 2026-09-11 |
 | 4 | R4 | records | Atlas and 360: the research-pass count fixed, the Facebook caveat stated once | landed | — | 0221 | 2026-09-11 |
 | 5 | R5 | records | Memory: old-Deewan files deleted, CLAUDE.md duplicates deleted, index rebuilt | landed | — | 0221 | 2026-09-11 |
-| 6 | C0 | copywriting | The studio around the copywriter: six instruments the writer operates | active | 6 → 4 → 1 → 5 → 2 → 3, one ADR and one commit each; 6 and 4 landed (0224, 0225), the rest building | 0223 0224 0225 | 2026-09-11 |
+| 6 | C0 | copywriting | The studio around the copywriter: six instruments the writer operates | active | 6 → 4 → 1 → 5 → 2 → 3, one ADR and one commit each; 6, 4 and 5 landed (0224, 0225, 0227); 1, 2 and 3 building | 0223 0224 0225 0227 | 2026-09-11 |
 | 7 | C1 | copywriting | The ad set, the Ad-Variant Matrix | deviated | The result card and the feed card; the slots and their caps shipped | 0201 0202 0206 | 2026-09-05 |
 | 8 | C2 | copywriting | The web page, the Section-Stack | deviated | The responsive page frame; the five typed sections and the paginated page shipped | 0202 0210 | 2026-09-05 |
 | 9 | C3 | copywriting | The email and its sequence, the Email-Sequence Builder | deviated | The inbox row and the timeline shelf; the sequence node and its days shipped | 0202 0205 | 2026-09-05 |

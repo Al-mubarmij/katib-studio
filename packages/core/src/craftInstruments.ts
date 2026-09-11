@@ -261,10 +261,52 @@ export function obviousTakeCount(doc: StudioDocument): number {
  */
 
 /** The constraints this build ships. Adding one is a row here plus a case in `checks.ts`. */
-export type ConstraintId = 'sentence-cap' | 'avoid' | 'every-sentence-a-question'
+export type ConstraintId = 'sentence-cap' | 'avoid' | 'every-sentence-a-question' | 'say-instead'
 
 /** What the writer sets when they pull a constraint on. */
-export type ConstraintParameter = 'number' | 'words' | 'none'
+export type ConstraintParameter = 'number' | 'words' | 'none' | 'wording'
+
+/**
+ * WHICH RECORD A CONSTRAINT SITS ON (ADR 0227).
+ *
+ * `document` is where every constraint sat until the wording rules: a cap on the
+ * sentence is a decision about THIS piece, and the piece is the document. `job` is the
+ * project, because the wording the brand has settled on does not change between the
+ * Message and the email cut out of it — the same reasoning `brief.ts` and `lexicon.ts`
+ * already give for the records that live one level up.
+ *
+ * It is a field rather than a list of ids somewhere else so that the rack, the reader
+ * and the writer all learn the answer from the shape itself.
+ */
+export type ConstraintScope = 'document' | 'job'
+
+/**
+ * ONE WORDING RULE: the words the brand does not use, the word it uses instead, and why.
+ *
+ * The reason is the field that makes this more than a second avoid-list. A word list
+ * says a word is out; a rule says what to write and what the decision rests on, which is
+ * what a writer coming back to a job in three weeks, or a second writer on the same
+ * brand, actually needs. `changed` is the day the writer last touched the rule — the
+ * maintenance half the corpus records (`copywriting-discovery-the-copywriters-day.md`
+ * F22: a living guide's changes carry a date and the reason, not just the new text).
+ *
+ * `instead` and `reason` may both be blank. A rule with neither is an avoid-list with
+ * extra steps and the writer will feel that; the studio does not refuse it.
+ */
+export interface WordingRule {
+  /** The words this rule rules out — the writer's own, in either language. */
+  avoid: string[]
+  /** The word to say instead. Blank when the rule names none. */
+  instead?: string
+  /** Why, in the writer's own words. One line. */
+  reason?: string
+  /**
+   * When the writer last changed this rule, as an ISO instant — the same stamp the
+   * founding note and a parked worry carry. A rule nobody has changed has no date, which
+   * is why a seeded one arrives without one: the studio wrote it, not the writer.
+   */
+  changed?: string
+}
 
 /** One constraint the writer has pulled on, with what they set it to. */
 export interface ActiveConstraint {
@@ -273,6 +315,8 @@ export interface ActiveConstraint {
   number?: number
   /** Set for a `words` constraint — the writer's own list, in either language. */
   words?: string[]
+  /** Set for a `wording` constraint — the job's rules, in the order the writer keeps them. */
+  rules?: WordingRule[]
 }
 
 /**
@@ -293,14 +337,17 @@ export interface ActiveConstraint {
 export interface ConstraintShape {
   id: ConstraintId
   parameter: ConstraintParameter
+  /** Which record holds it: the document, or the whole job (ADR 0227). */
+  scope: ConstraintScope
   /** The starting value for a `number` constraint. */
   defaultNumber?: number
 }
 
 export const CONSTRAINT_SHAPES: readonly ConstraintShape[] = [
-  { id: 'sentence-cap', parameter: 'number', defaultNumber: 15 },
-  { id: 'avoid', parameter: 'words' },
-  { id: 'every-sentence-a-question', parameter: 'none' },
+  { id: 'sentence-cap', parameter: 'number', scope: 'document', defaultNumber: 15 },
+  { id: 'avoid', parameter: 'words', scope: 'document' },
+  { id: 'every-sentence-a-question', parameter: 'none', scope: 'document' },
+  { id: 'say-instead', parameter: 'wording', scope: 'job' },
 ]
 
 /** Look a constraint's shape up by id. Returns null for anything this build does not have. */
@@ -308,16 +355,45 @@ export function constraintShape(id: string): ConstraintShape | null {
   return CONSTRAINT_SHAPES.find((c) => c.id === id) ?? null
 }
 
-/** The constraints the writer has pulled on, in catalogue order. Tolerant: unknown ids drop. */
-export function constraintsOf(doc: { constraints?: unknown }): ActiveConstraint[] {
-  if (!Array.isArray(doc.constraints)) return []
+/** The wording rules in a stored value, dropping anything that is not one. */
+function readRules(value: unknown): WordingRule[] {
+  if (!Array.isArray(value)) return []
+  const out: WordingRule[] = []
+  for (const raw of value) {
+    if (typeof raw !== 'object' || raw === null) continue
+    const { avoid, instead, reason, changed } = raw as Record<string, unknown>
+    if (!Array.isArray(avoid)) continue
+    // A rule with no word to match on can never fire, so it is not a rule. The other
+    // three fields are the writer's prose and are kept exactly as they were typed.
+    const words = avoid.filter((w): w is string => typeof w === 'string' && w.trim() !== '')
+    if (words.length === 0) continue
+    const rule: WordingRule = { avoid: words }
+    if (typeof instead === 'string' && instead.trim() !== '') rule.instead = instead
+    if (typeof reason === 'string' && reason.trim() !== '') rule.reason = reason
+    if (typeof changed === 'string' && changed.trim() !== '') rule.changed = changed
+    out.push(rule)
+  }
+  return out
+}
+
+/**
+ * Read a stored constraint list at ONE scope, in catalogue order.
+ *
+ * Tolerant in the two ways every reader here is: an id this build does not have drops,
+ * and a constraint set to nothing drops rather than being kept as a rule that can never
+ * be crossed. It also drops a constraint belonging to the OTHER scope, which is how one
+ * fact keeps one home: a wording rule found on a document is not read, because the job
+ * is where it lives (ADR 0227).
+ */
+function readConstraints(value: unknown, scope: ConstraintScope): ActiveConstraint[] {
+  if (!Array.isArray(value)) return []
   const seen = new Set<ConstraintId>()
   const out: ActiveConstraint[] = []
-  for (const raw of doc.constraints) {
+  for (const raw of value) {
     if (typeof raw !== 'object' || raw === null) continue
-    const { id, number, words } = raw as Record<string, unknown>
+    const { id, number, words, rules } = raw as Record<string, unknown>
     const spec = typeof id === 'string' ? constraintShape(id) : null
-    if (!spec || seen.has(spec.id)) continue
+    if (!spec || spec.scope !== scope || seen.has(spec.id)) continue
     seen.add(spec.id)
     const active: ActiveConstraint = { id: spec.id }
     if (spec.parameter === 'number') {
@@ -330,10 +406,20 @@ export function constraintsOf(doc: { constraints?: unknown }): ActiveConstraint[
       if (list.length === 0) continue
       active.words = list
     }
+    if (spec.parameter === 'wording') {
+      const list = readRules(rules)
+      if (list.length === 0) continue
+      active.rules = list
+    }
     out.push(active)
   }
   const order = CONSTRAINT_SHAPES.map((c) => c.id)
   return out.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+}
+
+/** The constraints the writer has pulled on for this DOCUMENT, in catalogue order. */
+export function constraintsOf(doc: { constraints?: unknown }): ActiveConstraint[] {
+  return readConstraints(doc.constraints, 'document')
 }
 
 /** Is this constraint pulled on? */
@@ -346,22 +432,33 @@ export function activeConstraint(doc: StudioDocument, id: ConstraintId): ActiveC
   return constraintsOf(doc).find((c) => c.id === id) ?? null
 }
 
+/** What the writer set a constraint to, whichever parameter it takes. */
+export interface ConstraintValue {
+  number?: number
+  words?: string[]
+  rules?: readonly WordingRule[]
+}
+
 /**
- * Pull a constraint on, change what it is set to, or let it go (`value` of null).
+ * Pull a constraint on, change what it is set to, or let it go (`value` of null) — on a
+ * constraint LIST, whichever record is holding it.
  *
- * A `words` constraint with an empty list and a `number` constraint set to zero are
- * both the SAME thing as letting it go, so they take that path rather than storing a
- * constraint that can never be crossed. Removing the last one deletes the key.
+ * A `words` constraint with an empty list, a `number` constraint set to zero and a
+ * `wording` constraint with no rules left are all the SAME thing as letting it go, so
+ * they take that path rather than storing a constraint that can never be crossed.
+ *
+ * It is the list and not the document that this takes, because two records hold one now:
+ * the document holds the caps and the avoid-list, the project holds the wording rules,
+ * and one implementation serves both (ADR 0046, ADR 0227).
  */
-export function setConstraint(
-  doc: StudioDocument,
+export function setConstraintIn(
+  list: readonly ActiveConstraint[],
   id: ConstraintId,
-  value: { number?: number; words?: string[] } | null,
-): StudioDocument {
+  value: ConstraintValue | null,
+): ActiveConstraint[] {
   const spec = constraintShape(id)
-  if (!spec) return doc
-  const current = constraintsOf(doc)
-  const without = current.filter((c) => c.id !== id)
+  if (!spec) return [...list]
+  const without = list.filter((c) => c.id !== id)
 
   let next: ActiveConstraint | null = null
   if (value !== null) {
@@ -369,18 +466,124 @@ export function setConstraint(
     if (spec.parameter === 'number') {
       const n = Math.trunc(value.number ?? 0)
       if (Number.isFinite(n) && n > 0) candidate.number = n
-      else return applyConstraints(doc, without)
+      else return without
     }
     if (spec.parameter === 'words') {
-      const list = (value.words ?? []).map((w) => w.trim()).filter((w) => w !== '')
-      if (list.length === 0) return applyConstraints(doc, without)
-      candidate.words = list
+      const words = (value.words ?? []).map((w) => w.trim()).filter((w) => w !== '')
+      if (words.length === 0) return without
+      candidate.words = words
+    }
+    if (spec.parameter === 'wording') {
+      const rules = readRules(value.rules)
+      if (rules.length === 0) return without
+      candidate.rules = rules
     }
     next = candidate
   }
 
   const wanted = next ? [...without, next] : without
-  return applyConstraints(doc, wanted)
+  const order = CONSTRAINT_SHAPES.map((c) => c.id)
+  return [...wanted].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+}
+
+/**
+ * Set one of the DOCUMENT'S constraints. Removing the last one deletes the key.
+ *
+ * A job-scoped id is refused rather than written here, so a wording rule cannot end up
+ * on a document where nothing would read it (`setProjectConstraint` is its door).
+ */
+export function setConstraint(
+  doc: StudioDocument,
+  id: ConstraintId,
+  value: ConstraintValue | null,
+): StudioDocument {
+  const spec = constraintShape(id)
+  if (!spec || spec.scope !== 'document') return doc
+  return applyConstraints(doc, setConstraintIn(constraintsOf(doc), id, value))
+}
+
+/* ------------------------------------------------------------------------- *
+ * The JOB's constraints — the wording the brand has settled on (ADR 0227).
+ * ------------------------------------------------------------------------- */
+
+/**
+ * WHERE A WORDING RULE LIVES, and why it is not on the document.
+ *
+ * The instrument is "never 'cheap'; say 'affordable', because the price is the proof",
+ * and a brand does not change its mind about that between the Message and the email cut
+ * out of it. A document-scoped rule would be re-typed once per asset and would disagree
+ * with itself by the third one. So the list sits on the PROJECT, in the same
+ * forward-compat `metadata` bag the brief (`brief.ts`) and the names and terms
+ * (`lexicon.ts`) already use: a project written before the key existed simply has no key.
+ *
+ * THERE IS NO MIGRATION FROM DOCUMENTS, for `lexicon.ts`'s reason rather than
+ * `brief.ts`'s: the brief needed a read-time rule because it was MOVING a record that
+ * already existed on documents, and no document has ever carried a wording rule. There
+ * is nothing on disk to read forward.
+ *
+ * WHAT IS READ FORWARD is the project TYPE's seed (`resolveJobConstraints`), and the
+ * rule there is the brief's: once the writer has written anything, the stored list is
+ * the answer, INCLUDING when they have emptied it. That is why the key is stored even
+ * for an empty list — a seeded rule the writer deleted must not come back on the next
+ * read, which is exactly what `withProjectBrief` stores an empty record for.
+ */
+
+/** The `metadata` key a project's own constraints are stored under. Never renamed. */
+export const PROJECT_CONSTRAINTS_KEY = 'constraints'
+
+/** The narrow shape these helpers need of a project — its bag, and nothing else. */
+export interface ConstraintCarrier {
+  metadata?: Record<string, unknown>
+}
+
+/**
+ * The job's OWN constraints, or null when it has never had any written.
+ *
+ * Null and empty are different answers, and the difference is the seed: null means
+ * "nothing stored, use what the project type declares", while an empty list means "the
+ * writer cleared it" and the seed does not come back.
+ */
+export function projectConstraintsOf(project: ConstraintCarrier): ActiveConstraint[] | null {
+  const raw = project.metadata?.[PROJECT_CONSTRAINTS_KEY]
+  if (raw === undefined) return null
+  return readConstraints(raw, 'job')
+}
+
+/**
+ * The constraints this job runs under: its own if the writer has written any, otherwise
+ * the ones its project type seeds. Never null — a job with neither runs under none.
+ */
+export function resolveJobConstraints(
+  project: ConstraintCarrier,
+  seeded: readonly ActiveConstraint[] = [],
+): ActiveConstraint[] {
+  return projectConstraintsOf(project) ?? readConstraints(seeded, 'job')
+}
+
+/**
+ * Store the job's constraints. Returns the SAME reference on a no-op, and never stamps
+ * `updatedAt` — the posture `withProjectBrief` and `withProjectLexicon` both take,
+ * because this is a fact about the project rather than an edit to the writing.
+ *
+ * AN EMPTY LIST IS STORED, which is where this parts from `withProjectLexicon`, and the
+ * seed is the reason. A writer who deletes the one rule their project type seeded has
+ * decided something, and a project left with no key would read the seed forward again on
+ * the next open and hand the rule back. So the key is written, an empty list means "the
+ * writer cleared it", and nothing calls this on a rack that was merely opened.
+ */
+export function withProjectConstraints<T extends ConstraintCarrier>(
+  project: T,
+  list: readonly ActiveConstraint[],
+): T {
+  const wanted = readConstraints(list, 'job')
+  const stored = projectConstraintsOf(project)
+  if (stored !== null && JSON.stringify(stored) === JSON.stringify(wanted)) return project
+  return { ...project, metadata: { ...project.metadata, [PROJECT_CONSTRAINTS_KEY]: wanted } }
+}
+
+/** The wording rules inside a constraint list, in the order the writer keeps them. */
+export function wordingRulesOf(list: readonly ActiveConstraint[]): WordingRule[] {
+  return list.find((c) => c.id === 'say-instead')?.rules ?? []
 }
 
 /** Write the list back, in catalogue order, deleting the key when nothing is left. */

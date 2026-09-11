@@ -169,3 +169,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
 | 2026-09-11 | C0 | records | C0 planned as six instruments from a 52-operation harvest and a grounding of 39 shipped controls | 0223 | — |
 | 2026-09-11 | C0 | landed | Instrument 6: a Pillar's carriers listed in the Inspector before the cut; the cut already shipped | 0224 | — |
 | 2026-09-11 | C0 | landed | Instrument 4: a word in Names and terms renamed in every document of the job, with the where-list | 0225 | — |
+| 2026-09-11 | C0 | landed | Instrument 5: a wording rule with its reason, on the job, fires in every document; the campaign seeds one | 0227 | — |

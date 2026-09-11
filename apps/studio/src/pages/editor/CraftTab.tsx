@@ -1,4 +1,13 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import {
   ACT_CHOICES,
   DEFAULT_ACTS,
@@ -19,9 +28,13 @@ import {
   sparkOf,
   takePreview,
   worriesOf,
+  wordingRulesOf,
+  type ActiveConstraint,
   type ConstraintId,
+  type ConstraintValue,
   type IdeaQuestionSetId,
   type Section,
+  type WordingRule,
 } from '@katib/core'
 // Its own path, not the barrel: the barrel sits in the entry chunk, and this module
 // joins its catalogues at module scope, so re-exported there its credits ride in the
@@ -102,6 +115,21 @@ import './craft.css'
  * the entry says so with what was searched: freezing a note against the writer's own
  * edits (only Notion's generic, reversible page lock), and pinning an obvious take as
  * "TAKEN" (no ideation tool ships a claimed/off-limits state) — neither ships here.
+ *
+ * Precedent for the WORDING RULES in that same rack (ADR 0227), both recorded with their
+ * form in research/copywriting-discovery-reviewers-eye-and-adjacent-trades.md, so this is
+ * a transcription rather than a claim: F8 is Vale (vale.sh, plus Google's and Microsoft's
+ * published styles), where one rule is a small record matching a pattern and a style is a
+ * named folder of related rules, and a style's rules over a document give "a list of
+ * flagged spans with the rule that fired", binary or a severity, never a score. F20 is
+ * ASD-STE100, the older and larger case of the same shape: ~900 approved words, one
+ * meaning each, 53 rules, checked mechanically by Boeing's own Simplified English
+ * Checker, "entirely mechanical, plain pass/fail against a fixed list — no score". The
+ * rule's upkeep is research/copywriting-discovery-the-copywriters-day.md F22, whose
+ * living guide carries "changes that carry a date and the REASON for the change, not just
+ * the new text" — this rule's reason field and its date — and F27, where the guide a
+ * client does not have is written small, inside the first job, which is the size shipped
+ * here.
  *
  * Ideate's fourth card, the named ways into a subject, has NO software precedent to
  * transcribe and that is a checked finding, not an omission:
@@ -635,15 +663,18 @@ function MethodPanel({
 }
 
 /**
- * THE CONSTRAINT RACK — the rules the writer has pulled on for this piece.
+ * THE CONSTRAINT RACK — the rules the writer has pulled on.
  *
  * One row per constraint in the catalogue: a checkbox that turns it on, the plain name,
  * the credit as a caption underneath (ADR 0004), and — when it is on — the one control
  * it needs. Nothing here blocks a keystroke; the crossings arrive in Findings with every
  * other observation about the text (ADR 0013). The reasoning is in `craftInstruments.ts`.
+ *
+ * Three rows are this PIECE'S and one is the whole JOB'S (ADR 0227). The rack does not
+ * know which: it reads `spec.scope` and writes through whichever door that names.
  */
 function ConstraintRack() {
-  const { activeDocument, setConstraint } = useStudio()
+  const { activeDocument, setConstraint, jobConstraints, setJobConstraint } = useStudio()
   /*
    * A constraint with nothing set is not STORED — an avoid-list with no words in it
    * constrains nothing, and storing it would leave residue on the document for a rule
@@ -652,43 +683,80 @@ function ConstraintRack() {
    * as long as the panel is open. It is a view fact, not a document fact.
    */
   const [opened, setOpened] = useState<readonly ConstraintId[]>([])
+  /*
+   * The same rule for a wording rule that has no word in it yet (ADR 0227): it cannot be
+   * stored, and the writer has to be able to start one and then type. A started rule
+   * that gains a word moves into the stored list on that keystroke, and the ones still
+   * empty stay here, after them, until the drawer closes.
+   */
+  const [started, setStarted] = useState<readonly WordingRule[]>([])
+  const rackId = useId()
   if (!activeDocument) return null
-  const on = (id: ConstraintId) => activeConstraint(activeDocument, id)
-  const isOn = (id: ConstraintId) => on(id) !== null || opened.includes(id)
-  const count = CONSTRAINT_KINDS.filter((kind) => on(kind.id) !== null).length
+
+  /* WHICH RECORD A ROW READS is the shape's own answer (ADR 0227): the caps and the
+     avoid-list are this document's, the wording rules are the whole job's. The rack asks
+     `spec.scope` rather than any id, so a second job-scoped constraint needs no change
+     here at all. */
+  const on = (spec: ConstraintSpec): ActiveConstraint | null =>
+    spec.scope === 'job'
+      ? (jobConstraints.find((c) => c.id === spec.id) ?? null)
+      : activeConstraint(activeDocument, spec.id)
+  const set = (spec: ConstraintSpec, value: ConstraintValue | null) => {
+    if (spec.scope === 'job') setJobConstraint(spec.id, value)
+    else setConstraint(spec.id, value)
+  }
+  const isOn = (spec: ConstraintSpec) => on(spec) !== null || opened.includes(spec.id)
+  const count = CONSTRAINT_KINDS.filter((kind) => on(kind) !== null).length
 
   const toggle = (spec: ConstraintSpec, next: boolean) => {
     setOpened((cur) => (next ? [...cur, spec.id] : cur.filter((id) => id !== spec.id)))
     if (!next) {
-      setConstraint(spec.id, null)
+      set(spec, null)
+      if (spec.parameter === 'wording') setStarted([])
       return
     }
-    if (spec.parameter === 'number') setConstraint(spec.id, { number: spec.defaultNumber ?? 1 })
-    else if (spec.parameter === 'none') setConstraint(spec.id, {})
+    if (spec.parameter === 'number') set(spec, { number: spec.defaultNumber ?? 1 })
+    else if (spec.parameter === 'none') set(spec, {})
+    else if (spec.parameter === 'wording' && on(spec) === null) setStarted([{ avoid: [] }])
+  }
+
+  /*
+   * Write the whole list back. A rule with no word in it cannot fire, so it stays here
+   * as a started one; the rest are the job's, in the order the writer keeps them. The
+   * date is stamped by the caller that changed a rule, never here, so opening the rack
+   * and closing it again leaves every date where it was.
+   */
+  const writeRules = (spec: ConstraintSpec, next: readonly WordingRule[]) => {
+    const hasWord = (rule: WordingRule) => rule.avoid.some((word) => word.trim() !== '')
+    const keep = next.filter(hasWord)
+    setStarted(next.filter((rule) => !hasWord(rule)))
+    set(spec, keep.length > 0 ? { rules: keep } : null)
   }
 
   return (
     <>
       <ul className="ed-craft-constraints">
         {CONSTRAINT_KINDS.map((spec) => {
-          const active = on(spec.id)
+          const active = on(spec)
           return (
             <li key={spec.id} className="ed-craft-constraint">
               <label className="ed-craft-constraint-label">
                 <input
                   type="checkbox"
                   className="ed-craft-constraint-box"
-                  checked={isOn(spec.id)}
+                  checked={isOn(spec)}
                   onChange={(e) => toggle(spec, e.target.checked)}
                 />
                 <span className="ed-craft-constraint-body">
                   <span className="w-value ed-craft-constraint-name">{spec.name}</span>
+                  {/* Where a row holds is part of what declaring it DOES, so it is in the
+                      catalogue's own one-line summary and said nowhere else on the row. */}
                   <span className="w-note ed-craft-constraint-summary">{spec.summary}</span>
                   <span className="w-meta ed-craft-constraint-credit">{spec.attribution}</span>
                 </span>
               </label>
 
-              {isOn(spec.id) && spec.parameter === 'number' && (
+              {isOn(spec) && spec.parameter === 'number' && (
                 <p className="ed-craft-constraint-set">
                   <label className="w-label ed-craft-constraint-field">
                     <span>{spec.unitLabel}</span>
@@ -697,13 +765,13 @@ function ConstraintRack() {
                       min={1}
                       className="ed-control ed-craft-constraint-number"
                       value={active?.number ?? spec.defaultNumber ?? 1}
-                      onChange={(e) => setConstraint(spec.id, { number: Number(e.target.value) })}
+                      onChange={(e) => set(spec, { number: Number(e.target.value) })}
                     />
                   </label>
                 </p>
               )}
 
-              {isOn(spec.id) && spec.parameter === 'words' && (
+              {isOn(spec) && spec.parameter === 'words' && (
                 <p className="ed-craft-constraint-set">
                   <label className="w-label ed-craft-constraint-field">
                     <span>One word or phrase a line</span>
@@ -712,10 +780,18 @@ function ConstraintRack() {
                       rows={3}
                       dir="auto"
                       value={(active?.words ?? []).join('\n')}
-                      onChange={(e) => setConstraint(spec.id, { words: e.target.value.split('\n') })}
+                      onChange={(e) => set(spec, { words: e.target.value.split('\n') })}
                     />
                   </label>
                 </p>
+              )}
+
+              {isOn(spec) && spec.parameter === 'wording' && (
+                <WordingRules
+                  rules={[...wordingRulesOf(jobConstraints), ...started]}
+                  baseId={`${rackId}-${spec.id}`}
+                  onChange={(next) => writeRules(spec, next)}
+                />
               )}
             </li>
           )
@@ -731,6 +807,106 @@ function ConstraintRack() {
         </p>
       )}
     </>
+  )
+}
+
+/**
+ * THE WORDING RULES (ADR 0227) — the words this job does not use, and what it says.
+ *
+ * One field group per rule: the words, the word to say instead, and the reason, which is
+ * the field that makes it a rule and not a second avoid-list. Findings quotes the reason
+ * back where the word appears, so it is written once and read where it is needed.
+ *
+ * The group is a `fieldset` with its own `legend`, and the date it last changed is its
+ * `aria-describedby` — never a `title` attribute, which is invisible to a keyboard and
+ * absent on touch (`titleAttribute.test.ts`). `dir="auto"` on every field, and no
+ * language select: the letters already say which way the words run, which is the
+ * decision Names and terms already took for the same reason.
+ */
+function WordingRules({
+  rules,
+  baseId,
+  onChange,
+}: {
+  rules: readonly WordingRule[]
+  baseId: string
+  onChange: (next: readonly WordingRule[]) => void
+}) {
+  /* The date is the writer's own maintenance record, so it moves when THEY move a rule
+     and not when the rack is opened (the corpus's own point: a living guide's changes
+     carry a date and the reason, not just the new text). */
+  const edit = (at: number, change: Partial<WordingRule>) =>
+    onChange(
+      rules.map((rule, i) =>
+        i === at ? { ...rule, ...change, changed: new Date().toISOString() } : rule,
+      ),
+    )
+
+  return (
+    <div className="ed-craft-constraint-set">
+      {rules.map((rule, i) => {
+        const changedId = `${baseId}-${i}-changed`
+        const first = rule.avoid.find((word) => word.trim() !== '')
+        return (
+          <fieldset
+            key={i}
+            className="ed-craft-rule"
+            {...(rule.changed ? { 'aria-describedby': changedId } : {})}
+          >
+            <legend className="w-label">{first ? `Instead of "${first}"` : 'A new rule'}</legend>
+            <label className="w-label ed-craft-constraint-field">
+              <span>Words you do not use, one a line</span>
+              <textarea
+                className="ed-control ed-craft-constraint-words"
+                rows={2}
+                dir="auto"
+                value={rule.avoid.join('\n')}
+                onChange={(e) => edit(i, { avoid: e.target.value.split('\n') })}
+              />
+            </label>
+            <label className="w-label ed-craft-constraint-field">
+              <span>Say instead</span>
+              <input
+                className="ed-control ed-craft-constraint-words"
+                dir="auto"
+                value={rule.instead ?? ''}
+                onChange={(e) => edit(i, { instead: e.target.value })}
+              />
+            </label>
+            <label className="w-label ed-craft-constraint-field">
+              <span>Why</span>
+              <input
+                className="ed-control ed-craft-constraint-words"
+                dir="auto"
+                value={rule.reason ?? ''}
+                onChange={(e) => edit(i, { reason: e.target.value })}
+              />
+            </label>
+            <p className="ed-craft-rule-foot">
+              {rule.changed && (
+                <span id={changedId} className="w-meta">
+                  Changed {whenSaved(rule.changed)}
+                </span>
+              )}
+              <button
+                type="button"
+                className="ed-link"
+                onClick={() => onChange(rules.filter((_, at) => at !== i))}
+              >
+                {first ? `Delete "${first}"` : 'Delete this rule'}
+              </button>
+            </p>
+          </fieldset>
+        )
+      })}
+      <button
+        type="button"
+        className="ed-control"
+        onClick={() => onChange([...rules, { avoid: [] }])}
+      >
+        Add a rule
+      </button>
+    </div>
   )
 }
 

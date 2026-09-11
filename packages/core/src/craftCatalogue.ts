@@ -37,6 +37,7 @@ import {
   CONSTRAINT_SHAPES,
   type ConstraintId,
   type ConstraintParameter,
+  type ConstraintScope,
 } from './craftInstruments'
 
 /* ========================================================================== */
@@ -56,6 +57,8 @@ export interface ConstraintSpec {
   /** The credit, shown as a caption under the name. Never part of the name. */
   attribution: string
   parameter: ConstraintParameter
+  /** Which record holds it: the document, or the whole job (ADR 0227). */
+  scope: ConstraintScope
   /** The starting value for a `number` constraint, and the word its field is counted in. */
   defaultNumber?: number
   unitLabel?: string
@@ -84,6 +87,13 @@ const CONSTRAINT_PROSE: Record<
     summary: 'Nothing in the piece may be a statement.',
     attribution:
       'Padgett Powell wrote a whole novel of questions (The Interrogative Mood, 2009). An existence proof, not a school.',
+  },
+  'say-instead': {
+    name: 'Words you say instead',
+    summary:
+      'The words this job does not use, the word it uses instead, and why. It holds in every document of the job.',
+    attribution:
+      'After the house style guides technical writers keep as checkable rules: Vale, where one rule is a small record and a style is a folder of them, and ASD-STE100, whose dictionary approves one meaning per word. Both report the span and name the rule; neither scores.',
   },
 }
 

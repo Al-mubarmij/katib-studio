@@ -956,6 +956,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     editProjectTerms,
     renameTermEverywhere,
     projectTerms,
+    jobConstraints,
     readDocument,
     promisesKeptElsewhere,
     addTranslation,
@@ -2366,6 +2367,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // fact about the PROJECT rather than about the Format or the brief — so it joins the
       // same object rather than getting a route of its own.
       ownWords,
+      // The job's own constraints (ADR 0227) — the wording rules written on the project,
+      // or the ones its type seeds. They ride here for `ownWords`' reason: a fact about
+      // the project, resolved on this side, handed over as core's own records. The
+      // Format still decides whether they are read at all, because they are the
+      // `constraint` check and every Format declares it.
+      jobConstraints,
     }
     if (!documentHasArabic(doc)) {
       withJob(judged(runChecks(doc, inputs)))
@@ -2375,7 +2382,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       (arabicStems) => withJob(judged(runChecks(doc, { ...inputs, arabicStems }))),
       () => withJob(judged(runChecks(doc, inputs))),
     )
-  }, [brief, briefProfile, jobObservationsFor])
+  }, [brief, briefProfile, jobConstraints, jobObservationsFor])
 
   const runChecksNow = useCallback(() => {
     // The CURRENT document at the moment the writer asks (ADR 0153): a dep on

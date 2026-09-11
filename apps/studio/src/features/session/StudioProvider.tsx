@@ -184,7 +184,12 @@ import {
   setObviousTake as setObviousTakePure,
   setSpark as setSparkPure,
   setWorrySettled as setWorrySettledPure,
+  type ActiveConstraint,
   type ConstraintId,
+  type ConstraintValue,
+  resolveJobConstraints,
+  setConstraintIn,
+  withProjectConstraints,
   toggleSectionReel,
   unlinkFromDocument,
   reattachMaterialPassageEndpoint as reattachMaterialPassageEndpointPure,
@@ -830,6 +835,18 @@ export interface StudioValue {
   projectBrief: Brief
   /** This project's own names and terms. Empty for a project that has never had any. */
   projectTerms: readonly LexiconEntry[]
+  /**
+   * The constraints the whole JOB runs under (ADR 0227) — the wording rules written on
+   * the project, or the ones its project type seeds while the writer has written none.
+   * Empty for a job with neither.
+   */
+  jobConstraints: readonly ActiveConstraint[]
+  /**
+   * Set one of the job's constraints, or let it go (`value` of null). The document's own
+   * are `setConstraint` above; this one writes the PROJECT, so the rule holds in every
+   * document of the job.
+   */
+  setJobConstraint: (id: ConstraintId, value: ConstraintValue | null) => void
   /**
    * Read one stored document in full, by id. Used where a surface genuinely needs the
    * BODY of a document that is not open — Hand off's chosen scope (ADR 0037 §3), which
@@ -1490,6 +1507,30 @@ export function StudioProvider({
     () => (activeProjectRecord ? projectLexiconOf(activeProjectRecord) : []),
     [activeProjectRecord],
   )
+  /**
+   * The constraints the whole job runs under (ADR 0227): the wording rules written on
+   * the project, or the ones its project type seeds while the writer has written none.
+   *
+   * The type is read here because the seed is pack data and core holds no packs — the
+   * same hand-over `runChecks` takes for a Format and for the brief's words. A project
+   * with no stored list and a type that seeds nothing runs under no constraints at all,
+   * which is every project on disk today.
+   */
+  const jobConstraints = useMemo(
+    () =>
+      activeProjectRecord
+        ? resolveJobConstraints(
+            activeProjectRecord,
+            projectTypeFor(projectTypeIdOf(activeProjectRecord)).constraints ?? [],
+          )
+        : [],
+    [activeProjectRecord],
+  )
+  const jobConstraintsRef = useRef<readonly ActiveConstraint[]>(jobConstraints)
+  useEffect(() => {
+    jobConstraintsRef.current = jobConstraints
+  }, [jobConstraints])
+
   const projectTermsRef = useRef<readonly LexiconEntry[]>(projectTerms)
   useEffect(() => {
     projectTermsRef.current = projectTerms
@@ -1804,6 +1845,37 @@ export function StudioProvider({
         { doc, takes: filed, project },
         { doc, takes: filed, project: nextProject },
         { coalesceKey },
+      )
+    },
+    [commitSnapshot, projectOf],
+  )
+
+  /**
+   * Set one of the JOB'S constraints (ADR 0227) — `editProjectTerms`'s third sibling, and
+   * the same three lines for the same reason: a wording rule is a fact about the project,
+   * so it is written through the project beside the document on one undo step.
+   *
+   * The list it edits is the RESOLVED one, so the writer's first change to a rule their
+   * project type seeded stores the whole list and the seed stops being consulted — the
+   * lift `editProjectBrief` performs, for the same reason: nothing the writer sees may
+   * disappear because they touched it.
+   */
+  const setJobConstraint = useCallback(
+    (id: ConstraintId, value: ConstraintValue | null) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const nextProject = withProjectConstraints(
+        project,
+        setConstraintIn(jobConstraintsRef.current, id, value),
+      )
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc, takes: filed, project },
+        { doc, takes: filed, project: nextProject },
+        { coalesceKey: `craft:job-constraint:${id}` },
       )
     },
     [commitSnapshot, projectOf],
@@ -5453,6 +5525,8 @@ export function StudioProvider({
       editProjectTerms,
       renameTermEverywhere,
       projectTerms,
+      jobConstraints,
+      setJobConstraint,
       readDocument,
       addTranslation,
       removeTranslation,
@@ -5630,6 +5704,8 @@ export function StudioProvider({
       editProjectTerms,
       renameTermEverywhere,
       projectTerms,
+      jobConstraints,
+      setJobConstraint,
       readDocument,
       addTranslation,
       removeTranslation,
