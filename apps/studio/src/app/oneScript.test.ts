@@ -37,6 +37,7 @@ const SCRIPT = 'format.long-video'
 const SHORT = 'format.short-video'
 const NAMING = 'format.naming'
 const MICROCOPY = 'format.microcopy'
+const MESSAGE = 'format.message'
 // The Short Format's real label, so these tests mirror production: the collapsed row's
 // label is built from the pack's own label ("Add a Short"), and hardcoding it here
 // would let the two drift apart in the test but not in the app.
@@ -144,12 +145,20 @@ describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
     const canBeBornBlank = listFormats()
       .filter((format) => format.standaloneCreation === true)
       .map((format) => format.id)
-    expect(canBeBornBlank).toEqual([SHORT, NAMING, MICROCOPY])
+    // The MESSAGE joined them in ADR 0231: a second Message is a whole alternative
+    // written from the same brief, born blank rather than cut from the first.
+    expect(canBeBornBlank).toEqual([SHORT, MESSAGE, NAMING, MICROCOPY])
     // The type's half: which of them THIS job offers. A video project offers the Short
     // and not the campaign's naming sheet; a campaign offers the reverse. Before ADR 0207
     // the generator read the Format's half alone, so a Campaign showed "Add a Short".
+    // That half is what keeps the Message out of a video's menu now that the Format's
+    // own flag no longer does.
     expect(standaloneFormatsFor(LONG_VIDEO_PROJECT_TYPE, listFormats())).toEqual([SHORT])
-    expect(standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats())).toEqual([NAMING, MICROCOPY])
+    expect(standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats())).toEqual([
+      MESSAGE,
+      NAMING,
+      MICROCOPY,
+    ])
     // A type that declares nothing offers nothing, rather than inheriting every Format
     // that declares the capability.
     expect(standaloneFormatsFor(BLANK_PROJECT_TYPE, listFormats())).toEqual([])
@@ -160,16 +169,17 @@ describe('the from-scratch add is a pack declaration (ADR 0135)', () => {
     // The Script (and every other derive-only Format) has NO blank-add row at all —
     // that is a data fact of the pack, not a greyed state (ADR 0135).
     expect(rows.some((row) => row.id === SCRIPT)).toBe(false)
-    // And neither of the campaign's own from-scratch documents leaks into a video's menu.
+    // And none of the campaign's own from-scratch documents leaks into a video's menu.
     expect(rows.some((row) => row.id === NAMING)).toBe(false)
     expect(rows.some((row) => row.id === MICROCOPY)).toBe(false)
+    expect(rows.some((row) => row.id === MESSAGE)).toBe(false)
   })
 
-  it('offers the campaign its own two sheets, and the video none of them', () => {
+  it('offers the campaign its two sheets and its second Message, and the video none of them', () => {
     const rows = addDocumentRows(
       ctx({ standaloneFormatIds: standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats()) }),
     )
-    expect(rows.map((row) => row.id)).toEqual([NAMING, MICROCOPY])
+    expect(rows.map((row) => row.id)).toEqual([MESSAGE, NAMING, MICROCOPY])
     expect(rows.every((row) => row.enabled)).toBe(true)
   })
 

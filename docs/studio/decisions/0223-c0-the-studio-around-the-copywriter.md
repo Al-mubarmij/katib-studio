@@ -67,3 +67,4 @@ The harvest and the grounding were written by agents and spot-checked, not re-de
 ## History
 
 - 2026-09-11: two citations of ADR 0077 for the material passage link corrected to ADR 0020, found by instrument 2's build; 0077 is the cutting of two Material fields.
+- 2026-09-11: instrument 3's build verified §1 item 3's skeleton half as ALREADY SHIPPED — a new Message opens on the Format's seeded named sections (`theCampaign.test.ts`) — and corrected the grounding's citation of the campaign's cap from `projectTypes.ts:418` to `:434`. The cap itself is gone with ADR 0231.

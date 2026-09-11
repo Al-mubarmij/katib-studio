@@ -309,6 +309,11 @@ insert-here command is a third, small unit that depends on neither.
 
 ## 3. Sketch the skeleton, write routes, cull to one
 
+_Corrected 2026-09-11 by instrument 3's build (ADR 0231): the campaign's cap is at
+`packages/packs/src/projectTypes.ts:434`, not `:418` as this section and ADR 0223 say, and the
+skeleton half was verified ALREADY SHIPPED before any code was written — a new Message opens on
+the Format's seeded named sections. The cap itself is gone with ADR 0231._
+
 **The operation.** Before prose, the writer lays down the named sequence the piece will follow as
 empty sections; then writes two or three whole routes from the same brief, side by side; then culls to
 the one the client sees, and the killed routes stay. What changes in the work: the job holds several

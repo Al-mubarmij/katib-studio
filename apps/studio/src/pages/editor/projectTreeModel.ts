@@ -164,6 +164,13 @@ export interface TreeRow {
    */
   count?: number
   /**
+   * A second plain qualifier the CALLER supplies — where this document stands in the job
+   * ("In the hand-off", "Set aside"; ADR 0231). Beside `note` rather than inside it
+   * because a row can honestly carry both: its Format's own word, and this. In words and
+   * never a colour, the rule `PackagingView.tsx` already keeps for its findings.
+   */
+  standing?: string
+  /**
    * A short, factual qualifier — a document's format, or "detached" on a comment whose
    * anchor no longer matches. Never a judgement.
    */
@@ -207,6 +214,14 @@ export interface TreeDocument {
   id: string
   title: string
   formatLabel: string
+  /**
+   * Where this one stands in the job, in the caller's own words (ADR 0231), or absent —
+   * which is what a job with nothing to choose between says, and what every project made
+   * before this said. Resolved by `EditorPage`, because which document is live is the
+   * PROJECT's record read against the project TYPE's declaration, and this model knows
+   * neither.
+   */
+  standing?: string
 }
 
 export interface ProjectTreeInput {
@@ -584,6 +599,9 @@ function pushDocuments(
       // to nothing, so the tree never implies it knows something it has not read.
       expandable: active,
       note: showFormatNote && !titleAlreadyNamesTheFormat ? doc.formatLabel : undefined,
+      // Where this one stands in the job (ADR 0231) — passed straight through, because
+      // the caller is the only one that can work it out.
+      standing: doc.standing,
       // Currency is "whose view fills the middle", and exactly one row may hold it.
       // While a project view is showing, the document is open but is not what you are
       // looking at, so it keeps its open state without claiming the page.

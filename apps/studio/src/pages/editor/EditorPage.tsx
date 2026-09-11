@@ -277,6 +277,17 @@ const SCROLL_SETTLE_MS = 320
  */
 const MAX_VISIBLE_TOASTS = 3
 
+/**
+ * The two words the tree puts after a document's title when a job holds more than one
+ * alternative (ADR 0231). They are STATES, which is why they are not the menu rows'
+ * labels re-used: a row says what pressing it does ("Set aside"), and this says where
+ * the document already stands, so the two are free to be worded apart if either ever
+ * needs to be. Neither names a Format — the word for the document itself comes from
+ * pack data wherever a sentence needs it (`vocabulary.test.ts`).
+ */
+const IN_HANDOFF_WORD = 'In the hand-off'
+const SET_ASIDE_WORD = 'Set aside'
+
 // Docked panel sizes — sensible defaults, clamped, persisted in localStorage so the
 // writer's chosen layout survives reloads. The dividers drag within these bounds.
 const LEFT_DEFAULT = 232
@@ -643,6 +654,32 @@ export interface EditorCommandBridge {
    */
   projectViewOnScreen?: CommandableProjectView | null
   /**
+   * THE CULL, AS ONE FACT (ADR 0231) — where the OPEN document stands in the hand-off,
+   * and the two acts that move it.
+   *
+   * It is one object rather than four bridge fields because the four answers are one
+   * reading and must never be half-stale: a row that knew the document was set aside but
+   * not that the live one had changed would grey the wrong way for one render.
+   *
+   * Optional, like every post-F5 field here: absent means this kind of project declares
+   * no live document, so every document it holds goes in the hand-off, and the three
+   * rows grey with that reason rather than vanishing (ADR 0013).
+   */
+  handoff?: {
+    /** The pack's own word for a document of the live Format — the Format's label. */
+    word: string
+    /** Is the open document one of the alternatives at all — of the live Format? */
+    ofLiveFormat: boolean
+    /** Is the open document the one that goes in the hand-off? */
+    live: boolean
+    /** Has the writer set the open document aside? */
+    aside: boolean
+    /** Put the open document in the hand-off. */
+    use: () => void
+    /** Set the open document aside, or bring it back. */
+    setAside: (aside: boolean) => void
+  }
+  /**
    * Go to one project view — the three commands' one run seam (ADR 0137). Clears any
    * deliverable child selection the way the tree's own `open-view` action does; asked
    * for the view already showing, it goes back to the script instead — the same
@@ -1000,6 +1037,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     // The stale guard's jump, waiting for this page (ADR 0038).
     pendingComparison,
     clearPendingComparison,
+    // Which alternative goes in the hand-off, and which are set aside (ADR 0231) —
+    // resolved once in the provider, read here by the tree, the hand-off's scope, the
+    // job plan and the three File-menu rows.
+    liveDocument,
+    useDocumentInHandoff,
+    setDocumentAside,
   } = useStudio()
 
   // The writer's own settings (N6): how wide the writing runs, what right-click does in
@@ -1333,6 +1376,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Import all swap the document WITHOUT leaving the editor, so forget the old pick —
   // otherwise the commands would sit greyed out, aimed at a section that isn't here.
   const activeDocId = activeDocument?.id ?? null
+  /** The open document's Format id — a stable fact while the writer types (ADR 0231). */
+  const activeDocFormatId = activeDocument?.formatId ?? null
   useEffect(() => {
     setVisibleSectionId(null)
     setPickedSectionId(null)
@@ -2661,6 +2706,58 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     [activeDocument, cuts],
   )
 
+  /**
+   * WHERE EACH DOCUMENT STANDS IN THE JOB, in the tree's own words (ADR 0231).
+   *
+   * The live one says so ONLY when the job holds more than one document of that Format.
+   * With one, the word would label what needs no label — the same restraint the format
+   * note beside it already keeps (`showFormatNote`, `projectTreeModel.ts`), and the
+   * reason a fresh campaign's tree looks exactly as it looked yesterday.
+   *
+   * A set-aside id that names a document the job no longer holds is simply not drawn;
+   * the record is tolerant by design and the tree never invents a row to carry one.
+   */
+  const documentStanding = useMemo(() => {
+    const words = new Map<string, string>()
+    const formatId = liveDocument.formatId
+    if (!activeDocument || formatId === null) return words
+    const projectId = projectIdOf(activeDocument)
+    const ofFormat = documents.filter(
+      (doc) => projectIdOf(doc) === projectId && doc.formatId === formatId,
+    )
+    for (const id of liveDocument.setAsideIds) {
+      if (ofFormat.some((doc) => doc.id === id)) words.set(id, SET_ASIDE_WORD)
+    }
+    if (ofFormat.length > 1 && liveDocument.id !== null) {
+      words.set(liveDocument.id, IN_HANDOFF_WORD)
+    }
+    return words
+  }, [documents, activeDocument, liveDocument])
+
+  /**
+   * WHERE THE OPEN DOCUMENT STANDS, and the two acts, as the command registry needs them
+   * (ADR 0231). Null for a kind of project with no live document, which is what makes
+   * the three rows grey with that reason rather than with a wrong one.
+   *
+   * The dependencies are the open document's ID and FORMAT ID, never the document
+   * itself: this object rides the command bridge, and a bridge rebuilt on every
+   * keystroke is the ~6.5 KB/keystroke leak of the 2026-08-31 memory investigation
+   * (see `selectedSection`'s own note on `EditorCommandBridge`). Neither fact changes
+   * while the writer types.
+   */
+  const handoffStanding = useMemo(() => {
+    const formatId = liveDocument.formatId
+    if (formatId === null || activeDocId === null) return null
+    return {
+      word: formatFor(formatId).label,
+      ofLiveFormat: activeDocFormatId === formatId,
+      live: activeDocId === liveDocument.id,
+      aside: liveDocument.setAsideIds.includes(activeDocId),
+      use: () => useDocumentInHandoff(activeDocId),
+      setAside: (aside: boolean) => setDocumentAside(activeDocId, aside),
+    }
+  }, [activeDocId, activeDocFormatId, liveDocument, useDocumentInHandoff, setDocumentAside])
+
   // The project's documents in the project's own display order. Every row reads a
   // record the studio already keeps — the tree invents nothing.
   const projectDocuments = useMemo(() => {
@@ -2681,8 +2778,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         id: doc.id,
         title: doc.title,
         formatLabel: formatFor(doc.formatId).label,
+        ...(documentStanding.has(doc.id) ? { standing: documentStanding.get(doc.id) } : {}),
       }))
-  }, [documents, activeDocument, activeProject])
+  }, [documents, activeDocument, activeProject, documentStanding])
 
   /**
    * The job's sequence, derived (ADR 0205): its steps in the project's own document
@@ -2722,13 +2820,27 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * The job's documents as Hand off's scope list needs them (ADR 0037 §3) — the same
    * membership and the same order the tree uses, carrying the Format id so each
    * document is counted at its own clock.
+   *
+   * THE ALTERNATIVES ARE NOT IN IT (ADR 0231). A job may hold several documents of its
+   * live Format, and exactly one of them is handed over: the client sees one Message,
+   * never the three the writer chose between. So the others drop out here, which is the
+   * one place that decides what the folder holds and what the job's findings are read
+   * against — two questions with one answer, rather than a filter written twice. A set
+   * aside document drops for the same reason and is not deleted by it: it is still in
+   * the project, still in the tree, still one press from coming back.
    */
   const publishScopeDocuments = useMemo(() => {
     if (!activeDocument) return []
     const projectId = projectIdOf(activeDocument)
     const order = activeProject?.documentIds ?? []
+    const aside = new Set(liveDocument.setAsideIds)
     return documents
       .filter((doc) => projectIdOf(doc) === projectId)
+      .filter(
+        (doc) =>
+          !aside.has(doc.id) &&
+          (doc.formatId !== liveDocument.formatId || doc.id === liveDocument.id),
+      )
       .sort((left, right) => {
         const l = order.indexOf(left.id)
         const r = order.indexOf(right.id)
@@ -2754,22 +2866,26 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           doc.id !== activeDocument.id &&
           (readBackup(doc.id)?.backedUpAt ?? '') > doc.updatedAt,
       }))
-  }, [documents, activeDocument, activeProject])
+  }, [documents, activeDocument, activeProject, liveDocument])
 
   /**
    * WHAT THE JOB'S FINDINGS ARE READ AGAINST (ADR 0193), resolved from pack data alone.
    *
-   * The SOURCE is the document the assets are cut from, and the pack already says which
-   * one that is: the type's `singleDocumentFormatIds` — one Message per campaign, one
-   * Script per video (ADR 0029). The lane and proof roles, and the three words the
-   * findings are written in, come from that document's own Format. A type that declares
-   * no observations produces a null plan and the reading never runs.
+   * The SOURCE is the document the assets are cut from, and it is the job's LIVE one
+   * (ADR 0231): the type names the Format and the project names the document, resolved
+   * once in the provider. It used to be read off `singleDocumentFormatIds`, on the
+   * reasoning that the Format a job may hold one of is the Format its assets are cut
+   * from — true while a campaign held one Message, and false the moment it holds two,
+   * when the findings would have been read against whichever of them sorted first.
+   *
+   * The lane and proof roles, and the three words the findings are written in, come from
+   * that document's own Format. A type that declares no observations produces a null
+   * plan and the reading never runs.
    */
   const jobPlan = useMemo<JobPlan | null>(() => {
     const observations = activeProjectType.jobObservations ?? []
     if (observations.length === 0 || publishScopeDocuments.length < 2) return null
-    const capped = activeProjectType.singleDocumentFormatIds ?? []
-    const source = publishScopeDocuments.find((doc) => capped.includes(doc.formatId)) ?? null
+    const source = publishScopeDocuments.find((doc) => doc.id === liveDocument.id) ?? null
     if (!source) return null
     const format = formatFor(source.formatId)
     const labelOf = (role: string | undefined): string | undefined =>
@@ -2790,7 +2906,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         proof: proof ?? 'Proof',
       },
     }
-  }, [activeProjectType, publishScopeDocuments])
+  }, [activeProjectType, publishScopeDocuments, liveDocument.id])
   jobPlanRef.current = jobPlan
 
   const treeRows = useMemo(
@@ -4462,6 +4578,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       projectViews: declaredProjectViews,
       projectViewOnScreen: commandableProjectView,
       showProjectView,
+      // The cull's one fact and its two acts (ADR 0231), or absent for a kind of project
+      // that declares no live document — the three File-menu rows read this and nothing
+      // else, so what they grey on and what the tree's words say is one reading.
+      ...(handoffStanding === null ? {} : { handoff: handoffStanding }),
       // The SAME object the project bar's leading control renders from — one way back,
       // one destination, three surfaces reading it (button, menu row, palette).
       back: {
@@ -4567,6 +4687,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       publish: handoff.onOpen,
     }),
     [
+      handoffStanding,
       parkAWorry,
       selectedId,
       selectedTitle,

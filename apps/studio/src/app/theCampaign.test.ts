@@ -3,6 +3,11 @@ import {
   assembleProductionPacket,
   buildPublishRegistry,
   createDocument,
+  createProject,
+  documentIsSetAside,
+  resolveLiveDocument,
+  withDocumentSetAside,
+  withLiveDocument,
   isSpokenSurface,
   publishArchive,
   repurposeTargetsFor,
@@ -24,9 +29,13 @@ import {
   findProjectType,
   findPublishRecipe,
   formatFor,
+  formatsAtDocumentLimit,
   landingSeed,
   listFormats,
+  liveDocumentFormatFor,
+  LONG_VIDEO_PROJECT_TYPE,
   publishRecipeFor,
+  standaloneFormatsFor,
 } from '@katib/packs'
 import { exportLabelsFor } from '@/pages/editor/deliverables/exportLabels'
 
@@ -129,13 +138,47 @@ describe('the type declares a whole production out of pack data', () => {
     expect(seed?.landing).toBe(true)
   })
 
-  it('caps the Message at one and caps the assets at nothing', () => {
-    // The difference from the video's one-script rule (ADR 0029), and the whole shape of
-    // the type: a second message is a second campaign; a fourth email is not.
-    expect(CAMPAIGN_PROJECT_TYPE.singleDocumentFormatIds).toEqual(['format.message'])
-    for (const asset of ['format.newsletter', 'format.article', 'format.thread']) {
-      expect(CAMPAIGN_PROJECT_TYPE.singleDocumentFormatIds).not.toContain(asset)
+  it('caps nothing, and names the one Message the job is handed over as (ADR 0231)', () => {
+    // It capped the Message at one until ADR 0231, on the reasoning that "a second
+    // message is a second campaign". The trade says otherwise — a copywriter writes two
+    // or three whole alternatives from one brief and culls to the one the client sees —
+    // so the cap is gone, and what it was really carrying is declared on its own: which
+    // Format the job's LIVE document is. The assets were never capped and still are not.
+    expect(CAMPAIGN_PROJECT_TYPE.singleDocumentFormatIds).toBeUndefined()
+    expect(CAMPAIGN_PROJECT_TYPE.liveDocumentFormatId).toBe('format.message')
+    expect(liveDocumentFormatFor(CAMPAIGN_PROJECT_TYPE)).toBe('format.message')
+    expect(formatsAtDocumentLimit(CAMPAIGN_PROJECT_TYPE, ['format.message'])).toEqual([])
+  })
+
+  it('offers the second Message from scratch, and no Format is cut into one', () => {
+    // Both halves of ADR 0207's declaration, which is what makes `File ▸ Add document ▸
+    // Add a Message` live: the Format says it can be born blank, the type says it offers
+    // it. A second Message is a whole alternative written from the same brief, not a
+    // document cut from the first, which is why it is this seam and not `repurposeTargets`.
+    expect(MESSAGE_FORMAT.standaloneCreation).toBe(true)
+    expect(CAMPAIGN_PROJECT_TYPE.standaloneFormatIds).toContain('format.message')
+    expect(standaloneFormatsFor(CAMPAIGN_PROJECT_TYPE, listFormats())).toContain('format.message')
+    for (const format of listFormats()) {
+      expect(format.repurposeTargets, format.id).not.toContain('format.message')
     }
+  })
+
+  it('hands over the live Message alone, whatever else the job is holding', () => {
+    // The record's own resolution, read the way `EditorPage` reads it: the writer's
+    // choice, and the first of the Format in the project's order until they make one.
+    const job = [
+      { id: 'm1', formatId: 'format.message' },
+      { id: 'm2', formatId: 'format.message' },
+      { id: 'e1', formatId: 'format.newsletter' },
+    ]
+    const project = createProject({ id: 'campaign', now: NOW })
+    expect(resolveLiveDocument(project, job, MESSAGE_FORMAT.id)).toBe('m1')
+    expect(resolveLiveDocument(withLiveDocument(project, 'm2'), job, MESSAGE_FORMAT.id)).toBe('m2')
+    // A set-aside alternative is not deleted and is not handed over: it stays in the
+    // record, and the resolution steps over it.
+    const aside = withDocumentSetAside(project, 'm1', true, 'm2')
+    expect(resolveLiveDocument(aside, job, MESSAGE_FORMAT.id)).toBe('m2')
+    expect(documentIsSetAside(aside, 'm1')).toBe(true)
   })
 
   it('seeds the Message with the message hierarchy’s own parts', () => {
@@ -556,8 +599,14 @@ describe('every video instrument stays away by its own rule', () => {
   })
 
   it('is not something a writer adds into somebody else’s job', () => {
-    // A Message is what its own project type seeds (ADR 0135's capability, as data).
-    expect(MESSAGE_FORMAT.standaloneCreation).toBeUndefined()
+    // A Message can be born blank since ADR 0231, so the Format's own flag no longer
+    // keeps it out of a video's File menu — the TYPE's list does, which is the second
+    // half ADR 0207 built for exactly this: the Format says it CAN, the type says who
+    // offers it. Strip the Format's flag and this assertion would still hold.
+    expect(LONG_VIDEO_PROJECT_TYPE.standaloneFormatIds).not.toContain('format.message')
+    expect(standaloneFormatsFor(LONG_VIDEO_PROJECT_TYPE, listFormats())).not.toContain(
+      'format.message',
+    )
     // And a video script never turns into one: a campaign is a client job, not a cut.
     expect(findFormat('format.long-video')?.repurposeTargets).not.toContain('format.message')
   })

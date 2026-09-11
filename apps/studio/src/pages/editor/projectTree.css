@@ -282,6 +282,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A standing word (ADR 0231: "In the hand-off", "Set aside") is read whole or not at all,
+   so it never shrinks; the title beside it carries the ellipsis instead. */
+.pt-standing {
+  flex: 0 0 auto;
+}
 .pt-count {
   flex: none;
   margin-inline-start: auto;

@@ -51,6 +51,7 @@ import {
   PARAGRAPH_DIRECTION_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
+  NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
@@ -362,6 +363,26 @@ const NEEDS_MATERIAL = {
   enabled: (c: CommandContext) => c.editor?.selectedMaterial != null,
   whyDisabled: () => 'Choose a material in the Navigator first.',
 } as const
+
+/**
+ * THE CULL'S FOUR READINGS (ADR 0231), each asked of the bridge's one `handoff` fact.
+ *
+ * They are four small functions rather than one spread like `NEEDS_PROJECT` above,
+ * because the three rows they serve disagree about which combination is available and
+ * each needs its own sentence — the spread shape carries one condition and one reason.
+ * `handoffState` returning null is "this kind of project has no live document", which is
+ * a different answer from "not this one", and every row distinguishes the two.
+ */
+const handoffState = (c: CommandContext): NonNullable<EditorCommandBridge['handoff']> | null =>
+  inEditor(c) ? (c.editor?.handoff ?? null) : null
+/** The pack's own word for a document of the live Format — "Message". Never a literal. */
+const liveFormatWord = (c: CommandContext): string => handoffState(c)?.word ?? ''
+/** Is the OPEN document one of the alternatives at all — a document of the live Format? */
+const ofLiveFormat = (c: CommandContext): boolean => handoffState(c)?.ofLiveFormat === true
+/** Is the OPEN document the one that goes in the hand-off? */
+const isLiveDocument = (c: CommandContext): boolean => handoffState(c)?.live === true
+/** Has the writer set the OPEN document aside? */
+const isSetAside = (c: CommandContext): boolean => handoffState(c)?.aside === true
 
 /**
  * THE DERIVE SUBMENU'S PATH — `File ▸ Add document ▸ Add document from <source role>`.
@@ -730,6 +751,82 @@ const REGISTRY: CommandEntry[] = [
     group: 'document',
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.rename(),
+  },
+  /**
+   * WHICH ALTERNATIVE GOES IN THE HAND-OFF, AND WHICH ARE SET ASIDE (ADR 0231).
+   *
+   * A copywriter writes two or three whole alternatives from one brief and culls to the
+   * one the client sees; the rest stay
+   * (`research/copywriting-discovery-client-side-edges-and-unbuilt.md` F5, F13). These
+   * three rows are that cull, and they sit in the document group for the reason the
+   * group's own note gives above: they act on the document as an OBJECT — which one it
+   * is in the job — rather than on the writing in it.
+   *
+   * THEY NAME THE ACT AND COIN NO NOUN, which was decided before the first label was
+   * written. "Route" is the practitioner's own word and is not free on the screen (the
+   * tutorial's trade routes, Help's "one route for everything"); "Take" already means a
+   * section-grain alternative (ADR 0194); and "Message" is a reserved word homed in the
+   * packs and Help (`vocabulary.test.ts`). So the labels say what pressing them does,
+   * and every sentence that has to name the document takes the word from pack DATA —
+   * the Format's own label — never a literal.
+   *
+   * ALL THREE ACT ON THE OPEN DOCUMENT, which is also what the tree's right-click acts
+   * on: `EditorPage` offers the document menu on the OPEN row alone, deliberately, so a
+   * closed document is never opened just to fill a menu.
+   *
+   * GREYED, NEVER HIDDEN, in every off state (ADR 0013), including a kind of project
+   * that has no live document at all — a video job hands off every document it holds,
+   * and the row says so rather than vanishing, the same posture `NEEDS_DECLARED_VIEW`
+   * takes for a project view a type does not declare.
+   */
+  {
+    id: 'document.useInHandoff',
+    label: 'Use this one in the hand-off',
+    menu: ['File'],
+    group: 'document',
+    enabled: (c) => handoffState(c) !== null && ofLiveFormat(c) && !isLiveDocument(c),
+    whyDisabled: (c) =>
+      !inEditor(c)
+        ? 'Open a project first.'
+        : handoffState(c) === null
+          ? NO_LIVE_DOCUMENT_WHY
+          : !ofLiveFormat(c)
+            ? `Only a ${liveFormatWord(c)} goes in the hand-off.`
+            : 'This one is already in the hand-off.',
+    run: (c) => c.editor?.handoff?.use(),
+  },
+  {
+    id: 'document.setAside',
+    label: 'Set aside',
+    menu: ['File'],
+    group: 'document',
+    enabled: (c) =>
+      handoffState(c) !== null && ofLiveFormat(c) && !isLiveDocument(c) && !isSetAside(c),
+    whyDisabled: (c) =>
+      !inEditor(c)
+        ? 'Open a project first.'
+        : handoffState(c) === null
+          ? NO_LIVE_DOCUMENT_WHY
+          : !ofLiveFormat(c)
+            ? `Only a ${liveFormatWord(c)} can be set aside.`
+            : isLiveDocument(c)
+              ? 'The one in the hand-off cannot be set aside.'
+              : 'This one is already set aside.',
+    run: (c) => c.editor?.handoff?.setAside(true),
+  },
+  {
+    id: 'document.bringBack',
+    label: 'Bring back',
+    menu: ['File'],
+    group: 'document',
+    enabled: (c) => handoffState(c) !== null && isSetAside(c),
+    whyDisabled: (c) =>
+      !inEditor(c)
+        ? 'Open a project first.'
+        : handoffState(c) === null
+          ? NO_LIVE_DOCUMENT_WHY
+          : 'This one is not set aside.',
+    run: (c) => c.editor?.handoff?.setAside(false),
   },
   // PROMISE 2 — "one document, one file, for another program to read."
   // Format-aware: the rows come from the active format's `shipPresets` (DATA) resolved

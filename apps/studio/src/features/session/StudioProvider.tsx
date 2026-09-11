@@ -103,6 +103,10 @@ import {
   renameKeywordInDocuments,
   renameTermInDocuments,
   resolveProjectBrief,
+  liveDocumentRecordOf,
+  resolveLiveDocument,
+  withDocumentSetAside,
+  withLiveDocument,
   withProjectBrief,
   withProjectLexicon,
   withReadBackConfirmation,
@@ -240,6 +244,7 @@ import {
   formatFor,
   landingSeed,
   listFormats,
+  liveDocumentFormatFor,
   projectTypeFor,
   TUTORIAL_PROJECT_TYPE,
   type ProjectTypeDocumentSeed,
@@ -862,6 +867,33 @@ export interface StudioValue {
    * to. One undoable step, like every other project-level fact.
    */
   confirmReadBack: (text: string) => void
+  /**
+   * WHICH ALTERNATIVE IS LIVE, AND WHICH ARE SET ASIDE (ADR 0231) — one resolved fact
+   * for the four surfaces that need it (the tree's words, the File menu's three rows,
+   * the job plan's source, the reach card), so they cannot answer it four ways.
+   *
+   * `formatId` is the project type's own declaration (`liveDocumentFormatFor`); null
+   * means this kind of job has no live document and every document it holds goes in the
+   * hand-off. `id` is the resolved one — the writer's choice when it still names a
+   * document of that Format, and otherwise the first of them the writer has not set
+   * aside.
+   */
+  liveDocument: {
+    formatId: string | null
+    id: string | null
+    setAsideIds: readonly string[]
+  }
+  /**
+   * Put this document in the hand-off (ADR 0231). One undoable step on the project
+   * record, like every other project-level fact; a document of another Format, or one
+   * already live, changes nothing.
+   */
+  useDocumentInHandoff: (id: string) => void
+  /**
+   * Set this document aside, or bring it back (ADR 0231). The one in the hand-off is
+   * refused: the writer puts another one in the hand-off first.
+   */
+  setDocumentAside: (id: string, aside: boolean) => void
   /** This project's own names and terms. Empty for a project that has never had any. */
   projectTerms: readonly LexiconEntry[]
   /**
@@ -1556,6 +1588,44 @@ export function StudioProvider({
     [activeProjectRecord],
   )
   /**
+   * WHICH DOCUMENT OF THIS JOB GOES IN THE HAND-OFF (ADR 0231), resolved once here.
+   *
+   * Two facts meet: the project TYPE names the Format (pack data, `liveDocumentFormatFor`)
+   * and the PROJECT names the document (its own record). Resolving it in one place is the
+   * point — the tree's words, the File menu's three rows, the job plan's source and the
+   * reach card all read this, and four resolutions of one fact is how two surfaces start
+   * disagreeing about which Message the findings were about.
+   *
+   * It reads the library SUMMARIES through `documentsInProjectOrder`, so it costs no
+   * document load, and it is the project's own order because that is the order the writer
+   * can see and rearrange. `documents` is the dependency rather than the ref the helper
+   * reads, so adding or removing a document re-answers it.
+   */
+  const liveDocument = useMemo(() => {
+    const none = { formatId: null, id: null, setAsideIds: [] as readonly string[] }
+    if (!activeProjectRecord) return none
+    const formatId = liveDocumentFormatFor(projectTypeFor(projectTypeIdOf(activeProjectRecord)))
+    if (formatId === null) return none
+    const members =
+      groupDocumentsByProject(documents, projects).find(
+        (group) => group.project.id === activeProjectRecord.id,
+      )?.documents ?? []
+    return {
+      formatId,
+      id: resolveLiveDocument(activeProjectRecord, members, formatId),
+      setAsideIds: liveDocumentRecordOf(activeProjectRecord)?.setAsideIds ?? [],
+    }
+  }, [activeProjectRecord, documents, projects])
+  /**
+   * The resolved live id as a ref, for the same reason `jobConstraintsRef` is one: the
+   * set-aside act runs long after the callback that offered it was built, and it must
+   * refuse against the live document as it stands NOW, not as it stood at that render.
+   */
+  const liveDocumentRef = useRef<string | null>(liveDocument.id)
+  useEffect(() => {
+    liveDocumentRef.current = liveDocument.id
+  }, [liveDocument.id])
+  /**
    * The constraints the whole job runs under (ADR 0227): the wording rules written on
    * the project, or the ones its project type seeds while the writer has written none.
    *
@@ -1864,6 +1934,48 @@ export function StudioProvider({
       if (!project) return
       if (text.trim() === '') return
       const nextProject = withReadBackConfirmation(project, readBackConfirmation(text, new Date()))
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
+    },
+    [commitSnapshot, projectOf],
+  )
+
+  /**
+   * THE TWO CULL ACTS (ADR 0231) — `confirmReadBack`'s siblings, and deliberately its
+   * same three lines, because they move the same half: the PROJECT.
+   *
+   * Each is one explicit press on a named menu row, never a keystroke, so ADR 0011's
+   * rule holds in the shape that rule is about — nothing here is an autosave burying a
+   * checkpoint. They ride the same ledger, so ⌘Z takes the choice back the way it takes
+   * back a typed line, and the store write goes through `writeProject` without touching
+   * `dirty`, because no document changed.
+   *
+   * Neither asks anything the menu row has not already answered: `commands.ts` greys the
+   * rows with their reasons, and the pure helpers refuse the rest (a document of the
+   * wrong Format, the live one set aside) by returning the same project.
+   */
+  const useDocumentInHandoff = useCallback(
+    (id: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const nextProject = withLiveDocument(project, id)
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
+    },
+    [commitSnapshot, projectOf],
+  )
+
+  const setDocumentAside = useCallback(
+    (id: string, aside: boolean) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const nextProject = withDocumentSetAside(project, id, aside, liveDocumentRef.current)
       if (nextProject === project) return
       const filed = takesRef.current
       commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
@@ -5757,6 +5869,9 @@ export function StudioProvider({
       importProjectBrief,
       projectBrief,
       confirmReadBack,
+      liveDocument,
+      useDocumentInHandoff,
+      setDocumentAside,
       editProjectTerms,
       renameTermEverywhere,
       renameKeywordEverywhere,
@@ -5942,6 +6057,9 @@ export function StudioProvider({
       importProjectBrief,
       projectBrief,
       confirmReadBack,
+      liveDocument,
+      useDocumentInHandoff,
+      setDocumentAside,
       editProjectTerms,
       renameTermEverywhere,
       renameKeywordEverywhere,

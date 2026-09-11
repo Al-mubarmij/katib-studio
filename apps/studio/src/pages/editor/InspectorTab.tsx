@@ -2227,9 +2227,14 @@ function TargetGroup() {
  * AVAILABILITY IS PACK DATA, with no condition written here that a second project type
  * would get wrong (ADR 0002, ADR 0222 §7). Three declarations have to line up, and all
  * three already ship: the project type names `'pillar'` among its `jobObservations`, the
- * open document's Format is the one the type caps at one (`singleDocumentFormatIds` — the
- * document the assets are cut from), and the selected section sits in that Format's own
- * `laneRole` slot. A video project satisfies none of them and gets no card at all.
+ * open document is the job's LIVE one — the document the assets are cut from — and the
+ * selected section sits in the Format's own `laneRole` slot. A video project satisfies
+ * none of them and gets no card at all.
+ *
+ * The middle condition read `singleDocumentFormatIds` until ADR 0231: the Format a job
+ * may hold one of was standing in for the document its assets are cut from, which was
+ * true while a campaign held one Message and false the moment it holds two — the card
+ * would then have appeared on every one of them, each claiming the job's reach.
  *
  * WHEN IT READS. The job's other documents live in the store, not in memory, so they are
  * fetched the way the Findings panel fetches them: once, when the writer lands on a lane
@@ -2239,8 +2244,15 @@ function TargetGroup() {
  * left out rather than failing the card, the same posture `jobObservationsFor` takes.
  */
 export function PillarCarriersGroup({ section }: { section: Section | null }) {
-  const { activeDocument, activeFormat, activeProject, documents, openDocument, readDocument } =
-    useStudio()
+  const {
+    activeDocument,
+    activeFormat,
+    activeProject,
+    documents,
+    liveDocument,
+    openDocument,
+    readDocument,
+  } = useStudio()
   const [job, setJob] = useState<readonly { document: StudioDocument; title: string }[] | null>(null)
   // Collapsible, and open by default — the Held Beats card's own shape, and the reason is
   // the operation: the writer lands on a Pillar to see this, so a card they have to open
@@ -2249,9 +2261,7 @@ export function PillarCarriersGroup({ section }: { section: Section | null }) {
 
   const projectType = activeProject ? projectTypeFor(projectTypeIdOf(activeProject)) : null
   const laneRole = activeFormat?.laneRole
-  const isSource =
-    activeDocument !== null &&
-    (projectType?.singleDocumentFormatIds ?? []).includes(activeDocument.formatId)
+  const isSource = activeDocument !== null && activeDocument.id === liveDocument.id
   const declared = (projectType?.jobObservations ?? []).includes('pillar') && isSource
   const lane =
     declared && section && laneRole !== undefined && section.role === laneRole

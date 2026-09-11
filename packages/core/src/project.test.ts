@@ -12,6 +12,12 @@ import {
   projectIsNamed,
   projectIsWorthShowing,
   projectTypeIdOf,
+  documentIsSetAside,
+  liveDocumentRecordOf,
+  resolveLiveDocument,
+  withDocumentSetAside,
+  withLiveDocument,
+  PROJECT_LIVE_DOCUMENT_KEY,
   PROJECT_NAMED_KEY,
   reconcileProjectDocumentOrder,
   removeDocumentFromProject,
@@ -362,5 +368,98 @@ describe('projectIsWorthShowing', () => {
     expect(
       projectIsWorthShowing({ id: DEFAULT_PROJECT_ID, metadata: { nameChosen: 'yes' } }, 0),
     ).toBe(false)
+  })
+})
+
+/* ---- which one goes in the hand-off, and which are set aside (ADR 0231) ------ */
+
+describe('the live document and the ones set aside', () => {
+  const MESSAGE = 'format.message'
+  const EMAIL = 'format.newsletter'
+  /** A campaign holding two alternatives and one asset, in the project's own order. */
+  const JOB = [
+    { id: 'm1', formatId: MESSAGE },
+    { id: 'm2', formatId: MESSAGE },
+    { id: 'e1', formatId: EMAIL },
+  ]
+  const blank = (): Project => createProject({ id: 'campaign', now: NOW })
+
+  it('reads nothing off a project written before the key existed', () => {
+    const project = blank()
+    expect(liveDocumentRecordOf(project)).toBeNull()
+    expect(documentIsSetAside(project, 'm1')).toBe(false)
+    // And it behaves exactly as it did: the first of the Format is the live one.
+    expect(resolveLiveDocument(project, JOB, MESSAGE)).toBe('m1')
+  })
+
+  it('takes the writer’s choice once it is made, and puts the document in the hand-off', () => {
+    const chosen = withLiveDocument(blank(), 'm2')
+    expect(resolveLiveDocument(chosen, JOB, MESSAGE)).toBe('m2')
+    expect(liveDocumentRecordOf(chosen)).toEqual({ liveId: 'm2' })
+  })
+
+  it('falls back when the stored id names a document the job no longer holds', () => {
+    const stale = withLiveDocument(blank(), 'deleted')
+    expect(resolveLiveDocument(stale, JOB, MESSAGE)).toBe('m1')
+  })
+
+  it('ignores a stored id whose document is of another Format', () => {
+    const wrong = withLiveDocument(blank(), 'e1')
+    expect(resolveLiveDocument(wrong, JOB, MESSAGE)).toBe('m1')
+  })
+
+  it('skips a set-aside document when nothing has been chosen', () => {
+    const aside = withDocumentSetAside(blank(), 'm1', true, 'm2')
+    expect(resolveLiveDocument(aside, JOB, MESSAGE)).toBe('m2')
+    expect(documentIsSetAside(aside, 'm1')).toBe(true)
+  })
+
+  it('answers null when the job holds no document of that Format at all', () => {
+    expect(resolveLiveDocument(blank(), [{ id: 'e1', formatId: EMAIL }], MESSAGE)).toBeNull()
+  })
+
+  it('refuses to set the live one aside, and hands the same project back', () => {
+    const project = blank()
+    expect(withDocumentSetAside(project, 'm1', true, 'm1')).toBe(project)
+    expect(documentIsSetAside(withDocumentSetAside(project, 'm1', true, 'm1'), 'm1')).toBe(false)
+  })
+
+  it('takes a set-aside document out of the list when it is put in the hand-off', () => {
+    const aside = withDocumentSetAside(blank(), 'm2', true, 'm1')
+    const chosen = withLiveDocument(aside, 'm2')
+    expect(documentIsSetAside(chosen, 'm2')).toBe(false)
+    expect(resolveLiveDocument(chosen, JOB, MESSAGE)).toBe('m2')
+  })
+
+  it('is residue-free: bringing the last one back leaves no key behind', () => {
+    const project = blank()
+    const aside = withDocumentSetAside(project, 'm2', true, 'm1')
+    expect(aside.metadata?.[PROJECT_LIVE_DOCUMENT_KEY]).toBeDefined()
+    const back = withDocumentSetAside(aside, 'm2', false, 'm1')
+    expect(back.metadata?.[PROJECT_LIVE_DOCUMENT_KEY]).toBeUndefined()
+    expect(liveDocumentRecordOf(back)).toBeNull()
+  })
+
+  it('returns the SAME reference on a no-op, so a caller can skip the write', () => {
+    const chosen = withLiveDocument(blank(), 'm1')
+    expect(withLiveDocument(chosen, 'm1')).toBe(chosen)
+    expect(withDocumentSetAside(chosen, 'm2', false, 'm1')).toBe(chosen)
+  })
+
+  it('never stamps updatedAt — a choice about the job is not an edit to the writing', () => {
+    const chosen = withLiveDocument(blank(), 'm2')
+    expect(chosen.updatedAt).toBe(NOW)
+    expect(withDocumentSetAside(chosen, 'm1', true, 'm2').updatedAt).toBe(NOW)
+  })
+
+  it('treats a damaged bag as no record rather than throwing', () => {
+    for (const raw of ['yes', 42, null, { liveId: 7 }, { setAsideIds: 'm1' }, { liveId: '  ' }]) {
+      const project = { ...blank(), metadata: { liveDocument: raw } }
+      expect(liveDocumentRecordOf(project)).toBeNull()
+      expect(resolveLiveDocument(project, JOB, MESSAGE)).toBe('m1')
+    }
+    // A half-readable value keeps the half that reads.
+    const half = { ...blank(), metadata: { liveDocument: { liveId: 'm2', setAsideIds: [1, 'm1'] } } }
+    expect(liveDocumentRecordOf(half)).toEqual({ liveId: 'm2', setAsideIds: ['m1'] })
   })
 })

@@ -1,6 +1,6 @@
 # ADR 0158 — The Campaign: the studio's second production kind, and its first that is not a video
 
-- **Status:** Accepted (unit 1). Built, gated, and offered from `File ▸ New project`.
+- **Status:** Accepted (unit 1). Built, gated, and offered from `File ▸ New project`. **Amended by ADR 0231 (2026-09-11):** a campaign holds as many Messages as the writer writes — the trade sends at least two directions from one strategy and culls to one — so `singleDocumentFormatIds` is gone from this type and what it was carrying is declared on its own as `liveDocumentFormatId: 'format.message'`: exactly one Message is live, the assets are read against that one, and that one is what the deck hands over. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - **Date:** 2026-09-03
 - **Authority:** the owner's direction of 2026-09-03 — the road starts with the Copywriting
   family (OPEN-QUESTIONS §A20) — and
@@ -58,9 +58,11 @@ HANDS OVER, which is where it belongs: `publish.campaign`'s label is "Copy deck"
 
 - **`CAMPAIGN_PROJECT_TYPE`** (`packages/packs/src/projectTypes.ts`) — id
   `project.campaign`, label **Campaign**. One landing Message; `brief`, `documents` and
-  `materials` at the root; `singleDocumentFormatIds: ['format.message']`, so one campaign
-  holds one Message, the same rule that gives a video project one script (ADR 0029). The
-  ASSETS are uncapped: that is what makes it a campaign rather than a document.
+  `materials` at the root; `liveDocumentFormatId: 'format.message'` since ADR 0231, so a
+  campaign holds every Message its writer writes and hands exactly one of them over. It read
+  `singleDocumentFormatIds: ['format.message']` until then — one Message per campaign, the
+  rule that gives a video project one script (ADR 0029). The ASSETS were never capped: that
+  is what makes it a campaign rather than a document.
 - **`MESSAGE_FORMAT`** (`formats.ts`) — the Format a campaign is written in. A prose
   surface, measured in words, at the cited reading pace (ADR 0042 §1). Four slots, the
   message hierarchy's own parts: **Proposition** (`max: 1`), **Pillar** (repeatable,

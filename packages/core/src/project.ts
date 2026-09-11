@@ -385,6 +385,181 @@ export function withProjectNamed(project: Project): Project {
   return { ...project, metadata: { ...project.metadata, [PROJECT_NAMED_KEY]: true } }
 }
 
+/* ---- WHICH ONE GOES IN THE HAND-OFF, AND WHICH ARE SET ASIDE (ADR 0231) -------
+ *
+ * A copywriter writes two or three whole alternatives from the same brief and culls to
+ * the one the client sees; the rest stay, because "never send one" and "only show the
+ * good stuff" are both real and the studio resolves neither
+ * (`research/copywriting-discovery-client-side-edges-and-unbuilt.md` F5, F13). So a job
+ * may hold several documents of one Format, exactly one of them live, and any of the
+ * others marked as set aside.
+ *
+ * THE CULL IS A MARK ON THE PROJECT, NOT A CUT AND NOT A DELETION, and that was checked
+ * against both trays before it was written. A `Cut` is one SECTION under one document id
+ * (`cutsStore.ts`) — a whole document does not fit in it and putting one there would
+ * make the tray hold a third kind of thing at a different grain. Trash already keeps a
+ * whole document losslessly (`trashStore.ts`), and a set-aside alternative is not
+ * deleted: it stays in the project, stays in the tree, and is one press from coming
+ * back. Nothing is dropped by omission (ADR 0008).
+ *
+ * The record lives in the project's forward-compat `metadata` bag, where every
+ * project-level fact this studio keeps already lives (`projectTypeId`, `nameChosen`,
+ * the brief), for the reason given above: a project written before the key existed
+ * simply has no key, and reading one never writes.
+ *
+ * RESOLUTION IS READ-TIME AND TOLERANT, the way `resolveProjectBrief` migrates: a
+ * stored id that names a document the job no longer holds, or one that has changed
+ * Format, falls back to the first document of the Format in the project's own order
+ * that is not set aside. So the key can never be the reason a job reads as having no
+ * source, and deleting it puts the job back exactly where it started.
+ */
+
+/** The `metadata` key the live document and the set-aside ones are stored under. Never renamed. */
+export const PROJECT_LIVE_DOCUMENT_KEY = 'liveDocument'
+
+/** The narrow shape these helpers need of a project — its bag, and nothing else. */
+export interface LiveDocumentCarrier {
+  metadata?: Record<string, unknown>
+}
+
+/** What the writer has said about which alternative is which. Both halves optional. */
+export interface LiveDocumentRecord {
+  /** The document the writer put in the hand-off, by id. Absent means "not chosen yet". */
+  liveId?: string
+  /** The documents the writer set aside, by id, in the order they were set aside. */
+  setAsideIds?: readonly string[]
+}
+
+/**
+ * The project's own record, or null when it has none.
+ *
+ * TOLERANT in the same way `projectBriefOf` and `readBackConfirmationOf` are: a project
+ * written before this record existed has no key, and a damaged value reads as null
+ * rather than throwing — an unreadable bag must never make a project unopenable. A
+ * half-readable value keeps the half that reads.
+ */
+export function liveDocumentRecordOf(project: LiveDocumentCarrier): LiveDocumentRecord | null {
+  const raw = project.metadata?.[PROJECT_LIVE_DOCUMENT_KEY]
+  if (typeof raw !== 'object' || raw === null) return null
+  const { liveId, setAsideIds } = raw as { liveId?: unknown; setAsideIds?: unknown }
+  const id = typeof liveId === 'string' && liveId.trim() !== '' ? liveId : undefined
+  const aside = Array.isArray(setAsideIds)
+    ? setAsideIds.filter((value): value is string => typeof value === 'string' && value.trim() !== '')
+    : undefined
+  if (id === undefined && (aside === undefined || aside.length === 0)) return null
+  return {
+    ...(id === undefined ? {} : { liveId: id }),
+    ...(aside === undefined || aside.length === 0 ? {} : { setAsideIds: aside }),
+  }
+}
+
+/** Has the writer set this document aside? False for every project with no record. */
+export function documentIsSetAside(project: LiveDocumentCarrier, id: string): boolean {
+  return (liveDocumentRecordOf(project)?.setAsideIds ?? []).includes(id)
+}
+
+/**
+ * WHICH document of this Format the job is read against — the hand-off's one, the job
+ * findings' source, and the reach card's subject, all one answer.
+ *
+ * `documents` is the job's own documents in the PROJECT's order, which is the order the
+ * writer can see and rearrange, so two reads of one job can never disagree. The Format
+ * comes from the project type (`liveDocumentFormatFor`); a type that declares none never
+ * calls this.
+ *
+ * Null when the job holds no document of that Format at all — a real state, since a
+ * campaign whose Message has been deleted is still a campaign.
+ */
+export function resolveLiveDocument(
+  project: LiveDocumentCarrier,
+  documents: readonly { id: string; formatId: string }[],
+  formatId: string,
+): string | null {
+  const ofFormat = documents.filter((doc) => doc.formatId === formatId)
+  if (ofFormat.length === 0) return null
+  const record = liveDocumentRecordOf(project)
+  const stored = record?.liveId
+  if (stored !== undefined && ofFormat.some((doc) => doc.id === stored)) return stored
+  const aside = new Set(record?.setAsideIds ?? [])
+  // Every one set aside can only happen to a project edited outside this studio (the
+  // live one can never be set aside through it), and the honest answer is still the
+  // first: a job reads against something rather than nothing.
+  return (ofFormat.find((doc) => !aside.has(doc.id)) ?? ofFormat[0]!).id
+}
+
+/**
+ * Put this document in the hand-off.
+ *
+ * It also takes the document OUT of the set-aside list, because the two facts are one
+ * fact from two sides: the one in the hand-off is by definition not set aside, and a
+ * record saying both would make `resolveLiveDocument` contradict itself.
+ *
+ * Returns the SAME reference (no-op) when nothing moves, so a caller can skip the write.
+ * Deliberately does NOT stamp `updatedAt` — the posture every project-level fact here
+ * takes (`withProjectType`, `withProjectNamed`, `withProjectBrief`): this is a fact
+ * about the job, not an edit to the writing (ADR 0226 §4).
+ */
+export function withLiveDocument<T extends LiveDocumentCarrier>(project: T, id: string): T {
+  const current = liveDocumentRecordOf(project)
+  const aside = (current?.setAsideIds ?? []).filter((candidate) => candidate !== id)
+  if (current?.liveId === id && aside.length === (current?.setAsideIds ?? []).length) return project
+  return writeLiveDocumentRecord(project, { liveId: id, setAsideIds: aside })
+}
+
+/**
+ * Set this document aside, or bring it back.
+ *
+ * `live` is the resolved live document's id, which the caller has already worked out —
+ * it is passed in rather than re-derived here because resolving it needs the job's
+ * documents and the type's Format, neither of which is a fact about the project record.
+ * Setting the live one aside is REFUSED (the same reference comes back), because the
+ * document in the hand-off is the one thing that cannot be an alternative: the writer
+ * puts another one in the hand-off first, which is one press and says what it does.
+ *
+ * Returns the SAME reference on a no-op, and never stamps `updatedAt`.
+ */
+export function withDocumentSetAside<T extends LiveDocumentCarrier>(
+  project: T,
+  id: string,
+  aside: boolean,
+  live: string | null,
+): T {
+  if (aside && id === live) return project
+  const current = liveDocumentRecordOf(project)
+  const held = current?.setAsideIds ?? []
+  if (aside === held.includes(id)) return project
+  const next = aside ? [...held, id] : held.filter((candidate) => candidate !== id)
+  return writeLiveDocumentRecord(project, {
+    ...(current?.liveId === undefined ? {} : { liveId: current.liveId }),
+    setAsideIds: next,
+  })
+}
+
+/**
+ * Store the record, RESIDUE-FREE: a record with nothing in it deletes its key rather
+ * than storing an empty object, so bringing back the last set-aside document leaves a
+ * project byte-identical to one that never had the key — which is what makes ⌘Z on
+ * these acts leave nothing behind to prove they happened (`fileDocumentInProject`'s
+ * own rule, one level up).
+ */
+function writeLiveDocumentRecord<T extends LiveDocumentCarrier>(
+  project: T,
+  record: LiveDocumentRecord,
+): T {
+  const aside = record.setAsideIds ?? []
+  if (record.liveId === undefined && aside.length === 0) {
+    if (project.metadata?.[PROJECT_LIVE_DOCUMENT_KEY] === undefined) return project
+    const metadata = { ...project.metadata }
+    delete metadata[PROJECT_LIVE_DOCUMENT_KEY]
+    return { ...project, metadata }
+  }
+  const stored: LiveDocumentRecord = {
+    ...(record.liveId === undefined ? {} : { liveId: record.liveId }),
+    ...(aside.length === 0 ? {} : { setAsideIds: aside }),
+  }
+  return { ...project, metadata: { ...project.metadata, [PROJECT_LIVE_DOCUMENT_KEY]: stored } }
+}
+
 /**
  * File a document under a project — the "Move to" move, as a pure value change.
  *

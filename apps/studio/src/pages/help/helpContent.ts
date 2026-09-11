@@ -1202,6 +1202,18 @@ function formatsPage(): HelpPage {
         })),
       },
       {
+        kind: 'facts',
+        // ONE row, on the page that already explains the Campaign and its copy deck
+        // (ADR 0231). It names the three File-menu rows because that is the only route
+        // to the act, and stops there: the words on the tree rows say the rest on sight.
+        items: [
+          {
+            term: 'More than one Message',
+            note: 'A campaign can hold several Messages — whole alternatives written from the same brief. One of them goes in the hand-off, and File > Use this one in the hand-off says which. File > Set aside keeps one in the project and out of the folder; File > Bring back returns it.',
+          },
+        ],
+      },
+      {
         kind: 'para',
         text: 'A YouTube video project holds exactly one Script and the documents that belong to the same video’s job — the job is one video. A Short can be added two ways, because both are part of the job: mark a passage in the script and promote it, or start an original one with File > Add document > Add a Short, planned alongside the episode and shot with it. The newsletter, thread and article versions come from File > Add document > Add document from Script, so they always start from your own words. A follow-up video is a new project.',
       },

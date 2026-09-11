@@ -174,3 +174,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
 | 2026-09-11 | C0 | landed | Instrument 2, piece one: a passage in a material carries a keyword before any draft; the picker is the shipped keyword field | 0228 | — |
 | 2026-09-11 | C0 | landed | Instrument 2, piece two: the Keywords board over the job, every place under each keyword; a keyword renamed, or merged into another, in every document | 0229 | — |
 | 2026-09-12 | C0 | landed | Instrument 2, piece three: a source passage inserted into the writing from the reader, verbatim, already linked to its source, one undo step; instrument 2 whole | 0230 | — |
+| 2026-09-12 | C0 | landed | Instrument 3, unit one: a second Message from the same brief, one named as the one in the hand-off, the others set aside and brought back; the skeleton verified shipped; ADR 0158 amended | 0231 | — |

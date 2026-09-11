@@ -182,6 +182,34 @@ export interface ProjectType {
    */
   singleDocumentFormatIds?: readonly string[]
   /**
+   * The Format of the ONE document in this job that the assets are cut from and that
+   * goes in the hand-off, when the job may hold several of that Format (ADR 0231).
+   *
+   * IT IS SPLIT FROM THE CAP ABOVE BECAUSE ONE FIELD WAS DOING TWO JOBS. Until now
+   * `singleDocumentFormatIds` also answered "which document is the source": the job
+   * plan's `sourceDocumentId` (`EditorPage`) and the reach card's `isSource`
+   * (`InspectorTab`) both read it, on the reasoning that the capped Format and the
+   * source Format happened to be the same one Format. They are two facts — what a job
+   * may hold at most one of, and which one of several the whole job is read against —
+   * and one name for two facts is what ADR 0039 forbids, one level down. A campaign
+   * holding two Messages with exactly one of them in the hand-off is the case that
+   * separated them.
+   *
+   * WHY ONLY THE CAMPAIGN DECLARES IT. A YouTube video job holds one Script and may not
+   * hold a second, so it has nothing to choose between and the cap alone is the honest
+   * record (`oneScript.test.ts` is its regression proof). The tutorial type is a real
+   * video job and says the same; the blank type caps nothing and sources nothing.
+   * Absent means this type has no live document: every document it holds is its own,
+   * and every one of them goes in the hand-off — which is what every project made
+   * before this looked like.
+   *
+   * WHICH document is the live one is the PROJECT's own record, never the pack's
+   * (`liveDocumentRecordOf`, `packages/core/src/project.ts`): the pack names the
+   * Format, the writer names the document. `liveDocument.test.ts` makes every
+   * registered type either declare this or write down why it does not.
+   */
+  liveDocumentFormatId?: string
+  /**
    * The job-wide observations this type's Findings carry (ADR 0193), by id. They read
    * the WHOLE job - the source document and the assets cut from it - rather than one
    * document, and each one is a fact about marks the writer made, never a judgement
@@ -443,15 +471,21 @@ export const CAMPAIGN_PROJECT_TYPE: ProjectType = {
   label: 'Campaign',
   blurb: 'One message, and every asset cut from it, handed over as one deck.',
   documents: [{ title: 'Message', formatId: 'format.message', landing: true }],
-  // One Message per campaign, and no limit on the assets. A second message is a second
-  // campaign; a fourth email is not.
-  singleDocumentFormatIds: ['format.message'],
-  // The campaign's from-scratch documents (ADR 0207, ADR 0212): a naming sheet and a
-  // product-strings sheet are both written FOR the message rather than cut from its
-  // prose, which is the Short's relation to an episode one medium over. Uncapped, like
-  // every other asset — a campaign that names a product and its offer writes two naming
-  // sheets, and one that launches two products writes two strings sheets.
-  standaloneFormatIds: ['format.naming', 'format.microcopy'],
+  // NO `singleDocumentFormatIds`, and the line that used to sit here said "One Message
+  // per campaign … a second message is a second campaign" (ADR 0158). That is no longer
+  // true and is amended rather than softened (ADR 0231): a copywriter writes two or three
+  // whole alternatives from the same brief and culls to the one the client sees — "never
+  // send one" (`research/copywriting-discovery-client-side-edges-and-unbuilt.md` F5) — so
+  // the job holds every one of them. What the cap was really carrying is below: exactly
+  // one Message is live, and the assets are read against that one.
+  liveDocumentFormatId: 'format.message',
+  // The campaign's from-scratch documents (ADR 0207, ADR 0212, ADR 0231): a naming sheet
+  // and a product-strings sheet are both written FOR the message rather than cut from its
+  // prose, which is the Short's relation to an episode one medium over. The MESSAGE joins
+  // them because a second Message is a whole alternative written from the same brief, not
+  // a document cut from the first — the same "related by production, not derivation" the
+  // Short's own declaration rests on. Uncapped, like every other asset.
+  standaloneFormatIds: ['format.message', 'format.naming', 'format.microcopy'],
   // `terms` is declared here for the same reason every other shipped type declares it
   // (ADR 0186): a campaign carries the brand's own names, a coined product name and the
   // spelling this campaign has settled on, and none of those is a word any dictionary
@@ -544,6 +578,19 @@ export function formatsAtDocumentLimit(
   const capped = type.singleDocumentFormatIds ?? []
   if (capped.length === 0) return []
   return capped.filter((formatId) => formatIdsInProject.includes(formatId))
+}
+
+/**
+ * The Format of this type's live document, or null when it declares none (ADR 0231).
+ *
+ * A one-line lookup, and it exists so that no caller writes `type.liveDocumentFormatId
+ * ?? something` of its own: the three readers of this fact — the hand-off's scope, the
+ * job plan's source and the reach card — must all get the same answer to "does this kind
+ * of job have a live document at all", and `undefined` is easy to read as "yes, and it is
+ * undefined". Null means every document this job holds is its own.
+ */
+export function liveDocumentFormatFor(type: ProjectType): string | null {
+  return type.liveDocumentFormatId ?? null
 }
 
 /**

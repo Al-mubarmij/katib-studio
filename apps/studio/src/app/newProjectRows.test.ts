@@ -168,9 +168,11 @@ describe('File ▸ New project offers exactly the non-hidden types', () => {
     // the Arabic of a copy job could be written nowhere. The profile's own contents are
     // pinned in `deliverablesProfileData.test.ts`.
     expect(campaign.deliverablesProfileId).toBe('deliverables.campaign')
-    // One Message per campaign, the same rule that gives a video project one script.
-    // The ASSETS are uncapped — that is what makes it a campaign rather than a document.
-    expect(campaign.singleDocumentFormatIds).toEqual(['format.message'])
+    // It capped the Message at one until ADR 0231. Nothing is capped now: a job holds
+    // every alternative the writer wrote, and the fact the cap was standing in for —
+    // which Format the one handed-over document is — is declared on its own.
+    expect(campaign.singleDocumentFormatIds).toBeUndefined()
+    expect(campaign.liveDocumentFormatId).toBe('format.message')
   })
 
   it('keeps the stored id of the renamed type, because every project on disk carries it', () => {

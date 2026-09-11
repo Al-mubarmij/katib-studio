@@ -182,7 +182,20 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
     // The path is RESOLVED rather than written out, because its last segment is the open
     // document's own source role and not a literal (ADR 0167): `deriveSubmenuPath` is
     // the one function both the menu bar and this menu compute it with.
-    rows: [{ menuPath: deriveSubmenuPath }],
+    //
+    // THE CULL JOINED IT (ADR 0231), in its own group below the derive submenu. The
+    // tree's document list is exactly where "this one is the one, set that one aside" is
+    // asked, and all three rows act on the OPEN document — which is the only row this
+    // menu ever opens on (the gate in `EditorPage` above). They carry the File menu's own
+    // labels and greyed sentences by construction, because this file resolves ids out of
+    // the one registry and can express nothing else.
+    rows: [
+      { menuPath: deriveSubmenuPath },
+      SEPARATOR,
+      'document.useInHandoff',
+      'document.setAside',
+      'document.bringBack',
+    ],
   },
 
   /**

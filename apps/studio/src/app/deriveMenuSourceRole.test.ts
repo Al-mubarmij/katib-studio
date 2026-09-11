@@ -169,8 +169,14 @@ describe('the menu row is named after the open document', () => {
       { id: 'format.article', label: 'Article' },
     ])
     const menu = buildContextMenu('tree-document', context)
+    // The derive rows are this menu's FIRST group. The three cull rows below them joined
+    // it in ADR 0231 and are asserted where they belong (`liveDocument.test.ts`); what
+    // this test is for is that the PATH resolves, which an empty first group would deny.
     expect(
-      menu.items.filter((item) => item.kind === 'action').map((item) => item.label),
+      menu.items
+        .filter((item) => item.kind === 'action')
+        .map((item) => item.label)
+        .slice(0, 2),
     ).toEqual(['Newsletter', 'Article'])
   })
 

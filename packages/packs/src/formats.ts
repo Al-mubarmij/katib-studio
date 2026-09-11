@@ -599,6 +599,16 @@ export const MESSAGE_FORMAT: Format = {
   // and which proof nothing draws on. No other first-party Format declares either.
   laneRole: 'pillar',
   proofRole: 'proof',
+  // A Message is born blank (ADR 0231), which is the Short's and the naming sheet's own
+  // declaration for a reason of its own: the SECOND Message in a job is a whole
+  // alternative written from the same brief, not a document cut from the first. The
+  // trade's own practice is that a writer "never sends one" — at least two directions
+  // from one strategy, each executed differently
+  // (`research/copywriting-discovery-client-side-edges-and-unbuilt.md` F5) — so deriving
+  // the second from the first would seed it with the words it exists to disagree with.
+  // WHICH project types offer it is the second fact with its own home, the type's
+  // `standaloneFormatIds` (ADR 0207), so this row cannot appear in a video's File menu.
+  standaloneCreation: true,
   previewLenses: ['preview.skim'],
   // The deck the campaign hands over is a Word file in the trade
   // (`research/copywriting-deliverables-and-tools.md` §1), and a Message is part of it.

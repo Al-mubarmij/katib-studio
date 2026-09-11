@@ -411,6 +411,13 @@ export function ProjectTree({
 
             {/* A plain count and a plain qualifier — facts, never verdicts (ADR 0004). */}
             {row.note && <span className="w-meta pt-note">{row.note}</span>}
+            {/* Where the document stands in the job, in WORDS (ADR 0231) — it wears the
+                qualifier's own face because it is one, and no colour carries any of it
+                (WCAG 1.4.1, `PackagingView.tsx`'s rule for its findings). Unlike the
+                qualifier it never gives way to the title: the 2026-09-12 walk read
+                "Untitled Messa… In the…" at the dock's real width, a word cut to nothing
+                beside a title the writer already knows. The title truncates instead. */}
+            {row.standing && <span className="w-meta pt-note pt-standing">{row.standing}</span>}
             {row.count !== undefined && <span className="w-meta pt-count">{row.count}</span>}
 
             {/* Drag is mouse-only, so a reorderable row also carries a quiet

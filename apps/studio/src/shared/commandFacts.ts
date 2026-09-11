@@ -47,6 +47,18 @@ export const NO_PACKAGING_WHY = 'This kind of project has no packaging to prepar
 export const NO_DELIVERABLES_WHY = 'This kind of project has no deliverables to derive.'
 
 /**
+ * Why the three cull rows are greyed in a kind of project that has no live document
+ * (ADR 0231) — the same shape and the same restraint as the three above: the condition
+ * is the project TYPE's own declaration, nothing here is the writer's to fix, so the
+ * sentence states the fact rather than instructing them.
+ *
+ * It lives here rather than in `commands.ts` because the three sentences above set the
+ * precedent that a "this kind of project has no…" reason has one home, and a second
+ * surface reading the same fact must not spell it a second way.
+ */
+export const NO_LIVE_DOCUMENT_WHY = 'This kind of project hands off every document in it.'
+
+/**
  * THE EXPORT STEP'S ONE NAME, AND WHY IT CAN BE GREYED (F6, C-044).
  *
  * "Hand off" is the owner's settled word for this act (ADR 0027) and it now has two
