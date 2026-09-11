@@ -721,6 +721,14 @@
   margin: 0;
   padding: 0;
 }
+
+/* The "Carried in" card's list of documents (ADR 0224) — the same bare list the Held
+   Beats card uses, with the row's own `.ed-link` doing the rest. */
+.ed-carried-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .ed-held-item {
   display: grid;
   gap: var(--w-space-2);

@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFormats } from '@katib/packs'
 import {
   DEFAULT_PROJECT_ID,
+  createProject,
+  withProjectType,
   type DocumentRepository,
   type DocumentSummary,
   type Project,
@@ -14,7 +16,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
-import { CommentsGroup, HeldBeatsGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
+import { CommentsGroup, HeldBeatsGroup, PillarCarriersGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 
 declare global {
@@ -1438,5 +1440,172 @@ describe('the section narrative groups follow the format’s declared lanes (ADR
       await studio().createDocument('format.newsletter', DEFAULT_PROJECT_ID)
     })
     expect(host.querySelector('.ed-reel-toggle')).toBeNull()
+  })
+})
+
+/**
+ * CARRIED IN (ADR 0224) — the card that reads the keyword from the other end.
+ *
+ * What these pin is the SEAM, because the seam is the whole of the availability rule
+ * (ADR 0222 §7): the card appears for a lane section of the document a campaign caps at
+ * one, and a video project — which declares no `jobObservations` and whose Format
+ * declares no `laneRole` — gets no card at all, with no condition written in the
+ * component that names either type.
+ */
+class JobDocuments implements DocumentRepository {
+  readonly docs = new Map<string, StudioDocument>()
+  list(): Promise<DocumentSummary[]> {
+    return Promise.resolve(
+      [...this.docs.values()].map((doc) => ({
+        id: doc.id,
+        title: doc.title,
+        formatId: doc.formatId,
+        status: doc.status,
+        updatedAt: doc.updatedAt,
+        wordCount: 0,
+        // The real adapter carries this so the library can group without loading bodies;
+        // the card's own sibling list reads it, so the fake has to carry it too.
+        ...(doc.projectId === undefined ? {} : { projectId: doc.projectId }),
+      })),
+    )
+  }
+  get(id: string): Promise<StudioDocument | undefined> { return Promise.resolve(this.docs.get(id)) }
+  save(doc: StudioDocument): Promise<void> { this.docs.set(doc.id, doc); return Promise.resolve() }
+  delete(id: string): Promise<void> { this.docs.delete(id); return Promise.resolve() }
+}
+
+class JobProjects implements ProjectRepository {
+  readonly items = new Map<string, Project>()
+  list(): Promise<Project[]> { return Promise.resolve([...this.items.values()]) }
+  save(project: Project): Promise<void> { this.items.set(project.id, project); return Promise.resolve() }
+  delete(id: string): Promise<void> { this.items.delete(id); return Promise.resolve() }
+}
+
+const jobDoc = (
+  id: string,
+  title: string,
+  formatId: string,
+  projectId: string,
+  sections: StudioDocument['sections'],
+): StudioDocument => ({
+  id,
+  title,
+  formatId,
+  projectId,
+  status: 'draft',
+  sections,
+  createdAt: '2026-09-11T00:00:00.000Z',
+  updatedAt: '2026-09-11T00:00:00.000Z',
+})
+
+function mountCarriedIn(pick: (doc: StudioDocument) => Section | null = (doc) =>
+  doc.sections.find((s) => s.role === 'pillar') ?? doc.sections[0] ?? null) {
+  const docs = new JobDocuments()
+  const projects = new JobProjects()
+  for (const project of [
+    withProjectType(createProject({ id: 'p-campaign', title: 'Campaign', now: '2026-09-11T00:00:00.000Z' }), 'project.campaign'),
+    withProjectType(createProject({ id: 'p-video', title: 'Long video', now: '2026-09-11T00:00:00.000Z' }), 'project.long-video'),
+  ]) projects.items.set(project.id, project)
+
+  for (const doc of [
+    jobDoc('msg', 'Message', 'format.message', 'p-campaign', [
+      { id: 'm-prop', role: 'proposition', title: 'The one thing', body: 'Faster, for less.' },
+      { id: 'm-p1', role: 'pillar', title: 'Speed', body: 'It is quick.' },
+    ]),
+    jobDoc('news', 'Launch email', 'format.newsletter', 'p-campaign', [
+      { id: 'n1', title: 'Fast', body: 'Quick.', threads: ['Speed'] },
+    ]),
+    jobDoc('art', 'Article', 'format.article', 'p-campaign', [
+      { id: 'r1', title: 'Why', body: 'Because.' },
+    ]),
+    jobDoc('script', 'Episode', 'format.long-video', 'p-video', [
+      { id: 's1', role: 'hook', title: 'Cold open', body: 'Listen.' },
+    ]),
+  ]) docs.docs.set(doc.id, doc)
+
+  let latest: StudioValue | null = null
+  function Harness() {
+    const studio = useStudio()
+    latest = studio
+    const open = studio.activeDocument
+    return <PillarCarriersGroup section={open ? pick(open) : null} />
+  }
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+  act(() => root?.render(
+    <StudioProvider repository={docs} projectRepository={projects}>
+      <Harness />
+    </StudioProvider>,
+  ))
+  const studio = (): StudioValue => {
+    if (!latest) throw new Error('studio did not mount')
+    return latest
+  }
+  return { studio, docs, host: container }
+}
+
+/** Let the card's own read of the job's other documents settle. */
+const settle = async () => {
+  await act(async () => {
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
+  })
+}
+
+describe('Carried in — what the job already carries this lane (ADR 0224)', () => {
+  const card = (host: HTMLElement) => host.querySelector('details.ed-carried')
+
+  it('shows the documents carrying the selected Pillar, each one a way to open it', async () => {
+    const { studio, host } = mountCarriedIn()
+    await act(async () => { await studio().openDocument('msg') })
+    await settle()
+
+    expect(card(host)).not.toBeNull()
+    expect(card(host)?.querySelector('summary')?.textContent).toBe('Carried in')
+    const rows = [...host.querySelectorAll('.ed-carried-list button')]
+    expect(rows.map((row) => row.textContent)).toEqual(['Launch email'])
+    // The visible title is a substring of the spoken name (WCAG 2.5.3).
+    expect(rows[0]?.getAttribute('aria-label')).toBe('Open Launch email')
+  })
+
+  it('says so plainly, in the pack’s own word, when nothing carries it', async () => {
+    const { studio, host, docs } = mountCarriedIn()
+    docs.docs.set('news', jobDoc('news', 'Launch email', 'format.newsletter', 'p-campaign', [
+      { id: 'n1', title: 'Fast', body: 'Quick.' },
+    ]))
+    await act(async () => { await studio().openDocument('msg') })
+    await settle()
+
+    expect(card(host)).not.toBeNull()
+    expect(host.querySelector('.ed-insp-empty')?.textContent).toBe(
+      'No other document names this pillar as a keyword.',
+    )
+  })
+
+  it('is not there for a section of the same document that is not a lane section', async () => {
+    const { studio, host } = mountCarriedIn((doc) => doc.sections.find((s) => s.role === 'proposition') ?? null)
+    await act(async () => { await studio().openDocument('msg') })
+    await settle()
+    expect(card(host)).toBeNull()
+  })
+
+  it('is not there for a lane section the writer has not named yet', async () => {
+    const { studio, host, docs } = mountCarriedIn()
+    docs.docs.set('msg', jobDoc('msg', 'Message', 'format.message', 'p-campaign', [
+      { id: 'm-p1', role: 'pillar', title: '   ', body: 'It is quick.' },
+    ]))
+    await act(async () => { await studio().openDocument('msg') })
+    await settle()
+    expect(card(host)).toBeNull()
+  })
+
+  it('is not there at all in a video project — the type declares no pillar reading', async () => {
+    const { studio, host } = mountCarriedIn()
+    await act(async () => { await studio().openDocument('script') })
+    await settle()
+    expect(studio().activeDocument?.id).toBe('script')
+    expect(card(host)).toBeNull()
   })
 })

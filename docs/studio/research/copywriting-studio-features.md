@@ -925,3 +925,5 @@ also real, named trade practice.
   (ad/CRO experimentation, UX-copy, design) and found none; a screenwriting- or
   fiction-specific tool beyond Final Draft (already covered by this corpus) was not
   separately searched this pass.
+
+**Index summary (moved out of INDEX.md on 2026-09-11 to keep the index inside its budget; the row now carries the first clause):** by family (derive, show, check, preview, structure, reuse, compare, hand off): readability, passive-voice, repetition, cliché and headline tools are real and mostly scored verdicts (Hemingway, ProWritingAid, Yoast, CoSchedule, Sharethrough); no real tool scores a draft's framework coverage (corrects the archived 2026-08-11 idea); swipe-file tooling (Foreplay), share-card previews (Facebook, X, LinkedIn debuggers), dynamic text replacement (Unbounce), pre-launch panel feedback (Wynter, PickFu); Arabic has its own readability metric (OSMAN), a shipped checker (Qalam) and diacritization tools, and no Arabic scorer of any kind.

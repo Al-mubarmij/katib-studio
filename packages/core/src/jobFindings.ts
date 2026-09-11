@@ -261,3 +261,50 @@ export function findJobObservations(input: JobFindingsInput): CheckFinding[] {
 
   return out
 }
+
+/** One document of the job that carries a lane, as the reading below returns it. */
+export interface LaneCarrier {
+  /** The document's id — what a jump needs. */
+  readonly documentId: string
+  /** Its title as the tree shows it — what a row says. */
+  readonly title: string
+}
+
+/**
+ * THE SAME FACT, READ THE OTHER WAY (ADR 0224).
+ *
+ * `findJobObservations` reports the ABSENCE: a lane the source declares and no asset
+ * carries. A writer standing on a lane section wants the presence — before they rewrite
+ * that Pillar or cut it again, which documents already carry it. That is the very
+ * relationship `namesALane` computes, asked per lane NAME and answered with the carriers
+ * instead of with their absence, so core learns nothing new about campaigns and no record
+ * gains a field.
+ *
+ * Its rules are the shipped reading's own, on purpose:
+ *
+ *  · A project type that does not declare `'pillar'` gets nothing. Same seam, same data
+ *    (`ProjectType.jobObservations`), no second gate.
+ *  · A lane is a NAME. A lane the source does not declare — an untitled slot, or a name
+ *    that is no lane section's — carries nobody, and says so with an empty list rather
+ *    than by searching for it anyway.
+ *  · The source is never its own carrier. A lane section TITLES the lane; carrying it is
+ *    what another document does, with a keyword (`Section.threads`).
+ *  · The job's own order is kept, because that is the order the tree shows.
+ *
+ * PURE, like the rest of this module: the caller has already loaded the job.
+ */
+export function findLaneCarriers(input: JobFindingsInput, lane: string): LaneCarrier[] {
+  const { observations, documents, sourceDocumentId, laneRole } = input
+  if (!observations.includes('pillar')) return []
+  const name = lane.trim()
+  if (!name) return []
+  const source = documents.find((entry) => entry.document.id === sourceDocumentId)
+  if (!source || !lanesOf(source.document, laneRole).includes(name)) return []
+  return documents
+    .filter(
+      (entry) =>
+        entry.document.id !== sourceDocumentId &&
+        entry.document.sections.some((section) => threadsOf(section).includes(name)),
+    )
+    .map((entry) => ({ documentId: entry.document.id, title: entry.title }))
+}

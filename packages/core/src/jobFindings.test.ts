@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findJobObservations, type JobFindingsInput, type JobWords } from './jobFindings'
+import { findJobObservations, findLaneCarriers, type JobFindingsInput, type JobWords } from './jobFindings'
 import { DECLARABLE_CHECKS, UNIVERSAL_CHECKS } from './checks'
 import { type CheckId } from './types'
 import {
@@ -372,5 +372,93 @@ describe('the job ids are declarable by no Format and universal to no text', () 
       expect((DECLARABLE_CHECKS as readonly string[]).includes(check), check).toBe(false)
       expect((UNIVERSAL_CHECKS as readonly string[]).includes(check), check).toBe(false)
     }
+  })
+})
+
+/**
+ * THE INVERSE READING (ADR 0224) — for one lane name, which documents carry it.
+ *
+ * The fixtures are the same job the M1 tests use, so the two readings can be checked
+ * against each other: what `findJobObservations` calls a lane nothing carries is exactly
+ * what this returns nothing for.
+ */
+describe('the carriers of one lane, read the other way', () => {
+  const carriers = (lane: string, over: Partial<JobFindingsInput> = {}) =>
+    findLaneCarriers(
+      {
+        observations: ['pillar', 'payoff', 'proof'],
+        documents: [
+          { document: message(), title: 'Message' },
+          {
+            document: doc('a', 'Launch email', [
+              { id: 'a1', role: 'body', title: 'Fast', body: 'Quick.', threads: ['Speed'] },
+            ]),
+            title: 'Launch email',
+          },
+          {
+            document: doc('b', 'Search ad', [
+              { id: 'b1', role: 'headline', title: 'Cheap and fast', body: 'Both.', threads: ['Speed', 'Price'] },
+            ]),
+            title: 'Search ad',
+          },
+          {
+            document: doc('c', 'Article', [{ id: 'c1', role: 'body', title: 'Why', body: 'Because.' }]),
+            title: 'Article',
+          },
+        ],
+        sourceDocumentId: 'msg',
+        laneRole: 'pillar',
+        proofRole: 'proof',
+        words: WORDS,
+        activeDocumentId: 'msg',
+        ...over,
+      },
+      lane,
+    )
+
+  it('names every document carrying the lane as a keyword, in the job’s own order', () => {
+    expect(carriers('Speed')).toEqual([
+      { documentId: 'a', title: 'Launch email' },
+      { documentId: 'b', title: 'Search ad' },
+    ])
+  })
+
+  it('names one where only one carries it', () => {
+    expect(carriers('Price')).toEqual([{ documentId: 'b', title: 'Search ad' }])
+  })
+
+  it('is empty for a lane the source declares and nothing carries — the M1 finding’s other side', () => {
+    const alone = [
+      { document: message(), title: 'Message' },
+      { document: doc('c', 'Article', [{ id: 'c1', title: 'Why', body: 'Because.' }]), title: 'Article' },
+    ]
+    expect(carriers('Speed', { documents: alone })).toEqual([])
+    expect(messages(run({ documents: alone, activeDocumentId: 'msg' }))).toContain(
+      'No section in another document names the pillar "Speed" as a keyword.',
+    )
+  })
+
+  it('is empty for a name the source declares as no lane of its own', () => {
+    expect(carriers('Reliability')).toEqual([])
+    expect(carriers('  ')).toEqual([])
+  })
+
+  it('never counts the source itself, even when one of its own sections carries the name', () => {
+    const selfTagged = doc('msg', 'Message', [
+      { id: 'm-p1', role: 'pillar', title: 'Speed', body: 'It is quick.', threads: ['Speed'] },
+    ])
+    expect(
+      carriers('Speed', {
+        documents: [
+          { document: selfTagged, title: 'Message' },
+          { document: doc('c', 'Article', [{ id: 'c1', title: 'Why', body: 'Because.' }]), title: 'Article' },
+        ],
+      }),
+    ).toEqual([])
+  })
+
+  it('is silent where the project type declares no pillar reading, and where the job has no source', () => {
+    expect(carriers('Speed', { observations: ['payoff', 'proof'] })).toEqual([])
+    expect(carriers('Speed', { sourceDocumentId: null })).toEqual([])
   })
 })

@@ -16,6 +16,11 @@ import {
   countWords,
   cutTakesFor,
   documentThreads,
+  findLaneCarriers,
+  projectIdOf,
+  projectTypeIdOf,
+  sourceRoleLabelFor,
+  type LaneCarrier,
   formatChapterStamp,
   formatFrontTime,
   formatMinutes,
@@ -61,7 +66,7 @@ import {
   type StudioDocument,
   type Take,
 } from '@katib/core'
-import { ladderFor } from '@katib/packs'
+import { ladderFor, projectTypeFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
 import { useAutoGrow } from '@/shared/autoGrow'
@@ -115,7 +120,13 @@ import { usePreferences } from '@/features/preferences/PreferencesProvider'
  * addendum, register row 47) to research/alternate-versions-and-takes-across-tools.md's
  * Part 3: the Takes switcher's Previous/Next arrows, Final Draft's own anatomy
  * transcribed exactly (two first-party sources) rather than the earlier deliberate
- * omission.
+ * omission. Extended once more by ADR 0224 for the "Carried in" card, and this one
+ * extends the line with a checked ABSENCE rather than a form: reference/c0-grounding-2026-09-11.md
+ * §6 found no corpus entry for a list of what an edit will touch, and the pass that went
+ * looking, research/where-used-lists-before-an-edit.md, read JetBrains' Find Usages and
+ * Sanity's references and found the PLACEMENT published and the row not. So the card takes
+ * from them only what they state — docked beside the work, bounded, rows you go to — and
+ * its row is built from the studio's own words (ADR 0193's keyword).
  */
 interface InspectorTabProps {
   /** The selected section (caret/binder pick, scroll as fallback), or null. */
@@ -2289,6 +2300,161 @@ function TargetGroup() {
   )
 }
 
+/**
+ * CARRIED IN (ADR 0224) — every document of the job that carries the selected lane.
+ *
+ * The Keywords card above puts a keyword ON a section. This one reads the same mark from
+ * the other end: standing on a lane section of the job's source, before rewriting it or
+ * cutting it again, the writer sees which documents already carry it and goes to each.
+ * The reading is `findLaneCarriers`, the inverse of the Findings panel's pillar
+ * observation (ADR 0193); nothing here decides anything, and nothing it lists is changed
+ * by a change to the lane — a derived document is the writer's own from the moment it
+ * exists (ADR 0038).
+ *
+ * AVAILABILITY IS PACK DATA, with no condition written here that a second project type
+ * would get wrong (ADR 0002, ADR 0222 §7). Three declarations have to line up, and all
+ * three already ship: the project type names `'pillar'` among its `jobObservations`, the
+ * open document's Format is the one the type caps at one (`singleDocumentFormatIds` — the
+ * document the assets are cut from), and the selected section sits in that Format's own
+ * `laneRole` slot. A video project satisfies none of them and gets no card at all.
+ *
+ * WHEN IT READS. The job's other documents live in the store, not in memory, so they are
+ * fetched the way the Findings panel fetches them: once, when the writer lands on a lane
+ * section, and again only if the project's membership changes. Typing never triggers a
+ * read — the loaded documents are held and the list is filtered over them, so renaming the
+ * Pillar re-answers the question with no second fetch. A document that will not load is
+ * left out rather than failing the card, the same posture `jobObservationsFor` takes.
+ */
+export function PillarCarriersGroup({ section }: { section: Section | null }) {
+  const { activeDocument, activeFormat, activeProject, documents, openDocument, readDocument } =
+    useStudio()
+  const [job, setJob] = useState<readonly { document: StudioDocument; title: string }[] | null>(null)
+  // Collapsible, and open by default — the Held Beats card's own shape, and the reason is
+  // the operation: the writer lands on a Pillar to see this, so a card they have to open
+  // first would answer a question nobody asked twice.
+  const [expanded, setExpanded] = useState(true)
+
+  const projectType = activeProject ? projectTypeFor(projectTypeIdOf(activeProject)) : null
+  const laneRole = activeFormat?.laneRole
+  const isSource =
+    activeDocument !== null &&
+    (projectType?.singleDocumentFormatIds ?? []).includes(activeDocument.formatId)
+  const declared = (projectType?.jobObservations ?? []).includes('pillar') && isSource
+  const lane =
+    declared && section && laneRole !== undefined && section.role === laneRole
+      ? section.title.trim()
+      : ''
+
+  const activeDocumentId = activeDocument?.id ?? null
+  const projectId = activeProject?.id ?? null
+  /** The job's other documents, in the tree's own order. Stable across keystrokes. */
+  const siblings = useMemo(
+    () =>
+      activeDocumentId === null || projectId === null
+        ? []
+        : documents
+            .filter((row) => projectIdOf(row) === projectId && row.id !== activeDocumentId)
+            .map((row) => ({ id: row.id, title: row.title })),
+    [documents, activeDocumentId, projectId],
+  )
+
+  useEffect(() => {
+    if (lane === '' || siblings.length === 0) {
+      setJob(null)
+      return
+    }
+    let alive = true
+    void Promise.all(
+      siblings.map((row) =>
+        readDocument(row.id).then(
+          (found) => (found ? { document: found, title: row.title } : null),
+          () => null,
+        ),
+      ),
+    ).then((loaded) => {
+      if (alive) setJob(loaded.filter((row): row is { document: StudioDocument; title: string } => row !== null))
+    })
+    return () => {
+      alive = false
+    }
+    // `lane` is in the deps because landing on a DIFFERENT lane section is the other
+    // deliberate act that wants a fresh read; a rename of the same section re-runs it
+    // too, which costs one fetch of documents the writer has just been reading.
+  }, [lane, siblings, readDocument])
+
+  /**
+   * The pack's own words, resolved from the Format's slot labels exactly as the Findings
+   * panel resolves them (`JobWords`), so no sentence in this card contains a word the
+   * studio invented for it.
+   */
+  const words = useMemo(
+    () => ({
+      source: sourceRoleLabelFor(activeFormat) ?? activeFormat?.label ?? 'Source',
+      lane: laneRole === undefined ? 'Lane' : roleLabel(laneRole, activeFormat),
+      proof:
+        activeFormat?.proofRole === undefined ? 'Proof' : roleLabel(activeFormat.proofRole, activeFormat),
+    }),
+    [activeFormat, laneRole],
+  )
+
+  /**
+   * The answer, filtered over the documents already in hand. This runs on a keystroke and
+   * costs a walk over sections the studio has loaded; the FETCH above is the expensive
+   * half and it is the half that does not repeat.
+   */
+  const carriers = useMemo<readonly LaneCarrier[]>(() => {
+    if (job === null || activeDocument === null || lane === '') return []
+    return findLaneCarriers(
+      {
+        observations: projectType?.jobObservations ?? [],
+        documents: [{ document: activeDocument, title: activeDocument.title }, ...job],
+        sourceDocumentId: activeDocument.id,
+        ...(laneRole === undefined ? {} : { laneRole }),
+        ...(activeFormat?.proofRole === undefined ? {} : { proofRole: activeFormat.proofRole }),
+        words,
+        activeDocumentId: activeDocument.id,
+      },
+      lane,
+    )
+  }, [job, lane, laneRole, activeFormat, projectType, words, activeDocument])
+
+  if (lane === '') return null
+
+  return (
+    <details
+      className="ed-insp-card ed-carried"
+      open={expanded}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
+      <summary className="w-card-title ed-insp-card-title">Carried in</summary>
+      {carriers.length === 0 ? (
+        <p className="w-empty ed-insp-empty">
+          No other document names this {words.lane.toLowerCase()} as a keyword.
+        </p>
+      ) : (
+        <BoundedList
+          items={carriers}
+          what="documents"
+          as="ul"
+          className="ed-carried-list"
+          render={(carrier) => (
+            <li key={carrier.documentId}>
+              <button
+                type="button"
+                className="ed-link"
+                aria-label={`Open ${carrier.title.trim() || 'Untitled'}`}
+                onClick={() => void openDocument(carrier.documentId)}
+              >
+                <Bidi>{carrier.title.trim() || 'Untitled'}</Bidi>
+              </button>
+            </li>
+          )}
+        />
+      )}
+    </details>
+  )
+}
+
 function ImportFactRow() {
   const { activeDocument } = useStudio()
   const record = activeDocument?.importRecord
@@ -2364,6 +2530,9 @@ export function InspectorTab({
       </section>
 
       <ThreadsGroup key={section?.id ?? 'no-section'} section={section} onJumpToSection={onJumpToSection} />
+
+      {/* Beside Keywords, because it reads the very mark that card writes (ADR 0224). */}
+      <PillarCarriersGroup section={section} />
 
       <CommentsGroup section={section} selection={commentSelection} onSelectionChange={onCommentSelectionChange} reveal={revealComment} onRevealed={onCommentRevealed} />
 

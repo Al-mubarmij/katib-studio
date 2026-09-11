@@ -768,3 +768,5 @@ there, not re-verified here).
   runs but need an Arabic-joining font (Latin-only fonts "break the joins"); Figma's own
   historical RTL gap is already covered in `uae-setup-and-copywriting-gap.md`. Checked
   2026-09-03.
+
+**Index summary (moved out of INDEX.md on 2026-09-11 to keep the index inside its budget; the row now carries the first clause):** the hand-off unit is the copy deck (one Word document per project: a version panel, per-page notes, prose change-notes past the first draft, no in-document sign-off); ad platforms are fixed slot matrices with first-party caps, except Meta, which truncates; UX-copy, brand-voice and review tools ship keyed components, live counters and plainly labelled approval states; Arabic copy is a separate write against the same brief; whether ad platforms double-count Arabic could not be confirmed.
