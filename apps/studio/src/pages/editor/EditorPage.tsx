@@ -39,6 +39,7 @@ import {
   applyArabicOperation,
   DEFAULT_PROJECT_TITLE,
   DOC_STATUSES,
+  documentKeywords,
   documentThreads,
   findMatches,
   documentCharacterCount,
@@ -932,6 +933,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     unlinkMaterial,
     linkMaterialPassage,
     unlinkMaterialPassage,
+    markMaterialPassage,
+    unmarkMaterialPassage,
     reattachMaterialPassage,
     wordCount,
     runtimeMinutes,
@@ -1461,6 +1464,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const materialPassageLinks = useCallback(
     (materialId: string) =>
       (activeDocument?.passageLinks ?? []).filter((link) => link.material.materialId === materialId),
+    [activeDocument],
+  )
+
+  /** One Material's marked passages, resolved exactly as its links above are (ADR 0228). */
+  const materialMarkedPassages = useCallback(
+    (materialId: string) =>
+      (activeDocument?.markedPassages ?? []).filter((passage) => passage.material.materialId === materialId),
     [activeDocument],
   )
 
@@ -3020,6 +3030,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // control and the "+ thread" picker's suggestions. Recomputed only when the doc changes.
   const threads = useMemo(
     () => (activeDocument ? documentThreads(activeDocument) : []),
+    [activeDocument],
+  )
+
+  // What the keyword picker in a Material offers: the keywords on the sections AND the
+  // ones already on marked passages, one vocabulary (ADR 0228). The job's other
+  // documents are in the store, not in memory, so this reads the open one — the board
+  // that gathers the whole job is its own unit.
+  const keywordSuggestions = useMemo(
+    () => (activeDocument ? documentKeywords(activeDocument) : []),
     [activeDocument],
   )
 
@@ -4928,6 +4947,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onMoveSource={moveMaterialSource}
             onRemoveSource={removeMaterialSource}
             passageLinksFor={materialPassageLinks}
+            markedPassagesFor={materialMarkedPassages}
+            keywordSuggestions={keywordSuggestions}
+            onMarkPassage={markMaterialPassage}
+            onUnmarkPassage={unmarkMaterialPassage}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}
             onLinkPassage={completePassageLink}
@@ -5118,6 +5141,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             onMoveSource={moveMaterialSource}
             onRemoveSource={removeMaterialSource}
             passageLinks={materialPassageLinks(activeMaterial.id)}
+            markedPassages={materialMarkedPassages(activeMaterial.id)}
+            keywordSuggestions={keywordSuggestions}
+            onMarkPassage={markMaterialPassage}
+            onUnmarkPassage={unmarkMaterialPassage}
             passageTarget={passageTarget}
             onCancelPassageTarget={() => setPassageTarget(null)}
             onLinkPassage={completePassageLink}

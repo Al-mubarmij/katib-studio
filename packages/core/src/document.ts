@@ -409,6 +409,30 @@ export interface MaterialPassageLink {
   createdAt: string // ISO
 }
 
+/**
+ * ONE PASSAGE OF A MATERIAL, MARKED WITH KEYWORDS (ADR 0228).
+ *
+ * A separate record from `MaterialPassageLink` above, and the reason is the order the
+ * work happens in: the writer reads the interviews and marks the recurring phrases
+ * BEFORE a draft exists, so a mark cannot require a manuscript range. Making the link's
+ * `manuscript` optional instead was weighed and refused — it is read at about eighty-five
+ * places across seventeen files, and three of them are guards whose whole job is to prove
+ * both halves are there (`materialPassageLinkIntegrity` below, the archive parser's
+ * `parsePassageLinks`, and the archive's identity ledger, which keys a link by its
+ * manuscript anchor id and its section id). ADR 0228's Decision holds the count.
+ *
+ * The keywords are the SAME vocabulary `Section.threads` carries, which the Inspector
+ * calls Keywords: a passage keyword and a section keyword are one word in one job, read
+ * together by `documentKeywords` below. `keywords` is never empty — the last keyword off
+ * a passage takes the record with it, because a mark with no keyword says nothing.
+ */
+export interface MarkedPassage {
+  id: string
+  material: MaterialRangeAnchor
+  keywords: readonly string[]
+  createdAt: string // ISO
+}
+
 /** Where a document came from, when it came from another one. See `StudioDocument.ancestry`. */
 export type DocumentAncestry =
   | {
@@ -492,6 +516,8 @@ export interface StudioDocument {
   breathMarks?: BreathMark[]
   /** Explicit passage-to-passage source pointers; separate from coarse Section lineage. */
   passageLinks?: MaterialPassageLink[]
+  /** Passages of this document's Materials marked with keywords, draft or no draft (ADR 0228). */
+  markedPassages?: MarkedPassage[]
   /**
    * @deprecated Superseded by `materials` (a first-class linked sibling, not a
    * generic bin). Kept for lossless loading of older documents; `migrateLegacyNotes`
@@ -875,6 +901,9 @@ export interface DuplicateDocumentOptions {
   passageLinkId?: (oldId: string) => string
   passageMaterialAnchorId?: (oldId: string) => string
   passageManuscriptAnchorId?: (oldId: string) => string
+  /** Remints a marked passage and its anchor (ADR 0228), the same shape as the link's pair. */
+  markedPassageId?: (oldId: string) => string
+  markedPassageAnchorId?: (oldId: string) => string
   /** Remints a breath mark's id (ADR 0091 piece 2). Receives the old id, like `heldBeatId`. */
   breathMarkId?: (oldId: string) => string
 }
@@ -960,6 +989,19 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
       sectionId: idMap.get(link.manuscript.sectionId) ?? link.manuscript.sectionId,
     },
   }))
+  // The marks travel with the copy the links do, and for the same reason: the copy holds
+  // its own Materials, so the reading a writer did of them is the copy's reading too
+  // (ADR 0228). Fresh ids on both the record and its anchor — two documents must never
+  // hold one mark's identity.
+  const markedPassages: MarkedPassage[] = (doc.markedPassages ?? []).map((passage) => ({
+    ...structuredClone(passage),
+    id: opts.markedPassageId?.(passage.id) ?? mintOwnedId(),
+    material: {
+      ...passage.material,
+      id: opts.markedPassageAnchorId?.(passage.material.id) ?? mintOwnedId(),
+      materialId: materialIdMap.get(passage.material.materialId) ?? passage.material.materialId,
+    },
+  }))
   // The Material↔Section links move the same way the promises above do: each one keeps the
   // material it points at (materials are copied with their own ids) and is re-pointed at
   // the COPY's section through the same map. Fresh link ids, because a copy shares no id
@@ -1016,6 +1058,7 @@ export function duplicateDocument(doc: StudioDocument, opts: DuplicateDocumentOp
   if (comments.length > 0) copy.comments = comments
   if (breathMarks.length > 0) copy.breathMarks = breathMarks
   if (passageLinks.length > 0) copy.passageLinks = passageLinks
+  if (markedPassages.length > 0) copy.markedPassages = markedPassages
   // Nothing linked, no key — a copy of an unlinked document is byte-identical to one
   // made before links existed (the same no-residue rule the field itself carries).
   if (links.length > 0) copy.links = links
@@ -1473,6 +1516,129 @@ export function restorePassageLinks(
   if (links.some((link) => link.manuscript.sectionId !== sectionId || [link.id, link.material.id, link.manuscript.id].some((id) => ids.has(id)))) return doc
   const next = { ...doc, passageLinks: [...(doc.passageLinks ?? []), ...structuredClone([...links])] }
   return materialPassageLinkIntegrity(next).length === 0 ? next : doc
+}
+
+/* ---- a passage marked with keywords (ADR 0228) -------------------------------- */
+
+/** The ids and the clock a mark needs, minted by the caller — this module stays pure. */
+export interface MarkedPassageStamp {
+  passageId: string
+  anchorId: string
+  now: string
+}
+
+export interface MarkedPassageIntegrityIssue {
+  index: number
+  reason: 'duplicate-id' | 'owner' | 'keywords' | 'range' | 'quote' | 'context' | 'state' | 'timestamp'
+}
+
+/**
+ * Mark a passage of one Material with a keyword, or add the keyword to the mark that
+ * already covers those exact words. Returns the same document when the words cannot be
+ * captured, when the keyword is blank, or when the passage already carries it.
+ *
+ * A keyword is stored trimmed and compared exactly, the same rule
+ * `toggleSectionThread` uses for a section's own keywords.
+ */
+export function markPassage(
+  doc: StudioDocument,
+  materialId: string,
+  start: number,
+  end: number,
+  keyword: string,
+  stamp: MarkedPassageStamp,
+): StudioDocument {
+  const word = keyword.trim()
+  const material = (doc.materials ?? []).find((candidate) => candidate.id === materialId)
+  const anchor = material ? captureDurableTextRange(material.body, start, end, stamp.anchorId) : null
+  if (!word || !material || !anchor || !stamp.passageId.trim() || !isValidIsoTimestamp(stamp.now)) return doc
+  const owned: MaterialRangeAnchor = { ...anchor, materialId }
+  const marked = doc.markedPassages ?? []
+  const existing = marked.find(
+    (passage) => passage.material.materialId === materialId && sameCapturedRange(passage.material, owned),
+  )
+  if (existing) {
+    if (existing.keywords.includes(word)) return doc
+    return {
+      ...doc,
+      markedPassages: marked.map((passage) =>
+        passage === existing ? { ...passage, keywords: [...passage.keywords, word] } : passage,
+      ),
+    }
+  }
+  const ownedIds = new Set(marked.flatMap((passage) => [passage.id, passage.material.id]))
+  if (ownedIds.has(stamp.passageId) || ownedIds.has(stamp.anchorId)) return doc
+  const passage: MarkedPassage = {
+    id: stamp.passageId,
+    material: owned,
+    keywords: [word],
+    createdAt: stamp.now,
+  }
+  return { ...doc, markedPassages: [...marked, passage] }
+}
+
+/**
+ * Take one keyword off a marked passage. The last keyword takes the record with it: a
+ * mark with no keyword points at words for no stated reason, and the residue-free rule
+ * every optional field here follows deletes the key when nothing is left.
+ */
+export function unmarkPassage(doc: StudioDocument, passageId: string, keyword: string): StudioDocument {
+  const marked = doc.markedPassages ?? []
+  const target = marked.find((passage) => passage.id === passageId)
+  if (!target || !target.keywords.includes(keyword)) return doc
+  const kept = target.keywords.filter((word) => word !== keyword)
+  const markedPassages = kept.length === 0
+    ? marked.filter((passage) => passage.id !== passageId)
+    : marked.map((passage) => (passage.id === passageId ? { ...passage, keywords: kept } : passage))
+  const next: StudioDocument = { ...doc, markedPassages }
+  if (markedPassages.length === 0) delete next.markedPassages
+  return next
+}
+
+export const markedPassagesForMaterial = (doc: StudioDocument, materialId: string): MarkedPassage[] =>
+  (doc.markedPassages ?? []).filter((passage) => passage.material.materialId === materialId)
+
+/** Re-pin every mark on one Material after its body was retyped — the twin of
+ *  `reanchorPassageLinksForMaterial`, called from the same place. */
+export function reanchorMarkedPassagesForMaterial(
+  doc: StudioDocument,
+  materialId: string,
+  nextBody: string,
+): StudioDocument {
+  let changed = false
+  const markedPassages = (doc.markedPassages ?? []).map((passage) => {
+    if (passage.material.materialId !== materialId) return passage
+    const material = { ...reanchorDurableTextRange(passage.material, nextBody), materialId }
+    if (JSON.stringify(material) === JSON.stringify(passage.material)) return passage
+    changed = true
+    return { ...passage, material }
+  })
+  return changed ? { ...doc, markedPassages } : doc
+}
+
+/** Every structural problem in this document's marked passages — what `.ktb` validation refuses. */
+export function markedPassageIntegrity(doc: StudioDocument): MarkedPassageIntegrityIssue[] {
+  const issues: MarkedPassageIntegrityIssue[] = []
+  const ids = new Set<string>()
+  const materials = new Map((doc.materials ?? []).map((item) => [item.id, item]))
+  for (const [index, passage] of (doc.markedPassages ?? []).entries()) {
+    if (!passage.id?.trim() || ids.has(passage.id)) issues.push({ index, reason: 'duplicate-id' })
+    else ids.add(passage.id)
+    if (!isValidIsoTimestamp(passage.createdAt)) issues.push({ index, reason: 'timestamp' })
+    const words = passage.keywords ?? []
+    if (words.length === 0 || words.some((word) => !word.trim()) || new Set(words).size !== words.length) {
+      issues.push({ index, reason: 'keywords' })
+    }
+    const anchor = passage.material
+    if (!anchor?.id?.trim() || ids.has(anchor.id)) issues.push({ index, reason: 'duplicate-id' })
+    else ids.add(anchor.id)
+    const ownerText = materials.get(anchor?.materialId)?.body
+    if (ownerText === undefined) issues.push({ index, reason: 'owner' })
+    for (const issue of durableTextRangeIntegrity(anchor, ownerText)) {
+      issues.push({ index, reason: issue === 'id' ? 'duplicate-id' : issue })
+    }
+  }
+  return issues
 }
 
 /**
@@ -2784,7 +2950,14 @@ export function updateMaterial(
   })
   if (!changed) return doc
   const updated = { ...doc, materials: next }
-  return patch.body === undefined ? updated : reanchorPassageLinksForMaterial(updated, id, patch.body)
+  if (patch.body === undefined) return updated
+  // Both records anchored into this body move together: the links, and the marks a
+  // writer made before any draft existed (ADR 0228).
+  return reanchorMarkedPassagesForMaterial(
+    reanchorPassageLinksForMaterial(updated, id, patch.body),
+    id,
+    patch.body,
+  )
 }
 
 /* ---- one material's sources: add, edit, remove, reorder ------------------------
@@ -2983,6 +3156,35 @@ export function documentThreads(doc: StudioDocument): string[] {
  */
 export function sectionsWithThread(doc: StudioDocument, thread: string): Section[] {
   return doc.sections.filter((section) => (section.threads ?? []).includes(thread))
+}
+
+/**
+ * EVERY KEYWORD ONE DOCUMENT CARRIES (ADR 0228) — its sections' and its marked
+ * passages', sorted and de-duped as one list.
+ *
+ * `documentThreads` above reads only the sections, which was the whole vocabulary until
+ * a passage could carry a keyword too. Both halves are one word in one job, so the
+ * picker in the material reader and the Inspector's Keywords card offer the same list.
+ */
+export function documentKeywords(doc: StudioDocument): string[] {
+  const seen = new Set<string>(documentThreads(doc))
+  for (const passage of doc.markedPassages ?? []) {
+    for (const keyword of passage.keywords) seen.add(keyword)
+  }
+  return [...seen].sort((a, b) => a.localeCompare(b))
+}
+
+/**
+ * The same reading over the whole job — the documents the CALLER loaded, the posture
+ * `findJobObservations` takes for the same reason: the studio holds summaries, not every
+ * body, so nothing here reaches for a document that is not in hand.
+ */
+export function jobKeywords(docs: readonly StudioDocument[]): string[] {
+  const seen = new Set<string>()
+  for (const doc of docs) {
+    for (const keyword of documentKeywords(doc)) seen.add(keyword)
+  }
+  return [...seen].sort((a, b) => a.localeCompare(b))
 }
 
 /** Total words across every section body (via the core length engine). */

@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tooltipTextOf } from '@/testTooltip'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { type MaterialItem, type MaterialPassageLink } from '@katib/core'
+import { type MarkedPassage, type MaterialItem, type MaterialPassageLink } from '@katib/core'
 import {
   MaterialView,
   ReadBesidePane,
@@ -84,6 +84,10 @@ const shared = {
   material: MATERIAL,
   onEdit: NOOP,
   passageLinks: [] as MaterialPassageLink[],
+  markedPassages: [] as MarkedPassage[],
+  keywordSuggestions: [] as string[],
+  onMarkPassage: NOOP,
+  onUnmarkPassage: NOOP,
   passageTarget: null,
   onCancelPassageTarget: NOOP,
   onLinkPassage: () => null,
@@ -104,6 +108,10 @@ function paneProps(overrides: Partial<ReadBesidePaneProps> = {}): ReadBesidePane
     onToggleExpanded: NOOP,
     onEdit: NOOP,
     passageLinksFor: () => [],
+    markedPassagesFor: () => [],
+    keywordSuggestions: [],
+    onMarkPassage: NOOP,
+    onUnmarkPassage: NOOP,
     passageTarget: null,
     onCancelPassageTarget: NOOP,
     onLinkPassage: () => null,

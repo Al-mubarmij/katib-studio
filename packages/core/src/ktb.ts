@@ -13,6 +13,7 @@
  */
 import {
   isValidIsoTimestamp,
+  markedPassageIntegrity,
   materialPassageLinkIntegrity,
   migrateLegacyMaterial,
   rangeCommentIntegrity,
@@ -20,6 +21,7 @@ import {
   type HeldBeat,
   type LegacyMaterialFields,
   type MaterialItem,
+  type MarkedPassage,
   type MaterialPassageLink,
   type MaterialSource,
   type RangeComment,
@@ -636,6 +638,45 @@ function parsePassageLinks(
   return links
 }
 
+/**
+ * The marked passages of one document (ADR 0228), read exactly as the passage links
+ * above are: every field required, every anchor checked against the Material it points
+ * into, and the keyword list refused when it is empty, blank or repeated — a mark with
+ * no keyword says nothing, and the live record can never hold one.
+ */
+function parseMarkedPassages(
+  value: unknown,
+  path: string,
+  materials: readonly MaterialItem[],
+): MarkedPassage[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value)) invalidArchiveField(path)
+  const passages = value.map((record, index): MarkedPassage => {
+    const passagePath = `${path}[${index}]`
+    if (!isPlainObject(record) || !isPlainObject(record.material) || !Array.isArray(record.keywords)) {
+      invalidArchiveField(passagePath)
+    }
+    return {
+      id: requiredString(record.id, `${passagePath}.id`),
+      material: {
+        ...parseDurableRange(record.material, `${passagePath}.material`),
+        materialId: requiredString(record.material.materialId, `${passagePath}.material.materialId`),
+      },
+      keywords: record.keywords.map((keyword: unknown, at: number) =>
+        requiredString(keyword, `${passagePath}.keywords[${at}]`),
+      ),
+      createdAt: requiredString(record.createdAt, `${passagePath}.createdAt`),
+    }
+  })
+  const validation: StudioDocument = {
+    id: 'marked-passage-validation', title: '', formatId: '', status: 'draft',
+    sections: [], materials: [...materials], markedPassages: passages,
+    createdAt: '1970-01-01T00:00:00.000Z', updatedAt: '1970-01-01T00:00:00.000Z',
+  }
+  if (markedPassageIntegrity(validation).length > 0) invalidArchiveField(path)
+  return passages
+}
+
 /** One exact record shape, shared by live imported documents and History snapshots. */
 function parseImportRecord(value: unknown, path: string): NonNullable<StudioDocument['importRecord']> {
   if (!isPlainObject(value)) invalidArchiveField(path)
@@ -1080,6 +1121,12 @@ function parseVersionSnapshot(value: unknown, path: string, expectedDocumentId: 
     snapshot.materials ?? [],
   )
   if (passageLinks !== undefined && passageLinks.length > 0) snapshot.passageLinks = passageLinks
+  const markedPassages = parseMarkedPassages(
+    value.markedPassages,
+    `${path}.markedPassages`,
+    snapshot.materials ?? [],
+  )
+  if (markedPassages !== undefined && markedPassages.length > 0) snapshot.markedPassages = markedPassages
   if (value.promises !== undefined) {
     if (!Array.isArray(value.promises)) invalidArchiveField(`${path}.promises`)
     snapshot.promises = value.promises.map((promise, index) => {
@@ -1482,6 +1529,39 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       }
     }
   }
+  /**
+   * Marked-passage identity (ADR 0228): the same mark may appear in the live document
+   * and in every History snapshot, always owned by the same document and pinned into the
+   * same Material. Two ids to claim, the record's and its anchor's, the same pair a
+   * passage link carries — and no section, because a mark has no manuscript half.
+   */
+  const markedPassageOwners = new Map<string, { documentId: string; anchorId: string; materialId: string }>()
+  const markedPassageAnchorOwners = new Map<string, { documentId: string; passageId: string }>()
+  const claimMarkedPassageIdentity = (documentId: string, passage: MarkedPassage, path: string): void => {
+    const owner = markedPassageOwners.get(passage.id)
+    if (owner) {
+      if (
+        owner.documentId !== documentId || owner.anchorId !== passage.material.id ||
+        owner.materialId !== passage.material.materialId
+      ) invalidArchiveField(`${path}.id`)
+    } else {
+      claim(passage.id, `${path}.id`)
+      markedPassageOwners.set(passage.id, {
+        documentId,
+        anchorId: passage.material.id,
+        materialId: passage.material.materialId,
+      })
+    }
+    const anchorOwner = markedPassageAnchorOwners.get(passage.material.id)
+    if (anchorOwner) {
+      if (anchorOwner.documentId !== documentId || anchorOwner.passageId !== passage.id) {
+        invalidArchiveField(`${path}.material.id`)
+      }
+    } else {
+      claim(passage.material.id, `${path}.material.id`)
+      markedPassageAnchorOwners.set(passage.material.id, { documentId, passageId: passage.id })
+    }
+  }
   claim(project.id, 'project.id')
   if (
     project.sharedMaterials.length > 0 &&
@@ -1552,6 +1632,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
     for (const link of document.passageLinks ?? []) {
       claimPassageIdentity(document.id, link, `documents[${index}].passageLinks`)
     }
+    for (const passage of document.markedPassages ?? []) {
+      claimMarkedPassageIdentity(document.id, passage, `documents[${index}].markedPassages`)
+    }
     for (const note of document.deliverables?.screenNotes ?? []) {
       claimScreenNoteIdentity(document.id, note, `documents[${index}].deliverables.screenNotes`)
     }
@@ -1595,6 +1678,9 @@ export function validateKtbAggregate(bundle: KtbBundle): KtbBundle {
       }
       for (const link of version.snapshot.passageLinks ?? []) {
         claimPassageIdentity(docId, link, `versions.${docId}.snapshot.passageLinks`)
+      }
+      for (const passage of version.snapshot.markedPassages ?? []) {
+        claimMarkedPassageIdentity(docId, passage, `versions.${docId}.snapshot.markedPassages`)
       }
       for (const note of version.snapshot.deliverables?.screenNotes ?? []) {
         claimScreenNoteIdentity(docId, note, `versions.${docId}.snapshot.deliverables.screenNotes`)

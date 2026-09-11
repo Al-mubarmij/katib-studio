@@ -3,7 +3,7 @@
 - **Status:** Accepted (2026-09-11, under the owner's standing "you recommend and continue", ADR 0202 §3; every ruling here is the session's recommendation and the owner's word overturns it by a line in this file).
 - **Date:** 2026-09-11
 - **Numbering:** 0223, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
-- **Builds on:** ADR 0202 (the copywriting family's road), ADR 0193 (job findings), ADR 0194 (Takes), ADR 0207 (the naming gallery and its cull), ADR 0186 (names and terms), ADR 0077 (the material passage link), ADR 0182 (the brief from a file), ADR 0221 (the record's hierarchy), ADR 0222 §3 (instruments, not forms) and §5 (one grounding pass).
+- **Builds on:** ADR 0202 (the copywriting family's road), ADR 0193 (job findings), ADR 0194 (Takes), ADR 0207 (the naming gallery and its cull), ADR 0186 (names and terms), ADR 0020 (the material passage link), ADR 0182 (the brief from a file), ADR 0221 (the record's hierarchy), ADR 0222 §3 (instruments, not forms) and §5 (one grounding pass).
 - **Answers:** roadmap C0; open-questions A24 (the eleven lines of part 7 §6.2); part 5 §4 and §9 of the copywriting solution, rewritten in place.
 
 ## Context
@@ -21,7 +21,7 @@ A grounding pass (`reference/c0-grounding-2026-09-11.md`, ADR 0222 §5) then map
 Each is named by what the writer does, with the precedent the corpus recorded and the shipped control it extends. The full form of each is part 5 §4 and its grounding.
 
 1. **Cut the brief to one strategy, and read it back.** Strike two of the brief's three aims; the one left is pinned above every document (the Rule-of-One header becomes the meter of that cut). Write the brief back in your own words on a page the client confirms, marked confirmed with the date. Precedent: IPA and BetterBriefs' "one brief = one strategy" (briefs D1); the read-back on the briefing call (client F7). Extends the brief profile (ADR 0182).
-2. **Mine the material.** Mark a phrase in one transcript with a keyword; the same keyword across every transcript is one set; two keywords that mean one thing merge; a passage is inserted into the draft carrying the customer's name and its source. Precedent: the pass over all interviews at once (day F8b), Dovetail's tag board (tools F25), Airstory's clipper (tools F7). Extends the material passage link (ADR 0077). The studio's word is Keyword, not Tag.
+2. **Mine the material.** Mark a phrase in one transcript with a keyword; the same keyword across every transcript is one set; two keywords that mean one thing merge; a passage is inserted into the draft carrying the customer's name and its source. Precedent: the pass over all interviews at once (day F8b), Dovetail's tag board (tools F25), Airstory's clipper (tools F7). Extends the material passage link (ADR 0020). The studio's word is Keyword, not Tag.
 3. **Sketch the skeleton, write routes, cull to one.** Lay down the named sequence as empty sections; write two or three whole alternatives from the same brief, side by side; cull to one; the rest stay. Precedent: the wireframe step (day F4); "never send one" against "only the best" (client F5, F13). Extends sections with roles, Takes (ADR 0194) and the cull (ADR 0207). The side-by-side reuses the translations grid, since the Pair lens is not shipped.
 4. **Rename a term across the job.** Change a word in Names and terms and every document in the job changes, exact match, marks carried, with a jumpable list of where. Precedent: Spellbook's cross-file term update and the four contract tools (rev F7). Extends ADR 0186, whose Limits named this unit.
 5. **Write the house rule as data.** In the brand rail, write a rule in the brand's words with its reason; it fires on the exact span in every document of the job. Precedent: Vale (rev F8), ASD-STE100 (rev F20), the lightweight tone guide written early (day F27, F22). Extends must-say and must-not-say. The brand object that carries rules across jobs is M15's, not C0's.
@@ -63,3 +63,7 @@ The meters of no operation found (the promise lane, the rhythm strip, the readin
 ## Stated limits
 
 The harvest and the grounding were written by agents and spot-checked, not re-derived; a citation found wrong is corrected in the file with a dated line. The build order is a recommendation on cost and dependency, not a measurement. Nothing here changes the video type.
+
+## History
+
+- 2026-09-11: two citations of ADR 0077 for the material passage link corrected to ADR 0020, found by instrument 2's build; 0077 is the cutting of two Material fields.

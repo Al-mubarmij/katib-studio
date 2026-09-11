@@ -555,6 +555,21 @@ export function remapImportedDocument(
     if (existing) return existing
     const fresh = newId(); passageManuscriptAnchorIdMap.set(oldId, fresh); return fresh
   }
+  // A marked passage and its anchor (ADR 0228) are memoised like the pair above, for the
+  // same reason: `rekeyDoc` runs once for the live document and again for every version
+  // snapshot, and the same mark must keep one identity across all of them.
+  const markedPassageIdMap = new Map<string, string>()
+  const mapMarkedPassageId = (oldId: string): string => {
+    const existing = markedPassageIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); markedPassageIdMap.set(oldId, fresh); return fresh
+  }
+  const markedPassageAnchorIdMap = new Map<string, string>()
+  const mapMarkedPassageAnchorId = (oldId: string): string => {
+    const existing = markedPassageAnchorIdMap.get(oldId)
+    if (existing) return existing
+    const fresh = newId(); markedPassageAnchorIdMap.set(oldId, fresh); return fresh
+  }
   // Packaging option ids are memoised for the same reason link ids are: `rekeyDoc` runs
   // once for the live document and again for every version snapshot, and the PRIMARY
   // mark inside each of those must still name the same option.
@@ -658,6 +673,20 @@ export function remapImportedDocument(
         ...mark,
         id: mapBreathMarkId(mark.id),
         sectionId: mapSectionId(mark.sectionId),
+      }))
+    }
+    // The marks a writer put on a Material's passages (ADR 0228) ride the material map
+    // and take fresh ids of their own, the same way the links below do: left unmapped
+    // they would arrive pointing at a Material the import no longer holds.
+    if (doc.markedPassages && doc.markedPassages.length > 0) {
+      next.markedPassages = doc.markedPassages.map((passage) => ({
+        ...passage,
+        id: mapMarkedPassageId(passage.id),
+        material: {
+          ...passage.material,
+          id: mapMarkedPassageAnchorId(passage.material.id),
+          materialId: mapMaterialId(passage.material.materialId),
+        },
       }))
     }
     if (doc.passageLinks && doc.passageLinks.length > 0) {

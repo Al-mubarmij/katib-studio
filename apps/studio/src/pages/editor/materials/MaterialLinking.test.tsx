@@ -54,6 +54,10 @@ function mountView(overrides: Partial<Parameters<typeof MaterialView>[0]> = {}) 
     material: { id: 'm', title: 'Interview', sources: [], body: 'a👩🏽‍💻 evidence' },
     onEdit: NOOP,
     passageLinks: [],
+    markedPassages: [],
+    keywordSuggestions: [],
+    onMarkPassage: NOOP,
+    onUnmarkPassage: NOOP,
     passageTarget: { sectionId: 's', start: 0, end: 10, quote: 'manuscript' },
     onCancelPassageTarget: NOOP,
     onLinkPassage: () => null,
@@ -129,6 +133,10 @@ describe('link completion moved to the material\'s own page (ADR 0020, ADR 0040 
           material={{ id: 'm', title: 'Interview', sources: [], body: 'source evidence' }}
           onEdit={NOOP}
           passageLinks={links}
+          markedPassages={[]}
+          keywordSuggestions={[]}
+          onMarkPassage={NOOP}
+          onUnmarkPassage={NOOP}
           passageTarget={target}
           onCancelPassageTarget={NOOP}
           onAddSource={NOOP}

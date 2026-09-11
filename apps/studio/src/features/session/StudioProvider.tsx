@@ -158,6 +158,8 @@ import {
   removeLinksForSection,
   removePassageLinksForSection,
   removeMaterialPassageLink as removeMaterialPassageLinkPure,
+  markPassage as markPassagePure,
+  unmarkPassage as unmarkPassagePure,
   renameProject as renameProjectPure,
   withProjectNamed,
   reopenPromise as reopenPromisePure,
@@ -970,6 +972,13 @@ export interface StudioValue {
     manuscriptEnd: number,
   ) => string | null
   unlinkMaterialPassage: (linkId: string) => void
+  /**
+   * Put a keyword on a passage of one Material (ADR 0228). No manuscript range: the
+   * writer marks the interviews before there is a draft to link them to.
+   */
+  markMaterialPassage: (materialId: string, start: number, end: number, keyword: string) => void
+  /** Take one keyword off a marked passage; the last one takes the mark with it. */
+  unmarkMaterialPassage: (passageId: string, keyword: string) => void
   reattachMaterialPassage: (
     linkId: string,
     endpoint: 'material' | 'manuscript',
@@ -4649,6 +4658,13 @@ export function StudioProvider({
         setNotice(errorNotice('Unlink this Material from every Section and passage before removing it.'))
         return
       }
+      // A marked passage points into this body too (ADR 0228), so removing the Material
+      // under it would leave a mark anchored to nothing — the same refusal the links
+      // above get, said in the words of the act that made it.
+      if ((cur.markedPassages ?? []).some((passage) => passage.material.materialId === id)) {
+        setNotice(errorNotice('Remove the keywords on this Material’s passages before removing it.'))
+        return
+      }
       applyEdit((doc) => removeMaterialPure(doc, id))
     },
     [applyEdit],
@@ -4779,6 +4795,34 @@ export function StudioProvider({
 
   const unlinkMaterialPassage = useCallback((linkId: string) => {
     applyEdit((cur) => removeMaterialPassageLinkPure(cur, linkId))
+  }, [applyEdit])
+
+  /**
+   * MARKING A PASSAGE IS AN EDIT, NOT AN AUTOSAVE (ADR 0011, ADR 0228). It rides the
+   * same `applyEdit` door every other record here does: the writer presses "+ keyword"
+   * and names the word, the mark lands on the undo stack, and the durable checkpoint is
+   * still the explicit save. Nothing is written from the selection alone.
+   */
+  const markMaterialPassage = useCallback(
+    (materialId: string, start: number, end: number, keyword: string) => {
+      const cur = activeDocRef.current
+      if (!cur) return
+      const next = markPassagePure(cur, materialId, start, end, keyword, {
+        passageId: crypto.randomUUID(),
+        anchorId: crypto.randomUUID(),
+        now: nowIso(),
+      })
+      if (next === cur) {
+        setNotice(errorNotice('Select words in this source, then name the keyword.'))
+        return
+      }
+      applyEdit(() => next)
+    },
+    [applyEdit],
+  )
+
+  const unmarkMaterialPassage = useCallback((passageId: string, keyword: string) => {
+    applyEdit((cur) => unmarkPassagePure(cur, passageId, keyword))
   }, [applyEdit])
 
   const reattachMaterialPassage = useCallback((
@@ -5597,6 +5641,8 @@ export function StudioProvider({
       capturePaste,
       linkMaterialPassage,
       unlinkMaterialPassage,
+      markMaterialPassage,
+      unmarkMaterialPassage,
       reattachMaterialPassage,
       undo,
       redo,
@@ -5777,6 +5823,8 @@ export function StudioProvider({
       capturePaste,
       linkMaterialPassage,
       unlinkMaterialPassage,
+      markMaterialPassage,
+      unmarkMaterialPassage,
       reattachMaterialPassage,
       undo,
       redo,

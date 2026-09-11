@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
 import {
@@ -83,6 +82,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { BoundedList } from './BoundedList'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { ContextMenu } from './ContextMenu'
+import { KeywordField } from './KeywordField'
 import { type MenuBarAction, type MenuBarItem } from './MenuBar'
 import { startPulse } from './pulse'
 import { RUNTIME_TARGET_LABEL } from './RuntimeTargetPointer'
@@ -240,140 +240,53 @@ export function ThreadsCard({
   sectionsForThread,
   onJumpToSection,
 }: ThreadsCardProps) {
-  const [adding, setAdding] = useState(false)
-  const [draft, setDraft] = useState('')
-  const addRef = useRef<HTMLInputElement>(null)
   // Click a keyword's own name to see every section it's on — the shipped multi-record
   // chooser (`ContextMenu`, ADR 0054), reused directly rather than a second one built
   // for this one caller.
   const [threadMenu, setThreadMenu] = useState<{ thread: string; x: number; y: number } | null>(null)
   const canJump = sectionsForThread !== undefined && onJumpToSection !== undefined
 
-  useEffect(() => {
-    if (adding) addRef.current?.focus()
-  }, [adding])
-
   const threads = section.threads ?? []
   const label = section.title || 'Untitled section'
   const listId = `ed-threads-${section.id}`
 
-  const removeThread = (thread: string): void => {
+  const toggleThread = (thread: string): void => {
     onSetThreads(section.id, toggleSectionThread(section, thread).threads ?? [])
   }
 
-  const commitDraft = (): void => {
-    const value = draft.trim()
-    setDraft('')
-    setAdding(false)
-    if (!value || threads.includes(value)) return
-    onSetThreads(section.id, toggleSectionThread(section, value).threads ?? [])
-  }
-
   /**
-   * THIS ONE KEEPS ITS OWN ENTER, AND THAT IS THE RESEARCHED ANSWER (F4).
-   *
-   * F4 set out to remove four hand-rolled "Enter commits this field" handlers. Three
-   * of them were genuine copies and are gone — the version rename now uses
-   * `useInlineRename`, the project bar uses the hook's own key handler, and "Lock
-   * draft" is a real `<form>`, which is what HTML has always done for a field plus a
-   * button. This one is NOT the same shape, and a first attempt that made it a form
-   * too was wrong.
-   *
-   * A field with a suggestion list is a COMBOBOX, and in that pattern Enter belongs to
-   * the list: WAI-ARIA's APG combobox pattern gives Enter the job of accepting the
-   * highlighted suggestion, and every tag/chip input works the same way — Semrush's
-   * `InputTags` spec, for one, states plainly that typed text becomes a tag on Enter,
-   * Tab, Shift+Tab, blur or a punctuation separator. This field has a `<datalist>` of
-   * the document's existing keywords, so it IS that control. Implicit form submission
-   * would be competing with the suggestion popup for the same key.
-   *
-   * So Enter and Escape are handled here on purpose, and the reason is written down so
-   * the next pass does not "tidy" it into a form again.
+   * THE ENTER/ESCAPE CONTRACT AND THE FIELD ITSELF MOVED TO `KeywordField` (ADR 0228),
+   * when a passage of a Material became the second thing a writer puts a keyword on.
+   * The researched answer that keeps Enter on the list rather than on a form (F4) is
+   * written out there, once, where both callers get it.
    */
-  const onDraftKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      commitDraft()
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      setDraft('')
-      setAdding(false)
-    }
-  }
-
   return (
     <section className="ed-insp-card" aria-label="Keywords">
       <h3 className="w-card-title ed-insp-card-title">Keywords</h3>
-      <div className="ed-threads">
-        {threads.map((thread) =>
-          canJump ? (
-            <span key={thread} className="ed-chip ed-thread">
-              <button
-                type="button"
-                className="ed-thread-label"
-                dir="auto"
-                aria-haspopup="menu"
-                aria-expanded={threadMenu?.thread === thread}
-                onClick={(event) => setThreadMenu({ thread, x: event.clientX, y: event.clientY })}
-              >
-                {thread}
-              </button>
-              <button
-                type="button"
-                className="ed-thread-remove"
-                aria-label={`Remove keyword ${thread} from ${label}`}
-                onClick={() => removeThread(thread)}
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            </span>
-          ) : (
-            <span key={thread} className="ed-chip ed-thread">
-              <span className="ed-thread-label" dir="auto">
-                {thread}
-              </span>
-              <button
-                type="button"
-                className="ed-thread-remove"
-                aria-label={`Remove keyword ${thread} from ${label}`}
-                onClick={() => removeThread(thread)}
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            </span>
-          ),
-        )}
-        {adding ? (
-          <span className="ed-thread-add">
-            <input
-              ref={addRef}
-              className="ed-chip ed-thread-input"
-              list={listId}
-              value={draft}
-              dir="auto"
-              placeholder="Keyword…"
-              aria-label={`Add a keyword to ${label}`}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={onDraftKeyDown}
-              onBlur={commitDraft}
-            />
-            <datalist id={listId}>
-              {suggestions.map((thread) => (
-                <option key={thread} value={thread} />
-              ))}
-            </datalist>
-          </span>
-        ) : (
-          <button
-            type="button"
-            className="ed-chip ed-chip--ghost ed-thread-plus"
-            aria-label={`Add a keyword to ${label}`}
-            onClick={() => setAdding(true)}
-          >
-            + keyword
-          </button>
-        )}
-      </div>
+      <KeywordField
+        keywords={threads}
+        suggestions={suggestions}
+        subject={label}
+        listId={listId}
+        onAdd={toggleThread}
+        onRemove={toggleThread}
+        {...(canJump
+          ? {
+              renderKeyword: (thread: string) => (
+                <button
+                  type="button"
+                  className="ed-thread-label"
+                  dir="auto"
+                  aria-haspopup="menu"
+                  aria-expanded={threadMenu?.thread === thread}
+                  onClick={(event) => setThreadMenu({ thread, x: event.clientX, y: event.clientY })}
+                >
+                  {thread}
+                </button>
+              ),
+            }
+          : {})}
+      />
       {threadMenu && sectionsForThread && onJumpToSection ? (
         <ContextMenu
           label={`Sections tagged “${threadMenu.thread}”`}

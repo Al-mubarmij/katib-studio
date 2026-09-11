@@ -326,6 +326,23 @@ const PATTERNS: SharedPattern[] = [
     ],
   },
   {
+    pattern: 'a keyword field with its suggestion list',
+    // Added by ADR 0228, when a PASSAGE of a Material became the second thing a writer
+    // puts a keyword on. The first was a section, in the Inspector's Keywords card, and
+    // the field there is a real `<input list>` over a `<datalist>` — the browser's own
+    // combobox, so nothing re-describes one with ARIA. Its whole signature is that one
+    // element, the way a hand-drawn glyph's is `<svg>`: a second surface that wants
+    // "type a word, pick from what exists" would have to write a `<datalist>` of its
+    // own, and this row closes that copy before it is written. The shared home carries
+    // the chips, the `+ keyword` button, the focus rule and the Enter/Escape contract
+    // that keeps Enter on the suggestion list rather than on a form.
+    roles: [],
+    classes: [],
+    elements: ['datalist'],
+    from: 'KeywordField (pages/editor/KeywordField.tsx) — the one keyword field, extracted from the Inspector\'s Keywords card when a marked passage became its second caller (ADR 0228)',
+    homes: [/^apps\/studio\/src\/pages\/editor\/KeywordField\.tsx$/],
+  },
+  {
     pattern: 'a responsive item-collapse (dynamic overflow into a kebab)',
     // Neither markup nor a style — a MEASUREMENT CONTRACT. `FormattingToolbar` shipped
     // the one correct implementation (ADR 0136 addendum: a ResizeObserver resets a

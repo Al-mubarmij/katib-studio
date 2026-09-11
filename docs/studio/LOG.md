@@ -171,3 +171,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
 | 2026-09-11 | C0 | landed | Instrument 4: a word in Names and terms renamed in every document of the job, with the where-list | 0225 | — |
 | 2026-09-11 | C0 | landed | Instrument 5: a wording rule with its reason, on the job, fires in every document; the campaign seeds one | 0227 | — |
 | 2026-09-11 | C0 | landed | Instrument 1: the brief struck to one of three aims, pinned; the read-back page with its confirmed date | 0226 | — |
+| 2026-09-11 | C0 | landed | Instrument 2, piece one: a passage in a material carries a keyword before any draft; the picker is the shipped keyword field | 0228 | — |

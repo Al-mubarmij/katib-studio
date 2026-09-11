@@ -51,7 +51,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-pages-2026-08-30.md](website-spec-pages-2026-08-30.md) | — | 2026-08-30 |
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 
-## Walkthrough (37)
+## Walkthrough (38)
 ## Walkthrough (34)
 
 _A browser run of a unit after it was built, step by step, with what it actually did._
@@ -81,6 +81,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [one-job-many-documents-walkthrough-2026-08-18.md](one-job-many-documents-walkthrough-2026-08-18.md) | — | 2026-08-18 |
 | [one-script-many-outputs-walkthrough-2026-08-18.md](one-script-many-outputs-walkthrough-2026-08-18.md) | — | 2026-08-18 |
 | [p13-end-to-end-acceptance-2026-08-23.md](p13-end-to-end-acceptance-2026-08-23.md) | — | 2026-08-23 |
+| [passage-keyword-walkthrough-2026-09-11.md](passage-keyword-walkthrough-2026-09-11.md) | 0228 | 2026-09-11 |
 | [project-first-shell-walkthrough-2026-08-20.md](project-first-shell-walkthrough-2026-08-20.md) | 0049 | 2026-08-20 |
 | [read-and-record-walkthrough-2026-08-18.md](read-and-record-walkthrough-2026-08-18.md) | register | 2026-08-18 |
 | [reader-awareness-walkthrough-2026-09-04.md](reader-awareness-walkthrough-2026-09-04.md) | 0192 | 2026-09-04 |

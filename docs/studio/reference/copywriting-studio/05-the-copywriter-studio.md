@@ -178,7 +178,7 @@ passage is inserted from the set into the draft and arrives marked as the custom
 its source on it. Precedent: the pass over all interviews at once (day F8b); Dovetail's
 highlight-then-tag and its tags board that merges and regroups (tools F25); Airstory's clipper
 that carries the citation into the draft (tools F7). Ships: the material passage link with its
-captured quote (ADR 0077). New: keywords over passages across files, the merge, the insert.
+captured quote (ADR 0020). New: keywords over passages across files, the merge, the insert.
 The studio's word is Keyword; "Tags" is Packaging's word already.
 
 ### 4.3 Sketch the skeleton, write routes, cull to one

@@ -22,6 +22,18 @@
  * Firefox Reader View and Notion's Full width, which is the same fix
  * research/research-materials-and-reference-readers.md §5 already named in 2026-08-21.
  *
+ * Precedent (ADR 0228): research/copywriting-discovery-tools-of-the-trade.md F25 — the
+ * mark and its picker transcribe Dovetail's own documented act, in the tool's words as
+ * the corpus records them: a writer "highlights part of the text and select[s] from
+ * existing or create[s] a new tag". The studio's word for that keyword is Keyword, not
+ * Tag, because "Tags" already means a YouTube upload's tags in Packaging and one word
+ * carries one thing here (ADR 0039). Two honest notes the same entry forces. Dovetail
+ * also groups tags by AI and Enterpret weights them by frequency; both are refused here,
+ * because the writer groups and the studio counts (ADR 0004). And F7's Airstory Cards,
+ * the drag of a cited clip INTO a draft, describes an application sunsetted in February
+ * 2019 — the corpus says so first-hand — so there is no live form to transcribe and the
+ * later insert is a command on the registry, not a drag.
+ *
  * (The Sourcing/Rights fact groups this file used to carry — DACS Acquisition and
  * Conditions Governing Access, First Draft News' named unknowns, Aprimo's licence and
  * expiry, all cited to research/sourcing-disclosure-and-material-facts.md — were
@@ -134,6 +146,7 @@ import {
   hasGraphemeBoundary,
   sourcesOf,
   type DocumentMaterialUsage,
+  type MarkedPassage,
   type MaterialItem,
   type MaterialPassageLink,
   type MaterialSource,
@@ -150,6 +163,7 @@ import {
 import { Tooltip } from '@/shared/Tooltip'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { ChipRadioGroup } from '../ChipRadioGroup'
+import { KeywordField } from '../KeywordField'
 import { Resizer } from '../Resizer'
 import './materials.css'
 
@@ -166,6 +180,17 @@ export interface MaterialReaderProps {
   onLinkPassage: (materialId: string, start: number, end: number) => string | null
   onJumpPassage: (link: MaterialPassageLink) => void
   onUnlinkPassage: (linkId: string) => void
+  /**
+   * The passages of this Material the writer has marked with keywords (ADR 0228), and
+   * every keyword already in the document, so the picker offers what exists before it
+   * makes anything new.
+   */
+  markedPassages: readonly MarkedPassage[]
+  keywordSuggestions: readonly string[]
+  /** Put a keyword on the words selected in this Material's body. */
+  onMarkPassage: (materialId: string, start: number, end: number, keyword: string) => void
+  /** Take one keyword off a marked passage; the last one takes the mark with it. */
+  onUnmarkPassage: (passageId: string, keyword: string) => void
   /** Open this Material beside the manuscript (or close the pane, from the pane). */
   onReadBeside: (materialId: string) => void
   /**
@@ -223,6 +248,13 @@ interface BodyProps {
    * that just unmounted.
    */
   onLinked?: (linkId: string) => void
+  /**
+   * Words to put the selection back on — what the marked-passage list's "Go to the
+   * words" does (ADR 0228). The token is what makes the SAME range reveal twice: the
+   * offsets alone would be an unchanged value and the effect would not run again. The
+   * same reason `focusToken` above is a number rather than a boolean.
+   */
+  reveal?: { start: number; end: number; token: number } | null
 }
 
 function MaterialBody({
@@ -236,6 +268,7 @@ function MaterialBody({
   compact,
   onSelectionChange,
   onLinked,
+  reveal,
 }: BodyProps) {
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
@@ -268,6 +301,24 @@ function MaterialBody({
   // scrolling inside a page that itself scrolls. `useAutoGrow` is the SAME shared
   // observer, not a second growth mechanism invented for this surface.
   useAutoGrow(bodyRef, [material.body])
+
+  // Reveal a marked passage: the studio's ONE jump into a Material body is this
+  // selection, the same `selectionStart`/`selectionEnd` pair every anchor here is
+  // measured in, so nothing new has to be invented to point at words.
+  useEffect(() => {
+    if (!reveal) return
+    const field = bodyRef.current
+    if (!field) return
+    field.focus()
+    field.setSelectionRange(reveal.start, reveal.end)
+    const next = { start: reveal.start, end: reveal.end }
+    setSelection(next)
+    onSelectionChange?.(next)
+    field.scrollIntoView({ block: 'nearest' })
+    // `onSelectionChange` is the parent's own stable setter; listing it would re-run
+    // this on every parent render and steal the caret back mid-typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal])
 
   return (
     <div className="mr-body">
@@ -354,6 +405,150 @@ function MaterialBody({
         </button>
       )}
     </div>
+  )
+}
+
+/* ---- marking a passage with a keyword (ADR 0228) ------------------------------ */
+
+/**
+ * The mark, anchored to the selection the way this surface's other selection act is:
+ * directly under the text, naming the words in hand, unavailable until there are any.
+ * `MaterialBody` keeps this body a `<textarea>` on purpose (ADR 0020), so a selection
+ * here is a plain offset pair and the control needs no measuring of its own.
+ *
+ * The field is the studio's one keyword picker (`KeywordField`), so the keywords already
+ * in the document are offered before a new one is made, and a passage keyword and a
+ * section keyword stay one word.
+ */
+function MarkSelection({
+  material,
+  idPrefix,
+  selection,
+  marked,
+  suggestions,
+  onMarkPassage,
+  onUnmarkPassage,
+}: {
+  material: MaterialItem
+  /** The mount's own DOM-id prefix — the pane and the full page can show ONE material at
+   *  the same moment, and two `<datalist id>`s of the same name would be one id twice. */
+  idPrefix: string
+  selection: { start: number; end: number } | null
+  marked: readonly MarkedPassage[]
+  suggestions: readonly string[]
+  onMarkPassage: MaterialReaderProps['onMarkPassage']
+  onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
+}) {
+  // The mark already on these exact words, if there is one — so selecting them again
+  // shows what they carry, with each keyword's own remove.
+  const here = selection
+    ? marked.find((passage) => passage.material.start === selection.start && passage.material.end === selection.end)
+    : undefined
+  const words = selection ? material.body.slice(selection.start, selection.end) : ''
+  return (
+    <div className="mr-mark-selection">
+      <KeywordField
+        keywords={here?.keywords ?? []}
+        suggestions={suggestions}
+        subject={words ? `“${words}”` : materialName(material)}
+        listId={`ed-threads-${idPrefix}`}
+        onAdd={(keyword) => {
+          if (selection) onMarkPassage(material.id, selection.start, selection.end, keyword)
+        }}
+        onRemove={(keyword) => {
+          if (here) onUnmarkPassage(here.id, keyword)
+        }}
+        disabled={!selection}
+        disabledReason="Select words in this source first."
+      />
+    </div>
+  )
+}
+
+/**
+ * What this Material carries, read by keyword (ADR 0228). The writer does the grouping
+ * — the studio counts and lists, and infers nothing (ADR 0004): Dovetail's own AI
+ * clustering is recorded in the corpus entry and refused here.
+ */
+function MarkedPassages({
+  material,
+  marked,
+  links,
+  onUnmarkPassage,
+  onGoToPassage,
+}: {
+  material: MaterialItem
+  marked: readonly MarkedPassage[]
+  links: readonly MaterialPassageLink[]
+  onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
+  onGoToPassage: (passage: MarkedPassage) => void
+}) {
+  if (marked.length === 0) return null
+  const label = materialName(material)
+  const byKeyword = new Map<string, MarkedPassage[]>()
+  for (const passage of marked) {
+    for (const keyword of passage.keywords) {
+      const rows = byKeyword.get(keyword)
+      if (rows) rows.push(passage)
+      else byKeyword.set(keyword, [passage])
+    }
+  }
+  const groups = [...byKeyword.entries()].sort(([a], [b]) => a.localeCompare(b))
+  // A marked passage the writer has ALSO linked into the script says so — the same fact
+  // the links list below already carries, read from the same record rather than stored
+  // twice.
+  const linked = new Set(
+    marked
+      .filter((passage) =>
+        links.some(
+          (link) => link.material.start === passage.material.start && link.material.end === passage.material.end,
+        ),
+      )
+      .map((passage) => passage.id),
+  )
+  return (
+    <section className="mr-marks">
+      <h3 className="w-card-title mr-marks__title">
+        {groups.length} {groups.length === 1 ? 'keyword' : 'keywords'} in this source
+      </h3>
+      {groups.map(([keyword, rows]) => (
+        <div key={keyword} className="mr-marks__group">
+          <h4 className="w-label mr-marks__keyword" dir="auto">
+            {keyword}
+          </h4>
+          <ul className="mr-marks__list" aria-label={`Passages marked ${keyword} in ${label}`}>
+            {rows.map((passage, index) => (
+              <li key={passage.id} className="mr-mark" data-marked-passage-id={passage.id}>
+                <Bidi className="w-prose mr-mark__quote">“{passage.material.quote}”</Bidi>
+                <p className="w-meta mr-mark__state">
+                  {passage.material.state === 'attached' ? 'Attached' : 'Detached'}
+                  {linked.has(passage.id) ? ' · Linked to the script' : ''}
+                </p>
+                <div className="mr-mark__actions">
+                  <button
+                    type="button"
+                    className="ed-control"
+                    disabled={passage.material.state !== 'attached'}
+                    aria-label={`Go to “${passage.material.quote}” in ${label}, ${keyword} ${index + 1}`}
+                    onClick={() => onGoToPassage(passage)}
+                  >
+                    Go to the words
+                  </button>
+                  <button
+                    type="button"
+                    className="ed-control"
+                    aria-label={`Remove keyword ${keyword} from “${passage.material.quote}” in ${label}`}
+                    onClick={() => onUnmarkPassage(passage.id, keyword)}
+                  >
+                    Remove keyword
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -646,6 +841,10 @@ function MaterialFieldStack({
   onSelectionChange,
   onLinked,
   onRepinPassage,
+  markedPassages,
+  keywordSuggestions,
+  onMarkPassage,
+  onUnmarkPassage,
   onAddSource,
   onEditSource,
   onMoveSource,
@@ -677,12 +876,26 @@ function MaterialFieldStack({
   onSelectionChange?: (selection: { start: number; end: number } | null) => void
   onLinked?: (linkId: string) => void
   onRepinPassage?: (linkId: string, materialId: string, start: number, end: number) => void
+  markedPassages: MaterialReaderProps['markedPassages']
+  keywordSuggestions: MaterialReaderProps['keywordSuggestions']
+  onMarkPassage: MaterialReaderProps['onMarkPassage']
+  onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
   onAddSource: MaterialReaderProps['onAddSource']
   onEditSource: MaterialReaderProps['onEditSource']
   onMoveSource: MaterialReaderProps['onMoveSource']
   onRemoveSource: MaterialReaderProps['onRemoveSource']
 }) {
   const titleId = `${idPrefix}-title`
+  // Kept here rather than in the body, because the marked-passage list below is what
+  // asks for a reveal and the body is what performs it.
+  const [reveal, setReveal] = useState<{ start: number; end: number; token: number } | null>(null)
+  /**
+   * The body's own live selection, held HERE as well as reported upward. `MaterialView`
+   * needs it one level higher (a detached link's "Reattach source" sits beside the links
+   * list), and the pane does not pass the pair at all — so the mark control reads this
+   * copy and works the same in both mounts, rather than being dead in one of them.
+   */
+  const [stackSelection, setStackSelection] = useState<{ start: number; end: number } | null>(null)
   return (
     <>
       {showTitle && (
@@ -710,8 +923,22 @@ function MaterialFieldStack({
         onLinkPassage={onLinkPassage}
         focusToken={focusToken}
         compact={compact}
-        onSelectionChange={onSelectionChange}
+        onSelectionChange={(next) => {
+          setStackSelection(next)
+          onSelectionChange?.(next)
+        }}
         onLinked={onLinked}
+        reveal={reveal}
+      />
+
+      <MarkSelection
+        material={material}
+        idPrefix={idPrefix}
+        selection={stackSelection}
+        marked={markedPassages}
+        suggestions={keywordSuggestions}
+        onMarkPassage={onMarkPassage}
+        onUnmarkPassage={onUnmarkPassage}
       />
 
       <MaterialSources
@@ -721,6 +948,20 @@ function MaterialFieldStack({
         onEditSource={onEditSource}
         onMoveSource={onMoveSource}
         onRemoveSource={onRemoveSource}
+      />
+
+      <MarkedPassages
+        material={material}
+        marked={markedPassages}
+        links={passageLinks}
+        onUnmarkPassage={onUnmarkPassage}
+        onGoToPassage={(passage) =>
+          setReveal((previous) => ({
+            start: passage.material.start,
+            end: passage.material.end,
+            token: (previous?.token ?? 0) + 1,
+          }))
+        }
       />
 
       <PassageLinks
@@ -750,6 +991,10 @@ export function MaterialView({
   onLinkPassage,
   onJumpPassage,
   onUnlinkPassage,
+  markedPassages,
+  keywordSuggestions,
+  onMarkPassage,
+  onUnmarkPassage,
   focusToken,
   sectionLinks = [],
   onJumpSection,
@@ -838,6 +1083,10 @@ export function MaterialView({
         onSelectionChange={setBodySelection}
         onLinked={setJustLinkedId}
         onRepinPassage={onRepinPassage}
+        markedPassages={markedPassages}
+        keywordSuggestions={keywordSuggestions}
+        onMarkPassage={onMarkPassage}
+        onUnmarkPassage={onUnmarkPassage}
         onAddSource={onAddSource}
         onEditSource={onEditSource}
         onMoveSource={onMoveSource}
@@ -1026,6 +1275,11 @@ export interface ReadBesidePaneProps {
   onLinkPassage: MaterialReaderProps['onLinkPassage']
   onJumpPassage: MaterialReaderProps['onJumpPassage']
   onUnlinkPassage: MaterialReaderProps['onUnlinkPassage']
+  /** One material's own marked passages, resolved the way its links are (ADR 0228). */
+  markedPassagesFor: (materialId: string) => readonly MarkedPassage[]
+  keywordSuggestions: MaterialReaderProps['keywordSuggestions']
+  onMarkPassage: MaterialReaderProps['onMarkPassage']
+  onUnmarkPassage: MaterialReaderProps['onUnmarkPassage']
   onAddSource: MaterialReaderProps['onAddSource']
   onEditSource: MaterialReaderProps['onEditSource']
   onMoveSource: MaterialReaderProps['onMoveSource']
@@ -1078,6 +1332,10 @@ export function ReadBesidePane({
   onLinkPassage,
   onJumpPassage,
   onUnlinkPassage,
+  markedPassagesFor,
+  keywordSuggestions,
+  onMarkPassage,
+  onUnmarkPassage,
   onAddSource,
   onEditSource,
   onMoveSource,
@@ -1239,6 +1497,10 @@ export function ReadBesidePane({
               onUnlinkPassage={onUnlinkPassage}
               focusToken={material.id === soleExpandedId ? focusToken : 0}
               compact
+              markedPassages={markedPassagesFor(material.id)}
+              keywordSuggestions={keywordSuggestions}
+              onMarkPassage={onMarkPassage}
+              onUnmarkPassage={onUnmarkPassage}
               onAddSource={onAddSource}
               onEditSource={onEditSource}
               onMoveSource={onMoveSource}

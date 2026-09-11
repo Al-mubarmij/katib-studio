@@ -16,6 +16,7 @@ import {
   createShotRow,
   editScreenNote,
   editShotRow,
+  markPassage,
   withDeliverables,
   type MaterialItem,
 } from './document'
@@ -245,6 +246,23 @@ describe('parseKtb validation', () => {
     bundle.materials = []
     bundle.projects = []
     expect(() => validateKtbAggregate(parseKtb(JSON.stringify(bundle)))).toThrow(/heldBeats.*sectionId/i)
+  })
+
+  it('carries a marked passage through a round trip, and refuses one with no keyword (ADR 0228)', () => {
+    const bundle = makeBundle()
+    const doc = bundle.documents[0]!
+    bundle.project.sharedMaterials = []
+    bundle.materials = []
+    doc.materials = [{ id: 'mat-1', title: 'Interview one', sources: [], body: 'rainfall fell by a third' }]
+    doc.markedPassages = [markPassage(doc, 'mat-1', 0, 8, 'Water', {
+      passageId: 'mark-1', anchorId: 'mark-anchor-1', now: NOW,
+    }).markedPassages![0]!]
+    const parsed = validateKtbAggregate(parseKtb(JSON.stringify(bundle)))
+    expect(parsed.documents[0]?.markedPassages?.[0]).toMatchObject({
+      id: 'mark-1', keywords: ['Water'], material: { id: 'mark-anchor-1', materialId: 'mat-1', quote: 'rainfall' },
+    })
+    doc.markedPassages = [{ ...doc.markedPassages[0]!, keywords: [] }]
+    expect(() => validateKtbAggregate(parseKtb(JSON.stringify(bundle)))).toThrow(KtbFormatError)
   })
 
   it('rejects malformed and duplicate Held Beats before writes', () => {
