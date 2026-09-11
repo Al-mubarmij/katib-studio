@@ -177,3 +177,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
 | 2026-09-12 | C0 | landed | Instrument 3, unit one: a second Message from the same brief, one named as the one in the hand-off, the others set aside and brought back; the skeleton verified shipped; ADR 0158 amended | 0231 | — |
 | 2026-09-12 | C0 | landed | Instrument 3, unit two: Side by side, a seventh read lens; the job's Messages column by column, aligned by role, the one in the hand-off chosen at the column head with a line of why | 0232 | — |
 | 2026-09-12 | C0 | landed | The studio around the copywriter: all six instruments met in a fresh tab; the row lands and NOW moves to C1 | 0223 | — |
+| 2026-09-12 | C1 | landed | The result card and the feed card: each ad Format declares its frame as pack data and the Preview lens draws it from the first lines, the destination's choosing said under it; Google's caps read first-hand; ADR 0206 amended; the row lands | 0233 | — |

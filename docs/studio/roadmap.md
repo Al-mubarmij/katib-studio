@@ -14,7 +14,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 4 | R4 | records | Atlas and 360: the research-pass count fixed, the Facebook caveat stated once | landed | — | 0221 | 2026-09-11 |
 | 5 | R5 | records | Memory: old-Deewan files deleted, CLAUDE.md duplicates deleted, index rebuilt | landed | — | 0221 | 2026-09-11 |
 | 6 | C0 | copywriting | The studio around the copywriter: six instruments the writer operates | landed | All six landed 2026-09-11 to 12, one ADR and one commit each, each walked in a fresh tab (the six walkthroughs are in reference/); a finding outside the row is in ADR 0230's limits, the exact link's re-anchor after an edit | 0223 0224 0225 0226 0227 0228 0229 0230 0231 0232 | 2026-09-12 |
-| 7 | C1 | copywriting | The ad set, the Ad-Variant Matrix | deviated | The result card and the feed card; the slots and their caps shipped | 0201 0202 0206 | 2026-09-05 |
+| 7 | C1 | copywriting | The ad set, the Ad-Variant Matrix | landed | — | 0201 0202 0206 0233 | 2026-09-12 |
 | 8 | C2 | copywriting | The web page, the Section-Stack | deviated | The responsive page frame; the five typed sections and the paginated page shipped | 0202 0210 | 2026-09-05 |
 | 9 | C3 | copywriting | The email and its sequence, the Email-Sequence Builder | deviated | The inbox row and the timeline shelf; the sequence node and its days shipped | 0202 0205 | 2026-09-05 |
 | 10 | C4 | copywriting | The product-copy grid, the Microcopy Grid | deviated | The key-to-string table; keyed sections and the keyed export shipped | 0202 0212 | 2026-09-05 |

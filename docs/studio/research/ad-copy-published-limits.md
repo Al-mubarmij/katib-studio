@@ -134,3 +134,18 @@ Guide, from a session that can reach them.
   separate from the network allowlist, including for unrelated public repositories. Fetching
   known raw file paths from `raw.githubusercontent.com` is the route that works; finding
   those paths took a web search rather than a tree listing.
+
+## Addendum, 2026-09-12 — Google's page reached, and the numbers stand first-hand
+
+`support.google.com/google-ads/answer/7684791` opened in the desktop app's Browser pane on
+2026-09-12 (Fable 5.1, main session); it is the agent sessions that cannot reach it, not
+the studio. Read there, quoted: "The headline fields for responsive search ads support up
+to 30 characters. The description fields support up to 90 characters each, and the path
+fields support up to 15 each. Every character in a double width language like Korean,
+Japanese, or Chinese counts as 2 characters." And: "You'll need to enter a minimum of 3
+headlines, but you can enter up to 15"; "a minimum of 2 descriptions, but you can enter up
+to 4". The transcription of 2026-09-05 was right in every number. The three Google cap
+sentences in `packages/packs/src/formats.ts` now say the page was read on this date. What
+the page says about how an ad is shown is in [ad-card-anatomy.md](ad-card-anatomy.md).
+Still not stated by Google anywhere read: what happens to plainly typed text over the
+limit, and anything about Arabic marks. No `posture` is declared.

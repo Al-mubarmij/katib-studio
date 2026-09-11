@@ -409,6 +409,12 @@ const CRAFT: HelpPage = {
           note: 'Which parts of the page rest on a source. Presence, never a verdict.',
         },
         {
+          // ADR 0233. The lens facts list had no Preview row at all, which is how the
+          // video frame stayed the only frame anyone knew about. One row, both frames.
+          term: 'Preview (View > Preview)',
+          note: 'The piece drawn in the frame its destination gives it. A video script plays through as a mock video with your captions and cards; an ad is drawn as the search result or the feed card it will be, from your first lines, with a line under it saying who chooses what shows.',
+        },
+        {
           // ADR 0232. One sentence, on the page that already lists the other lenses: what
           // it shows and what you do in it. Which kinds of project offer it is the greyed
           // row's own sentence, not a second line here.

@@ -53,6 +53,7 @@ import {
   NO_DELIVERABLES_WHY,
   NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
+  NO_PREVIEW_FRAME_WHY,
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
 import { formatShortcut, onMac, parseShortcut, type ShortcutSpec } from '@/shared/shortcutLabel'
@@ -2014,13 +2015,15 @@ const REGISTRY: CommandEntry[] = [
     label: 'Preview',
     menu: ['View'],
     group: 'lenses',
-    // The lens draws the piece inside its video frame, which is `Format.aspectRatio` —
-    // and that field's own doc comment already says a Format with no video frame (a
-    // newsletter, a thread) omits it (ADR 0169). Without the gate the lens fell back to
-    // 16:9 and mocked up a video of an article.
+    // The lens draws the piece inside the frame its destination gives it, and a Format
+    // declares which frame that is through DATA (ADR 0233): a video frame through
+    // `Format.aspectRatio`, or a search result card or feed card through the id it names
+    // in `previewLenses` (`previewFrames.ts`). The gate used to ask only for the video
+    // frame — one kind of frame standing in for all of them — so an ad greyed on a lens
+    // that had something to draw. One flag now, resolved once on the page.
     ...NEEDS_DECLARED_VIEW(
-      (c) => c.editor?.videoFrameDeclared === true,
-      'This format has no video frame to preview.',
+      (c) => c.editor?.previewFrameDeclared === true,
+      NO_PREVIEW_FRAME_WHY,
     ),
     checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.previewLens ?? false),
     run: (c) => c.editor?.togglePreviewLens(),

@@ -5,6 +5,7 @@ import {
   NO_DELIVERABLES_WHY,
   NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
+  NO_PREVIEW_FRAME_WHY,
 } from '@/shared/commandFacts'
 import {
   commandEnabled,
@@ -159,6 +160,10 @@ function editorCtx(bridge: Partial<EditorCommandBridge> = {}): CommandContext {
       reelCapable: true,
       prompterDeclared: true,
       videoFrameDeclared: true,
+      // A video frame IS a frame (ADR 0233), so the page resolves both flags true here.
+      // Preview reads the second one, which is what lets an ad Format — a frame with no
+      // video in it — reach the same lens.
+      previewFrameDeclared: true,
       ...bridge,
     }),
   })
@@ -204,11 +209,16 @@ describe('the seven lens rows go there from anywhere (ADR 0137)', () => {
     // set of alternatives for Side by side to read against each other. The rows stay in
     // the menu and grey with a reason — a command that does not apply is greyed, never
     // hidden (ADR 0013).
-    const text = editorCtx({ reelCapable: false, prompterDeclared: false, videoFrameDeclared: false })
+    const text = editorCtx({
+      reelCapable: false,
+      prompterDeclared: false,
+      videoFrameDeclared: false,
+      previewFrameDeclared: false,
+    })
     const expected: Record<string, string> = {
       'view.lens.reels': 'This format does not use Shorts.',
       'view.lens.teleprompter': 'This format is not read off a prompter.',
-      'view.lens.preview': 'This format has no video frame to preview.',
+      'view.lens.preview': NO_PREVIEW_FRAME_WHY,
       'view.lens.sideBySide': NO_LIVE_DOCUMENT_WHY,
     }
     for (const [id, why] of Object.entries(expected)) {
@@ -222,6 +232,21 @@ describe('the seven lens rows go there from anywhere (ADR 0137)', () => {
       expect(commandEnabled(row, text), `${id} should stay live on a text Format`).toBe(true)
       expect(commandUnavailableReason(row, text)).toBeNull()
     }
+  })
+
+  it('Preview is live on a text Format that declares a card (ADR 0233)', () => {
+    // An ad: no Shorts, no prompter read, no video frame — and a frame all the same,
+    // the search result or the feed post its destination draws it in. The row used to
+    // ask for a VIDEO frame, so every ad greyed on a lens that had something to draw.
+    const ad = editorCtx({
+      reelCapable: false,
+      prompterDeclared: false,
+      videoFrameDeclared: false,
+      previewFrameDeclared: true,
+    })
+    const row = byId(ad, 'view.lens.preview')!
+    expect(commandEnabled(row, ad)).toBe(true)
+    expect(commandUnavailableReason(row, ad)).toBeNull()
   })
 
   it('still greys in the library, where there is no project at all', () => {

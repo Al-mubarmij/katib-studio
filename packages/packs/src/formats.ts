@@ -721,28 +721,34 @@ export const MESSAGE_FORMAT: Format = {
  * `research/ad-copy-published-limits.md` (2026-09-05) is the verification pass and says
  * which is which: MICROSOFT's are quoted from Microsoft's own documentation source, read
  * first-hand, because Microsoft writes its docs as code in a public repository; GOOGLE's
- * are a transcription of a Help page no session here can open, recorded in
- * `research/ad-variant-matrix-platforms.md` and not re-checkable; META's do not exist to
- * cite, so there are none. Each cap's own sentence carries its own standing, so a writer
- * reads it rather than trusting the studio's.
+ * were a transcription of a Help page until that page was read first-hand on 2026-09-12
+ * and every number stood (`research/ad-card-anatomy.md`, ADR 0233); META's do not exist
+ * to cite, so there are none. Each cap's own sentence carries its own standing, so a
+ * writer reads it rather than trusting the studio's.
  *
  * WHAT IS DELIBERATELY NOT HERE. The final URL, the campaign and ad-group names, the
  * budget, the bid, the pin positions and the delivery states: none of them is writing,
  * and the studio's place is before the work is made. A path is here because a display
- * path is words a reader sees. Nothing previews an assembled ad as the destination
- * would render it — the destination's own preview shows a rotation this studio cannot
- * know (the entry's own caution), so `preview.skim` reads the assets as what they are,
- * a list of written lines.
+ * path is words a reader sees. Each Format declares the frame its reader meets it in
+ * (`previewFrames.ts`, ADR 0233): the search result card or the feed card, drawn from
+ * the first lines, with the destination's own choosing said in the frame's note. That
+ * supersedes ADR 0206's refusal to preview an ad, on the owner's read of 2026-09-05
+ * (ADR 0202 addendum): "cannot draw every combination" was read as "cannot draw one",
+ * and a static frame that says who chooses is what the packaging preview has done for
+ * YouTube since ADR 0024.
  */
 
 /**
  * Google's responsive search ad, as its Help page states it — 3 to 15 headlines at 30
  * characters, 2 to 4 descriptions at 90, and two display paths at 15.
  *
- * THESE THREE ARE THE WEAKEST CITATION IN THE FILE, and the sentences say so. Google's
- * Help page is not reachable from this studio's sessions; the numbers come from a
- * transcription of it dated 2026-09-05 in `research/ad-variant-matrix-platforms.md`, and
- * a second pass on the same day could not re-open the page to check the transcription.
+ * THESE THREE WERE THE WEAKEST CITATION IN THE FILE UNTIL THE PAGE WAS READ. They shipped
+ * on one transcription dated 2026-09-05 (`research/ad-variant-matrix-platforms.md`) that
+ * no session here could re-open. "About responsive search ads" was read first-hand on
+ * 2026-09-12 from the desktop app's Browser pane, and every number stood: 3 to 15
+ * headlines at 30 characters, 2 to 4 descriptions at 90, two display paths at 15
+ * (`research/ad-card-anatomy.md`). The three sentences below say that date now.
+ *
  * Google's OWN published API definitions were reached and do not restate them: the
  * `ResponsiveSearchAdInfo` message in `google/ads/googleads/v22/common/ad_type_infos.proto`
  * carries no numeric limit, though the same file states one for other ad types — so the
@@ -760,21 +766,21 @@ const GOOGLE_HEADLINE_CAP: LengthCap = {
   max: 30,
   unit: 'chars',
   limitSource:
-    'Google Ads Help: a responsive search ad takes 3 to 15 headlines, each up to 30 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md), and this studio has not been able to re-open the page since to check it. Counted here the way you read them; Google’s own count is reported to be two per character for Korean, Japanese and Chinese, and nothing was found about Arabic marks.',
+    'Google Ads Help: a responsive search ad takes 3 to 15 headlines, each up to 30 characters (“About responsive search ads”, read 2026-09-12). Counted here the way you read them; Google counts two per character for Korean, Japanese and Chinese, and says nothing about Arabic marks.',
 }
 
 const GOOGLE_DESCRIPTION_CAP: LengthCap = {
   max: 90,
   unit: 'chars',
   limitSource:
-    'Google Ads Help: a responsive search ad takes 2 to 4 descriptions, each up to 90 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md), and this studio has not been able to re-open the page since to check it. Counted here the way you read them; Google’s own count is reported to be two per character for Korean, Japanese and Chinese, and nothing was found about Arabic marks.',
+    'Google Ads Help: a responsive search ad takes 2 to 4 descriptions, each up to 90 characters (“About responsive search ads”, read 2026-09-12). Counted here the way you read them; Google counts two per character for Korean, Japanese and Chinese, and says nothing about Arabic marks.',
 }
 
 const GOOGLE_PATH_CAP: LengthCap = {
   max: 15,
   unit: 'chars',
   limitSource:
-    'Google Ads Help: a responsive search ad has two display paths, each up to 15 characters — transcribed from that page on 2026-09-05 (research/ad-variant-matrix-platforms.md). Google’s own ad definitions add that the second path can only be set when the first one is. The path is not part of the address; it is the words shown after the domain.',
+    'Google Ads Help: a responsive search ad has two display paths, each up to 15 characters (“About responsive search ads”, read 2026-09-12). Google’s own ad definitions add that the second path can only be set when the first one is. The path is not part of the address; it is the words shown after the domain.',
 }
 
 export const GOOGLE_SEARCH_AD_FORMAT: Format = {
@@ -822,7 +828,8 @@ export const GOOGLE_SEARCH_AD_FORMAT: Format = {
   // one document is paid off in another; and `takes` is where the lines this one was
   // chosen over stay — which for an ad set is the whole working method.
   timelineLanes: ['threads', 'promises', 'takes'],
-  previewLenses: ['preview.skim'],
+  // The search result card (ADR 0233), the record `previewFrames.ts` holds under that id.
+  previewLenses: ['preview.google-search-result', 'preview.skim'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   /**
@@ -932,7 +939,9 @@ export const MICROSOFT_SEARCH_AD_FORMAT: Format = {
     },
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
-  previewLenses: ['preview.skim'],
+  // The same card with Microsoft's own rules on it (ADR 0233) — its own record, because
+  // the underscore in a path is Microsoft's published rule and not Google's.
+  previewLenses: ['preview.microsoft-search-result', 'preview.skim'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   repurposeTargets: [],
@@ -1011,7 +1020,8 @@ export const META_AD_FORMAT: Format = {
     },
   ],
   timelineLanes: ['threads', 'promises', 'takes'],
-  previewLenses: ['preview.skim'],
+  // The feed card (ADR 0233) — a post at a phone's width, not a search result.
+  previewLenses: ['preview.meta-feed', 'preview.skim'],
   shipPresets: ['export.docx', 'export.pdf'],
   deliverableSetIds: ['publish.campaign'],
   repurposeTargets: [],

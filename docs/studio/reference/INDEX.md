@@ -28,6 +28,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [owner-feedback-grounding-2026-08-27.md](owner-feedback-grounding-2026-08-27.md) | 0091 0132-0134 0143-0145 | 2026-08-27 |
 | [p10-grounding-2026-08-23.md](p10-grounding-2026-08-23.md) | 0094 0096 0098 | 2026-08-23 |
 | [c0-grounding-2026-09-11.md](c0-grounding-2026-09-11.md) | C0 0223 | 2026-09-11 |
+| [c1-cards-grounding-2026-09-12.md](c1-cards-grounding-2026-09-12.md) | C1 0233 | 2026-09-12 |
 | [p11-grounding-2026-08-23.md](p11-grounding-2026-08-23.md) | 0100 | 2026-08-23 |
 | [p4-grounding-2026-08-22.md](p4-grounding-2026-08-22.md) | 0079 | 2026-08-22 |
 | [p5-grounding-2026-08-22.md](p5-grounding-2026-08-22.md) | 0077 0080 | 2026-08-22 |
@@ -96,6 +97,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [brief-strike-and-read-back-walkthrough-2026-09-11.md](brief-strike-and-read-back-walkthrough-2026-09-11.md) | C0 0226 | 2026-09-11 |
 | [live-message-walkthrough-2026-09-11.md](live-message-walkthrough-2026-09-11.md) | C0 0231 | 2026-09-11 |
 | [side-by-side-walkthrough-2026-09-11.md](side-by-side-walkthrough-2026-09-11.md) | C0 0232 | 2026-09-11 |
+| [ad-cards-walkthrough-2026-09-12.md](ad-cards-walkthrough-2026-09-12.md) | C1 0233 | 2026-09-12 |
 | [studio-chrome-walkthrough-2026-08-17.md](studio-chrome-walkthrough-2026-08-17.md) | 0033 | 2026-08-17 |
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |

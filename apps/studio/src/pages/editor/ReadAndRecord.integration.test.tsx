@@ -394,10 +394,36 @@ describe('the script-timed Preview lens (ADR 0074)', () => {
     // unmarked script), not the script text — the reading surface is off by default.
     expect(host?.querySelector('.pv-frame__slot')).not.toBeNull()
     expect(host?.querySelector('.pv-scroll')).toBeNull()
+    // A Format with a video frame keeps the video frame (ADR 0233): the ad card is the
+    // other branch of the same lens, and a script never meets it.
+    expect(host?.querySelector('.ad-card')).toBeNull()
     // Turn Script text on from the gear, and the reading surface reads the script's own words.
     act(() => button('Settings').click())
     act(() => button('Script text').click())
     expect(q('.pv-line').textContent).toContain('reactor')
+  })
+
+  /**
+   * ONE LENS, TWO FRAMES (ADR 0233). Preview means "the piece drawn in the frame its
+   * destination gives it", and which frame that is is pack data. Proved through the real
+   * page rather than on the component, because the claim IS the seam: a campaign holding
+   * a real Google search ad reaches the card, and the video job still reaches the video.
+   */
+  it('draws the ad card for an ad Format, and the video mockup for a script', async () => {
+    await openScript()
+    await act(async () => { await studio().createProjectOfType('project.campaign') })
+    await act(async () => {
+      await studio().createDocument('format.google-search-ad', studio().activeProject!.id)
+    })
+    const headline = studio().activeDocument!.sections[0]!
+    act(() => studio().editSection(headline.id, { title: 'Headline 1', body: 'Cover in minutes' }))
+
+    act(() => button('Preview').click())
+    await lazyViewReady(() => host, '.ad-card')
+    expect(host?.querySelector('.ad-card--search')).not.toBeNull()
+    // The video mockup's own player is not here: an ad has no clock to play through.
+    expect(host?.querySelector('.pv-lens')).toBeNull()
+    expect(host?.querySelector('.ad-card__headline')?.textContent).toContain('Cover in minutes')
   })
 })
 

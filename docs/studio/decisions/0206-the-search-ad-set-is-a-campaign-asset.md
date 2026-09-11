@@ -1,6 +1,7 @@
 # ADR 0206 — The ad set is a campaign asset, cut from the Message
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR 0233 (2026-09-12), which supersedes the "no ad
+  preview" refusal below and re-verifies Google's numbers first-hand.
 - **Date:** 2026-09-05
 - **Numbering:** 0206, claimed on the `adr-numbers` ledger before this ADR was
   written (ADR 0185), so no other branch can hold it.
@@ -44,13 +45,15 @@ Arabic checks all reach an ad headline without one of them being wired a second 
 is an ASSET of the Campaign, declared through the same `repurposeTargets` seam a Newsletter
 uses (ADR 0038), so availability is data per project type: no project that is not a
 Campaign is offered one. It ends at hand-off — the copy deck — because that is where a
-copywriter's writing job ends. And the studio shows no rendered ad: the destination
-rotates assets in ways it does not publish, so drawing one would be inventing.
+copywriter's writing job ends. And the studio draws the ad as its first lines in the
+destination's own chrome, under a note saying the destination chooses what shows
+(ADR 0233); it never draws a rotation it cannot know.
 
 **Is it verified and grounded? Yes, and unevenly, and the code says which is which.**
 Microsoft's numbers are quoted from Microsoft's own documentation source, read first-hand
-on 2026-09-05. Google's stand on one transcription of a page this studio cannot reach,
-and the writer-facing sentence says so in those words. Meta's are ABSENT, because no
+on 2026-09-05. Google's were shipped on one transcription of a page no session could open,
+and were read first-hand on 2026-09-12 with every number standing (ADR 0233); the
+writer-facing sentences now say so. Meta's are ABSENT, because no
 first-party Meta limit was found and a number that cannot be cited is not a cap
 (`caps.ts`, rule 1). The full evidence, including the near-miss that would have mis-cited
 a different Google ad type's limits, is in `research/ad-copy-published-limits.md`.
@@ -123,7 +126,7 @@ it told a writer their Meta ad was a "0 min" read, which is the figure §5 below
 
 | | Headlines | Descriptions | Paths | Evidence |
 |---|---|---|---|---|
-| Google | 3–15, 30 chars | 2–4, 90 chars | 2, 15 chars | one transcription of an unreachable page, 2026-09-05 |
+| Google | 3–15, 30 chars | 2–4, 90 chars | 2, 15 chars | one transcription on 2026-09-05; Google's own page read first-hand on 2026-09-12 (ADR 0233) |
 | Microsoft | 3–15, 30 chars | 2–4, 90 chars | 2, 15 chars | Microsoft's own docs source, read 2026-09-05 |
 | Meta | no published number | no published number | — | Meta's own SDK carries none; its pages unreachable |
 
@@ -151,10 +154,11 @@ profile — the same two every written Format carries — and `formatScope.test.
 
 ## What this does not do
 
-- **No ad preview.** Google's own page says its preview does not show every combination
-  and that it may omit assets and shorten copy; drawing a plausible search result would be
-  a picture of something that will not happen. `preview.skim` reads the assets as what
-  they are, a list of written lines.
+- **An ad preview: superseded by ADR 0233 (2026-09-12).** This ADR refused one on
+  2026-09-05 because Google's preview does not show every combination. The owner's read of
+  the app the same day (ADR 0202, addendum) named the ad-card frames as what the row owes.
+  Each ad Format now declares its frame as pack data, drawn from the first lines under a
+  note saying the destination chooses; `preview.skim` stays as the plain read.
 - **No counted "3 of 15 headlines".** `min` and `max` are declared on every slot and go
   out in the structure projection, but no surface counts SECTIONS against them yet. The
   requirement is stated in each cap's own sentence, which the writer reads at the field.
@@ -213,3 +217,9 @@ would have been useful on an ad set, where an unfilled headline slot is a real o
 goes with the rest because Coverage is one check. Splitting it was not ADR 0191's unit and
 is not this one's; a search ad's slots are few enough, and captioned by their own cap rows,
 to see empty at a glance.
+
+## History
+
+- 2026-09-12: ADR 0233 supersedes the ad-preview refusal and re-verifies the Google caps
+  first-hand. The three questions, §4's table and the refusal under "What this does not
+  do" are rewritten to the current state (ADR 0221 rule 3).

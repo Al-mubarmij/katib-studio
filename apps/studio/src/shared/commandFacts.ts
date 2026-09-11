@@ -59,6 +59,19 @@ export const NO_DELIVERABLES_WHY = 'This kind of project has no deliverables to 
 export const NO_LIVE_DOCUMENT_WHY = 'This kind of project hands off every document in it.'
 
 /**
+ * Why the Preview lens is greyed (ADR 0233). The condition is the FORMAT's own
+ * declaration this time, not the project type's: a video frame through
+ * `Format.aspectRatio`, or a card through `previewFrameFor` — either is a frame, and
+ * the lens draws the piece inside whichever one the Format declares.
+ *
+ * The sentence it replaces said "no video frame to preview", which was the video type
+ * standing in for the studio: it asked for a video frame when the question is whether
+ * the Format declares any frame at all. It was also spelled twice, once in the registry
+ * and once on the status bar's chip, which is the drift this file exists to stop.
+ */
+export const NO_PREVIEW_FRAME_WHY = 'This format has no frame to preview.'
+
+/**
  * THE EXPORT STEP'S ONE NAME, AND WHY IT CAN BE GREYED (F6, C-044).
  *
  * "Hand off" is the owner's settled word for this act (ADR 0027) and it now has two

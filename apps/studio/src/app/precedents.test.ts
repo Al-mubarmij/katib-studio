@@ -160,6 +160,15 @@ const CENSUS: readonly string[] = [
   // and NO TOOL, and that is exactly why the form is transcribed from the studio rather
   // than from the trade. Both citations are in the file head.
   'pages/editor/SideBySideLens.tsx',
+  // The ad cards (ADR 0233) — the ad set read as the search result or the feed post its
+  // reader meets it in. Its FORM is Yoast's snippet preview (the writer's fields drawn
+  // into the destination's own chrome, `research/packaging-metadata-editor-preview.md`)
+  // as this studio already ships it in `packaging/PackagingPreview.tsx`, whose four
+  // frame rules the file head transcribes one by one. What the LINES are comes from
+  // `research/ad-card-anatomy.md`: a Bing ad seen live and Google's own page, with what
+  // was not seen marked there and in each frame's source sentence. All three citations
+  // are in the file head.
+  'pages/editor/AdCardLens.tsx',
   // Scrivener's Outliner/Corkboard and Google Docs' Outline:
   'pages/editor/SkimView.tsx',
   // GitHub's unified diff view and the HTML `<ins>`/`<del>` convention:

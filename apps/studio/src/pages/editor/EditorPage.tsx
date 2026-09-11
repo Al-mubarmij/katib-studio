@@ -114,6 +114,7 @@ import {
   sequenceProfileFor,
   packagingProfileFor,
   packagingProfileForDocument,
+  previewFrameFor,
   findPublishRecipe,
   projectTypeFor,
   screenNoteSpecFor,
@@ -138,6 +139,7 @@ import {
   NO_DELIVERABLES_WHY,
   NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
+  NO_PREVIEW_FRAME_WHY,
 } from '@/shared/commandFacts'
 import {
   useKebabMenu,
@@ -761,10 +763,20 @@ export interface EditorCommandBridge {
   /**
    * Whether this Format declares a VIDEO FRAME (ADR 0169) — `Format.aspectRatio`, whose
    * own doc comment already says a Format with no video frame (a newsletter, a thread)
-   * omits it. The Preview lens exists to show the piece inside that frame, so a Format
-   * that declares none has nothing for it to draw. Optional, same conservative default.
+   * omits it. It says WHICH frame Preview draws, the video mockup rather than an ad
+   * card; what it no longer decides is whether Preview is reachable at all, which is
+   * `previewFrameDeclared` below (ADR 0233). Optional, same conservative default.
    */
   videoFrameDeclared?: boolean
+  /**
+   * Whether this Format declares ANY frame to preview (ADR 0233) — the video frame
+   * above, or one of the ad cards a Format names in `previewLenses` and
+   * `previewFrameFor` resolves. This is what the Preview row and the Preview chip gate
+   * on; `videoFrameDeclared` stays beside it because the canvas still has to choose
+   * WHICH lens to mount, and that is a different question from whether to grey.
+   * Optional, same conservative absent-is-false default.
+   */
+  previewFrameDeclared?: boolean
   /**
    * Whether this kind of PROJECT declares a live document Format (ADR 0231's
    * `liveDocumentFormatId`, read through `liveDocumentFormatFor`) — the one fact Side by
@@ -3446,6 +3458,14 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // `aspectRatio`. Same shape as the four flags above.
   const prompterDeclared = activeFormat?.previewLenses.includes('preview.teleprompter') === true
   const videoFrameDeclared = activeFormat?.aspectRatio !== undefined
+  // The ad cards (ADR 0233) — the second kind of frame, and pack data the same way: the
+  // Format names its destination's frame in `previewLenses` and the record is resolved
+  // here, once, for the canvas to draw and for the gate to read.
+  const previewFrame = previewFrameFor(activeFormat)
+  // What Preview greys on: a Format that declares ANY frame has something to draw. The
+  // video frame is not folded into this — `videoFrameDeclared` is still the canvas's own
+  // answer to which lens to mount, and it wins where a Format ever declares both.
+  const previewFrameDeclared = videoFrameDeclared || previewFrame !== null
   // Side by side's own gate (ADR 0232), one level up from those two: not what this
   // FORMAT can do, but whether this kind of PROJECT names one Format as the one it hands
   // off (ADR 0231). A campaign does — the alternatives are its Messages; a video job does
@@ -4643,6 +4663,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       reelCapable,
       prompterDeclared,
       videoFrameDeclared,
+      previewFrameDeclared,
       liveDocumentDeclared,
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
@@ -4770,6 +4791,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       reelCapable,
       prompterDeclared,
       videoFrameDeclared,
+      previewFrameDeclared,
       liveDocumentDeclared,
       spokenSurface,
       openHeldBeatComposer,
@@ -4865,7 +4887,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     { kind: 'toggle', label: 'Shorts', Icon: ClipIcon, pressed: manuscriptOnScreen && reelsLens, disabled: !reelCapable, disabledReason: 'This format does not use Shorts.', press: () => pressReadLens('reels', reelsLens) },
     { kind: 'toggle', label: 'Coverage', Icon: LinkIcon, pressed: manuscriptOnScreen && coverageLens, press: () => pressReadLens('coverage', coverageLens) },
     { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && prompterLens, disabled: !prompterDeclared, disabledReason: 'This format is not read off a prompter.', press: () => pressReadLens('prompter', prompterLens) },
-    { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewLens, disabled: !videoFrameDeclared, disabledReason: 'This format has no video frame to preview.', press: () => pressReadLens('preview', previewLens) },
+    // Preview's condition is "does this Format declare a frame at all" (ADR 0233) — a
+    // video frame or one of the ad cards — and the sentence comes from the one home that
+    // spells it, the way Side by side's does below.
+    { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewLens, disabled: !previewFrameDeclared, disabledReason: NO_PREVIEW_FRAME_WHY, press: () => pressReadLens('preview', previewLens) },
     // Side by side's condition is the PROJECT's, not the Format's (ADR 0232) — the same
     // sentence its View-menu row greys with, from the one home that already spells it
     // (`NO_LIVE_DOCUMENT_WHY`, written for ADR 0231's three File rows).
@@ -5218,6 +5243,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           preview={previewLens}
           sideBySide={sideBySideLens}
           onPreviewChange={showPreview}
+          previewFrame={previewFrame}
           deliverableProfile={deliverablesProfile}
           tempo={spokenTempo}
           comparisonLens={comparisonVersions && (

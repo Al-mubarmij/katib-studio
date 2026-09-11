@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import {
+  PREVIEW_FRAMES,
+  findFormat,
+  listFormats,
+  previewFrameFor,
+  type PreviewFrame,
+} from '@katib/packs'
+
+/**
+ * THE TWO AD FRAMES, AS DATA (ADR 0233).
+ *
+ * The whole availability rule for the cards is the pack seam (ADR 0222 §7): a Format
+ * names its destination's frame in `previewLenses`, `previewFrameFor` resolves it, and
+ * no component names a Format. So the only honest proof is against the shipped records
+ * — every ad Format reaches a frame, nothing else does, and every sentence a writer
+ * reads under a card is a real sentence with a real source.
+ */
+
+const AD_FORMAT_IDS = [
+  'format.google-search-ad',
+  'format.microsoft-search-ad',
+  'format.meta-ad',
+] as const
+
+describe('the ad Formats declare their frame, and only they do (ADR 0233)', () => {
+  it('every ad Format names a frame that resolves', () => {
+    for (const id of AD_FORMAT_IDS) {
+      const format = findFormat(id)
+      expect(format, id).toBeDefined()
+      const frame = previewFrameFor(format!)
+      expect(frame, `${id} declares no frame`).not.toBeNull()
+      // The card is the FIRST entry, which is what `previewLenses` means by "the
+      // Format's native default" — Preview draws the card, and the list still says the
+      // assets can be read as a list too.
+      expect(format!.previewLenses[0]).toBe(frame!.id)
+      expect(format!.previewLenses).toContain('preview.skim')
+    }
+  })
+
+  it('no other shipped Format resolves one', () => {
+    const ads = new Set<string>(AD_FORMAT_IDS)
+    for (const format of listFormats()) {
+      if (ads.has(format.id)) continue
+      expect(previewFrameFor(format), `${format.id} reached a card`).toBeNull()
+    }
+    // And nothing at all for a document with no Format open.
+    expect(previewFrameFor(null)).toBeNull()
+  })
+})
+
+describe('every frame says what it is drawn from and where that came from', () => {
+  const isSentence = (text: string) => text.trim().endsWith('.') && text.trim().length > 40
+
+  it('the note and its source are full sentences', () => {
+    for (const frame of PREVIEW_FRAMES) {
+      expect(isSentence(frame.note), `${frame.id} note`).toBe(true)
+      expect(isSentence(frame.noteSource), `${frame.id} noteSource`).toBe(true)
+    }
+  })
+
+  it('every kind is one of the two this unit built', () => {
+    for (const frame of PREVIEW_FRAMES) {
+      expect(['search-result-card', 'feed-card']).toContain(frame.kind)
+    }
+  })
+
+  it('a search frame declares how much shows and what joins it; the feed card declares neither', () => {
+    for (const frame of PREVIEW_FRAMES) {
+      if (frame.kind === 'search-result-card') {
+        expect(frame.headlinesShown, `${frame.id} headlinesShown`).toBeGreaterThan(0)
+        expect(frame.descriptionsShown, `${frame.id} descriptionsShown`).toBeGreaterThan(0)
+        expect(frame.headlineSeparator, `${frame.id} headlineSeparator`).toBeTruthy()
+      } else {
+        // Meta publishes no count and no fold, so the record states none. An absent
+        // number is a fact this studio does not have, never a default to assume.
+        expect(frame.headlinesShown).toBeUndefined()
+        expect(frame.descriptionsShown).toBeUndefined()
+      }
+    }
+  })
+
+  it('only Microsoft declares the underscore, because only Microsoft publishes it', () => {
+    const withUnderscore = PREVIEW_FRAMES.filter(
+      (frame: PreviewFrame) => frame.pathSpaces !== undefined,
+    )
+    expect(withUnderscore.map((frame) => frame.id)).toEqual(['preview.microsoft-search-result'])
+    expect(withUnderscore[0]!.pathSpaces).toBe('underscore')
+  })
+})

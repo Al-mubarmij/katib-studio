@@ -43,7 +43,7 @@ import {
   type TextMark,
   type TextMarkKind,
 } from '@katib/core'
-import { type DeliverablesProfile } from '@katib/packs'
+import { type DeliverablesProfile, type PreviewFrame } from '@katib/packs'
 import { cn } from '@katib/ui'
 import { PlusIcon } from '@/shared/icons'
 import {
@@ -78,6 +78,7 @@ const PreviewLens = lazy(() => import('../readLenses').then((m) => ({ default: m
 const SideBySideLens = lazy(() =>
   import('../readLenses').then((m) => ({ default: m.SideBySideLens })),
 )
+const AdCardLens = lazy(() => import('../readLenses').then((m) => ({ default: m.AdCardLens })))
 import {
   useProseCanvas,
   type AtMenuOpen,
@@ -265,6 +266,13 @@ interface ProseCanvasProps {
   preview: boolean
   onPreviewChange: (on: boolean) => void
   /**
+   * The frame this Format's destination gives it, or null (ADR 0233) — pack data, read
+   * once above and passed down, the same way `deliverableProfile` is. It decides WHICH
+   * card Preview draws; whether Preview is reachable at all is the page's own
+   * `previewFrameDeclared`, so the two answers stay one question each.
+   */
+  previewFrame: PreviewFrame | null
+  /**
    * Side by side (ADR 0232) — the job's alternatives read against each other; sixth of
    * this family and the seventh lens. It takes no `on…Change` partner, unlike the five
    * above: those exist only so `pickSection` can leave a lens and drop the writer into
@@ -339,6 +347,7 @@ export function ProseCanvas({
   onPrompterChange,
   preview,
   onPreviewChange,
+  previewFrame,
   sideBySide,
   deliverableProfile,
   tempo,
@@ -1059,14 +1068,30 @@ export function ProseCanvas({
             {coverage && <CoverageView onPick={pickSection} />}
             {prompter && <TeleprompterLens onPick={pickSection} />}
             {sideBySide && <SideBySideLens />}
+            {/* ONE LENS, TWO FRAMES (ADR 0233). Preview draws the piece inside the frame
+                its destination gives it, and a Format declares which through pack data:
+                a video frame (`aspectRatio`) plays through as the video mockup, an ad
+                Format's card draws the search result or the feed post. The video frame
+                is asked first, so it wins if a Format ever declares both — the mockup is
+                the older reading and nothing should change under a writer because a card
+                record was added beside it. */}
             {preview && activeDocument && (
-              <PreviewLens
-                document={activeDocument}
-                format={activeFormat}
-                profile={deliverableProfile}
-                tempo={tempo}
-                onPick={pickSection}
-              />
+              activeFormat?.aspectRatio !== undefined ? (
+                <PreviewLens
+                  document={activeDocument}
+                  format={activeFormat}
+                  profile={deliverableProfile}
+                  tempo={tempo}
+                  onPick={pickSection}
+                />
+              ) : previewFrame ? (
+                <AdCardLens
+                  document={activeDocument}
+                  format={activeFormat}
+                  frame={previewFrame}
+                  onPick={pickSection}
+                />
+              ) : null
             )}
           </Suspense>
           {comparisonLens}

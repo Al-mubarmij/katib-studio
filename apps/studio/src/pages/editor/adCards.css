@@ -1,0 +1,223 @@
+/*
+ * The ad card lens (ADR 0233) — the search result card and the feed card.
+ *
+ * Its own sheet beside `sideBySide.css`, `coverage.css`, `preview.css` and
+ * `teleprompter.css`, for the reason those keep theirs: the whole instrument can be
+ * lifted or retired in one piece, and it rides down with the read-lenses chunk rather
+ * than the editor's own CSS.
+ *
+ * The plate, the bar and the clamp are `packaging/packaging.css`'s treatments
+ * (`.pk-thumb__plate`, `.pk-chrome__bar`, `.pk-frame__title`), written here rather than
+ * imported from that sheet: Packaging's own frames are a different surface with a
+ * different lifetime, and one sheet importing another's classes is how two surfaces end
+ * up unable to move apart. The card sits on a stage the way `.dl-frame__stage` in
+ * `deliverables.css` draws one.
+ *
+ * Warraq tokens and logical properties only. No colour carries meaning anywhere in this
+ * file: a bar is grey because it stands for something the studio does not hold, and it
+ * says so in words under the card (ADR 0004, WCAG 1.4.1).
+ */
+
+.ad-lens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  padding-block-end: var(--w-space-6);
+}
+
+.ad-lens__label,
+.ad-lens__note {
+  margin: 0;
+  max-inline-size: 37.5rem;
+}
+
+/* ---- the card ------------------------------------------------------------ */
+
+/* The stage both cards stand on: the destination's own surface, drawn as a card with a
+   hairline and the control radius rather than as a picture of one. */
+.ad-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+  min-inline-size: 0;
+  padding: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
+}
+
+/* A desktop search result's measure, and a phone's. Both are the width the lines are
+   really read at, which is the whole reason a frame is worth drawing. */
+.ad-card--search {
+  max-inline-size: 37.5rem;
+}
+.ad-card--feed {
+  max-inline-size: 22.5rem;
+}
+
+/* ---- what the studio does not hold --------------------------------------- */
+
+/* The grey bar: the ad label, the advertiser's name, the domain, the page's name. */
+.ad-card__bar {
+  display: inline-block;
+  block-size: var(--w-space-2);
+  border-radius: var(--w-radius-full);
+  background-color: var(--w-surface-sunken);
+  vertical-align: middle;
+}
+.ad-card__bar--label {
+  inline-size: 3.5rem;
+}
+.ad-card__bar--site {
+  inline-size: 8rem;
+}
+.ad-card__bar--domain {
+  inline-size: 10rem;
+}
+.ad-card__bar--page-name {
+  inline-size: 7rem;
+}
+.ad-card__bar--page-meta {
+  inline-size: 4rem;
+}
+.ad-card__bar--cta {
+  inline-size: 4.5rem;
+}
+
+/* The plates: a favicon, a page's picture, the image itself. Sunken, and empty. */
+.ad-card__plate {
+  flex: none;
+  display: block;
+  background-color: var(--w-surface-sunken);
+}
+.ad-card__plate--favicon {
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+  border-radius: var(--w-radius-control);
+}
+.ad-card__plate--page {
+  inline-size: var(--w-space-6);
+  block-size: var(--w-space-6);
+  border-radius: var(--w-radius-full);
+}
+
+/* ---- the press-to-open slot ---------------------------------------------- */
+
+/* Every one of the writer's own lines is a real button (`SkimView`'s row): pressing it
+   leaves the lens and puts the caret in that section. It is drawn as the line itself —
+   the card is the destination's, so a control's chrome inside it would be a lie about
+   what the reader sees. The focus ring is the app's own. */
+.ad-card__slot {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  /* Each of the four named, never the `font` shorthand: the line takes the type role of
+     the paragraph it sits in — the headline's, the description's, the domain's — and a
+     shorthand would quietly reset the three it does not mention. */
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ad-card__slot:hover {
+  text-decoration: underline;
+}
+
+/* ---- the search result card ---------------------------------------------- */
+
+.ad-card__site {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.ad-card__url,
+.ad-card__headline,
+.ad-card__description {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ad-card__url {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  flex-wrap: wrap;
+}
+.ad-card__path {
+  display: inline-flex;
+  align-items: baseline;
+}
+.ad-card__slash {
+  padding-inline-end: 0.1em;
+}
+
+/* ---- the feed card ------------------------------------------------------- */
+
+.ad-card__page {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.ad-card__page-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+.ad-card__primary,
+.ad-card__feed-headline,
+.ad-card__feed-description {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Three lines, then it is folded — the cut is drawn so the writer can see it, and the
+   note says the number is this frame's rather than Meta's. The browser clips it, the
+   same way the packaging frame's title is clipped; nothing here counts characters. */
+.ad-card__slot--clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The image slot. There is no image, so the plate is plainly a plate. */
+.ad-card__image {
+  aspect-ratio: 1 / 1;
+  inline-size: 100%;
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}
+
+/* The bar under the image: the domain and the words, with the button's shape at the end. */
+.ad-card__link {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.ad-card__link-words {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-1);
+}
+
+/* The call to action's SHAPE: a box the destination draws, with the writer's own words
+   pressable inside it. Not a `<button>` dressed as a call to action — the only act on
+   this card is "open that section", and that is what the words inside do. */
+.ad-card__cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--w-space-1) var(--w-space-2);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-sunken);
+}

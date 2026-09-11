@@ -53,19 +53,23 @@ and katibstudio.com; a Word draft in as well as out (ADR 0179) and a brief from 
 the web page, the naming sheet, the strings sheet, the line sheet, the sales page and the
 email sequence (ADRs 0158 to 0216), and Arabic delivery headings (ADR 0219). The studio
 around the copywriter, six instruments the writer operates on that data, landed 2026-09-11
-to 12 (ADR 0223 to 0232). The asset surfaces C1 to C7 still carry `deviated` rows with
-what remains. Full gate green at HEAD; read
-HEAD from `git log`, never from here.
+to 12 (ADR 0223 to 0232). The ad set is whole: its slots, caps and the two cards the
+writer reads it through (ADR 0206, ADR 0233). The asset surfaces C2 to C7 still carry
+`deviated` rows with what remains. Full gate green at HEAD; read HEAD from `git log`,
+never from here.
 
 ## 3. The active unit
 
-**C1, the ad set, the Ad-Variant Matrix (roadmap rank 7, ADR 0202, ADR 0206).** The ad
-set's slots and their caps shipped (ADR 0206); the row is `deviated` until the two cards the
-writer reads the set through land, the result card and the feed card. One ADR and one commit
-for the pair, grounded first (ADR 0222 §5), walked in a fresh tab. C0 landed on 2026-09-12
-with all six instruments (ADR 0223 to 0232), each walked; what its walks left open is in
-ADR 0230's limits (the exact link's re-anchor after an edit beside or over a linked phrase)
-and in the live-Message walkthrough (steps 19 to 21). A24's eleven lines were ruled in
+**C2, the web page, the Section-Stack (roadmap rank 8, ADR 0202, ADR 0210).** The five
+typed sections and the paginated page shipped (ADR 0210); the row is `deviated` until the
+responsive page frame lands, the instrument part 5 I3 names. One ADR and one commit,
+grounded first (ADR 0222 §5), declared through the frame seam ADR 0233 built, walked in a
+fresh tab. C1 landed on 2026-09-12 (ADR 0233): the search result card and the feed card as
+pack-declared frames the Preview lens draws, Google's caps read first-hand; what its walk
+left open is in ADR 0233's limits. C0 landed on 2026-09-12 with all six instruments
+(ADR 0223 to 0232), each walked; what its walks left open is in ADR 0230's limits (the exact
+link's re-anchor after an edit beside or over a linked phrase) and in the live-Message
+walkthrough (steps 19 to 21). A24's eleven lines were ruled in
 ADR 0223 §3 under "you recommend and continue"; the owner overturns any by a line there.
 Two owner calls stay open in ADR 0221 §4: the native mobile shell of ADR 0110 against the
 phone wall of ADR 0150, and whether `reference/visual-identity-concepts-2026-08-27.md` is
