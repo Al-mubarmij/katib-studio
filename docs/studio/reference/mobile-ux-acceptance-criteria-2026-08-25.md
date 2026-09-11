@@ -1,5 +1,7 @@
 # Mobile UI/UX acceptance criteria — Katib Studio on a phone
 
+_Banner, 2026-09-11 (ADR 0221): do not build to this yet. Its target is the native mobile shell of ADR 0110, and what ships is the phone wall of ADR 0150. Whether 0110 is still the plan is an owner decision that has not been made (ADR 0221 §4)._
+
 _Written 2026-08-25. The grounded specification of what "native, mobile, still the studio,
 desktop untouched" MEANS as a set of testable criteria, before any mobile code is written.
 Owner directive (2026-08-25): "start making it native mobile still studio, without breaking

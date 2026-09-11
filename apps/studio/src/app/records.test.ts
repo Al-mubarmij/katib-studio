@@ -87,6 +87,11 @@ const BUDGETS: readonly RecordBudget[] = [
     budgetBytes: 32_000,
     why: '§B holds what a phase deliberately did not fix. Its rows are long-lived by design, which is exactly why it needs its own ceiling — under one shared budget its growth starved §A (ADR 0168). A row leaves verbatim to reference/open-questions-archive-*.md in the commit that closes it.',
   },
+  {
+    path: 'docs/studio/reference/INDEX.md',
+    budgetBytes: 32_000,
+    why: 'reference/INDEX.md is one row per file in the folder, grouped by genre: the filename is the description, so a row carries only what the file feeds and its date (ADR 0221 level 6). A folder that needs more room per file needs fewer files, answered by archiving, not by a longer index.',
+  },
 ]
 
 /**

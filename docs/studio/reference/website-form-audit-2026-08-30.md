@@ -1,5 +1,7 @@
 # Katib Studio website — adversarial provenance audit of the shipped UI (2026-08-30)
 
+_Banner, 2026-09-11 (ADR 0221): history. It audits a shipped site that had a `/product` page, which ADR 0151's addendum 11b merged into Home. Read it for the defects it caught, not for the page set. The live record is ADR 0151 and `apps/web/src/pages`._
+
 Scope: `apps/web/src/` — components, layouts, pages, styles. Every distinct visible
 element and layout decision is checked against a named, quoted passage in:
 - `docs/studio/reference/website-spec-system-2026-08-30.md` (system: nav/footer/lang/type/spacing/motion)

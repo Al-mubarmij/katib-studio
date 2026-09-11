@@ -41,18 +41,12 @@ const ENTRY_FILES = [
 ]
 
 /**
- * The launcher chain ADR 0154 retired. These six stay on disk only because the NOW archive
- * cites them; they leave with it. A SEVENTH launcher-pattern filename fails the build: the
- * chain is the exact failure this guard closes (each file superseding the last, none read).
+ * The launcher chain ADR 0154 retired, and R3 finished on 2026-09-11: the last six moved to
+ * `docs/_archive/2026-09-11/`, so the honest list is empty and the test below asserts that no
+ * launcher file is left under `docs/studio`. A new one fails the build, which is the exact
+ * failure this guard closes: each file superseding the last, and none of them read.
  */
-const REMAINING_LAUNCHERS = [
-  'next-session-launcher-2026-08-27.md',
-  'next-session-launcher-2026-08-27b.md',
-  'next-session-launcher-2026-08-28.md',
-  'next-session-launcher-2026-08-29.md',
-  'next-session-launcher-2026-08-30b.md',
-  'next-session-launcher-2026-08-31.md',
-]
+const REMAINING_LAUNCHERS: readonly string[] = []
 
 function walk(dir: string, keep: (file: string) => boolean): string[] {
   const out: string[] = []
@@ -171,12 +165,32 @@ describe('every record has a reader (ADR 0154 rule 5)', () => {
     expect(missing, 'add `- [NNNN](file) — title` to decisions/README.md').toEqual([])
   })
 
-  it('no new launcher-pattern file joins the retired chain', () => {
+  it('every reference file has a row in reference/INDEX.md', () => {
+    const index = read('docs/studio/reference/INDEX.md')
+    const missing = DOC_FILES.filter(
+      (file) =>
+        file.startsWith('docs/studio/reference/') &&
+        file !== 'docs/studio/reference/INDEX.md' &&
+        !index.includes(`(${file.slice('docs/studio/reference/'.length)})`),
+    )
+    expect(
+      missing,
+      'reference/ is evidence by genre and every file in it needs a row naming what it feeds (ADR 0221 level 6). ' +
+        'Add `| [name](path) | feeds | date |` under the right genre heading in the same commit that creates the file, ' +
+        'or move the file to docs/_archive/<date>/ with git mv. The path in the row is relative to reference/, ' +
+        'so a file in a subfolder carries its folder:\n  ' +
+        missing.join('\n  '),
+    ).toEqual([])
+  })
+
+  it('the retired launcher chain is gone and no new launcher joins it', () => {
     const launchers = DOC_FILES.filter((file) => /next-session-launcher/.test(basename(file))).map((file) => basename(file))
-    const newcomers = launchers.filter((name) => !REMAINING_LAUNCHERS.includes(name))
-    expect(newcomers, 'NOW.md §3 is the one next-unit record; a launcher file is the chain ADR 0154 retired').toEqual([])
-    const gone = REMAINING_LAUNCHERS.filter((name) => !launchers.includes(name))
-    expect(gone, 'a listed launcher left; remove it from REMAINING_LAUNCHERS so the list stays true').toEqual([])
+    expect(
+      launchers,
+      'NOW.md §3 is the one next-unit record. The six launcher files moved to docs/_archive/2026-09-11/ on 2026-09-11 ' +
+        '(ADR 0221); a launcher under docs/studio is the chain ADR 0154 retired starting again.',
+    ).toEqual([])
+    expect(REMAINING_LAUNCHERS, 'the chain is empty; there is nothing left to list').toEqual([])
   })
 
   it('the archive is outside the guard on purpose', () => {

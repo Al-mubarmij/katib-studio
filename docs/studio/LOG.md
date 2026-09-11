@@ -162,3 +162,5 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
 | 2026-09-06 | — | records | The copywriting discovery pass: five research entries, and the atlas swept for copy | — | 0e94821a |
 | 2026-09-11 | R1 | records | The record is a hierarchy: law, NOW, the log, the roadmap table, the registers | 0221 0222 | — |
 | 2026-09-11 | R4 | records | The 360 bundle counts five research passes; the Facebook handle caveat stated once | 0221 | — |
+| 2026-09-11 | R5 | records | Memory: 55 files to 33, old-Deewan and repository duplicates gone, index rebuilt | 0221 | — |
+| 2026-09-11 | R3 | records | Reference indexed by genre, 160 rows; thirteen files archived; eleven banners | 0221 | — |

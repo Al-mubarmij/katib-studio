@@ -1,5 +1,7 @@
 # Unbuilt inventory — everything not yet made (2026-08-29 snapshot)
 
+_Banner, 2026-09-11 (ADR 0221): history. It is a pointer file and says so itself, so it goes stale by design. The live measure of what is unbuilt is [`../roadmap.md`](../roadmap.md), with the open-questions files for what waits on a decision._
+
 **What this is.** A one-time, dated ROLL-UP of everything relating to Katib Studio and
 the YouTube long-video project that is not yet built — gathered from every record that
 holds "not made" state so it can be read in one place. It is **not build authority and

@@ -201,7 +201,7 @@ where the type picks the compile layout). The only place a role changes bytes is
 
 This entry's verdict did not change; this pass (Phase 9's batched grounding) adds the
 file:line mapping the build needs and two findings neither Part A nor Part B named. Full
-spec: [`p9-grounding-2026-08-22.md`](../reference/p9-grounding-2026-08-22.md).
+spec: [`p9-grounding-2026-08-22.md`](../../_archive/2026-09-11/p9-grounding-2026-08-22.md).
 
 - **The mechanism for "seed blank" already exists and needs no new field**:
   `SectionSlot.seed?: boolean` (`packages/core/src/types.ts:64`) is already the per-slot

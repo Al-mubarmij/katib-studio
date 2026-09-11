@@ -191,7 +191,7 @@ export interface PackagingProfile {
 /**
  * YouTube, as of the 2026-08-16 research pass. Every `limitSource` below points at
  * something published by Google; every estimate points at creator tooling and says
- * so. See `docs/studio/reference/long-video-project-buildplan-WORKING-2026-08-16.md`
+ * so. See `docs/_archive/2026-09-11/long-video-project-buildplan-WORKING-2026-08-16.md`
  * §4a and the ADR 0024 research record.
  */
 export const YOUTUBE_PACKAGING_PROFILE: PackagingProfile = {

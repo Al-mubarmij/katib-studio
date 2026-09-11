@@ -1,5 +1,7 @@
 # Continuation playbook — 2026-08-27
 
+_Banner, 2026-09-11 (ADR 0221): history, not a live queue. ADRs 0113 to 0145 answered most of its fourteen owner decisions. The ones still waiting are rows A1, A2, A6, A8, A10, A11, A12, A13, A15 and A17 in [`../open-questions/A-waiting-on-the-owner.md`](../open-questions/A-waiting-on-the-owner.md), which is the live list._
+
 **What this is.** The 2026-08-27 owner-review session closed with work still open. This
 file is the handoff: where to pick up, how the session worked, how to hand work to
 agents, and the owner's own standing directions written down so **the owner never has

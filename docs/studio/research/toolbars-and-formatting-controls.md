@@ -225,7 +225,7 @@ The standard is genuinely MIXED, and neither side of the owner's framing is simp
 _Extended 2026-08-22 — the P9 build grounding for roadmap #8 (the highlight/text-colour
 palette). No new web research; this is the code-mapping pass CLAUDE.md's grounding rule
 asks for, applied to the fourth pass's already-settled verdict above. Full spec:
-[`p9-grounding-2026-08-22.md`](../reference/p9-grounding-2026-08-22.md)._
+[`p9-grounding-2026-08-22.md`](../../_archive/2026-09-11/p9-grounding-2026-08-22.md)._
 
 ## The TRUE file footprint is six files, not the three named in the fourth pass above
 

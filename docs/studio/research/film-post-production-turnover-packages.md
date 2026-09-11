@@ -7,7 +7,7 @@
 Checked for the per-recipient hand-off packages fix (P8 item 4, FILM-009, ADR 0103): the
 "package for…" preset buttons above `PublishView.tsx`'s tick-list, which pre-fill the
 existing checkbox selection with a named subset for an editor, a translator or a
-captioner. The grounding docs (`reference/p8-grounding-2026-08-22.md`,
+captioner. The grounding docs (`../../_archive/2026-09-11/p8-grounding-2026-08-22.md`,
 `reference/p8-grounding-2026-08-23.md`) named the real-world precedent generically as
 film/TV post-production "turnover" practice without a corpus entry backing it — this
 entry checks that claim against named, dated sources rather than carrying it on trust.

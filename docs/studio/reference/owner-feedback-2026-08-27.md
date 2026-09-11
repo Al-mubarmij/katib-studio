@@ -1,5 +1,7 @@
 # Owner feedback — 2026-08-27 (live review pass)
 
+_Banner, 2026-09-11 (ADR 0221): history for its closed rows only. The header says the session closed, which is true of the session and not of every row: 29, 32, 36, 38, 41, 44, 47, 49, 55, 58, 60, 63, 64 and 65 still carry an open stamp here, each to be checked against the ADR it names before it is trusted. What waits on the owner today is [`../open-questions/A-waiting-on-the-owner.md`](../open-questions/A-waiting-on-the-owner.md)._
+
 **Date:** 2026-08-27
 **Source:** owner live feedback, given verbatim in one message while using the app.
 **Status:** the pass ran 2026-08-27 — eight units shipped on `main`, each full-gate

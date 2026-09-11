@@ -5,7 +5,7 @@
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P7. Broadcast rundown views and item status, and the typed delivery/breath/emphasis/cue marking convention (NPR Training, DINFOS, teleprompter guides): a slash/underline span with no identity or detach state (closer to a TextMark than an anchored record); "breath" and "pause" are one mark, "cue" is a comment, "emphasis" needs a voice other than underline (reserved by formatting). Checked 2026-08-22.
 
 _New corpus entry, checked 2026-08-22, for the P7 grounding pass
-(`../reference/p7-grounding-2026-08-22.md`). Extends but does not edit
+(`../../_archive/2026-09-11/p7-grounding-2026-08-22.md`). Extends but does not edit
 [`timing-runtime-and-position.md`](timing-runtime-and-position.md) (front-time/position,
 already CONFIRMED) and
 [`shot-lists-av-scripts-and-paper-edits.md`](shot-lists-av-scripts-and-paper-edits.md)
@@ -130,7 +130,7 @@ is a materially different shape from this studio's five anchored-record families
 based, all quote-and-context re-anchored, all with a `.ktb` identity claim) and a much
 closer match to the SIX **`TextMark`** spans (ADR 0035 + its strikethrough addendum) —
 offsets into the plain string, no detachment concept, dropped in silence if the text
-under them is deleted. See the P7 spec (`../reference/p7-grounding-2026-08-22.md`,
+under them is deleted. See the P7 spec (`../../_archive/2026-09-11/p7-grounding-2026-08-22.md`,
 feature C) for the architecture recommendation this produces.
 
 ## Found along the way

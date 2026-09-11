@@ -1,5 +1,7 @@
 # Website copy audit — every visible string, 2026-08-30
 
+_Banner, 2026-09-11 (ADR 0221): history. It audits the ten-page site and a `/product` page that ADR 0151's addenda 10h and 11b removed, so its per-page findings no longer land on routes that exist. The live record is ADR 0151 and `apps/web/src/pages`._
+
 **Scope.** Every visible string in `apps/web/dist/**/*.html` (the built output), across all
 ten content pages (`/en/`, `/en/product/`, `/en/handoff/`, `/en/standard/`, `/en/about/`,
 `/en/help/`, `/en/accessibility/`, `/en/privacy/`, `/en/terms/`, `/en/licenses/`), the bare-root

@@ -1,5 +1,7 @@
 # RUN COMPLETE — 2026-08-19, third sitting
 
+_Banner, 2026-09-11 (ADR 0221): history, and its one open thread was wrong. [`production-run-2026-08-18-package-qa.md`](production-run-2026-08-18-package-qa.md) opened the parcel and found it on disk at 305,477 bytes, so "Hand off produces nothing" is not a live defect._
+
 The job is finished. This file is left in place per the durability rule, updated one last time.
 
 - Final report: `docs/studio/reference/production-run-2026-08-18.md` — 60 merged, numbered

@@ -1,5 +1,7 @@
 # Katib Studio public website — per-page BUILDABLE anatomy
 
+_Banner, 2026-09-11 (ADR 0221): history. It specs a standalone Product page and a ten-page site that ADR 0151's addenda 10h and 11b removed. Its precedent measurements still hold; its page set does not. The live record is ADR 0151 and `apps/web/src/pages`._
+
 Method: live browser fetch + in-page JavaScript measurement (`getBoundingClientRect` on headings and media, not just text extraction), so layout claims below — column counts, pixel pitches, aspect ratios, stacking order — are read off the real rendered DOM, dated **2026-08-30**, not inferred from prose. Where a claim rests on general/prior knowledge rather than a measurement taken this pass, it says so. Colour, final copy, and typography are out of scope, per the brief.
 
 This document goes deeper than — and in one place **corrects** — the existing corpus (`docs/studio/research/website-marketing-site.md`, `website-page-grounding.md`, `d10-about-page-grounding.md` in this scratchpad). It does not re-derive IA, nav placement, or the About person-vs-product question; those are settled. It adds: the Apple/Adobe creative-studio precedent group (entirely absent from the prior passes), real layout numbers for the sites already cited, and a correction to how the "staged sections" pattern actually works in its most-cited precedent.

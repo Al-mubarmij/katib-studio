@@ -1,5 +1,7 @@
 # The Idea Atlas swept for copywriting
 
+_Banner, 2026-09-11 (ADR 0221): evidence. The suggestions in §6 are the session's own reading, not a ruling. The ruling they wait on is row A24 in [`../../open-questions/A-waiting-on-the-owner.md`](../../open-questions/A-waiting-on-the-owner.md)._
+
 **Provenance:** claude-sonnet-5 · subagent · 2026-09-06
 
 _Part 7 of the copywriting solution. Written on the owner's instruction of 2026-09-06: one

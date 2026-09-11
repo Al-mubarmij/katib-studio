@@ -1,5 +1,7 @@
 # Visual identity concepts — Katib Studio (2026-08-27)
 
+_Banner, 2026-09-11 (ADR 0221): concepts, not artwork and not a decision. It is NOT on the owner queue: `../open-questions/A-waiting-on-the-owner.md` carries no row for it, and A14, the row it belonged to, is archived. ADR 0221 §4 leaves it to the owner to queue it or close it._
+
 **The owner's ask, verbatim:** "get us the concept of the icon or logo of katib
 studio, should it be like only have the letters ktb or should it be like a logo
 design symbol or drawing or something, and in general think of the visual identity of

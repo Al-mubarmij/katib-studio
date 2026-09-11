@@ -1,5 +1,7 @@
 # The Copywriter Studio — the whole thing, from the writer's side, and the order it is built in
 
+_Banner, 2026-09-11 (ADR 0221): this is the plan under the roadmap's C rows, not authority. What is decided sits in the ADRs those rows name, and a finding here enters the plan only through a ruling recorded in an ADR (ADR 0221 rule 9)._
+
 _Part 5 of the copywriting solution ([`INDEX.md`](INDEX.md)). Written 2026-09-05 on the
 owner's directive: plan the copywriter's studio as if the studio were EMPTY. Every
 instrument here comes from what a copywriter does, taken from parts 1 to 4, the two corpus

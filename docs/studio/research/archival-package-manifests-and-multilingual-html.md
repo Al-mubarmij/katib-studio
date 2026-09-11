@@ -4,7 +4,7 @@
 
 **Index summary (moved from INDEX.md on 2026-09-03):** grounded P8. Package manifest/index conventions (BagIt, RO-Crate), multilingual HTML `lang`/`dir` (W3C), YouTube chapters-in-description, BBC/Netflix caption headers, InDesign Preflight, and film turnover practice. Checked 2026-08-22.
 
-Checked for **Phase 8 grounding** (Hand off completeness — `reference/p8-grounding-2026-08-22.md`):
+Checked for **Phase 8 grounding** (Hand off completeness — `../../_archive/2026-09-11/p8-grounding-2026-08-22.md`):
 two questions the F9/Theme-6/Batch-B triage raised that had no prior corpus entry — whether a
 packaging standard describes a file crossing a boundary the way this studio's own
 `00-START-HERE.html`/hand-off packet does (a plain-text preview page beside a checksum
