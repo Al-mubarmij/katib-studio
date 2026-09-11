@@ -18,29 +18,34 @@ docs exist to prevent).
 
 ## Decision
 
+_Rewritten 2026-09-11 to the current state (ADR 0221 rule 3); the path here is in the addenda below._
+
 Ship the smallest genuinely host-agnostic config, transcribed — not invented — from
-vite-plugin-pwa's own deployment documentation, as two files in `apps/studio/public/`
-(Vite copies `public/` into `dist/` verbatim, so they land beside the bundle they
-configure):
+vite-plugin-pwa's own deployment documentation, in `apps/studio/public/`
+(Vite copies `public/` into `dist/` verbatim, so it lands beside the bundle it
+configures):
 
 1. **`_headers`** (read by both Netlify and Cloudflare Pages): `manifest.webmanifest`
    gets `Content-Type: application/manifest+json`; `sw.js` and `index.html` get
    `Cache-Control: public, max-age=0, must-revalidate` (never long-cached); `assets/*`
    (Vite's content-hashed output) gets `max-age=31536000, immutable`.
-2. **`_redirects`**: the SPA fallback `/*  /index.html  200`. The app has no client-side
-   router today, but every official deploy example the corpus checked ships the fallback
-   unconditionally — kept for the same reason (a deep-linked or reloaded path must not
-   404), and it costs one line.
+2. **The SPA fallback is not a `_redirects` file.** Workers static assets refuses
+   `/*  /index.html  200` at deploy time, so the fallback lives in the root
+   `wrangler.jsonc` as `assets.not_found_handling: "single-page-application"`
+   (ADR 0150 addendum). There is no `_redirects` in `public/`. If a later host is
+   Pages-shaped rather than Workers-shaped, the rule comes back with that host's own
+   verification. The addendum of 2026-08-29 below records the deploy that settled it.
 
-Both files carry no comments — the transcribed pattern has none, and comment support
+`_headers` carries no comments — the transcribed pattern has none, and comment support
 was not verified across both hosts' parsers (the "no invented config" rule).
 **No `vercel.json`** — a different mechanism for a host that has not been chosen;
 adding it would be speculative (spec §4). **No change to `vite.config.ts`** — the build
 config belongs to ADRs 0113/0115 and this unit deliberately does not touch it.
 
-**Guard:** `apps/studio/src/app/deployConfig.test.ts` (+2) — the four `_headers` rules
-and the fallback line must exist in `public/`; since Vite's public-dir passthrough is
-verbatim, guarding the source guards the shipped bundle.
+**Guard:** `apps/studio/src/app/deployConfig.test.ts` — the four `_headers` rules must
+exist in `public/`, the fallback must be in `wrangler.jsonc`, and `_redirects` must stay
+gone; since Vite's public-dir passthrough is verbatim, guarding the source guards the
+shipped bundle.
 
 **Live verification (2026-08-26, this unit's own):** from the BUILT output served
 statically (`vite preview`, port 4173, fresh navigation): the app loads (root rendered,
@@ -52,7 +57,22 @@ serves the files but does not APPLY host header rules — the header semantics a
 hosts' own, which is why the config is transcribed from the hosts' documentation
 rather than locally invented.)
 
+_History — item 2 and the guard line as this unit shipped them on 2026-08-26, kept verbatim (rewritten 2026-09-11, ADR 0221 rule 3):_
+
+> 2. **`_redirects`**: the SPA fallback `/*  /index.html  200`. The app has no client-side
+>    router today, but every official deploy example the corpus checked ships the fallback
+>    unconditionally — kept for the same reason (a deep-linked or reloaded path must not
+>    404), and it costs one line.
+>
+> Both files carry no comments — the transcribed pattern has none, and comment support
+> was not verified across both hosts' parsers (the "no invented config" rule).
+>
+> **Guard:** `apps/studio/src/app/deployConfig.test.ts` (+2) — the four `_headers` rules
+> and the fallback line must exist in `public/`; since Vite's public-dir passthrough is
+> verbatim, guarding the source guards the shipped bundle.
+
 ## Consequences
+
 
 - Any Netlify/Cloudflare Pages deploy of `dist/` now gets correct SW update behavior,
   immutable asset caching, and deep-link fallback with zero host-side configuration.

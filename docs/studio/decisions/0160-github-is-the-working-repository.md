@@ -4,7 +4,14 @@
 landing process outright — *"you just doing fixes and bandages, i want a solution for
 this... do you think this is feasible or really professional work"* — and then directed
 that the fix be built without waiting: *"don't wait for me, use maximum resources... when
-you do something do it well and to the last."* This ADR is that solution.
+you do something do it well and to the last."*
+This ADR is that solution.
+**Decision 1 is superseded by ADR 0220** (2026-09-05, owner directive), along with step 5
+of the runbook below: the local repository is the working repository again, and GitHub is
+the backup and the deploy source. The rest of this ADR stands. The gate still runs in CI on
+every push and pull request, Dependabot stays, and a unit may still land as a branch and a
+pull request when a parallel thread needs one. _(Supersession written back 2026-09-11,
+ADR 0221 rule 2.)_
 
 Supersedes two lines: **ADR 0116**'s "out of scope, named so they are not silently
 attempted: splitting the studio into its own repository", and **ADR 0121**'s
@@ -88,7 +95,7 @@ contribution path and all automation.
 
 The migration runbook — what must run on the owner's machine, in order, with the
 acceptance test — is
-[`../reference/github-working-repo-migration-2026-09-04.md`](../reference/github-working-repo-migration-2026-09-04.md).
+[`docs/_archive/2026-09-11/github-working-repo-migration-2026-09-04.md`](../../_archive/2026-09-11/github-working-repo-migration-2026-09-04.md), archived 2026-09-11.
 
 ## Consequences
 

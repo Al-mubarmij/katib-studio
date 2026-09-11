@@ -1,8 +1,8 @@
 # ADR 0025 — Deliverables: what the edit needs, derived from the script
 
-- **Status:** Accepted
+- **Status:** Accepted. Two later decisions changed parts of it, and both are live. **ADR 0052** (2026-08-21) revises the quote-card family here: what a card prints is its own field, no longer defaulted from the script, and the static frame gains a picture slot. **ADR 0058** (2026-08-21) revises the 2026-08-20 addendum below: delivery moves from the section onto the shot row. Everything else in this file stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - **Date:** 2026-08-16
-- **Phase:** Phase 3 of the long-video build-plan ledger (`reference/long-video-project-buildplan-WORKING-2026-08-16.md`, §4b, §5.6)
+- **Phase:** Phase 3 of the long-video build-plan ledger (`docs/_archive/2026-09-11/long-video-project-buildplan-WORKING-2026-08-16.md`, archived 2026-09-11, §4b, §5.6)
 - **Builds on:** ADR 0023 (the project environment and its tree), ADR 0019 (durable range comments), ADR 0020 (exact Material-passage links), ADR 0024 (Packaging — the record-ownership decision this one reapplies)
 - **Supersedes:** nothing. ADR 0011's explicit save, ADR 0012/0016's lifecycle, ADR 0013's containers and ADR 0021's packet engine are all untouched.
 

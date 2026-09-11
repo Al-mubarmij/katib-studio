@@ -1,6 +1,6 @@
 # ADR 0138 — The front door is cards: press-anywhere, the ⋯ menu, and no menu bar on the launcher
 
-- **Status:** Accepted
+- **Status:** Accepted. The card grid here is live. **ADR 0199** (2026-09-05) declared this superseded, and **ADR 0201** reverted ADR 0199 the same day without the code ever reaching `main`, so this record stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - **Date:** 2026-08-27
 - **Authority:** owner rulings 2026-08-27 (the live-review follow-up messages; recorded
   in [`reference/owner-feedback-2026-08-27.md`](../reference/owner-feedback-2026-08-27.md),

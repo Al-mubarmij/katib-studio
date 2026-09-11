@@ -41,6 +41,9 @@ what makes the `aria-modal` claim true.
 
 ## Decision
 
+_Rewritten 2026-09-11 to the current state (ADR 0221 rule 3); the path here is in the addendum below._
+
+
 1. **Extracted, not rewritten.** `apps/studio/src/shared/useFocusTrap.ts` — a small
    hook, `useFocusTrap(panelRef)`, returning the exact Tab/Shift+Tab wrap
    `StudioWindow.tsx` already carried inline (`focusableWithin(panel)`, wrap at
@@ -74,14 +77,26 @@ what makes the `aria-modal` claim true.
    `shared/useFocusTrap.ts`; a second `'Tab'` key comparison written anywhere else in
    `apps/studio/src` or `packages/ui/src` fails the build. Confirmed by grep before
    and after: exactly one `'Tab'` comparison exists repo-wide, in the hook.
-6. **The stronger alternative, named and not taken.** `inert` on everything outside the
-   open dialog — native `<dialog>.showModal()`'s own internal mechanism, and Ariakit's
-   chosen strategy over a keydown trap — also blocks a mouse click and an
-   assistive-technology virtual-cursor walk into hidden-behind-the-scrim content,
-   neither of which a keydown trap addresses. Recorded in the grounding spec and in
-   `useFocusTrap.ts`'s own header comment as the real, cheaper-than-`<dialog>` stronger
-   fix — not taken this unit: the smallest correct change (closing the confirmed
-   Tab-trap gap) comes first, open to owner override.
+6. **The stronger alternative was taken, the same day, in ADR 0126.** `inert` on
+   everything outside the open dialog — native `<dialog>.showModal()`'s own internal
+   mechanism, and Ariakit's chosen strategy over a keydown trap — also blocks a mouse
+   click and an assistive-technology virtual-cursor walk into hidden-behind-the-scrim
+   content, neither of which a keydown trap addresses. This unit named it and did not
+   take it, on the reasoning that the smallest correct change comes first. Unit 4's
+   WebKit run settled it hours later: Safari's native Tab policy steps around a keydown
+   trap entirely, so `inert` shipped in **ADR 0126** and this unit's trap stayed as the
+   in-dialog wrap. The addendum below records what that cost. What this ADR still owns is
+   the hook itself and its five other decisions.
+
+> _The paragraph as it read on 2026-08-26, kept verbatim (rewritten 2026-09-11, ADR 0221 rule 3):_
+> **The stronger alternative, named and not taken.** `inert` on everything outside the
+> open dialog — native `<dialog>.showModal()`'s own internal mechanism, and Ariakit's
+> chosen strategy over a keydown trap — also blocks a mouse click and an
+> assistive-technology virtual-cursor walk into hidden-behind-the-scrim content,
+> neither of which a keydown trap addresses. Recorded in the grounding spec and in
+> `useFocusTrap.ts`'s own header comment as the real, cheaper-than-`<dialog>` stronger
+> fix — not taken this unit: the smallest correct change (closing the confirmed
+> Tab-trap gap) comes first, open to owner override.
 
 ## The guard, proved by breaking it (ADR 0046's own discipline)
 

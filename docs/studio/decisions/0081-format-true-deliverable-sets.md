@@ -1,10 +1,10 @@
 # ADR 0081 — Format-true deliverable sets: text documents stop receiving shoot paperwork
 
-- Status: accepted
+- **Status:** accepted. One line is superseded: **ADR 0156** (2026-09-03) found the caption draft is format-true too, so captions leave this ADR's format-neutral list. Everything else stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - Date: 2026-08-23
 - Phase: P8 item 7 (C-082), pulled forward standalone — the single biggest real defect
   the whole P8 grounding pass found. Not the rest of P8; the other items stay sequenced.
-- Grounding: `reference/p8-grounding-2026-08-22.md`, item 7 ("C-082 — format-true
+- Grounding: `docs/_archive/2026-09-11/p8-grounding-2026-08-22.md`, archived 2026-09-11 (its 2026-08-23 twin is current), item 7 ("C-082 — format-true
   deliverable sets"). Also closes item 5 of the same document as a stated side effect
   (the literal "Untitled section" residual in a derived Thread's shot list/chapters).
 - Relates: ADR 0002 (formats/packs are DATA, never a hardcoded branch), ADR 0021 (the

@@ -8,7 +8,7 @@
   §2 inventory, §3 root, §4 fix, §5 honesty) and its corpus entry
   `research/editorial-time-models-and-markers.md` (OTIO, WebVTT/SRT, EDL, DAW, broadcast
   CG, chapters, SponsorBlock — checked 2026-08-23). Reconciles with
-  `reference/p7-grounding-2026-08-22.md` §C2.
+  `docs/_archive/2026-09-11/p7-grounding-2026-08-22.md`, archived 2026-09-11 (its 2026-08-23 twin is current) §C2.
 - Relates: builds on ADR 0051 (front time is a point, never a second formula), ADR 0015
   (one clock), ADR 0017 (the authored-duration precedent — held beats), ADR 0002
   (availability/config is pack data), ADR 0004 (no fake precision), ADR 0074 (the

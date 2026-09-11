@@ -1,6 +1,6 @@
 # ADR 0080 — Sourcing and disclosure: Materials' rights & sourcing facts, and the sponsorship line
 
-- Status: accepted
+- **Status:** accepted. The Sourcing and Rights fact groups this ADR added to `MaterialItem` (six fields) are superseded by **ADR 0170** (2026-09-04), which gives a material every source it rests on. Everything else here stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - Date: 2026-08-23
 - Phase: Phase 5 (sourcing & disclosure) — the remaining items after A4 (ADR 0077).
 - Grounding: `reference/p5-grounding-2026-08-22.md` (elements 1, 3, 4, 5), extending

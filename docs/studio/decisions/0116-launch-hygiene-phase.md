@@ -13,7 +13,7 @@ ground-a-phase-in-one-pass rule):
 [`../research/font-license-compliance.md`](../research/font-license-compliance.md),
 [`../research/static-hosting-vite-pwa.md`](../research/static-hosting-vite-pwa.md),
 [`../research/repo-hygiene-and-readme.md`](../research/repo-hygiene-and-readme.md),
-[`../research/dependency-update-hygiene.md`](../research/dependency-update-hygiene.md)).
+[`../research/dependency-update-hygiene.md`](../research/dependency-update-hygiene.md)). One line is superseded: **ADR 0160** (2026-09-04) did the repository split this ADR named as out of scope. Everything else here stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 
 ## Context
 

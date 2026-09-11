@@ -1,6 +1,6 @@
 # ADR 0049 — The project-first shell
 
-- **Status:** Accepted (2026-08-20). Written as the phase was built (CLAUDE.md working rule 9), each section's "As built" landing with its step; accepted with the gate green and the walkthrough recorded.
+- **Status:** Accepted (2026-08-20). Written as the phase was built (CLAUDE.md working rule 9), each section's "As built" landing with its step; accepted with the gate green and the walkthrough recorded. **§2 is superseded by ADR 0135** (2026-08-27): Move to is cut, so its re-homing here has nothing left to move. The rest of this ADR stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - **Phase:** The owner's four directives of 2026-08-20, adopted in-session while F5 was in flight and recorded in `roadmap.md`. Not a row of the F1–F11 fix sequence; it takes precedence over F6, whose cuts C-042 and C-043 it overlaps and closes.
 - **Builds on:** ADR 0013 (one fact, one home), ADR 0023 (the project environment — this ADR revises named clauses of it), ADR 0029 (one project = one job), ADR 0039 (one word, one thing), ADR 0047 (a greyed control carries its reason).
 - **Research:** `docs/studio/research/startup-and-project-models.md`, `platform-names-and-trademarks.md`, `containers-inboxes-and-migration.md` — all checked 2026-08-20, written before a line of this phase was built.

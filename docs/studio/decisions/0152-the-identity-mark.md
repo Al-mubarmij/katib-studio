@@ -1,6 +1,6 @@
 # 0152 — The identity mark: delivered by the owner, verified against the studio, applied as one unit
 
-**Status:** Accepted, 2026-08-31. Closes OPEN-QUESTIONS §A14 (open since 2026-08-26). Supersedes the provisional Fraunces-"K" letterform icons of ADR 0113, which were always labelled a stand-in.
+**Status:** Accepted, 2026-08-31. Closes OPEN-QUESTIONS §A14 (open since 2026-08-26). Supersedes the provisional Fraunces-"K" letterform icons of ADR 0113, which were always labelled a stand-in. The stacked Library identity composition here is live. **ADR 0199** (2026-09-05) declared this superseded, and **ADR 0201** reverted ADR 0199 the same day without the code ever reaching `main`, so this record stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 
 ## Context
 

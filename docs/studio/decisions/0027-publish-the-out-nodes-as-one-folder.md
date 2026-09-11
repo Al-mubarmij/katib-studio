@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-16
-- **Phase:** Phase 5 of the long-video build-plan ledger (`reference/long-video-project-buildplan-WORKING-2026-08-16.md`, §1.7, §4f, §7)
+- **Phase:** Phase 5 of the long-video build-plan ledger (`docs/_archive/2026-09-11/long-video-project-buildplan-WORKING-2026-08-16.md`, archived 2026-09-11, §1.7, §4f, §7)
 - **Builds on:** ADR 0021 (the recipient-neutral Production Packet foundation — this is its first real recipient), ADR 0023 (the project environment and its tree), ADR 0024 (Packaging), ADR 0025 (Deliverables and its CSV rules), ADR 0026 (the Brief and a source's rights), ADR 0002 (packs are data)
 - **Supersedes:** nothing. ADR 0011's explicit save, ADR 0012/0016's lifecycle and `.ktb`, ADR 0013's containers and ADR 0021's engine are all untouched.
 

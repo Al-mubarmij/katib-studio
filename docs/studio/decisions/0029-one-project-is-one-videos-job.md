@@ -1,6 +1,6 @@
 # ADR 0029 — One project is one video's job
 
-- **Status:** Accepted
+- **Status:** Accepted. One part is superseded: **ADR 0135** (2026-08-27) cut Duplicate, and with it the cap check that this ADR's addendum A2f added. D1 itself and the rest of this ADR stand. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - **Date:** 2026-08-17
 - **Decision:** D1, approved by the owner on 2026-08-17 (`NOW.md`, "The owner's decisions, D1–D8")
 - **Phase:** enforcement builds in **N3**; the re-homing builds in **N8** (`roadmap.md`)

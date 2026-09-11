@@ -6,7 +6,7 @@ implemented exactly from the committed binding spec
 §2 and its Cross-cutting notes, with sources in
 [`../research/local-first-data-safety.md`](../research/local-first-data-safety.md) §2.
 Builds on ADR 0112 (unit 1, persistent storage + the full-storage answer), shipped this
-same phase at `ada170b`.
+same phase at `ada170b`. The Fraunces-"K" letterform icons this unit shipped were always labelled a stand-in, and **ADR 0152** (2026-08-31) superseded them with the owner-delivered identity mark. Everything else here stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 
 ## Context
 

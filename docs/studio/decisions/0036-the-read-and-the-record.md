@@ -1,6 +1,6 @@
 # 0036 — The read and the record: a prompter, a delivery channel, two transcripts, a soft break, and the report before the hand off
 
-**Status:** Accepted (2026-08-18, owner) — N7 of the next build sequence.
+**Status:** Accepted (2026-08-18, owner) — N7 of the next build sequence. **§3 is superseded by ADR 0053** (2026-08-21): the transcript is cut, and with it the `transcripts` record, its view, its `.ktb` persistence and the `05-transcripts/` folder in Hand off. Captions and subtitles derive from the script instead. Everything else in this ADR stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 
 **Relates to:** ADR 0003 (one continuous editable page; lenses are not modes) · ADR 0004 (honest labelled values; no invented precision) · ADR 0008 (capabilities ship as pairs) · ADR 0011 (explicit save) · ADR 0013 (containers) · ADR 0014 (ProseMirror is the one canvas; the keymap's recorded refusals) · ADR 0015 (Two Clocks) · ADR 0017 (held beats) · ADR 0021 (the production packet foundation and its preflight) · ADR 0025 (words, data and specs; captions are plain by design) · ADR 0027 (Hand off) · ADR 0028 (the marks ladder) · ADR 0030 (Shorts speak one language) · **ADR 0035 (formatting marks over the plain string — written and accepted first, as N7's roadmap row required)**.
 

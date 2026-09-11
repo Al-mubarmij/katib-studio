@@ -58,13 +58,13 @@ HEAD from `git log`, never from here.
 
 ## 3. The active unit
 
-**R2, records: decisions written back (ADR 0221 §3).** R1 landed 2026-09-11 (`f85026a1`).
-R3, R4 and R5 run beside R2 this session, each its own gated commit on `main`; the roadmap
-row ticks as each lands. Stop line for the family: the record re-cut as ADR 0221 §3 lists,
-no application code changed.
-
-After R5 the road resumes at the copywriter: the owner rules on part 7 §6.2's eleven lines
-(open-questions A24), then C0, the studio around the copywriter, planned from
-[`reference/copywriting-studio/05-the-copywriter-studio.md`](reference/copywriting-studio/05-the-copywriter-studio.md)
-§4 by the operations the writer performs (ADR 0222 §3), never as forms. A unit is done when
-a writer meets the instrument (ADR 0202's addendum).
+**None is active. The records family R1 to R5 landed 2026-09-11** (`f85026a1`, `b48df3d3`,
+`e5b8420f` and the R2 commit after them; the memory folder outside the repository with R5).
+The road resumes at C0, the studio around the copywriter (roadmap rank 6), and it waits on
+one ruling: the owner's on part 7 §6.2's eleven lines (open-questions A24). With the ruling,
+part 5 §4 of [`reference/copywriting-studio/05-the-copywriter-studio.md`](reference/copywriting-studio/05-the-copywriter-studio.md)
+is revised in place by the operations the writer performs (ADR 0222 §3), never as forms, and
+C0 becomes the active row. A unit is done when a writer meets the instrument (ADR 0202's
+addendum). Two more owner calls sit in ADR 0221 §4: the native mobile shell of ADR 0110
+against the phone wall of ADR 0150, and whether `reference/visual-identity-concepts-2026-08-27.md`
+is queued or closed.

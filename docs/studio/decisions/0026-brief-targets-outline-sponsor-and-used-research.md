@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-16
-- **Phase:** Phase 4 of the long-video build-plan ledger (`reference/long-video-project-buildplan-WORKING-2026-08-16.md`, §4d, §5.3, §7)
+- **Phase:** Phase 4 of the long-video build-plan ledger (`docs/_archive/2026-09-11/long-video-project-buildplan-WORKING-2026-08-16.md`, archived 2026-09-11, §4d, §5.3, §7)
 - **Builds on:** ADR 0023 (the project environment and its tree), ADR 0024 (Packaging — the record-ownership decision this one reapplies, and the FTC line this one pairs with), ADR 0025 (Deliverables), ADR 0015 (the speaking clock), ADR 0020 (exact Material-passage links), ADR 0008 (a capability ships with its complement)
 - **Supersedes:** nothing. ADR 0011's explicit save, ADR 0012/0016's lifecycle, ADR 0013's containers and ADR 0021's packet engine are all untouched.
 

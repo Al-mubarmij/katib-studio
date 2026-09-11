@@ -6,7 +6,7 @@ implemented exactly from the committed binding spec
 §4 and its Cross-cutting notes, with sources in
 [`../research/local-first-data-safety.md`](../research/local-first-data-safety.md) §4.
 Builds on ADR 0112 (unit 1, `storagePersisted` on the studio context) and ADR 0113
-(unit 2, PWA installability), both shipped this same phase.
+(unit 2, PWA installability), both shipped this same phase. **The placement is superseded by ADR 0162** (2026-09-03): the storage fact leaves the status bar. Everything else stands, including the four honest states, one sentence per state, no colour and no verdict, and the Preferences ▸ Backups row. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 
 ## Context
 

@@ -203,6 +203,9 @@ neither file.
 
 ## What was deferred, not built — the other two delivery-mark pieces
 
+_Both were built later the same day, in this file: piece 2 (breath/pause) and piece 3 (cue) below. This section is the state at piece 1 and is kept as the record of what was open then (rewritten 2026-09-11, ADR 0221 rule 3)._
+
+
 - **Breath/pause.** The grounding's C2 verified this is structurally NOT a `TextMark`:
   `normaliseTextMarks` drops any zero-width span (`if (end <= start) continue`), so a
   point-shaped pause cannot exist in the shared span machinery without changing it. Two

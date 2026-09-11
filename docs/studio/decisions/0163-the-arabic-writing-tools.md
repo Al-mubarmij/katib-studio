@@ -1,6 +1,11 @@
 # ADR 0163 — The Arabic writing tools: what the script decides, the studio builds; what a word decides, it does not
 
-- **Status:** Accepted
+- **Status:** Accepted. One premise here is superseded. **ADR 0173** (2026-09-04) checked this
+  ADR's claim that no publishable Arabic lexicon exists, found it false, and built the
+  word-level layer for the two spelling questions a licensed word list can answer. The
+  determinism line stands for the two it cannot. The refusal is separately narrowed by
+  ADR 0174 (2026-09-04); see the addendum at the foot of this file.
+  _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - **Date:** 2026-09-03
 - **Authority:** owner statement, 2026-09-03: "there's no special Arabic tools and it wasn't
   researched or grounded. One example: remove/hide tashkeel. I MEAN ALL ARABIC TOOLS, anything

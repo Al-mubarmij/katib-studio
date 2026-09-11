@@ -13,6 +13,9 @@ Split them cleanly:
 
 This reconciles the old *"analytics is the point"* ruling: analytics is the point **of the show tool**, and is out of scope **for the studio** — no contradiction once the two are separate products.
 
+_2026-09-11: **ADR 0009 owns the fact "Deewan is a separate product."** This ADR made the split; ADR 0009 refined it, named the two products, and drew the boundary by capability rather than by origin, which is the form the split is used in. CLAUDE.md, HANDOFF and the Charter cite ADR 0009. Cite ADR 0009 for the boundary and this ADR for why the split happened (ADR 0221 rule 1: one fact, one home)._
+
+
 ## Consequences
 - The studio does not carry analytics/audience dashboards (Charter scope).
 - The show's real backend is not thrown away — it waits, versioned, for `apps/show`.

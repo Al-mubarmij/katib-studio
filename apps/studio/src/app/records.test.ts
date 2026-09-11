@@ -68,6 +68,11 @@ const BUDGETS: readonly RecordBudget[] = [
     why: 'FEATURE-REGISTER.md is the table of recovered capabilities and nothing else; its 163-line preface moved to reference/feature-register-preface-2026-08.md on 2026-09-11 (ADR 0221 level 5). A "Next" sentence belongs in NOW.md §3, never here.',
   },
   {
+    path: 'docs/studio/decisions/README.md',
+    budgetBytes: 40_000,
+    why: "decisions/README.md is one line per ADR, and that line is the Decision's first sentence (ADR 0221 rule 3). It reached 79 KB re-narrating each decision, which put a second, staler copy of every decision in front of a reader on the way to the real one.",
+  },
+  {
     path: 'docs/studio/research/INDEX.md',
     budgetBytes: 40_000,
     why: 'research/INDEX.md is an INDEX: one line per entry, the finding itself lives in the entry. Every session reads it before any web search, so a paragraph per line taxes every session (it reached 178 KB with a median 1.3 KB line before the 2026-09-03 move of every summary into its entry; ADR 0154).',

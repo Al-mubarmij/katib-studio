@@ -17,7 +17,7 @@ _The original record follows, unedited — a decision is superseded, never rewri
 
 **Status (as accepted, 2026-08-16):** Accepted. Narrow addition: it adds a layer ABOVE ADR 0013 and does **not** supersede or rewrite it. ADR 0013 stays accepted and unchanged.
 
-**Basis:** the long-video build-plan ledger (`reference/long-video-project-buildplan-WORKING-2026-08-16.md`, §5.1 and §6.1), where the owner accepted the rooms model (answer A1 = YES). Grounded in DaVinci Resolve's "pages" bar and Premiere's "Workspaces" bar (research recorded in the ledger and this session).
+**Basis:** the long-video build-plan ledger (`docs/_archive/2026-09-11/long-video-project-buildplan-WORKING-2026-08-16.md`, archived 2026-09-11, §5.1 and §6.1), where the owner accepted the rooms model (answer A1 = YES). Grounded in DaVinci Resolve's "pages" bar and Premiere's "Workspaces" bar (research recorded in the ledger and this session).
 
 ## Context
 

@@ -12,6 +12,9 @@ The plan over-centered "repurposing" — write a long piece, then *derive* a sho
 - **Reel / clip markers are a first-class feature.** Inside any piece you can select a section or moment and mark it "→ Reel" (or "→ Short"). It becomes a tagged, clippable segment carrying its own optional hook/caption. A simple "Clips" view lists every marked reel in the piece, ready to cut in production. This is the concrete answer to "make shorts from a long video," grounded in how creators actually work — you spot the moment as you write and mark it.
 - **Repurposing stays, but as an OPTIONAL action** — turning a whole piece into a different format (e.g. long video → newsletter) is an on-demand thing you can do, never required, never the primary path, never the headline.
 
+_2026-09-11: the label "Reel" is retired. [ADR 0030](0030-shorts-speak-one-language.md) made Short the one writer-facing word and banned "reel" from the interface, and [ADR 0039](0039-one-word-one-thing.md) turned that ban into the vocabulary table every build runs against. The mechanism this ADR decided is unchanged: you mark a passage in place and it becomes a clippable segment. Only the word on screen changed._
+
+
 ## Consequences
 - The current `tableread` "long-video → Short/Newsletter derivation" is reframed: keep whole-piece repurposing as an optional action; add **inline reel markers** as the primary "shorts from a long" feature; make starting any format directly first-class.
 - Roadmap: reel/clip markers are scheduled as a real creator-workflow feature (not buried under "repurposing"); starting-any-format-directly is part of the usable basics.

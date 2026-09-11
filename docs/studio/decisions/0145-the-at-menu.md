@@ -1,6 +1,6 @@
 # ADR 0145 — The "@" menu: reaching the project from inside the writing
 
-- **Status:** Accepted
+- **Status:** Accepted. Four addenda follow, and two of them change what this Decision says: `/` ships (addendum 1), and the whole inline layer is addenda 2 and 3. The Decision below is kept current; the addenda are the path.
 - **Date:** 2026-08-27
 - **Authority:** owner live review 2026-08-27
   ([`reference/owner-feedback-2026-08-27.md`](../reference/owner-feedback-2026-08-27.md),
@@ -45,10 +45,17 @@ studio's genre.
 So:
 
 - **`@` ships**, transcribed from the one prose-tool precedent that exists for it.
-- **`/` is weighed and NOT taken, on the record.** It is a docs-tool/block-editor
-  convention (Notion, Coda, Craft, Confluence) with no prose-tool precedent found
-  anywhere. It stays an open call for the owner — reopening it needs a reason, not a
-  second research pass, because the research is already done and says what it says.
+- **`/` ships too, from addendum 1 (2026-08-28).** This ADR weighed `/` by document shape
+  and refused it. The owner corrected the axis the next day: the comparison is what the
+  studio DOES, not what its page looks like, and by that axis `/` is the right trigger for
+  command access at the caret. It was built and it is live. The scoped form and the
+  literal escape are addendum 2.
+
+  > _The clause as it read on 2026-08-27, kept verbatim (rewritten 2026-09-11, ADR 0221 rule 3):_
+  > **`/` is weighed and NOT taken, on the record.** It is a docs-tool/block-editor
+  > convention (Notion, Coda, Craft, Confluence) with no prose-tool precedent found
+  > anywhere. It stays an open call for the owner — reopening it needs a reason, not a
+  > second research pass, because the research is already done and says what it says.
 - **`[[` and `:` are OUT under either reading.** `[[` comes from the PKM genre and
   assumes a network of cross-linked notes, which is exactly the model ADR 0029 does not
   have (one project is one video's one Script). `:` is an emoji shortcode with nothing in

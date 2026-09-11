@@ -12,26 +12,55 @@ Two research passes grounded the build (persisted to the corpus, below): the pag
 
 ## Decision
 
-**A new workspace package, `apps/web/`** — Astro static, its own gate — alongside `apps/studio`. It builds here and flows to the `katib-studio` mirror the usual way; nothing in `apps/studio`, `packages/*` changes.
+_Rewritten 2026-09-11 to the current state (ADR 0221 rule 3); the path here is in the addenda below._
+
+**A workspace package, `apps/web/`** — Astro static, its own gate — alongside `apps/studio`. Nothing in `apps/studio` or `packages/*` changes. The site is live at `katibstudio.com` and deploys from a working clone (`cd apps/web && npx wrangler deploy`, addendum 11f and 11g). The skeleton this ADR adopted was discarded wholesale on the owner's ruling the same day and rebuilt from the ground up; the decisions below survived that rebuild and are what the site runs on now.
 
 - **Stack:** Astro static output, i18n `locales: ['en','ar']`, `prefixDefaultLocale: true` + `redirectToDefaultLocale: false` so **no unprefixed content route is ever generated** and `/` is our own page. `defaultLocale: 'en'` names only the x-default target, never a bare-root language. `trailingSlash: 'always'`.
-- **Routing:** `/` is the x-default **language chooser** (static fallback; in production the edge Worker 302s by `Accept-Language`). Every content page lives under `/en/…` (and `/ar/…` at the release). `hreflang` for each LIVE locale + `x-default → /` on every page; self-canonical per page.
+- **Routing:** `/` is the x-default entry; the edge Worker 302s it to `/en/`. Every content page lives under `/en/…` (and `/ar/…` at the release). `hreflang` for each LIVE locale + `x-default → /` on every page; self-canonical per page.
 - **The one launch-state flag** is `src/i18n/config.ts` `ARABIC_LIVE` (currently `false` → `LIVE_LOCALES = ['en']`). Flipping it to `true` is the ENTIRE structural change the Arabic release makes: hreflang gains its `ar` alternate, the language controls become links instead of the honest "coming" status. This is the readiness rule made mechanical.
 - **The parity gate** (`scripts/parity-gate.mjs`, zero-deps, over built `dist/`) is the equality standard as CI (§6). Readiness mode now: no content page at the bare root; every content page carries lang/dir/canonical/hreflang(+x-default)/title/description/OG. Parity mode (flip with the Arabic release): additionally every route exists in both locales, or the build fails — "ships in both, or ships in neither."
-- **Logical CSS only**, reusing the repo's own `tools/lint-logical-css.mjs` (the site's `lint` script), so `dir="rtl"` mirrors the whole site. Per-script tuning (Arabic a step larger, more leading) is equality, not divergence.
-- **The gate for this package** (its own, per the handoff): `astro build` · `parity` · `lint` (logical-CSS) · `typecheck` (`astro check`). All green at adoption. The workspace-wide `pnpm -r typecheck` includes it.
+- **Logical CSS only**, reusing the repo's own `tools/lint-logical-css.mjs`, so `dir="rtl"` mirrors the whole site. Per-script tuning (Arabic a step larger, more leading) is equality, not divergence.
+- **The gate for this package** is `pnpm --filter @katib/web run gate`, and it has grown with each addendum: palette · type-scale · fonts · lint (CSS, logical, location) · breakpoints · precedents · evidence · typecheck · build · parity · links · budget · headers · CSP. The workspace-wide `pnpm -r typecheck` includes it.
 - **Fonts inherited from the product**, self-hosted: Newsreader (editorial serif) + IBM Plex Sans Arabic (UI/chrome, covers Latin + Arabic), copied from `apps/studio/public/fonts` with their OFL license texts shipped. The Arabic *editorial* face is D6 (deferred, swappable). Each language tree preloads its own script's faces.
 
-**The IA — a two-tier nav (from the page-structure grounding), not six equal tabs.** All six pages exist, but every comparable site puts About in the footer and a manifesto/spec page in the secondary tier:
-- **Primary nav:** Product · Handoff · Help + the **Open Studio** CTA (Home = the logo). Standard sits at secondary weight.
-- **Footer:** Product · Studio (About, Contact) · Help · Legal (Privacy, Terms, Licenses) + the language control.
-- **Pricing and Download are deliberately absent** — correct for us: free early release (D1) means no price, and a zero-install web app means "Open Studio" replaces "Download" (Linear's "Open app" pattern). The grounding flagged the deviation; the owner's own decisions justify it.
+**The IA.** The two-tier nav the page-structure grounding found still governs, and the owner's look-passes settled which pages exist:
+- **Primary nav:** Handoff · Help · About + the **Open Studio** CTA (Home = the logo).
+- **Footer:** three columns, Product · Studio · Legal, plus the follow row and the language control.
+- **Home carries the complete product story.** `/product` was merged into Home and removed (addendum 11b): every single-product comparable the fourth pass measured tells the whole story on the home page.
+- **Two pages were removed by owner ruling** (addendum 10h): the Standard page, because an internal record never becomes a public page and a project-type document never speaks as the studio, and the Accessibility Statement, which no comparable site footer-links.
+- **Pricing and Download are deliberately absent** — free early release (D1) means no price, and a zero-install web app means "Open Studio" replaces "Download" (Linear's "Open app" pattern).
 - **About is product-led** (D10, following brand-first D12): the studio and its principles lead; the maker's name appears only as a plain fact, never a personal-brand story. Grounded on iA Writer / Panic / Zed / BBEdit.
-- **Handoff is the one genuinely novel page** (no precedent in the comparable set): built from GitHub's *browsable-content + provenance* and StudioBinder's *live sample link*, not a screenshot. The real sanitized sample (D14) drops in later — harmless, freely changeable.
+- **Handoff is the one genuinely novel page** (no precedent in the comparable set): built from GitHub's *browsable-content + provenance* and StudioBinder's *live sample link*, not a screenshot.
 
-**Colour is deferred, on purpose.** The product palette is reopened (register row 65) and every direction tried was rejected; the taste layer forbids a Claude-picked colour. So the site ships a neutral, near-monochrome placeholder in one file (`src/styles/tokens.css`) — no chosen hue, the accent is ink — a one-file swap when the owner's palette pass lands.
+**Colour is the app's palette, verbatim.** The deferral this ADR adopted ended on the owner's ruling that the site and the studio may not diverge in colour (addendum 11a). `tokens.css` carries the product's effective values, and `scripts/palette-check.mjs` re-reads both product files every gate run and fails on any drift. No hue is chosen here; it is inherited.
 
-**Content is scaffold copy** from the launch folder's copy deck (`05`), plain and held to the AI-writing catalog. The owner is the copywriter; this is so no page starts blank.
+**The copy is the owner's.** It began as scaffold drafts from the launch folder's copy deck and has since been through the owner's own read on every page (addenda 10i, 10j, 10k, 11h), held to the AI-writing catalog.
+
+_History — the Decision as it was adopted on 2026-08-30, kept verbatim. The addenda below are the path from it to the state above (rewritten 2026-09-11, ADR 0221 rule 3):_
+
+> **The decision, as it was adopted on 2026-08-30**
+>
+> **A new workspace package, `apps/web/`** — Astro static, its own gate — alongside `apps/studio`. It builds here and flows to the `katib-studio` mirror the usual way; nothing in `apps/studio`, `packages/*` changes.
+>
+> - **Stack:** Astro static output, i18n `locales: ['en','ar']`, `prefixDefaultLocale: true` + `redirectToDefaultLocale: false` so **no unprefixed content route is ever generated** and `/` is our own page. `defaultLocale: 'en'` names only the x-default target, never a bare-root language. `trailingSlash: 'always'`.
+> - **Routing:** `/` is the x-default **language chooser** (static fallback; in production the edge Worker 302s by `Accept-Language`). Every content page lives under `/en/…` (and `/ar/…` at the release). `hreflang` for each LIVE locale + `x-default → /` on every page; self-canonical per page.
+> - **The one launch-state flag** is `src/i18n/config.ts` `ARABIC_LIVE` (currently `false` → `LIVE_LOCALES = ['en']`). Flipping it to `true` is the ENTIRE structural change the Arabic release makes: hreflang gains its `ar` alternate, the language controls become links instead of the honest "coming" status. This is the readiness rule made mechanical.
+> - **The parity gate** (`scripts/parity-gate.mjs`, zero-deps, over built `dist/`) is the equality standard as CI (§6). Readiness mode now: no content page at the bare root; every content page carries lang/dir/canonical/hreflang(+x-default)/title/description/OG. Parity mode (flip with the Arabic release): additionally every route exists in both locales, or the build fails — "ships in both, or ships in neither."
+> - **Logical CSS only**, reusing the repo's own `tools/lint-logical-css.mjs` (the site's `lint` script), so `dir="rtl"` mirrors the whole site. Per-script tuning (Arabic a step larger, more leading) is equality, not divergence.
+> - **The gate for this package** (its own, per the handoff): `astro build` · `parity` · `lint` (logical-CSS) · `typecheck` (`astro check`). All green at adoption. The workspace-wide `pnpm -r typecheck` includes it.
+> - **Fonts inherited from the product**, self-hosted: Newsreader (editorial serif) + IBM Plex Sans Arabic (UI/chrome, covers Latin + Arabic), copied from `apps/studio/public/fonts` with their OFL license texts shipped. The Arabic *editorial* face is D6 (deferred, swappable). Each language tree preloads its own script's faces.
+>
+> **The IA — a two-tier nav (from the page-structure grounding), not six equal tabs.** All six pages exist, but every comparable site puts About in the footer and a manifesto/spec page in the secondary tier:
+> - **Primary nav:** Product · Handoff · Help + the **Open Studio** CTA (Home = the logo). Standard sits at secondary weight.
+> - **Footer:** Product · Studio (About, Contact) · Help · Legal (Privacy, Terms, Licenses) + the language control.
+> - **Pricing and Download are deliberately absent** — correct for us: free early release (D1) means no price, and a zero-install web app means "Open Studio" replaces "Download" (Linear's "Open app" pattern). The grounding flagged the deviation; the owner's own decisions justify it.
+> - **About is product-led** (D10, following brand-first D12): the studio and its principles lead; the maker's name appears only as a plain fact, never a personal-brand story. Grounded on iA Writer / Panic / Zed / BBEdit.
+> - **Handoff is the one genuinely novel page** (no precedent in the comparable set): built from GitHub's *browsable-content + provenance* and StudioBinder's *live sample link*, not a screenshot. The real sanitized sample (D14) drops in later — harmless, freely changeable.
+>
+> **Colour is deferred, on purpose.** The product palette is reopened (register row 65) and every direction tried was rejected; the taste layer forbids a Claude-picked colour. So the site ships a neutral, near-monochrome placeholder in one file (`src/styles/tokens.css`) — no chosen hue, the accent is ink — a one-file swap when the owner's palette pass lands.
+>
+> **Content is scaffold copy** from the launch folder's copy deck (`05`), plain and held to the AI-writing catalog. The owner is the copywriter; this is so no page starts blank.
 
 ## Honest limits
 

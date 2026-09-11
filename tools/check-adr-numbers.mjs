@@ -6,9 +6,10 @@
  *
  * The TREE half needs nothing but the checkout: a filename agrees with its heading, no two
  * ADRs in one tree carry the same number, every ADR has a row in `decisions/README.md` and the
- * rows climb, and every ADR from `FLOOR` up carries the Numbering line that says its number was
- * claimed. It runs under `--tree-only` inside the studio test suite, so a mistyped number fails
- * in seconds rather than in CI.
+ * rows climb, every ADR from `FLOOR` up carries the Numbering line that says its number was
+ * claimed, and an ADR that says it supersedes another is named back in that other ADR's Status
+ * (ADR 0221 rule 2). It runs under `--tree-only` inside the studio test suite, so a mistyped
+ * number fails in seconds rather than in CI.
  *
  * The REFS half needs the remote: a number standing on two DIFFERENT filenames anywhere across
  * origin's branches is the collision this whole mechanism exists to end, and an ADR at or above
@@ -42,6 +43,76 @@ function git(args) {
   }
 }
 
+/** An ADR's head: everything above its first `## ` section, where Status and Supersedes live. */
+const headOf = (text) => text.split(/^##\s/m)[0]
+
+/**
+ * The numbers an ADR's head declares superseded.
+ *
+ * The heads say it two ways, so this reads two ways. A `**Supersedes:**` label introduces a
+ * list, so its whole first sentence counts; what comes after that sentence is the
+ * "everything else stands" note, which names the records the ADR left ALONE, and reading
+ * numbers out of it would ask an untouched ADR to record a supersession that never happened.
+ * The word used mid-sentence governs its own clause only, bounded by the sentence around it
+ * or, when it sits inside a parenthesis, by that parenthesis and the words that opened it.
+ *
+ * "Supersedes nothing" declares none, and "Supersedes / relates" is a different label some
+ * ADRs use for a relation that is not a supersession.
+ */
+export function supersededNumbers(text) {
+  const head = headOf(text)
+  const numbers = new Set()
+  const boundary = /\.(?=\s)|;|\n\n/g
+  for (const match of head.matchAll(/\*\*Supersedes:?\*\*|\bsupersedes\b/gi)) {
+    const from = match.index
+    const to = from + match[0].length
+    if (/^\s*\/\s*relates/i.test(head.slice(to))) continue
+    if (/^[\s:*]*nothing\b/i.test(head.slice(to))) continue
+
+    let clause
+    if (match[0].startsWith('**')) {
+      clause = head.slice(to).split(/\.(?=\s|$)/)[0]
+    } else {
+      let start = 0
+      boundary.lastIndex = 0
+      for (let hit = boundary.exec(head); hit && hit.index < from; hit = boundary.exec(head)) {
+        start = hit.index + hit[0].length
+      }
+      const opened = [...head.slice(start, to)].reduce((depth, c) => depth + (c === '(') - (c === ')'), 0)
+      let end = head.length
+      if (opened > 0) {
+        let depth = opened
+        for (let i = to; i < head.length && depth > 0; i += 1) {
+          if (head[i] === '(') depth += 1
+          else if (head[i] === ')') depth -= 1
+          if (depth === 0) end = i
+        }
+      } else {
+        boundary.lastIndex = to
+        end = boundary.exec(head)?.index ?? head.length
+      }
+      clause = head.slice(start, end)
+    }
+    for (const found of clause.matchAll(/\bADR\s*(\d{4})\b/g)) numbers.add(Number(found[1]))
+  }
+  return [...numbers].sort((a, b) => a - b)
+}
+
+/**
+ * An ADR's Status block: the Status line and the lines under it, up to the next labelled
+ * bullet or paragraph. All three shipped head shapes put it there — the `- **Status:**`
+ * bullet list of 0001 on, the `**Status:**` paragraph some ADRs use instead, and the
+ * unbolded `- Status:` of the 0064–0090 run.
+ */
+export function statusBlock(text) {
+  const head = headOf(text)
+  const start = /^-?\s*(?:\*\*)?Status:?(?:\*\*)?/m.exec(head)
+  if (!start) return null
+  const rest = head.slice(start.index + start[0].length)
+  const next = /\n(?:-\s*)?(?:\*\*)?[A-Z][^*\n:]{1,40}:(?:\*\*)?\s/.exec(rest)
+  return next ? rest.slice(0, next.index) : rest
+}
+
 /** Every check that reads only the checkout. Returns a list of failure sentences. */
 export function treeFindings() {
   const dir = resolve(REPO_ROOT, DECISIONS)
@@ -49,6 +120,8 @@ export function treeFindings() {
   const readme = readFileSync(resolve(dir, 'README.md'), 'utf8')
   const problems = []
   const byNumber = new Map()
+  const fileOf = new Map()
+  const claims = []
 
   for (const name of names.sort()) {
     const match = ADR_FILE.exec(name)
@@ -59,6 +132,8 @@ export function treeFindings() {
     const number = Number(match[1])
     byNumber.set(number, [...(byNumber.get(number) ?? []), name])
     const text = readFileSync(resolve(dir, name), 'utf8')
+    fileOf.set(number, { name, text })
+    for (const older of supersededNumbers(text)) claims.push({ number, name, older })
     // Both shipped forms count: `# NNNN — Title` (0001–0173) and `# ADR NNNN — Title` (0174 on).
     const heading = /^#\s*(?:ADR\s*)?(\d{4})\b/m.exec(text)
     if (!heading) problems.push(`${DECISIONS}${name} has no "# NNNN — Title" or "# ADR NNNN — Title" heading.`)
@@ -85,6 +160,30 @@ export function treeFindings() {
 
   for (const [number, files] of byNumber) {
     if (files.length > 1) problems.push(`ADR ${pad(number)} is on ${files.length} files in this tree: ${files.join(', ')}.`)
+  }
+
+  // ADR 0221 rule 2: "Supersession is written back. An ADR whose head says 'Supersedes NNNN'
+  // fails the gate unless NNNN's Status line names it." Written forward only, a reader who
+  // opens the old ADR alone builds something the studio no longer has — the audit of
+  // 2026-09-10 found six of those.
+  for (const { number, name, older } of claims) {
+    const target = fileOf.get(older)
+    if (!target) {
+      problems.push(`${DECISIONS}${name} says it supersedes ADR ${pad(older)}, which is not in ${DECISIONS}.`)
+      continue
+    }
+    const status = statusBlock(target.text)
+    if (status === null) {
+      problems.push(`${DECISIONS}${target.name} has no "**Status:**" line, so the supersession by ADR ${pad(number)} has nowhere to go.`)
+      continue
+    }
+    if (!new RegExp(`\\b0*${number}\\b`).test(status)) {
+      problems.push(
+        `${DECISIONS}${name} says it supersedes ADR ${pad(older)}, but ${DECISIONS}${target.name}'s Status line ` +
+          `does not name ${pad(number)}. ADR 0221 rule 2: supersession is written back — say in ${pad(older)}'s Status ` +
+          `what ${pad(number)} superseded, which part, and on what date, keeping the rest of the Status.`,
+      )
+    }
   }
 
   const rows = [...readme.matchAll(/^-\s\[(\d{4})\]\((\d{4}-[a-z0-9-]+\.md)\)/gm)]

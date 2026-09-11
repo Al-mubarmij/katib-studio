@@ -1,6 +1,6 @@
 # 0016 — Lifecycle foundation: ownership, copies, Trash, and portable Project copies
 
-**Status:** Accepted (2026-08-13, owner-approved Lifecycle Foundation Gate). Narrowly supersedes only ADR 0012's lifecycle and portable-file scope where stated below. ADR 0011's explicit-save model and ADR 0013's workspace architecture remain unchanged.
+**Status:** Accepted (2026-08-13, owner-approved Lifecycle Foundation Gate). Narrowly supersedes only ADR 0012's lifecycle and portable-file scope where stated below. ADR 0011's explicit-save model and ADR 0013's workspace architecture remain unchanged. **ADR 0023** (2026-08-16) then superseded one rule this ADR shares with ADR 0012: a project is a workspace you open and work inside, not a shelf in the Library. The rest of this ADR stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 
 ## Context
 

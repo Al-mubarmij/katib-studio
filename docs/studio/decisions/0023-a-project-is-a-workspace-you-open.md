@@ -8,7 +8,7 @@
 
 **Does not touch:** ADR 0013's five containers or their budgets; ADR 0003's non-modal continuous page; ADR 0011's explicit-save model; ADR 0004's honest-values rule. All four are load-bearing here and all four are obeyed rather than amended.
 
-**Basis:** the long-video build-plan ledger (`reference/long-video-project-buildplan-WORKING-2026-08-16.md`, §0a, §0b, §1) and the owner's project-first proposal (`reference/project-first-workspace-and-export-contract-proposal-2026-08-13.md`). Grounded in the researched behaviour of Scrivener's Binder, VS Code's Explorer/Outline, Word's Navigation Pane, InDesign's Pages and Links panels, DaVinci Resolve, and the WAI-ARIA Authoring Practices Tree View pattern.
+**Basis:** the long-video build-plan ledger (`docs/_archive/2026-09-11/long-video-project-buildplan-WORKING-2026-08-16.md`, archived 2026-09-11, §0a, §0b, §1) and the owner's project-first proposal (`reference/project-first-workspace-and-export-contract-proposal-2026-08-13.md`). Grounded in the researched behaviour of Scrivener's Binder, VS Code's Explorer/Outline, Word's Navigation Pane, InDesign's Pages and Links panels, DaVinci Resolve, and the WAI-ARIA Authoring Practices Tree View pattern.
 
 ## Context
 

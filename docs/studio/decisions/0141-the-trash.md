@@ -1,6 +1,6 @@
 # ADR 0141 — The Trash: one home for everything deleted, and a project that can finally be deleted
 
-- **Status:** Accepted
+- **Status:** Accepted. The Trash card and the Trash page here are live. **ADR 0199** (2026-09-05) declared this superseded, and **ADR 0201** reverted ADR 0199 the same day without the code ever reaching `main`, so this record stands. _(Supersession written back 2026-09-11, ADR 0221 rule 2.)_
 - **Date:** 2026-08-27
 - **Authority:** owner live review 2026-08-27
   ([`reference/owner-feedback-2026-08-27.md`](../reference/owner-feedback-2026-08-27.md),

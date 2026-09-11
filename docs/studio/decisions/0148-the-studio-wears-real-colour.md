@@ -14,42 +14,81 @@
 
 ## The decision
 
-The research named the mechanism behind "pale" in measurable terms: the studio's
-neutrals were nearly untinted, its surface layers sat almost on top of each other,
-and the accent ran at low chroma — and **restraint and dullness are different
-failures**: quiet neutrals with one accent at real chroma read premium; quiet
-everything reads pale. The owner delegated the pick. The shipped direction is the
-mockup's **2 — warm near-black, same identity, done properly** — applied to BOTH
-themes on their own terms:
+_Rewritten 2026-09-11 to the current state (ADR 0221 rule 3); the path here is in the addenda below._
 
-**Ink (dark).** The cool blue-grey family becomes a warm near-black one, tinted
-toward the paper-and-terracotta identity (tinted-not-pure neutrals: Radix, Material
-HCT and Spectrum all converge on it; never pure black — Superhuman's own first-party
-rule):
+The studio's accent is the original terracotta and its Ink surfaces are neutral-cool.
 
-| Token | Was | Now |
-|---|---|---|
-| `--w-surface-ground` | `#0d0e11` | `#0B0A09` |
-| `--w-surface-page` | `#15161A` | `#131110` |
-| `--w-surface-panel` | `#232630` | `#1B1815` |
-| `--w-surface-card` | `#1C1E24` | `#201C18` |
-| `--w-surface-overlay` | `#232630` | `#292420` |
-| `--w-ink-primary` / `-secondary` / `-faint` | `#ECE8DE` / `#A8A398` / `#99958E` | `#F1EBDF` / `#B3A996` / `#A29786` |
-| `--w-accent-nile` / `-hover` | `#E08A72` / `#D76A4B` | `#E2603B` / `#EA7550` |
-| `--w-ink-on-accent` | `#0B1214` | `#140C08` |
-| hairline/strong lines | white-based | warm-white (`255 244 230`) based |
+The research named the mechanism behind "pale" in measurable terms: the studio's neutrals
+were nearly untinted, its surface layers sat almost on top of each other, and the accent ran
+at low chroma. Restraint and dullness are different failures. Quiet neutrals with one accent
+at real chroma read premium; quiet everything reads pale. That diagnosis is what this ADR
+settled, and it still stands. The colours below are the fourth state of the accent: the owner
+rejected three directions in two days, and the fourth is a restoration, not a pick.
 
-The accent applies Superhuman's stated dark-theme move — reduce lightness AND raise
-saturation together — instead of the faded salmon. The hover steps LIGHTER, the Ink
-theme's own native pattern (its original teal did the same). The `data-theme='auto'`
-dark block moves in lockstep with the `ink` block, as it always has.
+**The accent, both themes, as `packages/ui/src/base.css` declares it.** Paper
+`--w-accent-nile` `#a23b24`, hover `#8a3120`. Ink `#E08A72`, hover `#D76A4B`. These are the
+studio's own pre-row-65 terracotta values, restored on the owner's live verdict of
+2026-08-29 (addendum 3). They override the teal vendored in `warraq.css`. Tints and the focus
+ring follow through `var()` and `color-mix`, as they always have.
 
-**Paper (light).** The identity holds (page `#F6F3EC`, card `#FDFBF6`, panel
-`#F3EFE6` — N5's measured pair untouched); the change is the two lower layers, which
-the 56watt audit had already measured as sitting too close: `--w-surface-sunken`
-`#EFEAE0` → `#EBE4D5`, `--w-surface-ground` `#e7e1d5` → `#DFD7C6`. The accent
-deepens one step for both themes' shared base: `#a23b24` → `#9C3620` (hover
-`#832C19`) — more chroma, not less, against the cream.
+**Ink (dark) is neutral-cool, not warm.** The warm near-black this ADR first shipped was
+rejected the same day for reading brown, and the replacement family stands: ground `#08090B`,
+page `#101114`, panel `#17181D`, card `#1D1F25`, overlay `#262933`, ink `#ECEDF0` and
+`#A9ABB4`, `--w-ink-on-accent` `#0B1214`, hairlines pure-white based. Addendum 1 carries the
+full table and the contrast measurements.
+
+**Paper (light) is as this ADR shipped it.** The identity holds (page `#F6F3EC`, card
+`#FDFBF6`, panel `#F3EFE6`, N5's measured pair untouched); the two lower layers widened,
+`--w-surface-sunken` `#EFEAE0` to `#EBE4D5` and `--w-surface-ground` `#e7e1d5` to `#DFD7C6`,
+because the 56watt audit had measured them as sitting too close.
+
+**What the three rejections settled.** An accent is not a colour Claude picks. The scorecard
+for register row 65 reads: warm-deep terracotta rejected, Nile teal rejected, derived indigo
+rejected live on sight, the original terracotta restored as the standing accent. Any later
+colour pass starts from owner direction and a named reference; the full palette pass is still
+deferred.
+
+_History — the decision as it shipped on 2026-08-28, kept verbatim. Addenda 1, 2 and 3 below
+are the path from it to the state above (rewritten 2026-09-11, ADR 0221 rule 3):_
+
+> **The decision, as it shipped on 2026-08-28**
+>
+> The research named the mechanism behind "pale" in measurable terms: the studio's
+> neutrals were nearly untinted, its surface layers sat almost on top of each other,
+> and the accent ran at low chroma — and **restraint and dullness are different
+> failures**: quiet neutrals with one accent at real chroma read premium; quiet
+> everything reads pale. The owner delegated the pick. The shipped direction is the
+> mockup's **2 — warm near-black, same identity, done properly** — applied to BOTH
+> themes on their own terms:
+>
+> **Ink (dark).** The cool blue-grey family becomes a warm near-black one, tinted
+> toward the paper-and-terracotta identity (tinted-not-pure neutrals: Radix, Material
+> HCT and Spectrum all converge on it; never pure black — Superhuman's own first-party
+> rule):
+>
+> | Token | Was | Now |
+> |---|---|---|
+> | `--w-surface-ground` | `#0d0e11` | `#0B0A09` |
+> | `--w-surface-page` | `#15161A` | `#131110` |
+> | `--w-surface-panel` | `#232630` | `#1B1815` |
+> | `--w-surface-card` | `#1C1E24` | `#201C18` |
+> | `--w-surface-overlay` | `#232630` | `#292420` |
+> | `--w-ink-primary` / `-secondary` / `-faint` | `#ECE8DE` / `#A8A398` / `#99958E` | `#F1EBDF` / `#B3A996` / `#A29786` |
+> | `--w-accent-nile` / `-hover` | `#E08A72` / `#D76A4B` | `#E2603B` / `#EA7550` |
+> | `--w-ink-on-accent` | `#0B1214` | `#140C08` |
+> | hairline/strong lines | white-based | warm-white (`255 244 230`) based |
+>
+> The accent applies Superhuman's stated dark-theme move — reduce lightness AND raise
+> saturation together — instead of the faded salmon. The hover steps LIGHTER, the Ink
+> theme's own native pattern (its original teal did the same). The `data-theme='auto'`
+> dark block moves in lockstep with the `ink` block, as it always has.
+>
+> **Paper (light).** The identity holds (page `#F6F3EC`, card `#FDFBF6`, panel
+> `#F3EFE6` — N5's measured pair untouched); the change is the two lower layers, which
+> the 56watt audit had already measured as sitting too close: `--w-surface-sunken`
+> `#EFEAE0` → `#EBE4D5`, `--w-surface-ground` `#e7e1d5` → `#DFD7C6`. The accent
+> deepens one step for both themes' shared base: `#a23b24` → `#9C3620` (hover
+> `#832C19`) — more chroma, not less, against the cream.
 
 ## Authored against the guards, not hoped
 
