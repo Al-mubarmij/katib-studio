@@ -150,6 +150,16 @@ const CENSUS: readonly string[] = [
   'pages/editor/PropertiesPanel.tsx',
   // The editorial "stringout" / "selects reel" (marked moments played continuous, in order):
   'pages/editor/ReelsLens.tsx',
+  // Side by side (ADR 0232) — the job's alternatives read against each other. Its FORM is
+  // this studio's own translations grid two rows up (`DeliverablesView.tsx`, whose own
+  // precedent line cites the CAT/subtitle segment-pair grid): column heads, a banner row
+  // per section spanning every column, one read-only cell per column, here generalised
+  // from two columns to N and aligned by section ROLE. Its PRACTICE is F5 of
+  // `research/copywriting-discovery-client-side-edges-and-unbuilt.md` — "never send one",
+  // each direction carrying a one-line reason for existing — which records the practice
+  // and NO TOOL, and that is exactly why the form is transcribed from the studio rather
+  // than from the trade. Both citations are in the file head.
+  'pages/editor/SideBySideLens.tsx',
   // Scrivener's Outliner/Corkboard and Google Docs' Outline:
   'pages/editor/SkimView.tsx',
   // GitHub's unified diff view and the HTML `<ins>`/`<del>` convention:

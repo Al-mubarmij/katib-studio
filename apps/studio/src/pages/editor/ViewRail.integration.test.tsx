@@ -262,6 +262,8 @@ describe('the cluster overflows into the kebab instead of clipping (ADR 0137 add
     'Coverage',
     'Teleprompter',
     'Preview',
+    // The seventh lens (ADR 0232) — last of the lens run, ahead of the views' separator.
+    'Side by side',
     'Brief',
     'Packaging',
     'Deliverables',
@@ -311,10 +313,7 @@ describe('the cluster overflows into the kebab instead of clipping (ADR 0137 add
     const menu = host!.querySelector<HTMLElement>('[role="menu"][aria-label="More actions"]')!
     expect(menu).toBeTruthy()
     // Every collapsed toggle is a CHECKABLE row in its on-bar order, ticked while its
-    // surface shows (Properties' dock is open on a fresh project) — and none is
-    // greyed: the never-grey-by-current-view contract holds inside the kebab, and the
-    // only grey this cluster may carry (a per-TYPE undeclared view) does not apply to
-    // this project, which declares all three.
+    // surface shows (Properties' dock is open on a fresh project).
     const rows = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitemcheckbox"]')]
     expect(rows.map((r) => r.querySelector('.ed-menu-label')?.textContent)).toEqual(CLUSTER_ORDER)
     expect(menu.querySelectorAll('[role="separator"]')).toHaveLength(2)
@@ -322,7 +321,17 @@ describe('the cluster overflows into the kebab instead of clipping (ADR 0137 add
       rows.find((r) => r.querySelector('.ed-menu-label')?.textContent === label)!
     expect(rowNamed('Properties').getAttribute('aria-checked')).toBe('true')
     expect(rowNamed('Focus').getAttribute('aria-checked')).toBe('false')
-    for (const row of rows) expect(row.getAttribute('aria-disabled')).toBeNull()
+    // The never-grey-by-current-view contract holds inside the kebab too: nothing here
+    // greys because another view is showing. The one row that does grey is Side by side,
+    // and its condition is the PROJECT's own — a video job names no document as the one
+    // it hands off (ADR 0231), so it has no alternatives to read against each other. It
+    // greys with that reason rather than vanishing from the kebab, which is the same
+    // greyed-not-hidden rule the bar itself keeps (ADR 0013, ADR 0232).
+    for (const row of rows) {
+      if (row === rowNamed('Side by side')) continue
+      expect(row.getAttribute('aria-disabled')).toBeNull()
+    }
+    expect(rowNamed('Side by side').getAttribute('aria-disabled')).toBe('true')
 
     // A collapsed row still RUNS its own press: Brief goes there, and the menu closes.
     act(() => rowNamed('Brief').click())

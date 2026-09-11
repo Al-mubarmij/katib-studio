@@ -2025,6 +2025,32 @@ const REGISTRY: CommandEntry[] = [
     checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.previewLens ?? false),
     run: (c) => c.editor?.togglePreviewLens(),
   },
+  {
+    id: 'view.lens.sideBySide',
+    // The job's alternatives read against each other, role beside role, with the choice
+    // and the one line of why (ADR 0232) — the reading half of ADR 0231's record, and
+    // the SEVENTH lens: ADR 0013 caps the centre at ten.
+    //
+    // No shortcut, on the same rule as Shorts, Coverage, the Teleprompter and Preview: a
+    // lens you reach for between passes, not one you flip mid-sentence. Choosing which
+    // alternative the client sees is about as far from mid-sentence as this studio goes.
+    label: 'Side by side',
+    menu: ['View'],
+    group: 'lenses',
+    // The condition is the PROJECT TYPE's, not the Format's — which is what makes it
+    // different from the three above. A campaign names the Message as the one document
+    // it hands off (ADR 0231's `liveDocumentFormatId`), so its Messages are a set of
+    // alternatives to read against each other; a video job names none and hands off
+    // every document it holds, so there is no such set. Greyed with that fact, never
+    // hidden (ADR 0013), in the SAME sentence the three File-menu cull rows already grey
+    // with — one fact, one home (`commandFacts.ts`).
+    ...NEEDS_DECLARED_VIEW(
+      (c) => c.editor?.liveDocumentDeclared === true,
+      NO_LIVE_DOCUMENT_WHY,
+    ),
+    checked: (c) => c.editor?.manuscriptOnScreen !== false && (c.editor?.sideBySideLens ?? false),
+    run: (c) => c.editor?.toggleSideBySideLens(),
+  },
 
   /**
    * THE PROJECT VIEWS AS COMMANDS — Brief, Packaging, Deliverables (ADR 0137).

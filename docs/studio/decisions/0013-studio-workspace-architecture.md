@@ -8,7 +8,7 @@
 Every surface, current and future, lives in exactly one of these. Over budget = retire something in the same commit, or a new ADR.
 
 1. **Left dock — Navigator** (≤4 tabs): browsable lists you jump to or drag FROM. What it holds is [ADR 0023](0023-a-project-is-a-workspace-you-open.md) §4 and its 2026-08-17 addendum: one project tree at zero tabs, over stacked sections. The budget of four is untouched.
-2. **Centre — Manuscript + Lenses** (0 tabs, ≤10 lenses under View ▸ Lenses): non-destructive ways of seeing/writing the same text (Focus, Skim, later Coverage/Typeset/Bilingual…). The stage carries writing only — no badges, no permanent toggles beyond the lens chips (mirrors of menu state).
+2. **Centre — Manuscript + Lenses** (0 tabs, ≤10 lenses under View ▸ Lenses): non-destructive ways of seeing/writing the same text (Focus, Skim, Shorts, Coverage, Teleprompter, Preview, Side by side; later Typeset/Bilingual…). The stage carries writing only — no badges, no permanent toggles beyond the lens chips (mirrors of menu state).
 3. **Bottom shelf** (≤2 tabs): things positioned ALONG the piece, and jumpable findings lists.
    Tabs now: **Findings** (all writing checks, one filterable list, click-to-jump — VS Code Problems) · **Rhythm** (the strip; grows into Timeline lanes: threads, promises, reels, held beats, curves — Premiere/Logic grammar). Collapsible; View-menu toggle.
 4. **Right dock — Properties** (≤3 tabs): properties of the current selection + time.

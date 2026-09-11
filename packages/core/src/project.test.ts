@@ -13,8 +13,10 @@ import {
   projectIsWorthShowing,
   projectTypeIdOf,
   documentIsSetAside,
+  documentReasonOf,
   liveDocumentRecordOf,
   resolveLiveDocument,
+  withDocumentReason,
   withDocumentSetAside,
   withLiveDocument,
   PROJECT_LIVE_DOCUMENT_KEY,
@@ -461,5 +463,62 @@ describe('the live document and the ones set aside', () => {
     // A half-readable value keeps the half that reads.
     const half = { ...blank(), metadata: { liveDocument: { liveId: 'm2', setAsideIds: [1, 'm1'] } } }
     expect(liveDocumentRecordOf(half)).toEqual({ liveId: 'm2', setAsideIds: ['m1'] })
+  })
+})
+
+/* ---- the one line of why, per document (ADR 0232) ---------------------------- */
+
+describe('the one line of why on an alternative', () => {
+  const NOW2 = '2026-08-12T00:00:00.000Z'
+  const blank = (): Project => createProject({ id: 'campaign', now: NOW2 })
+
+  it('holds nothing until a line is written, and reads back exactly what was typed', () => {
+    const project = blank()
+    expect(documentReasonOf(project, 'm1')).toBe('')
+    const written = withDocumentReason(project, 'm1', 'Straightforward. Feeds the search word. ')
+    expect(documentReasonOf(written, 'm1')).toBe('Straightforward. Feeds the search word. ')
+    expect(documentReasonOf(written, 'm2')).toBe('')
+  })
+
+  it('keeps one line per document, and neither line touches the other', () => {
+    const both = withDocumentReason(withDocumentReason(blank(), 'm1', 'Plain.'), 'm2', 'Playful.')
+    expect(documentReasonOf(both, 'm1')).toBe('Plain.')
+    expect(documentReasonOf(both, 'm2')).toBe('Playful.')
+  })
+
+  it('is residue-free: emptying the last line leaves no key behind', () => {
+    const written = withDocumentReason(blank(), 'm1', 'Plain.')
+    expect(written.metadata?.[PROJECT_LIVE_DOCUMENT_KEY]).toBeDefined()
+    const cleared = withDocumentReason(written, 'm1', '   ')
+    expect(cleared.metadata?.[PROJECT_LIVE_DOCUMENT_KEY]).toBeUndefined()
+    expect(liveDocumentRecordOf(cleared)).toBeNull()
+  })
+
+  it('survives the two cull acts — a line says why an alternative exists, whichever one is live', () => {
+    const written = withDocumentReason(withDocumentReason(blank(), 'm1', 'Plain.'), 'm2', 'Playful.')
+    const chosen = withLiveDocument(written, 'm2')
+    expect(documentReasonOf(chosen, 'm1')).toBe('Plain.')
+    expect(documentReasonOf(chosen, 'm2')).toBe('Playful.')
+    const aside = withDocumentSetAside(chosen, 'm1', true, 'm2')
+    expect(documentReasonOf(aside, 'm1')).toBe('Plain.')
+    expect(liveDocumentRecordOf(aside)).toEqual({
+      liveId: 'm2',
+      setAsideIds: ['m1'],
+      reasons: { m1: 'Plain.', m2: 'Playful.' },
+    })
+  })
+
+  it('returns the SAME reference on a no-op, and never stamps updatedAt', () => {
+    const written = withDocumentReason(blank(), 'm1', 'Plain.')
+    expect(withDocumentReason(written, 'm1', 'Plain.')).toBe(written)
+    expect(withDocumentReason(blank(), 'm1', '')).toEqual(blank())
+    expect(written.updatedAt).toBe(NOW2)
+  })
+
+  it('treats a damaged reasons map as none, and keeps the entries that read', () => {
+    const broken = { ...blank(), metadata: { liveDocument: { reasons: 'plain' } } }
+    expect(liveDocumentRecordOf(broken)).toBeNull()
+    const half = { ...blank(), metadata: { liveDocument: { reasons: { m1: 7, m2: 'Playful.', m3: ' ' } } } }
+    expect(liveDocumentRecordOf(half)).toEqual({ reasons: { m2: 'Playful.' } })
   })
 })

@@ -483,6 +483,24 @@ export function PanelBottomIcon({ className, size = DEFAULT_ICON_SIZE }: IconPro
 }
 
 /**
+ * Two columns side by side — the Side by side lens's own chip (ADR 0232). Lucide's
+ * `columns-2` is this glyph in the house set this file already draws from
+ * (research/icon-systems.md, G10: the studio's icons follow the Lucide stroke family):
+ * the same rounded plate the three panel toggles above draw, with the divider down the
+ * MIDDLE and neither side filled — nothing is on or off here, the plate is simply in
+ * two. Kept at their geometry rather than Lucide's own `x=3 y=3 18×18`, so the four sit
+ * on one baseline in the status bar.
+ */
+export function ColumnsIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16" />
+    </svg>
+  )
+}
+
+/**
  * The universal padlock — "protected, do not change". The formatting toolbar's
  * "Keep as-is (do not translate)" button wears it (ADR 0136 addendum, G12): every icon
  * set uses this glyph for the meaning, no genre-specific research needed

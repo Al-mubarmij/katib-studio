@@ -412,6 +412,14 @@ export function withProjectNamed(project: Project): Project {
  * Format, falls back to the first document of the Format in the project's own order
  * that is not set aside. So the key can never be the reason a job reads as having no
  * source, and deleting it puts the job back exactly where it started.
+ *
+ * THE ONE LINE OF WHY SITS HERE TOO (ADR 0232). The trade's own practice is that an
+ * alternative is never handed over bare: each one carries a one-line reason for
+ * existing — "straightforward, can feed into the SEO keyword" against "playful, with
+ * use of an expression" (the same F5). That line is a fact about which document the job
+ * holds, not a line of the writing, so it lives beside the choice it explains rather
+ * than inside a document: one string per document id, on the same key, under the same
+ * residue-free rule.
  */
 
 /** The `metadata` key the live document and the set-aside ones are stored under. Never renamed. */
@@ -428,6 +436,11 @@ export interface LiveDocumentRecord {
   liveId?: string
   /** The documents the writer set aside, by id, in the order they were set aside. */
   setAsideIds?: readonly string[]
+  /**
+   * The one line of why, per document id (ADR 0232). A document with nothing written
+   * about it has no entry — never an empty string, so the record stays residue-free.
+   */
+  reasons?: Readonly<Record<string, string>>
 }
 
 /**
@@ -441,21 +454,44 @@ export interface LiveDocumentRecord {
 export function liveDocumentRecordOf(project: LiveDocumentCarrier): LiveDocumentRecord | null {
   const raw = project.metadata?.[PROJECT_LIVE_DOCUMENT_KEY]
   if (typeof raw !== 'object' || raw === null) return null
-  const { liveId, setAsideIds } = raw as { liveId?: unknown; setAsideIds?: unknown }
+  const { liveId, setAsideIds, reasons } = raw as {
+    liveId?: unknown
+    setAsideIds?: unknown
+    reasons?: unknown
+  }
   const id = typeof liveId === 'string' && liveId.trim() !== '' ? liveId : undefined
   const aside = Array.isArray(setAsideIds)
     ? setAsideIds.filter((value): value is string => typeof value === 'string' && value.trim() !== '')
     : undefined
-  if (id === undefined && (aside === undefined || aside.length === 0)) return null
+  // The same tolerance one level down: a bag whose `reasons` is not an object, or whose
+  // entries are not strings, keeps the entries that read and drops the rest.
+  const why = readReasons(reasons)
+  if (id === undefined && (aside === undefined || aside.length === 0) && why === undefined) return null
   return {
     ...(id === undefined ? {} : { liveId: id }),
     ...(aside === undefined || aside.length === 0 ? {} : { setAsideIds: aside }),
+    ...(why === undefined ? {} : { reasons: why }),
   }
+}
+
+/** The stored `reasons` map, cleaned of anything that is not a written line. */
+function readReasons(raw: unknown): Record<string, string> | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined
+  const kept: Record<string, string> = {}
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'string' && value.trim() !== '') kept[id] = value
+  }
+  return Object.keys(kept).length === 0 ? undefined : kept
 }
 
 /** Has the writer set this document aside? False for every project with no record. */
 export function documentIsSetAside(project: LiveDocumentCarrier, id: string): boolean {
   return (liveDocumentRecordOf(project)?.setAsideIds ?? []).includes(id)
+}
+
+/** The one line the writer wrote about this document, or '' when they wrote none. */
+export function documentReasonOf(project: LiveDocumentCarrier, id: string): string {
+  return liveDocumentRecordOf(project)?.reasons?.[id] ?? ''
 }
 
 /**
@@ -503,7 +539,13 @@ export function withLiveDocument<T extends LiveDocumentCarrier>(project: T, id: 
   const current = liveDocumentRecordOf(project)
   const aside = (current?.setAsideIds ?? []).filter((candidate) => candidate !== id)
   if (current?.liveId === id && aside.length === (current?.setAsideIds ?? []).length) return project
-  return writeLiveDocumentRecord(project, { liveId: id, setAsideIds: aside })
+  // The lines of why are carried through untouched: they say why each alternative
+  // exists, which does not change because a different one went in the hand-off.
+  return writeLiveDocumentRecord(project, {
+    liveId: id,
+    setAsideIds: aside,
+    ...(current?.reasons === undefined ? {} : { reasons: current.reasons }),
+  })
 }
 
 /**
@@ -532,6 +574,45 @@ export function withDocumentSetAside<T extends LiveDocumentCarrier>(
   return writeLiveDocumentRecord(project, {
     ...(current?.liveId === undefined ? {} : { liveId: current.liveId }),
     setAsideIds: next,
+    // Setting one aside keeps its line: the writer said why it exists, and putting it
+    // out of the hand-off is not unsaying it.
+    ...(current?.reasons === undefined ? {} : { reasons: current.reasons }),
+  })
+}
+
+/**
+ * Write, change or clear the ONE LINE OF WHY on a document (ADR 0232).
+ *
+ * The line belongs to the document it explains, so it is keyed by document id and no
+ * other fact moves with it — a writer can say why an alternative exists long before
+ * deciding which one goes in the hand-off, and the two acts never overwrite each other.
+ *
+ * RESIDUE-FREE at both grains: a line the writer empties deletes its entry, and the last
+ * entry deleted takes the `reasons` map with it, so a project ends byte-identical to one
+ * that never carried a line — the rule the whole record already follows, which is what
+ * makes ⌘Z leave nothing behind. The text is stored EXACTLY as typed (never trimmed),
+ * because trimming would move the caret while the writer is between two words; it is
+ * only the emptiness test that ignores whitespace.
+ *
+ * Returns the SAME reference on a no-op, and never stamps `updatedAt`: a fact about the
+ * job, not an edit to the writing (ADR 0226 §4).
+ */
+export function withDocumentReason<T extends LiveDocumentCarrier>(
+  project: T,
+  id: string,
+  text: string,
+): T {
+  const current = liveDocumentRecordOf(project)
+  const held = current?.reasons ?? {}
+  const written = text.trim() === '' ? undefined : text
+  if ((held[id] ?? undefined) === written) return project
+  const next: Record<string, string> = { ...held }
+  if (written === undefined) delete next[id]
+  else next[id] = written
+  return writeLiveDocumentRecord(project, {
+    ...(current?.liveId === undefined ? {} : { liveId: current.liveId }),
+    ...(current?.setAsideIds === undefined ? {} : { setAsideIds: current.setAsideIds }),
+    ...(Object.keys(next).length === 0 ? {} : { reasons: next }),
   })
 }
 
@@ -547,7 +628,9 @@ function writeLiveDocumentRecord<T extends LiveDocumentCarrier>(
   record: LiveDocumentRecord,
 ): T {
   const aside = record.setAsideIds ?? []
-  if (record.liveId === undefined && aside.length === 0) {
+  const reasons = record.reasons ?? {}
+  const anyReason = Object.keys(reasons).length > 0
+  if (record.liveId === undefined && aside.length === 0 && !anyReason) {
     if (project.metadata?.[PROJECT_LIVE_DOCUMENT_KEY] === undefined) return project
     const metadata = { ...project.metadata }
     delete metadata[PROJECT_LIVE_DOCUMENT_KEY]
@@ -556,6 +639,7 @@ function writeLiveDocumentRecord<T extends LiveDocumentCarrier>(
   const stored: LiveDocumentRecord = {
     ...(record.liveId === undefined ? {} : { liveId: record.liveId }),
     ...(aside.length === 0 ? {} : { setAsideIds: aside }),
+    ...(anyReason ? { reasons } : {}),
   }
   return { ...project, metadata: { ...project.metadata, [PROJECT_LIVE_DOCUMENT_KEY]: stored } }
 }

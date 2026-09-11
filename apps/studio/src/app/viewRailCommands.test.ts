@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
-import { NO_BRIEF_WHY, NO_DELIVERABLES_WHY, NO_PACKAGING_WHY } from '@/shared/commandFacts'
+import {
+  NO_BRIEF_WHY,
+  NO_DELIVERABLES_WHY,
+  NO_LIVE_DOCUMENT_WHY,
+  NO_PACKAGING_WHY,
+} from '@/shared/commandFacts'
 import {
   commandEnabled,
   commandUnavailableReason,
@@ -98,6 +103,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     reelsLens: false,
     prompterLens: false,
     previewLens: false,
+    sideBySideLens: false,
     coverageLens: false,
     marks: { comments: true, sourceLinks: true, screenNotes: true, shotPassages: true, doNotTranslate: true },
     shotListLabel: 'Shot list',
@@ -118,6 +124,7 @@ function editorBridge(overrides: Partial<EditorCommandBridge> = {}): EditorComma
     toggleReelsLens: () => {},
     togglePrompterLens: () => {},
     togglePreviewLens: () => {},
+    toggleSideBySideLens: () => {},
     toggleCoverageLens: () => {},
     defaultLayout: () => {},
     hidePanels: () => {},
@@ -167,11 +174,22 @@ const LENS_IDS = [
   'view.lens.coverage',
   'view.lens.teleprompter',
   'view.lens.preview',
+  // The seventh (ADR 0232). It joins this list because the go-there contract is the
+  // same for it; its own gate is a project fact, proved in its own describe below.
+  'view.lens.sideBySide',
 ] as const
 
-describe('the six lens rows go there from anywhere (ADR 0137)', () => {
+describe('the seven lens rows go there from anywhere (ADR 0137)', () => {
   it('every lens row is live while a project view hides the manuscript', () => {
-    const overBrief = editorCtx({ manuscriptOnScreen: false, projectViewOnScreen: 'brief' })
+    // `liveDocumentDeclared` is switched on here and nowhere else in this fixture: the
+    // Video script this context describes is a project type that declares NO live
+    // document (ADR 0231), and this test is about the go-there contract rather than
+    // about any row's own gate.
+    const overBrief = editorCtx({
+      manuscriptOnScreen: false,
+      projectViewOnScreen: 'brief',
+      liveDocumentDeclared: true,
+    })
     for (const id of LENS_IDS) {
       const row = byId(overBrief, id)
       expect(row, `${id} should exist`).toBeDefined()
@@ -180,15 +198,18 @@ describe('the six lens rows go there from anywhere (ADR 0137)', () => {
     }
   })
 
-  it('the three format-bound lenses grey with their reason on a Format that declares none', () => {
+  it('the four gated lenses grey with their reason where the Format or the project declares none', () => {
     // A Newsletter, Thread or Article: no Shorts to read, no prompter read, no video
-    // frame (ADR 0169). The rows stay in the menu and grey with a reason — a command that
-    // does not apply is greyed, never hidden (ADR 0013).
+    // frame (ADR 0169). And a project type that names no live document (ADR 0231) has no
+    // set of alternatives for Side by side to read against each other. The rows stay in
+    // the menu and grey with a reason — a command that does not apply is greyed, never
+    // hidden (ADR 0013).
     const text = editorCtx({ reelCapable: false, prompterDeclared: false, videoFrameDeclared: false })
     const expected: Record<string, string> = {
       'view.lens.reels': 'This format does not use Shorts.',
       'view.lens.teleprompter': 'This format is not read off a prompter.',
       'view.lens.preview': 'This format has no video frame to preview.',
+      'view.lens.sideBySide': NO_LIVE_DOCUMENT_WHY,
     }
     for (const [id, why] of Object.entries(expected)) {
       const row = byId(text, id)!
@@ -235,6 +256,59 @@ describe('the six lens rows go there from anywhere (ADR 0137)', () => {
     })
     byId(overPackaging, 'view.lens.skim')!.run(overPackaging)
     expect(toggleSkimLens).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * SIDE BY SIDE'S OWN GATE (ADR 0232) — the one lens row whose condition is the PROJECT's
+ * rather than the Format's, which is why it needs its own claims rather than a line in
+ * the table above.
+ */
+describe('the Side by side row is gated on the project type (ADR 0232)', () => {
+  it('sits with the lenses, after Preview, with no shortcut', () => {
+    const ctx = editorCtx({ liveDocumentDeclared: true })
+    const row = byId(ctx, 'view.lens.sideBySide')!
+    expect(row.label).toBe('Side by side')
+    expect(row.menu).toEqual(['View'])
+    expect(row.group).toBe('lenses')
+    expect(row.shortcut).toBeUndefined()
+    const lenses = resolveCommands(ctx)
+      .filter((command) => command.group === 'lenses')
+      .map((command) => command.id)
+    expect(lenses[lenses.length - 1]).toBe('view.lens.sideBySide')
+  })
+
+  it('is live when the project type names a document it hands off', () => {
+    const campaign = editorCtx({ liveDocumentDeclared: true })
+    expect(commandEnabled(byId(campaign, 'view.lens.sideBySide')!, campaign)).toBe(true)
+    expect(commandUnavailableReason(byId(campaign, 'view.lens.sideBySide')!, campaign)).toBeNull()
+  })
+
+  it('greys with the sentence the File menu’s cull rows already use, never a second wording', () => {
+    // One fact, one home: `NO_LIVE_DOCUMENT_WHY` was written for ADR 0231's three File
+    // rows, and this row reads the same string rather than spelling it again.
+    const video = editorCtx()
+    expect(commandEnabled(byId(video, 'view.lens.sideBySide')!, video)).toBe(false)
+    expect(commandUnavailableReason(byId(video, 'view.lens.sideBySide')!, video)).toBe(
+      NO_LIVE_DOCUMENT_WHY,
+    )
+  })
+
+  it('ticks only while it is actually showing, and runs the bridge toggle', () => {
+    const behindBrief = editorCtx({
+      liveDocumentDeclared: true,
+      manuscriptOnScreen: false,
+      projectViewOnScreen: 'brief',
+      sideBySideLens: true,
+    })
+    expect(byId(behindBrief, 'view.lens.sideBySide')!.checked?.(behindBrief)).toBe(false)
+    const showing = editorCtx({ liveDocumentDeclared: true, sideBySideLens: true })
+    expect(byId(showing, 'view.lens.sideBySide')!.checked?.(showing)).toBe(true)
+
+    const toggleSideBySideLens = vi.fn()
+    const ctx = editorCtx({ liveDocumentDeclared: true, toggleSideBySideLens })
+    byId(ctx, 'view.lens.sideBySide')!.run(ctx)
+    expect(toggleSideBySideLens).toHaveBeenCalledTimes(1)
   })
 })
 

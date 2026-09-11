@@ -136,6 +136,7 @@ import {
   HANDOFF_NO_RECIPE_WHY,
   NO_BRIEF_WHY,
   NO_DELIVERABLES_WHY,
+  NO_LIVE_DOCUMENT_WHY,
   NO_PACKAGING_WHY,
 } from '@/shared/commandFacts'
 import {
@@ -147,6 +148,7 @@ import {
   BookIcon,
   BriefIcon,
   ClipIcon,
+  ColumnsIcon,
   DeliverablesIcon,
   EyeIcon,
   FocusIcon,
@@ -580,6 +582,8 @@ export interface EditorCommandBridge {
   prompterLens: boolean
   /** Is the Preview lens up — the script played through as a video mockup (ADR 0074)? */
   previewLens: boolean
+  /** Is Side by side up — the job's alternatives read against each other (ADR 0232)? */
+  sideBySideLens: boolean
   /**
    * Which anchored kinds the manuscript is drawing (View ▸ Marks, N1). Show/hide only:
    * a mark that is not drawn is still a record, still counted, still reachable, and the
@@ -707,6 +711,8 @@ export interface EditorCommandBridge {
   togglePreviewLens: () => void
   /** Same rule again: turning Coverage on puts whichever other read lens was up away. */
   toggleCoverageLens: () => void
+  /** And again for Side by side — one lens up at a time, whichever door it came through. */
+  toggleSideBySideLens: () => void
   defaultLayout: () => void
   hidePanels: () => void
   saveLayout: () => void
@@ -759,6 +765,17 @@ export interface EditorCommandBridge {
    * that declares none has nothing for it to draw. Optional, same conservative default.
    */
   videoFrameDeclared?: boolean
+  /**
+   * Whether this kind of PROJECT declares a live document Format (ADR 0231's
+   * `liveDocumentFormatId`, read through `liveDocumentFormatFor`) — the one fact Side by
+   * side needs, because a job with no live Format has no set of alternatives to read
+   * against each other: it hands off every document it holds. Unlike the three above it
+   * is a fact about the project TYPE rather than the open document's Format, which is
+   * why it is its own field and not folded into `handoff` (that one also answers "where
+   * does the OPEN document stand", and goes null with no document open). Optional, with
+   * the same conservative absent-is-false default.
+   */
+  liveDocumentDeclared?: boolean
   /** Open the one Inspector composer used by button, menu and palette. */
   addHeldBeat: () => void
   /** Add a comment to a valid selected manuscript body range. */
@@ -1697,6 +1714,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [prompterLens, setPrompterLens] = useState(false)
   // Preview — the script played through as a video mockup (ADR 0074).
   const [previewLens, setPreviewLens] = useState(false)
+  // Side by side — the job's alternatives read against each other (ADR 0232).
+  const [sideBySideLens, setSideBySideLens] = useState(false)
   // History-only A/B selection; these are saved snapshots, not the live draft.
   const [comparisonSelection, setComparisonSelection] = useState<string[]>([])
   const [comparisonVersions, setComparisonVersions] = useState<[DocumentVersion, DocumentVersion] | null>(null)
@@ -1705,7 +1724,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Skim, Reels and Coverage, so no route can leave an older lens behind to reappear
   // when the writer returns to the manuscript.
   const transitionReadLens = useCallback((
-    target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview' | 'comparison',
+    target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview' | 'sideBySide' | 'comparison',
     comparison: [DocumentVersion, DocumentVersion] | null = null,
   ) => {
     setSkimLens(target === 'skim')
@@ -1713,6 +1732,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setCoverageLens(target === 'coverage')
     setPrompterLens(target === 'prompter')
     setPreviewLens(target === 'preview')
+    setSideBySideLens(target === 'sideBySide')
     setComparisonVersions(target === 'comparison' ? comparison : null)
   }, [])
   const showSkim = useCallback((on: boolean) => transitionReadLens(on ? 'skim' : 'manuscript'), [transitionReadLens])
@@ -1739,7 +1759,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
    * behind the view.
    */
   const pressReadLens = useCallback(
-    (target: 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview', on: boolean) => {
+    (target: 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview' | 'sideBySide', on: boolean) => {
       if (projectView !== null) {
         setProjectView(null)
         transitionReadLens(target)
@@ -3426,6 +3446,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // `aspectRatio`. Same shape as the four flags above.
   const prompterDeclared = activeFormat?.previewLenses.includes('preview.teleprompter') === true
   const videoFrameDeclared = activeFormat?.aspectRatio !== undefined
+  // Side by side's own gate (ADR 0232), one level up from those two: not what this
+  // FORMAT can do, but whether this kind of PROJECT names one Format as the one it hands
+  // off (ADR 0231). A campaign does — the alternatives are its Messages; a video job does
+  // not, and hands off every document it holds. Resolved once in the provider, read here.
+  const liveDocumentDeclared = liveDocument.formatId !== null
   // A boolean dep, not the section OBJECT (fresh every keystroke) — the guard only
   // ever asks whether a section is selected at all (ADR 0153).
   const hasSelectedSection = selectedSection !== null && selectedSection !== undefined
@@ -4554,6 +4579,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       coverageLens,
       prompterLens,
       previewLens,
+      sideBySideLens,
       marks,
       setAllMarks,
       toggleMark,
@@ -4598,6 +4624,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       toggleCoverageLens: () => pressReadLens('coverage', coverageLens),
       togglePrompterLens: () => pressReadLens('prompter', prompterLens),
       togglePreviewLens: () => pressReadLens('preview', previewLens),
+      toggleSideBySideLens: () => pressReadLens('sideBySide', sideBySideLens),
       defaultLayout: applyDefaultLayout,
       hidePanels: applyFocusLayout,
       saveLayout: saveCurrentLayout,
@@ -4616,6 +4643,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       reelCapable,
       prompterDeclared,
       videoFrameDeclared,
+      liveDocumentDeclared,
       addHeldBeat: openHeldBeatComposer,
       addComment: openCommentComposer,
       canAddComment,
@@ -4707,6 +4735,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       coverageLens,
       prompterLens,
       previewLens,
+      sideBySideLens,
       marks,
       setAllMarks,
       toggleMark,
@@ -4741,6 +4770,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       reelCapable,
       prompterDeclared,
       videoFrameDeclared,
+      liveDocumentDeclared,
       spokenSurface,
       openHeldBeatComposer,
       openCommentComposer,
@@ -4836,6 +4866,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     { kind: 'toggle', label: 'Coverage', Icon: LinkIcon, pressed: manuscriptOnScreen && coverageLens, press: () => pressReadLens('coverage', coverageLens) },
     { kind: 'toggle', label: 'Teleprompter', Icon: PrompterIcon, pressed: manuscriptOnScreen && prompterLens, disabled: !prompterDeclared, disabledReason: 'This format is not read off a prompter.', press: () => pressReadLens('prompter', prompterLens) },
     { kind: 'toggle', label: 'Preview', Icon: PlayIcon, pressed: manuscriptOnScreen && previewLens, disabled: !videoFrameDeclared, disabledReason: 'This format has no video frame to preview.', press: () => pressReadLens('preview', previewLens) },
+    // Side by side's condition is the PROJECT's, not the Format's (ADR 0232) — the same
+    // sentence its View-menu row greys with, from the one home that already spells it
+    // (`NO_LIVE_DOCUMENT_WHY`, written for ADR 0231's three File rows).
+    { kind: 'toggle', label: 'Side by side', Icon: ColumnsIcon, pressed: manuscriptOnScreen && sideBySideLens, disabled: !liveDocumentDeclared, disabledReason: NO_LIVE_DOCUMENT_WHY, press: () => pressReadLens('sideBySide', sideBySideLens) },
     { kind: 'separator', id: 'sep-views' },
     ...(
       [
@@ -5182,6 +5216,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           prompter={prompterLens}
           onPrompterChange={showPrompter}
           preview={previewLens}
+          sideBySide={sideBySideLens}
           onPreviewChange={showPreview}
           deliverableProfile={deliverablesProfile}
           tempo={spokenTempo}

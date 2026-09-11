@@ -105,6 +105,7 @@ import {
   resolveProjectBrief,
   liveDocumentRecordOf,
   resolveLiveDocument,
+  withDocumentReason,
   withDocumentSetAside,
   withLiveDocument,
   withProjectBrief,
@@ -882,6 +883,11 @@ export interface StudioValue {
     formatId: string | null
     id: string | null
     setAsideIds: readonly string[]
+    /**
+     * The one line of why per document id (ADR 0232), read off the same record. Empty
+     * for a job nobody has written a line on.
+     */
+    reasons: Readonly<Record<string, string>>
   }
   /**
    * Put this document in the hand-off (ADR 0231). One undoable step on the project
@@ -894,6 +900,12 @@ export interface StudioValue {
    * refused: the writer puts another one in the hand-off first.
    */
   setDocumentAside: (id: string, aside: boolean) => void
+  /**
+   * The one line of why on this document (ADR 0232) — typed, so it coalesces into one
+   * undo step per document the way every other field in this studio does. Emptying it
+   * takes the line off, leaving the project as it was before any line was written.
+   */
+  setDocumentReason: (id: string, text: string) => void
   /** This project's own names and terms. Empty for a project that has never had any. */
   projectTerms: readonly LexiconEntry[]
   /**
@@ -1602,7 +1614,12 @@ export function StudioProvider({
    * reads, so adding or removing a document re-answers it.
    */
   const liveDocument = useMemo(() => {
-    const none = { formatId: null, id: null, setAsideIds: [] as readonly string[] }
+    const none = {
+      formatId: null,
+      id: null,
+      setAsideIds: [] as readonly string[],
+      reasons: {} as Readonly<Record<string, string>>,
+    }
     if (!activeProjectRecord) return none
     const formatId = liveDocumentFormatFor(projectTypeFor(projectTypeIdOf(activeProjectRecord)))
     if (formatId === null) return none
@@ -1610,10 +1627,12 @@ export function StudioProvider({
       groupDocumentsByProject(documents, projects).find(
         (group) => group.project.id === activeProjectRecord.id,
       )?.documents ?? []
+    const record = liveDocumentRecordOf(activeProjectRecord)
     return {
       formatId,
       id: resolveLiveDocument(activeProjectRecord, members, formatId),
-      setAsideIds: liveDocumentRecordOf(activeProjectRecord)?.setAsideIds ?? [],
+      setAsideIds: record?.setAsideIds ?? [],
+      reasons: record?.reasons ?? {},
     }
   }, [activeProjectRecord, documents, projects])
   /**
@@ -1979,6 +1998,38 @@ export function StudioProvider({
       if (nextProject === project) return
       const filed = takesRef.current
       commitSnapshot({ doc, takes: filed, project }, { doc, takes: filed, project: nextProject })
+    },
+    [commitSnapshot, projectOf],
+  )
+
+  /**
+   * THE ONE LINE OF WHY (ADR 0232) — the two acts above with one difference, and it is
+   * the difference that matters: this one is TYPED, so it carries a coalesce key.
+   *
+   * The key names the document being written about (`handoff-reason:<id>`), which is the
+   * shape every other typed field in this studio uses (`section:<id>:body`,
+   * `brief:<field>`, `handoff-note:<id>`): a run of keystrokes about ONE document folds
+   * into one ⌘Z step, and moving to the next document's line cuts a new one. Without it
+   * every letter would be its own undo step, which is the defect `commitSnapshot`'s
+   * coalesce parameter exists to prevent.
+   *
+   * Everything else is the cull acts': the project record's own door, no `dirty`, no
+   * `updatedAt` — the manuscript did not change (ADR 0226 §4).
+   */
+  const setDocumentReason = useCallback(
+    (id: string, text: string) => {
+      const doc = activeDocRef.current
+      if (!doc) return
+      const project = projectOf(doc)
+      if (!project) return
+      const nextProject = withDocumentReason(project, id, text)
+      if (nextProject === project) return
+      const filed = takesRef.current
+      commitSnapshot(
+        { doc, takes: filed, project },
+        { doc, takes: filed, project: nextProject },
+        { coalesceKey: `handoff-reason:${id}` },
+      )
     },
     [commitSnapshot, projectOf],
   )
@@ -5872,6 +5923,7 @@ export function StudioProvider({
       liveDocument,
       useDocumentInHandoff,
       setDocumentAside,
+      setDocumentReason,
       editProjectTerms,
       renameTermEverywhere,
       renameKeywordEverywhere,
@@ -6060,6 +6112,7 @@ export function StudioProvider({
       liveDocument,
       useDocumentInHandoff,
       setDocumentAside,
+      setDocumentReason,
       editProjectTerms,
       renameTermEverywhere,
       renameKeywordEverywhere,

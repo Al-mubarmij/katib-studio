@@ -61,8 +61,8 @@ import { ManuscriptMasthead, soloSectionCounts } from '../ManuscriptMasthead'
 /**
  * The read lenses, fetched on the first press of one (ADR 0188).
  *
- * They are a way of READING what is written — Skim, Coverage, Reels, the teleprompter
- * and Preview — and only one can be up at a time, so a writer who stays on the canvas
+ * They are a way of READING what is written — Skim, Coverage, Reels, the teleprompter,
+ * Preview and Side by side — and only one can be up at a time, so a writer who stays on the canvas
  * never downloads any of them. One module boundary (`readLenses.ts`) for the whole
  * family, because pressing one lens after another is one piece of work. Each named
  * export re-maps to a default for `React.lazy`, the shape the app shell already ships
@@ -75,6 +75,9 @@ const TeleprompterLens = lazy(() =>
   import('../readLenses').then((m) => ({ default: m.TeleprompterLens })),
 )
 const PreviewLens = lazy(() => import('../readLenses').then((m) => ({ default: m.PreviewLens })))
+const SideBySideLens = lazy(() =>
+  import('../readLenses').then((m) => ({ default: m.SideBySideLens })),
+)
 import {
   useProseCanvas,
   type AtMenuOpen,
@@ -261,6 +264,14 @@ interface ProseCanvasProps {
   /** The Preview lens (ADR 0074) — the script played through as a video mockup; fifth of the family. */
   preview: boolean
   onPreviewChange: (on: boolean) => void
+  /**
+   * Side by side (ADR 0232) — the job's alternatives read against each other; sixth of
+   * this family and the seventh lens. It takes no `on…Change` partner, unlike the five
+   * above: those exist only so `pickSection` can leave a lens and drop the writer into
+   * the section they pressed, and this lens has no row to press — it is the job's OTHER
+   * documents beside this one, and nothing in it names a place in the open manuscript.
+   */
+  sideBySide: boolean
   /** The deliverable profile (the pack seam) the Preview lens reads for its layer availability and caption norms. */
   deliverableProfile: DeliverablesProfile | null
   /** The one resolved, pace-aware spoken tempo (words a minute) the Preview clock times the script by. */
@@ -328,6 +339,7 @@ export function ProseCanvas({
   onPrompterChange,
   preview,
   onPreviewChange,
+  sideBySide,
   deliverableProfile,
   tempo,
   comparisonLens,
@@ -361,7 +373,8 @@ export function ProseCanvas({
 
   // Skim, Reels and Coverage all REPLACE the page with a read view, so "am I reading?"
   // is one question with one answer.
-  const lensOn = skim || reels || coverage || prompter || preview || comparisonLens != null
+  const lensOn =
+    skim || reels || coverage || prompter || preview || sideBySide || comparisonLens != null
 
   // The scene marker (HOOK, COLD OPEN) beside a heading. It earns its place only when
   // the writer's own title says something different — otherwise the line would read
@@ -1045,6 +1058,7 @@ export function ProseCanvas({
             {reels && <ReelsLens onPick={pickSection} />}
             {coverage && <CoverageView onPick={pickSection} />}
             {prompter && <TeleprompterLens onPick={pickSection} />}
+            {sideBySide && <SideBySideLens />}
             {preview && activeDocument && (
               <PreviewLens
                 document={activeDocument}

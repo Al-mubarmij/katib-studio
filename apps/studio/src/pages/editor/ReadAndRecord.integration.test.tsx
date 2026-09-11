@@ -186,6 +186,9 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       'Coverage',
       'Teleprompter',
       'Preview',
+      // Side by side, the seventh lens (ADR 0232) — the job's alternatives read against
+      // each other. Last of the lens run, so the read lenses stay one unbroken block.
+      'Side by side',
       'Brief',
       'Packaging',
       'Deliverables',
@@ -219,6 +222,7 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
       'Coverage',
       'Teleprompter',
       'Preview',
+      'Side by side',
       // The view rail's second run (ADR 0137): the three project views as commands,
       // bounded by the bar's own sep dots, ahead of the panel toggles they must stay
       // distinct from (a view switch replaces the centre; a panel augments it).

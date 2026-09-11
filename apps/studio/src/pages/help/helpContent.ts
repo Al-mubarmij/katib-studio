@@ -409,6 +409,13 @@ const CRAFT: HelpPage = {
           note: 'Which parts of the page rest on a source. Presence, never a verdict.',
         },
         {
+          // ADR 0232. One sentence, on the page that already lists the other lenses: what
+          // it shows and what you do in it. Which kinds of project offer it is the greyed
+          // row's own sentence, not a second line here.
+          term: 'Side by side (View > Side by side)',
+          note: 'The alternatives you wrote from one brief, read against each other section by section. Pick the one that goes in the hand-off, and write one line about why.',
+        },
+        {
           term: 'Review writing (View > Review writing)',
           note: 'Runs the on-demand checks — filler, echoes, clichés, filter words, a weak opening, numbers — and lists what it found in Findings. Findings is also where a comment or a link whose anchor has come loose shows up.',
         },
