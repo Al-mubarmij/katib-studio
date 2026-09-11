@@ -8,10 +8,10 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 
 | Rank | Id | Family | Title | State | Remains | ADR | Date |
 |---|---|---|---|---|---|---|---|
-| 1 | R1 | records | Law and status: CLAUDE.md, HANDOFF, NOW, LOG, the roadmap table, the registers | active | — | 0221 0222 | 2026-09-11 |
-| 2 | R2 | records | Decisions: supersession written back, Decision sections current, README lines | planned | — | — | — |
+| 1 | R1 | records | Law and status: CLAUDE.md, HANDOFF, NOW, LOG, the roadmap table, the registers | landed | — | 0221 0222 | 2026-09-11 |
+| 2 | R2 | records | Decisions: supersession written back, Decision sections current, README lines | active | — | 0221 | 2026-09-11 |
 | 3 | R3 | records | Reference: an index by genre, dead files archived, banners, index rows required | planned | — | — | — |
-| 4 | R4 | records | Atlas and 360: the research-pass count fixed, the Facebook caveat stated once | planned | — | — | — |
+| 4 | R4 | records | Atlas and 360: the research-pass count fixed, the Facebook caveat stated once | landed | — | 0221 | 2026-09-11 |
 | 5 | R5 | records | Memory: old-Deewan files deleted, CLAUDE.md duplicates deleted, index rebuilt | planned | — | — | — |
 | 6 | C0 | copywriting | The live core of the Copywriter Studio: what surrounds the writer while writing | waiting | A24: the owner rules on eleven lines | — | 2026-09-06 |
 | 7 | C1 | copywriting | The ad set, the Ad-Variant Matrix | deviated | The result card and the feed card; the slots and their caps shipped | 0201 0202 0206 | 2026-09-05 |

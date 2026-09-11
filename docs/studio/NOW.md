@@ -58,9 +58,10 @@ HEAD from `git log`, never from here.
 
 ## 3. The active unit
 
-**R1, records: law and status (ADR 0221, ADR 0222).** Started 2026-09-11. Stop line: the
-record re-cut as ADR 0221 §3 lists, the gate green, no application code changed. Then R2 to
-R5, one commit each, in the roadmap's rank order.
+**R2, records: decisions written back (ADR 0221 §3).** R1 landed 2026-09-11 (`f85026a1`).
+R3, R4 and R5 run beside R2 this session, each its own gated commit on `main`; the roadmap
+row ticks as each lands. Stop line for the family: the record re-cut as ADR 0221 §3 lists,
+no application code changed.
 
 After R5 the road resumes at the copywriter: the owner rules on part 7 §6.2's eleven lines
 (open-questions A24), then C0, the studio around the copywriter, planned from

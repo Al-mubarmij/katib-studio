@@ -104,9 +104,9 @@ records why history is hard to redact afterwards. Two things in this folder woul
 - `_archive/person-first-2026-09-01/13-EMAIL-GOOGLE-WORKSPACE.md` line 24 names the owner's personal Gmail address as the account's contact. It is his own address in his own private repository, so it was left as written rather than edited on the way in.
 - Several archived documents name the owner's professional identity and following, which the brand-first ruling at D12 deliberately keeps unassociated from the studio.
 
-## Two things the documents get wrong about themselves
+## Two things the documents used to get wrong about themselves
 
-Both are left exactly as written. They are recorded here so a reader is not misled.
+Both were fixed by R4 on 2026-09-11 (ADR 0221). Recorded here so the fix has a paper trail.
 
-- `00-START-HERE.md` line 48 lists the research as R1 to R4. There are five passes, and the same document cites `research/R5-video-production.md` elsewhere.
-- The Facebook handle `katitbstudio.ktb` is flagged as a probable typo for `katibstudio.ktb` in six documents and was still unresolved when the set was written.
+- `00-START-HERE.md` and `13-GROUNDING.md` used to say the plan rests on four research passes. There are five; both files now say so and name `research/R5-video-production.md`.
+- The Facebook handle `katitbstudio.ktb` was flagged as a probable typo for `katibstudio.ktb` in six documents. The flag now lives once, in `04-SETUP-FACEBOOK.md`; the other five point to it.

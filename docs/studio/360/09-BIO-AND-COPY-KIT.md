@@ -14,7 +14,7 @@ limit is marked *(verify)*, confirm before pasting.
 > | X | `@katibstudio` |
 > | Instagram | `@katibstudio` |
 > | LinkedIn | `linkedin.com/company/katibstudio` |
-> | Facebook | `katitbstudio.ktb` — **⚠ verify: this reads "kati**t**b" with an extra "t," not "katib." If that is a typo in the registered username, fix it (Facebook allows one username change) — a misspelled brand name in the URL costs credibility.** |
+> | Facebook | `katitbstudio.ktb` (may be a typo; see `04-SETUP-FACEBOOK.md`) |
 > | TikTok | `katib.studio` (note the period) |
 > | Website | `katibstudio.com` |
 >

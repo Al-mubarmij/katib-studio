@@ -161,3 +161,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
 | 2026-09-06 | — | records | The discovery hand-off: part 6, the brief for the next session of research agents | — | c52ab95f |
 | 2026-09-06 | — | records | The copywriting discovery pass: five research entries, and the atlas swept for copy | — | 0e94821a |
 | 2026-09-11 | R1 | records | The record is a hierarchy: law, NOW, the log, the roadmap table, the registers | 0221 0222 | — |
+| 2026-09-11 | R4 | records | The 360 bundle counts five research passes; the Facebook handle caveat stated once | 0221 | — |

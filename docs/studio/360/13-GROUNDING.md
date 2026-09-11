@@ -1,7 +1,7 @@
 # Grounding — where every claim comes from
 
 **Written 2026-09-01.** This plan is grounded, not invented. It stands on four
-things: the live product and site, the owner's own decisions, four dated research
+things: the live product and site, the owner's own decisions, five dated research
 passes, and the studio's stated identity. This file is the honest ledger —
 including what the research could **not** verify, so nothing volatile is trusted
 blindly.
@@ -44,7 +44,7 @@ blindly.
   Hootsuite, Later) only corroborated, and are noted as lagging where they did.
 - **Nothing invented.** Anything the agents could not confirm is marked
   **UNVERIFIED** rather than guessed. Those flags are carried into the setup files.
-- **Written to disk as it landed**, so partial work survived — the four files are
+- **Written to disk as it landed**, so partial work survived — the five files are
   the durable record; this plan cites them.
 - **Discovery vs implementation.** The platform-setup research was implementation
   grounding (known platforms, known settings). `R4` was discovery — it was asked
@@ -59,7 +59,7 @@ matter for execution:
 
 | Item | Status | What to do |
 |---|---|---|
-| **The actual handles** | **Confirmed** 2026-09-01 (real handles in `09`) | One open flag: the Facebook username reads "kati**t**b" — verify/fix if it's a typo. Add TikTok to the site footer/`sameAs`. |
+| **The actual handles** | **Confirmed** 2026-09-01 (real handles in `09`) | The Facebook handle may be a typo; see `04-SETUP-FACEBOOK.md`. Add TikTok to the site footer/`sameAs`. |
 | **All X pricing** (Premium $3/8/40; gold $200/1,000) | Volatile; `help.x.com` blocked automated fetch | Re-verify at `x.com/premium_sign_up` before any spend. Month-1 plan spends nothing here anyway. |
 | **LinkedIn cover = 1,512×256** | LinkedIn's own page (fetched twice) vs blogs citing 1584×396 / 4200×700 | Design at 1512×256; confirm in the Edit-Page dialog. |
 | **Meta Verified business pricing** | Sources conflict | Do not quote a price; check `meta.com/meta-verified` at checkout. Deferred in month 1. |

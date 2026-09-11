@@ -128,8 +128,8 @@ habit of capturing real work as it happens.
 
 1. **Handles — CONFIRMED.** Real handles recorded in `09`: X/IG `@katibstudio`,
    LinkedIn `/company/katibstudio`, TikTok `katib.studio`, Facebook
-   `katitbstudio.ktb`. **One flag:** the Facebook username reads "kati**t**b" — if
-   that is a typo, fix it with the one allowed username change.
+   `katitbstudio.ktb`. The Facebook handle may be a typo; see
+   `04-SETUP-FACEBOOK.md` for the detail.
 2. **Founder amplification — grounded guidance (owner leaning "later").** This is
    **not purely preference** — there is a real, if small, grounded benefit.
    Research (`R4` / D12) is clear that no from-zero channel grows on its own;

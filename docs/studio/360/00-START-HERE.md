@@ -45,13 +45,13 @@ writes it). Nothing is announced.
 | `12-CARRIED-FORWARD.md` | What still stands from the archived plan, and what it replaces. |
 | `13-GROUNDING.md` | Where every claim comes from; the honest ledger of what to verify before spending. |
 | `14-GAPS-AND-POTENTIAL.md` | Blind spots, the highest-value untapped moves, risks, and the short list of decisions still owed. |
-| `research/R1`–`R4` | The four dated research passes the plan is built on. |
+| `research/R1`–`R5` | The five dated research passes the plan is built on. R1 to R4 cover platform setup; R5 covers video production. |
 
 ## Do this first (the setup order)
 
 1. **Handles are confirmed** (`09`): X/IG `@katibstudio`, LinkedIn
    `/company/katibstudio`, TikTok `katib.studio`, Facebook `katitbstudio.ktb`.
-   **Check the Facebook one** — it reads "kati**t**b"; fix if that's a typo.
+   The Facebook handle may be a typo; see `04-SETUP-FACEBOOK.md` for the detail.
 2. **Shared setup** — `02`: security baseline, recovery email, the Meta layer.
 3. **Assets and copy** — produce `08`'s asset kit from the real shipped identity
    (`brand/identity/`); confirm `09`'s copy kit.
