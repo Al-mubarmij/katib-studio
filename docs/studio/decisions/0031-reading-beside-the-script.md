@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-17
-- **Phase:** N4 of the next build sequence (`roadmap.md`; `next-phases-proposal-2026-08-17.md` §N4)
+- **Phase:** N4 of the next build sequence (`roadmap.md`; `docs/_archive/2026-09-11/next-phases-proposal-2026-08-17.md`, archived 2026-09-11 §N4)
 - **Builds on:** ADR 0003 (one continuous editable page), ADR 0004 (honest labelled values), ADR 0008 (complements ship together), ADR 0013 (the five containers and their budgets — **this ADR extends §2 deliberately**), ADR 0011 (explicit save; no autosave), ADR 0019 (the durable range substrate), ADR 0020 (exact Material-passage links), ADR 0023 (the project tree and its two click behaviours), ADR 0028 (the smooth-page contract and the marks ladder), ADR 0029 (one project is one video's job)
 - **Supersedes:** nothing. It **narrowly extends** ADR 0013 §2's Centre definition, which is written out in full below so the extension is a decision and not a drift. No persistence model, no undo route and no other container changes.
 

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-17
-- **Phase:** N5 of the next build sequence (`roadmap.md`; `next-phases-proposal-2026-08-17.md` §N5, decisions **D2** and **D4**)
+- **Phase:** N5 of the next build sequence (`roadmap.md`; `docs/_archive/2026-09-11/next-phases-proposal-2026-08-17.md`, archived 2026-09-11 §N5, decisions **D2** and **D4**)
 - **Builds on:** ADR 0003 (non-modal, one continuous page), ADR 0004 (honest labelled values, never a verdict), ADR 0013 (**the containers and their budgets — menus ≤6, status bar ≤6 slots, shelf ≤2 tabs**), ADR 0017 (Held Beats as declared silence), ADR 0024 (**the mock-frame drawing law, whose deferred list this revisits**), ADR 0030 (Shorts speak one language)
 - **Supersedes:** nothing. It **revises three written rules deliberately**, each named below so it is a decision and not a drift: the status bar's in-code "No buttons" comment, ADR 0024's deferral of a Home preview surface and neighbour tiles, and design audit §B's never-touch list (honoured for elevation, revised for material). No data model, no persistence, no undo route and no container changes.
 

@@ -32,6 +32,7 @@ const ENTRY_FILES = [
   'docs/README.md',
   'docs/studio/NOW.md',
   'docs/studio/HANDOFF.md',
+  'docs/studio/LOG.md',
   'docs/studio/roadmap.md',
   'docs/studio/OPEN-QUESTIONS.md',
   'docs/studio/FEATURE-REGISTER.md',

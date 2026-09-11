@@ -1,6 +1,6 @@
 # 0006 — Knowledge base: ADR + Diátaxis + archive + stop-rule
 
-**Status:** Accepted (2026-08-12, owner)
+**Status:** Accepted (2026-08-12, owner). **Amended by ADR 0221 (2026-09-11):** an ADR's Decision section is rewritten to the current state when an addendum changes it, with the old text kept below as dated history, so "append-only, never rewritten" now means the history is never lost, not that the Decision is never edited; and `docs/README.md`'s reading path is CLAUDE.md's hierarchy table.
 
 ## Context
 ~147 planning docs across three eras with no single source of truth; a 5-agent audit confirmed good ideas were lost between plan versions, and that new "synthesis/handoff" docs were written around the last correction while dropping prior good content. Decision IDs collided across projects.

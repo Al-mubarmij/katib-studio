@@ -3,7 +3,7 @@
 **Status:** Accepted (2026-08-12, owner direction). Executes ADR 0005 + 0003; carries `DEV-D-025` forward.
 
 ## Context
-The walking skeleton (ADR 0005) is: create → open → **edit as one continuous page** → save → list → drag-reorder, on **real persistence**. Two "one-way door" choices had to be pinned before any per-block feature attaches (see `architecture/OVERVIEW.md`): the stable-id model and the save model — plus the persistence backend.
+The walking skeleton (ADR 0005) is: create → open → **edit as one continuous page** → save → list → drag-reorder, on **real persistence**. Two "one-way door" choices had to be pinned before any per-block feature attaches (see `docs/_archive/2026-09-11/architecture-OVERVIEW.md`, archived 2026-09-11): the stable-id model and the save model — plus the persistence backend.
 
 ## Decision
 - **Document model.** A `StudioDocument` is one continuous piece = ordered `Section`s (`{ id, role?, title, body }`), in `packages/core` (`document.ts`). The section list is a **derived navigation view** over the one continuous page (ADR 0003), never a mode. Status is a plain `'draft' | 'revised' | 'final'` label (ADR 0004 — a labelled value, never a coloured dot or score).

@@ -149,7 +149,7 @@ _Three concurrent discovery passes grounding the owner-adopted mobile initiative
 - [Mechanical source/target pair checks — the whole landscape](source-target-pair-checks.md) — what shipped software checks across a piece written in two languages, non-scored and mechanical; Weblate read first-party, the rest search-summary only. Grounds ADR 0203. Checked 2026-09-05.
 - [Creative brief field names, and document-to-form import](brief-fields-and-document-to-form-import.md) — the canon’s own names for a brief’s fields in both languages, and what real importers do with a passage matching no field. Grounds ADR 0182. Checked 2026-09-04.
 
-## Research that predates this corpus (lives elsewhere; listed so it is not re-bought)
+## Research kept outside the corpus (listed so it is not re-bought)
 
 - `../reference/menus-terminology-research-2026-08-17.md` — menu-bar structure and writer-facing terminology, measured against macOS HIG, Word, Docs, Scrivener, Final Draft, Ulysses, Premiere, Final Cut. Used by ADR 0033 §4. Still the source for *what each app's menu bar contains*; for the published *rules* on grouping, destructive rows and similar command names, see [Menu ordering, dangerous rows, and near-identical command names](menu-ordering-and-command-names.md) above, which fills the gap it left.
 - `../reference/ui-craft-audit-2026-08-12.md` — the pro-studio bar audit and its rules.

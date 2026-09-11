@@ -1,7 +1,7 @@
 # Next-phase session prompts (2026-08-17)
 
 One self-contained prompt per phase, in the accepted order. Owner-confirmed via
-[`next-phases-proposal-2026-08-17.md`](next-phases-proposal-2026-08-17.md) (all decisions
+[`next-phases-proposal-2026-08-17.md`](../_archive/2026-09-11/next-phases-proposal-2026-08-17.md) (all decisions
 D1–D8 resolved there). Run P0 first, then N1…N8 in order unless the owner reorders.
 Paste one prompt per session. Every prompt assumes CLAUDE.md's first action (read
 HANDOFF.md, NOW.md, FEATURE-REGISTER.md) and repeats the invariants so it stands alone.
@@ -18,13 +18,13 @@ HANDOFF.md, NOW.md, FEATURE-REGISTER.md) and repeats the invariants so it stands
 
 ## P0 — Adopt the ledger (records only, no product code)
 
-> Adopt the owner-confirmed next-phase ledger into the project records. Read `docs/studio/next-phases-proposal-2026-08-17.md` (authoritative for what was decided, including decision statuses D1–D8) and the six evidence files it names in `reference/`. Then: (1) append the N1–N8 ledger to `roadmap.md` as the next build sequence, each phase with its one-line goal and its evidence citations; (2) rewrite `NOW.md`'s stop boundary: Phases 0–5 remain shipped history, the next authorized item is **N1 — A smooth page**, and the owner decisions D1–D8 are recorded with their dispositions (D1 approved — one project = one video's job, exactly one Script per Long-video project; D2 approved — context-menu option C + chrome depth; D3 approved as revised — bold/italic/underline/highlight/text-color as spans; D4 approved — quiet status-bar toggles; D5 confirmed — finish Reel→Short; D6 approved — quote-card text may come from the linked source's Direct quotation, always editable, three labelled states; D7 approved — keep the trade terms; D8 deferred — no Materials rename); (3) note in the register's dated-notes section that no `FR-U###` row moves at adoption — rows move when phases ship; (4) run `pnpm run studio:feature-register` and all checks. Do not modify product code in this session. Do not begin N1.
+> Adopt the owner-confirmed next-phase ledger into the project records. Read `docs/_archive/2026-09-11/next-phases-proposal-2026-08-17.md` (authoritative for what was decided, including decision statuses D1–D8) and the six evidence files it names in `reference/`. Then: (1) append the N1–N8 ledger to `roadmap.md` as the next build sequence, each phase with its one-line goal and its evidence citations; (2) rewrite `NOW.md`'s stop boundary: Phases 0–5 remain shipped history, the next authorized item is **N1 — A smooth page**, and the owner decisions D1–D8 are recorded with their dispositions (D1 approved — one project = one video's job, exactly one Script per Long-video project; D2 approved — context-menu option C + chrome depth; D3 approved as revised — bold/italic/underline/highlight/text-color as spans; D4 approved — quiet status-bar toggles; D5 confirmed — finish Reel→Short; D6 approved — quote-card text may come from the linked source's Direct quotation, always editable, three labelled states; D7 approved — keep the trade terms; D8 deferred — no Materials rename); (3) note in the register's dated-notes section that no `FR-U###` row moves at adoption — rows move when phases ship; (4) run `pnpm run studio:feature-register` and all checks. Do not modify product code in this session. Do not begin N1.
 
 ---
 
 ## N1 — A smooth page (+ the canvas marks ladder)
 
-> Build **N1 — A smooth page** per `docs/studio/next-phases-proposal-2026-08-17.md` §N1 (owner-authorized). Required reading first: `reference/interaction-qa-2026-08-17.md` (findings 1, 4, 6, 9, 11, 16, 18c), `reference/canvas-markup-conventions-2026-08-17.md` (the full inventory, the find/source-passage collision, and the toggle grammar), and the width-setting precedent in `reference/menus-terminology-research-2026-08-17.md`. Scope:
+> Build **N1 — A smooth page** per `docs/_archive/2026-09-11/next-phases-proposal-2026-08-17.md` §N1 (owner-authorized). Required reading first: `reference/interaction-qa-2026-08-17.md` (findings 1, 4, 6, 9, 11, 16, 18c), `reference/canvas-markup-conventions-2026-08-17.md` (the full inventory, the find/source-passage collision, and the toggle grammar), and the width-setting precedent in `reference/menus-terminology-research-2026-08-17.md`. Scope:
 > 1. Focus lands in the manuscript when a document opens; clicking in the gap between sections or below the last text places the caret in the nearest body.
 > 2. A newly added section (per-section “+” or menu) scrolls into view, takes focus in its title, and pulses using the existing Web-Animations jump-pulse (ProseMirror strips `class` from section nodes — reuse the shipped mechanism, do not add a decoration plugin for this).
 > 3. Selection bar: fix the stale-position flicker; on a cross-section selection, show the bar with only the actions that remain valid instead of vanishing.

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-17
-- **Phase:** N3 of the next build sequence (`roadmap.md`; `next-phases-proposal-2026-08-17.md` §N3)
+- **Phase:** N3 of the next build sequence (`roadmap.md`; `docs/_archive/2026-09-11/next-phases-proposal-2026-08-17.md`, archived 2026-09-11 §N3)
 - **Builds on:** ADR 0002 (packs are DATA), ADR 0004 (honest labelled values, never a verdict), ADR 0007 (formats are peers; a short is marked IN PLACE), ADR 0008 (complements ship together), ADR 0013 (one fact, one home; greyed never hidden), ADR 0015 (Two Clocks), ADR 0017 (held silence is exact), ADR 0024 (the mock-frame law), ADR 0025 (the Deliverables records and the words-not-pictures rule), ADR 0027 (the Hand off archive), ADR 0029 (one project is one video's job)
 - **Supersedes:** nothing. No persistence model, no container and no undo route changes.
 

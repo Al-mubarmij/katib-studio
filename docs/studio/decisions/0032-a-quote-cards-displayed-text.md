@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-17
-- **Phase:** N4 of the next build sequence (`roadmap.md`; `next-phases-proposal-2026-08-17.md` §N4, decision **D6**)
+- **Phase:** N4 of the next build sequence (`roadmap.md`; `docs/_archive/2026-09-11/next-phases-proposal-2026-08-17.md`, archived 2026-09-11 §N4, decision **D6**)
 - **Builds on:** ADR 0004 (honest labelled values, never a verdict), ADR 0008 (complements ship together), ADR 0013 (one fact, one home; greyed-with-a-reason, never hidden), ADR 0019 (the durable range substrate and visible detachment), ADR 0020 (exact Material-passage links), ADR 0024 (the mock-frame drawing law), ADR 0025 (**the anchored family this extends**), ADR 0026 (`FR-U166` Direct quotation and `FR-U250` Rights on a Material), ADR 0031 (reading beside the script — the sibling ADR of this phase)
 - **Supersedes:** nothing. It **narrowly extends** ADR 0025's "the quote is never a field" rule, which is quoted in full below so the extension is a decision and not a drift. No anchor lifecycle, no undo route and no container changes.
 

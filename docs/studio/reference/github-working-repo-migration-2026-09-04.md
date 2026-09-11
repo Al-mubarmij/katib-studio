@@ -147,8 +147,8 @@ git add docs/studio/360 && git commit
 **What the other guards say about these files.** None of them object. `size-limit` reads
 only `apps/studio/dist/assets/*.js` and `*.css` (`apps/studio/.size-limit.json`), so
 documents and SVGs never enter a budget unless they are imported into the studio bundle.
-`tools/check-studio-feature-register.mjs` reads only `FEATURE-REGISTER.md`, `union.json`,
-`roadmap.md` and `LAUNCHER-PROMPT.md`. `records.test.ts` budgets only NOW, HANDOFF,
+`tools/check-studio-feature-register.mjs` reads only `FEATURE-REGISTER.md`, `union.json`
+and `roadmap.md`. `records.test.ts` budgets only NOW, HANDOFF,
 `research/INDEX.md`, OPEN-QUESTIONS and `roadmap.md` — a new folder is unbudgeted. And
 `.gitignore` excludes nothing that would silently drop a `.md` or `.svg`.
 

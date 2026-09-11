@@ -136,20 +136,13 @@ for (const id of roadmapReferences) if (!ids.includes(id)) fail(`roadmap referen
 for (const id of [...current.next, ...current.sequenced]) if (!roadmapReferences.has(id)) fail(`${id} is next/sequenced but absent from roadmap`);
 
 const markdownRoutes = {
-  'CLAUDE.md': /\]\(docs\/studio\/FEATURE-REGISTER\.md\)/,
   'docs/README.md': /\]\(studio\/FEATURE-REGISTER\.md\)/,
   'docs/studio/HANDOFF.md': /\]\(FEATURE-REGISTER\.md\)/,
-  'docs/studio/NOW.md': /\]\(FEATURE-REGISTER\.md\)/,
   'docs/studio/roadmap.md': /\]\(FEATURE-REGISTER\.md\)/,
   'docs/studio/decisions/README.md': /\]\(\.\.\/FEATURE-REGISTER\.md\)/,
   'docs/studio/reference/feature-reconciliation-2026-08-12.md': /\]\(\.\.\/FEATURE-REGISTER\.md\)/,
 };
 for (const [path, pattern] of Object.entries(markdownRoutes)) if (!pattern.test(read(path))) fail(`${path} does not contain the required Feature Register link`);
-const launcher = read('docs/studio/LAUNCHER-PROMPT.md');
-if (!launcher.includes('docs/studio/FEATURE-REGISTER.md')) fail('launcher does not include the Feature Register path in its read order');
-if (!/^# Launcher prompt — current Studio cold start$/m.test(launcher)) fail('launcher does not have the current cold-start title');
-if (/\b[0-9a-f]{7,40}\b/i.test(launcher)) fail('launcher contains a fixed commit hash');
-if (/Lifecycle Foundation Gate|Implement only the saved audit|seven recommended lifecycle defaults/.test(launcher)) fail('launcher retains lifecycle-only implementation authorization');
-if (!/planning only, not standing implementation authorization/.test(launcher)) fail('launcher lacks the planning-not-authorization boundary');
+if (!read('CLAUDE.md').includes('FEATURE-REGISTER.md')) fail('CLAUDE.md does not mention FEATURE-REGISTER.md');
 
 console.log(`Feature register verified: ${rows.filter((row) => row.bucket === 'B').length} Bucket B + ${rows.filter((row) => row.bucket === 'D').length} Bucket D rows; reviewed identity digest ${identityDigest}.`);

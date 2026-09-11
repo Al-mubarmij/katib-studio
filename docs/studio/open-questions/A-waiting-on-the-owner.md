@@ -12,6 +12,60 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
+
+The owner said, verbatim intent: *"I need to discuss the Inspector tab in the Properties
+panel next session — I'm questioning it."* The scope of the doubt is deliberately NOT
+guessed at here — whether it is the tab's existence, its name, its density, or what it
+holds is the discussion itself. This row is the handoff: the facts to bring, so the
+session opens with evidence instead of a scramble.
+
+**What the Inspector is today.** Container 4 of ADR 0013's workspace law — the right
+dock, PROPERTIES: "properties of what is selected, plus time." Three tabs — **Inspector ·
+History · Craft** — and the tab budget is FULL by its own header comment
+(`apps/studio/src/pages/editor/PropertiesPanel.tsx`: "Anything after this replaces
+something here or needs its own ADR"). The standing rule (ADR 0013:16): **every new
+selection-driven capability arrives as a collapsible GROUP inside Inspector, never as a
+new tab** — which is what stopped this dock being the old 6-tab junk drawer. Inspector
+(`InspectorTab.tsx`, ~1,580 lines) currently holds the groups: **Section** (role ·
+words · runtime · Short mark · status) · **Document** · **Keywords** · **Comments** ·
+**Sources** · **Takes** · **Promises**, plus Held beats — it has absorbed a group per
+phase since Phase 2, which may itself be what the owner is reacting to.
+
+**The cited precedent.** `research/inspector-and-properties-panels.md` — After Effects'
+Properties panel and Premiere's Effect Controls, the docked tab-strip-over-one-panel
+form. If the question is about FORM, that entry is the corpus-first starting point
+(extend it, don't re-buy it); if it's about CONTENT, the one-fact-one-home map (ADR
+0013) decides where anything removed would go.
+
+**Adjacent open rows that touch the same dock:** §A1 (the Properties dock material
+pass, still open) and §A11 (the Shelf→Panel rename — "Panel" already means any docked
+pane). If the Inspector discussion moves anything, settle it BEFORE those, not after.
+
+**How the discussion lands, per the working rules:** the owner's live decision outranks
+the record; a change to what the dock is or holds revises ADR 0013's container 4 and
+needs its own ADR; the judge is the standard and the broad creator audience, not any
+one workflow — including the owner's own, by their own rule.
+
+### A1. The Properties dock does not wear its panel material
+
+**Deferred by the owner to after F4, on 2026-08-20. F4 has shipped, so this is due.**
+
+`.ed-tabpanel` paints canvas tone over roughly 85% of the Properties dock while the
+Navigator beside it wears panel tone, so two docks made of the same thing read as two
+different materials. Named in **ADR 0045** and deliberately not fixed there.
+
+**It is COUPLED, and the order matters.** ADR 0045 recorded that at its shipped step the
+Inspector's cards sit only 1.7 L\* below the panel on paper and read mushy against it.
+Fixing the dock's tone FIRST is what would create that mushiness. IBM Carbon's own
+layering rule (a card steps back toward the content tone, not further from it) is the
+cited answer for the card half. **So this is one pass over both, not two changes.**
+
+Everything needed to do it is already sourced: ADR 0045 measured ten published systems
+(VS Code, IntelliJ, GitHub Primer, Zed, Fluent 2, Material 3, Adobe Spectrum, IBM Carbon,
+Atlassian) and `reference/panel-depth-mockup-2026-08-19.html` draws both treatments in the
+studio's own tokens, in both themes.
+
 ### A24. The copywriting discovery pass landed; eleven lines wait on the owner (NEW, 2026-09-06)
 
 The pass part 6 asked for ran on 2026-09-06: five discovery entries (156 findings), the
@@ -148,61 +202,9 @@ distinguishes it; the English "Katib Studio" and the technical `short_name: "Kat
 (ADR 0113) stand. Assessment §8 item 2 / §11 item 3 is closed. Part (b) above — whether
 to ever grant a different license posture — stays open and unaffected.
 
-### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
-
-The owner said, verbatim intent: *"I need to discuss the Inspector tab in the Properties
-panel next session — I'm questioning it."* The scope of the doubt is deliberately NOT
-guessed at here — whether it is the tab's existence, its name, its density, or what it
-holds is the discussion itself. This row is the handoff: the facts to bring, so the
-session opens with evidence instead of a scramble.
-
-**What the Inspector is today.** Container 4 of ADR 0013's workspace law — the right
-dock, PROPERTIES: "properties of what is selected, plus time." Three tabs — **Inspector ·
-History · Craft** — and the tab budget is FULL by its own header comment
-(`apps/studio/src/pages/editor/PropertiesPanel.tsx`: "Anything after this replaces
-something here or needs its own ADR"). The standing rule (ADR 0013:16): **every new
-selection-driven capability arrives as a collapsible GROUP inside Inspector, never as a
-new tab** — which is what stopped this dock being the old 6-tab junk drawer. Inspector
-(`InspectorTab.tsx`, ~1,580 lines) currently holds the groups: **Section** (role ·
-words · runtime · Short mark · status) · **Document** · **Keywords** · **Comments** ·
-**Sources** · **Takes** · **Promises**, plus Held beats — it has absorbed a group per
-phase since Phase 2, which may itself be what the owner is reacting to.
-
-**The cited precedent.** `research/inspector-and-properties-panels.md` — After Effects'
-Properties panel and Premiere's Effect Controls, the docked tab-strip-over-one-panel
-form. If the question is about FORM, that entry is the corpus-first starting point
-(extend it, don't re-buy it); if it's about CONTENT, the one-fact-one-home map (ADR
-0013) decides where anything removed would go.
-
-**Adjacent open rows that touch the same dock:** §A1 (the Properties dock material
-pass, still open) and §A11 (the Shelf→Panel rename — "Panel" already means any docked
-pane). If the Inspector discussion moves anything, settle it BEFORE those, not after.
-
-**How the discussion lands, per the working rules:** the owner's live decision outranks
-the record; a change to what the dock is or holds revises ADR 0013's container 4 and
-needs its own ADR; the judge is the standard and the broad creator audience, not any
-one workflow — including the owner's own, by their own rule.
-
 ### A12. Verify the first-pass Arabic strings — one pass, three catalogs (NEW, 2026-08-24)
 
 Every writer-facing Arabic string shipped by the hand-off localization work (ADRs 0101/0102/0104/0106/0107) is a first-pass professional-MSA translation that needs a native speaker's read before a real Arabic delivery goes out. The flag was durable but SCATTERED — header comments in three code files and per-ADR notes — with no single owner-facing row, which is exactly the drop-failure this file exists to stop (found by the 2026-08-24 records audit, ADR 0109 session). The one pass covers: `packages/packs/src/publishChrome.ts` (chrome catalog), `packages/packs/src/deliverablesVocab.ts` (deliverables vocabulary), `packages/packs/src/publishRecipeVocab.ts` (recipe labels + `filenameTerms`), plus the Arabic Gregorian month forms (ADR 0104). Each file's header says which ADR shipped it. Corrections are label-only data edits — ids never move (ADR 0039). **The review sheet exists (2026-08-24): [`reference/arabic-strings-review-2026-08-24.md`](reference/arabic-strings-review-2026-08-24.md) — all 183 strings in one table (Arabic · English · surface · file:line), transcribed verbatim, ready for the one sitting.**
-
-### A8. Teleprompter view options — BUILT (ADR 0083/0084). Three follow-ups still live.
-
-The question itself is answered and its row is archived verbatim in
-[`open-questions-archive-2026-09.md`](../reference/open-questions-archive-2026-09.md)
-(moved 2026-09-03 under §C's own rule: a §A row whose decision line says built is answered).
-Twelve of thirteen features shipped, browser-verified. **What is still open, tracked not
-dropped:** (a) the **accessibility font** (OpenDyslexic/Lexend) is DEFERRED — it needs a
-font-vendoring pass (`tools/fetch-fonts.sh` needs network and a path fix to
-`apps/studio/public/fonts`); (b) the **gear menu clips** against the navigator at narrow width,
-a small positioning fix; (c) confirm the **reading-theme default = Dark** (prompter standard,
-ADR 0083 §12a) rather than the app's light paper look.
-
-**Restored 2026-09-05 (ADR 0202).** `ecee457` wrote this pointer and moved the full row to the
-archive on 2026-09-03; the §A/§B split (`2e6c74a`, ADR 0168) carried the pre-`ecee457` body into
-this file instead, so the archived text stood in both places. This is that merge accident undone,
-not a new decision.
 
 ### A11. "Panel" is not free — the Shelf → Panel rename needs an owner naming decision (NEW, 2026-08-23)
 
@@ -283,34 +285,22 @@ ships (ADR 0039).
   into copied text at N9 derive-time, or warn-but-don't-carry. An owner decision, then its own
   grounded build.
 
-### A1. The Properties dock does not wear its panel material
+### A8. Teleprompter view options — BUILT (ADR 0083/0084). Three follow-ups still live.
 
-**Deferred by the owner to after F4, on 2026-08-20. F4 has shipped, so this is due.**
+The question itself is answered and its row is archived verbatim in
+[`open-questions-archive-2026-09.md`](../reference/open-questions-archive-2026-09.md)
+(moved 2026-09-03 under §C's own rule: a §A row whose decision line says built is answered).
+Twelve of thirteen features shipped, browser-verified. **What is still open, tracked not
+dropped:** (a) the **accessibility font** (OpenDyslexic/Lexend) is DEFERRED — it needs a
+font-vendoring pass (`tools/fetch-fonts.sh` needs network and a path fix to
+`apps/studio/public/fonts`); (b) the **gear menu clips** against the navigator at narrow width,
+a small positioning fix; (c) confirm the **reading-theme default = Dark** (prompter standard,
+ADR 0083 §12a) rather than the app's light paper look.
 
-`.ed-tabpanel` paints canvas tone over roughly 85% of the Properties dock while the
-Navigator beside it wears panel tone, so two docks made of the same thing read as two
-different materials. Named in **ADR 0045** and deliberately not fixed there.
-
-**It is COUPLED, and the order matters.** ADR 0045 recorded that at its shipped step the
-Inspector's cards sit only 1.7 L\* below the panel on paper and read mushy against it.
-Fixing the dock's tone FIRST is what would create that mushiness. IBM Carbon's own
-layering rule (a card steps back toward the content tone, not further from it) is the
-cited answer for the card half. **So this is one pass over both, not two changes.**
-
-Everything needed to do it is already sourced: ADR 0045 measured ten published systems
-(VS Code, IntelliJ, GitHub Primer, Zed, Fluent 2, Material 3, Adobe Spectrum, IBM Carbon,
-Atlassian) and `reference/panel-depth-mockup-2026-08-19.html` draws both treatments in the
-studio's own tokens, in both themes.
-
-### A2. Should Skim and Coverage become one columned overview?
-
-Proposed in `roadmap.md`'s later bucket with its **Scrivener Outliner** precedent. Not
-sequenced, and it is a product question rather than a fix: two lenses that answer related
-questions might read better as one table with columns, or might be two things a writer
-genuinely wants separately. **Nobody has asked a writer.** No work should start on it
-without the owner adopting it.
-
-The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).
+**Restored 2026-09-05 (ADR 0202).** `ecee457` wrote this pointer and moved the full row to the
+archive on 2026-09-03; the §A/§B split (`2e6c74a`, ADR 0168) carried the pre-`ecee457` body into
+this file instead, so the archived text stood in both places. This is that merge accident undone,
+not a new decision.
 
 ### A6. Owner-decisions surfaced by the F7–F11 reconciliation (2026-08-21)
 
@@ -363,3 +353,13 @@ listed until Phase 9 ships; **C-083 shipped 2026-08-23 (ADR 0105)**.
 phase (Phase 8 for the package items, Phase 9 for the Chapter role) with an ADR.
 
 ---
+
+### A2. Should Skim and Coverage become one columned overview?
+
+Proposed in `roadmap.md`'s later bucket with its **Scrivener Outliner** precedent. Not
+sequenced, and it is a product question rather than a fix: two lenses that answer related
+questions might read better as one table with columns, or might be two things a writer
+genuinely wants separately. **Nobody has asked a writer.** No work should start on it
+without the owner adopting it.
+
+The rest of the owner's materials report shipped 2026-08-21 (ADR 0040 addendum).

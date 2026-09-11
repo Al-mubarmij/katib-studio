@@ -49,6 +49,33 @@ clusters**, with the cap's own source sentence saying so. The method is not publ
 enough detail to implement, and an honest labelled proxy is the studio's standing answer
 to that (ADR 0042 §1). It closes only if X publishes the algorithm.
 
+### B24. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
+
+Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
+2026-09-04. All three are held, with the evidence and the revisit condition for each in
+[`../reference/dependency-majors-2026-09-04.md`](../reference/dependency-majors-2026-09-04.md).
+Two of the three point at work this repository could choose to do; neither is scheduled,
+and both are named here so they are not lost to omission (ADR 0008).
+
+1. **Move the runtime to a newer Node LTS, deliberately.** `@types/node` 26 passes the
+   whole gate with no code change and is held anyway, because the types would describe
+   Node 26 while `gate.yml` pins `setup-node` at 22 and no `engines` field exists to say
+   otherwise. The unit is the runtime first and the types after it: `setup-node`, an
+   `engines` field, the Cloudflare runtime, then the matching `@types/node` major.
+   Nothing forces it — Node 22 is supported to 2027-04-30.
+2. **Triage the React hooks findings.** Version 7 moved the React Compiler validation
+   family into the plain `recommended` preset the studio spreads by name, and lint then
+   fails with **156 errors across 31 files** — 110 `refs`, 36 `set-state-in-effect`, 8
+   `immutability`, plus two now-stale disable directives. This studio does not run React
+   Compiler, so some of those are false alarms and some are real; a second render pass and
+   a ref torn during render are things a writer feels. **The unit is reading them**, fixing
+   what is real, and recording any deliberate exception at its site with its reason — never
+   as a rule switched off in the config (ADR 0046). The bump lands at the END of that unit.
+
+The third hold, TypeScript 7, is not ours to close: typescript-eslint's peer range excludes
+it, and the compiler API four of this studio's guard tests import has moved to `unstable/`.
+That one waits on the ecosystem.
+
 ### B23. Four areas Ideate's named methods left open ON PURPOSE — ADR 0165, narrowed and extended by ADR 0180 (NEW, 2026-09-04)
 
 ADR 0165 recorded three areas its own research named and it deliberately did not build,
@@ -201,79 +228,6 @@ addendum did (`icons.tsx` glyph + `Tooltip`, `aria-label` unchanged), red-first 
 (no visible text node, `aria-label`, the shared `.w-tooltip` bubble on focus) exactly
 as `InspectorTab.test.tsx`'s new suite already does for Held Beats.
 
-### B1. `openDocument` has no pending affordance (C-029) — ADR 0047 §7
-
-The wiring is correct and code-confirmed; the path is genuinely async over IndexedDB and
-shows nothing while it works. **Whether a writer can perceive that cannot be measured in
-this project's browser pane**, which has no animation clock (working constraint 7). F4's
-own environment finding says in terms that a pending-state feature must not be built on an
-unmeasured lag, and F4 did not build one.
-
-**To close it:** size the delay on a real browser with a running clock, on a project big
-enough to matter. If it is imperceptible, close the row as not-a-defect. If it is not,
-a pending affordance is then a real, measured requirement.
-
-### B4. No download can honestly say "Saved" — ADR 0047 §3
-
-A page cannot know what a browser did with a file: `<a download>` fires no completion
-event and exposes no error. The studio says what is true instead.
-
-**To close it:** the File System Access API (`showSaveFilePicker`) gives a real completion
-signal and would allow a truthful "Saved" — but it changes how every download in the
-studio behaves (a save dialog instead of the download shelf), so it is a product decision
-needing its own ADR.
-
-### B5. The two floating-menu positioners are still separate — ADR 0047
-
-`MenuBar`'s own `useFloatStyle` and `shared/floatingMenu.ts`'s `useFloatingMenuStyle` are
-two implementations of "measure and place a floating menu". They align differently
-(below/beside versus below/end-aligned), and unifying them risks the carefully-measured
-work in the ADR 0044 addendum.
-
-**To close it:** a refactor an ADR should call for, not a fix pass taking it on. Note that
-the *hazard* they share — the hidden-until-measured frame — IS already unified and guarded
-by `patterns.test.ts`.
-
-### B6. Accessibility guarding stops short in three named places — ADR 0046
-
-**► The a11y-hardening phase (ADRs 0122–0126, 2026-08-26) closed this row's substance;
-what stays open is one deliberately-kept design decision, restated below.**
-
-- **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
-  live regions, because the census found several independent implementations of each and
-  deciding which is canonical is a design decision rather than a guard one. **► PARTLY
-  CLOSED 2026-08-26: the focus-trap row shipped (ADR 0124 — `useFocusTrap` is the one
-  home, a second hand-rolled Tab-wrap fails the build).** The tree/menu/dialog/
-  live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
-  canonicalizing several correct implementations is a design call, not a guard call.
-
-### B24. Three dependency majors held, and the two units that would close two of them — ADR 0178 (NEW, 2026-09-04)
-
-Dependabot offered TypeScript 7, `@types/node` 26 and `eslint-plugin-react-hooks` 7 on
-2026-09-04. All three are held, with the evidence and the revisit condition for each in
-[`../reference/dependency-majors-2026-09-04.md`](../reference/dependency-majors-2026-09-04.md).
-Two of the three point at work this repository could choose to do; neither is scheduled,
-and both are named here so they are not lost to omission (ADR 0008).
-
-1. **Move the runtime to a newer Node LTS, deliberately.** `@types/node` 26 passes the
-   whole gate with no code change and is held anyway, because the types would describe
-   Node 26 while `gate.yml` pins `setup-node` at 22 and no `engines` field exists to say
-   otherwise. The unit is the runtime first and the types after it: `setup-node`, an
-   `engines` field, the Cloudflare runtime, then the matching `@types/node` major.
-   Nothing forces it — Node 22 is supported to 2027-04-30.
-2. **Triage the React hooks findings.** Version 7 moved the React Compiler validation
-   family into the plain `recommended` preset the studio spreads by name, and lint then
-   fails with **156 errors across 31 files** — 110 `refs`, 36 `set-state-in-effect`, 8
-   `immutability`, plus two now-stale disable directives. This studio does not run React
-   Compiler, so some of those are false alarms and some are real; a second render pass and
-   a ref torn during render are things a writer feels. **The unit is reading them**, fixing
-   what is real, and recording any deliberate exception at its site with its reason — never
-   as a rule switched off in the config (ADR 0046). The bump lands at the END of that unit.
-
-The third hold, TypeScript 7, is not ours to close: typescript-eslint's peer range excludes
-it, and the compiler API four of this studio's guard tests import has moved to `unstable/`.
-That one waits on the ecosystem.
-
 ### B15. Directional glyphs in a future RTL UI — deliberately not built — ADR 0147 (NEW, 2026-08-27)
 
 The convention is decided and recorded; only the code is deliberately absent. Material
@@ -383,45 +337,30 @@ close it:** reproduce (or fail to) on real Firefox with a real Arabic layout; if
 chase upstream (prosemirror-view's Firefox bidi issues) or adopt a fix a real editor
 ships — never a guess.
 
-### B7. Two `patterns.test.ts` exceptions are live — ADR 0046
+### B10. Three things the brief import left open ON PURPOSE — ADR 0182
 
-Preferences' vertical tab rail (needs an orientation prop on `TabStrip` before it can
-reuse it) and CraftTab's hand-written panel div (already half-reusing `TabStrip`). Both
-are checked to STILL carry the pattern, so neither excuse can outlive the code it
-excuses.
+**(1) An inline label the fields do not know stays where the sender wrote it.** A line
+becomes its own passage only when what stands before the colon is a name some field
+answers to, so `Deliverables: three films` written under `Objective:` is carried into the
+objective rather than shown separately. Recognising labels in general needs a heuristic,
+and every one of them reads "The rule is this: say it once" as a label — splitting a
+writer's prose is the worse failure, so the narrow rule ships and the limit is pinned by
+test. **To close it:** find a discriminator that is a fact rather than a guess, or accept
+the rule permanently and say so.
 
-### B7g. Should the runtime target get a third pointer? — F6 step 8, deliberately not decided
+**(2) No Arabic term ships for the mandatories or for the single-minded proposition.**
+The research pass found real Arabic sources for the objective, the target audience, the
+call to action, the tone of voice and the key message, and none for those two; nothing
+was invented to fill the gap. The terms that did ship rest on search results rather than
+full first-party page reads, because the pass's own fetches were blocked. **To close it:**
+one Arabic-speaking practitioner reading the alias lists, and a re-check of the five
+shipped terms against the sources' own pages.
 
-The status bar still reads `Target 8 min · …` (its slot measured 303px in F5 — "Runtime
-target" costs 8 more characters), and Preferences' Speaking-pace note names the runtime
-target without saying where it lives. Both are candidate pointer sites; a third pointer
-is a product decision, not a tidy-up, so step 8 shipped two and stopped.
-
-### B7h. Two small "which surface is showing" disagreements — found by F6's acceptance walkthrough, deliberately not fixed in F6
-
-Both are stated in ADR 0050's Consequences as known limits. **(1)** A deliverable's own
-page exposes the landmark name of its PARENT ("Deliverables") while its heading says
-"On-screen text" — `projectViewTitle()` has one entry per `ProjectViewId` and the child
-page is not a `ProjectViewId`; the back control already tells the two levels apart, the
-landmark does not. **To close it:** append the child's own name at the landmark seam.
-**(2)** With the Hand off surface up, the Navigator still shows the PREVIOUS row (e.g.
-Packaging) as selected, because Hand off has no tree row to take the selection — two
-homes for "where am I" that can now disagree routinely, since step 4's button made Hand
-off a standing route (ADR 0013 tension). **To close it:** clear the tree selection when
-the shown surface has no row, or give Hand off a row — a small design decision, not a
-patch.
-
-### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
-
-Microsoft localizes the three letterform icons per UI language (German F/K/U, French
-G/I/S, Spanish N/K/S); Google ships one glyph set worldwide. **What an Arabic-locale
-editor shows on those buttons could not be verified from any authoritative source** —
-Arabic help pages name the commands (غامق / مائل / تسطير) but never show the glyph
-(`research/icon-systems.md`). The studio's UI is English today, so F5 ships B/I/U and
-nothing is wrong yet.
-
-**To close it:** check a real Arabic build of Word or Docs before the studio ever ships
-an Arabic UI locale, and record the answer in the corpus entry.
+**(3) Tatweel is folded by one line inside `briefImport.ts`.** The general Arabic hygiene
+module (`arabicText.ts`, ADR 0163) is on a sibling branch and not yet on main; the search
+normaliser this reuses folds diacritics but leaves tatweel, which Unicode classifies as a
+letter. **To close it:** when ADR 0163 merges, point that line at the shared module rather
+than leaving two places that strip U+0640.
 
 ### B9. Three things the Word import left open ON PURPOSE — ADR 0179
 
@@ -447,27 +386,88 @@ breaks the round trip, and the writer renames in one click. **To close it:** dec
 whether a leading Heading 1 in a title-less file should be promoted — which is a product
 decision about whose guess wins, not a parsing gap.
 
-### B10. Three things the brief import left open ON PURPOSE — ADR 0182
+### B8. Whether an Arabic UI localizes the B/I/U letterforms — ADR 0048
 
-**(1) An inline label the fields do not know stays where the sender wrote it.** A line
-becomes its own passage only when what stands before the colon is a name some field
-answers to, so `Deliverables: three films` written under `Objective:` is carried into the
-objective rather than shown separately. Recognising labels in general needs a heuristic,
-and every one of them reads "The rule is this: say it once" as a label — splitting a
-writer's prose is the worse failure, so the narrow rule ships and the limit is pinned by
-test. **To close it:** find a discriminator that is a fact rather than a guess, or accept
-the rule permanently and say so.
+Microsoft localizes the three letterform icons per UI language (German F/K/U, French
+G/I/S, Spanish N/K/S); Google ships one glyph set worldwide. **What an Arabic-locale
+editor shows on those buttons could not be verified from any authoritative source** —
+Arabic help pages name the commands (غامق / مائل / تسطير) but never show the glyph
+(`research/icon-systems.md`). The studio's UI is English today, so F5 ships B/I/U and
+nothing is wrong yet.
 
-**(2) No Arabic term ships for the mandatories or for the single-minded proposition.**
-The research pass found real Arabic sources for the objective, the target audience, the
-call to action, the tone of voice and the key message, and none for those two; nothing
-was invented to fill the gap. The terms that did ship rest on search results rather than
-full first-party page reads, because the pass's own fetches were blocked. **To close it:**
-one Arabic-speaking practitioner reading the alias lists, and a re-check of the five
-shipped terms against the sources' own pages.
+**To close it:** check a real Arabic build of Word or Docs before the studio ever ships
+an Arabic UI locale, and record the answer in the corpus entry.
 
-**(3) Tatweel is folded by one line inside `briefImport.ts`.** The general Arabic hygiene
-module (`arabicText.ts`, ADR 0163) is on a sibling branch and not yet on main; the search
-normaliser this reuses folds diacritics but leaves tatweel, which Unicode classifies as a
-letter. **To close it:** when ADR 0163 merges, point that line at the shared module rather
-than leaving two places that strip U+0640.
+### B7h. Two small "which surface is showing" disagreements — found by F6's acceptance walkthrough, deliberately not fixed in F6
+
+Both are stated in ADR 0050's Consequences as known limits. **(1)** A deliverable's own
+page exposes the landmark name of its PARENT ("Deliverables") while its heading says
+"On-screen text" — `projectViewTitle()` has one entry per `ProjectViewId` and the child
+page is not a `ProjectViewId`; the back control already tells the two levels apart, the
+landmark does not. **To close it:** append the child's own name at the landmark seam.
+**(2)** With the Hand off surface up, the Navigator still shows the PREVIOUS row (e.g.
+Packaging) as selected, because Hand off has no tree row to take the selection — two
+homes for "where am I" that can now disagree routinely, since step 4's button made Hand
+off a standing route (ADR 0013 tension). **To close it:** clear the tree selection when
+the shown surface has no row, or give Hand off a row — a small design decision, not a
+patch.
+
+### B7g. Should the runtime target get a third pointer? — F6 step 8, deliberately not decided
+
+The status bar still reads `Target 8 min · …` (its slot measured 303px in F5 — "Runtime
+target" costs 8 more characters), and Preferences' Speaking-pace note names the runtime
+target without saying where it lives. Both are candidate pointer sites; a third pointer
+is a product decision, not a tidy-up, so step 8 shipped two and stopped.
+
+### B7. Two `patterns.test.ts` exceptions are live — ADR 0046
+
+Preferences' vertical tab rail (needs an orientation prop on `TabStrip` before it can
+reuse it) and CraftTab's hand-written panel div (already half-reusing `TabStrip`). Both
+are checked to STILL carry the pattern, so neither excuse can outlive the code it
+excuses.
+
+### B6. Accessibility guarding stops short in three named places — ADR 0046
+
+**► The a11y-hardening phase (ADRs 0122–0126, 2026-08-26) closed this row's substance;
+what stays open is one deliberately-kept design decision, restated below.**
+
+- **No `patterns.test.ts` rows** for `role="tree"`, `role="menu"`, `role="dialog"` or the
+  live regions, because the census found several independent implementations of each and
+  deciding which is canonical is a design decision rather than a guard one. **► PARTLY
+  CLOSED 2026-08-26: the focus-trap row shipped (ADR 0124 — `useFocusTrap` is the one
+  home, a second hand-rolled Tab-wrap fails the build).** The tree/menu/dialog/
+  live-region rows stay open ON PURPOSE, for ADR 0046's own stated reason —
+  canonicalizing several correct implementations is a design call, not a guard call.
+
+### B5. The two floating-menu positioners are still separate — ADR 0047
+
+`MenuBar`'s own `useFloatStyle` and `shared/floatingMenu.ts`'s `useFloatingMenuStyle` are
+two implementations of "measure and place a floating menu". They align differently
+(below/beside versus below/end-aligned), and unifying them risks the carefully-measured
+work in the ADR 0044 addendum.
+
+**To close it:** a refactor an ADR should call for, not a fix pass taking it on. Note that
+the *hazard* they share — the hidden-until-measured frame — IS already unified and guarded
+by `patterns.test.ts`.
+
+### B4. No download can honestly say "Saved" — ADR 0047 §3
+
+A page cannot know what a browser did with a file: `<a download>` fires no completion
+event and exposes no error. The studio says what is true instead.
+
+**To close it:** the File System Access API (`showSaveFilePicker`) gives a real completion
+signal and would allow a truthful "Saved" — but it changes how every download in the
+studio behaves (a save dialog instead of the download shelf), so it is a product decision
+needing its own ADR.
+
+### B1. `openDocument` has no pending affordance (C-029) — ADR 0047 §7
+
+The wiring is correct and code-confirmed; the path is genuinely async over IndexedDB and
+shows nothing while it works. **Whether a writer can perceive that cannot be measured in
+this project's browser pane**, which has no animation clock (working constraint 7). F4's
+own environment finding says in terms that a pending-state feature must not be built on an
+unmeasured lag, and F4 did not build one.
+
+**To close it:** size the delay on a real browser with a running clock, on a project big
+enough to matter. If it is imperceptible, close the row as not-a-defect. If it is not,
+a pending affordance is then a real, measured requirement.

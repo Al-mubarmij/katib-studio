@@ -1,6 +1,6 @@
 # 0109 — NOW.md is a window, not a ledger
 
-**Status:** Accepted (2026-08-24, owner-directed — "the now.md is absurd, it's very large and unnecessary to read every session; fix the root of it"). Extends the records discipline of ADR 0006 and the executable-guard posture of ADR 0046.
+**Status:** Accepted (2026-08-24, owner-directed — "the now.md is absurd, it's very large and unnecessary to read every session; fix the root of it"). Extends the records discipline of ADR 0006 and the executable-guard posture of ADR 0046. **Amended by ADR 0221 (2026-09-11):** CLAUDE.md joins the byte budgets (§3's exclusion is withdrawn; a session law file that grows by scolding is the failure the budget closes), NOW.md's budget is 12,000 bytes, and the hook prints NOW whole with the log's last ten lines instead of telling the session to re-read it.
 
 ## Context
 

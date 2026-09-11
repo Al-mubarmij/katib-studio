@@ -1,46 +1,63 @@
-# Handoff — read this first
+# Handoff — the constraints, and the four checklists
 
-Katib Studio is a local-first, multi-format writing studio for English and Arabic. The separate Deewan show/analytics product is later and remains out of scope (ADR 0001).
+Katib Studio is a local-first, multi-format writing studio for English and Arabic (ADR 0009). This file holds what binds every unit and the checklist for each of the four moments a session meets. The record's hierarchy is in `CLAUDE.md` (ADR 0221). State is never here: the active unit is `NOW.md` §3, what shipped is `LOG.md`.
 
-Read [`NOW.md`](NOW.md) first — the destination, the gap, the next unit (ADR 0154) — then this file (ADR 0109). The Charter and ADRs own product and decisions; [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) owns recovered-capability identity/disposition (open it before touching any recovered feature); the roadmap owns sequence; NOW owns the current state and the live stop boundary; [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) owns what is waiting on the owner and what was left open on purpose (raise its §A items early). `reference/` is supporting provenance/history, not a second plan.
+## Constraints
 
-## Non-negotiable working constraints
+1. Follow the active roadmap row. A plausible idea that is not a row becomes a row, an owner question or a left-open row, never a feature (ADR 0222 §1).
+2. Research familiar patterns before any design work and transcribe a named precedent (Word, Scrivener, Premiere, Final Cut, Apple HIG); never invent a UI pattern; never hardcode format or product configuration (ADR 0002, ADR 0046, ADR 0222 §4).
+3. ADR 0013 is the workspace law as amended by ADR 0023: Canvas and Lenses, Inspector for current-selection facts, Shelf for time and sequence instruments, Deliverables for export. One fact gets one home. Container budgets bind; the command registry is the one wiring seam.
+4. The canvas is one continuous editable page; every panel stays reachable; no mode gates a capability (ADR 0003).
+5. Honest labeled values, never fake scores or colour verdicts (ADR 0004). Craft and AI are pull-only and post-hoc. No autosave (ADR 0011). Packs and formats are data (ADR 0002). One word, one thing (ADR 0039). Visuals are static template frames (ADR 0025).
+6. Every project type ends at Hand off, where its writing job ends. A feature that needs the finished work is out of place (ADR 0222 §3).
+7. Desktop stays untouched by any mobile unit: touch behaviour behind `@media (pointer: coarse)`, layout behind a width breakpoint, touch additive to the mouse path; verify at a real 375 px coarse-pointer viewport in a fresh tab. The mobile editing unit carries a standing real-device obligation: typing with a mark toggled on is verified on a real Android device with the stock keyboard, because ProseMirror's documented composition bugs sit on marks and emulation does not reproduce IME timing (ADR 0110).
+8. Know what each verification surface is blind to. The Browser pane and jsdom have a measured list of blind spots (scaled coordinates after a resize, key names that are not DOM key names, no `event.code`, no form submission, no animation clock, `innerText` on hidden subtrees, and more); six of F4's fifteen reported defects were this list (ADR 0047 §6). Read [`reference/browser-harness-blindness.md`](reference/browser-harness-blindness.md) before driving the pane. Evidence is a state check, never "it took too long"; a positive control sits beside every negative one or the finding is not a finding.
+9. Every writer-facing Arabic string in the packs and chrome catalogues is a first-pass professional-MSA translation that needs the owner's native-speaker verification (ADRs 0101, 0102; open-questions A12).
+10. Delegated build agents do not start a browser or a dev server, decompose broad features into narrow pieces, and write to disk as they go. A hung agent's worktree is salvaged, not rebuilt. macOS has no `timeout`; use `gtimeout` or none (ADR 0222 §9).
 
-1. Follow the written roadmap. Do not turn a plausible idea into an unscheduled feature.
-2. Research familiar patterns before any design work. Use established writer/studio conventions (for example Word, Scrivener, Premiere, Final Cut, and Apple HIG); do not invent a UI pattern or hardcode format/product configuration.
-3. ADR 0013 is the workspace law: Navigator lists, Canvas/Lenses, Inspector for current-selection facts, Shelf for time/sequence instruments, and Deliverables for export. One fact gets one home. Respect the container budgets and use the command registry as the single wiring seam.
-4. The canvas is always one continuous editable page and all panels remain reachable; no capability-gating modes or overlays over writing (ADR 0003).
-5. Use honest labeled values, not fake scores or color verdicts (ADR 0004). Craft/AI stay pull-only and post-hoc.
-6. When a live browser is available, verify behavior in a fresh tab and make a functional check before any owner-led visual pass.
-7. **Know what each verification surface is blind to, and never make a claim it cannot support.**
-   The Browser pane and jsdom have a measured list of blind spots (scaled coordinates after a
-   resize, key names that are not DOM key names, no `event.code`, no form submission, no
-   animation clock, `innerText` on hidden subtrees, and more), and F4 found that six of its
-   fifteen reported defects were this list rather than the studio (ADR 0047 §6). Read
-   [`reference/browser-harness-blindness.md`](reference/browser-harness-blindness.md) before
-   driving the pane or calling anything broken from it. The rule that survives every item:
-   evidence is a state check, never "it took too long" or "nothing happened yet", and a
-   positive control sits beside every negative one or the finding is not a finding.
+## Before a build
 
-## Current state — read NOW.md
+1. NOW §3 names the row you are about to build, by id, and `roadmap.md` shows it `active`. If not, this is a deviation before it starts: stop and say so.
+2. The row's ADR is read, and its Decision section is the current state (ADR 0221 rule 3).
+3. `research/INDEX.md` is read for the feature's precedent; the grounding spec in `reference/` is named in the row or the ADR (ADR 0222 §4, §5).
+4. The pack seam that will carry the feature as data is named (ADR 0222 §7).
+5. The `vocabulary.test.ts`, `patterns.test.ts` and `precedents.test.ts` tables are checked for every new noun, control and surface (ADR 0039, ADR 0046).
+6. The brief pins the form, names the precedent, cites ADR 0222 §2, §3 and §8 by number, and says: no browser, no commit, write as you go.
+7. The working tree is clean; a parallel agent gets its own worktree.
+8. The ADR number is claimed if the unit will write one (ADR 0185).
 
-Per-unit state lives in [`NOW.md`](NOW.md) (the window) and each unit's ADR — not here (ADR 0109; this section once duplicated ~8 KB of it). Two standing notes that belong to THIS file because they are operational, not state:
+## Before touching a recovered feature
 
-- **★ INFRA-STALL MITIGATION — apply to EVERY future build agent.** Delegated build agents hang on (a) starting a browser / dev server to "verify," and (b) very large monolithic edits. The proven fix: **brief each agent to NOT start a browser and to COMMIT the instant the gate is green, and DECOMPOSE broad features into narrow pieces.** When an agent does hang, its worktree WIP is often complete — SALVAGE it (`git -C <worktree> status`; finish records + gate + commit) rather than rebuild. macOS has no `timeout` — use `gtimeout` or none.
-- **⚠ Every writer-facing Arabic string in the packs/chrome catalogs is a first-pass professional-MSA translation that NEEDS OWNER (native-speaker) VERIFICATION** — flagged in each catalog file's header and in ADRs 0101/0102; several code comments cite this file for that flag.
-- **★ MOBILE BUILD IS IN PROGRESS (ADR 0110).** The binding acceptance bar is `reference/mobile-ux-acceptance-criteria-2026-08-25.md`; grounding is the three `research/mobile-*` corpus entries. Two operational rules for every mobile unit: **(1) desktop must stay untouched** — gate touch behaviour behind `@media (pointer: coarse)` and layout behind a width breakpoint (neither can match a full-width mouse desktop); touch handling is ADDITIVE, never removing the mouse/keyboard path; verify at a real 375px coarse-pointer viewport in a fresh tab, minding the harness blindness list (constraint 7). **(2) The mobile editing unit (accessory bar + typing) carries a STANDING REAL-DEVICE OBLIGATION**: ProseMirror has documented Android software-keyboard/composition bugs tied specifically to MARKS (bold/italic/highlight) — the studio's own model — so it is not "done" until typing with a mark toggled on is verified on a real Android device with the stock keyboard; DevTools device emulation does not reproduce IME timing and is insufficient.
+1. Its row in [`FEATURE-REGISTER.md`](FEATURE-REGISTER.md) is read: identity, bucket, disposition.
+2. Its owning ADR is read; if the code at HEAD and the ADR disagree, `git blame` first (ADR 0222 §2).
+3. The change is inside the active row, or it is a `fixed` unit of its own that stands alone and commits alone.
+4. The register row, the ADR and the log line move in the same commit; `pnpm run studio:feature-register` is green.
 
-## Stop boundary — lives in NOW.md
+## Before hand-off (a unit lands, or a session ends)
 
-The LIVE stop boundary is [`NOW.md`](NOW.md)'s "Stop boundary" section — one fact, one home (ADR 0109). The boundary prose that used to sit here (the N7/N8-era detail) is preserved verbatim in `reference/now-archive-2026-08.md`; the standing prohibitions that outlive any phase are listed in NOW.md and owned by their ADRs.
+1. The full gate is green, run in CLAUDE.md's order, the studio suite alone to a log with its exit code read.
+2. The row's state is updated in `roadmap.md`; NOW §3 names the next row; `LOG.md` has the line: date, row, kind, what, ADR, commit.
+3. The ADR's Decision section says what shipped; anything left is a `B` row or a `remains` cell, never a sentence in prose.
+4. Anything that needs the owner is an `A` row, raised in the reply, not left in chat.
+5. The walkthrough, if the unit has one, is in `reference/` and cited from the ADR.
+6. Committed on `main` with the message shape in CLAUDE.md; pushed; the deploy verified when app or site changed.
+7. The reply to the owner leads with what landed and what deviated, in plain words, and names the row.
+
+## Before writing a record
+
+1. The fact has one home (ADR 0221 rule 1): a principle in the Charter, a constraint here, a decision in an ADR, a sequence in the roadmap, a state in NOW, a landing in the log. Point from anywhere else.
+2. A changed decision rewrites the Decision section and appends a dated history line below (rule 3). A new ADR that supersedes an old one writes the old one's Status the same commit (rule 2).
+3. A contradiction found is fixed by rewriting the losing file in the same commit (rule 7).
+4. The file's budget in `records.test.ts` holds; over budget, lines move to the log or the archive verbatim.
+5. A new file under `docs/studio/` has a reader and a link from the file that reader opens, or it is not written (ADR 0154 rule 5). A new top-level record needs an ADR (rule 8).
+6. Research lands as an entry with a provenance line and an index row; its findings enter the plan only through an ADR (rule 9).
+7. The prose is checked against `reference/ai-writing-signs.md` (ADR 0222 §8).
 
 ## Run and verify
 
-- Studio: `pnpm --filter @katib/studio dev` → `http://localhost:5175`.
-- Public site (ADR 0151, `apps/web`): `pnpm --filter @katib/web dev`. Its own gate is `pnpm --filter @katib/web run gate` (fourteen steps; every one must stay green). The browser suite is `pnpm --filter @katib/web run test:a11y` and the vitals budget `… run cwv` — both start browsers, so they are per-phase/pre-release like the app's own e2e, never per-commit. `… run shots` and `… run og` produce the real assets — both RUN GREEN as of addendum 10g (the shots drive the app's ⌘K palette; re-capture triggers are in the script header). Do not start a browser to "verify" this package in a delegated agent (infra-stall rule).
-- Production bundle: `pnpm --filter @katib/studio build` → `apps/studio/dist/` (static; the PWA files plus the `_headers`/`_redirects` deploy config, ADR 0120); serve it locally with `pnpm --filter @katib/studio preview`.
-- Targeted checks: `pnpm --filter @katib/studio typecheck`, `pnpm --filter @katib/studio lint`, `pnpm --filter @katib/studio test`; core: `pnpm --filter @katib/core test`.
-- Before writing an ADR: `pnpm run studio:adr-claim <kebab-slug>` claims its number on the `adr-numbers` branch and prints the filename and Numbering line (ADR 0185). `pnpm run studio:adr-numbers` is the gate's ninth step; `node tools/adr-number.mjs list` prints the ledger.
-- Real-browser acceptance (per-phase / pre-release, NOT the per-commit gate): `pnpm run studio:e2e` — Playwright over Chromium/Firefox/WebKit + a Pixel-7 profile (ADR 0126). This suite, not the browser pane, is where timing/real-key/focus claims get proven — constraint 7 still binds the pane.
-- PWA-only acceptance: `pnpm --filter @katib/studio exec playwright test e2e/pwa.spec.ts` checks service-worker activation, the manifest, and the real persistence answer in Preferences ▸ Backups (ADR 0162), across the three desktop engines.
-- Do not use root `npm install`; Studio uses pnpm. When browser access is available, verify in a fresh tab.
+- Studio: `pnpm --filter @katib/studio dev` → `http://localhost:5175`. Production bundle: `pnpm --filter @katib/studio build` → `apps/studio/dist/` (PWA files plus `_headers`/`_redirects`, ADR 0120); serve it with `pnpm --filter @katib/studio preview`.
+- Public site (ADR 0151, `apps/web`): `pnpm --filter @katib/web dev`; its gate is `pnpm --filter @katib/web run gate`. `… run test:a11y` and `… run cwv` start browsers and are per-phase, never per-commit; `… run shots` and `… run og` produce the real assets.
+- Targeted checks: `pnpm --filter @katib/studio typecheck`, `lint`, `test`; `pnpm --filter @katib/core test`.
+- ADR numbers: `pnpm run studio:adr-claim <slug>` claims; `pnpm run studio:adr-numbers` is the gate's ninth step; `node tools/adr-number.mjs list` prints the ledger (ADR 0185).
+- Real-browser acceptance, per-phase and pre-release: `pnpm run studio:e2e`, Playwright over Chromium, Firefox, WebKit and a Pixel 7 profile (ADR 0126). PWA-only: `pnpm --filter @katib/studio exec playwright test e2e/pwa.spec.ts` (ADR 0162).
+- Never a root `npm install`; the Studio uses pnpm. Verify in a fresh tab.

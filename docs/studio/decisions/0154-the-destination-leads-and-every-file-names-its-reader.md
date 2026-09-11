@@ -1,6 +1,6 @@
 # ADR 0154 — The destination leads every session, and no file is written without a reader
 
-- **Status:** Accepted
+- **Status:** Accepted. **Amended by ADR 0221 (2026-09-11):** NOW.md is §1 to §3, printed whole by the hook with `LOG.md`'s last ten lines; the former §4 to §6 (the owner queue pointer, the standing prohibitions, how to find anything) moved to the hook, HANDOFF's constraints and CLAUDE.md's table.
 - **Date:** 2026-09-02
 - **Authority:** owner, in conversation 2026-09-02: sessions only know the one shipped
   project type and do not know the destination; the studio is stuck in one area, breaking

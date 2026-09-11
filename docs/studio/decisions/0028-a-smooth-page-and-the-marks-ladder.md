@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-17
-- **Phase:** N1 of the next build sequence (`roadmap.md`; `next-phases-proposal-2026-08-17.md` §N1)
+- **Phase:** N1 of the next build sequence (`roadmap.md`; `docs/_archive/2026-09-11/next-phases-proposal-2026-08-17.md`, archived 2026-09-11 §N1)
 - **Builds on:** ADR 0003 (one continuous editable page), ADR 0004 (honest labelled values, no verdict colour), ADR 0013 (containers, budgets, and the command registry as the one wiring seam), ADR 0014 (the ProseMirror canvas), ADR 0019/0020/0025 (the three anchored kinds this draws)
 - **Supersedes:** nothing. No data model, no persistence shape, no export and no container changed.
 
