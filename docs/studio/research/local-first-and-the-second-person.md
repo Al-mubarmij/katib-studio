@@ -2,6 +2,8 @@
 
 **Provenance:** Claude Opus 5 · subagent · 2026-09-03
 
+**Index summary (moved from `INDEX.md` 2026-09-17, ADR 0154's one-line-per-entry rule; text unchanged):** a DISCOVERY pass that **inverts its own question**: collaboration is ideal 4 of the seven that define local-first (Ink & Switch, April 2019) and ideal 3 is "the network is **optional**", so a tool that cannot hand work to a second person is incomplete, not purer.
+
 **Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** The real conflict is with end-to-end encryption, not with local-first. Six shapes differing in one variable — what leaves the machine — of which the file and the rendered copy engage the promise not at all. In every product surveyed the paywall sits on the network boundary or on polish, never on writing; Obsidian sells two servers on two units (Sync per user, Publish **per site**) and never blurs "we can't read your data" into "private by default". Checked 2026-09-03
 
 **Index summary:** a DISCOVERY pass on how local-first, file-based and offline-first products

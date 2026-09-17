@@ -1,5 +1,7 @@
 # The cloud hand-off to the editor — the recommendation
 
+_2026-09-17: ADR 0234 adopted this design, unchanged, as roadmap row `road-0b`, the first link in working together; §8's placement and §9's "no ADR yet" are answered there, and the wider path is [`working-together-recommendation-2026-09-17.md`](working-together-recommendation-2026-09-17.md)._
+
 _Written 2026-09-03 for OPEN-QUESTIONS §A21, which asked two questions and had no answer on
 disk: where this sits in the road, and whether unifying the persistence stores is its first
 unit. This page answers both, names the architecture at the level of components, data flow and

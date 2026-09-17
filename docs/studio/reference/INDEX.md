@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (34)
+## Grounding (35)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -51,6 +51,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-implementation-grounding-2026-08-30.md](website-implementation-grounding-2026-08-30.md) | 0151 | 2026-08-30 |
 | [website-spec-pages-2026-08-30.md](website-spec-pages-2026-08-30.md) | — | 2026-08-30 |
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
+| [where-the-studio-stands-for-sharing-2026-09-17.md](where-the-studio-stands-for-sharing-2026-09-17.md) | 0234 0011 | 2026-09-17 |
 
 ## Walkthrough (42)
 
@@ -102,7 +103,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |
 
-## Assessment (36)
+## Assessment (37)
 
 _An audit, a review, or a measured gap between what was claimed and what was there._
 
@@ -121,6 +122,7 @@ _An audit, a review, or a measured gap between what was claimed and what was the
 | [overlay-timing-and-shot-list-times-assessment-2026-08-23.md](overlay-timing-and-shot-list-times-assessment-2026-08-23.md) | 0078 0089 | 2026-08-23 |
 | [preview-frame-motion-and-overlay-composition-assessment-2026-08-23.md](preview-frame-motion-and-overlay-composition-assessment-2026-08-23.md) | 0090 | 2026-08-23 |
 | [CONSOLIDATED-FINDINGS.md](production-run-2026-08-18-review/CONSOLIDATED-FINDINGS.md) | 0040-0041 | 2026-08-18 |
+| [multi-user-record-check-2026-09-17.md](multi-user-record-check-2026-09-17.md) | 0234 §A | 2026-09-17 |
 | [FIX-PHASES.md](production-run-2026-08-18-review/FIX-PHASES.md) | 0040 0043 0047-0048 0050 0092 | 2026-08-18 |
 | [FIX-PROMPT.md](production-run-2026-08-18-review/FIX-PROMPT.md) | — | 2026-08-18 |
 | [README.md](production-run-2026-08-18-review/README.md) | 0006 0022 0027 0116 0119 0154 0160 0185 0221 | 2026-08-18 |
@@ -177,7 +179,7 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [studio-borrowing-research-2026-08-14-11.md](studio-borrowing-research-2026-08-14-11.md) | atlas docs/README | 2026-08-14 |
 | [video-script-workflow-research-2026-08-17.md](video-script-workflow-research-2026-08-17.md) | 0036 | 2026-08-17 |
 
-## Plan as evidence (25)
+## Plan as evidence (26)
 
 _A plan or a proposal. It is evidence of how a decision was reached, never the decision; the ADRs its row names carry that._
 
@@ -185,7 +187,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 |---|---|---|
 | [arabic-writing-tools-plan-2026-09-03.md](arabic-writing-tools-plan-2026-09-03.md) | 0163 0171 | 2026-09-03 |
 | [bottom-shelf-candidates-2026-08-21.md](bottom-shelf-candidates-2026-08-21.md) | roadmap | 2026-08-21 |
-| [cloud-handoff-recommendation-2026-09-03.md](cloud-handoff-recommendation-2026-09-03.md) | §A | 2026-09-03 |
+| [cloud-handoff-recommendation-2026-09-03.md](cloud-handoff-recommendation-2026-09-03.md) | 0234 §A | 2026-09-03 |
 | [continuation-playbook-2026-08-27.md](continuation-playbook-2026-08-27.md) | — | 2026-08-27 |
 | [01-pains-and-answers.md](copywriting-studio/01-pains-and-answers.md) | 0191 0193-0195 0202-0203 0211 | 2026-09-04 |
 | [02-feature-map.md](copywriting-studio/02-feature-map.md) | 0191-0192 0195 0202 0208 0210-0211 | 2026-09-03 |
@@ -207,6 +209,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [visual-identity-concepts-2026-08-27.md](visual-identity-concepts-2026-08-27.md) | 0221 | 2026-08-27 |
 | [website-build-plan-2026-08-30.md](website-build-plan-2026-08-30.md) | 0151 | 2026-08-30 |
 | [website-standard-content-2026-08-30.md](website-standard-content-2026-08-30.md) | 0151 | 2026-08-30 |
+| [working-together-recommendation-2026-09-17.md](working-together-recommendation-2026-09-17.md) | 0234 §A | 2026-09-17 |
 | [youtube-episode-coverage-map-2026-08-27.md](youtube-episode-coverage-map-2026-08-27.md) | 0144 | 2026-08-27 |
 
 ## Archive (7)

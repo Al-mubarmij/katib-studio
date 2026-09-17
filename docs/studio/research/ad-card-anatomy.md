@@ -2,6 +2,8 @@
 
 **Provenance:** Fable 5.1 · main session · 2026-09-12
 
+**Index summary (moved from `INDEX.md` 2026-09-17, ADR 0154's one-line-per-entry rule; text unchanged):** grounds C1 (ADR 0233): a Bing ad seen live (headlines joined by a spaced hyphen, the label on the description line), Google's own page read live (three headlines at most, write the first three as one line, not every combination shown), Microsoft's guide, and what was not reached. Checked 2026-09-12
+
 Grounds C1's two frames (ADR 0233). The corpus already held every published number
 ([ad-copy-published-limits.md](ad-copy-published-limits.md)) and the form of a live
 preview beside the fields ([packaging-metadata-editor-preview.md](packaging-metadata-editor-preview.md));

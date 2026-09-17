@@ -2,6 +2,8 @@
 
 **Provenance:** claude-sonnet-5 · subagent · 2026-09-04
 
+**Index summary (moved from `INDEX.md` 2026-09-17, ADR 0154's one-line-per-entry rule; text unchanged):** a DISCOVERY pass whose load-bearing finding is negative: no advertising authority publishes a superlative word list, only the puffery principle; the UK ASA's per-word guidance pages are the nearest thing and are what the studio's list is. Checked 2026-09-04
+
 **Index summary** (moved here verbatim from `INDEX.md` on 2026-09-05, the index's own one-line-per-entry rule, ADR 0154: the row had grown to a paragraph and the index has a byte budget it was about to fail): who rules on them, and whether anyone enumerates words](superlative-and-unsupported-claims.md) — a DISCOVERY pass finding that NO authority publishes a superlative word list: the FTC, the US NAD, the UK ASA/CAP, the EU's UCPD, the UAE, Saudi Arabia and Egypt all state the puffery/objective-claim PRINCIPLE instead. The UK ASA's per-word guidance pages (Best, No. 1, Leading, Premier, Best-selling) are the only near-enumeration and are what the studio's list is; the FTC's Green Guides are the one confirmed exception and cover environmental terms only; no Arabic enumeration or parallel doctrine found anywhere. Egress was blocked, so every finding is search-snippet evidence and the entry says so. Checked 2026-09-04
 
 **Index summary:** DISCOVERY pass on the open question behind the Campaign copy-checks

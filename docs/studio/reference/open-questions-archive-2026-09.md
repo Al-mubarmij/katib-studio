@@ -768,3 +768,29 @@ or only the best; the questionnaire or the call; the client-approved blueprint).
 4, 7 and 11 change what unit 1 may hold; the rest can wait. Also: whether the downloaded
 third-party documents (31 MB, on disk, ignored by git) are committed. Then §9's build
 order is revised in place and unit 1 starts. Home: part 7 §6 and part 5 §11.
+
+## Answered §A rows, moved 2026-09-17
+
+_Answered by the owner's ask of 2026-09-17 and ADR 0234: the link is wanted, as the first step of working together; row `road-0b` moves from waiting to planned and up to follow C2. The row returns to §A rewritten, holding the three calls ADR 0234 leaves with the owner. The text below is A21 as it stood._
+
+### A21. The cloud hand-off for the editor — researched and recommended; the owner's call is narrower now (2026-09-04)
+
+Researched 2026-09-03 in three corpus entries
+([`research/handing-work-to-a-second-person.md`](research/handing-work-to-a-second-person.md),
+[`local-first-and-the-second-person.md`](research/local-first-and-the-second-person.md),
+[`holding-someone-elses-unpublished-work.md`](research/holding-someone-elses-unpublished-work.md))
+and one recommendation,
+[`reference/cloud-handoff-recommendation-2026-09-03.md`](reference/cloud-handoff-recommendation-2026-09-03.md),
+which answers both questions this row used to ask. **Where in the road:** roadmap row 0b,
+between the first copywriting type and Newsletter, because by then two project types exist and
+that is what proves the link is per-type data. **Is the store unification its first unit:** no —
+the link hand-off touches none of the fifteen persistence modules; that refactor is the first
+unit of *off-device backup*, which the 2026-08-23 assessment §14 wrongly bundled with this.
+
+Three findings that narrow the decision. The Charter has **no local-first line** (34 lines,
+checked); the sentence at stake is `NOW.md` §1's, which is owner text a session may not edit —
+so this is a ruling, not an ADR. On the recommended design it is **not engaged**: what leaves is
+the rendering the studio already builds, never the `.ktb`. And the cost is the **$5/month Workers
+Paid floor**, because a hand-off page measures ~44 KB, not the megabytes the assessment assumed.
+
+**Owner decision needed:** accept row 0b's placement, or move it. Everything else is written.

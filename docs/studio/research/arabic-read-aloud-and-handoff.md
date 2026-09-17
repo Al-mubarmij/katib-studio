@@ -2,6 +2,8 @@
 
 **Provenance:** claude-opus-5 · subagent · 2026-09-03
 
+**Index summary (moved from `INDEX.md` 2026-09-17, ADR 0154's one-line-per-entry rule; text unchanged):** a DISCOVERY pass on Arabic after it leaves the page: prompter and autocue practice; measured Arabic speaking rates, each with its study and whether it counts pauses (Damhoureyeh, Darawsheh, Qa'dan & Natour 2020 gives 103.8 w/m reading aloud, a 141.36 w/m male speaking rate and a 161.83 w/m articulation rate), which corrected the studio's second-hand band; Netflix's Arabic Timed Text Style Guide as a first-party published caption spec; and what Arabic survives in hand-off documents and exports.
+
 **Date checked: 2026-09-03.** Discovery research (WebSearch/WebFetch, dated as checked, corpus
 **Index summary (moved from `INDEX.md` 2026-09-04, ADR 0154's one-line-per-entry rule; text unchanged):** Checked 2026-09-03
 

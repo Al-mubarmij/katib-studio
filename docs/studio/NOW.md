@@ -74,3 +74,6 @@ ADR 0223 §3 under "you recommend and continue"; the owner overturns any by a li
 Two owner calls stay open in ADR 0221 §4: the native mobile shell of ADR 0110 against the
 phone wall of ADR 0150, and whether `reference/visual-identity-concepts-2026-08-27.md` is
 queued or closed.
+Working together is planned as four rows on the owner's ask of 2026-09-17 (ADR 0234): T0 and
+`road-0b` follow C2, T1 and T2 come later, and A21 holds three owner calls, the first of
+them the wording of §1's last sentence.

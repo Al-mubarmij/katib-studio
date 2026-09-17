@@ -12,6 +12,24 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A21. Working together: planned on the owner's ask of 2026-09-17; three calls wait (ADR 0234)
+
+The owner asked for several people on one project, login as an option, and a link as the
+first step. ADR 0234 plans it as four rows: T0 (the same project open twice loses nothing),
+`road-0b` (a reader's link, notes come back; the 2026-09-03 design, unchanged), T1 (a live
+session a guest joins by link while the writer is there), T2 (a shared space for a team, where
+login arrives). The case is
+[`working-together-recommendation-2026-09-17.md`](../reference/working-together-recommendation-2026-09-17.md).
+
+1. **The wording of NOW §1.** "The work stays on the writer's own machine" holds for T0 and
+   `road-0b`. T1 puts the open document in a guest's browser for a session; T2 moves the
+   project's home. Proposed: **"The work stays on the writer's own machine unless the writer
+   chooses to share it."** Accept it or correct it. Needed before T1's build, not before.
+2. **The $5 a month Cloudflare paid plan, and a name on the privacy policy and the processor
+   agreement.** Only the owner can do either. Needed before `road-0b`'s build.
+3. **The order.** Recommended and already in the roadmap: T0 and `road-0b` straight after C2;
+   T1 after the copywriting rows; T2 after T1. One line moves any of them.
+
 ### A13. The Inspector tab in the Properties panel — the owner is QUESTIONING it (NEW, 2026-08-24; raise FIRST next session)
 
 The owner said, verbatim intent: *"I need to discuss the Inspector tab in the Properties
@@ -94,28 +112,6 @@ Renaming "Appears at" to "Start" is label-only (no id, field or class moves) but
 writer-facing, so ADR 0039 D8 asks for broader-than-one-user evidence, which this unit does
 not have. **Owner decision needed:** leave the two pairs as they are, or rename the
 Inspector, the Reels lens and the Shorts file together to Start/End in one unit.
-
-### A21. The cloud hand-off for the editor — researched and recommended; the owner's call is narrower now (2026-09-04)
-
-Researched 2026-09-03 in three corpus entries
-([`research/handing-work-to-a-second-person.md`](research/handing-work-to-a-second-person.md),
-[`local-first-and-the-second-person.md`](research/local-first-and-the-second-person.md),
-[`holding-someone-elses-unpublished-work.md`](research/holding-someone-elses-unpublished-work.md))
-and one recommendation,
-[`reference/cloud-handoff-recommendation-2026-09-03.md`](reference/cloud-handoff-recommendation-2026-09-03.md),
-which answers both questions this row used to ask. **Where in the road:** roadmap row 0b,
-between the first copywriting type and Newsletter, because by then two project types exist and
-that is what proves the link is per-type data. **Is the store unification its first unit:** no —
-the link hand-off touches none of the fifteen persistence modules; that refactor is the first
-unit of *off-device backup*, which the 2026-08-23 assessment §14 wrongly bundled with this.
-
-Three findings that narrow the decision. The Charter has **no local-first line** (34 lines,
-checked); the sentence at stake is `NOW.md` §1's, which is owner text a session may not edit —
-so this is a ruling, not an ADR. On the recommended design it is **not engaged**: what leaves is
-the rendering the studio already builds, never the `.ktb`. And the cost is the **$5/month Workers
-Paid floor**, because a hand-off page measures ~44 KB, not the megabytes the assessment assumed.
-
-**Owner decision needed:** accept row 0b's placement, or move it. Everything else is written.
 
 ### A17. The word "Promise" means two things, and the promise marks' canvas trace waits on the split (NEW, 2026-08-27)
 
