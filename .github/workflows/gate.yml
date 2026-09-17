@@ -42,6 +42,9 @@ jobs:
       - name: core tests
         run: pnpm --filter @katib/core test
 
+      - name: relay tests
+        run: pnpm --filter @katib/share test
+
       - name: studio tests
         run: pnpm --filter @katib/studio test
 

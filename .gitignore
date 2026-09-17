@@ -49,3 +49,6 @@ apps/studio/playwright-report/
 
 # Third-party documents downloaded for study (research/real-briefs-and-hand-offs.md catalogues them; the files stay on the machine until the owner rules on committing them)
 docs/studio/research/real-briefs-and-hand-offs/
+
+# wrangler dev keeps its local runtime state here (apps/share, ADR 0235); never tracked.
+.wrangler/

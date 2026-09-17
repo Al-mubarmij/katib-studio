@@ -1,0 +1,184 @@
+/**
+ * The relay Worker for the live co-writing link (T1-1) — routing, the origin
+ * check, and the thin adapter onto `SessionRoomCore`. All the session's real
+ * behaviour lives in `room.ts`, which knows nothing about Cloudflare; this file
+ * is deliberately the opposite — Cloudflare-specific and as small as it can be,
+ * so the untested part (real `WebSocketPair`/`DurableObjectState` glue, which
+ * plain `vitest` cannot exercise) stays obviously small.
+ *
+ * `env.SESSION` is typed here as `SessionNamespace`, a small structural interface
+ * with just the two calls this file makes (`idFromName`, `get(id).fetch`) —
+ * narrower than the ambient `DurableObjectNamespace` from @cloudflare/workers-types,
+ * on purpose: a real `DurableObjectNamespace` satisfies it for free (structural
+ * typing), and `index.test.ts` can hand it a plain fake with no Cloudflare types
+ * involved at all.
+ *
+ * The one thing this file borrows from `@katib/core/liveSession` is
+ * `base64UrlToBytes`, to check a path segment has the shape `newSessionId()`
+ * produces — see `room.ts`'s header for why that subpath import is safe (it pulls
+ * in only that one small module, never the rest of core).
+ */
+
+import { base64UrlToBytes } from '@katib/core/liveSession'
+import { SessionRoomCore, type RoomSocket, type RoomStorage, type SocketRegistry } from './room'
+
+const PLAIN_TEXT_HEADERS = {
+  'Content-Type': 'text/plain; charset=utf-8',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Robots-Tag': 'noindex',
+  'Cache-Control': 'no-store',
+  // Deny-all: this Worker serves plain text or upgrades a WebSocket, nothing else,
+  // so nothing here should ever load a script, a style, or a subresource.
+  'Content-Security-Policy': "default-src 'none'",
+} as const
+
+function textResponse(body: string, status = 200): Response {
+  return new Response(`${body}\n`, { status, headers: PLAIN_TEXT_HEADERS })
+}
+
+/**
+ * A session id's shape, exactly as `@katib/core/liveSession`'s `newSessionId()`
+ * produces it: 128 random bits, base64url, no padding. Uses core's own decoder
+ * rather than a second, hand-written length/alphabet check — one fact, one home.
+ */
+function isValidSessionId(sessionId: string): boolean {
+  return base64UrlToBytes(sessionId)?.length === 16
+}
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://app.katibstudio.com',
+  'http://localhost:5175',
+  'http://localhost:5176',
+  'http://localhost:4173',
+]
+
+function allowedOrigins(env: Env): string[] {
+  const configured = env.ALLOWED_ORIGINS?.split(',').map((origin) => origin.trim()).filter((origin) => origin !== '')
+  return configured && configured.length > 0 ? configured : DEFAULT_ALLOWED_ORIGINS
+}
+
+/** The one shape this file needs from the real `DurableObjectNamespace` binding. */
+export interface SessionNamespace {
+  idFromName(name: string): unknown
+  get(id: unknown): { fetch(request: Request): Promise<Response> }
+}
+
+export interface Env {
+  SESSION: SessionNamespace
+  ALLOWED_ORIGINS?: string
+}
+
+async function handleLiveUpgrade(request: Request, env: Env, sessionId: string): Promise<Response> {
+  if (request.headers.get('Upgrade') !== 'websocket') {
+    return textResponse('This address only accepts a connection that is starting a live session.', 426)
+  }
+  if (!isValidSessionId(sessionId)) {
+    return textResponse('This session address is not valid.', 400)
+  }
+  // A WebSocket upgrade is not subject to CORS (confirmed first-hand,
+  // developers.cloudflare.com, 2026-09-17) — this check is the only thing standing
+  // between an unlisted site and this session.
+  const origin = request.headers.get('Origin')
+  if (!origin || !allowedOrigins(env).includes(origin)) {
+    return textResponse('This site is not allowed to open a live session here.', 403)
+  }
+
+  const id = env.SESSION.idFromName(sessionId)
+  return env.SESSION.get(id).fetch(request)
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url)
+
+    if (url.pathname === '/' || url.pathname === '/health') {
+      return textResponse('This is the relay for a live co-writing session. It carries sealed bytes. It cannot read them.')
+    }
+
+    const liveMatch = /^\/live\/([^/]+)$/.exec(url.pathname)
+    if (liveMatch) return handleLiveUpgrade(request, env, liveMatch[1]!)
+
+    return textResponse('Not found.', 404)
+  },
+}
+
+// ---------------------------------------------------------------------------
+// The Durable Object — one instance per session. Everything below is the thin
+// adapter the file header describes: it holds no session logic of its own, only
+// the translation from Cloudflare's hibernation API onto `SessionRoomCore`.
+// ---------------------------------------------------------------------------
+
+/** Adapts a native `WebSocket` to the plain `RoomSocket` interface `room.ts` expects. */
+function wrapSocket(ws: WebSocket): RoomSocket {
+  return {
+    send: (data) => ws.send(data),
+    close: (code, reason) => ws.close(code, reason),
+    getAttachment: () => ws.deserializeAttachment(),
+    // `serializeAttachment`'s own 16,384-byte ceiling (developers.cloudflare.com,
+    // read first-hand 2026-09-17) is far above the small `{ peerId, host }` record
+    // this Worker ever stores there, so it is never checked here.
+    setAttachment: (value) => ws.serializeAttachment(value),
+  }
+}
+
+/** Adapts `ctx.storage` to `RoomStorage` — the same calls, nothing added. */
+function wrapStorage(storage: DurableObjectStorage): RoomStorage {
+  return {
+    get: (key) => storage.get(key),
+    put: (key, value) => storage.put(key, value),
+    deleteAll: () => storage.deleteAll(),
+    setAlarm: (scheduledTimeMs) => storage.setAlarm(scheduledTimeMs),
+    deleteAlarm: () => storage.deleteAlarm(),
+  }
+}
+
+/** Reads the live socket list fresh every call — never cached (see `room.ts`'s header). */
+function wrapRegistry(ctx: DurableObjectState): SocketRegistry {
+  return { sockets: () => ctx.getWebSockets().map(wrapSocket) }
+}
+
+export class SessionRoom implements DurableObject {
+  private readonly ctx: DurableObjectState
+  private readonly core: SessionRoomCore
+
+  constructor(ctx: DurableObjectState, _env: Env) {
+    this.ctx = ctx
+    // Constructing `core` here is safe across hibernation: this whole object,
+    // `core` included, is rebuilt from scratch on the way back, and `core` itself
+    // holds no state of its own — only these two pass-through adapters.
+    this.core = new SessionRoomCore(wrapStorage(ctx.storage), wrapRegistry(ctx))
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    if (request.headers.get('Upgrade') !== 'websocket') {
+      return textResponse('This address only accepts a connection that is starting a live session.', 426)
+    }
+    const pair = new WebSocketPair()
+    const client = pair[0]
+    const server = pair[1]
+    this.ctx.acceptWebSocket(server)
+    return new Response(null, { status: 101, webSocket: client })
+  }
+
+  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    await this.core.onMessage(wrapSocket(ws), message)
+  }
+
+  async webSocketClose(ws: WebSocket): Promise<void> {
+    await this.core.onClose(wrapSocket(ws))
+  }
+
+  async webSocketError(ws: WebSocket): Promise<void> {
+    // Cloudflare's own docs (read first-hand 2026-09-17) do not state whether a
+    // `close` event also follows an `error` on the same socket, so this treats an
+    // error as a close outright rather than risk never cleaning the socket up.
+    // `onClose` reads the attachment fresh and is a no-op for a socket that was
+    // already cleaned up, so calling it twice for one disconnect is harmless.
+    await this.core.onClose(wrapSocket(ws))
+  }
+
+  async alarm(): Promise<void> {
+    await this.core.onAlarm()
+  }
+}

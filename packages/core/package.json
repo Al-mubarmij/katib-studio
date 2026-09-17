@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./copyScaffolds": "./src/copyScaffolds.ts",
-    "./craftCatalogue": "./src/craftCatalogue.ts"
+    "./craftCatalogue": "./src/craftCatalogue.ts",
+    "./liveSession": "./src/liveSession.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

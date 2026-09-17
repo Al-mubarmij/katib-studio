@@ -1,0 +1,9 @@
+{
+  "//": "The DOM lib is dropped here, unlike tsconfig.base.json's default: @cloudflare/workers-types declares its own Request/Response/Headers/WebSocket globals, shaped for the Workers runtime rather than a browser, and the two sets collide if both are loaded (confirmed directly this pass: with DOM kept, tsc reports duplicate-identifier errors on exactly those names).",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["src"]
+}

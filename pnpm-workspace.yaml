@@ -16,6 +16,7 @@ packages:
 allowBuilds:
   esbuild: true
   sharp: true
+  workerd: true
 
 # Allow esbuild (Vite/Vitest's bundler) to run its install script — it links the
 # prebuilt platform binary. Without this, pnpm blocks it by default and warns.
@@ -25,3 +26,6 @@ onlyBuiltDependencies:
   # prebuilt platform binaries as optional deps; its install script is the
   # fallback path, and pnpm blocks it by default the same way it blocks esbuild's.
   - sharp
+  # workerd is the Workers runtime wrangler runs locally (apps/share, ADR 0235). Its
+  # install script checks the platform binary; blocked, `wrangler dev` cannot start.
+  - workerd

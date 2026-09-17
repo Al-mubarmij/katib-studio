@@ -1,0 +1,47 @@
+// Deploy config for the live co-writing relay (T1-1) — "katib-share". A Worker
+// script with one Durable Object per session; no static assets, unlike the two
+// Workers-assets configs elsewhere in this repo (root wrangler.jsonc,
+// apps/web/wrangler.jsonc).
+//
+// Deploy command: cd apps/share && npx wrangler deploy   (the `cd` matters, same
+// reason as the studio/web ones: this file is read relative to that directory).
+//
+// NOT deployed by this unit (T1-1 builds the code only) — first deploy is a later
+// step, and it needs the ALLOWED_ORIGINS var and the custom-domain route checked
+// against whatever the app's real origins are by then.
+{
+  "name": "katib-share",
+  // Not run yet, so not independently verified against a live deploy this pass —
+  // carried from the studio/web configs' own already-verified value (ADR 0120/0150)
+  // rather than an invented "today".
+  "compatibility_date": "2026-08-29",
+  "main": "src/index.ts",
+
+  // One Durable Object class, one instance per session (env.SESSION.idFromName in
+  // src/index.ts). Free and Paid both run Durable Objects; a NEW class must be
+  // SQLite-backed, hence the migration below rather than the older
+  // "new_classes" key (developers.cloudflare.com, read first-hand 2026-09-17).
+  "durable_objects": {
+    "bindings": [
+      { "name": "SESSION", "class_name": "SessionRoom" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["SessionRoom"] }
+  ],
+
+  // The WebSocket-upgrade route (src/index.ts) checks the Origin header itself —
+  // a WebSocket upgrade is not subject to CORS, so nothing enforces this but the
+  // Worker's own code. Comma-separated; a deploy for a real environment overrides
+  // this with `--var ALLOWED_ORIGINS:...` or an environment-specific block rather
+  // than editing the default below.
+  "vars": {
+    "ALLOWED_ORIGINS": "https://app.katibstudio.com,http://localhost:5175,http://localhost:5176,http://localhost:4173"
+  },
+
+  // The relay's own subdomain. Not attached yet — added here so the first real
+  // deploy only has to confirm the DNS record, not invent the route shape.
+  "routes": [
+    { "pattern": "share.katibstudio.com", "custom_domain": true }
+  ]
+}

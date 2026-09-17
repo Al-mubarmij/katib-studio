@@ -37,13 +37,13 @@ Ten rules of the record (ADR 0221 §2): one fact, one home, the others point. Su
 
 Any self-contained change that passes the gate is a unit and commits, unasked, before anything else begins. Approval is not a precondition; the owner rejects a landed commit by revert (ADR 0220, ADR 0222 §9). One unit, one commit, on `main`, code and records together: the ADR, the roadmap row's state, NOW §3, the log line, the walkthrough. Message: `feat(studio): C4 — the strings sheet (ADR 0212)`; a fix `fix(studio): …`. Never two units in one commit. The gate, in this order, green before the commit:
 
-`pnpm -r typecheck` · `pnpm --filter @katib/core test` · `pnpm --filter @katib/studio test` · `pnpm --filter @katib/studio lint` · `pnpm --filter @katib/studio build` · `pnpm --filter @katib/studio run size` · `pnpm run studio:feature-register` · `pnpm run studio:adr-numbers` · `git diff --check`
+`pnpm -r typecheck` · `pnpm --filter @katib/core test` · `pnpm --filter @katib/share test` · `pnpm --filter @katib/studio test` · `pnpm --filter @katib/studio lint` · `pnpm --filter @katib/studio build` · `pnpm --filter @katib/studio run size` · `pnpm run studio:feature-register` · `pnpm run studio:adr-numbers` · `git diff --check`
 
 Run the studio suite alone, to a log file, and read its exit code; it times out under load. A `Stop` hook (`.claude/settings.json`) exits 2 on a dirty tree; a `PostToolUse` hook runs the a11y guards after any write under `apps/studio` or `packages/ui`.
 
 ## Deploy
 
-The app, app.katibstudio.com: `git push origin main`, a fast-forward, never forced. Cloudflare builds from `main` in about two minutes; poll the site until the new asset serves. The site, katibstudio.com: `pnpm --filter @katib/web run gate` green, then `cd apps/web && npx wrangler deploy`; the `cd` is load-bearing, a root deploy ships the app without the phone wall (ADR 0151). This repository is the working one; GitHub `Al-mubarmij/katib-studio` is the backup and the deploy source (ADR 0220). If GitHub's `main` is ahead, fetch and fast-forward first; if a push is refused, stop and diagnose.
+The app, app.katibstudio.com: `git push origin main`, a fast-forward, never forced. Cloudflare builds from `main` in about two minutes; poll the site until the new asset serves. The site, katibstudio.com: `pnpm --filter @katib/web run gate` green, then `cd apps/web && npx wrangler deploy`; the `cd` is load-bearing, a root deploy ships the app without the phone wall (ADR 0151). The relay for the two links, share.katibstudio.com: `cd apps/share && npx wrangler deploy`, then `node apps/share/scripts/smoke.mjs wss://share.katibstudio.com https://app.katibstudio.com` must exit 0 (ADR 0235). This repository is the working one; GitHub `Al-mubarmij/katib-studio` is the backup and the deploy source (ADR 0220). If GitHub's `main` is ahead, fetch and fast-forward first; if a push is refused, stop and diagnose.
 
 ## Run
 

@@ -76,6 +76,21 @@
       ],
       "port": 5176,
       "autoPort": false
+    },
+    {
+      "name": "share",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@katib/share",
+        "exec",
+        "wrangler",
+        "dev",
+        "--port",
+        "8788"
+      ],
+      "port": 8788,
+      "autoPort": false
     }
   ]
 }
