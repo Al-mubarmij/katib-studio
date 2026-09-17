@@ -17,7 +17,7 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 7 | C1 | copywriting | The ad set, the Ad-Variant Matrix | landed | — | 0201 0202 0206 0233 | 2026-09-12 |
 | 8 | C2 | copywriting | The web page, the Section-Stack | deviated | The responsive page frame; the five typed sections and the paginated page shipped | 0202 0210 | 2026-09-05 |
 | 9 | T0 | together | The same project open twice: the second tab knows, and a save that would overwrite newer work stops and says so | planned | — | 0234 | 2026-09-17 |
-| 10 | road-0b | road | Hand off by link, the second destination beside the packet | planned | A21: the $5 a month Cloudflare plan and a name on the legal pages come before its build; the design is whole | 0234 | 2026-09-17 |
+| 10 | road-0b | road | Hand off by link, the second destination beside the packet | planned | A21: the paid plan is on; R2's checkout and the privacy policy's name come before it goes live; the design is whole | 0234 | 2026-09-17 |
 | 11 | C3 | copywriting | The email and its sequence, the Email-Sequence Builder | deviated | The inbox row and the timeline shelf; the sequence node and its days shipped | 0202 0205 | 2026-09-05 |
 | 12 | C4 | copywriting | The product-copy grid, the Microcopy Grid | deviated | The key-to-string table; keyed sections and the keyed export shipped | 0202 0212 | 2026-09-05 |
 | 13 | C5 | copywriting | The name and the tagline, the Naming and Tagline Studio | deviated | The gallery with its shortlist tray; one candidate per line on the canvas shipped | 0202 0207 | 2026-09-05 |

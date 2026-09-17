@@ -3,6 +3,8 @@
 _Written 2026-09-17, the day the owner asked for it. It is a recommendation and the evidence
 for ADR 0234, which holds the decision. The owner overturns any part by a line in that ADR._
 
+_Later the same day the owner turned on the Cloudflare paid plan. §10's second call is answered in part; A21 and ADR 0234 §4 hold what is left._
+
 **Provenance:** Fable 5.1 · main session · 2026-09-17. Seven Sonnet 5 subagents gathered the
 evidence; each named its own model on its first line, and their files are kept whole.
 

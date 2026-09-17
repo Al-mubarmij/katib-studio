@@ -262,3 +262,22 @@ sub-processor lists and retention statements.
 
 **This is not legal advice.** It records what the primary sources state, with the confidence of
 each reading marked.
+
+## 6. Addendum, 2026-09-17: two Cloudflare facts, read when the owner turned on the paid plan
+
+_Fable 5.1 · main session · 2026-09-17. Both pages fetched directly; both confirmed first-hand._
+
+1. **The processor agreement needs no signature on a self-serve plan.** Cloudflare's Data
+   Processing Addendum, "Version 6.4, effective April 3, 2026", opens: "This Data Processing
+   Addendum, including the appendices (the 'DPA'), forms part of the Main Agreement", and the
+   Main Agreement includes the Self-Serve Subscription Agreement
+   ([cloudflare.com/cloudflare-customer-dpa](https://www.cloudflare.com/cloudflare-customer-dpa/)).
+   So §2.4's first item, the hosting contract, is in place the moment the account exists. What
+   Art. 28(3) asks the studio to check in it is unchanged, and was not re-read here.
+2. **R2 is its own subscription, even at no cost.** Cloudflare's own start page: "Go to the
+   Cloudflare Dashboard. Select Storage & databases > R2 > Overview. Complete the checkout flow
+   to add an R2 subscription to your account", with "R2 is free to get started with included
+   free monthly usage"
+   ([developers.cloudflare.com/r2/get-started](https://developers.cloudflare.com/r2/get-started/)).
+   The Workers Paid plan does not switch it on. Whether the checkout asks for a payment method
+   at the free tier is not stated on that page.

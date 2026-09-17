@@ -12,7 +12,7 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
-### A21. Working together: planned on the owner's ask of 2026-09-17; three calls wait (ADR 0234)
+### A21. Working together: planned on the owner's ask of 2026-09-17; the paid plan is on, three calls wait (ADR 0234)
 
 The owner asked for several people on one project, login as an option, and a link as the
 first step. ADR 0234 plans it as four rows: T0 (the same project open twice loses nothing),
@@ -25,8 +25,13 @@ login arrives). The case is
    `road-0b`. T1 puts the open document in a guest's browser for a session; T2 moves the
    project's home. Proposed: **"The work stays on the writer's own machine unless the writer
    chooses to share it."** Accept it or correct it. Needed before T1's build, not before.
-2. **The $5 a month Cloudflare paid plan, and a name on the privacy policy and the processor
-   agreement.** Only the owner can do either. Needed before `road-0b`'s build.
+2. **The paid plan is on (the owner, 2026-09-17), and the processor agreement needs no act:**
+   Cloudflare's DPA is part of the self-serve terms. Two things are left before `road-0b`
+   goes live, and neither holds up its first units. R2 has its own checkout, free to start,
+   and only the owner can accept it: dashboard, Storage & databases, R2, Overview. And the
+   privacy policy names who holds the data; the session will write **Monzir Zaroug (Monzir
+   Bashir)**, the name the owner gave for the copyright line (A15), unless the owner names a
+   company. Both facts: `../research/holding-someone-elses-unpublished-work.md` §6.
 3. **The order.** Recommended and already in the roadmap: T0 and `road-0b` straight after C2;
    T1 after the copywriting rows; T2 after T1. One line moves any of them.
 
