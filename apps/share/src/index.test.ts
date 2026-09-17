@@ -31,8 +31,24 @@ function fakeSessionNamespace(): SessionNamespace & { calls: { idFromName: strin
   }
 }
 
+/**
+ * L-1's bindings are unused by this file's tests (all of them exercise `/`,
+ * `/health` and `/live/*`, none of L-1's routes) — `pagesRoutes.test.ts` and
+ * `pagesCore.test.ts` cover those with their own in-memory fakes instead. These
+ * three stand-ins exist only to satisfy `Env`'s shape and throw if ever called.
+ */
+function unusedBinding<T>(name: string): T {
+  return new Proxy({}, { get: () => () => { throw new Error(`${name} was not expected to be called by this test`) } }) as T
+}
+
 function env(overrides: Partial<Env> = {}): Env {
-  return { SESSION: fakeSessionNamespace(), ...overrides }
+  return {
+    SESSION: fakeSessionNamespace(),
+    DB: unusedBinding<D1Database>('DB'),
+    PAGES: unusedBinding<R2Bucket>('PAGES'),
+    ASSETS: unusedBinding<Fetcher>('ASSETS'),
+    ...overrides,
+  }
 }
 
 const VALID_SESSION_ID = 'A'.repeat(22) // 22 base64url characters — the right shape
@@ -132,5 +148,60 @@ describe('GET /live/<sessionId>', () => {
       customEnv,
     )
     expect(defaultNowRefused.status).toBe(403)
+  })
+})
+
+/**
+ * L-1's own business logic (routing, CORS, caps, take-back, the purge) is fully
+ * covered with fakes in `pagesCore.test.ts`/`pagesRoutes.test.ts`, and the real SQL
+ * against a real engine in `pagesStore.sqlite.test.ts`. What is left, and what these
+ * two checks prove, is the wiring THIS file alone owns: `buildPagesCore` really
+ * constructs `D1PageStore`/`R2ObjectStore` over `env.DB`/`env.PAGES` and hands them
+ * to `PagesCore`, and both `fetch` and `scheduled` really call through to it — the
+ * same "obviously small, Cloudflare-glue-only" untested surface this file's header
+ * already names for the `/live` upgrade.
+ */
+function fakeD1AlwaysEmpty(): D1Database {
+  const statement = {
+    bind: () => statement,
+    first: async () => null,
+    all: async () => ({ results: [], success: true as const, meta: {} }),
+    run: async () => ({ results: [], success: true as const, meta: {} }),
+  }
+  return {
+    prepare: () => statement,
+    batch: async () => [],
+    exec: async () => ({ count: 0, duration: 0 }),
+  } as unknown as D1Database
+}
+
+function fakeR2Empty(): R2Bucket {
+  return {
+    get: async () => null,
+    put: async () => ({}) as unknown,
+    delete: async () => {},
+  } as unknown as R2Bucket
+}
+
+describe('L-1 wiring: /api/pages and /p/* reach PagesCore over the real D1/R2 adapters', () => {
+  it('routes an unknown reader token through to a 404, via buildPagesCore', async () => {
+    const wiredEnv = env({ DB: fakeD1AlwaysEmpty(), PAGES: fakeR2Empty() })
+    const response = await worker.fetch(new Request('https://share.katibstudio.com/p/never-issued'), wiredEnv)
+    expect(response.status).toBe(404)
+  })
+
+  it('answers a CORS preflight for /api/pages without touching D1 or R2 at all', async () => {
+    const wiredEnv = env({ DB: fakeD1AlwaysEmpty(), PAGES: fakeR2Empty() })
+    const response = await worker.fetch(
+      new Request('https://share.katibstudio.com/api/pages', { method: 'OPTIONS', headers: { Origin: 'https://app.katibstudio.com' } }),
+      wiredEnv,
+    )
+    expect(response.status).toBe(204)
+  })
+
+  it('runs the scheduled purge without throwing, via buildPagesCore', async () => {
+    const wiredEnv = env({ DB: fakeD1AlwaysEmpty(), PAGES: fakeR2Empty() })
+    const controller = { scheduledTime: Date.now(), cron: '0 3 * * *', noRetry: () => {} } as ScheduledController
+    await expect(worker.scheduled(controller, wiredEnv)).resolves.toBeUndefined()
   })
 })

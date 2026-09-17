@@ -1,10 +1,13 @@
 /**
- * The relay Worker for the live co-writing link (T1-1) — routing, the origin
- * check, and the thin adapter onto `SessionRoomCore`. All the session's real
- * behaviour lives in `room.ts`, which knows nothing about Cloudflare; this file
- * is deliberately the opposite — Cloudflare-specific and as small as it can be,
- * so the untested part (real `WebSocketPair`/`DurableObjectState` glue, which
- * plain `vitest` cannot exercise) stays obviously small.
+ * The relay Worker for BOTH links ADR 0235 describes: the live co-writing link
+ * (T1-1, `/live/:sessionId`) and the reader's link (L-1, `/api/pages/*`, `/p/*`).
+ * This file stays what it always was for T1 — routing, the origin check, and the
+ * thin adapter onto `SessionRoomCore` — and gains the same shape for L-1: it
+ * constructs the real D1/R2/crypto bindings (`pagesStore.ts`, `pagesRandom.ts`)
+ * and hands them to `PagesCore`/`handlePagesRequest`, which know nothing about
+ * Cloudflare, the same split `room.ts` already keeps. So the untested part (real
+ * `WebSocketPair`/`DurableObjectState`/`D1Database`/`R2Bucket` glue, which plain
+ * `vitest` cannot exercise) stays obviously small and confined to this one file.
  *
  * `env.SESSION` is typed here as `SessionNamespace`, a small structural interface
  * with just the two calls this file makes (`idFromName`, `get(id).fetch`) —
@@ -16,11 +19,21 @@
  * The one thing this file borrows from `@katib/core/liveSession` is
  * `base64UrlToBytes`, to check a path segment has the shape `newSessionId()`
  * produces — see `room.ts`'s header for why that subpath import is safe (it pulls
- * in only that one small module, never the rest of core).
+ * in only that one small module, never the rest of core). L-1's own wire contract,
+ * `@katib/core/handoffPage`, is a SEPARATE subpath, imported only by `pagesRoutes.ts`
+ * and `pagesCore.ts` — the two links stay two mechanisms, never one shared module.
  */
 
 import { base64UrlToBytes } from '@katib/core/liveSession'
 import { SessionRoomCore, type RoomSocket, type RoomStorage, type SocketRegistry } from './room'
+import { PagesCore } from './pagesCore'
+import { D1PageStore, R2ObjectStore } from './pagesStore'
+import { CryptoRandomSource } from './pagesRandom'
+import { handlePagesRequest } from './pagesRoutes'
+import { buildHandoffResponse } from './pageRewrite'
+
+/** The public site's privacy page — named in the banner every served page carries. */
+const DEFAULT_PRIVACY_URL = 'https://katibstudio.com/en/privacy'
 
 const PLAIN_TEXT_HEADERS = {
   'Content-Type': 'text/plain; charset=utf-8',
@@ -67,6 +80,22 @@ export interface SessionNamespace {
 export interface Env {
   SESSION: SessionNamespace
   ALLOWED_ORIGINS?: string
+  /** Where served pages live, e.g. `https://share.katibstudio.com`. Set in `wrangler.jsonc`. */
+  PUBLIC_ORIGIN?: string
+  /** L-1's own bindings — the reader's link. */
+  DB: D1Database
+  PAGES: R2Bucket
+  ASSETS: Fetcher
+  PRIVACY_URL?: string
+}
+
+function buildPagesCore(env: Env): PagesCore {
+  return new PagesCore(
+    new D1PageStore(env.DB),
+    new R2ObjectStore(env.PAGES),
+    { nowMs: () => Date.now() },
+    new CryptoRandomSource(),
+  )
 }
 
 async function handleLiveUpgrade(request: Request, env: Env, sessionId: string): Promise<Response> {
@@ -93,13 +122,31 @@ export default {
     const url = new URL(request.url)
 
     if (url.pathname === '/' || url.pathname === '/health') {
-      return textResponse('This is the relay for a live co-writing session. It carries sealed bytes. It cannot read them.')
+      return textResponse('This relay carries a live co-writing session, and a link a writer can send someone to read and comment. It cannot read either one.')
     }
 
     const liveMatch = /^\/live\/([^/]+)$/.exec(url.pathname)
     if (liveMatch) return handleLiveUpgrade(request, env, liveMatch[1]!)
 
+    if (url.pathname.startsWith('/api/pages') || url.pathname.startsWith('/p/')) {
+      const response = await handlePagesRequest(request, url, {
+        core: buildPagesCore(env),
+        publicOrigin: env.PUBLIC_ORIGIN,
+        allowedOrigins: allowedOrigins(env),
+        privacyUrl: env.PRIVACY_URL ?? DEFAULT_PRIVACY_URL,
+        renderPage: buildHandoffResponse,
+      })
+      if (response) return response
+    }
+
+    if (url.pathname.startsWith('/assets/')) return env.ASSETS.fetch(request)
+
     return textResponse('Not found.', 404)
+  },
+
+  /** The daily purge (L-1): expired pages' R2 objects, long-ended rows, old rate-limit buckets. */
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await buildPagesCore(env).runScheduledPurge()
   },
 }
 

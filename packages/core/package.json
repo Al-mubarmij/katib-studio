@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./copyScaffolds": "./src/copyScaffolds.ts",
     "./craftCatalogue": "./src/craftCatalogue.ts",
-    "./liveSession": "./src/liveSession.ts"
+    "./liveSession": "./src/liveSession.ts",
+    "./handoffPage": "./src/handoffPage.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

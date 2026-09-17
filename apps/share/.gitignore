@@ -1,0 +1,4 @@
+# Built by scripts/build-client.mjs before every wrangler dev/deploy (wrangler.jsonc's
+# own build.command) — never a committed artifact, so it can never go stale against
+# src/client/comments.ts.
+public/assets/comments.js

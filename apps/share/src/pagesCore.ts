@@ -1,0 +1,305 @@
+/**
+ * The reader's link (L-1) — a page's whole lifecycle, as a plain class with no
+ * Cloudflare type anywhere in it. `src/pagesStore.ts` is the only file that knows
+ * this runs over D1 and R2; everything here talks to small interfaces instead
+ * (`PageStore`, `ObjectStore`, `Clock`, `RandomSource`), the same split `room.ts`
+ * keeps for T1's session object — so this class is constructed over the real
+ * bindings OR fakes in a test with identical behaviour either way.
+ *
+ * What this file does NOT do: build or rewrite HTML (`pageRewrite.ts`), decide HTTP
+ * status codes or headers (`pagesRoutes.ts`), or touch a Cloudflare binding directly
+ * (`pagesStore.ts`). It only knows the RULES: who may see what, when a page is gone,
+ * and the numbers in `@katib/core/handoffPage`'s `HANDOFF_PAGE_LIMITS`.
+ *
+ * Two ids never appear in cleartext once stored: the read token (the `/p/<token>`
+ * a reader holds) and the owner key (shown to the writer once, at creation). Both
+ * are hashed with SHA-256 before they ever reach `PageStore` — `pagesStore.ts`'s
+ * D1 rows hold `readHash`/`ownerHash` only, never the secrets themselves.
+ */
+
+import { HANDOFF_PAGE_LIMITS, type CreatePageRequest, type CreatePageResponse, type NewCommentRequest, type PageComment, type PageState } from '@katib/core/handoffPage'
+
+// ---------------------------------------------------------------------------
+// The small interfaces this class is built from
+// ---------------------------------------------------------------------------
+
+export interface PageRecord {
+  id: string
+  readHash: string
+  ownerHash: string
+  objectKey: string
+  forWhom: string
+  lang: string
+  dir: 'ltr' | 'rtl'
+  createdAt: number
+  expiresAt: number
+  takenBackAt: number | null
+  openCount: number
+  lastOpenedAt: number | null
+}
+
+export interface CommentRecord {
+  id: string
+  pageId: string
+  sectionId: string
+  quote: string
+  prefix: string
+  suffix: string
+  start: number
+  end: number
+  body: string
+  authorName: string
+  authorDir: 'ltr' | 'rtl'
+  createdAt: number
+}
+
+export type NewPageRecord = Omit<PageRecord, 'takenBackAt' | 'openCount' | 'lastOpenedAt'>
+export type NewCommentRecord = Omit<CommentRecord, 'id' | 'createdAt'> & { id: string; createdAt: number }
+
+/** The durable record — D1 in production, an in-memory map in a test. */
+export interface PageStore {
+  insertPage(page: NewPageRecord): Promise<void>
+  getPageById(id: string): Promise<PageRecord | null>
+  getPageByReadHash(readHash: string): Promise<PageRecord | null>
+  recordOpen(id: string, openedAtMs: number): Promise<void>
+  markTakenBack(id: string, takenBackAtMs: number): Promise<void>
+  /** Deletes the page row and every one of its comments. */
+  deletePageAndComments(id: string): Promise<void>
+  insertComment(comment: NewCommentRecord): Promise<void>
+  listComments(pageId: string): Promise<CommentRecord[]>
+  countComments(pageId: string): Promise<number>
+  countCreationsThisHour(ipHash: string, hour: number): Promise<number>
+  recordCreation(ipHash: string, hour: number): Promise<void>
+  /** Pages whose `expiresAt` has already passed, as of `nowMs`. */
+  listPagesPastExpiry(nowMs: number): Promise<PageRecord[]>
+  /** Pages whose end (take-back, or else expiry) fell before `cutoffMs`. */
+  listPagesEndedBefore(cutoffMs: number): Promise<PageRecord[]>
+  trimCreationsBefore(hour: number): Promise<void>
+}
+
+/** The stored HTML — R2 in production, an in-memory map in a test. */
+export interface ObjectStore {
+  put(key: string, html: string): Promise<void>
+  get(key: string): Promise<string | null>
+  /** Deleting a key that is already gone is a no-op, never an error (R2's own contract). */
+  delete(key: string): Promise<void>
+}
+
+export interface Clock {
+  nowMs(): number
+}
+
+export interface RandomSource {
+  /** `byteLength` random bytes, base64url-encoded — for read tokens and owner keys. */
+  token(byteLength: number): string
+  /** A fresh id for a page or a comment. */
+  id(): string
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/** Constant-time so a wrong owner key never takes measurably longer to refuse than the right one. */
+function hexHashesMatch(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let difference = 0
+  for (let i = 0; i < a.length; i += 1) difference |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return difference === 0
+}
+
+const DAY_MS = 86_400_000
+const HOUR_MS = 3_600_000
+const RATE_LIMIT_CREATIONS_PER_HOUR = 20
+/** How many hourly buckets `trimCreationsBefore` keeps — two days' worth, generously. */
+const CREATIONS_KEPT_HOURS = 48
+
+function toIso(ms: number): string {
+  return new Date(ms).toISOString()
+}
+
+function objectKeyFor(pageId: string): string {
+  return `pages/${pageId}.html`
+}
+
+export type CreatePageOutcome =
+  | { ok: true; response: CreatePageResponse }
+  | { ok: false; reason: 'rate-limited' }
+
+export type OwnerLookupFailure = { ok: false; reason: 'not-found' | 'unauthorized' }
+export type PublicLookupFailure = { ok: false; reason: 'unknown' | 'gone' }
+
+export class PagesCore {
+  constructor(
+    private readonly store: PageStore,
+    private readonly objects: ObjectStore,
+    private readonly clock: Clock,
+    private readonly random: RandomSource,
+  ) {}
+
+  // -- Creating a page -------------------------------------------------------
+
+  async createPage(request: CreatePageRequest, ipHash: string, hostOrigin: string): Promise<CreatePageOutcome> {
+    const now = this.clock.nowMs()
+    const hour = Math.floor(now / HOUR_MS)
+    const countThisHour = await this.store.countCreationsThisHour(ipHash, hour)
+    if (countThisHour >= RATE_LIMIT_CREATIONS_PER_HOUR) return { ok: false, reason: 'rate-limited' }
+    await this.store.recordCreation(ipHash, hour)
+
+    const id = this.random.id()
+    const readToken = this.random.token(16)
+    const ownerKey = this.random.token(32)
+    const [readHash, ownerHash] = await Promise.all([sha256Hex(readToken), sha256Hex(ownerKey)])
+    const objectKey = objectKeyFor(id)
+    await this.objects.put(objectKey, request.html)
+
+    const expiresAt = now + request.expiresInDays * DAY_MS
+    await this.store.insertPage({
+      id, readHash, ownerHash, objectKey,
+      forWhom: request.forWhom, lang: request.lang, dir: request.dir,
+      createdAt: now, expiresAt,
+    })
+
+    const url = `${hostOrigin.replace(/\/+$/, '')}/p/${readToken}`
+    return { ok: true, response: { id, url, ownerKey, createdAt: toIso(now), expiresAt: toIso(expiresAt) } }
+  }
+
+  // -- The owner's own view ---------------------------------------------------
+
+  private async authorizedPage(id: string, ownerKey: string): Promise<PageRecord | OwnerLookupFailure> {
+    const page = await this.store.getPageById(id)
+    if (!page) return { ok: false, reason: 'not-found' }
+    const providedHash = await sha256Hex(ownerKey)
+    if (!hexHashesMatch(providedHash, page.ownerHash)) return { ok: false, reason: 'unauthorized' }
+    return page
+  }
+
+  async getPageState(id: string, ownerKey: string): Promise<{ ok: true; state: PageState } | OwnerLookupFailure> {
+    const page = await this.authorizedPage(id, ownerKey)
+    if ('reason' in page) return page
+    const commentCount = await this.store.countComments(page.id)
+    return {
+      ok: true,
+      state: {
+        id: page.id,
+        createdAt: toIso(page.createdAt),
+        expiresAt: toIso(page.expiresAt),
+        takenBackAt: page.takenBackAt === null ? null : toIso(page.takenBackAt),
+        openCount: page.openCount,
+        lastOpenedAt: page.lastOpenedAt === null ? null : toIso(page.lastOpenedAt),
+        commentCount,
+      },
+    }
+  }
+
+  async getCommentsForOwner(id: string, ownerKey: string): Promise<{ ok: true; comments: PageComment[] } | OwnerLookupFailure> {
+    const page = await this.authorizedPage(id, ownerKey)
+    if ('reason' in page) return page
+    const records = await this.store.listComments(page.id)
+    return { ok: true, comments: records.map(toPageComment) }
+  }
+
+  async takeBack(id: string, ownerKey: string): Promise<{ ok: true } | OwnerLookupFailure> {
+    const page = await this.authorizedPage(id, ownerKey)
+    if ('reason' in page) return page
+    await this.store.markTakenBack(page.id, this.clock.nowMs())
+    await this.objects.delete(page.objectKey) // immediate — the rendered page is gone at once
+    return { ok: true }
+  }
+
+  async deleteEverything(id: string, ownerKey: string): Promise<{ ok: true } | OwnerLookupFailure> {
+    const page = await this.authorizedPage(id, ownerKey)
+    if ('reason' in page) return page
+    await this.objects.delete(page.objectKey)
+    await this.store.deletePageAndComments(page.id)
+    return { ok: true }
+  }
+
+  // -- The reader's own view ---------------------------------------------------
+
+  private isGone(page: PageRecord, now: number): boolean {
+    return page.takenBackAt !== null || page.expiresAt <= now
+  }
+
+  private async publicPage(readToken: string): Promise<PageRecord | PublicLookupFailure> {
+    const readHash = await sha256Hex(readToken)
+    const page = await this.store.getPageByReadHash(readHash)
+    if (!page) return { ok: false, reason: 'unknown' }
+    if (this.isGone(page, this.clock.nowMs())) return { ok: false, reason: 'gone' }
+    return page
+  }
+
+  async servePage(readToken: string): Promise<{ ok: true; page: PageRecord; html: string } | PublicLookupFailure> {
+    const page = await this.publicPage(readToken)
+    if ('reason' in page) return page
+    const html = await this.objects.get(page.objectKey)
+    if (html === null) return { ok: false, reason: 'gone' } // purged out from under an in-flight request
+    await this.store.recordOpen(page.id, this.clock.nowMs())
+    return { ok: true, page, html }
+  }
+
+  async listPublicComments(readToken: string): Promise<{ ok: true; comments: PageComment[] } | PublicLookupFailure> {
+    const page = await this.publicPage(readToken)
+    if ('reason' in page) return page
+    const records = await this.store.listComments(page.id)
+    return { ok: true, comments: records.map(toPageComment) }
+  }
+
+  async addComment(readToken: string, request: NewCommentRequest): Promise<
+    { ok: true; comment: PageComment } | PublicLookupFailure | { ok: false; reason: 'too-many' }
+  > {
+    const page = await this.publicPage(readToken)
+    if ('reason' in page) return page
+    const existing = await this.store.countComments(page.id)
+    if (existing >= HANDOFF_PAGE_LIMITS.commentsPerPage) return { ok: false, reason: 'too-many' }
+    const now = this.clock.nowMs()
+    const record: NewCommentRecord = {
+      id: this.random.id(),
+      pageId: page.id,
+      sectionId: request.sectionId,
+      quote: request.quote,
+      prefix: request.prefix,
+      suffix: request.suffix,
+      start: request.start,
+      end: request.end,
+      body: request.body,
+      authorName: request.authorName,
+      authorDir: request.authorDir,
+      createdAt: now,
+    }
+    await this.store.insertComment(record)
+    return { ok: true, comment: toPageComment(record) }
+  }
+
+  // -- The daily purge ---------------------------------------------------------
+
+  async runScheduledPurge(): Promise<void> {
+    const now = this.clock.nowMs()
+    const expired = await this.store.listPagesPastExpiry(now)
+    for (const page of expired) await this.objects.delete(page.objectKey)
+
+    const cutoff = now - HANDOFF_PAGE_LIMITS.keepAfterEndDays * DAY_MS
+    const ended = await this.store.listPagesEndedBefore(cutoff)
+    for (const page of ended) await this.store.deletePageAndComments(page.id)
+
+    const currentHour = Math.floor(now / HOUR_MS)
+    await this.store.trimCreationsBefore(currentHour - CREATIONS_KEPT_HOURS)
+  }
+}
+
+function toPageComment(record: CommentRecord | NewCommentRecord): PageComment {
+  return {
+    id: record.id,
+    sectionId: record.sectionId,
+    quote: record.quote,
+    prefix: record.prefix,
+    suffix: record.suffix,
+    start: record.start,
+    end: record.end,
+    body: record.body,
+    authorName: record.authorName,
+    authorDir: record.authorDir,
+    createdAt: toIso(record.createdAt),
+  }
+}

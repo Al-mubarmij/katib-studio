@@ -17,6 +17,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20260917.1
         version: 5.20260917.1
+      esbuild:
+        specifier: ^0.25.0
+        version: 0.25.12
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

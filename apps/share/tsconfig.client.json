@@ -1,0 +1,9 @@
+{
+  "//": "Type-checks L-1's comments layer (`src/client`) — the one part of this Worker package that is a real BROWSER script, not Workers code. It needs the DOM lib the root tsconfig.json drops (see that file's own comment) and none of @cloudflare/workers-types' globals, so it is its own project rather than a second `include` entry on the Workers config.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": ["src/client"]
+}

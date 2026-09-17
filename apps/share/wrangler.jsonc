@@ -1,21 +1,28 @@
-// Deploy config for the live co-writing relay (T1-1) — "katib-share". A Worker
-// script with one Durable Object per session; no static assets, unlike the two
-// Workers-assets configs elsewhere in this repo (root wrangler.jsonc,
-// apps/web/wrangler.jsonc).
+// Deploy config for BOTH links ADR 0235 describes — "katib-share". A Worker script
+// with one Durable Object per co-writing session (T1-1), plus D1 and R2 for the
+// reader's link (L-1): its pages, their comments, and the daily purge.
 //
 // Deploy command: cd apps/share && npx wrangler deploy   (the `cd` matters, same
 // reason as the studio/web ones: this file is read relative to that directory).
 //
-// NOT deployed by this unit (T1-1 builds the code only) — first deploy is a later
-// step, and it needs the ALLOWED_ORIGINS var and the custom-domain route checked
-// against whatever the app's real origins are by then.
+// Live at share.katibstudio.com. After a deploy both smoke runs must exit 0:
+//   node apps/share/scripts/smoke.mjs wss://share.katibstudio.com https://app.katibstudio.com
+//   node apps/share/scripts/smoke-pages.mjs https://share.katibstudio.com https://app.katibstudio.com
+// A new migration is applied first: `pnpm exec wrangler d1 migrations apply katib-share --remote`.
 {
   "name": "katib-share",
-  // Not run yet, so not independently verified against a live deploy this pass —
-  // carried from the studio/web configs' own already-verified value (ADR 0120/0150)
-  // rather than an invented "today".
+  // The studio's and the site's own already-proven value (ADR 0120, ADR 0150).
   "compatibility_date": "2026-08-29",
   "main": "src/index.ts",
+
+  // The comments layer (`src/client/comments.ts`) is bundled to
+  // `public/assets/comments.js` by `scripts/build-client.mjs` (esbuild — already a
+  // workspace dependency, no new one added). `public/assets/comments.js` is
+  // git-ignored, built fresh here so `wrangler dev` and `wrangler deploy` always
+  // serve the current source, never a stale committed copy.
+  "build": {
+    "command": "node scripts/build-client.mjs"
+  },
 
   // One Durable Object class, one instance per session (env.SESSION.idFromName in
   // src/index.ts). Free and Paid both run Durable Objects; a NEW class must be
@@ -30,17 +37,49 @@
     { "tag": "v1", "new_sqlite_classes": ["SessionRoom"] }
   ],
 
-  // The WebSocket-upgrade route (src/index.ts) checks the Origin header itself —
-  // a WebSocket upgrade is not subject to CORS, so nothing enforces this but the
-  // Worker's own code. Comma-separated; a deploy for a real environment overrides
-  // this with `--var ALLOWED_ORIGINS:...` or an environment-specific block rather
-  // than editing the default below.
-  "vars": {
-    "ALLOWED_ORIGINS": "https://app.katibstudio.com,http://localhost:5175,http://localhost:5176,http://localhost:4173"
+  // The reader's link's storage, provisioned 2026-09-17: link rows and comment rows in D1
+  // (D1, never KV: taking a page back must be immediate), page bytes in a private R2 bucket.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "katib-share", "database_id": "3552e7ea-0678-470d-92fe-d60ce3fdc727" }
+  ],
+  "r2_buckets": [
+    { "binding": "PAGES", "bucket_name": "katib-share-pages" }
+  ],
+
+  // The daily purge (`scheduled` in src/index.ts): expired pages' R2 objects,
+  // rows/comments past `keepAfterEndDays`, and old rate-limit buckets. Once a day,
+  // off-peak UTC — the exact hour is not load-bearing, so 03:00 UTC is chosen and
+  // not independently justified further.
+  "triggers": {
+    "crons": ["0 3 * * *"]
   },
 
-  // The relay's own subdomain. Not attached yet — added here so the first real
-  // deploy only has to confirm the DNS record, not invent the route shape.
+  // Serves the built comments-layer script at `/assets/comments.js`; `src/index.ts`
+  // also proxies any `/assets/*` request to this binding directly, as a safety net
+  // regardless of `run_worker_first`'s exact behaviour (see the note below).
+  // `run_worker_first` was checked on a real `wrangler dev` (wrangler 4.133, 2026-09-17): the
+  // key is accepted with no warning, `/assets/comments.js` is served with the right type, and
+  // `/`, `/live/*`, `/api/*` and `/p/*` reach the Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+
+  // The WebSocket-upgrade route (src/index.ts) checks the Origin header itself —
+  // a WebSocket upgrade is not subject to CORS, so nothing enforces this but the
+  // Worker's own code. `/api/pages`'s CORS handling (`pagesRoutes.ts`) reads the
+  // same list. Comma-separated; a deploy for a real environment overrides this with
+  // `--var ALLOWED_ORIGINS:...` or an environment-specific block rather than
+  // editing the default below.
+  "vars": {
+    "ALLOWED_ORIGINS": "https://app.katibstudio.com,http://localhost:5175,http://localhost:5176,http://localhost:4173",
+    // The address handed out for a served page. Configuration, never the request's own origin.
+    "PUBLIC_ORIGIN": "https://share.katibstudio.com",
+    "PRIVACY_URL": "https://katibstudio.com/en/privacy"
+  },
+
+  // The app's own hostname, apart from app.katibstudio.com on purpose: it serves uploaded HTML.
   "routes": [
     { "pattern": "share.katibstudio.com", "custom_domain": true }
   ]

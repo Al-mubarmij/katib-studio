@@ -1,0 +1,127 @@
+/**
+ * The reader's link (L-1) — proves the real migration and the real SQL text
+ * (`PAGES_SQL`, `pagesStore.ts`) against an actual SQLite engine, not a hand-rolled
+ * in-memory model of what SQL "should" do. D1 and Node's built-in `node:sqlite`
+ * are both SQLite; the only difference is the calling convention (D1's
+ * `.prepare(sql).bind(...args).run()`, `node:sqlite`'s `.prepare(sql).run(...args)`
+ * directly) — everything after that, this file runs the SAME query strings
+ * `D1PageStore` sends in production.
+ *
+ * `node:sqlite` is still an experimental Node API (confirmed first-hand this pass:
+ * importing it prints "SQLite is an experimental feature and might change at any
+ * time" under Node 22.23.1, with no flag required). If it is ever unavailable in
+ * whatever Node runs this suite, the whole file skips itself rather than failing
+ * the gate — see the top-level guard below.
+ */
+
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { PAGES_SQL } from './pagesStore'
+
+let DatabaseSync: typeof import('node:sqlite').DatabaseSync | undefined
+try {
+  ;({ DatabaseSync } = await import('node:sqlite'))
+} catch {
+  DatabaseSync = undefined
+}
+
+const migrationPath = join(import.meta.dirname, '..', 'migrations', '0001_pages.sql')
+
+function freshDb() {
+  if (!DatabaseSync) throw new Error('node:sqlite unavailable — guarded by describe.skipIf below')
+  const db = new DatabaseSync(':memory:')
+  db.exec(readFileSync(migrationPath, 'utf8'))
+  return db
+}
+
+describe.skipIf(!DatabaseSync)('PAGES_SQL against a real SQLite engine (node:sqlite)', () => {
+  it('runs the migration and inserts, then reads back a page by id and by read hash', () => {
+    const db = freshDb()
+    db.prepare(PAGES_SQL.insertPage).run('p1', 'readhash1', 'ownerhash1', 'pages/p1.html', 'my editor', 'en', 'ltr', 1_000, 2_000)
+
+    const byId = db.prepare(PAGES_SQL.getPageById).get('p1') as Record<string, unknown>
+    expect(byId.id).toBe('p1')
+    expect(byId.read_hash).toBe('readhash1')
+    expect(byId.taken_back_at).toBeNull()
+    expect(byId.open_count).toBe(0)
+
+    const byReadHash = db.prepare(PAGES_SQL.getPageByReadHash).get('readhash1') as Record<string, unknown>
+    expect(byReadHash.id).toBe('p1')
+    expect(db.prepare(PAGES_SQL.getPageByReadHash).get('no-such-hash')).toBeUndefined()
+  })
+
+  it('records an open, and marks a page taken back', () => {
+    const db = freshDb()
+    db.prepare(PAGES_SQL.insertPage).run('p1', 'rh', 'oh', 'key', 'editor', 'en', 'ltr', 1_000, 2_000)
+
+    db.prepare(PAGES_SQL.recordOpen).run(5_000, 'p1')
+    let row = db.prepare(PAGES_SQL.getPageById).get('p1') as Record<string, unknown>
+    expect(row.open_count).toBe(1)
+    expect(row.last_opened_at).toBe(5_000)
+
+    db.prepare(PAGES_SQL.recordOpen).run(6_000, 'p1')
+    row = db.prepare(PAGES_SQL.getPageById).get('p1') as Record<string, unknown>
+    expect(row.open_count).toBe(2)
+
+    db.prepare(PAGES_SQL.markTakenBack).run(7_000, 'p1')
+    row = db.prepare(PAGES_SQL.getPageById).get('p1') as Record<string, unknown>
+    expect(row.taken_back_at).toBe(7_000)
+  })
+
+  it('inserts, lists, and counts comments for a page — and deletes both together', () => {
+    const db = freshDb()
+    db.prepare(PAGES_SQL.insertPage).run('p1', 'rh', 'oh', 'key', 'editor', 'en', 'ltr', 1_000, 2_000)
+    db.prepare(PAGES_SQL.insertComment).run('c1', 'p1', 's1', 'Hello', '', ' there', 0, 5, 'Tighten this', 'Sam', 'ltr', 3_000)
+    db.prepare(PAGES_SQL.insertComment).run('c2', 'p1', 's1', 'there', 'Hello ', '', 6, 11, 'Cut this', 'Mo', 'ltr', 4_000)
+
+    expect((db.prepare(PAGES_SQL.countComments).get('p1') as { count: number }).count).toBe(2)
+    const listed = db.prepare(PAGES_SQL.listComments).all('p1') as Record<string, unknown>[]
+    expect(listed.map((row) => row.id)).toEqual(['c1', 'c2']) // ordered by created_at ASC
+
+    db.prepare(PAGES_SQL.deleteCommentsForPage).run('p1')
+    db.prepare(PAGES_SQL.deletePage).run('p1')
+    expect(db.prepare(PAGES_SQL.getPageById).get('p1')).toBeUndefined()
+    expect((db.prepare(PAGES_SQL.countComments).get('p1') as { count: number }).count).toBe(0)
+  })
+
+  it('counts and increments the rate-limit bucket, first insert then increment', () => {
+    const db = freshDb()
+    expect(db.prepare(PAGES_SQL.getCreationCount).get('ip1', 100)).toBeUndefined()
+
+    db.prepare(PAGES_SQL.insertCreation).run('ip1', 100)
+    expect((db.prepare(PAGES_SQL.getCreationCount).get('ip1', 100) as { count: number }).count).toBe(1)
+
+    db.prepare(PAGES_SQL.incrementCreation).run('ip1', 100)
+    expect((db.prepare(PAGES_SQL.getCreationCount).get('ip1', 100) as { count: number }).count).toBe(2)
+
+    // A different hour is its own bucket.
+    expect(db.prepare(PAGES_SQL.getCreationCount).get('ip1', 101)).toBeUndefined()
+  })
+
+  it('lists pages past expiry, and pages ended before a cutoff (by take-back or expiry)', () => {
+    const db = freshDb()
+    db.prepare(PAGES_SQL.insertPage).run('expired', 'rh1', 'oh1', 'k1', 'a', 'en', 'ltr', 0, 1_000)
+    db.prepare(PAGES_SQL.insertPage).run('active', 'rh2', 'oh2', 'k2', 'b', 'en', 'ltr', 0, 100_000)
+    db.prepare(PAGES_SQL.insertPage).run('taken-back', 'rh3', 'oh3', 'k3', 'c', 'en', 'ltr', 0, 100_000)
+    db.prepare(PAGES_SQL.markTakenBack).run(2_000, 'taken-back')
+
+    const pastExpiry = db.prepare(PAGES_SQL.listPagesPastExpiry).all(5_000) as Record<string, unknown>[]
+    expect(pastExpiry.map((row) => row.id).sort()).toEqual(['expired'])
+
+    const endedBeforeLate = db.prepare(PAGES_SQL.listPagesEndedBefore).all(1_500) as Record<string, unknown>[]
+    expect(endedBeforeLate.map((row) => row.id).sort()).toEqual(['expired'])
+
+    const endedBeforeLater = db.prepare(PAGES_SQL.listPagesEndedBefore).all(3_000) as Record<string, unknown>[]
+    expect(endedBeforeLater.map((row) => row.id).sort()).toEqual(['expired', 'taken-back'])
+  })
+
+  it('trims creation buckets older than a given hour', () => {
+    const db = freshDb()
+    db.prepare(PAGES_SQL.insertCreation).run('ip1', 10)
+    db.prepare(PAGES_SQL.insertCreation).run('ip1', 20)
+    db.prepare(PAGES_SQL.trimCreations).run(15)
+    expect(db.prepare(PAGES_SQL.getCreationCount).get('ip1', 10)).toBeUndefined()
+    expect(db.prepare(PAGES_SQL.getCreationCount).get('ip1', 20)).toBeDefined()
+  })
+})
