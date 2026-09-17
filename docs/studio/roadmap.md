@@ -15,33 +15,33 @@ _Shipped sequence stays verbatim in [`reference/roadmap-archive-2026-08.md`](ref
 | 5 | R5 | records | Memory: old-Deewan files deleted, CLAUDE.md duplicates deleted, index rebuilt | landed | — | 0221 | 2026-09-11 |
 | 6 | C0 | copywriting | The studio around the copywriter: six instruments the writer operates | landed | All six landed 2026-09-11 to 12, one ADR and one commit each, each walked in a fresh tab (the six walkthroughs are in reference/); a finding outside the row is in ADR 0230's limits, the exact link's re-anchor after an edit | 0223 0224 0225 0226 0227 0228 0229 0230 0231 0232 | 2026-09-12 |
 | 7 | C1 | copywriting | The ad set, the Ad-Variant Matrix | landed | — | 0201 0202 0206 0233 | 2026-09-12 |
-| 8 | C2 | copywriting | The web page, the Section-Stack | deviated | The responsive page frame; the five typed sections and the paginated page shipped | 0202 0210 | 2026-09-05 |
-| 9 | T0 | together | The same project open twice: the second tab knows, and a save that would overwrite newer work stops and says so | planned | — | 0234 | 2026-09-17 |
-| 10 | road-0b | road | Hand off by link, the second destination beside the packet | planned | The paid plan and R2 are on; the privacy policy's name is decided in A21 and written at its last unit; the design is whole | 0234 | 2026-09-17 |
-| 11 | C3 | copywriting | The email and its sequence, the Email-Sequence Builder | deviated | The inbox row and the timeline shelf; the sequence node and its days shipped | 0202 0205 | 2026-09-05 |
-| 12 | C4 | copywriting | The product-copy grid, the Microcopy Grid | deviated | The key-to-string table; keyed sections and the keyed export shipped | 0202 0212 | 2026-09-05 |
-| 13 | C5 | copywriting | The name and the tagline, the Naming and Tagline Studio | deviated | The gallery with its shortlist tray; one candidate per line on the canvas shipped | 0202 0207 | 2026-09-05 |
-| 14 | C6 | copywriting | The load-bearing line, the Line and Fragment Bench | deviated | The bench and the canonical-plus-variants link; the lines and their takes shipped | 0202 0214 | 2026-09-05 |
-| 15 | C7 | copywriting | The long sales page, the Long Sales-Page Editor | deviated | The ribbon, the framework rail, the page frame; blocks and awareness lane shipped | 0202 0216 | 2026-09-05 |
-| 16 | C8 | copywriting | The design-copy canvas: a safe-zone frame with a copy slot | planned | — | 0025 | — |
-| 17 | M1 | copywriting | The campaign that knows itself | landed | — | 0193 | 2026-09-04 |
-| 18 | M2 | copywriting | Promise pairs across documents | landed | — | 0193 | 2026-09-04 |
-| 19 | M3 | copywriting | Claims carried by their proof | landed | — | 0193 | 2026-09-04 |
-| 20 | M4 | copywriting | The reader's own words, on the same material seam | planned | — | — | — |
-| 21 | M5 | copywriting | The slot and its published cap | landed | — | 0208 | 2026-09-04 |
-| 22 | M6 | copywriting | Options with their reasons, the Take and variant primitive | landed | — | 0194 | 2026-09-04 |
-| 23 | M7 | copywriting | The version panel and the change note | deviated | The History field and the hand-off pass-through are the next M7 unit | 0198 | 2026-09-04 |
-| 24 | M8 | copywriting | The reader's rungs and the ten copy structures | deviated | The awareness ribbon and the framework rail over the writing, which C7 holds | 0192 | 2026-09-04 |
-| 25 | M9 | copywriting | The skim and the first five seconds, C2's preview declaration | planned | — | — | — |
-| 26 | M10 | copywriting | Mandatories and disclosure, as lenses declared per pack | landed | — | 0191 | 2026-09-04 |
-| 27 | M11 | copywriting | The Arabic as its own write | deviated | The bilingual deck page, the .docx and print halves, the per-language cap | 0203 0213 | 2026-09-05 |
-| 28 | M12 | copywriting | The deck, its missing-list and its packs | landed | — | 0195 0209 | 2026-09-05 |
-| 29 | M13 | copywriting | The sequence's send calendar, C3's cadence spacing | planned | — | — | — |
-| 30 | M14 | copywriting | The naming and tagline surface; sound devices marked by hand, never scored | landed | — | 0207 | 2026-09-05 |
-| 31 | M15 | copywriting | Cross-project reuse (decided at C5), review states, a paid pre-launch panel | planned | — | — | — |
-| 32 | road-seam | road | The seam under every row: capability follows the document | landed | — | 0169 | 2026-09-04 |
-| 33 | road-0 | road | The first copywriting project type, the Campaign, unit 1 | landed | — | 0158 | 2026-09-03 |
-| 34 | T1 | together | A live session: a guest let in by link writes with the writer while the writer is there | planned | A21: the wording of NOW §1 comes before its build; grounded first, engine chosen by a spike | 0234 | 2026-09-17 |
+| 8 | T1 | together | The co-writing link: whoever opens it writes on the same page as the writer, live, while the writer's session is open | active | Two engine spikes and the grounding first; then the relay, the engine in the canvas, the session's surfaces, the walk | 0234 0235 | 2026-09-17 |
+| 9 | road-0b | road | The reader's link: whoever opens it reads the hand-off page and leaves notes that come back | planned | Follows T1; the paid plan and R2 are on; no passphrase and no switches, by the owner's word; the privacy page goes live before it | 0234 | 2026-09-17 |
+| 10 | C2 | copywriting | The web page, the Section-Stack | deviated | The responsive page frame; the five typed sections and the paginated page shipped | 0202 0210 | 2026-09-05 |
+| 11 | T0 | together | The same project open twice: the second tab knows, and a save that would overwrite newer work stops and says so | planned | — | 0234 | 2026-09-17 |
+| 12 | C3 | copywriting | The email and its sequence, the Email-Sequence Builder | deviated | The inbox row and the timeline shelf; the sequence node and its days shipped | 0202 0205 | 2026-09-05 |
+| 13 | C4 | copywriting | The product-copy grid, the Microcopy Grid | deviated | The key-to-string table; keyed sections and the keyed export shipped | 0202 0212 | 2026-09-05 |
+| 14 | C5 | copywriting | The name and the tagline, the Naming and Tagline Studio | deviated | The gallery with its shortlist tray; one candidate per line on the canvas shipped | 0202 0207 | 2026-09-05 |
+| 15 | C6 | copywriting | The load-bearing line, the Line and Fragment Bench | deviated | The bench and the canonical-plus-variants link; the lines and their takes shipped | 0202 0214 | 2026-09-05 |
+| 16 | C7 | copywriting | The long sales page, the Long Sales-Page Editor | deviated | The ribbon, the framework rail, the page frame; blocks and awareness lane shipped | 0202 0216 | 2026-09-05 |
+| 17 | C8 | copywriting | The design-copy canvas: a safe-zone frame with a copy slot | planned | — | 0025 | — |
+| 18 | M1 | copywriting | The campaign that knows itself | landed | — | 0193 | 2026-09-04 |
+| 19 | M2 | copywriting | Promise pairs across documents | landed | — | 0193 | 2026-09-04 |
+| 20 | M3 | copywriting | Claims carried by their proof | landed | — | 0193 | 2026-09-04 |
+| 21 | M4 | copywriting | The reader's own words, on the same material seam | planned | — | — | — |
+| 22 | M5 | copywriting | The slot and its published cap | landed | — | 0208 | 2026-09-04 |
+| 23 | M6 | copywriting | Options with their reasons, the Take and variant primitive | landed | — | 0194 | 2026-09-04 |
+| 24 | M7 | copywriting | The version panel and the change note | deviated | The History field and the hand-off pass-through are the next M7 unit | 0198 | 2026-09-04 |
+| 25 | M8 | copywriting | The reader's rungs and the ten copy structures | deviated | The awareness ribbon and the framework rail over the writing, which C7 holds | 0192 | 2026-09-04 |
+| 26 | M9 | copywriting | The skim and the first five seconds, C2's preview declaration | planned | — | — | — |
+| 27 | M10 | copywriting | Mandatories and disclosure, as lenses declared per pack | landed | — | 0191 | 2026-09-04 |
+| 28 | M11 | copywriting | The Arabic as its own write | deviated | The bilingual deck page, the .docx and print halves, the per-language cap | 0203 0213 | 2026-09-05 |
+| 29 | M12 | copywriting | The deck, its missing-list and its packs | landed | — | 0195 0209 | 2026-09-05 |
+| 30 | M13 | copywriting | The sequence's send calendar, C3's cadence spacing | planned | — | — | — |
+| 31 | M14 | copywriting | The naming and tagline surface; sound devices marked by hand, never scored | landed | — | 0207 | 2026-09-05 |
+| 32 | M15 | copywriting | Cross-project reuse (decided at C5), review states, a paid pre-launch panel | planned | — | — | — |
+| 33 | road-seam | road | The seam under every row: capability follows the document | landed | — | 0169 | 2026-09-04 |
+| 34 | road-0 | road | The first copywriting project type, the Campaign, unit 1 | landed | — | 0158 | 2026-09-03 |
 | 35 | T2 | together | A shared space: a team opens one project, and login unlocks that alone | planned | Every store behind a port is its first unit | 0234 | 2026-09-17 |
 | 36 | road-1 | road | Newsletter: subject and preheader, a plain-text part, a send-ready export | absorbed | C3, the email and its sequence | 0202 | 2026-09-05 |
 | 37 | road-2 | road | Article: description and SEO fields, pull quotes, image slots, CMS-ready export | planned | — | — | — |

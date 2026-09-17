@@ -794,3 +794,29 @@ the rendering the studio already builds, never the `.ktb`. And the cost is the *
 Paid floor**, because a hand-off page measures ~44 KB, not the megabytes the assessment assumed.
 
 **Owner decision needed:** accept row 0b's placement, or move it. Everything else is written.
+
+## A21 as it stood on the morning of 2026-09-17, moved the same day
+
+_Its second call (the paid plan, R2) was done by the owner; its third (the order) was answered by the owner's order to build co-writing first, then the reader's link; its first (the wording of NOW §1) stays in §A, rewritten. The text below is the row as it stood._
+
+### A21. Working together: planned on the owner's ask of 2026-09-17; the paid plan and R2 are on; two calls wait (ADR 0234)
+
+The owner asked for several people on one project, login as an option, and a link as the
+first step. ADR 0234 plans it as four rows: T0 (the same project open twice loses nothing),
+`road-0b` (a reader's link, notes come back; the 2026-09-03 design, unchanged), T1 (a live
+session a guest joins by link while the writer is there), T2 (a shared space for a team, where
+login arrives). The case is
+[`working-together-recommendation-2026-09-17.md`](../reference/working-together-recommendation-2026-09-17.md).
+
+1. **The wording of NOW §1.** "The work stays on the writer's own machine" holds for T0 and
+   `road-0b`. T1 puts the open document in a guest's browser for a session; T2 moves the
+   project's home. Proposed: **"The work stays on the writer's own machine unless the writer
+   chooses to share it."** Accept it or correct it. Needed before T1's build, not before.
+2. **Done: the paid plan is on and R2's checkout is accepted (the owner, 2026-09-17).** The
+   processor agreement needs no act: Cloudflare's DPA is part of the self-serve terms. One
+   thing is left before `road-0b` goes live, and it is decided unless a line overturns it: the
+   privacy policy names who holds the data, and the session will write **Monzir Zaroug
+   (Monzir Bashir)**, the name the owner gave for the copyright line (A15), unless the owner
+   names a company. Facts: `../research/holding-someone-elses-unpublished-work.md` §6.
+3. **The order.** Recommended and already in the roadmap: T0 and `road-0b` straight after C2;
+   T1 after the copywriting rows; T2 after T1. One line moves any of them.

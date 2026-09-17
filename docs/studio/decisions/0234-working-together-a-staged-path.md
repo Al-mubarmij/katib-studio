@@ -27,10 +27,10 @@ The studio works whole with no account and no server, as it does today. An accou
 |---|---|---|---|
 | **T0** | Opens the same project twice and loses nothing: the second tab knows, and a save that would overwrite newer work stops and says so | nothing | the refused save (MediaWiki), the conflict copy (OneNote, Obsidian 1.9.7) |
 | **road-0b** | Sends a reader a link; their notes land on the page | a rendered page, never the project | Frame.io Shares, Final Draft's Reviewer; designed in `reference/cloud-handoff-recommendation-2026-09-03.md` |
-| **T1** | Opens a live session, lets a guest in, writes together, ends it | the open document, to the guests' browsers, for the length of the session | Final Draft's Collaboration; VS Code Live Share and Code With Me; Unreal's live layer over the saved project |
+| **T1** | Opens a live session and sends its link; whoever opens the link writes on the same page at the same time; ends it | the open document, to the guests' browsers, for the length of the session | Final Draft's Collaboration; VS Code Live Share and Code With Me; Google Docs' and Excalidraw's link as the permission; Unreal's live layer over the saved project |
 | **T2** | Puts a project in a shared space, lets a member in, works while the others are away | the project | Anytype's shared spaces and four roles; Figma's free View seat; Obsidian's shared vault as the warning |
 
-`road-0b` keeps its design unchanged: it stays read and comment. T1's session lives only while the writer is in it, behind a link object of the kind `road-0b` builds (a named person, an expiry, a revoke), with each guest let in by the writer, to read, to comment or to write. T2 is where login arrives.
+There are two links and nothing else: no accounts, no roles, no approval step, no passphrase. Holding a link is the permission (the owner, 2026-09-17: "there's a link sent for coworking and link for the editor to read and comment, those are different, we don't want to make users now and levels of auth so we can generate two links"). The co-writing link, T1, lets its holder write; it lives only while the writer's session is open, the writer sees who is there, and ending the session kills the link. The reader's link, `road-0b`, lets its holder read and leave notes; it carries a named reader, an expiry and a take-back. T2 is where login arrives.
 
 ### 3. What holds in every row
 
@@ -38,7 +38,7 @@ The studio works whole with no account and no server, as it does today. An accou
 2. Whether a project type offers a row's capability is data at the seam ADR 0169 built, never a branch in the code (ADR 0002, ADR 0222 §7).
 3. A guest is never billed and never counted.
 4. Presence is short-lived and lives beside the document, never in it.
-5. A share is an object with a named person, an expiry and a revoke. A typed name is shown as typed (ADR 0004). Removing a person is said to that person.
+5. The reader's link is an object with a named reader, an expiry and a take-back; the co-writing link lives and dies with its session. A typed name is shown as typed (ADR 0004). When a later row lets the writer remove one person, it is said to that person.
 6. No team dashboard (the Charter's anti-goals).
 7. Every new writer-facing word takes a `vocabulary.test.ts` row before it ships (ADR 0039). "Link" already means the passage-to-source link (ADR 0230), and the trade has no settled word for the guest.
 8. The studio runs its own relay and store on Cloudflare, where it already deploys. A hosted sync vendor is not used: three of the five the corpus had named changed hands within thirteen months, and each is dearer at every size measured.
@@ -54,12 +54,12 @@ Each row gets one grounding pass and its own ADR before any code (ADR 0222 §5).
 
 ### 5. Order
 
-C2 stays the active row. T0 and `road-0b` rank straight after it: both are small and neither waits on the wording in §6. T1 follows the copywriting rows. T2 follows T1.
+T1 is the active row from 2026-09-17, on the owner's order that day to build co-writing now. `road-0b` follows it. C2 resumes after both, then T0. T2 follows a sign that teams want it.
 
 ### 6. What this moves in the record
 
 - **ADR 0011** said swapping to a server is an adapter change. That holds for the document body and the project list only. Its Decision is rewritten in this commit.
-- **NOW §1** says "The work stays on the writer's own machine." It is the owner's text and a session does not edit it. `road-0b` does not touch it; T1 and T2 do. The proposed wording is in A21: "The work stays on the writer's own machine unless the writer chooses to share it." T1's build waits on the owner's word.
+- **NOW §1** says "The work stays on the writer's own machine." It is the owner's text and a session does not edit it. `road-0b` does not touch it; T1 and T2 do. The owner's order of 2026-09-17 to build co-writing is the word T1's build waited on. The sentence itself still waits on the owner's wording; A21 holds the proposal: "The work stays on the writer's own machine unless the writer chooses to share it."
 - **ADR 0009, ADR 0019, `FR-U205`, the Help line "this is a single-writer studio", and the stated limits of ADR 0193 and ADR 0224** stay true until a row ships. The ADR of the row that changes one rewrites it in the same commit.
 - **M15's review states** need a second person in the studio. `road-0b` is the first row that brings one.
 
@@ -81,3 +81,4 @@ Nothing here is built or spiked; every claim about fit is from documents, and T1
 
 - 2026-09-17, later the same day: the owner turned on the Cloudflare paid plan. §4's `road-0b` line rewritten. Before, it read: "Its build waits on two things only the owner can do: the $5 a month Cloudflare paid plan, and a name on the privacy policy and the processor agreement." Two facts read first-hand the same hour narrowed what is left (`research/holding-someone-elses-unpublished-work.md` §6): the DPA is part of the self-serve agreement, and R2 is its own subscription.
 - 2026-09-17, later again: the owner accepted R2's checkout. §4's `road-0b` line rewritten. Before, it read that two things were left before it goes live, "R2's own checkout in the dashboard, which only the owner can accept, and a privacy policy that names who holds the data". The session took the owner's word for both acts and did not read the Cloudflare account.
+- 2026-09-17, the owner's two rulings after reading what the reader's link would do. First: co-writing was the ask from the start ("i told you they should be able to work together simoultaneously, the editor is something else, i'm talking about cowriting"), so §5's order is rewritten: T1 first, then `road-0b`. Before, it read: "C2 stays the active row. T0 and `road-0b` rank straight after it: both are small and neither waits on the wording in §6. T1 follows the copywriting rows. T2 follows T1." Second: two links, no users, no levels of auth, so §2's T1 row and the paragraph under the table, and §3 item 5, are rewritten. Before, the paragraph read: "T1's session lives only while the writer is in it, behind a link object of the kind `road-0b` builds (a named person, an expiry, a revoke), with each guest let in by the writer, to read, to comment or to write." The session had started grounding `road-0b` as the first build on a misreading of "build the thing"; nothing of it was committed.

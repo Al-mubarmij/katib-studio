@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (35)
+## Grounding (37)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -18,7 +18,10 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 |---|---|---|
 | [a11y-hardening-grounding-2026-08-26.md](a11y-hardening-grounding-2026-08-26.md) | 0122-0125 | 2026-08-26 |
 | [build-wave-grounding-2026-08-27.md](build-wave-grounding-2026-08-27.md) | 0004 0041 0054 0063 0132-0133 0135-0145 0149 | 2026-08-27 |
+| [c0-grounding-2026-09-11.md](c0-grounding-2026-09-11.md) | C0 0223 | 2026-09-11 |
+| [c1-cards-grounding-2026-09-12.md](c1-cards-grounding-2026-09-12.md) | C1 0233 | 2026-09-12 |
 | [canvas-markup-conventions-2026-08-17.md](canvas-markup-conventions-2026-08-17.md) | 0028 | 2026-08-17 |
+| [co-writing-grounding-2026-09-17.md](co-writing-grounding-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |
 | [data-safety-grounding-2026-08-25.md](data-safety-grounding-2026-08-25.md) | 0111-0115 | 2026-08-25 |
 | [identity-application-grounding-2026-08-31.md](identity-application-grounding-2026-08-31.md) | 0151-0152 | 2026-08-31 |
@@ -27,8 +30,6 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [memory-fix-grounding-2026-08-31.md](memory-fix-grounding-2026-08-31.md) | 0153 | 2026-08-31 |
 | [owner-feedback-grounding-2026-08-27.md](owner-feedback-grounding-2026-08-27.md) | 0091 0132-0134 0143-0145 | 2026-08-27 |
 | [p10-grounding-2026-08-23.md](p10-grounding-2026-08-23.md) | 0094 0096 0098 | 2026-08-23 |
-| [c0-grounding-2026-09-11.md](c0-grounding-2026-09-11.md) | C0 0223 | 2026-09-11 |
-| [c1-cards-grounding-2026-09-12.md](c1-cards-grounding-2026-09-12.md) | C1 0233 | 2026-09-12 |
 | [p11-grounding-2026-08-23.md](p11-grounding-2026-08-23.md) | 0100 | 2026-08-23 |
 | [p4-grounding-2026-08-22.md](p4-grounding-2026-08-22.md) | 0079 | 2026-08-22 |
 | [p5-grounding-2026-08-22.md](p5-grounding-2026-08-22.md) | 0077 0080 | 2026-08-22 |
@@ -42,6 +43,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [preview-lens-regrounding-2026-08-22.md](preview-lens-regrounding-2026-08-22.md) | 0074 | 2026-08-22 |
 | [preview-lens-ux-v2-grounding-2026-08-22.md](preview-lens-ux-v2-grounding-2026-08-22.md) | 0076 | 2026-08-22 |
 | [pronunciation-reshaping-grounding-2026-08-22.md](pronunciation-reshaping-grounding-2026-08-22.md) | 0073 | 2026-08-22 |
+| [readers-link-grounding-2026-09-17.md](readers-link-grounding-2026-09-17.md) | 0235 | 2026-09-17 |
 | [row56-keywords-implementation-spec-2026-08-29.md](row56-keywords-implementation-spec-2026-08-29.md) | 0079 | 2026-08-29 |
 | [second-batch-grounding-2026-08-27.md](second-batch-grounding-2026-08-27.md) | 0017 0024-0025 0087 0140 | 2026-08-27 |
 | [teleprompter-options-grounding-2026-08-23.md](teleprompter-options-grounding-2026-08-23.md) | 0083-0084 | 2026-08-23 |

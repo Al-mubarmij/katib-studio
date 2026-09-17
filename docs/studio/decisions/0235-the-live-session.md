@@ -1,0 +1,69 @@
+# ADR 0235 — The two links: co-writing live, and the reader's link, built with no users and no levels
+
+- **Status:** Accepted (2026-09-17, on the owner's order of that day: "build the thing", then "i'm talking about cowriting", then "we don't want to make users now and levels of auth so we can generate two links"). The engineering choices are the session's under "you recommend and continue" (ADR 0202 §3); the owner overturns any by a dated line here.
+- **Date:** 2026-09-17
+- **Numbering:** 0235, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185). The number was first claimed for the reader's link alone, released, and claimed again for this file the same hour.
+- **Builds on:** ADR 0234 (the path and what holds in every row), ADR 0002 and ADR 0169 (availability is data), ADR 0003, ADR 0004, ADR 0011 (the writer's Save is the only save), ADR 0019 (range comments), ADR 0039, ADR 0046, ADR 0150 (the phone wall), ADR 0188 and ADR 0190 (on-demand chunks), ADR 0222 §5 and §9.
+- **Answers:** roadmap rows T1 and `road-0b`.
+- **Evidence:** `reference/co-writing-grounding-2026-09-17.md`, `reference/readers-link-grounding-2026-09-17.md`, the two engine spikes' reports (kept in `reference/` when they land), and ADR 0234's evidence.
+
+## Context
+
+The owner asked for writing together from the first message of 2026-09-17. The session planned four rows (ADR 0234) and then began building the wrong one first, the reader's link, on a misreading of "build the thing". The owner corrected it twice in plain words: co-writing is the thing, and there are two links with no users and no levels of auth. Nothing of the misdirected start was committed.
+
+## Decision
+
+### 1. Two links, and holding one is the permission
+
+| | The co-writing link (T1) | The reader's link (`road-0b`) |
+|---|---|---|
+| Who opens it | someone the writer writes with | an editor, a client, anyone who should read |
+| What they can do | write on the same page, at the same time; see who else is there | read the hand-off page; leave notes on exact words |
+| What they open | the studio app itself, in a desktop browser | a plain page, any browser, a phone too |
+| How long it lives | while the writer's session is open | until its date, or until the writer takes it back |
+| What leaves the machine | the open document, for the session, encrypted so the relay cannot read it | the rendered hand-off page, never the project |
+| What comes back | the writing is already on the writer's page; the writer's Save is the only save | the notes, as comments on the words they were about, the typed name shown as typed |
+
+No accounts, no roles, no approval step, no passphrase, no per-link switches.
+
+### 2. One new app serves both: `apps/share`
+
+A Cloudflare Worker, `katib-share`, on its own hostname `share.katibstudio.com`, apart from the app's origin because the reader's link serves uploaded HTML. For T1 it holds one Durable Object per session: WebSockets with hibernation, opaque messages relayed between the sockets of one session, a host secret held by the first socket, a cap of five people, a message size cap, an end when the host ends it or stays away past a short grace, and nothing kept once it ends. For `road-0b` it adds a private R2 bucket, a D1 database, a daily purge, and the reader's page with its notes layer, served under a strict Content-Security-Policy. Its tests join the gate as `pnpm --filter @katib/share test`.
+
+### 3. The relay cannot read the writing
+
+The co-writing link is `https://app.katibstudio.com/?together=<sessionId>#<key>`. The part after `#` never reaches a server. Every message, the names included, is encrypted in the browser with that key (WebCrypto AES-GCM). The relay orders and forwards bytes.
+
+### 4. The engine
+
+Chosen from two spikes against the real canvas, one per family (ADR 0234 §4): Yjs with `y-prosemirror`, and `prosemirror-collab`. **Pending the spikes' reports; this section is rewritten when they land, with the reason.** Whichever is chosen loads as an on-demand chunk only when a session starts or is joined (ADR 0188).
+
+### 5. What a guest gets, and does not
+
+The page: text, marks, sections, titles, and the people. The records beside the text stay the host's in this build, each named: comments, keywords, links to materials, takes, cuts, versions, translations, the brief, the materials. A guest's browser never writes the session's document into the guest's own library, its crash backup or its folder backup, and keeps nothing when the session ends. A guest on a phone meets the phone wall (ADR 0150); that is known and stated.
+
+### 6. The units
+
+Each is built by subagents from a pinned brief, reviewed by the main session, gated, committed alone on `main`, and pushed. This table is the state of the build; a landing rewrites its row in the same commit.
+
+| # | Unit | State |
+|---|---|---|
+| T1-1 | The relay: `apps/share`, the session object, its tests, deployed to `share.katibstudio.com`; the message contract and the encryption in `@katib/core` | next |
+| T1-2 | The privacy page on the public site: it exists (`apps/web/src/pages/en/privacy.astro`) and says no server holds the work; rewritten to cover both links, live before any writer can start a session | planned |
+| T1-3 | The engine in the canvas: a session client, host start and end, guest join with a document that never touches the guest's library, undo, reconnect; tested against an in-memory relay | planned |
+| T1-4 | The session's surfaces: start, copy the link, end; who is here, carets with names; the guest's arrival; the Help text; the words; availability as pack data | planned |
+| T1-5 | The walk: host and guest in two browsers on the deployed app; what it finds is fixed; T1 lands | planned |
+| L-1 | The reader's link, server side: the routes, R2, D1, the purge, the reader's page and its notes layer | planned |
+| L-2 | The reader's link in the studio: availability as data on the publish recipe (the Campaign's hand-off is Markdown only, so it does not declare the link), the hand-off page's sections carrying their ids, the second destination on the Hand off page, the device-local store, the list of links with their state, take back | planned |
+| L-3 | Get the notes: they land as comments through the existing re-anchoring, where they came from carried on the comment, detached shown as detached | planned |
+| L-4 | The breach runbook, the walk; `road-0b` lands (language of parts on the hand-off page was already fixed by ADR 0164) | planned |
+
+## Consequences
+
+- T1 is the active row; C2 is paused behind both links (ADR 0234 §5, NOW §3).
+- CLAUDE.md's gate gains one step when T1-1 lands.
+- The single-writer sentences (ADR 0234 §6) are rewritten by the unit that makes each one false: the Help line in T1-4, the comments line in L-3.
+
+## Stated limits
+
+Written before the spikes reported; §4 is rewritten here when they land. The two groundings landed with this ADR and already corrected it: the privacy page exists, language of parts is fixed, the Campaign has no page to serve. What they flag for the builders, each with file and line: the app has no router, so `?together=` has nowhere to be read today; at least nine save paths and the crash backup have no notion of a guest, which is the way a guest's browser could keep the host's document; the canvas's echo guard knows two writers and a sync engine is a third; `packages/ui` has no dialog or button components, surfaces are native HTML with the studio's classes, `StudioWindow` and `floatingMenu`; and `session`, `join`, `live`, `link`, `note` and `reader` each already mean something in the chrome, so the words are chosen in T1-4 and L-2 with a `vocabulary.test.ts` row each. Real-device Arabic and Android typing under incoming edits (HANDOFF constraint 7) cannot be tested by a session; while the phone wall stands no phone reaches the editor, and the obligation is carried as an open row when T1 lands. The models: the Agent tool offers no Opus 4.8 and its "opus" is Opus 5, which the owner's rule forbids, so builders are Sonnet 5 from pinned briefs and the main session reviews every diff.

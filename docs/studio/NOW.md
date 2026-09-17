@@ -60,7 +60,16 @@ never from here.
 
 ## 3. The active unit
 
-**C2, the web page, the Section-Stack (roadmap rank 8, ADR 0202, ADR 0210).** The five
+**T1, the co-writing link (roadmap rank 8, ADR 0234, ADR 0235).** The owner ordered it built
+on 2026-09-17: whoever opens the link writes on the same page as the writer, live, while the
+writer's session is open. Two links and nothing else, no users and no levels of auth; the
+second, the reader's link (`road-0b`), is built straight after it. The units, their order and
+which have landed are in ADR 0235 §"The units"; read that before doing anything. Builders are
+subagents from pinned briefs; the main session reviews, runs the gate, commits and deploys.
+Stop line: both links walked end to end on the deployed app, then C2 resumes. §1's last
+sentence still waits on the owner's wording (A21).
+
+**Paused behind it: C2, the web page, the Section-Stack (roadmap rank 10, ADR 0202, ADR 0210).** The five
 typed sections and the paginated page shipped (ADR 0210); the row is `deviated` until the
 responsive page frame lands, the instrument part 5 I3 names. One ADR and one commit,
 grounded first (ADR 0222 §5), declared through the frame seam ADR 0233 built, walked in a
@@ -74,6 +83,3 @@ ADR 0223 §3 under "you recommend and continue"; the owner overturns any by a li
 Two owner calls stay open in ADR 0221 §4: the native mobile shell of ADR 0110 against the
 phone wall of ADR 0150, and whether `reference/visual-identity-concepts-2026-08-27.md` is
 queued or closed.
-Working together is planned as four rows on the owner's ask of 2026-09-17 (ADR 0234): T0 and
-`road-0b` follow C2, T1 and T2 come later, and A21 holds three owner calls, the first of
-them the wording of §1's last sentence.
