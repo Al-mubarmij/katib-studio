@@ -107,6 +107,11 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     module: 'apps/studio/src/shared/persistence/ktbArchive.ts',
     row: 'Project file (.ktb) chunk (gzip, on demand)',
   },
+  {
+    surface: "a guest's co-writing page (T1-3b, ADR 0235)",
+    module: 'apps/studio/src/features/cowriting/react/GuestApp.tsx',
+    row: 'Co-writing guest chunk (gzip, on demand)',
+  },
 ]
 
 /** What `all JS a writer loads` is allowed to name — the chunks loaded before any choice. */
@@ -114,6 +119,12 @@ const ALWAYS_LOADED_GLOBS = [
   'dist/assets/index-*.js',
   'dist/assets/EditorPage-*.js',
   'dist/assets/workbox-window*.js',
+  // `@/shared/canvas/{schema,keymap}.ts` (T1-3b, ADR 0235) is now imported from TWO
+  // separate on-demand boundaries — EditorPage's own chunk and the co-writing guest
+  // chunk — so the bundler factors it into a third, shared chunk both import instead of
+  // duplicating it. Every writer who opens a document still downloads it, exactly as
+  // before the split; it simply no longer arrives folded inside EditorPage's own file.
+  'dist/assets/keymap-*.js',
 ]
 
 /** Comments can hold example imports; the bundler does not read them and neither do we. */

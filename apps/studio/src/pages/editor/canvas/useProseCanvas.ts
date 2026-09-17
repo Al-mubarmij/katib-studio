@@ -159,6 +159,16 @@ export interface ProseCanvasWiring {
    * selection, so a page watching the selection would draw the wrong thing.
    */
   onAtMenuChange?: (open: AtMenuOpen | null) => void
+  /**
+   * The live `EditorView`, handed up the moment this document's page exists, and `null`
+   * the moment it stops (T1-3b, ADR 0235). This is the ONE seam a co-writing session
+   * needs to reach the writer's own page: it calls `session.attach(view)` once, the same
+   * transaction funnel every keystroke already runs through (dispatchTransaction, below)
+   * — so a remote peer's edit needs no new echo path of its own. See that function's own
+   * comment for why a transaction the engine dispatches (carrying no `SYNC_META`) already
+   * flows OUT to the provider exactly like typing, with nothing else to add here.
+   */
+  onViewReady?: (view: EditorView | null) => void
 }
 
 /** An open caret menu, as the page needs it: what opened it, what to filter by, where to draw. */
@@ -743,6 +753,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     })
 
     viewRef.current = view
+    wiringRef.current.onViewReady?.(view)
     echoRef.current = canvasSignature(source)
     // Not a snapshot of `source` (wrong shape, and nothing has been pushed out yet):
     // null makes the patch effect's very next run fall through to the signature
@@ -776,6 +787,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       if (register) for (const id of registeredRef.current) register(id, null)
       registeredRef.current = new Set()
       viewRef.current = null
+      // Before destroy: a session holding this view must detach while it can still see
+      // it, the same ordering `onHistory`/`onBodySelectionChange` below already use for
+      // "nothing outside may hold a handle to a page that no longer exists".
+      wiringRef.current.onViewReady?.(null)
       view.destroy()
       // The history goes with the page: nothing outside may hold a handle to a view
       // that no longer exists.

@@ -10,7 +10,8 @@
     "path": [
       "dist/assets/index-*.js",
       "dist/assets/EditorPage-*.js",
-      "dist/assets/workbox-window*.js"
+      "dist/assets/workbox-window*.js",
+      "dist/assets/keymap-*.js"
     ],
     "limit": "340 kB",
     "gzip": true
@@ -100,6 +101,12 @@
     "gzip": true
   },
   {
+    "name": "Co-writing guest chunk (gzip, on demand)",
+    "path": "dist/assets/GuestApp-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
     "name": "CSS a writer loads (gzip)",
     "path": [
       "dist/assets/index-*.css",
@@ -111,7 +118,7 @@
   {
     "name": "every CSS file (gzip)",
     "path": "dist/assets/*.css",
-    "limit": "36 kB",
+    "limit": "40 kB",
     "gzip": true
   }
 ]

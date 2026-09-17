@@ -10,7 +10,7 @@ _`Feeds` is the ADR numbers or the roadmap row the file serves. `—` means noth
 
 _The rows are markdown only, which is what the guard covers. The folder also holds three HTML mockups at its root and the 2026-08-18 production package's own CSV, TXT and HTML output under `production-run-2026-08-18-review/package/`._
 
-## Grounding (37)
+## Grounding (39)
 
 _A feature or a phase mapped to a real implementation and to the control the studio already ships, written before the code._
 
@@ -22,6 +22,8 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [c1-cards-grounding-2026-09-12.md](c1-cards-grounding-2026-09-12.md) | C1 0233 | 2026-09-12 |
 | [canvas-markup-conventions-2026-08-17.md](canvas-markup-conventions-2026-08-17.md) | 0028 | 2026-08-17 |
 | [co-writing-grounding-2026-09-17.md](co-writing-grounding-2026-09-17.md) | 0235 | 2026-09-17 |
+| [co-writing-spike-prosemirror-collab-2026-09-17.md](co-writing-spike-prosemirror-collab-2026-09-17.md) | 0235 | 2026-09-17 |
+| [co-writing-spike-yjs-2026-09-17.md](co-writing-spike-yjs-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |
 | [data-safety-grounding-2026-08-25.md](data-safety-grounding-2026-08-25.md) | 0111-0115 | 2026-08-25 |
 | [identity-application-grounding-2026-08-31.md](identity-application-grounding-2026-08-31.md) | 0151-0152 | 2026-08-31 |
