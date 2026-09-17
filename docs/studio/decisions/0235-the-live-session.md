@@ -28,7 +28,7 @@ No accounts, no roles, no approval step, no passphrase, no per-link switches.
 
 ### 2. One new app serves both: `apps/share`
 
-A Cloudflare Worker, `katib-share`, on its own hostname `share.katibstudio.com`, apart from the app's origin because the reader's link serves uploaded HTML. For T1 it holds one Durable Object per session: WebSockets with hibernation, opaque messages relayed between the sockets of one session, a host secret held by the first socket, a cap of five people, a message size cap, an end when the host ends it or stays away past a short grace, and nothing kept once it ends. For `road-0b` it adds a private R2 bucket, a D1 database, a daily purge, and the reader's page with its notes layer, served under a strict Content-Security-Policy. Its tests join the gate as `pnpm --filter @katib/share test`.
+A Cloudflare Worker, `katib-share`, on its own hostname `share.katibstudio.com`, apart from the app's origin because the reader's link serves uploaded HTML. For T1 it holds one Durable Object per session: WebSockets with hibernation, opaque messages relayed between the sockets of one session, a host secret held by the first socket, a cap of five people, a message size cap, an end when the host ends it, two minutes after the host leaves, or at twelve hours, and nothing kept once it ends. For `road-0b` it adds a private R2 bucket, a D1 database, a daily purge, and the reader's page with its notes layer, served under a strict Content-Security-Policy. Its tests join the gate as `pnpm --filter @katib/share test`.
 
 ### 3. The relay cannot read the writing
 
@@ -48,9 +48,9 @@ Each is built by subagents from a pinned brief, reviewed by the main session, ga
 
 | # | Unit | State |
 |---|---|---|
-| T1-1 | The relay: `apps/share`, the session object, its tests, deployed to `share.katibstudio.com`; the message contract and the encryption in `@katib/core/liveSession`, the one home the relay imports it from | landed 2026-09-17 |
-| T1-2 | The privacy page on the public site: it exists (`apps/web/src/pages/en/privacy.astro`) and says no server holds the work; rewritten to cover both links, live before any writer can start a session | next |
-| T1-3 | The engine in the canvas: a session client, host start and end, guest join with a document that never touches the guest's library, undo, reconnect; tested against an in-memory relay | planned |
+| T1-1 | The relay: `apps/share`, the session object, its tests, deployed to `share.katibstudio.com` and smoke-checked there 8 of 8 on 2026-09-17; the message contract and the encryption in `@katib/core/liveSession`, the one home the relay imports it from | landed 2026-09-17 |
+| T1-2 | The privacy page on the public site tells the truth about co-writing, live before any writer can start a session: a new section, and three sentences that said nothing is uploaded each gained "unless you choose to share"; the reader's link adds its own paragraph when it ships | landed 2026-09-17 |
+| T1-3 | (next) The engine in the canvas: a session client, host start and end, guest join with a document that never touches the guest's library, undo, reconnect; tested against an in-memory relay | planned |
 | T1-4 | The session's surfaces: start, copy the link, end; who is here, carets with names; the guest's arrival; the Help text; the words; availability as pack data | planned |
 | T1-5 | The walk: host and guest in two browsers on the deployed app; what it finds is fixed; T1 lands | planned |
 | L-1 | The reader's link, server side: the routes, R2, D1, the purge, the reader's page and its notes layer | planned |

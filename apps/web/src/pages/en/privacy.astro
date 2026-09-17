@@ -3,8 +3,10 @@
  * Privacy.
  *
  * Precedent: docs/studio/reference/website-completeness-gaps-2026-08-30.md §4
- * (Security & privacy) and docs/studio/reference/website-build-plan-2026-08-30.md
- * Part 1 (the claim ledger) and Part 4.
+ * (Security & privacy), docs/studio/reference/website-build-plan-2026-08-30.md
+ * Part 1 (the claim ledger) and Part 4, and decisions/0235-the-live-session.md
+ * and decisions/0234-working-together-a-staged-path.md for the co-writing
+ * paragraph added below (unit T1-2, roadmap row T1).
  *
  * This page states facts about the product, and every one is checkable in the
  * records: no account system and no project data leaving the device (ADRs
@@ -20,6 +22,24 @@
  * facts and the plan's one required disclosure (D7: "disclosed") — it does not
  * confirm or deny things nobody asked.
  *
+ * CO-WRITING ADDED (2026-09-17, ADR 0235, unit T1-2). "No project data leaving
+ * the device" stopped being fully true the day the owner ordered co-writing
+ * built: a writer can now start a session and send a link, and the open
+ * document travels, sealed, through a relay the studio runs. The lead sentence
+ * and "The studio" section each gained one small clause, "unless you choose to
+ * share it" — the exception open-questions/A21 proposes for NOW §1's own
+ * sentence, used here because this page is a separate record and this is the
+ * smallest edit that keeps it true; the causal "because there is no server
+ * holding your work" is dropped from "The studio" section because it is no
+ * longer so once a session is open. The new "Writing together" section states
+ * only what ADR 0235 decided: no accounts, holding the link is the permission,
+ * the relay cannot read the sealed document, what the relay keeps and for how
+ * long, and who holds that data — the name open-questions/A21 already assigns
+ * to this page, Monzir Zaroug (Monzir Bashir), the name on the copyright line
+ * (ADR 0117). The reader's link (`road-0b`) is not built and is not named here.
+ * The two-minute and twelve-hour limits are ADR 0235 §2's, and the relay's own
+ * `LIVE_SESSION_LIMITS` in packages/core/src/liveSession.ts.
+ *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
  * page carries is a last-updated date, which is what this one carries. The honest
@@ -31,14 +51,25 @@
  * Evidence: "verified by code search: no `fetch`/API/server for project data, no
  * accounts, no login" — reference/website-build-plan-2026-08-30.md
  * Evidence: "cookieless Cloudflare Web Analytics, public site only, disclosed" — reference/website-build-plan-2026-08-30.md
+ * Evidence: "No accounts, no roles, no approval step, no passphrase, no
+ * per-link switches." — decisions/0235-the-live-session.md
+ * Evidence: "A Cloudflare Worker, `katib-share`, on its own hostname
+ * `share.katibstudio.com`" — decisions/0235-the-live-session.md
+ * Evidence: "The part after `#` never reaches a server." — decisions/0235-the-live-session.md
+ * Evidence: "Every message, the names included, is encrypted in the browser
+ * with that key (WebCrypto AES-GCM)." — decisions/0235-the-live-session.md
+ * Evidence: "an end when the host ends it, two minutes after the host leaves, or at twelve hours, and nothing kept once it ends" — decisions/0235-the-live-session.md
+ * Evidence: "a privacy policy that names who holds the data" — decisions/0234-working-together-a-staged-path.md
+ * Evidence: "the Main Agreement includes the Self-Serve Subscription
+ * Agreement" — research/holding-someone-elses-unpublished-work.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/document.css'
 
 const title = 'Privacy'
 const description =
-  'What Katib Studio does with your data: your work stays on your device, there are no accounts, and this site sets no cookies.'
-const updated = '30 August 2026'
+  'What Katib Studio does with your data: your work stays on your device unless you choose to share it, there are no accounts, and this site sets no cookies.'
+const updated = '17 September 2026'
 ---
 
 <Base locale="en" route="privacy" title={title} description={description}>
@@ -49,18 +80,47 @@ const updated = '30 August 2026'
         <p class="doc-status">Last updated {updated}</p>
       </div>
 
-      <p class="lead">Your work stays on your device, and this site does not track you.</p>
+      <p class="lead">Your work stays on your device unless you choose to share it, and this site does not track you.</p>
 
       <section class="stack-2">
         <h2>The studio</h2>
         <p>
           Katib Studio runs in your browser. Your projects are stored on your own device and are not
-          uploaded anywhere. There is no account to create and no way to sign in, because there is no
-          server holding your work.
+          uploaded anywhere unless you choose to share them. There is no account to create and no way
+          to sign in.
         </p>
         <p>
           When you export a project it becomes a file on your computer. What happens to that file after
           that is up to you.
+        </p>
+      </section>
+
+      <section class="stack-2">
+        <h2>Writing together</h2>
+        <p>
+          You can start a session on a document and send a link to someone else. Whoever opens that
+          link while the session is open writes on the same page as you. There are no accounts, so
+          holding the link is the permission; treat it like a key. Ending the session ends the link.
+        </p>
+        <p>
+          The document travels between you through a relay the studio runs on Cloudflare, at
+          share.katibstudio.com. Everything sent is sealed in your browser with a key that is part of
+          the link after the # sign, and a browser never sends that part to a server, so the relay
+          carries the writing without being able to read it or the names typed in it.
+        </p>
+        <p>
+          The relay keeps a random session id and a hash of a random secret that marks who started the
+          session. Like any web connection, it also has the IP addresses and connection times
+          Cloudflare processes for the studio. It keeps none of this once the session ends. A session
+          ends when you end it, two minutes after you leave, or after twelve hours, whichever comes
+          first. This feature adds no cookies, no analytics and no advertising.
+        </p>
+        <p>
+          Monzir Zaroug (Monzir Bashir), who makes Katib Studio, holds this data. Cloudflare is the
+          processor, under its Data Processing Addendum, which is part of its standard terms. Write to
+          <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a> to ask what is held about
+          you or to have it deleted; for a session, there is usually nothing left to delete once it
+          has ended.
         </p>
       </section>
 

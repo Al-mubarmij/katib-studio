@@ -42,6 +42,12 @@
  * Adobe's closing cross-sell: "Still stuck? hello@katibstudio.com" — a contact line,
  * not a pitch (§HELP, "Found along the way").
  *
+ * CO-WRITING ADDED (2026-09-17, ADR 0235, unit T1-2). "Where your work is stored"
+ * said "Nothing is uploaded" as an unqualified fact; that stopped being true the
+ * day the owner ordered co-writing built, so the sentence gained the smallest
+ * possible fix, "unless you choose to share a project". Full detail of what
+ * sharing does is the Privacy page's job, not this FAQ item's.
+ *
  * A 2-column grid, not Apple's 4-column tile field: the spec names 2-column as
  * Apple's own real measured shape and a legitimate choice alongside the wider tile
  * grid; four cards read better as 2×2 than as a single row of four on a laptop.
@@ -56,6 +62,7 @@
  * product pitch)." — reference/website-spec-pages-2026-08-30.md
  * Evidence: "A 2-column layout (Apple's shape) is also legitimate" — reference/website-spec-pages-2026-08-30.md
  * Evidence: "no sales language" — reference/website-spec-pages-2026-08-30.md
+ * Evidence: "the open document, for the session, encrypted so the relay cannot read it" — decisions/0235-the-live-session.md
  */
 import Base from '../../layouts/Base.astro'
 import '../../styles/help.css'
@@ -89,7 +96,7 @@ const categories = [
     items: [
       {
         name: 'Where your work is stored',
-        text: 'Projects are stored on your own device, in the browser’s storage. Nothing is uploaded. Clearing the browser’s site data removes them. The studio can also write a backup file you keep yourself.',
+        text: 'Projects are stored on your own device, in the browser’s storage. Nothing is uploaded unless you choose to share a project. Clearing the browser’s site data removes them. The studio can also write a backup file you keep yourself.',
       },
       {
         name: 'Save, export, restore',
