@@ -227,6 +227,31 @@ describe('what the views stopped printing is still said here', () => {
     expect(saving).toMatch(/crash backup/i)
     expect(saving).toMatch(/nothing is ever restored silently/i)
   })
+
+  /**
+   * ADR 0234 §6 named this sentence as one the row that ships co-writing must rewrite
+   * in the same commit: "There are no replies and no collaboration — this is a
+   * single-writer studio." T1-4 is that row. "There are no replies." stays true (this
+   * build carries no replies to a comment); the rest does not.
+   */
+  it('Comments no longer claims a single-writer studio, and keeps the half that is still true', () => {
+    const craft = textOf('craft')
+    expect(craft).toMatch(/there are no replies\./i)
+    expect(craft).not.toMatch(/no collaboration/i)
+    expect(craft).not.toMatch(/single-writer studio/i)
+  })
+
+  /** ADR 0235, T1-4: what it does, that anyone with the invitation can write until it
+   *  is ended, that Save is still the only save, and that a guest's browser keeps
+   *  nothing. */
+  it('names Write together, in the idiom of its neighbours', () => {
+    const craft = textOf('craft')
+    expect(craft).toMatch(/write together \(file > write together…\)/i)
+    expect(craft).toMatch(/copy the invitation/i)
+    expect(craft).toMatch(/until you end it/i)
+    expect(craft).toMatch(/your save is still the only save/i)
+    expect(craft).toMatch(/guest's browser keeps nothing/i)
+  })
 })
 
 /**

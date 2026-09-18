@@ -57,6 +57,13 @@
   inline-size: min(24rem, 100%);
 }
 
+/* Write together (ADR 0235, T1-4) — no rail, no tabs, the same content-sized shape as
+   About: a name field, then an invitation field and a people list, none of which needs
+   a measure. */
+.sw-panel--cowriting {
+  inline-size: min(28rem, 100%);
+}
+
 .sw-header {
   flex: none;
   display: flex;

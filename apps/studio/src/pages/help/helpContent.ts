@@ -455,11 +455,15 @@ const CRAFT: HelpPage = {
         },
         {
           term: 'Comments',
-          note: 'Select words and add a note to yourself. It sticks to those words as you edit, and says so plainly if it comes loose. There are no replies and no collaboration — this is a single-writer studio.',
+          note: 'Select words and add a note to yourself. It sticks to those words as you edit, and says so plainly if it comes loose. There are no replies.',
         },
         {
           term: 'Cue (a directorial note)',
           note: 'A cue — "cue graphic", "cue B-roll" — is not its own mark. Write it as a comment: select the words it belongs to and add a note starting "Cue:" (for example, "Cue: graphic of the timeline"). It reads, resolves and comes loose exactly like any other comment.',
+        },
+        {
+          term: 'Write together (File > Write together…)',
+          note: "Start it and copy the invitation — anyone who has it can write on this page, at the same time as you, until you end it. Your Save is still the only save; nothing here saves on its own. A guest's browser keeps nothing once it ends.",
         },
         {
           term: 'Saved lines',

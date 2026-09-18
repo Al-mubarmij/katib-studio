@@ -15,6 +15,14 @@
  * against, and it would ALSO be wrong here, not merely slow — the sender is not resending
  * `presence` on every local keystroke of ITS OWN peers, only its own, so anyone else's
  * stored position has nothing else to correct it between updates).
+ *
+ * THE LOOK (T1-4, ADR 0235) lives in `features/cowriting/cowriting.css`, not here: the
+ * three classes below carry `data-color-index` (0-4, `session.ts`'s `COLOR_COUNT`) so the
+ * stylesheet can map each onto one of five existing highlight tokens — no colour decision
+ * is made in this file. Precedent: Google Docs' own coloured caret with a name flag,
+ * `docs/studio/research/several-people-on-one-piece-of-writing.md` §9 ("Presence is its
+ * own channel... a second, ephemeral layer") and `research/a-link-that-lets-a-guest-work.md`
+ * §4 ("a live coloured cursor with whatever name the guest chooses to type").
  */
 import { Plugin, PluginKey } from 'prosemirror-state'
 import { Decoration, DecorationSet } from 'prosemirror-view'

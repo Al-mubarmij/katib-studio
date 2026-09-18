@@ -384,6 +384,102 @@ describe('names and carets', () => {
     const hostOnGuest = guestSession.snapshot().people.find((p) => !p.isYou)
     expect(hostOnGuest?.anchor).not.toBeNull()
   })
+
+  it('a guest who arrives sees the writer by name, without the writer doing anything', async () => {
+    // The relay tells the OTHERS about a newcomer, never the newcomer about the others, so
+    // the writer's `hello` is the newcomer's only word of who was already there. A walk
+    // through the real relay found the guest's list holding only the guest.
+    const relay = newRelay()
+    const hostSession = await host(relay)
+    attachHost(hostSession, testDoc(['who is here']))
+    await tick()
+    const { session: guestSession, seed } = await join(relay, hostSession, 'Sara')
+    attachGuest(guestSession, seed)
+    await tick()
+
+    const others = guestSession.snapshot().people.filter((p) => !p.isYou)
+    expect(others).toHaveLength(1)
+    expect(others[0]?.isHost).toBe(true)
+    expect(others[0]?.name).not.toBe('')
+  })
+
+  it("the writer's caret is shown where the writer is, after the writer types", async () => {
+    // A selection travels straight through the relay while the typing it follows goes
+    // through the authority, so a bare position lands on a page without that typing and
+    // is pushed forward again when the typing arrives (seen in a real browser: a caret two
+    // sections below the person). The frame now names its confirmed version and is sent
+    // only once the sender's own typing is confirmed.
+    const relay = newRelay()
+    const hostSession = await host(relay)
+    const hostView = attachHost(hostSession, testDoc(['first line', 'second line']))
+    await tick()
+    const { session: guestSession, seed } = await join(relay, hostSession, 'Reader')
+    const guestView = attachGuest(guestSession, seed)
+    await tick()
+
+    const endOfFirst = hostView.state.doc.child(0).nodeSize - 1
+    hostView.dispatch(hostView.state.tr.setSelection(TextSelection.create(hostView.state.doc, endOfFirst)))
+    hostView.dispatch(hostView.state.tr.insertText(' plus twenty eight chars!!'))
+    // Presence is throttled to ten frames a second; let the throttle window pass.
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    for (let i = 0; i < 6; i += 1) await tick()
+
+    const hostOnGuest = guestSession.snapshot().people.find((p) => !p.isYou)
+    expect(guestView.state.doc.textContent).toBe(hostView.state.doc.textContent)
+    expect(hostOnGuest?.head).toBe(hostView.state.selection.head)
+    expect(hostOnGuest?.anchor).toBe(hostView.state.selection.anchor)
+  })
+
+  it('the writer hands out colours: every person a different one, a freed one reused', async () => {
+    const relay = newRelay()
+    const hostSession = await host(relay)
+    attachHost(hostSession)
+    await tick()
+    const a = await join(relay, hostSession, 'A')
+    attachGuest(a.session, a.seed)
+    const b = await join(relay, hostSession, 'B')
+    attachGuest(b.session, b.seed)
+    for (let i = 0; i < 4; i += 1) await tick()
+
+    const onHost = hostSession.snapshot().people
+    const colours = onHost.map((p) => p.colorIndex)
+    expect(new Set(colours).size).toBe(3)
+    expect(onHost.find((p) => p.isYou)?.colorIndex).toBe(0)
+    // Every side agrees with the writer's table.
+    const byPeerOnHost = new Map(onHost.map((p) => [p.peer, p.colorIndex]))
+    for (const person of a.session.snapshot().people) expect(person.colorIndex).toBe(byPeerOnHost.get(person.peer))
+    for (const person of b.session.snapshot().people) expect(person.colorIndex).toBe(byPeerOnHost.get(person.peer))
+
+    const freed = a.session.snapshot().people.find((p) => p.isYou)?.colorIndex
+    a.session.end()
+    for (let i = 0; i < 3; i += 1) await tick()
+    const c = await join(relay, hostSession, 'C')
+    attachGuest(c.session, c.seed)
+    for (let i = 0; i < 4; i += 1) await tick()
+    expect(c.session.snapshot().people.find((p) => p.isYou)?.colorIndex).toBe(freed)
+  })
+
+  it('colorIndex always lands in the five colours the CSS maps (ADR 0235 §2, T1-4)', async () => {
+    const relay = newRelay()
+    const hostSession = await host(relay)
+    attachHost(hostSession)
+    await tick()
+    // Host + four guests is the session's own cap (ADR 0235 §2: five people) —
+    // `cowriting.css` maps `data-color-index` 0-4 onto exactly five existing highlight
+    // tokens (`carets.ts`'s header), so every colour this engine ever hands out must
+    // land in that range, never a wider hash space with nothing to draw it.
+    for (const name of ['A', 'B', 'C', 'D']) {
+      const { session: guestSession, seed } = await join(relay, hostSession, name)
+      attachGuest(guestSession, seed)
+      await tick()
+    }
+    const people = hostSession.snapshot().people
+    expect(people).toHaveLength(5)
+    for (const who of people) {
+      expect(who.colorIndex).toBeGreaterThanOrEqual(0)
+      expect(who.colorIndex).toBeLessThanOrEqual(4)
+    }
+  })
 })
 
 describe('snapshot() identity', () => {

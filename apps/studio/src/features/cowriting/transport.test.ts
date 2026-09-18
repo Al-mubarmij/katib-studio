@@ -250,9 +250,9 @@ describe('CoWritingTransport — control protocol over the in-memory relay', () 
     guest.connect()
     await tick()
 
-    await guest.send({ t: 'presence', peer: 'x', anchor: 1, head: 2 })
+    await guest.send({ t: 'presence', peer: 'x', version: 0, anchor: 1, head: 2 })
     await tick()
-    expect(received).toHaveBeenCalledWith({ t: 'presence', peer: 'x', anchor: 1, head: 2 })
+    expect(received).toHaveBeenCalledWith({ t: 'presence', peer: 'x', version: 0, anchor: 1, head: 2 })
   })
 
   it('a reconnected guest re-sends join then need-doc', async () => {
@@ -361,11 +361,11 @@ describe('the relay only ever forwards opaque bytes', () => {
     openTransports.push(host)
     host.connect()
     await tick()
-    await host.send({ t: 'presence', peer: 'p', anchor: 1, head: 1 })
+    await host.send({ t: 'presence', peer: 'p', version: 0, anchor: 1, head: 1 })
     await tick()
 
     expect(seenBinaryPayloads.length).toBeGreaterThan(0)
-    const plaintext = encodeCoWritingFrame({ t: 'presence', peer: 'p', anchor: 1, head: 1 })
+    const plaintext = encodeCoWritingFrame({ t: 'presence', peer: 'p', version: 0, anchor: 1, head: 1 })
     for (const payload of seenBinaryPayloads) {
       const bytes = new Uint8Array(payload)
       // Not the plaintext bytes verbatim, and not decodable as JSON without the key.

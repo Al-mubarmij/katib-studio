@@ -65,6 +65,12 @@ const HelpWindow = lazy(() =>
 const PreferencesWindow = lazy(() =>
   import('@/pages/preferences/PreferencesWindow').then((m) => ({ default: m.PreferencesWindow })),
 )
+// Write together (ADR 0235, T1-4) has no lazy import here: unlike Preferences/Help/
+// About, it is reachable from the EDITOR alone (`NEEDS_DOCUMENT`), so its window, its
+// `CoWritingHostProvider` and its own on-demand latch all live inside
+// `EditorPage.tsx` — a session is a fact about an open document, not about the studio
+// as a whole, and every existing test that mounts `<EditorPage>` on its own (with no
+// `AppShell` above it) needs the provider to be reachable there too.
 import { CommandPalette } from './CommandPalette'
 import {
   buildMenus,
@@ -288,10 +294,14 @@ export function AppShell() {
   useEffect(() => {
     if (preferencesOpen) setPreferencesEverOpened(true)
   }, [preferencesOpen])
+  // Write together (ADR 0235, T1-4) has its own state and its own latch INSIDE
+  // `EditorPage.tsx` — see the note beside `CoWritingWindow`'s import above. Its
+  // `aria-modal` dialog still has to stand the app-wide keyboard shortcuts aside the
+  // same way the other three do, so it rides in via `editorBridge` below.
   const windowOpenRef = useRef(false)
   useEffect(() => {
-    windowOpenRef.current = preferencesOpen || helpOpen || aboutOpen
-  }, [preferencesOpen, helpOpen, aboutOpen])
+    windowOpenRef.current = preferencesOpen || helpOpen || aboutOpen || editorBridge?.cowritingWindowOpen === true
+  }, [preferencesOpen, helpOpen, aboutOpen, editorBridge])
 
   // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
   // under the Inspector, Packaging or the Teleprompter has no way to reach a window this
@@ -385,6 +395,9 @@ export function AppShell() {
       redo: studio.redo,
       openPalette: () => setPaletteOpen(true),
       openPreferences: () => setPreferencesOpen(true),
+      // Lives on the bridge, not a local `useState` here — see the note beside
+      // `CoWritingWindow`'s import above.
+      openWriteTogether: () => editorBridge?.openWriteTogether?.(),
       openHelp: (topic) => {
         setHelpTopic(topic)
         setHelpOpen(true)
@@ -545,7 +558,8 @@ export function AppShell() {
   // content behind the scrim). The dialogs are the shell's own later siblings, so they
   // stay live. The mobile sheet handles its own containment (its trap plus this bar's
   // scrim), so it is deliberately not in this list.
-  const modalOpen = paletteOpen || preferencesOpen || helpOpen || aboutOpen
+  const modalOpen =
+    paletteOpen || preferencesOpen || helpOpen || aboutOpen || editorBridge?.cowritingWindowOpen === true
 
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
@@ -602,6 +616,9 @@ export function AppShell() {
         {/* Eagerly imported, unlike Help: the About window carries no content module,
             only the names and the symbol, so there is no chunk worth splitting. */}
         <AboutWindow open={aboutOpen} onClose={() => setAboutOpen(false)} />
+        {/* Write together (ADR 0235, T1-4) has no window here — it is rendered by
+            `EditorPage.tsx` itself, inside its own `CoWritingHostProvider`. See the
+            note beside `CoWritingWindow`'s import above. */}
         {/* Mounted from the first open onward (the latch above) — never unmounted on
             close, so ADR 0124's focus-return path is untouched. Fallback null: the
             window's own open transition is the visible response, and the chunk is

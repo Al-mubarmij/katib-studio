@@ -33,6 +33,13 @@ export interface HelloFrame {
   readonly name: string
   readonly colorIndex: number
   readonly isHost: boolean
+  /**
+   * From the writer only: everyone's colour, peer id to index. The writer's tab is already
+   * the authority, so it hands colours out (itself 0, then the lowest free index for each
+   * arrival) and everyone draws from this table. A hash of the peer id over five colours
+   * gave two people the same colour one time in five; a walk in a real browser did.
+   */
+  readonly colors?: Readonly<Record<string, number>>
 }
 
 /** A guest asks the host for the current page — on join, on reconnect, on a failed apply. */
@@ -76,6 +83,15 @@ export interface ConfirmedFrame {
 export interface PresenceFrame {
   readonly t: 'presence'
   readonly peer: string
+  /**
+   * The CONFIRMED version the positions belong to. A selection travels straight through
+   * the relay while the typing it follows goes through the authority's round trip, so a
+   * bare position lands on a page that does not hold that typing yet, and is then pushed
+   * forward a second time when the typing arrives: a walk through the real relay showed a
+   * caret two sections below where the person was. The receiver shows a frame only once
+   * it stands at this version.
+   */
+  readonly version: number
   readonly anchor: number | null
   readonly head: number | null
 }
@@ -109,14 +125,31 @@ function isNumberOrNull(value: unknown): value is number | null {
   return value === null || isFiniteNumber(value)
 }
 
+function parseColors(value: unknown): Record<string, number> | null {
+  if (!isPlainObject(value)) return null
+  const out: Record<string, number> = {}
+  for (const [peer, index] of Object.entries(value)) {
+    if (peer === '' || typeof index !== 'number' || !Number.isInteger(index) || index < 0) return null
+    out[peer] = index
+  }
+  return out
+}
+
 function parseHello(value: Record<string, unknown>): HelloFrame | null {
-  return hasExactlyKeys(value, ['t', 'peer', 'name', 'colorIndex', 'isHost']) &&
-    typeof value.peer === 'string' && value.peer !== '' &&
-    typeof value.name === 'string' &&
-    isFiniteNumber(value.colorIndex) &&
-    typeof value.isHost === 'boolean'
-    ? { t: 'hello', peer: value.peer, name: value.name, colorIndex: value.colorIndex, isHost: value.isHost }
-    : null
+  const keys = 'colors' in value ? ['t', 'peer', 'name', 'colorIndex', 'isHost', 'colors'] : ['t', 'peer', 'name', 'colorIndex', 'isHost']
+  if (
+    !hasExactlyKeys(value, keys) ||
+    typeof value.peer !== 'string' || value.peer === '' ||
+    typeof value.name !== 'string' ||
+    !isFiniteNumber(value.colorIndex) ||
+    typeof value.isHost !== 'boolean'
+  ) {
+    return null
+  }
+  const base = { t: 'hello' as const, peer: value.peer, name: value.name, colorIndex: value.colorIndex, isHost: value.isHost }
+  if (!('colors' in value)) return base
+  const colors = parseColors(value.colors)
+  return colors ? { ...base, colors } : null
 }
 
 function parseDoc(value: Record<string, unknown>): DocFrame | null {
@@ -155,11 +188,12 @@ function parseConfirmed(value: Record<string, unknown>): ConfirmedFrame | null {
 }
 
 function parsePresence(value: Record<string, unknown>): PresenceFrame | null {
-  return hasExactlyKeys(value, ['t', 'peer', 'anchor', 'head']) &&
+  return hasExactlyKeys(value, ['t', 'peer', 'version', 'anchor', 'head']) &&
     typeof value.peer === 'string' && value.peer !== '' &&
+    typeof value.version === 'number' && Number.isInteger(value.version) && value.version >= 0 &&
     isNumberOrNull(value.anchor) &&
     isNumberOrNull(value.head)
-    ? { t: 'presence', peer: value.peer, anchor: value.anchor, head: value.head }
+    ? { t: 'presence', peer: value.peer, version: value.version, anchor: value.anchor, head: value.head }
     : null
 }
 

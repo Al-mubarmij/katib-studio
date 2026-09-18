@@ -185,7 +185,7 @@ describe('the host and a guest, joined for real, over a real relay', () => {
       await tick()
     })
 
-    expect(guestContainer.querySelector('[role="status"]')?.textContent).toBe('The host ended this.')
+    expect(guestContainer.querySelector('[role="status"]')?.textContent).toBe('The writer ended it.')
     expect(guestContainer.querySelector('.pc-editor')).toBeNull()
   })
 

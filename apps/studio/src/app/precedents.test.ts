@@ -199,6 +199,10 @@ const CENSUS: readonly string[] = [
   // reached as Help ▸ About per the identity-placement corpus entry's first-party
   // findings; the same entry's measured verdict keeps the mark out of the working UI:
   'pages/about/AboutWindow.tsx',
+  // Frame.io's and Google Docs' own share dialog, reduced to what two links with no
+  // levels need (ADR 0235, T1-4) — the file head cites the grounding's §A8, which names
+  // `StudioWindow` itself as the nearest existing shell.
+  'pages/cowriting/CoWritingWindow.tsx',
   // The manuscript's persistent toolbar (F5) — outside the suffix net, declared here
   // because ADR 0136 (and its addendum) changed its FORM: Google Docs' own toolbar
   // arrangement for the visible set (toolbars corpus entry), the five action glyphs

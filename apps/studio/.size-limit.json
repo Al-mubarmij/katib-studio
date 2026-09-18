@@ -107,6 +107,12 @@
     "gzip": true
   },
   {
+    "name": "Write together window chunk (gzip, on demand)",
+    "path": "dist/assets/CoWritingWindow-*.js",
+    "limit": "6 kB",
+    "gzip": true
+  },
+  {
     "name": "CSS a writer loads (gzip)",
     "path": [
       "dist/assets/index-*.css",

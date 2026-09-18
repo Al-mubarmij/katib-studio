@@ -28,6 +28,14 @@
    every build that doesn't set the deployment flag. */
 @import './smallScreenGate.css';
 
+/* Write together (ADR 0235, T1-4) — app-level for a third reason beside the two
+   above: it is the ONE sheet both the writer's app AND the guest's isolated tree need,
+   and this file is what `main.tsx` loads before it ever branches between them. A CSS
+   `@import` reaching into `features/` is invisible to the FSD layer guard (which only
+   parses JS/TS import declarations, `cowriting.css`'s own header), the same reasoning
+   `shared/canvas/canvasStyles.css` already relies on. */
+@import '../features/cowriting/cowriting.css';
+
 /*
  * App-level base only. The Library and Editor screens carry their own scoped
  * stylesheets (library.css / editor.css); design tokens + self-hosted fonts come

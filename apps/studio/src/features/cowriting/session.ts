@@ -109,7 +109,11 @@ export class CoWritingJoinError extends Error {
 
 const JOIN_TIMEOUT_MS = 15_000
 const PRESENCE_THROTTLE_MS = 100
-const COLOR_COUNT = 8
+/** Five, not an arbitrary round number: the relay caps a session at five people (ADR 0235
+ *  §2), and T1-4's carets/swatch CSS maps `data-color-index` onto exactly five existing
+ *  highlight tokens (`carets.ts`, `cowriting.css`) — every index this ever produces must
+ *  land on a real colour. */
+const COLOR_COUNT = 5
 
 /** No coordination between participants — each one derives its own from its peer id, which
  *  is assigned by the relay and unique within the session. Good enough for an engine unit;
@@ -162,6 +166,10 @@ class CoWritingSessionImpl implements CoWritingSession {
   private readonly transport: CoWritingTransport
   private readonly clientID = randomClientID()
   private readonly people = new Map<string, PersonRecord>()
+  /** Peers `peer-left` removed; a late `hello` from one of these is ignored (see `applyHello`). */
+  private readonly departed = new Set<string>()
+  /** The writer's table of colours, peer id to index. The writer fills it; guests copy it. */
+  private colorTable = new Map<string, number>()
   private readonly listeners = new Set<() => void>()
   private readonly awaitingDoc: string[] = []
 
@@ -181,6 +189,10 @@ class CoWritingSessionImpl implements CoWritingSession {
   private cachedPlugins: Plugin[] | null = null
   private caretTable = new Map<string, RemoteCaretState>()
   private mySelection: SelectionEnds | null = null
+  /** The last selection actually sent, with the version it was true of. */
+  private lastPresenceSent: { version: number; anchor: number | null; head: number | null } | null = null
+  /** One held presence frame per person, waiting for this side to reach its version. */
+  private readonly pendingPresence = new Map<string, PresenceFrame>()
 
   private lastPresenceSentAt = 0
   private presenceFlushTimer: ReturnType<typeof setTimeout> | null = null
@@ -251,6 +263,12 @@ class CoWritingSessionImpl implements CoWritingSession {
 
   private onReady(info: { peer: string; host: boolean }): void {
     this.myPeerId = info.peer
+    if (this.role === 'host') {
+      // The writer is always the first colour; a returning writer keeps the table it had.
+      for (const [peer, index] of [...this.colorTable]) if (index === 0 && peer !== info.peer) this.colorTable.delete(peer)
+      this.colorTable.set(info.peer, 0)
+      this.colorIndex = 0
+    }
     if (this.status !== 'ended') this.status = 'live'
     this.invalidateSnapshot()
     void this.sendHello()
@@ -264,6 +282,7 @@ class CoWritingSessionImpl implements CoWritingSession {
       this.people.set(peer, { name: '', colorIndex: colorIndexFor(peer), isHost: false, anchor: null, head: null })
     }
     this.invalidateSnapshot()
+    if (this.role === 'host') this.allocateColor(peer)
     if (this.role === 'host' && this.authority) {
       this.awaitingDoc.push(peer)
       void this.transport.send(this.authority.docFrame(peer))
@@ -276,6 +295,12 @@ class CoWritingSessionImpl implements CoWritingSession {
 
   private onPeerLeft(peer: string): void {
     this.people.delete(peer)
+    this.departed.add(peer)
+    this.pendingPresence.delete(peer)
+    if (this.role === 'host') {
+      this.colorTable.delete(peer)
+      void this.sendHello()
+    }
     const index = this.awaitingDoc.indexOf(peer)
     if (index >= 0) this.awaitingDoc.splice(index, 1)
     this.invalidateSnapshot()
@@ -347,11 +372,41 @@ class CoWritingSessionImpl implements CoWritingSession {
       name: this.name,
       colorIndex: this.colorIndex,
       isHost: this.role === 'host',
+      ...(this.role === 'host' ? { colors: Object.fromEntries(this.colorTable) } : {}),
     }
     await this.transport.send(frame)
   }
 
+  /** Writer only: the lowest colour nobody here holds. With five colours and five people at most, one is always free. */
+  private allocateColor(peer: string): void {
+    if (this.colorTable.has(peer)) return
+    const taken = new Set(this.colorTable.values())
+    let index = 0
+    while (taken.has(index) && index < COLOR_COUNT - 1) index += 1
+    this.colorTable.set(peer, index)
+    const existing = this.people.get(peer)
+    if (existing) this.people.set(peer, { ...existing, colorIndex: index })
+  }
+
+  /** Guests: copy the writer's table onto everyone already known, this side included. */
+  private adoptColors(colors: Readonly<Record<string, number>>): void {
+    this.colorTable = new Map(Object.entries(colors))
+    if (this.myPeerId) {
+      const mine = this.colorTable.get(this.myPeerId)
+      if (mine !== undefined) this.colorIndex = mine
+    }
+    for (const [peer, person] of [...this.people]) {
+      const index = this.colorTable.get(peer)
+      if (index === undefined || index === person.colorIndex) continue
+      this.people.set(peer, { ...person, colorIndex: index })
+      const caret = this.caretTable.get(peer)
+      if (caret) this.setCaretMeta({ kind: 'set', peer, state: { ...caret, colorIndex: index } })
+    }
+    this.invalidateSnapshot()
+  }
+
   private applyHello(frame: HelloFrame): void {
+    if (frame.isHost && frame.colors && this.role === 'guest') this.adoptColors(frame.colors)
     // `hello` is a sealed app frame — sent, then encrypted, then relayed, then opened,
     // each its own real async step — while `peer-left` is a plain control message the
     // relay delivers and this class applies the instant it arrives. A peer that joins
@@ -360,11 +415,17 @@ class CoWritingSessionImpl implements CoWritingSession {
     // (`hostAndGuestTogether.test.tsx` hit this for real, not in theory). Only
     // `peer-joined`/`peer-left` may create or remove an entry; `hello` may enrich one
     // that is still there and never resurrect one that is not.
-    if (!this.people.has(frame.peer)) return
+    // But a NEWCOMER is never sent `peer-joined` for the people already there (the relay
+    // tells the others about the newcomer, never the reverse), so for a newcomer a `hello`
+    // is the first and only word of who was here before it. The rule is therefore: a
+    // `hello` may introduce a peer this side has never seen, and may never bring back one
+    // that `peer-left` removed. A walk through the real relay found a guest's list of
+    // people holding only the guest.
+    if (!this.people.has(frame.peer) && this.departed.has(frame.peer)) return
     const existing = this.people.get(frame.peer)
     this.people.set(frame.peer, {
       name: frame.name,
-      colorIndex: frame.colorIndex,
+      colorIndex: this.colorTable.get(frame.peer) ?? frame.colorIndex,
       isHost: frame.isHost,
       anchor: existing?.anchor ?? null,
       head: existing?.head ?? null,
@@ -491,23 +552,69 @@ class CoWritingSessionImpl implements CoWritingSession {
     // can finish its real async seal/relay/open round trip after `peer-left` already
     // removed it, and must not bring it back.
     if (!this.people.has(frame.peer)) return
-    const existing = this.people.get(frame.peer)
-    const colorIndex = existing?.colorIndex ?? colorIndexFor(frame.peer)
-    this.people.set(frame.peer, {
+    this.pendingPresence.set(frame.peer, frame)
+    this.resolvePresence(frame.peer)
+  }
+
+  /**
+   * Shows a held presence frame once this side stands at the version it belongs to.
+   * Ahead of us: keep holding (called again after every transaction). Behind us: drop it;
+   * its sender re-sends whenever its own confirmed version moves, so a newer frame always
+   * follows. At our version: its positions are true of the confirmed page, so carry them
+   * across this side's OWN unconfirmed typing and show them.
+   */
+  private resolvePresence(peer: string): void {
+    const frame = this.pendingPresence.get(peer)
+    if (!frame) return
+    if (!this.people.has(peer)) {
+      this.pendingPresence.delete(peer)
+      return
+    }
+    const view = this.view
+    let anchor = frame.anchor
+    let head = frame.head
+    if (anchor !== null && head !== null) {
+      if (!view) return
+      const mine = getVersion(view.state)
+      if (frame.version > mine) return
+      this.pendingPresence.delete(peer)
+      if (frame.version < mine) return
+      const unconfirmed = sendableSteps(view.state)
+      if (unconfirmed) {
+        for (const step of unconfirmed.steps) {
+          const map = step.getMap()
+          anchor = map.map(anchor)
+          head = map.map(head)
+        }
+      }
+      const size = view.state.doc.content.size
+      anchor = Math.max(0, Math.min(anchor, size))
+      head = Math.max(0, Math.min(head, size))
+    } else {
+      this.pendingPresence.delete(peer)
+    }
+
+    const existing = this.people.get(peer)
+    const colorIndex = existing?.colorIndex ?? colorIndexFor(peer)
+    this.people.set(peer, {
       name: existing?.name ?? '',
       colorIndex,
       isHost: existing?.isHost ?? false,
-      anchor: frame.anchor,
-      head: frame.head,
+      anchor,
+      head,
     })
     this.invalidateSnapshot()
-    if (frame.anchor !== null && frame.head !== null) {
-      const name = this.people.get(frame.peer)?.name ?? ''
-      this.setCaretMeta({ kind: 'set', peer: frame.peer, state: { name, colorIndex, anchor: frame.anchor, head: frame.head } })
+    if (anchor !== null && head !== null) {
+      const name = this.people.get(peer)?.name ?? ''
+      this.setCaretMeta({ kind: 'set', peer, state: { name, colorIndex, anchor, head } })
     } else {
-      this.setCaretMeta({ kind: 'remove', peer: frame.peer })
+      this.setCaretMeta({ kind: 'remove', peer })
     }
     this.emitChange()
+  }
+
+  private resolveHeldPresence(): void {
+    for (const peer of [...this.pendingPresence.keys()]) this.resolvePresence(peer)
   }
 
   private setCaretMeta(update: { kind: 'set'; peer: string; state: RemoteCaretState } | { kind: 'remove'; peer: string }): void {
@@ -520,30 +627,48 @@ class CoWritingSessionImpl implements CoWritingSession {
 
   private maybeBroadcastPresence(view: EditorView): void {
     const ends = selectionEndsOf(view)
-    const changed = !this.mySelection || this.mySelection.anchor !== ends.anchor || this.mySelection.head !== ends.head
-    if (!changed) return
-    this.mySelection = ends
-    this.invalidateSnapshot()
-    this.emitChange()
+    const moved = !this.mySelection || this.mySelection.anchor !== ends.anchor || this.mySelection.head !== ends.head
+    if (moved) {
+      this.mySelection = ends
+      this.invalidateSnapshot()
+      this.emitChange()
+    }
+    this.flushPresence(view)
+  }
+
+  /**
+   * Sends this side's selection, but only while it has no unconfirmed typing: a position
+   * is only true of a page the others can reach, and they reach the CONFIRMED one. While
+   * typing is in flight nothing is sent; the confirmation's own transaction comes back
+   * through here and sends the settled selection with its version.
+   */
+  private flushPresence(view: EditorView): void {
+    const ends = this.mySelection
+    if (!ends) return
+    if (sendableSteps(view.state)) return
+    const version = getVersion(view.state)
+    const last = this.lastPresenceSent
+    if (last && last.version === version && last.anchor === ends.anchor && last.head === ends.head) return
 
     const now = Date.now()
     const elapsed = now - this.lastPresenceSentAt
     if (elapsed >= PRESENCE_THROTTLE_MS) {
       this.lastPresenceSentAt = now
-      void this.sendPresence(ends)
+      this.lastPresenceSent = { version, anchor: ends.anchor, head: ends.head }
+      void this.sendPresence(ends, version)
       return
     }
     if (this.presenceFlushTimer !== null) return
     this.presenceFlushTimer = setTimeout(() => {
       this.presenceFlushTimer = null
-      this.lastPresenceSentAt = Date.now()
-      if (this.mySelection) void this.sendPresence(this.mySelection)
+      const current = this.view
+      if (current) this.flushPresence(current)
     }, PRESENCE_THROTTLE_MS - elapsed)
   }
 
-  private async sendPresence(ends: SelectionEnds): Promise<void> {
+  private async sendPresence(ends: SelectionEnds, version: number): Promise<void> {
     if (!this.myPeerId) return
-    await this.transport.send({ t: 'presence', peer: this.myPeerId, anchor: ends.anchor, head: ends.head })
+    await this.transport.send({ t: 'presence', peer: this.myPeerId, version, anchor: ends.anchor, head: ends.head })
   }
 
   // ---- local edits: the host's own typing is a client of its own authority ---------
@@ -554,6 +679,7 @@ class CoWritingSessionImpl implements CoWritingSession {
       const view = this.view
       if (!view) return
       this.maybeBroadcastPresence(view)
+      this.resolveHeldPresence()
       if (!tr.docChanged) return
       const sendable = sendableSteps(view.state)
       if (!sendable) return

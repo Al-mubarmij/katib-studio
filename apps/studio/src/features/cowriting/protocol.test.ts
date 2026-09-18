@@ -13,8 +13,8 @@ const FRAMES: CoWritingFrame[] = [
   { t: 'doc', epoch: 1, version: 3, doc: { type: 'doc', content: [] }, to: 'p2' },
   { t: 'steps', epoch: 1, version: 3, clientID: 42, steps: [{ stepType: 'replace' }] },
   { t: 'confirmed', epoch: 1, version: 3, steps: [{ stepType: 'replace' }], clientIDs: [42] },
-  { t: 'presence', peer: 'p1', anchor: 5, head: 9 },
-  { t: 'presence', peer: 'p1', anchor: null, head: null },
+  { t: 'presence', peer: 'p1', version: 3, anchor: 5, head: 9 },
+  { t: 'presence', peer: 'p1', version: 0, anchor: null, head: null },
 ]
 
 describe('parseCoWritingFrame — round trips every real shape', () => {
@@ -64,8 +64,8 @@ describe('parseCoWritingFrame — fails closed on junk', () => {
   })
 
   it('rejects presence with a non-number, non-null anchor/head', () => {
-    expect(parseCoWritingFrame({ t: 'presence', peer: 'p1', anchor: 'x', head: 1 })).toBeNull()
-    expect(parseCoWritingFrame({ t: 'presence', peer: '', anchor: 1, head: 1 })).toBeNull()
+    expect(parseCoWritingFrame({ t: 'presence', peer: 'p1', version: 0, anchor: 'x', head: 1 })).toBeNull()
+    expect(parseCoWritingFrame({ t: 'presence', peer: '', version: 0, anchor: 1, head: 1 })).toBeNull()
   })
 })
 

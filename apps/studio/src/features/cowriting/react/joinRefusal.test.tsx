@@ -89,7 +89,7 @@ describe('joining a co-writing link the real engine will refuse', () => {
     typeName('Amina')
     await continueArrival()
 
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('This could not be found.')
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('This invitation no longer works.')
     // No reconnect loop: exactly one socket was ever opened for this join attempt.
     expect(sockets).toHaveLength(1)
   })
@@ -129,7 +129,9 @@ describe('joining a co-writing link the real engine will refuse', () => {
     typeName('One too many')
     await continueArrival()
 
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('This was full.')
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      'Five people are already writing. Try again later.',
+    )
     expect(sockets).toHaveLength(1)
   })
 })

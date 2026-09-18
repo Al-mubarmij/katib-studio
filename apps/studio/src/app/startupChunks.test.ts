@@ -112,6 +112,11 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     module: 'apps/studio/src/features/cowriting/react/GuestApp.tsx',
     row: 'Co-writing guest chunk (gzip, on demand)',
   },
+  {
+    surface: 'the Write together window (T1-4, ADR 0235)',
+    module: 'apps/studio/src/pages/cowriting/CoWritingWindow.tsx',
+    row: 'Write together window chunk (gzip, on demand)',
+  },
 ]
 
 /** What `all JS a writer loads` is allowed to name — the chunks loaded before any choice. */

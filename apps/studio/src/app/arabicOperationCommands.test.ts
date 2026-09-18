@@ -77,6 +77,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     openHelp: () => {},
     openTutorial: () => {},
     openAbout: () => {},
+    openWriteTogether: () => {},
     ...overrides,
     // ADR 0167 made the source-role label required; the spread above is a Partial.
     sourceRoleLabel: overrides.sourceRoleLabel ?? 'Script',

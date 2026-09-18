@@ -81,6 +81,7 @@ function context(overrides: Partial<CommandContext> = {}): CommandContext {
     openHelp: noop,
     openTutorial: noop,
     openAbout: noop,
+    openWriteTogether: noop,
     ...overrides,
   }
 }

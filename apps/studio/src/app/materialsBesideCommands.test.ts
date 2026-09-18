@@ -64,6 +64,7 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     openHelp: () => {},
     openTutorial: () => {},
     openAbout: () => {},
+    openWriteTogether: () => {},
     ...overrides,
   }
 }

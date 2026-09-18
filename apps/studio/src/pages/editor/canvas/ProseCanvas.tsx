@@ -53,6 +53,7 @@ import {
   SINGLE_SECTION_SELECTION_WHY,
 } from '@/shared/commandFacts'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
+import { useCoWritingHostContext } from '@/features/cowriting/react/CoWritingHostContext'
 import { type BuiltContextMenu } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
@@ -740,6 +741,12 @@ export function ProseCanvas({
     [entryActIds],
   )
 
+  // Write together (ADR 0235, T1-4): the one new seam T1-3b left for this unit — a
+  // running session (started from `CoWritingWindow`, via `CoWritingHostProvider`
+  // mounted above the whole shell in `App.tsx`) reaches the writer's own live
+  // `EditorView` the instant it exists, and is told the instant it goes away.
+  const cowritingHost = useCoWritingHostContext()
+
   const {
     mountRef,
     focusSection,
@@ -757,6 +764,7 @@ export function ProseCanvas({
     doc: source,
     marker,
     onChange,
+    onViewReady: cowritingHost.onViewReady,
     onPaste: capturePaste,
     onSelectSection,
     onBodySelectionChange: handleBodySelectionChange,

@@ -120,8 +120,11 @@ import {
   screenNoteSpecFor,
   type DeliverablesProfile,
 } from '@katib/packs'
+import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { CoWritingHostProvider } from '@/features/cowriting/react/CoWritingHostContext'
+import { CoWritingFooterSegment } from '@/features/cowriting/react/CoWritingFooterSegment'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
 import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
@@ -215,6 +218,11 @@ const PublishView = lazy(() =>
   import('./handoffSurfaces').then((m) => ({ default: m.PublishView })),
 )
 const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
+/** Write together (ADR 0235, T1-4) — its own module boundary: nothing about a session
+ *  or its window loads until the writer opens `File ▸ Write together…` at least once. */
+const CoWritingWindow = lazy(() =>
+  import('@/pages/cowriting/CoWritingWindow').then((m) => ({ default: m.CoWritingWindow })),
+)
 import './projectTree.css'
 import './brief/brief.css'
 import './terms/terms.css'
@@ -903,6 +911,17 @@ export interface EditorCommandBridge {
   canPublish?: boolean
   /** Open the Publish view — File ▸ Publish. */
   publish?: () => void
+  /**
+   * Open the Write together window (ADR 0235, T1-4) — `File ▸ Write together…`. On the
+   * bridge, not a plain provider action, because the window it opens and the running
+   * session it reads both live inside THIS page's own `CoWritingHostProvider`
+   * (bound to the open document), the same reason `addSection`'s reveal-and-scroll
+   * lives here rather than in the provider.
+   */
+  openWriteTogether?: () => void
+  /** Is the Write together window open — the shell needs this to stand the app-wide
+   *  keyboard shortcuts aside while its `aria-modal` dialog has the keyboard. */
+  cowritingWindowOpen?: boolean
 }
 
 interface EditorPageProps {
@@ -4584,6 +4603,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     () => (nextSectionId ? { id: nextSectionId, title: nextSectionTitle } : null),
     [nextSectionId, nextSectionTitle],
   )
+  // Write together (ADR 0235, T1-4) — the window's own on-demand latch (ADR 0130's
+  // shape: mounted from the first open onward, never unmounted on close, so
+  // `useCoWritingNotices` — run from inside the window — keeps reporting after the
+  // writer closes it and keeps writing).
+  const [cowritingOpen, setCowritingOpen] = useState(false)
+  const [cowritingEverOpened, setCowritingEverOpened] = useState(false)
+  useEffect(() => {
+    if (cowritingOpen) setCowritingEverOpened(true)
+  }, [cowritingOpen])
   const commandBridge = useMemo<EditorCommandBridge>(
     () => ({
       selectedSection: selectedId
@@ -4734,6 +4762,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // tree row and therefore no home" — the bar is its home now (F6, C-044).
       canPublish: handoff.available.enabled,
       publish: handoff.onOpen,
+      openWriteTogether: () => setCowritingOpen(true),
+      cowritingWindowOpen: cowritingOpen,
     }),
     [
       handoffStanding,
@@ -4817,6 +4847,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       documentDeliverableNodes,
       hasDeliverableNode,
       handoff,
+      cowritingOpen,
     ],
   )
   useEffect(() => {
@@ -5088,13 +5119,21 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   ) : null
 
   return (
-    // `data-text-size` is the mechanism View ▸ Text size / Preferences ▸ Editor drives
-    // (ADR 0057): `editor.css` overrides `--w-reading-size` under this attribute, which
-    // every reading surface already reads (`canvas.css`'s `.pc-para`, `materials.css`'s
-    // `.mr-text`, this file's own empty-state rows), so setting it once here reaches all
-    // of them. Standard carries the attribute too, purely so a test can read it back —
-    // there is no CSS rule keyed to `[data-text-size="standard"]`, so it changes nothing.
-    <div className="ed-root" data-text-size={textSize} onContextMenu={onEditorContextMenu}>
+    // Write together (ADR 0235, T1-4): the provider wraps the WHOLE screen, bound to
+    // the open document's id, so both the canvas deep inside it (`ProseCanvas.tsx`'s
+    // `onViewReady` seam) and the window mounted as this tree's own last child below
+    // reach the SAME running session through context. Every existing test that mounts
+    // `<EditorPage>` on its own (no `AppShell` above it) keeps working unchanged,
+    // because the provider now lives entirely inside this page rather than above it.
+    <CoWritingHostProvider documentId={activeDocId}>
+      {/* `data-text-size` is the mechanism View ▸ Text size / Preferences ▸ Editor
+          drives (ADR 0057): `editor.css` overrides `--w-reading-size` under this
+          attribute, which every reading surface already reads (`canvas.css`'s
+          `.pc-para`, `materials.css`'s `.mr-text`, this file's own empty-state rows),
+          so setting it once here reaches all of them. Standard carries the attribute
+          too, purely so a test can read it back — there is no CSS rule keyed to
+          `[data-text-size="standard"]`, so it changes nothing. */}
+      <div className="ed-root" data-text-size={textSize} onContextMenu={onEditorContextMenu}>
       <ProjectBar
         projectTitle={activeProjectTitle}
         typeLabel={activeProjectType.documents.length > 0 ? activeProjectType.label : null}
@@ -5897,6 +5936,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             <span className="ed-statusbar-item ed-statusbar-saved">{saveState}</span>
           </>
         ) : null}
+        <CoWritingFooterSegment />
                 {/* ADR 0162 supersedes ADR 0114's placement: there is NO always-on storage
             line here. The fact still exists and still updates — it lives in
             Preferences ▸ Backups, beside the backup folder and the storage estimate,
@@ -6092,6 +6132,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           )}
         </span>
       </footer>
-    </div>
+      </div>
+      {/* Write together's own on-demand latch (ADR 0130's shape): the chunk loads only
+          once the writer opens `File ▸ Write together…` for the first time, and stays
+          mounted after that so its notices keep firing while the writer keeps writing. */}
+      {/* Portalled to the body, the way the menus and the tooltips are: this component
+          renders inside `app-shell__view`, which the shell makes `inert` while any window
+          is open, this one included. Left in place the window opened and nothing in it
+          could be focused or clicked. jsdom does not implement `inert`, so every test
+          passed; a walk in a real browser found it. The portal keeps the React context,
+          so the window still sits inside `CoWritingHostProvider`. */}
+      {cowritingEverOpened &&
+        createPortal(
+          <Suspense fallback={null}>
+            <CoWritingWindow open={cowritingOpen} onClose={() => setCowritingOpen(false)} />
+          </Suspense>,
+          document.body,
+        )}
+    </CoWritingHostProvider>
   )
 }

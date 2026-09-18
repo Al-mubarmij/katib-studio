@@ -247,6 +247,8 @@ export interface CommandContext {
   openPalette: () => void
   /** Open the Preferences window (N6). Available on both screens. */
   openPreferences: () => void
+  /** Open the Write together window (ADR 0235, T1-4) — start, copy the invitation, end. */
+  openWriteTogether: () => void
   /**
    * Open the Help window, optionally at one page. A view's own "How this works" link
    * passes its topic id so the writer lands on the page about the thing they were
@@ -734,6 +736,25 @@ const REGISTRY: CommandEntry[] = [
     enabled: (c) => c.dirty && !c.saving,
     whyDisabled: (c) => (c.saving ? 'Saving now…' : 'Everything here is already saved.'),
     run: (c) => c.save(),
+  },
+  {
+    id: 'file.writeTogether',
+    // THE ROW'S HOME (ADR 0235, T1-4). Google Docs' own Share sits at the very top of
+    // its File menu, above New/Open/Rename — this studio's own File menu order is
+    // otherwise fixed by earlier decisions (C-049 above), so this row lands as near
+    // that position as the existing groups allow: its own group, right after Save and
+    // before the document-identity rows (Rename, hand-off selection), because writing
+    // together is a fact about the OPEN DOCUMENT itself, same footing as Save, not a
+    // studio-wide setting like Preferences at the tail.
+    //
+    // AVAILABILITY (ADR 0222 §7): universal, gated on the real condition alone — a
+    // document open in the canvas — never a pack field. `NEEDS_DOCUMENT` already IS
+    // that condition; no per-Format or per-project-type flag exists or is needed.
+    label: 'Write together…',
+    menu: ['File'],
+    group: 'write-together',
+    ...NEEDS_DOCUMENT,
+    run: (c) => c.openWriteTogether(),
   },
   // THE DOCUMENT AS AN OBJECT — rename it. This group held three acts (Rename ·
   // Duplicate · Move to ▸) until ADR 0135 cut the other two WITH their acts, on the

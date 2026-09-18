@@ -82,14 +82,18 @@ async function continueArrival() {
 }
 
 describe('arrival', () => {
-  it('is one labelled name field and one button — nothing more', () => {
+  it('is one labelled name field, one button, and the one line saying what this is', () => {
     mount()
     expect(container.querySelector('h1')?.textContent).toBe('Write together')
     const input = container.querySelector('input')!
     const label = container.querySelector('label')!
+    expect(label.textContent).toBe('Your name')
     expect(label.getAttribute('for')).toBe(input.id)
     expect(container.querySelectorAll('input')).toHaveLength(1)
     expect(container.querySelector('button')?.textContent).toBe('Continue')
+    expect(container.querySelector('.cowriting-guest-note')?.textContent).toBe(
+      "You will write on someone else's page. Nothing is kept on this device.",
+    )
   })
 
   it('a non-link boot never reaches this component at all — see main.test.tsx', () => {
@@ -134,7 +138,9 @@ describe('reaching the page', () => {
     await continueArrival()
 
     expect(container.textContent).not.toContain('Already on the page')
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('This was full.')
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      'Five people are already writing. Try again later.',
+    )
     expect(fake.attachedViews).toHaveLength(0)
     expect(fake.detachCount).toBe(1)
   })
@@ -142,11 +148,11 @@ describe('reaching the page', () => {
 
 describe('every way it ends, said plainly', () => {
   const CASES: [CoWritingEndReason, string][] = [
-    ['host-ended', 'The host ended this.'],
-    ['host-away', 'The host left.'],
-    ['too-long', 'This ran too long.'],
-    ['full', 'This was full.'],
-    ['no-session', 'This could not be found.'],
+    ['host-ended', 'The writer ended it.'],
+    ['host-away', 'The writer left, so it ended.'],
+    ['too-long', 'It ran for twelve hours and ended.'],
+    ['full', 'Five people are already writing. Try again later.'],
+    ['no-session', 'This invitation no longer works.'],
   ]
 
   for (const [reason, text] of CASES) {
@@ -171,19 +177,21 @@ describe('every way it ends, said plainly', () => {
     mount()
     typeName('Amina')
     await continueArrival()
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('Something went wrong.')
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      'Something went wrong. Ask for a new invitation.',
+    )
   })
 
   it('a `CoWritingJoinError` rejection reads its OWN reason, not the generic sentence', async () => {
     // The defect this guards against: `joinCoWriting` never resolves with an
     // already-ended session for a relay refusal (full/no-session/a wrong secret) — it
     // REJECTS with the reason the relay gave, and the catch block used to discard it,
-    // always showing "Something went wrong." regardless of what actually happened.
+    // always showing the generic sentence regardless of what actually happened.
     joinCoWriting.mockRejectedValue(new sessionModule.CoWritingJoinError('no-session', 'This link has ended.'))
     mount()
     typeName('Amina')
     await continueArrival()
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('This could not be found.')
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('This invitation no longer works.')
   })
 
   it('leaving reads "You left." and detaches, without waiting on the engine', async () => {
