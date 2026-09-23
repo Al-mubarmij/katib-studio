@@ -7,7 +7,9 @@ class FakeSocket implements RoomSocket {
   closed: { code?: number; reason?: string } | null = null
   #attachment: unknown
 
+  /** Throws once closed, exactly as the platform's socket does. */
   send(data: string | ArrayBuffer): void {
+    if (this.closed) throw new TypeError("Can't call WebSocket send() after close().")
     this.sent.push(data)
   }
 
@@ -296,6 +298,31 @@ describe('ending a session', () => {
     expect(guest.lastMessage()).toEqual({ t: 'ended', reason: 'host-ended' })
     expect(host.closed).not.toBeNull()
     expect(guest.closed).not.toBeNull()
+    expect(await storage.get('session')).toBeUndefined()
+  })
+
+  it('tells everyone the session ended even when a closed socket still sits in the list', async () => {
+    const storage = new FakeStorage()
+    const registry = new FakeRegistry()
+    const core = new SessionRoomCore(storage, registry)
+    const host = new FakeSocket()
+    registry.add(host)
+    await core.onMessage(host, openMessage('the-secret'))
+    // A socket the room closed itself — its first frame was not open or join — stays in the
+    // platform's list until the close completes, and send() on it throws.
+    const stranger = new FakeSocket()
+    registry.add(stranger)
+    await core.onMessage(stranger, JSON.stringify({ t: 'end' }))
+    expect(stranger.closed).not.toBeNull()
+    const guest = new FakeSocket()
+    registry.add(guest)
+    await core.onMessage(guest, JOIN_MESSAGE)
+
+    await core.onMessage(host, END_MESSAGE)
+
+    expect(guest.lastMessage()).toEqual({ t: 'ended', reason: 'host-ended' })
+    expect(guest.closed).toMatchObject({ code: 1000 })
+    expect(host.closed).toMatchObject({ code: 1000 })
     expect(await storage.get('session')).toBeUndefined()
   })
 

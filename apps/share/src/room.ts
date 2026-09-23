@@ -26,7 +26,11 @@
 
 import { LIVE_SESSION_LIMITS, parseClientToRelayMessage, type RelayToClientMessage } from '@katib/core/liveSession'
 
-/** One connected socket, from this class's point of view. */
+/**
+ * One connected socket, from this class's point of view. `send` and `close` may throw once
+ * the socket has closed — the platform's do ("Can't call WebSocket send() after close()") —
+ * so this class never calls them on a list of sockets except through `deliver` and `shut`.
+ */
 export interface RoomSocket {
   send(data: string | ArrayBuffer): void
   close(code?: number, reason?: string): void
@@ -114,7 +118,31 @@ export class SessionRoomCore {
   }
 
   private send(socket: RoomSocket, message: RelayToClientMessage): void {
-    socket.send(JSON.stringify(message))
+    this.deliver(socket, JSON.stringify(message))
+  }
+
+  /**
+   * Sends to one socket and tolerates one that has already closed. A socket the room closed a
+   * moment ago (a refused sixth, a bad first frame) or whose peer left before the platform ran
+   * `webSocketClose` still sits in the registry's list, and the platform's `send()` throws on it.
+   * One throw inside a loop left everyone after it untold: the live smoke of 2026-09-23 saw
+   * "ended" reach nobody after the refused socket. Every fan-out here goes through this.
+   */
+  private deliver(socket: RoomSocket, data: string | ArrayBuffer): void {
+    try {
+      socket.send(data)
+    } catch {
+      // already closed; there is nobody to tell
+    }
+  }
+
+  /** Closes one socket and tolerates one that has already closed (see `deliver`). */
+  private shut(socket: RoomSocket, code: number, reason: string): void {
+    try {
+      socket.close(code, reason)
+    } catch {
+      // already closed
+    }
   }
 
   /**
@@ -130,7 +158,7 @@ export class SessionRoomCore {
 
   private broadcast(message: RelayToClientMessage, exceptPeerId: string): void {
     const text = JSON.stringify(message)
-    for (const socket of this.othersThan(exceptPeerId)) socket.send(text)
+    for (const socket of this.othersThan(exceptPeerId)) this.deliver(socket, text)
   }
 
   /** A frame arrived — text (a control message) or binary (an already-sealed writing frame). */
@@ -235,7 +263,7 @@ export class SessionRoomCore {
       socket.close(1009, 'This frame is larger than this session allows')
       return
     }
-    for (const other of this.othersThan(attachment.peerId)) other.send(data)
+    for (const other of this.othersThan(attachment.peerId)) this.deliver(other, data)
   }
 
   /** A socket disconnected (or errored — `src/index.ts` maps both onto this). */
@@ -273,8 +301,8 @@ export class SessionRoomCore {
   private async endSession(reason: 'host-ended' | 'host-away' | 'too-long'): Promise<void> {
     const text = JSON.stringify({ t: 'ended', reason } satisfies RelayToClientMessage)
     for (const socket of this.allSockets()) {
-      socket.send(text)
-      socket.close(1000, 'Session ended')
+      this.deliver(socket, text)
+      this.shut(socket, 1000, 'Session ended')
     }
     await this.storage.deleteAll()
     await this.storage.deleteAlarm()
