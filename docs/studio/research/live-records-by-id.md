@@ -2,7 +2,9 @@
 
 Checked 2026-09-23 by the main session for T1-6 (ADR 0235); one source, read first-hand.
 
-**Provenance:** Claude Opus 5.5 · main session · 2026-09-23 · Evan Wallace, "How Figma's multiplayer technology works", Figma blog, 2019, https://www.figma.com/blog/how-figmas-multiplayer-technology-works/
+**Provenance:** Claude Opus 5.5 · main session · 2026-09-23
+
+**Source:** Evan Wallace, "How Figma's multiplayer technology works", Figma blog, 2019, https://www.figma.com/blog/how-figmas-multiplayer-technology-works/
 
 **Index summary:** Figma keeps a live design in step between people with a two-level map, objects by id and properties by name, a server that orders every change, and the last value to reach the server winning per property. Text is the exception it does not cover. This is the model for everything in a Katib project that is not the manuscript: comments, materials, links, takes, cuts, versions, and the rest are records with ids.
 
