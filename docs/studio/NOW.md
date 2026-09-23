@@ -60,14 +60,20 @@ never from here.
 
 ## 3. The active unit
 
-**`road-0b`, the reader's link (roadmap rank 9, ADR 0234, ADR 0235).** T1, writing together, landed
-on 2026-09-18, walked on the deployed app. The reader's link is the second of the owner's two
-links: whoever opens it reads the hand-off page and leaves comments that come back onto the
-writer's page. Its server side (L-1) is live at share.katibstudio.com. The units, their order and
-which have landed are in ADR 0235 §"The units"; read that before doing anything. Builders are
-subagents from pinned briefs; the main session reviews, runs the gate, commits and deploys.
-Stop line: the reader's link walked end to end on the deployed app, comments back on the page;
-then C2 resumes. §1's last sentence still waits on the owner's wording (A21).
+**`road-0b`, the reader's link (roadmap rank 9, ADR 0234, ADR 0235).** What has landed: T1,
+writing together, on 2026-09-18, walked on the deployed app, so a writer can hand out an
+invitation and write with up to four people at once through share.katibstudio.com, which cannot
+read the writing; and L-1, the server side of the reader's link, live on the same host. The
+reader's link is the second of the owner's two links: whoever opens it reads the hand-off page
+and leaves comments that come back onto the writer's page. What is left, in order: L-2, the
+studio's side (`Send a page…` on the Hand off page, the address, the pages sent and their state,
+take back); L-3, the comments back onto the page; L-4, the breach runbook and the walk. L-2 is
+unstarted: the builder that began on 2026-09-18 wrote nothing before the session ended; its brief
+is `reference/readers-link-brief-l-2-2026-09-23.md`, ready to hand out. The unit table is
+ADR 0235 §6; read it before doing anything. Builders are subagents from pinned briefs; the main
+session reviews, runs the gate, commits and deploys. Stop line: the reader's link walked end to
+end on the deployed app, comments back on the page; then C2 resumes. §1's last sentence still
+waits on the owner's wording (A21).
 
 **Paused behind it: C2, the web page, the Section-Stack (roadmap rank 10, ADR 0202, ADR 0210).** The five
 typed sections and the paginated page shipped (ADR 0210); the row is `deviated` until the

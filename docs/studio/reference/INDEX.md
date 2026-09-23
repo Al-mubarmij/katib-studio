@@ -184,7 +184,7 @@ _What was read in the world and kept whole. The indexed corpus is `../research/I
 | [studio-borrowing-research-2026-08-14-11.md](studio-borrowing-research-2026-08-14-11.md) | atlas docs/README | 2026-08-14 |
 | [video-script-workflow-research-2026-08-17.md](video-script-workflow-research-2026-08-17.md) | 0036 | 2026-08-17 |
 
-## Plan as evidence (26)
+## Plan as evidence (27)
 
 _A plan or a proposal. It is evidence of how a decision was reached, never the decision; the ADRs its row names carry that._
 
@@ -208,6 +208,7 @@ _A plan or a proposal. It is evidence of how a decision was reached, never the d
 | [owner-feedback-2026-08-27.md](owner-feedback-2026-08-27.md) | 0024-0025 0041 0063 0132-0135 0138-0146 0148 | 2026-08-27 |
 | [phase-launchers-2026-08-21.md](phase-launchers-2026-08-21.md) | 0082 | 2026-08-21 |
 | [project-first-workspace-and-export-contract-proposal-2026-08-13.md](project-first-workspace-and-export-contract-proposal-2026-08-13.md) | 0023 | 2026-08-13 |
+| [readers-link-brief-l-2-2026-09-23.md](readers-link-brief-l-2-2026-09-23.md) | 0235 | 2026-09-23 |
 | [repurposing-link-model-2026-08-27.md](repurposing-link-model-2026-08-27.md) | 0149 | 2026-08-27 |
 | [salvage.md](salvage.md) | 0008 | 2026-08-12 |
 | [unbuilt-inventory-2026-08-29.md](unbuilt-inventory-2026-08-29.md) | roadmap | 2026-08-29 |
