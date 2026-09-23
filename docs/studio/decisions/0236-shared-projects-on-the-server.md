@@ -65,15 +65,15 @@ Each is built by subagents from a pinned brief, reviewed by the main session, ga
 | # | Unit | State |
 |---|---|---|
 | S-1 | The grounding, one pass by four read-only agents (`reference/shared-projects-grounding-2026-09-23.md`): the team shape in Docs, Figma and Notion; sign-in on Cloudflare; the project server, with a test of long offline work; the studio's code; three research entries; §4 and §5 rewritten from it | landed 2026-09-23 |
-| Checkpoint | (next) Before any screen is built, the owner sees each new screen as a short list of steps with the product it copies named, and says yes or corrects it | planned |
-| S-2 | Accounts on the server: Better Auth on Workers and D1, Google and an emailed code, sessions across the two subdomains, rate limits in D1, the project roles table, members and invitations, the allow-list switch, Cloudflare Email Service; tests; nothing visible | planned |
+| Checkpoint | Fourteen screens shown to the owner as short lists of steps, each with the product it copies (Google Docs unless named; Figma for faces on a document in the tree; Notion for the offline notice): sign in; the account menu; the Share button; the Share dialog; the invitation email; no access and asking for it; the library's shared projects and "Shared with me"; who is here; saving; the offline notice; version history; viewer and commenter; members, with Transfer ownership that the new owner accepts; comment emails, with @mentions and the notification choice. The owner corrected none and said to keep going until finished | passed 2026-09-23 |
+| S-2 | (next) Accounts on the server: Better Auth on Workers and D1, Google and an emailed code, sessions across the two subdomains, rate limits in D1, the project roles table, members and invitations, the allow-list switch, Cloudflare Email Service; tests; nothing visible | planned |
 | S-3 | The project server: the canvas schema moved into a shared package; a Durable Object per project that checks every change against the sender's role, keeps one capped step log per document, performs moves as intents, keeps the records, sends a project in pieces, keeps the history and writes snapshots to R2; tests with several clients | planned |
 | S-4 | Sign-in in the studio: an account menu, sign in and out, the person's name, delete the account and export its data | planned |
 | S-5 | Sharing: the Share dialog, moving a project to the server, the shared projects in the library, the invitation email, accepting an invitation, asking for access | planned |
 | S-6 | Working together: a door per project, a shared project opened through its door, the text and the records live, presence, saving as it changes, offline with its kept version and notice, undo that takes back only your own change, a read-only page for a viewer and for a commenter's text, the limits of each role | planned |
 | S-7 | Version history: who changed what, named versions, restore that adds a version | planned |
-| S-8 | Members: change a role, remove, leave, stop sharing, delete | planned |
-| S-9 | Comment emails, and turning them off | planned |
+| S-8 | Members: change a role, remove, leave, transfer ownership that the new owner accepts, stop sharing, delete | planned |
+| S-9 | Comment emails, @mentions in comments, and the choice of which emails come | planned |
 | S-10 | The old co-writing pieces removed (the relay session, the Write together window, the guest's screens, `?together=`; the carets and the list of people stay); the privacy page, the terms of use and Help rewritten | planned |
 | S-11 | The walk on the deployed app, two accounts in two browsers, the whole journey, screenshots of both sides to the owner; Google's verification in; the switch opens; T1 lands | planned |
 
@@ -85,7 +85,7 @@ Each is built by subagents from a pinned brief, reviewed by the main session, ga
 
 ## Stated limits
 
-The live Write together of ADR 0235, which the owner rejected on sight, stays live until S-10 removes it. Real-device Arabic and Android typing under someone else's edits cannot be tested by a session, and while the phone wall stands no phone reaches the editor (HANDOFF constraint 7, ADR 0150). The builders are Sonnet 5, because the Agent tool offers no Opus 4.8 and its "opus" is Opus 5. What the grounding could not settle and a lawyer should read before the switch opens: whether a seven-day sign-in cookie needs consent under the UK's rules, and Saudi Arabia's data protection law, whose regulator's pages would not load (open-questions A25). Figma's rule for a link visitor without an account reads two ways in two passes and waits on a hands-on check before any design leans on it.
+The live Write together of ADR 0235, which the owner rejected on sight, stays live until S-10 removes it. Real-device Arabic and Android typing under someone else's edits cannot be tested by a session, and while the phone wall stands no phone reaches the editor (HANDOFF constraint 7, ADR 0150). The builders are Opus 5.5 for the harder units and Sonnet 5 for the easier ones, on the owner's word of 2026-09-23. What the grounding could not settle and a lawyer should read before the switch opens: whether a seven-day sign-in cookie needs consent under the UK's rules, and Saudi Arabia's data protection law, whose regulator's pages would not load (open-questions A25). Figma's rule for a link visitor without an account reads two ways in two passes and waits on a hands-on check before any design leans on it.
 
 ## History
 

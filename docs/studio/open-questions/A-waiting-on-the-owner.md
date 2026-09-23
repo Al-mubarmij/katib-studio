@@ -12,6 +12,15 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A26. CLAUDE.md's agent line still names Opus 4.8 (ADR 0222 §9; NEW, 2026-09-23)
+
+On 2026-09-23 you said to use Opus 5.5 for harder things and Sonnet for easier ones. The
+harness refused the session's edit to CLAUDE.md as an instruction change, so CLAUDE.md's
+"Agents:" line and ADR 0222 §9 still say "Opus 4.8 (never Opus 5)". The session works to
+your word meanwhile. Proposed line: **"Agents: Opus 5.5 takes the harder building and thinking
+units, Sonnet the easier ones and the muscle, each from a pinned brief; the main session
+orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit.
+
 ### A25. A lawyer's read before shared projects open to the public (ADR 0236; NEW, 2026-09-23)
 
 Shared projects hold accounts and people's writing on the studio's server, and the privacy
