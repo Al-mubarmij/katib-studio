@@ -33,22 +33,23 @@ export interface AccountRouteDeps {
 const AUTH_PATH = /^\/api\/auth(\/|$)/
 const SWITCH_PATH = '/api/switch'
 
-const API_SECURITY_HEADERS = {
+export const API_SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Robots-Tag': 'noindex',
   'Cache-Control': 'no-store',
 } as const
 
-function jsonResponse(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
+export function jsonResponse(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', ...API_SECURITY_HEADERS, ...extraHeaders },
   })
 }
 
-/** `null` for a missing or unlisted origin: no CORS headers are ever sent to one. */
-function credentialedCorsHeaders(origin: string | null, allowedOrigins: string[]): Record<string, string> | null {
+/** `null` for a missing or unlisted origin: no CORS headers are ever sent to one. Shared with
+ *  `projectRoutes.ts`, whose `POST /api/projects` the studio calls the same way. */
+export function credentialedCorsHeaders(origin: string | null, allowedOrigins: string[]): Record<string, string> | null {
   if (!origin || !allowedOrigins.includes(origin)) return null
   return {
     'Access-Control-Allow-Origin': origin,
@@ -57,7 +58,7 @@ function credentialedCorsHeaders(origin: string | null, allowedOrigins: string[]
   }
 }
 
-function preflightResponse(cors: Record<string, string>): Response {
+export function preflightResponse(cors: Record<string, string>): Response {
   return new Response(null, {
     status: 204,
     headers: {

@@ -1,0 +1,231 @@
+/**
+ * The client, fed the server's frames by hand: what it shows after its own change, after
+ * someone else's, after its own is confirmed, after a refusal and after a reconnect. The
+ * real server is exercised against several of these clients in `apps/share`
+ * (`projectRoom.test.ts`); here only the client's own promises are held to. The manuscript is
+ * the real canvas schema, which also shows `@katib/core/canvasSchema` loads and steps with no
+ * DOM at all (this suite runs in plain Node).
+ */
+
+import { describe, expect, it } from 'vitest'
+import type { Node as PMNode } from 'prosemirror-model'
+import { Transform } from 'prosemirror-transform'
+import { canvasSchema } from '../canvasSchema'
+import { SharedProjectClient, newClientId, type SharedProjectEvent } from './client'
+import { decodeClientFrame, encodeFrame, type ClientFrame, type ServerFrame } from './frames'
+
+const s = canvasSchema
+
+function makeDoc(sections: readonly { id: string; text: string }[]): PMNode {
+  return s.node('doc', null, [
+    s.node('title', null, [s.text('A title')]),
+    ...sections.map(({ id, text }) =>
+      s.node('section', { id }, [s.node('heading', null, [s.text(`Heading ${id}`)]), s.node('paragraph', null, text ? [s.text(text)] : [])]),
+    ),
+  ])
+}
+
+/** The position just inside the end of a section's first paragraph. */
+function endOfParagraph(doc: PMNode, sectionId: string): number {
+  let found = -1
+  doc.forEach((node, offset) => {
+    if (node.type.name !== 'section' || node.attrs.id !== sectionId) return
+    const heading = node.child(0)
+    const paragraph = node.child(1)
+    found = offset + 1 + heading.nodeSize + 1 + paragraph.content.size
+  })
+  if (found < 0) throw new Error(`no section ${sectionId}`)
+  return found
+}
+
+function sectionText(doc: PMNode, sectionId: string): string {
+  let text = ''
+  doc.forEach((node) => {
+    if (node.type.name === 'section' && node.attrs.id === sectionId) text = node.child(1).textContent
+  })
+  return text
+}
+
+function setup() {
+  const clientId = newClientId('u1')
+  const client = new SharedProjectClient({ clientId })
+  const sent: ClientFrame[] = []
+  const events: SharedProjectEvent[] = []
+  client.subscribe((event) => events.push(event))
+  client.connect((text) => sent.push(decodeClientFrame(text)!))
+  const serve = (frame: ServerFrame) => client.receive(encodeFrame(frame))
+  const doc = makeDoc([
+    { id: 's1', text: 'One' },
+    { id: 's2', text: 'Two' },
+  ])
+  serve({ t: 'project', role: 'editor', ref: 0, seq: 0, collections: {}, documents: [{ documentId: 'd1', version: 0, doc: doc.toJSON() }] })
+  return { client, clientId, sent, events, serve, doc }
+}
+
+/** Someone else's steps, made against `doc`. */
+function theirInsert(doc: PMNode, sectionId: string, text: string): unknown[] {
+  const tr = new Transform(doc).insert(endOfParagraph(doc, sectionId), s.text(text))
+  return tr.steps.map((step) => step.toJSON())
+}
+
+describe('SharedProjectClient — the manuscript', () => {
+  it('joins with nothing held, and takes the project it is sent', () => {
+    const { client, sent } = setup()
+    expect(sent[0]).toMatchObject({ t: 'join', documents: [] })
+    expect(client.status()).toBe('live')
+    expect(client.role()).toBe('editor')
+    expect(client.documentIds()).toEqual(['d1'])
+    expect(client.version('d1')).toBe(0)
+  })
+
+  it('applies its own change at once and does not flicker back when someone else\'s and then its own confirmation arrive', () => {
+    const { client, clientId, sent, serve, doc } = setup()
+    const state = client.documentState('d1')!
+    client.dispatch('d1', state.tr.insertText('!', endOfParagraph(state.doc, 's1')))
+    expect(sectionText(client.documentState('d1')!.doc, 's1')).toBe('One!')
+    const submitted = sent.at(-1)!
+    expect(submitted).toMatchObject({ t: 'steps', documentId: 'd1', version: 0 })
+
+    // Someone else's typing in s2 reached the server first; the server passed over ours.
+    serve({ t: 'steps', documentId: 'd1', version: 0, steps: theirInsert(doc, 's2', '?'), clientIDs: ['u2:x'] })
+    const after = client.documentState('d1')!.doc
+    expect(sectionText(after, 's1')).toBe('One!')
+    expect(sectionText(after, 's2')).toBe('Two?')
+    expect(client.unconfirmedSteps('d1')).toBe(1)
+
+    // Ours goes again at the new version, and is confirmed.
+    const resent = sent.at(-1)!
+    expect(resent).toMatchObject({ t: 'steps', documentId: 'd1', version: 1 })
+    if (resent.t !== 'steps') throw new Error('expected steps')
+    serve({ t: 'steps', documentId: 'd1', version: 1, steps: [...resent.steps], clientIDs: [clientId] })
+    expect(sectionText(client.documentState('d1')!.doc, 's1')).toBe('One!')
+    expect(client.unconfirmedSteps('d1')).toBe(0)
+    expect(client.version('d1')).toBe(2)
+    expect(client.droppedSteps('d1')).toBe(0)
+  })
+
+  it('sends a document\'s steps once per version, not on every keystroke', () => {
+    const { client, sent } = setup()
+    for (const char of 'abc') {
+      const state = client.documentState('d1')!
+      client.dispatch('d1', state.tr.insertText(char, endOfParagraph(state.doc, 's1')))
+    }
+    expect(sent.filter((frame) => frame.t === 'steps')).toHaveLength(1)
+  })
+
+  it('counts its steps a rebase drops, and hands over the document as it stood before', () => {
+    const { client, serve, events, doc } = setup()
+    const state = client.documentState('d1')!
+    client.dispatch('d1', state.tr.insertText('lost', endOfParagraph(state.doc, 's2')))
+    // Someone deleted s2 while that was on its way.
+    let s2From = 0
+    let s2To = 0
+    doc.forEach((node, offset) => {
+      if (node.attrs.id === 's2') {
+        s2From = offset
+        s2To = offset + node.nodeSize
+      }
+    })
+    const steps = new Transform(doc).delete(s2From, s2To).steps.map((step) => step.toJSON())
+    serve({ t: 'steps', documentId: 'd1', version: 0, steps, clientIDs: ['u2:x'] })
+    expect(client.droppedSteps('d1')).toBe(1)
+    const event = events.findLast((item) => item.type === 'document')
+    expect(event).toMatchObject({ type: 'document', documentId: 'd1', dropped: 1 })
+    if (event?.type !== 'document') throw new Error('expected a document event')
+    expect(sectionText(event.before!, 's2')).toBe('Twolost')
+    expect(client.documentState('d1')!.doc.childCount).toBe(2) // title and s1
+  })
+
+  it('does not move a section until the server does it', () => {
+    const { client, clientId, serve, sent, doc, events } = setup()
+    const ref = client.moveSection('d1', 's2', 's1')
+    expect(sent.at(-1)).toEqual({ t: 'move', ref, documentId: 'd1', sectionId: 's2', before: 's1' })
+    expect(client.documentState('d1')!.doc.child(1).attrs.id).toBe('s1')
+    expect(client.pendingMoves()).toHaveLength(1)
+
+    const s2 = doc.child(2)
+    const tr = new Transform(doc).insert(doc.child(0).nodeSize, s2)
+    tr.delete(tr.mapping.map(doc.child(0).nodeSize + doc.child(1).nodeSize), tr.mapping.map(doc.content.size, -1))
+    serve({
+      t: 'steps',
+      documentId: 'd1',
+      version: 0,
+      steps: tr.steps.map((step) => step.toJSON()),
+      clientIDs: tr.steps.map(() => 'server'),
+      move: { origin: clientId, ref },
+    })
+    expect(client.documentState('d1')!.doc.child(1).attrs.id).toBe('s2')
+    expect(client.pendingMoves()).toHaveLength(0)
+    expect(events.at(-1)).toEqual({ type: 'moved', ref, documentId: 'd1' })
+  })
+
+  it('replaces a document whole when the server sends it, counting what it drops', () => {
+    const { client, serve } = setup()
+    const state = client.documentState('d1')!
+    client.dispatch('d1', state.tr.insertText('x', endOfParagraph(state.doc, 's1')))
+    serve({ t: 'refused', reason: 'not-allowed', documentId: 'd1' })
+    serve({ t: 'document', documentId: 'd1', version: 0, doc: makeDoc([{ id: 's1', text: 'One' }]).toJSON() })
+    expect(sectionText(client.documentState('d1')!.doc, 's1')).toBe('One')
+    expect(client.unconfirmedSteps('d1')).toBe(0)
+    expect(client.droppedSteps('d1')).toBe(1)
+  })
+})
+
+describe('SharedProjectClient — records', () => {
+  it('shows its own change at once and keeps it over someone else\'s until its own is confirmed', () => {
+    const { client, clientId, serve, sent } = setup()
+    serve({ t: 'records', seq: 1, by: 'u2', at: 1, origin: 'u2:x', ref: 1, ops: [{ op: 'create', collection: 'comments', id: 'c1', properties: { text: 'a' } }] })
+    const ref = client.changeRecords([{ op: 'set', collection: 'comments', id: 'c1', properties: { text: 'mine' } }])
+    expect(client.record('comments', 'c1')).toEqual({ text: 'mine' })
+    expect(sent.at(-1)).toEqual({ t: 'records', ref, ops: [{ op: 'set', collection: 'comments', id: 'c1', properties: { text: 'mine' } }] })
+
+    serve({ t: 'records', seq: 2, by: 'u2', at: 2, origin: 'u2:x', ref: 2, ops: [{ op: 'set', collection: 'comments', id: 'c1', properties: { text: 'theirs' } }] })
+    expect(client.record('comments', 'c1')).toEqual({ text: 'mine' })
+
+    serve({ t: 'records', seq: 3, by: 'u1', at: 3, origin: clientId, ref, ops: [{ op: 'set', collection: 'comments', id: 'c1', properties: { text: 'mine' } }] })
+    expect(client.record('comments', 'c1')).toEqual({ text: 'mine' })
+  })
+
+  it('takes back a change the server refuses', () => {
+    const { client, serve } = setup()
+    const ref = client.changeRecords([{ op: 'create', collection: 'takes', id: 't1', properties: { text: 'x' } }])
+    expect(client.recordIds('takes')).toEqual(['t1'])
+    serve({ t: 'refused', reason: 'not-allowed', ref })
+    expect(client.recordIds('takes')).toEqual([])
+  })
+})
+
+describe('SharedProjectClient — reconnecting', () => {
+  it('names each document\'s version, sends again only what the server had not accepted, and catches up', () => {
+    const { client, clientId, serve, sent, doc } = setup()
+    const first = client.changeRecords([{ op: 'create', collection: 'comments', id: 'c1', properties: { text: 'a' } }])
+    client.disconnect()
+    const second = client.changeRecords([{ op: 'create', collection: 'comments', id: 'c2', properties: { text: 'b' } }])
+    const state = client.documentState('d1')!
+    client.dispatch('d1', state.tr.insertText('!', endOfParagraph(state.doc, 's1')))
+    expect(client.status()).toBe('offline')
+
+    sent.length = 0
+    client.connect((text) => sent.push(decodeClientFrame(text)!))
+    expect(sent).toEqual([{ t: 'join', clientId, documents: [{ documentId: 'd1', version: 0 }] }])
+
+    // The server had taken the first change before the connection dropped, and someone typed.
+    serve({
+      t: 'project',
+      role: 'editor',
+      ref: first,
+      seq: 4,
+      collections: { comments: { c1: { text: 'a' } } },
+      documents: [{ documentId: 'd1', version: 1, doc: null }],
+    })
+    expect(sent.filter((frame) => frame.t === 'records')).toEqual([
+      { t: 'records', ref: second, ops: [{ op: 'create', collection: 'comments', id: 'c2', properties: { text: 'b' } }] },
+    ])
+    expect(sent.some((frame) => frame.t === 'steps')).toBe(false) // behind: it waits for the steps
+
+    serve({ t: 'steps', documentId: 'd1', version: 0, steps: theirInsert(doc, 's2', '?'), clientIDs: ['u2:x'] })
+    expect(sent.at(-1)).toMatchObject({ t: 'steps', documentId: 'd1', version: 1 })
+    expect(sectionText(client.documentState('d1')!.doc, 's1')).toBe('One!')
+    expect(client.record('comments', 'c2')).toEqual({ text: 'b' })
+  })
+})

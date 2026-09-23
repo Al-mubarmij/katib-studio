@@ -1,0 +1,257 @@
+/**
+ * One shared project's own storage (S-3; ADR 0236 §4): the tables inside its Durable
+ * Object's SQLite database, and every query the project server runs on them. The same split
+ * as `pagesStore.ts`: `PROJECT_ROOM_SQL` is exported once, as data, and runs unchanged on the
+ * real `ctx.storage.sql` (through the adapter in `index.ts`) and on `node:sqlite` in the tests
+ * (`projectRoom.test.ts`), so the tests prove the query text that ships.
+ *
+ * What is kept, and why:
+ *  - `document`: each manuscript's current version, a CHECKPOINT of it (ProseMirror JSON at
+ *    `checkpoint_version`), and the version last written to history. The document itself is
+ *    the checkpoint with the steps since it applied, so a keystroke writes one small step
+ *    row, not the whole document; a checkpoint is written every `CHECKPOINT_EVERY` steps, at
+ *    each history snapshot and when the last person leaves.
+ *  - `step`: one step log per document. The reference server caps its history at 10,000
+ *    steps (`MAX_STEP_HISTORY`, grounding part C §1); this keeps at least that many, and never
+ *    drops a step the checkpoint does not yet hold.
+ *  - `record`: every record, one row each, `properties` NULL once it is deleted (the
+ *    tombstone `records.ts`'s rule needs).
+ *  - `change`: the change log, one row per accepted change, with who made it and when. Its
+ *    `seq` is the sequence number a confirmed record change carries.
+ *  - `client`: the last change frame (`ref`) accepted from each client, so a frame sent
+ *    again after a dropped connection is never applied twice.
+ *  - `meta`: the project's id, when it was created, and how far the history has been written.
+ *
+ * Durable Objects hold a row, string or BLOB of at most 2 MB ("Maximum string, BLOB or table
+ * row size | 2 MB", developers.cloudflare.com/durable-objects/platform/limits/, read
+ * 2026-09-23); `MAX_ROW_BYTES` keeps every write under it with room to spare.
+ */
+
+import { SHARED_PROJECT_LIMITS, type RecordProperties, type RecordState } from '@katib/core/sharedProject'
+
+/** Under the 2 MB row ceiling, with room for the row's other columns. */
+export const MAX_ROW_BYTES = 1_900_000
+
+/** A checkpoint of a document is written once this many steps have gone by since the last. */
+export const CHECKPOINT_EVERY = 100
+
+export type SqlValue = string | number | null
+
+/** The two calls the store needs from SQLite; the Durable Object adapter and the tests each
+ *  provide them. `transaction` runs `fn` so that all of its writes land, or none do. */
+export interface ProjectSql {
+  exec<T = Record<string, SqlValue>>(query: string, ...bindings: SqlValue[]): T[]
+  transaction<T>(fn: () => T): T
+}
+
+export const PROJECT_ROOM_SCHEMA: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS document (
+    id TEXT PRIMARY KEY,
+    version INTEGER NOT NULL,
+    checkpoint TEXT NOT NULL,
+    checkpoint_version INTEGER NOT NULL,
+    snapshot_version INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS step (
+    document_id TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    step TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    PRIMARY KEY (document_id, version)
+  )`,
+  `CREATE TABLE IF NOT EXISTS record (
+    collection TEXT NOT NULL,
+    id TEXT NOT NULL,
+    properties TEXT,
+    PRIMARY KEY (collection, id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS change (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    document_id TEXT,
+    body TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS client (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, last_ref INTEGER NOT NULL)`,
+]
+
+export const PROJECT_ROOM_SQL = {
+  getMeta: `SELECT value FROM meta WHERE key = ?`,
+  setMeta: `INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  listDocumentIds: `SELECT id FROM document ORDER BY id`,
+  getDocument: `SELECT id, version, checkpoint, checkpoint_version, snapshot_version FROM document WHERE id = ?`,
+  insertDocument: `INSERT INTO document (id, version, checkpoint, checkpoint_version, snapshot_version) VALUES (?, ?, ?, ?, -1)`,
+  setDocumentVersion: `UPDATE document SET version = ? WHERE id = ?`,
+  setCheckpoint: `UPDATE document SET checkpoint = ?, checkpoint_version = ? WHERE id = ?`,
+  setSnapshotVersion: `UPDATE document SET snapshot_version = MAX(snapshot_version, ?) WHERE id = ?`,
+  insertStep: `INSERT INTO step (document_id, version, step, client_id) VALUES (?, ?, ?, ?)`,
+  listStepsFrom: `SELECT version, step, client_id FROM step WHERE document_id = ? AND version >= ? ORDER BY version`,
+  oldestStep: `SELECT MIN(version) AS version FROM step WHERE document_id = ?`,
+  trimSteps: `DELETE FROM step WHERE document_id = ? AND version < ?`,
+  getRecord: `SELECT properties FROM record WHERE collection = ? AND id = ?`,
+  putRecord: `INSERT INTO record (collection, id, properties) VALUES (?, ?, ?)
+    ON CONFLICT(collection, id) DO UPDATE SET properties = excluded.properties`,
+  listLiveRecords: `SELECT collection, id, properties FROM record WHERE properties IS NOT NULL ORDER BY collection, id`,
+  insertChange: `INSERT INTO change (at, user_id, client_id, kind, document_id, body) VALUES (?, ?, ?, ?, ?, ?)`,
+  lastChangeSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change`,
+  lastRecordsSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change WHERE kind IN ('records', 'create')`,
+  getClientRef: `SELECT last_ref FROM client WHERE id = ?`,
+  putClientRef: `INSERT INTO client (id, user_id, last_ref) VALUES (?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET last_ref = MAX(client.last_ref, excluded.last_ref)`,
+} as const
+
+export interface DocumentRow {
+  id: string
+  version: number
+  checkpoint: string
+  checkpoint_version: number
+  snapshot_version: number
+}
+
+export interface StepRow {
+  version: number
+  step: string
+  client_id: string
+}
+
+export type ChangeKind = 'create' | 'steps' | 'move' | 'add-document' | 'records'
+
+export interface NewChange {
+  at: number
+  userId: string
+  clientId: string
+  kind: ChangeKind
+  documentId: string | null
+  body: unknown
+}
+
+const textEncoder = new TextEncoder()
+
+/** Bytes a string takes stored: SQLite keeps TEXT as UTF-8. */
+export function storedBytes(text: string): number {
+  return textEncoder.encode(text).length
+}
+
+export function fitsInARow(text: string): boolean {
+  // A character is at most 3 UTF-8 bytes in a JS string's own units; count exactly only
+  // when the quick bound does not already settle it.
+  return text.length * 3 <= MAX_ROW_BYTES || storedBytes(text) <= MAX_ROW_BYTES
+}
+
+/** Every query the project server runs, over `ProjectSql`. */
+export class ProjectRoomStore {
+  constructor(private readonly sql: ProjectSql) {
+    for (const statement of PROJECT_ROOM_SCHEMA) sql.exec(statement)
+  }
+
+  transaction<T>(fn: () => T): T {
+    return this.sql.transaction(fn)
+  }
+
+  meta(key: string): string | null {
+    return this.sql.exec<{ value: string }>(PROJECT_ROOM_SQL.getMeta, key)[0]?.value ?? null
+  }
+
+  setMeta(key: string, value: string): void {
+    this.sql.exec(PROJECT_ROOM_SQL.setMeta, key, value)
+  }
+
+  documentIds(): string[] {
+    return this.sql.exec<{ id: string }>(PROJECT_ROOM_SQL.listDocumentIds).map((row) => row.id)
+  }
+
+  document(id: string): DocumentRow | null {
+    return this.sql.exec<DocumentRow>(PROJECT_ROOM_SQL.getDocument, id)[0] ?? null
+  }
+
+  insertDocument(id: string, version: number, checkpoint: string): void {
+    this.sql.exec(PROJECT_ROOM_SQL.insertDocument, id, version, checkpoint, version)
+  }
+
+  /** Steps `from`, `from + 1`, … of one document, each with its client id. */
+  appendSteps(documentId: string, from: number, steps: readonly { json: string; clientId: string }[]): void {
+    steps.forEach((step, index) => this.sql.exec(PROJECT_ROOM_SQL.insertStep, documentId, from + index, step.json, step.clientId))
+    this.sql.exec(PROJECT_ROOM_SQL.setDocumentVersion, from + steps.length, documentId)
+  }
+
+  setCheckpoint(documentId: string, checkpoint: string, version: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.setCheckpoint, checkpoint, version, documentId)
+  }
+
+  setSnapshotVersion(documentId: string, version: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.setSnapshotVersion, version, documentId)
+  }
+
+  /** Drops the steps before `version`, never one the checkpoint does not yet hold. */
+  trimSteps(documentId: string, keepFrom: number, checkpointVersion: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.trimSteps, documentId, Math.min(keepFrom, checkpointVersion))
+  }
+
+  stepsFrom(documentId: string, version: number): StepRow[] {
+    return this.sql.exec<StepRow>(PROJECT_ROOM_SQL.listStepsFrom, documentId, version)
+  }
+
+  /** The first version the step log still holds, or `null` when it holds none. */
+  oldestStep(documentId: string): number | null {
+    const version = this.sql.exec<{ version: number | null }>(PROJECT_ROOM_SQL.oldestStep, documentId)[0]?.version
+    return typeof version === 'number' ? version : null
+  }
+
+  record(collection: string, id: string): RecordState | undefined {
+    const row = this.sql.exec<{ properties: string | null }>(PROJECT_ROOM_SQL.getRecord, collection, id)[0]
+    if (!row) return undefined
+    if (row.properties === null) return { deleted: true }
+    return { deleted: false, properties: JSON.parse(row.properties) as RecordProperties }
+  }
+
+  /** `properties` is the JSON text already measured by the caller, or `null` for a delete. */
+  putRecord(collection: string, id: string, properties: string | null): void {
+    this.sql.exec(PROJECT_ROOM_SQL.putRecord, collection, id, properties)
+  }
+
+  liveRecords(): Record<string, Record<string, RecordProperties>> {
+    const collections: Record<string, Record<string, RecordProperties>> = {}
+    for (const row of this.sql.exec<{ collection: string; id: string; properties: string }>(PROJECT_ROOM_SQL.listLiveRecords)) {
+      const collection = (collections[row.collection] ??= {})
+      collection[row.id] = JSON.parse(row.properties) as RecordProperties
+    }
+    return collections
+  }
+
+  /** Appends one change to the log and answers its sequence number. */
+  appendChange(change: NewChange): number {
+    this.sql.exec(
+      PROJECT_ROOM_SQL.insertChange,
+      change.at,
+      change.userId,
+      change.clientId,
+      change.kind,
+      change.documentId,
+      JSON.stringify(change.body),
+    )
+    return this.lastChangeSeq()
+  }
+
+  lastChangeSeq(): number {
+    return this.sql.exec<{ seq: number }>(PROJECT_ROOM_SQL.lastChangeSeq)[0]?.seq ?? 0
+  }
+
+  /** The last change that touched the records: what a records snapshot must reach. */
+  lastRecordsSeq(): number {
+    return this.sql.exec<{ seq: number }>(PROJECT_ROOM_SQL.lastRecordsSeq)[0]?.seq ?? 0
+  }
+
+  clientRef(clientId: string): number {
+    return this.sql.exec<{ last_ref: number }>(PROJECT_ROOM_SQL.getClientRef, clientId)[0]?.last_ref ?? 0
+  }
+
+  setClientRef(clientId: string, userId: string, ref: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.putClientRef, clientId, userId, ref)
+  }
+}
+
+/** How far behind a client may be and still be sent steps rather than the whole document. */
+export const MAX_STEPS_BEHIND = SHARED_PROJECT_LIMITS.maxStepHistory

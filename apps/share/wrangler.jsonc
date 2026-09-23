@@ -14,6 +14,11 @@
 // are applied by that same command. Three secrets are set with `npx wrangler secret put <NAME>`,
 // never written here: BETTER_AUTH_SECRET (without it every /api/auth/* answers 503),
 // GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (without both, Google is not offered).
+//
+// Shared projects (S-3, ADR 0236): a second Durable Object class, `ProjectRoom`, one per shared
+// project, added by the migration tag "v2" (applied by `wrangler deploy` itself), and the R2
+// bucket `katib-project-history` for its history snapshots, which must exist before the first
+// deploy that binds it: `npx wrangler r2 bucket create katib-project-history`.
 {
   "name": "katib-share",
   // The studio's and the site's own already-proven value (ADR 0120, ADR 0150).
@@ -38,13 +43,19 @@
   // src/index.ts). Free and Paid both run Durable Objects; a NEW class must be
   // SQLite-backed, hence the migration below rather than the older
   // "new_classes" key (developers.cloudflare.com, read first-hand 2026-09-17).
+  //
+  // S-3 adds `ProjectRoom`, one instance per shared project (env.PROJECT.idFromName(projectId)
+  // in src/projectRoutes.ts), SQLite-backed as a new class must be; its own tag, since a
+  // migration tag is applied once and "v1" already ran.
   "durable_objects": {
     "bindings": [
-      { "name": "SESSION", "class_name": "SessionRoom" }
+      { "name": "SESSION", "class_name": "SessionRoom" },
+      { "name": "PROJECT", "class_name": "ProjectRoom" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["SessionRoom"] }
+    { "tag": "v1", "new_sqlite_classes": ["SessionRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["ProjectRoom"] }
   ],
 
   // The reader's link's storage, provisioned 2026-09-17: link rows and comment rows in D1
@@ -52,8 +63,11 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "katib-share", "database_id": "3552e7ea-0678-470d-92fe-d60ce3fdc727" }
   ],
+  // S-3: a shared project's history snapshots, under the project's id (src/projectRoom.ts,
+  // `writeHistory`). Private, like the pages bucket; nothing serves it directly.
   "r2_buckets": [
-    { "binding": "PAGES", "bucket_name": "katib-share-pages" }
+    { "binding": "PAGES", "bucket_name": "katib-share-pages" },
+    { "binding": "HISTORY", "bucket_name": "katib-project-history" }
   ],
 
   // Cloudflare Email Service (S-2): the sign-in code email. `katibstudio.com` must be

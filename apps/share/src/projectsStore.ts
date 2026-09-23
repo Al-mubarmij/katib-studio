@@ -4,7 +4,7 @@
  * person out of every project before their account is deleted. The same split as
  * `pagesStore.ts`: `PROJECTS_SQL` is exported once, as data, so
  * `projectsStore.sqlite.test.ts` runs the SAME query text against a real SQLite engine.
- * S-3 to S-8 add their own queries here as they add routes.
+ * S-3 to S-8 add their own queries here as they add routes; S-3 added creating a project.
  */
 
 import { isGeneralAccess, isProjectRole, type ProjectAccessReader, type ProjectAccessRow } from './projectRoles'
@@ -25,6 +25,11 @@ export const PROJECTS_SQL = {
   deleteMemberships: `DELETE FROM project_member WHERE user_id = ?`,
   deleteAccessRequests: `DELETE FROM access_request WHERE user_id = ?`,
   clearInvitedBy: `UPDATE invitation SET invited_by = NULL WHERE invited_by = ?`,
+  /** S-3: a new shared project, general access off, and its owner's `owner` row. */
+  insertProject: `INSERT INTO shared_project (id, name, owner_user_id, general_access, created_at, updated_at) VALUES (?, ?, ?, 'off', ?, ?)`,
+  insertOwner: `INSERT INTO project_member (project_id, user_id, role, added_at) VALUES (?, ?, 'owner', ?)`,
+  /** S-3: takes back a project whose content could not be stored; its member rows go with it. */
+  deleteProject: `DELETE FROM shared_project WHERE id = ?`,
 } as const
 
 export interface AccessRow {
@@ -39,7 +44,21 @@ export function rowToAccess(row: AccessRow): ProjectAccessRow {
   return { generalAccess: row.general_access, memberRole: row.member_role }
 }
 
-export interface ProjectStore extends ProjectAccessReader {
+export interface NewSharedProject {
+  id: string
+  name: string
+  ownerUserId: string
+  at: number
+}
+
+/** What `POST /api/projects` (S-3, `projectRoutes.ts`) needs: the project's row with its owner, and
+ *  taking it back when its content could not be stored. */
+export interface ProjectCreator {
+  createProject(project: NewSharedProject): Promise<void>
+  deleteProject(projectId: string): Promise<void>
+}
+
+export interface ProjectStore extends ProjectAccessReader, ProjectCreator {
   countProjectsOwnedWithOthers(userId: string): Promise<number>
   /**
    * In one batch: deletes the projects this person owns alone, their memberships and their
@@ -59,6 +78,18 @@ export class D1ProjectStore implements ProjectStore {
   async countProjectsOwnedWithOthers(userId: string): Promise<number> {
     const row = await this.db.prepare(PROJECTS_SQL.countOwnedWithOthers).bind(userId, userId).first<{ count: number }>()
     return row?.count ?? 0
+  }
+
+  async createProject(project: NewSharedProject): Promise<void> {
+    // One batch, one transaction: the project never exists without its owner.
+    await this.db.batch([
+      this.db.prepare(PROJECTS_SQL.insertProject).bind(project.id, project.name, project.ownerUserId, project.at, project.at),
+      this.db.prepare(PROJECTS_SQL.insertOwner).bind(project.id, project.ownerUserId, project.at),
+    ])
+  }
+
+  async deleteProject(projectId: string): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.deleteProject).bind(projectId).run()
   }
 
   async removePersonFromProjects(userId: string): Promise<void> {

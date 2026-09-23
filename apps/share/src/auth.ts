@@ -146,3 +146,28 @@ export function buildAuth(deps: AuthDeps) {
 }
 
 export type Auth = ReturnType<typeof buildAuth>
+
+/** The signed-in person behind a request, as the project server needs them (S-3). */
+export interface SignedInPerson {
+  id: string
+  name: string
+}
+
+export interface SessionReader {
+  /** The person whose Better Auth session cookie this request carries; `null` when none. */
+  personFor(request: Request): Promise<SignedInPerson | null>
+}
+
+/**
+ * Reads the session cookie through Better Auth's own server-side call, `auth.api.getSession`
+ * (better-auth.com/docs/concepts/session-management), so the project server trusts exactly
+ * what `/api/auth/get-session` would answer: an expired or signed-out session is nobody.
+ */
+export function sessionReader(auth: Auth): SessionReader {
+  return {
+    async personFor(request) {
+      const session = await auth.api.getSession({ headers: request.headers })
+      return session ? { id: session.user.id, name: session.user.name } : null
+    },
+  }
+}

@@ -37,7 +37,8 @@ function fakeSessionNamespace(): SessionNamespace & { calls: { idFromName: strin
  * L-1's bindings are unused by this file's tests (all of them exercise `/`,
  * `/health` and `/live/*`, none of L-1's routes) — `pagesRoutes.test.ts` and
  * `pagesCore.test.ts` cover those with their own in-memory fakes instead. These
- * three stand-ins exist only to satisfy `Env`'s shape and throw if ever called.
+ * stand-ins (and S-3's `PROJECT` and `HISTORY`, whose routes `projectRoutes.test.ts`
+ * covers) exist only to satisfy `Env`'s shape and throw if ever called.
  */
 function unusedBinding<T>(name: string): T {
   return new Proxy({}, { get: () => () => { throw new Error(`${name} was not expected to be called by this test`) } }) as T
@@ -49,6 +50,8 @@ function env(overrides: Partial<Env> = {}): Env {
     DB: unusedBinding<D1Database>('DB'),
     PAGES: unusedBinding<R2Bucket>('PAGES'),
     ASSETS: unusedBinding<Fetcher>('ASSETS'),
+    PROJECT: unusedBinding<Env['PROJECT']>('PROJECT'),
+    HISTORY: unusedBinding<R2Bucket>('HISTORY'),
     ...overrides,
   }
 }
@@ -298,5 +301,22 @@ describe('S-2 wiring: /api/switch and /api/auth/* reach the account routes', () 
     } finally {
       log.mockRestore()
     }
+  })
+})
+
+/**
+ * S-3's wiring only: `/api/projects` reaches `projectRoutes.ts` (whose behaviour, with a real
+ * sign-in, is `projectRoutes.test.ts`'s), and without `BETTER_AUTH_SECRET` it answers 503
+ * before it touches the database or a project's object.
+ */
+describe('S-3 wiring: /api/projects reaches the project routes', () => {
+  it('answers 503 without BETTER_AUTH_SECRET, and 426 to a live request that is not a WebSocket', async () => {
+    const created = await worker.fetch(
+      new Request('https://share.katibstudio.com/api/projects', { method: 'POST', headers: { Origin: ORIGIN }, body: '{}' }),
+      env(),
+    )
+    expect(created.status).toBe(503)
+    const live = await worker.fetch(new Request('https://share.katibstudio.com/api/projects/p1/live', { headers: { Origin: ORIGIN } }), env())
+    expect(live.status).toBe(426)
   })
 })

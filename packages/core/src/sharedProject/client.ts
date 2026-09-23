@@ -1,0 +1,603 @@
+/**
+ * The studio's side of a shared project (S-3; ADR 0236 §4): one object a studio holds per
+ * open shared project. It keeps its copy of the records and of each document's manuscript
+ * and step count, applies its own changes at once and sends them, keeps what the server has
+ * not yet confirmed, applies what it confirms, and tells its owner through events what
+ * changed. No DOM and no network of its own: S-6 hands it a function that sends one message
+ * and passes it every message the socket receives, so this file runs the same in a test.
+ *
+ * THE MANUSCRIPT is `prosemirror-collab` as its README and the ProseMirror website's collab
+ * demo use it (grounding part C §1): each document is an `EditorState` with the `collab`
+ * plugin; a local transaction goes in through `dispatch`, its steps go out through
+ * `sendableSteps`, and the server's confirmed steps come back through `receiveTransaction`,
+ * which recognises this client's own steps by its client id and rebases what is still
+ * unconfirmed over everyone else's. Steps for a document go out once per version: until the
+ * version moves (the server confirmed them, or someone else's steps arrived first and the
+ * server passed over ours), sending them again would only be passed over too.
+ *
+ * S-6 can host an `EditorView` on these states directly: build the view with
+ * `documentState(id)`, route its `dispatchTransaction` to `dispatch(id, tr)`, and on a
+ * `document` event call `view.updateState(documentState(id))`. The plugins a view needs
+ * (history, keymaps, the canvas's own) are passed in as `plugins`, and the client adds its
+ * own `collab` plugin to each state it builds.
+ *
+ * STEPS A REBASE DROPS are counted (`receiveTransaction` drops, silently, a step of ours that
+ * no longer applies — grounding part C §2), so S-6 can keep work done offline as a version
+ * and say that some of it did not apply (ADR 0236 §4, "Offline"). The `document` event hands
+ * over the document as it stood with this client's unconfirmed work, before the merge.
+ *
+ * EVERYTHING ELSE is records (`records.ts`): a change shows at once, is numbered (`ref`) and
+ * sent, and stays on screen over anyone else's change to the same property until the server
+ * confirms it. A SECTION MOVE is sent as an intent and not applied here: the server performs
+ * it and its steps arrive like anyone's. A NEW DOCUMENT is sent whole and appears when the
+ * server sends it back.
+ *
+ * RECONNECTING: `connect` sends each document's version; the server answers with every record,
+ * each document this client is too far behind on (or does not hold), the steps it missed on
+ * the others, and the number of the last change of this client's it had accepted. Everything
+ * numbered after that is sent again, in order; nothing is applied twice, because the server
+ * remembers that number too.
+ */
+
+import { type Node as PMNode, type Schema } from 'prosemirror-model'
+import { EditorState, type Plugin, type Transaction } from 'prosemirror-state'
+import { collab, getVersion, receiveTransaction, sendableSteps } from 'prosemirror-collab'
+import { Step } from 'prosemirror-transform'
+import { canvasSchema } from '../canvasSchema'
+import {
+  decodeServerFrame,
+  SHARED_PROJECT_LIMITS,
+  type AddDocumentFrame,
+  type ClientFrame,
+  type ConfirmedRecordsFrame,
+  type ConfirmedStepsFrame,
+  type DocumentFrame,
+  type MoveSectionFrame,
+  type Person,
+  type ProjectFrame,
+  type RefusalReason,
+  type RefusedFrame,
+  type ServerFrame,
+  type SubmitRecordsFrame,
+} from './frames'
+import { PieceJoiner, readWireText, toWireTexts } from './pieces'
+import { ClientRecords, type RecordOp, type RecordProperties } from './records'
+import type { ProjectRole } from './roles'
+
+export type SharedProjectStatus = 'offline' | 'joining' | 'live'
+
+export type SharedProjectEvent =
+  | { readonly type: 'status'; readonly status: SharedProjectStatus }
+  /** The server answered a join: the role, every record and every document may have changed. */
+  | { readonly type: 'project' }
+  /**
+   * A document changed by someone else's steps (`transaction`, the transaction that applied
+   * them to this client's state), or was replaced whole (`transaction: null`). `dropped` is
+   * how many of this client's unconfirmed steps did not survive; `before` the document as it
+   * stood with them, when there were any.
+   */
+  | {
+      readonly type: 'document'
+      readonly documentId: string
+      readonly transaction: Transaction | null
+      readonly dropped: number
+      readonly before: PMNode | null
+    }
+  /** The server made a move this client asked for (its steps, if any, came as a `document` event). */
+  | { readonly type: 'moved'; readonly ref: number; readonly documentId: string }
+  /** A document the server no longer holds; this client's copy is gone with it. */
+  | { readonly type: 'document-removed'; readonly documentId: string; readonly dropped: number; readonly before: PMNode | null }
+  /** Records shown differently now, by collection and id. */
+  | { readonly type: 'records'; readonly changed: readonly { readonly collection: string; readonly id: string }[] }
+  | { readonly type: 'presence'; readonly people: readonly Person[] }
+  /** The server refused a change of this client's (`ref`) or its steps for a document. */
+  | { readonly type: 'refused'; readonly reason: RefusalReason; readonly ref: number | null; readonly documentId: string | null }
+
+export type SharedProjectListener = (event: SharedProjectEvent) => void
+
+export interface SharedProjectClientOptions {
+  /** This studio's id for the whole life of the client, across reconnects (`newClientId`). */
+  readonly clientId: string
+  /** Extra plugins each document's state is built with; the client adds its own `collab`. */
+  readonly plugins?: (documentId: string) => readonly Plugin[]
+  /** The manuscript schema; the canvas's by default. */
+  readonly schema?: Schema
+  /** One message's ceiling; the shared project limit by default. */
+  readonly maxWireFrameBytes?: number
+}
+
+/** A client id: the signed-in person's id, a colon, and a random part. The server refuses a
+ *  client id that does not start with the person's own id. */
+export function newClientId(userId: string): string {
+  const bytes = crypto.getRandomValues(new Uint32Array(2))
+  return `${userId}:${bytes[0]!.toString(36)}${bytes[1]!.toString(36)}`
+}
+
+export interface PendingMove {
+  readonly ref: number
+  readonly documentId: string
+  readonly sectionId: string
+  readonly before: string | null
+}
+
+type OutboxFrame = SubmitRecordsFrame | MoveSectionFrame | AddDocumentFrame
+
+/** A selection's two ends in a document, as `EditorState.selection` gives them. */
+export interface PresenceSelection {
+  readonly anchor: number
+  readonly head: number
+}
+
+interface PresencePlace {
+  readonly documentId: string | null
+  readonly selection: PresenceSelection | null
+}
+
+export class SharedProjectClient {
+  readonly clientId: string
+  private readonly schema: Schema
+  private readonly extraPlugins: (documentId: string) => readonly Plugin[]
+  private readonly maxWireFrameBytes: number
+  private readonly records: ClientRecords
+  private readonly states = new Map<string, EditorState>()
+  private readonly dropped = new Map<string, number>()
+  /** The version each document's steps were last sent at: they go out once per version. */
+  private readonly sentAt = new Map<string, number>()
+  private readonly listeners = new Set<SharedProjectListener>()
+  /** Every change frame not yet confirmed or refused, in the order it was made. */
+  private outbox: OutboxFrame[] = []
+  private readonly moves = new Map<number, PendingMove>()
+  /** Documents this client asked to add, by id, to the ref of the frame that asked. */
+  private readonly adds = new Map<string, number>()
+  private lastRef = 0
+  private lastSeq = 0
+  private currentRole: ProjectRole | null = null
+  private currentStatus: SharedProjectStatus = 'offline'
+  private currentPeople: readonly Person[] = []
+  private send: ((text: string) => void) | null = null
+  private joiner = new PieceJoiner()
+  private place: PresencePlace = { documentId: null, selection: null }
+  private lastPresenceSent: string | null = null
+
+  constructor(options: SharedProjectClientOptions) {
+    this.clientId = options.clientId
+    this.schema = options.schema ?? canvasSchema
+    this.extraPlugins = options.plugins ?? (() => [])
+    this.maxWireFrameBytes = options.maxWireFrameBytes ?? SHARED_PROJECT_LIMITS.maxWireFrameBytes
+    this.records = new ClientRecords(options.clientId)
+  }
+
+  // ---- the connection ----------------------------------------------------------------
+
+  status(): SharedProjectStatus {
+    return this.currentStatus
+  }
+
+  /** This person's role on the project, once the server has said; `null` before. */
+  role(): ProjectRole | null {
+    return this.currentRole
+  }
+
+  /** The socket is open: join (or join again), naming each document held and its version. */
+  connect(send: (text: string) => void): void {
+    this.send = send
+    this.joiner = new PieceJoiner()
+    this.sentAt.clear()
+    this.lastPresenceSent = null
+    this.setStatus('joining')
+    this.sendJoin([])
+  }
+
+  /** The socket closed. Local changes go on and wait for the next `connect`. */
+  disconnect(): void {
+    this.send = null
+    this.currentPeople = []
+    this.setStatus('offline')
+  }
+
+  /** One message the socket received. */
+  receive(text: string): void {
+    let read: ReturnType<typeof readWireText<ServerFrame>>
+    try {
+      read = readWireText<ServerFrame>(text, this.joiner, decodeServerFrame)
+    } catch {
+      read = null
+    }
+    if (!read || 'pending' in read) return
+    this.handle(read.frame)
+  }
+
+  subscribe(listener: SharedProjectListener): () => void {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  // ---- documents ----------------------------------------------------------------------
+
+  documentIds(): string[] {
+    return [...this.states.keys()]
+  }
+
+  documentState(documentId: string): EditorState | undefined {
+    return this.states.get(documentId)
+  }
+
+  /** The version this client's copy of a document has reached with the server. */
+  version(documentId: string): number | undefined {
+    const state = this.states.get(documentId)
+    return state ? getVersion(state) : undefined
+  }
+
+  /** Steps of this client's the server has not confirmed yet. */
+  unconfirmedSteps(documentId: string): number {
+    const state = this.states.get(documentId)
+    return state ? (sendableSteps(state)?.steps.length ?? 0) : 0
+  }
+
+  /** How many of this client's steps a rebase or a reset has dropped, since it was made. */
+  droppedSteps(documentId: string): number {
+    return this.dropped.get(documentId) ?? 0
+  }
+
+  /** A local transaction, made from `documentState(documentId)`. Applied at once and sent. */
+  dispatch(documentId: string, tr: Transaction): EditorState {
+    const state = this.states.get(documentId)
+    if (!state) throw new Error(`No such document in this shared project: ${documentId}`)
+    const next = state.apply(tr)
+    this.states.set(documentId, next)
+    this.flushSteps(documentId)
+    this.flushPresence()
+    return next
+  }
+
+  /** Ask the server to move a section before another one, or to the end. Nothing changes
+   *  here until the server's steps arrive. Returns the frame's ref. */
+  moveSection(documentId: string, sectionId: string, before: string | null): number {
+    const ref = this.nextRef()
+    const frame: MoveSectionFrame = { t: 'move', ref, documentId, sectionId, before }
+    this.moves.set(ref, { ref, documentId, sectionId, before })
+    this.queue(frame)
+    return ref
+  }
+
+  pendingMoves(): readonly PendingMove[] {
+    return [...this.moves.values()]
+  }
+
+  /** Ask the server to add a document. It appears here when the server sends it back.
+   *  Returns the frame's ref. */
+  addDocument(documentId: string, doc: PMNode): number {
+    const ref = this.nextRef()
+    this.adds.set(documentId, ref)
+    this.queue({ t: 'add-document', ref, documentId, doc: doc.toJSON() })
+    return ref
+  }
+
+  // ---- records -----------------------------------------------------------------------
+
+  /** A record as it shows now: confirmed, with this client's own pending changes over it. */
+  record(collection: string, id: string): RecordProperties | undefined {
+    return this.records.view(collection, id)
+  }
+
+  recordIds(collection: string): string[] {
+    return this.records.viewIds(collection)
+  }
+
+  /** Record changes, shown at once and sent as one frame, which the server accepts or
+   *  refuses whole. Returns the frame's ref. */
+  changeRecords(ops: readonly RecordOp[]): number {
+    if (ops.length === 0) throw new Error('changeRecords needs at least one change')
+    const ref = this.nextRef()
+    for (const op of ops) this.records.applyLocal(op, ref)
+    this.queue({ t: 'records', ref, ops: [...ops] })
+    this.emit({ type: 'records', changed: ops.map(({ collection, id }) => ({ collection, id })) })
+    return ref
+  }
+
+  // ---- presence ----------------------------------------------------------------------
+
+  /**
+   * Where this person is: a document (or `null`) and the selection in it. Sent when it
+   * changes, and only while the document has no unconfirmed steps, since a position is true
+   * only of the confirmed page the others hold; the confirmation that follows sends it.
+   * Throttling is the caller's (the studio's co-writing sends about ten a second).
+   */
+  setPresence(documentId: string | null, selection: PresenceSelection | null): void {
+    this.place = { documentId, selection: documentId === null ? null : selection }
+    this.flushPresence()
+  }
+
+  /** Everyone here, this client included, as the server last said. */
+  people(): readonly Person[] {
+    return this.currentPeople
+  }
+
+  // ---- sending -----------------------------------------------------------------------
+
+  private nextRef(): number {
+    this.lastRef += 1
+    return this.lastRef
+  }
+
+  private sendFrame(frame: ClientFrame): void {
+    const send = this.send
+    if (!send) return
+    for (const text of toWireTexts(frame, this.maxWireFrameBytes)) send(text)
+  }
+
+  private queue(frame: OutboxFrame): void {
+    this.outbox.push(frame)
+    if (this.currentStatus === 'live') this.sendFrame(frame)
+  }
+
+  /** `refetch`: documents to leave out of the list, so the server sends them whole. */
+  private sendJoin(refetch: readonly string[]): void {
+    const documents = [...this.states]
+      .filter(([documentId]) => !refetch.includes(documentId))
+      .map(([documentId, state]) => ({ documentId, version: getVersion(state) }))
+    this.sendFrame({ t: 'join', clientId: this.clientId, documents })
+  }
+
+  /** Something here no longer lines up with the server: join again, and have these
+   *  documents sent whole. */
+  private resync(refetch: readonly string[]): void {
+    if (!this.send) return
+    this.sentAt.clear()
+    this.setStatus('joining')
+    this.sendJoin(refetch)
+  }
+
+  private flushSteps(documentId: string): void {
+    if (this.currentStatus !== 'live') return
+    const state = this.states.get(documentId)
+    if (!state) return
+    const sendable = sendableSteps(state)
+    if (!sendable || this.sentAt.get(documentId) === sendable.version) return
+    this.sentAt.set(documentId, sendable.version)
+    this.sendFrame({
+      t: 'steps',
+      documentId,
+      version: sendable.version,
+      steps: sendable.steps.map((step): unknown => step.toJSON()),
+    })
+  }
+
+  private flushPresence(): void {
+    if (this.currentStatus !== 'live') return
+    const { documentId, selection } = this.place
+    let frame: ClientFrame = { t: 'presence', documentId, version: null, anchor: null, head: null }
+    if (documentId !== null && selection !== null) {
+      const state = this.states.get(documentId)
+      if (!state || sendableSteps(state)) return
+      frame = { t: 'presence', documentId, version: getVersion(state), anchor: selection.anchor, head: selection.head }
+    }
+    const text = JSON.stringify(frame)
+    if (text === this.lastPresenceSent) return
+    this.lastPresenceSent = text
+    this.sendFrame(frame)
+  }
+
+  // ---- receiving ---------------------------------------------------------------------
+
+  private handle(frame: ServerFrame): void {
+    switch (frame.t) {
+      case 'project':
+        this.onProject(frame)
+        return
+      case 'steps':
+        this.onSteps(frame)
+        return
+      case 'document':
+        this.onDocument(frame)
+        return
+      case 'records':
+        this.onRecords(frame)
+        return
+      case 'presence':
+        this.currentPeople = frame.people
+        this.emit({ type: 'presence', people: frame.people })
+        return
+      case 'refused':
+        this.onRefused(frame)
+        return
+      case 'piece':
+        return // joined in `receive`; a piece never reaches here
+    }
+  }
+
+  private onProject(frame: ProjectFrame): void {
+    this.currentRole = frame.role
+    this.lastSeq = frame.seq
+
+    // Records: the server's whole set, with everything of mine it had accepted settled.
+    this.records.restore({ collections: frame.collections })
+    this.records.confirmThrough(frame.ref)
+    this.settleThrough(frame.ref)
+
+    // Documents: whole ones replace this client's copy; the rest catch up by steps.
+    const listed = new Set<string>()
+    const current: string[] = []
+    for (const entry of frame.documents) {
+      listed.add(entry.documentId)
+      if (entry.doc !== null) {
+        this.replaceDocument(entry.documentId, entry.version, entry.doc)
+        this.adds.delete(entry.documentId)
+        continue
+      }
+      const state = this.states.get(entry.documentId)
+      if (!state) {
+        this.resync([entry.documentId])
+        return
+      }
+      if (getVersion(state) === entry.version) current.push(entry.documentId)
+    }
+    for (const documentId of [...this.states.keys()]) {
+      if (listed.has(documentId)) continue
+      const state = this.states.get(documentId)!
+      const unconfirmed = sendableSteps(state)?.steps.length ?? 0
+      this.states.delete(documentId)
+      this.addDropped(documentId, unconfirmed)
+      this.emit({ type: 'document-removed', documentId, dropped: unconfirmed, before: unconfirmed > 0 ? state.doc : null })
+    }
+
+    this.setStatus('live')
+    this.emit({ type: 'project' })
+    this.emit({ type: 'records', changed: [] })
+    for (const pending of this.outbox) this.sendFrame(pending)
+    for (const documentId of current) this.flushSteps(documentId)
+    this.flushPresence()
+  }
+
+  /** Everything numbered up to `ref` has been dealt with by the server. */
+  private settleThrough(ref: number): void {
+    this.outbox = this.outbox.filter((frame) => frame.ref > ref)
+    for (const moveRef of [...this.moves.keys()]) if (moveRef <= ref) this.moves.delete(moveRef)
+    for (const [documentId, addRef] of [...this.adds]) if (addRef <= ref) this.adds.delete(documentId)
+  }
+
+  private onSteps(frame: ConfirmedStepsFrame): void {
+    const mine = frame.move && frame.move.origin === this.clientId ? frame.move.ref : null
+    if (mine !== null) {
+      this.moves.delete(mine)
+      this.settleThrough(mine)
+    }
+    const state = this.states.get(frame.documentId)
+    if (!state) {
+      if (frame.steps.length > 0) this.resync([frame.documentId])
+      return
+    }
+    const version = getVersion(state)
+    const end = frame.version + frame.steps.length
+    if (frame.version > version) {
+      this.resync([frame.documentId]) // a gap: steps this client never received
+      return
+    }
+    if (end <= version) {
+      // Already applied (or a move that changed nothing): only the move's answer is news.
+      if (mine !== null) this.emit({ type: 'moved', ref: mine, documentId: frame.documentId })
+      return
+    }
+    const skip = version - frame.version
+    let steps: Step[]
+    try {
+      steps = frame.steps.slice(skip).map((json) => Step.fromJSON(this.schema, json))
+    } catch {
+      this.resync([frame.documentId])
+      return
+    }
+    const clientIDs = frame.clientIDs.slice(skip)
+
+    // `receiveTransaction` treats the leading steps with this client's id as its own
+    // unconfirmed ones and rebases the rest; what it cannot reapply it drops.
+    const unconfirmedBefore = sendableSteps(state)?.steps.length ?? 0
+    let ours = 0
+    while (ours < clientIDs.length && clientIDs[ours] === this.clientId) ours += 1
+    let tr: Transaction
+    try {
+      tr = receiveTransaction(state, steps, clientIDs, { mapSelectionBackward: true })
+    } catch {
+      this.resync([frame.documentId])
+      return
+    }
+    const next = state.apply(tr)
+    const unconfirmedAfter = sendableSteps(next)?.steps.length ?? 0
+    const dropped = Math.max(0, unconfirmedBefore - ours - unconfirmedAfter)
+    this.states.set(frame.documentId, next)
+    this.addDropped(frame.documentId, dropped)
+    const foreign = clientIDs.length > ours
+    if (foreign || dropped > 0) {
+      const before = foreign && unconfirmedBefore - ours > 0 ? state.doc : null
+      this.emit({ type: 'document', documentId: frame.documentId, transaction: tr, dropped, before })
+    }
+    if (mine !== null) this.emit({ type: 'moved', ref: mine, documentId: frame.documentId })
+    this.flushSteps(frame.documentId)
+    this.flushPresence()
+  }
+
+  private onDocument(frame: DocumentFrame): void {
+    const addRef = this.adds.get(frame.documentId)
+    if (addRef !== undefined) {
+      this.adds.delete(frame.documentId)
+      this.outbox = this.outbox.filter((pending) => pending.ref !== addRef)
+    }
+    this.replaceDocument(frame.documentId, frame.version, frame.doc)
+    this.flushPresence()
+  }
+
+  private replaceDocument(documentId: string, version: number, json: unknown): void {
+    let doc: PMNode
+    try {
+      doc = this.schema.nodeFromJSON(json)
+      doc.check()
+    } catch {
+      return // not a document this schema holds: keep what is here rather than break it
+    }
+    const previous = this.states.get(documentId)
+    const unconfirmed = previous ? (sendableSteps(previous)?.steps.length ?? 0) : 0
+    this.states.set(documentId, this.buildState(documentId, doc, version))
+    this.sentAt.delete(documentId)
+    this.addDropped(documentId, unconfirmed)
+    this.emit({
+      type: 'document',
+      documentId,
+      transaction: null,
+      dropped: unconfirmed,
+      before: previous && unconfirmed > 0 ? previous.doc : null,
+    })
+  }
+
+  private buildState(documentId: string, doc: PMNode, version: number): EditorState {
+    return EditorState.create({
+      schema: this.schema,
+      doc,
+      plugins: [...this.extraPlugins(documentId), collab({ version, clientID: this.clientId })],
+    })
+  }
+
+  private onRecords(frame: ConfirmedRecordsFrame): void {
+    if (frame.seq <= this.lastSeq) return // already in the snapshot this client holds
+    this.lastSeq = frame.seq
+    for (const op of frame.ops) this.records.applyConfirmed(op, frame.origin, frame.ref)
+    if (frame.origin === this.clientId) {
+      // The server has dealt with everything of mine up to this ref, including a change it
+      // left out of `ops` because it changed nothing there.
+      this.records.confirmThrough(frame.ref)
+      this.settleThrough(frame.ref)
+    }
+    this.emit({ type: 'records', changed: frame.ops.map(({ collection, id }) => ({ collection, id })) })
+  }
+
+  private onRefused(frame: RefusedFrame): void {
+    const ref = frame.ref ?? null
+    if (ref !== null) {
+      const refused = this.outbox.find((pending) => pending.ref === ref)
+      this.records.discard(ref)
+      this.moves.delete(ref)
+      if (refused?.t === 'add-document') this.adds.delete(refused.documentId)
+      this.settleThrough(ref)
+      if (refused?.t === 'records') {
+        this.emit({ type: 'records', changed: refused.ops.map(({ collection, id }) => ({ collection, id })) })
+      }
+    }
+    this.emit({ type: 'refused', reason: frame.reason, ref, documentId: frame.documentId ?? null })
+  }
+
+  // ---- events ------------------------------------------------------------------------
+
+  private addDropped(documentId: string, count: number): void {
+    if (count > 0) this.dropped.set(documentId, (this.dropped.get(documentId) ?? 0) + count)
+  }
+
+  private setStatus(status: SharedProjectStatus): void {
+    if (this.currentStatus === status) return
+    this.currentStatus = status
+    this.emit({ type: 'status', status })
+  }
+
+  private emit(event: SharedProjectEvent): void {
+    for (const listener of [...this.listeners]) listener(event)
+  }
+}

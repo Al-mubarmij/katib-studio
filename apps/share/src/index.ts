@@ -28,6 +28,12 @@
  * `/api/switch` (`signInSwitch.ts`), routed by `accountRoutes.ts`. This file builds Better
  * Auth per request over `env.DB`, the email binding and the secrets, as it builds
  * `PagesCore`; with no `BETTER_AUTH_SECRET` those routes answer 503 and nothing else changes.
+ *
+ * Shared projects (S-3, ADR 0236) are the fourth: `POST /api/projects` and
+ * `GET /api/projects/:id/live`, routed by `projectRoutes.ts`, and one Durable Object per
+ * shared project, `ProjectRoom`, whose logic is `ProjectRoomCore` (`projectRoom.ts`) over its
+ * own SQLite storage (`projectRoomStore.ts`), with history snapshots in the `HISTORY` bucket.
+ * The adapter below is the same thin translation `SessionRoom` is.
  */
 
 import { base64UrlToBytes } from '@katib/core/liveSession'
@@ -38,10 +44,14 @@ import { CryptoRandomSource } from './pagesRandom'
 import { handlePagesRequest } from './pagesRoutes'
 import { buildHandoffResponse } from './pageRewrite'
 import { handleAccountRequest } from './accountRoutes'
-import { buildAuth, type Auth } from './auth'
+import { buildAuth, sessionReader, type Auth } from './auth'
 import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type SendEmailBinding } from './email'
 import { D1ProjectStore } from './projectsStore'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
+import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
+import { ProjectRoomCore, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
+import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
+import { isId, isProjectRole } from '@katib/core/sharedProject'
 
 /** The public site's privacy page — named in the banner every served page carries. */
 const DEFAULT_PRIVACY_URL = 'https://katibstudio.com/en/privacy'
@@ -117,6 +127,9 @@ export interface Env {
   /** Cloudflare Email Service's `send_email` binding. Absent: codes are logged, never sent. */
   EMAIL?: SendEmailBinding
   EMAIL_FROM?: string
+  /** Shared projects (S-3): one Durable Object per project, and the bucket its history goes to. */
+  PROJECT: ProjectRoomNamespace
+  HISTORY: R2Bucket
 }
 
 function buildPagesCore(env: Env): PagesCore {
@@ -189,6 +202,19 @@ export default {
         allowedOrigins: allowedOrigins(env),
         signInSwitch,
         buildAuth: () => buildAuthFor(env, signInSwitch, ctx),
+      })
+      if (response) return response
+    }
+
+    if (url.pathname === '/api/projects' || url.pathname.startsWith('/api/projects/')) {
+      const auth = buildAuthFor(env, readSignInSwitch(env), ctx)
+      const response = await handleProjectRequest(request, url, {
+        allowedOrigins: allowedOrigins(env),
+        sessions: auth ? sessionReader(auth) : null,
+        projects: new D1ProjectStore(env.DB),
+        rooms: env.PROJECT,
+        newProjectId: () => crypto.randomUUID(),
+        nowMs: () => Date.now(),
       })
       if (response) return response
     }
@@ -288,6 +314,118 @@ export class SessionRoom implements DurableObject {
     // `onClose` reads the attachment fresh and is a no-op for a socket that was
     // already cleaned up, so calling it twice for one disconnect is harmless.
     await this.core.onClose(wrapSocket(ws))
+  }
+
+  async alarm(): Promise<void> {
+    await this.core.onAlarm()
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The project server's Durable Object — one instance per shared project (S-3). The same
+// thin adapter as `SessionRoom` above: it holds no project logic of its own, only the
+// translation from Cloudflare's storage, hibernation and R2 APIs onto `ProjectRoomCore`.
+// ---------------------------------------------------------------------------
+
+/** Adapts a native `WebSocket` to `ProjectSocket`. The attachment (the person, their client id,
+ *  colour and place) is a few hundred bytes, far under `serializeAttachment`'s 16,384. */
+function wrapProjectSocket(ws: WebSocket): ProjectSocket {
+  return {
+    send: (data) => ws.send(data),
+    close: (code, reason) => ws.close(code, reason),
+    getAttachment: () => ws.deserializeAttachment(),
+    setAttachment: (value) => ws.serializeAttachment(value),
+  }
+}
+
+/** `ctx.storage.sql` and `transactionSync`, the SQLite-backed object's own calls. */
+function wrapProjectSql(storage: DurableObjectStorage): ProjectSql {
+  return {
+    exec: <T>(query: string, ...bindings: (string | number | null)[]) => storage.sql.exec(query, ...bindings).toArray() as unknown as T[],
+    transaction: (fn) => storage.transactionSync(fn),
+  }
+}
+
+function wrapHistory(bucket: R2Bucket): HistoryBucket {
+  return {
+    async put(key, body, customMetadata) {
+      await bucket.put(key, body, { httpMetadata: { contentType: 'application/json' }, customMetadata })
+    },
+  }
+}
+
+/** The person the Worker put in the headers (`projectRoutes.ts`), or `null` for anything else. */
+function personFromHeaders(headers: Headers): ProjectPerson | null {
+  const userId = headers.get(PROJECT_HEADERS.userId)
+  const role = headers.get(PROJECT_HEADERS.role)
+  const encodedName = headers.get(PROJECT_HEADERS.userName)
+  if (!isId(userId) || !isProjectRole(role) || encodedName === null) return null
+  try {
+    return { userId, name: decodeURIComponent(encodedName), role }
+  } catch {
+    return null
+  }
+}
+
+export class ProjectRoom implements DurableObject {
+  private readonly ctx: DurableObjectState
+  private readonly core: ProjectRoomCore
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    this.ctx = ctx
+    // Safe across hibernation, as `SessionRoom`'s is: this whole object is rebuilt on the way
+    // back, and the core keeps nothing that storage and the attachments do not also hold.
+    this.core = new ProjectRoomCore({
+      store: new ProjectRoomStore(wrapProjectSql(ctx.storage)),
+      sockets: { sockets: () => ctx.getWebSockets().map(wrapProjectSocket) },
+      alarms: { get: () => ctx.storage.getAlarm(), set: (scheduledTimeMs) => ctx.storage.setAlarm(scheduledTimeMs) },
+      history: wrapHistory(env.HISTORY),
+      nowMs: () => Date.now(),
+      newId: () => crypto.randomUUID(),
+    })
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url)
+    if (request.method === 'POST' && url.pathname === '/create') {
+      const projectId = request.headers.get(PROJECT_HEADERS.projectId)
+      const userId = request.headers.get(PROJECT_HEADERS.userId)
+      if (!isId(projectId) || !isId(userId)) return textResponse('Missing the project or its owner.', 400)
+      let body: unknown
+      try {
+        body = await request.json()
+      } catch {
+        return textResponse('Not a project.', 400)
+      }
+      const reading = readProjectSeed(body)
+      if (!reading.ok) return textResponse('Not a project.', 400)
+      const outcome = await this.core.create(projectId, userId, reading.seed)
+      return textResponse(outcome, outcome === 'created' ? 201 : 409)
+    }
+    if (request.headers.get('Upgrade') !== 'websocket') {
+      return textResponse('This address only accepts a connection that is opening a shared project.', 426)
+    }
+    const person = personFromHeaders(request.headers)
+    if (!person) return textResponse('Missing the signed-in person.', 400)
+    const pair = new WebSocketPair()
+    const client = pair[0]
+    const server = pair[1]
+    this.ctx.acceptWebSocket(server)
+    this.core.accept(wrapProjectSocket(server), person)
+    return new Response(null, { status: 101, webSocket: client })
+  }
+
+  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    await this.core.onMessage(wrapProjectSocket(ws), message)
+  }
+
+  async webSocketClose(ws: WebSocket): Promise<void> {
+    await this.core.onClose(wrapProjectSocket(ws))
+  }
+
+  async webSocketError(ws: WebSocket): Promise<void> {
+    // As `SessionRoom`: an error is treated as a close; `onClose` is harmless twice.
+    await this.core.onClose(wrapProjectSocket(ws))
   }
 
   async alarm(): Promise<void> {

@@ -1,0 +1,251 @@
+/**
+ * The project server's tests run the real `ProjectRoomCore` over the real queries on
+ * `node:sqlite`, with studios that are real `SharedProjectClient`s from `@katib/core`, joined
+ * to it by in-process pipes. Each pipe holds what is in flight in each direction, so a test
+ * decides exactly when a message arrives: two people's changes can cross on the way, a
+ * connection can drop with messages still unsent, and the core can be thrown away and built
+ * again between two messages, as hibernation does. Not a `.test.ts` file: no assertions here.
+ */
+
+import type { DatabaseSync } from 'node:sqlite'
+import type { Node as PMNode } from 'prosemirror-model'
+import { canvasSchema } from '@katib/core/canvasSchema'
+import { SharedProjectClient, type ProjectRole } from '@katib/core/sharedProject'
+import {
+  ProjectRoomCore,
+  type HistoryBucket,
+  type ProjectAlarms,
+  type ProjectPerson,
+  type ProjectSocket,
+} from '../projectRoom'
+import { ProjectRoomStore, type ProjectSql, type SqlValue } from '../projectRoomStore'
+
+type DatabaseSyncClass = typeof import('node:sqlite').DatabaseSync
+
+/** `ProjectSql` over one in-memory `node:sqlite` database, as the Durable Object's own SQLite. */
+export function sqliteProjectSql(DatabaseSyncCtor: DatabaseSyncClass): { sql: ProjectSql; db: DatabaseSync } {
+  const db = new DatabaseSyncCtor(':memory:')
+  const sql: ProjectSql = {
+    exec<T>(query: string, ...bindings: SqlValue[]): T[] {
+      return db.prepare(query).all(...bindings) as T[]
+    },
+    transaction<T>(fn: () => T): T {
+      db.exec('BEGIN')
+      try {
+        const result = fn()
+        db.exec('COMMIT')
+        return result
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+    },
+  }
+  return { sql, db }
+}
+
+export class FakeAlarms implements ProjectAlarms {
+  at: number | null = null
+  async get(): Promise<number | null> {
+    return this.at
+  }
+  async set(scheduledTimeMs: number): Promise<void> {
+    this.at = scheduledTimeMs
+  }
+}
+
+export class FakeBucket implements HistoryBucket {
+  readonly objects = new Map<string, { body: string; customMetadata: Record<string, string> }>()
+  failing = false
+  async put(key: string, body: string, customMetadata: Record<string, string>): Promise<void> {
+    if (this.failing) throw new Error('R2 is down')
+    this.objects.set(key, { body, customMetadata })
+  }
+}
+
+/** The server end of one connection. What it sends waits in `toClient` until delivered. */
+export class FakeSocket implements ProjectSocket {
+  readonly toClient: string[] = []
+  open = true
+  closeCode: number | null = null
+  private attachment: unknown
+  /** Called with every message at the moment the server sends it. */
+  onSend: ((text: string) => void) | null = null
+
+  send(data: string): void {
+    if (!this.open) throw new Error("Can't call WebSocket send() after close()")
+    this.onSend?.(data)
+    this.toClient.push(data)
+  }
+  close(code?: number): void {
+    this.open = false
+    this.closeCode = code ?? 1000
+  }
+  getAttachment(): unknown {
+    return this.attachment === undefined ? undefined : structuredClone(this.attachment)
+  }
+  setAttachment(value: unknown): void {
+    this.attachment = structuredClone(value)
+  }
+}
+
+/** One studio joined to the server: its client, its socket, and what is in flight. */
+export interface Pipe {
+  readonly name: string
+  readonly userId: string
+  readonly client: SharedProjectClient
+  socket: FakeSocket
+  toServer: string[]
+}
+
+export class Harness {
+  readonly store: ProjectRoomStore
+  readonly alarms = new FakeAlarms()
+  readonly bucket = new FakeBucket()
+  readonly pipes: Pipe[] = []
+  core: ProjectRoomCore
+  now = 1_790_000_000_000
+  private socketCount = 0
+
+  constructor(readonly sql: ProjectSql) {
+    this.store = new ProjectRoomStore(sql)
+    this.core = this.buildCore()
+  }
+
+  private buildCore(): ProjectRoomCore {
+    return new ProjectRoomCore({
+      store: this.store,
+      sockets: { sockets: () => this.pipes.map((pipe) => pipe.socket).filter((socket) => socket.open) },
+      alarms: this.alarms,
+      history: this.bucket,
+      nowMs: () => this.now,
+      newId: () => `socket-${(this.socketCount += 1)}`,
+    })
+  }
+
+  /** What hibernation does: the object is thrown away and a fresh one built over the same storage. */
+  rebuildCore(): void {
+    this.core = this.buildCore()
+  }
+
+  /** A studio for this person, joined (its join frame waiting to be delivered). */
+  open(name: string, userId: string, role: ProjectRole, client?: SharedProjectClient): Pipe {
+    const socket = new FakeSocket()
+    this.core.accept(socket, { userId, name, role } satisfies ProjectPerson)
+    const studio = client ?? new SharedProjectClient({ clientId: `${userId}:${name}` })
+    const pipe: Pipe = { name, userId, client: studio, socket, toServer: [] }
+    this.pipes.push(pipe)
+    studio.connect((text) => pipe.toServer.push(text))
+    return pipe
+  }
+
+  /** The connection drops: whatever was still in flight is lost. */
+  async drop(pipe: Pipe): Promise<void> {
+    pipe.socket.close(1006)
+    pipe.toServer = []
+    pipe.socket.toClient.length = 0
+    pipe.client.disconnect()
+    await this.core.onClose(pipe.socket)
+  }
+
+  /** The same studio connects again on a new socket. */
+  reopen(pipe: Pipe, role: ProjectRole): void {
+    const socket = new FakeSocket()
+    socket.onSend = pipe.socket.onSend
+    this.core.accept(socket, { userId: pipe.userId, name: pipe.name, role })
+    pipe.socket = socket
+    pipe.toServer = []
+    pipe.client.connect((text) => pipe.toServer.push(text))
+  }
+
+  /** Delivers what this studio has sent so far to the server, in order. */
+  async up(pipe: Pipe): Promise<void> {
+    while (pipe.toServer.length > 0) {
+      const text = pipe.toServer.shift()!
+      if (pipe.socket.open) await this.core.onMessage(pipe.socket, text)
+    }
+  }
+
+  /** Delivers what the server has sent this studio so far. */
+  down(pipe: Pipe): void {
+    while (pipe.socket.toClient.length > 0) pipe.client.receive(pipe.socket.toClient.shift()!)
+  }
+
+  /** Runs every connection until nothing is left in flight anywhere. */
+  async settle(): Promise<void> {
+    for (let round = 0; round < 1000; round += 1) {
+      let moved = false
+      for (const pipe of this.pipes) {
+        if (!pipe.socket.open) continue
+        if (pipe.toServer.length > 0) {
+          moved = true
+          await this.up(pipe)
+        }
+      }
+      for (const pipe of this.pipes) {
+        if (!pipe.socket.open) continue
+        if (pipe.socket.toClient.length > 0) {
+          moved = true
+          this.down(pipe)
+        }
+      }
+      if (!moved) return
+    }
+    throw new Error('the harness did not settle')
+  }
+}
+
+const s = canvasSchema
+
+/** A manuscript: a title and sections, each a heading and one paragraph. */
+export function makeDoc(sections: readonly { id: string; text: string }[], title = 'A title'): PMNode {
+  return s.node('doc', null, [
+    s.node('title', null, title ? [s.text(title)] : []),
+    ...sections.map(({ id, text }) =>
+      s.node('section', { id }, [s.node('heading', null, [s.text(`Heading ${id}`)]), s.node('paragraph', null, text ? [s.text(text)] : [])]),
+    ),
+  ])
+}
+
+/** Where a section starts and ends in the document, or `null`. */
+export function sectionRange(doc: PMNode, sectionId: string): { from: number; to: number } | null {
+  let range: { from: number; to: number } | null = null
+  doc.forEach((node, offset) => {
+    if (node.type.name === 'section' && node.attrs.id === sectionId) range = { from: offset, to: offset + node.nodeSize }
+  })
+  return range
+}
+
+/** The position just inside the end of a section's first paragraph. */
+export function endOfParagraph(doc: PMNode, sectionId: string): number {
+  const range = sectionRange(doc, sectionId)
+  if (!range) throw new Error(`no section ${sectionId}`)
+  const section = doc.nodeAt(range.from)!
+  return range.from + 1 + section.child(0).nodeSize + 1 + section.child(1).content.size
+}
+
+export function sectionText(doc: PMNode, sectionId: string): string | null {
+  const range = sectionRange(doc, sectionId)
+  return range ? doc.nodeAt(range.from)!.child(1).textContent : null
+}
+
+export function sectionOrder(doc: PMNode): string[] {
+  const ids: string[] = []
+  doc.forEach((node) => {
+    if (node.type.name === 'section') ids.push(String(node.attrs.id))
+  })
+  return ids
+}
+
+/** One keystroke: `text` typed at the end of a section's first paragraph. */
+export function type(pipe: Pipe, documentId: string, sectionId: string, text: string): void {
+  const state = pipe.client.documentState(documentId)!
+  pipe.client.dispatch(documentId, state.tr.insertText(text, endOfParagraph(state.doc, sectionId)))
+}
+
+/** A whole section deleted, as a person selecting it and pressing Delete would. */
+export function deleteSection(pipe: Pipe, documentId: string, sectionId: string): void {
+  const state = pipe.client.documentState(documentId)!
+  const range = sectionRange(state.doc, sectionId)!
+  pipe.client.dispatch(documentId, state.tr.delete(range.from, range.to))
+}

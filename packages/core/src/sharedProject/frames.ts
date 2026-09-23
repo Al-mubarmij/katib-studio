@@ -1,0 +1,570 @@
+/**
+ * The wire between a studio and the project server (S-3; ADR 0236 §4): what a studio says
+ * to the one Durable Object that holds a shared project, and what the object says back.
+ * Plain JSON text over a WebSocket, one frame per message, parsed strictly both ways in the
+ * style of the studio's `features/cowriting/protocol.ts` and `@katib/core/liveSession`:
+ * `hasExactlyKeys`, so an extra or missing field is refused outright, never a best-effort
+ * guess. A frame that "mostly" parses is exactly how a corrupted or hostile payload gets
+ * treated as real content.
+ *
+ * The shapes follow three named precedents and add nothing of their own:
+ *  - The manuscript is `prosemirror-collab` with the server as the central authority, as the
+ *    ProseMirror website's collab demo server runs it (grounding part C §1): a client submits
+ *    steps against a version; the server confirms them, in order, with the client id of each
+ *    step; a client too far behind gets the whole document.
+ *  - Everything else is records by id (`records.ts`), the server ordering them, the last value
+ *    winning per property (Figma, `research/live-records-by-id.md`).
+ *  - A section move goes as what the person meant, "this section before that one", and the
+ *    server performs it on its current document (ADR 0236 §4, "Moves").
+ *
+ * Every frame that names a document carries its id. Who sent a frame is never taken from the
+ * frame: the server knows the person from the signed-in socket, and stamps their id, name and
+ * colour itself.
+ *
+ * A client counts the frames it sends that change records, move a section or add a document
+ * (`ref`, from 1). The server keeps the last number it accepted from each client, so a frame
+ * sent again after a dropped connection is never applied twice, and it answers every
+ * confirmation and refusal with the number, so the client knows which of its changes it is.
+ */
+
+import type { RecordOp, RecordProperties } from './records'
+import { isProjectRole, type ProjectRole } from './roles'
+
+// ---------------------------------------------------------------------------
+// Limits
+// ---------------------------------------------------------------------------
+
+export const SHARED_PROJECT_LIMITS = {
+  /**
+   * One WebSocket message's ceiling, in UTF-8 bytes: 1 MiB. Cloudflare lets a Durable Object
+   * receive a WebSocket message of up to 32 MiB ("WebSocket message size | 32 MiB (only for
+   * received messages)", developers.cloudflare.com/durable-objects/platform/limits/, read
+   * 2026-09-23); a thirty-second of that stays well under it. Anything larger goes in pieces.
+   */
+  maxWireFrameBytes: 1_048_576,
+  /** The largest frame the server joins back together from pieces: 16 MiB. */
+  maxJoinedFrameBytes: 16_777_216,
+  /** Steps kept per document, as the reference server caps its history (`MAX_STEP_HISTORY`). */
+  maxStepHistory: 10_000,
+  /** The longest id any frame may carry: a client, a document, a section, a record, a collection. */
+  maxIdLength: 200,
+} as const
+
+/** The client id the server stamps on the steps of a move it performed itself. No client may
+ *  use it: a client's id always starts with its person's id and a colon. */
+export const SERVER_CLIENT_ID = 'server'
+
+// ---------------------------------------------------------------------------
+// Client to server
+// ---------------------------------------------------------------------------
+
+/** One document a client already holds, and the version its copy stands at. */
+export interface HeldDocument {
+  readonly documentId: string
+  readonly version: number
+}
+
+/**
+ * Join, or join again after a dropped connection. `clientId` is the client's own id, kept for
+ * the life of the client object across reconnects (`prosemirror-collab` recognises a client's
+ * own confirmed steps by it); it must start with the signed-in person's id and a colon.
+ * `documents` is every document the client already holds; empty on a first join.
+ */
+export interface JoinFrame {
+  readonly t: 'join'
+  readonly clientId: string
+  readonly documents: readonly HeldDocument[]
+}
+
+/** Steps for one document (`sendableSteps`' own shape), against `version`. */
+export interface SubmitStepsFrame {
+  readonly t: 'steps'
+  readonly documentId: string
+  readonly version: number
+  readonly steps: readonly unknown[]
+}
+
+/** Record changes, applied by the server all together or not at all. */
+export interface SubmitRecordsFrame {
+  readonly t: 'records'
+  readonly ref: number
+  readonly ops: readonly RecordOp[]
+}
+
+/** Move a section before another one, or to the end (`before: null`). */
+export interface MoveSectionFrame {
+  readonly t: 'move'
+  readonly ref: number
+  readonly documentId: string
+  readonly sectionId: string
+  readonly before: string | null
+}
+
+/** Add a new document to the project, its manuscript as ProseMirror JSON. */
+export interface AddDocumentFrame {
+  readonly t: 'add-document'
+  readonly ref: number
+  readonly documentId: string
+  readonly doc: unknown
+}
+
+/**
+ * Where I am: the document I am in (`null` for none), and my selection in it, true of that
+ * document at `version` (a confirmed version: a client sends this only while it has no
+ * unconfirmed steps there, as the studio's own co-writing presence does).
+ */
+export interface SendPresenceFrame {
+  readonly t: 'presence'
+  readonly documentId: string | null
+  readonly version: number | null
+  readonly anchor: number | null
+  readonly head: number | null
+}
+
+/** One numbered slice of a frame too large to send whole (`pieces.ts`). Either direction. */
+export interface PieceFrame {
+  readonly t: 'piece'
+  readonly batch: string
+  readonly index: number
+  readonly count: number
+  readonly chunk: string
+}
+
+export type ClientFrame =
+  | JoinFrame
+  | SubmitStepsFrame
+  | SubmitRecordsFrame
+  | MoveSectionFrame
+  | AddDocumentFrame
+  | SendPresenceFrame
+  | PieceFrame
+
+// ---------------------------------------------------------------------------
+// Server to client
+// ---------------------------------------------------------------------------
+
+/** One document in the answer to a join: its version, and the whole manuscript, or `null`
+ *  when the client holds it at a version the step log still reaches (the missing steps follow
+ *  as `steps` frames). */
+export interface ProjectDocument {
+  readonly documentId: string
+  readonly version: number
+  readonly doc: unknown
+}
+
+/**
+ * The answer to a join: the person's role; `ref`, the last change of this client's that the
+ * server accepted (everything numbered up to it is in what follows); `seq`, the last record
+ * change the snapshot holds; every record; every document.
+ */
+export interface ProjectFrame {
+  readonly t: 'project'
+  readonly role: ProjectRole
+  readonly ref: number
+  readonly seq: number
+  readonly collections: RecordsCollections
+  readonly documents: readonly ProjectDocument[]
+}
+
+export type RecordsCollections = Readonly<Record<string, Readonly<Record<string, RecordProperties>>>>
+
+/**
+ * Steps the server accepted for one document, `version` being the version before them, with
+ * each step's client id. `move` is present when the server made these steps itself, moving a
+ * section for client `origin` (its frame `ref`); a move that changed nothing has no steps.
+ */
+export interface ConfirmedStepsFrame {
+  readonly t: 'steps'
+  readonly documentId: string
+  readonly version: number
+  readonly steps: readonly unknown[]
+  readonly clientIDs: readonly string[]
+  readonly move?: { readonly origin: string; readonly ref: number }
+}
+
+/** One document whole: a client too far behind, a client whose steps were refused, or a
+ *  document just added. */
+export interface DocumentFrame {
+  readonly t: 'document'
+  readonly documentId: string
+  readonly version: number
+  readonly doc: unknown
+}
+
+/** Record changes the server accepted: their sequence number, who made them (`by`, the
+ *  person's id), when (`at`, milliseconds), and the client and frame they came from. `ops` are
+ *  only those that changed something, so it may be empty: a change to a record someone had
+ *  deleted is still an answer to its sender. */
+export interface ConfirmedRecordsFrame {
+  readonly t: 'records'
+  readonly seq: number
+  readonly by: string
+  readonly at: number
+  readonly origin: string
+  readonly ref: number
+  readonly ops: readonly RecordOp[]
+}
+
+/** One person here: one open studio (a person with two tabs open is here twice). */
+export interface Person {
+  /** The client's id. */
+  readonly id: string
+  readonly userId: string
+  readonly name: string
+  /** An index into the studio's caret colours, the lowest one free when they joined. */
+  readonly color: number
+  readonly documentId: string | null
+  readonly version: number | null
+  readonly anchor: number | null
+  readonly head: number | null
+}
+
+/** Everyone here, whole, each time anyone arrives, leaves or moves. */
+export interface PresenceFrame {
+  readonly t: 'presence'
+  readonly people: readonly Person[]
+}
+
+export const REFUSAL_REASONS = ['bad-frame', 'not-allowed', 'gone', 'exists', 'too-large', 'no-project'] as const
+export type RefusalReason = (typeof REFUSAL_REASONS)[number]
+
+/**
+ * A change the server did not accept, and why: `bad-frame` (malformed, or steps that do not
+ * apply), `not-allowed` (the sender's role), `gone` (a move whose section or target no longer
+ * exists), `exists` (a document id already in the project), `too-large` (more than storage
+ * holds in one row), `no-project` (the project has not been created on the server). `ref`
+ * names the refused frame; `documentId` the document. Refused steps are followed by the
+ * document whole, so the sender starts again from what is there.
+ */
+export interface RefusedFrame {
+  readonly t: 'refused'
+  readonly reason: RefusalReason
+  readonly ref?: number
+  readonly documentId?: string
+}
+
+export type ServerFrame =
+  | ProjectFrame
+  | ConfirmedStepsFrame
+  | DocumentFrame
+  | ConfirmedRecordsFrame
+  | PresenceFrame
+  | RefusedFrame
+  | PieceFrame
+
+// ---------------------------------------------------------------------------
+// Parsing — strict both ways
+// ---------------------------------------------------------------------------
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function hasExactlyKeys(record: Record<string, unknown>, keys: readonly string[]): boolean {
+  const actual = Object.keys(record)
+  return actual.length === keys.length && keys.every((key) => actual.includes(key))
+}
+
+/** The keys `required`, plus each of `optional` the record actually has. */
+function withOptional(record: Record<string, unknown>, required: readonly string[], optional: readonly string[]): string[] {
+  return [...required, ...optional.filter((key) => key in record)]
+}
+
+export function isId(value: unknown): value is string {
+  return typeof value === 'string' && value !== '' && value.length <= SHARED_PROJECT_LIMITS.maxIdLength
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+function isRef(value: unknown): value is number {
+  return isCount(value) && value >= 1
+}
+
+function isCountOrNull(value: unknown): value is number | null {
+  return value === null || isCount(value)
+}
+
+function isIdOrNull(value: unknown): value is string | null {
+  return value === null || isId(value)
+}
+
+export function parseRecordOp(value: unknown): RecordOp | null {
+  if (!isPlainObject(value)) return null
+  if (value.op === 'delete') {
+    return hasExactlyKeys(value, ['op', 'collection', 'id']) && isId(value.collection) && isId(value.id)
+      ? { op: 'delete', collection: value.collection, id: value.id }
+      : null
+  }
+  if (value.op === 'create' || value.op === 'set') {
+    return hasExactlyKeys(value, ['op', 'collection', 'id', 'properties']) &&
+      isId(value.collection) &&
+      isId(value.id) &&
+      isPlainObject(value.properties)
+      ? { op: value.op, collection: value.collection, id: value.id, properties: value.properties }
+      : null
+  }
+  return null
+}
+
+function parseRecordOps(value: unknown, allowEmpty = false): readonly RecordOp[] | null {
+  if (!Array.isArray(value) || (value.length === 0 && !allowEmpty)) return null
+  const ops: RecordOp[] = []
+  for (const item of value) {
+    const op = parseRecordOp(item)
+    if (!op) return null
+    ops.push(op)
+  }
+  return ops
+}
+
+/** Collection name to record id to properties; property VALUES are the studio's own and are
+ *  not looked into, as a manuscript's content is checked only where it is applied. */
+export function parseCollections(value: unknown): RecordsCollections | null {
+  if (!isPlainObject(value)) return null
+  for (const [name, collection] of Object.entries(value)) {
+    if (!isId(name) || !isPlainObject(collection)) return null
+    for (const [id, record] of Object.entries(collection)) {
+      if (!isId(id) || !isPlainObject(record)) return null
+    }
+  }
+  return value as RecordsCollections
+}
+
+function parseSteps(value: unknown): readonly unknown[] | null {
+  return Array.isArray(value) && value.length > 0 && value.every(isPlainObject) ? value : null
+}
+
+function parsePiece(value: Record<string, unknown>): PieceFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'batch', 'index', 'count', 'chunk'])) return null
+  if (!isId(value.batch) || !isCount(value.index) || !isRef(value.count)) return null
+  if (value.index >= value.count || typeof value.chunk !== 'string') return null
+  return { t: 'piece', batch: value.batch, index: value.index, count: value.count, chunk: value.chunk }
+}
+
+function parseJoin(value: Record<string, unknown>): JoinFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'clientId', 'documents']) || !isId(value.clientId) || !Array.isArray(value.documents)) return null
+  const documents: HeldDocument[] = []
+  const seen = new Set<string>()
+  for (const item of value.documents) {
+    if (!isPlainObject(item) || !hasExactlyKeys(item, ['documentId', 'version'])) return null
+    if (!isId(item.documentId) || !isCount(item.version) || seen.has(item.documentId)) return null
+    seen.add(item.documentId)
+    documents.push({ documentId: item.documentId, version: item.version })
+  }
+  return { t: 'join', clientId: value.clientId, documents }
+}
+
+function parseSubmitSteps(value: Record<string, unknown>): SubmitStepsFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'documentId', 'version', 'steps'])) return null
+  if (!isId(value.documentId) || !isCount(value.version)) return null
+  const steps = parseSteps(value.steps)
+  return steps ? { t: 'steps', documentId: value.documentId, version: value.version, steps } : null
+}
+
+function parseSubmitRecords(value: Record<string, unknown>): SubmitRecordsFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'ref', 'ops']) || !isRef(value.ref)) return null
+  const ops = parseRecordOps(value.ops)
+  return ops ? { t: 'records', ref: value.ref, ops } : null
+}
+
+function parseMove(value: Record<string, unknown>): MoveSectionFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'ref', 'documentId', 'sectionId', 'before'])) return null
+  if (!isRef(value.ref) || !isId(value.documentId) || !isId(value.sectionId) || !isIdOrNull(value.before)) return null
+  if (value.before === value.sectionId) return null
+  return { t: 'move', ref: value.ref, documentId: value.documentId, sectionId: value.sectionId, before: value.before }
+}
+
+function parseAddDocument(value: Record<string, unknown>): AddDocumentFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'ref', 'documentId', 'doc'])) return null
+  if (!isRef(value.ref) || !isId(value.documentId) || !isPlainObject(value.doc)) return null
+  return { t: 'add-document', ref: value.ref, documentId: value.documentId, doc: value.doc }
+}
+
+/** A place in a document: no document and no positions; or a document, with both positions
+ *  and their version, or none of the three. */
+function isPlace(documentId: unknown, version: unknown, anchor: unknown, head: unknown): boolean {
+  if (!isIdOrNull(documentId) || !isCountOrNull(version) || !isCountOrNull(anchor) || !isCountOrNull(head)) return false
+  const positions = [version, anchor, head]
+  if (documentId === null) return positions.every((item) => item === null)
+  return positions.every((item) => item === null) || positions.every((item) => item !== null)
+}
+
+function parseSendPresence(value: Record<string, unknown>): SendPresenceFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'documentId', 'version', 'anchor', 'head'])) return null
+  if (!isPlace(value.documentId, value.version, value.anchor, value.head)) return null
+  return {
+    t: 'presence',
+    documentId: value.documentId as string | null,
+    version: value.version as number | null,
+    anchor: value.anchor as number | null,
+    head: value.head as number | null,
+  }
+}
+
+/** `value` (already-parsed JSON) to a frame a client sends, or `null` for anything malformed. */
+export function parseClientFrame(value: unknown): ClientFrame | null {
+  if (!isPlainObject(value)) return null
+  switch (value.t) {
+    case 'join':
+      return parseJoin(value)
+    case 'steps':
+      return parseSubmitSteps(value)
+    case 'records':
+      return parseSubmitRecords(value)
+    case 'move':
+      return parseMove(value)
+    case 'add-document':
+      return parseAddDocument(value)
+    case 'presence':
+      return parseSendPresence(value)
+    case 'piece':
+      return parsePiece(value)
+    default:
+      return null
+  }
+}
+
+function parseProjectDocuments(value: unknown): readonly ProjectDocument[] | null {
+  if (!Array.isArray(value)) return null
+  const documents: ProjectDocument[] = []
+  const seen = new Set<string>()
+  for (const item of value) {
+    if (!isPlainObject(item) || !hasExactlyKeys(item, ['documentId', 'version', 'doc'])) return null
+    if (!isId(item.documentId) || !isCount(item.version) || seen.has(item.documentId)) return null
+    if (item.doc !== null && !isPlainObject(item.doc)) return null
+    seen.add(item.documentId)
+    documents.push({ documentId: item.documentId, version: item.version, doc: item.doc })
+  }
+  return documents
+}
+
+function parseProject(value: Record<string, unknown>): ProjectFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'role', 'ref', 'seq', 'collections', 'documents'])) return null
+  if (!isProjectRole(value.role) || !isCount(value.ref) || !isCount(value.seq)) return null
+  const collections = parseCollections(value.collections)
+  const documents = parseProjectDocuments(value.documents)
+  if (!collections || !documents) return null
+  return { t: 'project', role: value.role, ref: value.ref, seq: value.seq, collections, documents }
+}
+
+function parseConfirmedSteps(value: Record<string, unknown>): ConfirmedStepsFrame | null {
+  if (!hasExactlyKeys(value, withOptional(value, ['t', 'documentId', 'version', 'steps', 'clientIDs'], ['move']))) return null
+  if (!isId(value.documentId) || !isCount(value.version)) return null
+  if (!Array.isArray(value.steps) || !value.steps.every(isPlainObject)) return null
+  if (!Array.isArray(value.clientIDs) || value.clientIDs.length !== value.steps.length || !value.clientIDs.every(isId)) return null
+  const base = {
+    t: 'steps' as const,
+    documentId: value.documentId,
+    version: value.version,
+    steps: value.steps,
+    clientIDs: value.clientIDs as string[],
+  }
+  if (!('move' in value)) return value.steps.length > 0 ? base : null
+  const move = value.move
+  if (!isPlainObject(move) || !hasExactlyKeys(move, ['origin', 'ref']) || !isId(move.origin) || !isRef(move.ref)) return null
+  return { ...base, move: { origin: move.origin, ref: move.ref } }
+}
+
+function parseDocument(value: Record<string, unknown>): DocumentFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'documentId', 'version', 'doc'])) return null
+  if (!isId(value.documentId) || !isCount(value.version) || !isPlainObject(value.doc)) return null
+  return { t: 'document', documentId: value.documentId, version: value.version, doc: value.doc }
+}
+
+function parseConfirmedRecords(value: Record<string, unknown>): ConfirmedRecordsFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'seq', 'by', 'at', 'origin', 'ref', 'ops'])) return null
+  if (!isRef(value.seq) || !isId(value.by) || !isCount(value.at) || !isId(value.origin) || !isRef(value.ref)) return null
+  const ops = parseRecordOps(value.ops, true)
+  return ops ? { t: 'records', seq: value.seq, by: value.by, at: value.at, origin: value.origin, ref: value.ref, ops } : null
+}
+
+function parsePerson(value: unknown): Person | null {
+  if (!isPlainObject(value)) return null
+  if (!hasExactlyKeys(value, ['id', 'userId', 'name', 'color', 'documentId', 'version', 'anchor', 'head'])) return null
+  if (!isId(value.id) || !isId(value.userId) || typeof value.name !== 'string' || !isCount(value.color)) return null
+  if (!isPlace(value.documentId, value.version, value.anchor, value.head)) return null
+  return {
+    id: value.id,
+    userId: value.userId,
+    name: value.name,
+    color: value.color,
+    documentId: value.documentId as string | null,
+    version: value.version as number | null,
+    anchor: value.anchor as number | null,
+    head: value.head as number | null,
+  }
+}
+
+function parsePresence(value: Record<string, unknown>): PresenceFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'people']) || !Array.isArray(value.people)) return null
+  const people: Person[] = []
+  for (const item of value.people) {
+    const person = parsePerson(item)
+    if (!person) return null
+    people.push(person)
+  }
+  return { t: 'presence', people }
+}
+
+function parseRefused(value: Record<string, unknown>): RefusedFrame | null {
+  if (!hasExactlyKeys(value, withOptional(value, ['t', 'reason'], ['ref', 'documentId']))) return null
+  if (typeof value.reason !== 'string' || !(REFUSAL_REASONS as readonly string[]).includes(value.reason)) return null
+  if ('ref' in value && !isRef(value.ref)) return null
+  if ('documentId' in value && !isId(value.documentId)) return null
+  return {
+    t: 'refused',
+    reason: value.reason as RefusalReason,
+    ...(typeof value.ref === 'number' ? { ref: value.ref } : {}),
+    ...(typeof value.documentId === 'string' ? { documentId: value.documentId } : {}),
+  }
+}
+
+/** `value` (already-parsed JSON) to a frame the server sends, or `null` for anything malformed. */
+export function parseServerFrame(value: unknown): ServerFrame | null {
+  if (!isPlainObject(value)) return null
+  switch (value.t) {
+    case 'project':
+      return parseProject(value)
+    case 'steps':
+      return parseConfirmedSteps(value)
+    case 'document':
+      return parseDocument(value)
+    case 'records':
+      return parseConfirmedRecords(value)
+    case 'presence':
+      return parsePresence(value)
+    case 'refused':
+      return parseRefused(value)
+    case 'piece':
+      return parsePiece(value)
+    default:
+      return null
+  }
+}
+
+/** A frame's JSON text — what goes on the wire, whole or cut into pieces (`pieces.ts`). */
+export function encodeFrame(frame: ClientFrame | ServerFrame): string {
+  return JSON.stringify(frame)
+}
+
+function parseText<F>(text: string, parse: (value: unknown) => F | null): F | null {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    return null
+  }
+  return parse(value)
+}
+
+/** One message's text to a client frame, or `null` for anything that is not one. */
+export function decodeClientFrame(text: string): ClientFrame | null {
+  return parseText(text, parseClientFrame)
+}
+
+/** One message's text to a server frame, or `null` for anything that is not one. */
+export function decodeServerFrame(text: string): ServerFrame | null {
+  return parseText(text, parseServerFrame)
+}

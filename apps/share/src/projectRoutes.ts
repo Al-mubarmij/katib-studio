@@ -1,0 +1,147 @@
+/**
+ * Shared projects (S-3; ADR 0236 §4) — the HTTP surface of the project server:
+ *
+ *  - `POST /api/projects`: a signed-in person shares a project. The body is the whole project
+ *    (`readProjectSeed`: a name, every document's manuscript, every record); the Worker checks
+ *    it, writes the `shared_project` row with the person as its owner (S-2's tables), then
+ *    fills the project's own Durable Object from it. Answers `201 { id }`. S-5 calls it.
+ *  - `GET /api/projects/:id/live`: the WebSocket a studio holds while the project is open.
+ *    Only for a signed-in person (Better Auth's session, S-2) with a role on the project
+ *    (`roleOn`, S-2's tables); no role, no socket. The Worker hands the person's id, name and
+ *    role to the object in headers it sets itself, having removed any the request carried.
+ *
+ * The same checks, in the same order, as `/live` and `/api/auth` already make: a WebSocket
+ * upgrade is not subject to CORS, so the origin check is this file's own; `POST` answers an
+ * allowed origin with credentialed CORS (`accountRoutes.ts`'s helpers) and refuses any other.
+ * Plain fetch-API types only, so it runs under plain Node `vitest`; `index.ts` passes in the
+ * real bindings. `null` means "not one of these routes".
+ */
+
+import { isId } from '@katib/core/sharedProject'
+import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
+import type { SessionReader } from './auth'
+import { roleOn, type ProjectAccessReader } from './projectRoles'
+import { readProjectSeed } from './projectRoom'
+import type { ProjectCreator } from './projectsStore'
+
+/** The one shape this file needs from the `PROJECT` Durable Object namespace. */
+export interface ProjectRoomNamespace {
+  idFromName(name: string): unknown
+  get(id: unknown): { fetch(request: Request): Promise<Response> }
+}
+
+/** The headers the Worker sets on a request it passes to a project's object. */
+export const PROJECT_HEADERS = {
+  projectId: 'X-Katib-Project-Id',
+  userId: 'X-Katib-User-Id',
+  /** URI-encoded: a header carries Latin-1 only, and a name may be Arabic. */
+  userName: 'X-Katib-User-Name',
+  role: 'X-Katib-Role',
+} as const
+
+/** Where the Worker asks a project's object to fill itself (never reachable from outside:
+ *  a Durable Object is reached only through its binding). */
+export const PROJECT_CREATE_URL = 'https://project-room.internal/create'
+
+export interface ProjectRouteDeps {
+  allowedOrigins: string[]
+  /** Reads the signed-in person; `null` when sign-in is not configured (no `BETTER_AUTH_SECRET`). */
+  sessions: SessionReader | null
+  projects: ProjectAccessReader & ProjectCreator
+  rooms: ProjectRoomNamespace
+  newProjectId: () => string
+  nowMs: () => number
+}
+
+const LIVE_PATH = /^\/api\/projects\/([^/]+)\/live$/
+const PROJECTS_PATH = '/api/projects'
+
+const PLAIN_TEXT_HEADERS = { 'Content-Type': 'text/plain; charset=utf-8', ...API_SECURITY_HEADERS } as const
+
+function textResponse(body: string, status: number): Response {
+  return new Response(`${body}\n`, { status, headers: PLAIN_TEXT_HEADERS })
+}
+
+export async function handleProjectRequest(request: Request, url: URL, deps: ProjectRouteDeps): Promise<Response | null> {
+  if (url.pathname !== PROJECTS_PATH && !url.pathname.startsWith(`${PROJECTS_PATH}/`)) return null
+  const live = LIVE_PATH.exec(url.pathname)
+  if (live) return openLive(request, decodeURIComponent(live[1]!), deps)
+  if (url.pathname === PROJECTS_PATH) return createProject(request, deps)
+  return textResponse('Not found.', 404)
+}
+
+async function openLive(request: Request, projectId: string, deps: ProjectRouteDeps): Promise<Response> {
+  if (request.headers.get('Upgrade') !== 'websocket') {
+    return textResponse('This address only accepts a connection that is opening a shared project.', 426)
+  }
+  // A WebSocket upgrade is not subject to CORS: this check is the only thing standing between
+  // an unlisted site and a signed-in person's project (the same reasoning as `/live`).
+  const origin = request.headers.get('Origin')
+  if (!origin || !deps.allowedOrigins.includes(origin)) {
+    return textResponse('This site is not allowed to open a shared project here.', 403)
+  }
+  if (!isId(projectId)) return textResponse('This project address is not valid.', 400)
+  if (!deps.sessions) return textResponse('Sign-in is not configured on this server.', 503)
+  const person = await deps.sessions.personFor(request)
+  if (!person) return textResponse('Sign in to open this project.', 401)
+  const role = await roleOn(deps.projects, projectId, person.id)
+  if (!role) return textResponse('You do not have access to this project.', 403)
+
+  const headers = new Headers(request.headers)
+  for (const name of Object.values(PROJECT_HEADERS)) headers.delete(name)
+  headers.set(PROJECT_HEADERS.projectId, projectId)
+  headers.set(PROJECT_HEADERS.userId, person.id)
+  headers.set(PROJECT_HEADERS.userName, encodeURIComponent(person.name))
+  headers.set(PROJECT_HEADERS.role, role)
+  const room = deps.rooms.get(deps.rooms.idFromName(projectId))
+  return room.fetch(new Request(request.url, { method: 'GET', headers }))
+}
+
+async function createProject(request: Request, deps: ProjectRouteDeps): Promise<Response> {
+  const origin = request.headers.get('Origin')
+  const cors = credentialedCorsHeaders(origin, deps.allowedOrigins)
+  if (origin && !cors) return new Response(null, { status: 403, headers: API_SECURITY_HEADERS })
+  const corsHeaders = cors ?? {}
+  if (request.method === 'OPTIONS') {
+    return cors ? preflightResponse(cors) : new Response(null, { status: 403, headers: API_SECURITY_HEADERS })
+  }
+  if (request.method !== 'POST') return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
+  if (!deps.sessions) return jsonResponse({ error: 'sign-in-not-configured' }, 503, corsHeaders)
+  const person = await deps.sessions.personFor(request)
+  if (!person) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return jsonResponse({ error: 'bad-project' }, 400, corsHeaders)
+  }
+  const reading = readProjectSeed(body)
+  if (!reading.ok) return jsonResponse({ error: reading.reason === 'too-large' ? 'too-large' : 'bad-project' }, reading.reason === 'too-large' ? 413 : 400, corsHeaders)
+
+  const id = deps.newProjectId()
+  await deps.projects.createProject({ id, name: reading.seed.name, ownerUserId: person.id, at: deps.nowMs() })
+  const room = deps.rooms.get(deps.rooms.idFromName(id))
+  let filled: Response
+  try {
+    filled = await room.fetch(
+      new Request(PROJECT_CREATE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          [PROJECT_HEADERS.projectId]: id,
+          [PROJECT_HEADERS.userId]: person.id,
+        },
+        body: JSON.stringify(body),
+      }),
+    )
+  } catch {
+    filled = new Response(null, { status: 500 })
+  }
+  if (filled.status !== 201) {
+    // The row without its content would be a project nobody can open: take it back.
+    await deps.projects.deleteProject(id)
+    return jsonResponse({ error: 'not-stored' }, 500, corsHeaders)
+  }
+  return jsonResponse({ id }, 201, corsHeaders)
+}

@@ -1,0 +1,461 @@
+/**
+ * The project server (S-3; ADR 0236 §4): several studios — real `SharedProjectClient`s from
+ * `@katib/core/sharedProject` — against the real `ProjectRoomCore`, over the real queries on
+ * `node:sqlite`, with the real canvas schema, in one process (`testSupport/projectRoomFakes.ts`).
+ * Each scenario is one the brief names. Skips itself where `node:sqlite` is missing, as the
+ * other SQLite suites do.
+ */
+
+import { describe, expect, it } from 'vitest'
+import { canvasSchema } from '@katib/core/canvasSchema'
+import { decodeServerFrame, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
+import { moveSteps, readProjectSeed, type ProjectSeed } from './projectRoom'
+import { MAX_STEPS_BEHIND } from './projectRoomStore'
+import { loadDatabaseSync } from './testSupport/sqliteD1'
+import {
+  deleteSection,
+  Harness,
+  makeDoc,
+  sectionOrder,
+  sectionText,
+  sqliteProjectSql,
+  type,
+  type Pipe,
+} from './testSupport/projectRoomFakes'
+
+const DatabaseSync = await loadDatabaseSync()
+
+const PROJECT = 'project-1'
+
+function seed(): ProjectSeed {
+  const reading = readProjectSeed({
+    name: 'Episode 12',
+    documents: [
+      { documentId: 'd1', doc: makeDoc([{ id: 's1', text: 'One' }, { id: 's2', text: 'Two' }, { id: 's3', text: 'Three' }]).toJSON() },
+      { documentId: 'd2', doc: makeDoc([{ id: 't1', text: 'Alpha' }]).toJSON() },
+    ],
+    collections: {
+      project: { [PROJECT]: { title: 'Episode 12' } },
+      projectDocuments: { d1: { order: 'a0' }, d2: { order: 'a1' } },
+      comments: { c0: { documentId: 'd1', text: 'Check this' } },
+    },
+  })
+  if (!reading.ok) throw new Error('the seed should read')
+  return reading.seed
+}
+
+async function setup() {
+  const { sql, db } = sqliteProjectSql(DatabaseSync!)
+  const harness = new Harness(sql)
+  expect(await harness.core.create(PROJECT, 'owner', seed())).toBe('created')
+  return { harness, db }
+}
+
+/** Opens a studio for this person and runs it until it has joined. */
+async function join(harness: Harness, name: string, userId: string, role: 'owner' | 'editor' | 'commenter' | 'viewer'): Promise<Pipe> {
+  const pipe = harness.open(name, userId, role)
+  await harness.settle()
+  expect(pipe.client.status()).toBe('live')
+  return pipe
+}
+
+/** Every studio and the server hold the same documents and the same records. */
+function expectConverged(harness: Harness, pipes: readonly Pipe[]): void {
+  for (const documentId of harness.store.documentIds()) {
+    const server = harness.core.currentDocument(documentId)!
+    for (const pipe of pipes) {
+      const state = pipe.client.documentState(documentId)
+      expect(state, `${pipe.name} holds ${documentId}`).toBeDefined()
+      expect(pipe.client.unconfirmedSteps(documentId), `${pipe.name} has nothing waiting in ${documentId}`).toBe(0)
+      expect(pipe.client.version(documentId)).toBe(server.version)
+      expect(state!.doc.toJSON(), `${pipe.name}'s ${documentId}`).toEqual(server.doc.toJSON())
+    }
+  }
+  const records = harness.store.liveRecords()
+  for (const pipe of pipes) {
+    for (const [collection, byId] of Object.entries(records)) {
+      expect(pipe.client.recordIds(collection).sort(), `${pipe.name}'s ${collection}`).toEqual(Object.keys(byId).sort())
+      for (const [id, properties] of Object.entries(byId)) expect(pipe.client.record(collection, id)).toEqual(properties)
+    }
+  }
+}
+
+/** What the server has sent this studio and it has not yet received, pieces joined. */
+function framesSent(pipe: Pipe): ServerFrame[] {
+  const joiner = new PieceJoiner()
+  const frames: ServerFrame[] = []
+  for (const text of pipe.socket.toClient) {
+    const read = readWireText<ServerFrame>(text, joiner, decodeServerFrame)
+    if (read && 'frame' in read) frames.push(read.frame)
+  }
+  return frames
+}
+
+describe.skipIf(!DatabaseSync)('the project server, with several studios', () => {
+  it('sends a joining studio the whole project: every document, every record, its role', async () => {
+    const { harness } = await setup()
+    const editor = await join(harness, 'ana', 'ana', 'editor')
+    expect(editor.client.role()).toBe('editor')
+    expect(editor.client.documentIds().sort()).toEqual(['d1', 'd2'])
+    expect(sectionOrder(editor.client.documentState('d1')!.doc)).toEqual(['s1', 's2', 's3'])
+    expect(editor.client.record('comments', 'c0')).toEqual({ documentId: 'd1', text: 'Check this' })
+    expect(editor.client.people().map((person) => [person.name, person.color])).toEqual([['ana', 0]])
+  })
+
+  it('two people typing in two documents at once converge', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    for (const char of 'hello') {
+      type(ana, 'd1', 's1', char)
+      type(ben, 'd2', 't1', char.toUpperCase())
+      await harness.up(ben)
+      await harness.up(ana)
+      harness.down(ana)
+      harness.down(ben)
+    }
+    await harness.settle()
+    expectConverged(harness, [ana, ben])
+    expect(sectionText(ana.client.documentState('d1')!.doc, 's1')).toBe('Onehello')
+    expect(sectionText(ana.client.documentState('d2')!.doc, 't1')).toBe('AlphaHELLO')
+  })
+
+  it('two people typing in one document converge, neither losing a character', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'owner')
+    for (let i = 0; i < 12; i += 1) {
+      type(ana, 'd1', 's1', 'a')
+      type(ben, 'd1', 's1', 'b')
+      type(ben, 'd1', 's2', 'c')
+      // Their steps cross: each is sent against the version before the other's landed.
+      await harness.up(i % 2 === 0 ? ana : ben)
+      await harness.up(i % 2 === 0 ? ben : ana)
+      harness.down(ana)
+      harness.down(ben)
+    }
+    await harness.settle()
+    expectConverged(harness, [ana, ben])
+    const s1 = sectionText(ana.client.documentState('d1')!.doc, 's1')!
+    expect([...s1].filter((char) => char === 'a')).toHaveLength(12)
+    expect([...s1].filter((char) => char === 'b')).toHaveLength(12)
+    expect(sectionText(ana.client.documentState('d1')!.doc, 's2')).toBe(`Two${'c'.repeat(12)}`)
+    expect(ana.client.droppedSteps('d1') + ben.client.droppedSteps('d1')).toBe(0)
+  })
+
+  it('a section move made while someone types in another section converges, and nothing is lost', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    type(ana, 'd1', 's1', 'x')
+    type(ana, 'd1', 's1', 'y')
+    const ref = ben.client.moveSection('d1', 's3', 's1')
+    // The client does not move anything itself: it waits for the server.
+    expect(sectionOrder(ben.client.documentState('d1')!.doc)).toEqual(['s1', 's2', 's3'])
+    await harness.up(ben) // the move lands first
+    await harness.up(ana) // Ana's typing, now one version behind, is passed over
+    type(ana, 'd1', 's2', 'z') // and she keeps typing while the move is on its way to her
+    harness.down(ana)
+    harness.down(ben)
+    await harness.settle()
+    expectConverged(harness, [ana, ben])
+    const doc = ana.client.documentState('d1')!.doc
+    expect(sectionOrder(doc)).toEqual(['s3', 's1', 's2'])
+    expect(sectionText(doc, 's1')).toBe('Onexy')
+    expect(sectionText(doc, 's2')).toBe('Twoz')
+    expect(sectionText(doc, 's3')).toBe('Three')
+    expect(ben.client.pendingMoves()).toEqual([])
+    expect(ana.client.droppedSteps('d1')).toBe(0)
+    expect(harness.store.clientRef(ben.client.clientId)).toBe(ref)
+  })
+
+  it('refuses a move of a section someone else just deleted', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    const refusals: unknown[] = []
+    ben.client.subscribe((event) => {
+      if (event.type === 'refused') refusals.push(event)
+    })
+    deleteSection(ana, 'd1', 's2')
+    const ref = ben.client.moveSection('d1', 's2', 's1')
+    await harness.up(ana)
+    await harness.up(ben)
+    await harness.settle()
+    expect(refusals).toEqual([{ type: 'refused', reason: 'gone', ref, documentId: 'd1' }])
+    expect(ben.client.pendingMoves()).toEqual([])
+    expectConverged(harness, [ana, ben])
+    expect(sectionOrder(ben.client.documentState('d1')!.doc)).toEqual(['s1', 's3'])
+  })
+
+  it('refuses a viewer\'s and a commenter\'s change to the text, and accepts a commenter\'s comment', async () => {
+    const { harness } = await setup()
+    const editor = await join(harness, 'ana', 'ana', 'editor')
+    const viewer = await join(harness, 'vic', 'vic', 'viewer')
+    const commenter = await join(harness, 'cam', 'cam', 'commenter')
+    type(viewer, 'd1', 's1', 'V')
+    type(commenter, 'd1', 's1', 'C')
+    await harness.settle()
+    for (const pipe of [viewer, commenter]) {
+      expect(sectionText(pipe.client.documentState('d1')!.doc, 's1')).toBe('One')
+      expect(pipe.client.droppedSteps('d1')).toBe(1)
+    }
+    expect(harness.core.currentDocument('d1')!.version).toBe(0)
+
+    commenter.client.changeRecords([{ op: 'create', collection: 'comments', id: 'cam:1', properties: { documentId: 'd1', text: 'Tighten this' } }])
+    const refusedTake = commenter.client.changeRecords([{ op: 'create', collection: 'takes', id: 'cam:2', properties: { documentId: 'd1' } }])
+    const refusedComment = viewer.client.changeRecords([{ op: 'create', collection: 'comments', id: 'vic:1', properties: { documentId: 'd1', text: 'Hm' } }])
+    const refusedMove = viewer.client.moveSection('d1', 's3', null)
+    await harness.settle()
+    expect(editor.client.record('comments', 'cam:1')).toEqual({ documentId: 'd1', text: 'Tighten this' })
+    expect(commenter.client.recordIds('takes')).toEqual([])
+    expect(viewer.client.recordIds('comments').sort()).toEqual(['c0', 'cam:1'])
+    expect(harness.store.clientRef(commenter.client.clientId)).toBe(refusedTake)
+    expect(harness.store.clientRef(viewer.client.clientId)).toBe(refusedMove)
+    expect(refusedComment).toBeLessThan(refusedMove)
+    expectConverged(harness, [editor, viewer, commenter])
+  })
+
+  it('sends a studio that fell more than 10,000 steps behind the whole document, and one exactly 10,000 behind the steps', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const far = await join(harness, 'far', 'far', 'editor')
+    const near = await join(harness, 'near', 'near', 'editor')
+    await harness.drop(far) // at version 0
+    type(ana, 'd1', 's1', '!')
+    await harness.settle()
+    await harness.drop(near) // at version 1
+
+    // Ana types 10,000 more characters, each its own step, sent together.
+    const state = ana.client.documentState('d1')!
+    const tr = state.tr
+    for (let i = 0; i < MAX_STEPS_BEHIND; i += 1) tr.insertText('x', tr.doc.content.size - 2)
+    ana.client.dispatch('d1', tr)
+    await harness.settle()
+    expect(harness.core.currentDocument('d1')!.version).toBe(MAX_STEPS_BEHIND + 1)
+    expect(harness.store.oldestStep('d1')).toBe(1)
+
+    harness.reopen(far, 'editor')
+    harness.reopen(near, 'editor')
+    await harness.up(far)
+    await harness.up(near)
+    const toFar = framesSent(far)
+    const toNear = framesSent(near)
+    await harness.settle()
+    expectConverged(harness, [ana, far, near])
+    // `far` was sent the document whole; `near` only the 10,000 steps it missed.
+    const farProject = toFar.find((frame) => frame.t === 'project')
+    const nearProject = toNear.find((frame) => frame.t === 'project')
+    if (farProject?.t !== 'project' || nearProject?.t !== 'project') throw new Error('expected both to be answered')
+    expect(farProject.documents.find((entry) => entry.documentId === 'd1')!.doc).not.toBeNull()
+    expect(toFar.some((frame) => frame.t === 'steps')).toBe(false)
+    expect(nearProject.documents.find((entry) => entry.documentId === 'd1')!.doc).toBeNull()
+    const caughtUp = toNear.filter((frame) => frame.t === 'steps')
+    expect(caughtUp.map((frame) => frame.t === 'steps' && [frame.version, frame.steps.length])).toEqual([[1, MAX_STEPS_BEHIND]])
+    expect(near.client.droppedSteps('d1') + far.client.droppedSteps('d1')).toBe(0)
+  })
+
+  it('a studio that drops, misses changes and comes back converges, and reports the steps that could not apply', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    const reports: { dropped: number; before: string | null }[] = []
+    ben.client.subscribe((event) => {
+      if (event.type === 'document' && event.dropped > 0) reports.push({ dropped: event.dropped, before: event.before && sectionText(event.before, 's2') })
+    })
+    await harness.drop(ben)
+
+    // Offline, Ben types in s2 and in s1, and changes a record.
+    type(ben, 'd1', 's2', 'q')
+    type(ben, 'd1', 's2', 'r')
+    type(ben, 'd1', 's1', 'k')
+    ben.client.changeRecords([{ op: 'set', collection: 'comments', id: 'c0', properties: { text: 'Offline edit' } }])
+    // Meanwhile Ana deletes s2 and types in s3.
+    deleteSection(ana, 'd1', 's2')
+    type(ana, 'd1', 's3', '+')
+    await harness.settle()
+
+    harness.reopen(ben, 'editor')
+    await harness.settle()
+    expectConverged(harness, [ana, ben])
+    const doc = ben.client.documentState('d1')!.doc
+    expect(sectionOrder(doc)).toEqual(['s1', 's3'])
+    expect(sectionText(doc, 's1')).toBe('Onek')
+    expect(sectionText(doc, 's3')).toBe('Three+')
+    expect(ben.client.droppedSteps('d1')).toBe(2)
+    expect(reports).toEqual([{ dropped: 2, before: 'Twoqr' }])
+    expect(ana.client.record('comments', 'c0')).toEqual({ documentId: 'd1', text: 'Offline edit' })
+  })
+
+  it('never applies a change twice when a studio sends it again after the connection dropped', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    ana.client.changeRecords([{ op: 'set', collection: 'comments', id: 'c0', properties: { text: 'first' } }])
+    await harness.up(ana) // the server takes it…
+    ana.socket.toClient.length = 0 // …but the confirmation is lost with the connection
+    await harness.drop(ana)
+    ben.client.changeRecords([{ op: 'set', collection: 'comments', id: 'c0', properties: { text: 'later' } }])
+    await harness.settle()
+    harness.reopen(ana, 'editor')
+    await harness.settle()
+    expect(harness.store.liveRecords().comments!.c0).toEqual({ documentId: 'd1', text: 'later' })
+    expectConverged(harness, [ana, ben])
+  })
+
+  it('writes every accepted change to storage before its confirmation goes out', async () => {
+    const { harness, db } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'commenter')
+    // Checked at the moment each confirmation is sent. A failed `expect` inside `send` would be
+    // swallowed by the server's own tolerance of closed sockets, so problems are collected.
+    const checked: string[] = []
+    const problems: string[] = []
+    for (const pipe of [ana, ben]) {
+      pipe.socket.onSend = (text) => {
+        const frame = decodeServerFrame(text)
+        if (frame?.t === 'steps' && frame.steps.length > 0) {
+          const row = db.prepare(`SELECT version FROM document WHERE id = ?`).get(frame.documentId) as { version: number }
+          const steps = db.prepare(`SELECT COUNT(*) AS n FROM step WHERE document_id = ? AND version >= ? AND version < ?`)
+            .get(frame.documentId, frame.version, frame.version + frame.steps.length) as { n: number }
+          if (row.version < frame.version + frame.steps.length || steps.n !== frame.steps.length) problems.push(`steps at ${frame.version}`)
+          checked.push('steps')
+        }
+        if (frame?.t === 'records') {
+          const change = db.prepare(`SELECT kind, user_id FROM change WHERE seq = ?`).get(frame.seq) as { kind: string; user_id: string } | undefined
+          if (change?.kind !== 'records' || change.user_id !== frame.by) problems.push(`records ${frame.seq}`)
+          for (const op of frame.ops) {
+            const row = db.prepare(`SELECT properties FROM record WHERE collection = ? AND id = ?`).get(op.collection, op.id)
+            if (!row) problems.push(`record ${op.id}`)
+          }
+          checked.push('records')
+        }
+        if (frame?.t === 'document') {
+          if (!harness.store.document(frame.documentId)) problems.push(`document ${frame.documentId}`)
+          checked.push('document')
+        }
+      }
+    }
+    type(ana, 'd1', 's1', 'a')
+    ana.client.moveSection('d1', 's2', null)
+    ana.client.addDocument('d3', makeDoc([{ id: 'u1', text: 'New' }]))
+    ben.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ben:1', properties: { documentId: 'd1', text: 'ok' } }])
+    await harness.settle()
+    expect(problems).toEqual([])
+    expect(new Set(checked)).toEqual(new Set(['steps', 'records', 'document']))
+    const kinds = (db.prepare(`SELECT kind, user_id FROM change ORDER BY seq`).all() as { kind: string; user_id: string }[]).map((row) => `${row.kind}:${row.user_id}`)
+    expect(kinds).toEqual(['create:owner', 'steps:ana', 'move:ana', 'add-document:ana', 'records:ben'])
+    expectConverged(harness, [ana, ben])
+  })
+
+  it('writes a snapshot of each changed document and of the records to R2 when the last person leaves', async () => {
+    const { harness } = await setup()
+    await harness.core.onAlarm() // the project as it was shared
+    const first = [...harness.bucket.objects.keys()].sort()
+    expect(first).toEqual([
+      `${PROJECT}/documents/d1/000000000000.json`,
+      `${PROJECT}/documents/d2/000000000000.json`,
+      `${PROJECT}/records/000000000001.json`,
+    ])
+
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    type(ana, 'd1', 's1', 'a')
+    ben.client.changeRecords([{ op: 'set', collection: 'comments', id: 'c0', properties: { text: 'x' } }])
+    await harness.settle()
+    expect(harness.alarms.at).not.toBeNull()
+    await harness.drop(ana)
+    expect(harness.bucket.objects.size).toBe(3) // Ben is still here
+    await harness.drop(ben)
+    const written = [...harness.bucket.objects.keys()].filter((key) => !first.includes(key)).sort()
+    expect(written).toEqual([`${PROJECT}/documents/d1/000000000001.json`, `${PROJECT}/records/000000000003.json`])
+    const snapshot = JSON.parse(harness.bucket.objects.get(`${PROJECT}/documents/d1/000000000001.json`)!.body)
+    expect(snapshot).toMatchObject({ projectId: PROJECT, documentId: 'd1', version: 1 })
+    expect(sectionText(canvasSchema.nodeFromJSON(snapshot.doc), 's1')).toBe('Onea')
+    // Nothing changed since: another leave writes nothing more.
+    await harness.core.writeHistory()
+    expect(harness.bucket.objects.size).toBe(5)
+  })
+
+  it('tries the history again later when R2 fails as the last person leaves', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    type(ana, 'd1', 's1', 'a')
+    await harness.settle()
+    harness.bucket.failing = true
+    harness.alarms.at = null
+    await harness.drop(ana)
+    expect(harness.alarms.at).toBe(harness.now + 60_000)
+    harness.bucket.failing = false
+    await harness.core.onAlarm()
+    expect(harness.bucket.objects.has(`${PROJECT}/documents/d1/000000000001.json`)).toBe(true)
+  })
+
+  it('carries on after the object is thrown away between two messages, as hibernation does', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'editor')
+    type(ana, 'd1', 's1', 'a')
+    await harness.settle()
+    harness.rebuildCore()
+    type(ben, 'd1', 's1', 'b')
+    ben.client.moveSection('d1', 's1', null)
+    harness.rebuildCore()
+    await harness.settle()
+    expectConverged(harness, [ana, ben])
+    expect(sectionText(ana.client.documentState('d1')!.doc, 's1')).toBe('Oneab')
+    expect(sectionOrder(ana.client.documentState('d1')!.doc)).toEqual(['s2', 's3', 's1'])
+    expect(ana.client.people().map((person) => person.color).sort()).toEqual([0, 1])
+  })
+
+  it('refuses a client id that is not the signed-in person\'s own', async () => {
+    const { harness } = await setup()
+    const pipe = harness.open('eve', 'eve', 'editor', new SharedProjectClient({ clientId: 'ana:stolen' }))
+    await harness.up(pipe)
+    expect(framesSent(pipe)).toEqual([{ t: 'refused', reason: 'bad-frame' }])
+    expect(pipe.socket.open).toBe(false)
+  })
+
+  it('refuses anything before a join, and a frame it cannot read', async () => {
+    const { harness } = await setup()
+    const pipe = harness.open('ana', 'ana', 'editor')
+    pipe.toServer = ['{"t":"records","ref":1,"ops":[{"op":"delete","collection":"comments","id":"c0"}]}']
+    await harness.up(pipe)
+    expect(framesSent(pipe)).toEqual([{ t: 'refused', reason: 'bad-frame' }])
+    expect(pipe.socket.open).toBe(false)
+    expect(harness.store.liveRecords().comments).toBeDefined()
+  })
+
+  it('answers a join on a project never created with no-project', async () => {
+    const { sql } = sqliteProjectSql(DatabaseSync!)
+    const harness = new Harness(sql)
+    const pipe = harness.open('ana', 'ana', 'editor')
+    await harness.up(pipe)
+    expect(framesSent(pipe)).toEqual([{ t: 'refused', reason: 'no-project' }])
+  })
+})
+
+describe('moveSteps', () => {
+  it('moves a section before another, to the end, and does nothing when it is already there', () => {
+    const doc = makeDoc([{ id: 's1', text: 'One' }, { id: 's2', text: 'Two' }, { id: 's3', text: 'Three' }])
+    expect(sectionOrder(moveSteps(doc, 's3', 's1')!.doc)).toEqual(['s3', 's1', 's2'])
+    expect(sectionOrder(moveSteps(doc, 's1', null)!.doc)).toEqual(['s2', 's3', 's1'])
+    expect(moveSteps(doc, 's1', 's2')!.steps).toEqual([])
+    expect(moveSteps(doc, 's3', null)!.steps).toEqual([])
+    expect(moveSteps(doc, 'gone', 's1')).toBeNull()
+    expect(moveSteps(doc, 's1', 'gone')).toBeNull()
+  })
+})
+
+describe('readProjectSeed', () => {
+  it('refuses a project with a document that is not a manuscript, a collection that is not one, or an extra field', () => {
+    const base = { name: 'P', documents: [{ documentId: 'd1', doc: makeDoc([{ id: 's1', text: '' }]).toJSON() }], collections: {} }
+    expect(readProjectSeed(base).ok).toBe(true)
+    expect(readProjectSeed({ ...base, extra: 1 })).toEqual({ ok: false, reason: 'bad-frame' })
+    expect(readProjectSeed({ ...base, name: ' ' })).toEqual({ ok: false, reason: 'bad-frame' })
+    expect(readProjectSeed({ ...base, documents: [{ documentId: 'd1', doc: { type: 'doc', content: [] } }] })).toEqual({ ok: false, reason: 'bad-frame' })
+    expect(readProjectSeed({ ...base, documents: [...base.documents, ...base.documents] })).toEqual({ ok: false, reason: 'bad-frame' })
+    expect(readProjectSeed({ ...base, collections: { secrets: { x: {} } } })).toEqual({ ok: false, reason: 'bad-frame' })
+    expect(readProjectSeed({ ...base, collections: { materials: { m1: { text: 'x'.repeat(2_000_000) } } } })).toEqual({ ok: false, reason: 'too-large' })
+  })
+})
