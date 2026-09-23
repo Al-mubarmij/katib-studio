@@ -30,6 +30,8 @@ import { useCompactShell } from '@/shared/useCompactShell'
 import { LibraryPage } from '@/pages/library/LibraryPage'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { AboutWindow } from '@/pages/about/AboutWindow'
+import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
+import { AccountCorner } from '@/features/account/react/AccountCorner'
 
 /**
  * The two lazy screens (ADR 0130). `React.lazy` needs a default export, and both
@@ -64,6 +66,17 @@ const HelpWindow = lazy(() =>
  */
 const PreferencesWindow = lazy(() =>
   import('@/pages/preferences/PreferencesWindow').then((m) => ({ default: m.PreferencesWindow })),
+)
+/**
+ * Sign in and Account (S-4) — lazy on the same latch as Help: reachable from the library
+ * as well as the editor (`AccountCorner.tsx`, mounted in both corners), so both windows
+ * live here rather than inside `EditorPage.tsx` the way Write together's own does.
+ */
+const SignInWindow = lazy(() =>
+  import('@/pages/account/SignInWindow').then((m) => ({ default: m.SignInWindow })),
+)
+const AccountWindow = lazy(() =>
+  import('@/pages/account/AccountWindow').then((m) => ({ default: m.AccountWindow })),
 )
 // Write together (ADR 0235, T1-4) has no lazy import here: unlike Preferences/Help/
 // About, it is reachable from the EDITOR alone (`NEEDS_DOCUMENT`), so its window, its
@@ -121,9 +134,31 @@ export function isPaletteShortcut(event: KeyboardEvent): boolean {
  *     first time: New ▸, Import project, Export project all work from there.
  *  3. It owns the ONE keyboard listener for the whole app. Every shortcut in the menus
  *     works, and it can never say something different from the menu row it belongs to.
+ *
+ * `AppShell` itself is a thin wrapper: the one account state (S-4) is provided HERE,
+ * around `AppShellInner`, rather than one hop up in `App.tsx` — so every existing test
+ * that already renders `<AppShell />` on its own (wrapped only in its own `StudioProvider`,
+ * the way each one already builds its own provider tree) keeps working with no changes,
+ * and `LibraryPage`'s own corner (reached inside `AppShellInner`) reads the SAME instance
+ * `MenuBar`'s corner does — one `useAccountState()`, not two independently-wrapped ones.
+ * A test that renders `<LibraryPage />` on its own, bypassing this shell entirely, wraps
+ * its own `<AccountProvider>` for the same reason it wraps its own `<StudioProvider>`.
  */
 export function AppShell() {
+  return (
+    <AccountProvider>
+      <AppShellInner />
+    </AccountProvider>
+  )
+}
+
+function AppShellInner() {
   const studio = useStudio()
+  // S-4: one account state, read from the `AccountProvider` just above — the corner's
+  // own "Sign in"/avatar reads it directly (`AccountCorner`); the shell reads only the
+  // two windows' open state, to mount them and to stand the keyboard aside while either
+  // is open, the same as every other studio window.
+  const account = useAccountContext()
 
   // On a phone the desktop menu bar collapses to a single "Menu" overflow (ADR 0110 Phase 5).
   // Width-gated, so a full-width mouse desktop always gets the real menu bar.
@@ -294,14 +329,32 @@ export function AppShell() {
   useEffect(() => {
     if (preferencesOpen) setPreferencesEverOpened(true)
   }, [preferencesOpen])
+  // Sign in and Account (S-4) — the same lazy-mount latch, one each: `account.signInOpen`/
+  // `account.accountOpen` are owned by `AccountProvider` (so the corner can open them from
+  // either screen), and this shell only remembers whether either has EVER been open this
+  // session, to decide whether to mount its window at all.
+  const [signInEverOpened, setSignInEverOpened] = useState(false)
+  useEffect(() => {
+    if (account.signInOpen) setSignInEverOpened(true)
+  }, [account.signInOpen])
+  const [accountEverOpened, setAccountEverOpened] = useState(false)
+  useEffect(() => {
+    if (account.accountOpen) setAccountEverOpened(true)
+  }, [account.accountOpen])
   // Write together (ADR 0235, T1-4) has its own state and its own latch INSIDE
   // `EditorPage.tsx` — see the note beside `CoWritingWindow`'s import above. Its
   // `aria-modal` dialog still has to stand the app-wide keyboard shortcuts aside the
   // same way the other three do, so it rides in via `editorBridge` below.
   const windowOpenRef = useRef(false)
   useEffect(() => {
-    windowOpenRef.current = preferencesOpen || helpOpen || aboutOpen || editorBridge?.cowritingWindowOpen === true
-  }, [preferencesOpen, helpOpen, aboutOpen, editorBridge])
+    windowOpenRef.current =
+      preferencesOpen ||
+      helpOpen ||
+      aboutOpen ||
+      account.signInOpen ||
+      account.accountOpen ||
+      editorBridge?.cowritingWindowOpen === true
+  }, [preferencesOpen, helpOpen, aboutOpen, account.signInOpen, account.accountOpen, editorBridge])
 
   // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
   // under the Inspector, Packaging or the Teleprompter has no way to reach a window this
@@ -559,7 +612,13 @@ export function AppShell() {
   // stay live. The mobile sheet handles its own containment (its trap plus this bar's
   // scrim), so it is deliberately not in this list.
   const modalOpen =
-    paletteOpen || preferencesOpen || helpOpen || aboutOpen || editorBridge?.cowritingWindowOpen === true
+    paletteOpen ||
+    preferencesOpen ||
+    helpOpen ||
+    aboutOpen ||
+    account.signInOpen ||
+    account.accountOpen ||
+    editorBridge?.cowritingWindowOpen === true
 
   return (
     <HelpLinkProvider openHelp={openHelpTopic}>
@@ -576,11 +635,14 @@ export function AppShell() {
             purpose: a phone has no ⌘K, so hiding the sheet would orphan Preferences
             and Help there — and the launch-surface evidence was checked on the
             DESKTOP surface type only (G10's own rule: a precedent citation is valid
-            only for the surface type it was checked on). */}
+            only for the surface type it was checked on). The account corner does NOT
+            ride along on the compact/mobile sheet (S-4 stays within the brief's own two
+            named corners, `pages/editor/MenuBar.tsx` and the library's header) — a later
+            unit's call, not a silent omission. */}
         {isCompact ? (
           <MobileMenu menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} />
         ) : studio.view === 'editor' ? (
-          <MenuBar menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} />
+          <MenuBar menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} corner={<AccountCorner />} />
         ) : null}
         <div className="app-shell__view" inert={modalOpen}>
           {studio.view === 'editor' ? (
@@ -638,6 +700,19 @@ export function AppShell() {
                 ctx.openTutorial()
               }}
             />
+          </Suspense>
+        )}
+        {/* Sign in and Account (S-4) — the same lazy-mount-once, stay-mounted latch as
+            Preferences and Help; `AccountCorner` (in either corner) opens each through
+            `account.openSignIn()`/`account.openAccount()`. */}
+        {signInEverOpened && (
+          <Suspense fallback={null}>
+            <SignInWindow open={account.signInOpen} onClose={account.closeSignIn} />
+          </Suspense>
+        )}
+        {accountEverOpened && (
+          <Suspense fallback={null}>
+            <AccountWindow open={account.accountOpen} onClose={account.closeAccount} />
           </Suspense>
         )}
       </div>

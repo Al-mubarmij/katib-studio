@@ -244,10 +244,18 @@ describe('S-2 wiring: /api/switch and /api/auth/* reach the account routes', () 
 
   it('answers /api/switch from SIGN_IN, allow-list by default, with no database or secret needed', async () => {
     const closed = await worker.fetch(new Request('https://share.katibstudio.com/api/switch', { headers: { Origin: STUDIO } }), env())
-    expect(await closed.json()).toEqual({ signIn: 'allow-list' })
+    expect(await closed.json()).toEqual({ signIn: 'allow-list', google: false })
     expect(closed.headers.get('Access-Control-Allow-Credentials')).toBe('true')
     const open = await worker.fetch(new Request('https://share.katibstudio.com/api/switch'), env({ SIGN_IN: 'open' }))
-    expect(await open.json()).toEqual({ signIn: 'open' })
+    expect(await open.json()).toEqual({ signIn: 'open', google: false })
+  })
+
+  it('says google: true on /api/switch once both of its variables are set, with no database or secret needed either', async () => {
+    const withGoogle = await worker.fetch(
+      new Request('https://share.katibstudio.com/api/switch'),
+      env({ GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' }),
+    )
+    expect(await withGoogle.json()).toEqual({ signIn: 'allow-list', google: true })
   })
 
   it('answers 503 on /api/auth/* without BETTER_AUTH_SECRET, never running on a default secret', async () => {

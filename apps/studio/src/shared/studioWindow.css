@@ -64,6 +64,18 @@
   inline-size: min(28rem, 100%);
 }
 
+/* Sign in (S-4) — the same content-sized shape as About: an email field, then a code
+   field, neither needing a measure or a rail. */
+.sw-panel--sign-in {
+  inline-size: min(24rem, 100%);
+}
+
+/* Account (S-4) — a name row, the email, two buttons and the delete confirmation, the
+   same width class as Write together's window for the same reason: no rail, no tabs. */
+.sw-panel--account {
+  inline-size: min(28rem, 100%);
+}
+
 .sw-header {
   flex: none;
   display: flex;

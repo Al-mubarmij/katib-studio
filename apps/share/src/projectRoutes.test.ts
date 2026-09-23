@@ -80,7 +80,13 @@ async function build(options: { roomAnswer?: (call: RoomCall) => Response; signI
   }
 
   async function signIn(email: string): Promise<{ cookie: string; userId: string; name: string }> {
-    const accountDeps = { allowedOrigins: [STUDIO], signInSwitch, buildAuth: makeAuth }
+    const accountDeps = {
+      allowedOrigins: [STUDIO],
+      signInSwitch,
+      buildAuth: makeAuth,
+      googleOffered: false,
+      projects: new D1ProjectStore(db),
+    }
     const post = (path: string, body: unknown) =>
       handleAccountRequest(
         new Request(`${SERVER}${path}`, {

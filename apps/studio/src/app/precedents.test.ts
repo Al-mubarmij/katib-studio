@@ -203,6 +203,13 @@ const CENSUS: readonly string[] = [
   // levels need (ADR 0235, T1-4) — the file head cites the grounding's §A8, which names
   // `StudioWindow` itself as the nearest existing shell.
   'pages/cowriting/CoWritingWindow.tsx',
+  // Sign in (S-4) — Google Docs' own account control and sign-in, Notion's and Figma's
+  // own account entry, the owner's ruling of 2026-09-23 (ADR 0236 §1 point 1, §5). The
+  // file head cites the ADR and the grounding's part B (sign-in on Cloudflare).
+  'pages/account/SignInWindow.tsx',
+  // Account (S-4) — the same ruling's second screen: Notion's and Figma's own account
+  // settings for the name, data export and deletion. The file head cites the same two.
+  'pages/account/AccountWindow.tsx',
   // The manuscript's persistent toolbar (F5) — outside the suffix net, declared here
   // because ADR 0136 (and its addendum) changed its FORM: Google Docs' own toolbar
   // arrangement for the visible set (toolbars corpus entry), the five action glyphs

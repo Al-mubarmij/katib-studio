@@ -40,6 +40,7 @@ import { CloseIcon, KatibSymbolIcon, PlusIcon, SearchIcon, TrashIcon } from '@/s
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { NoticeToast } from '@/shared/NoticeToast'
+import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { ProjectRow } from './ProjectRow'
 import { frontDoorProjects, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
@@ -383,6 +384,12 @@ export function LibraryPage() {
             <PlusIcon size={14} />
             New project
           </button>
+          {/* The account corner (S-4) — shows nothing at all unless the server's switch
+              is open or the address carries `?preview=shared`; the same component as
+              the editor's own menu-bar corner, reading the one shared account state
+              (`AccountProvider`, `app/App.tsx`). Precedent: Google Docs' account
+              control at the top right, the far corner past every other control. */}
+          <AccountCorner />
         </div>
       </header>
 

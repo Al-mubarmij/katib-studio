@@ -115,6 +115,13 @@ interface MenuBarProps {
    * fields and tabindexed elements and so steps around the trap's wrap boundary.
    */
   inert?: boolean
+  /**
+   * A control cluster pinned to the bar's trailing end (S-4: the account corner) —
+   * optional, so `MobileMenu` and every existing caller of `buildMenus`/this component
+   * stay unchanged when nothing is passed. Handed in as a node, not decided here, for
+   * the same reason the menus themselves are: this file renders, it does not decide.
+   */
+  corner?: ReactNode
 }
 
 /**
@@ -290,7 +297,7 @@ function focusMenuItem(el: HTMLButtonElement): void {
   el.scrollIntoView({ block: 'nearest' })
 }
 
-export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
+export function MenuBar({ menus, onOpenChange, inert, corner }: MenuBarProps) {
   const [openTop, setOpenTop] = useState<string | null>(null)
   // The chain of open submenu ids below the top level, outermost first. `[]` means
   // none open; `['add-document']` means one flyout open; `['add-document',
@@ -778,6 +785,7 @@ export function MenuBar({ menus, onOpenChange, inert }: MenuBarProps) {
           </div>
         )
       })}
+      {corner ? <div className="ed-menubar__corner">{corner}</div> : null}
     </div>
   )
 }

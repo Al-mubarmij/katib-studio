@@ -4,6 +4,14 @@
  * (`signInSwitch.ts`). Plain fetch-API types only, as in `pagesRoutes.ts`, so it runs and
  * is tested under plain Node `vitest`.
  *
+ * S-4 adds one more route beside those two: `GET /api/account/export` — "Download your
+ * data" in the studio's Account window. It reads the signed-in person off Better Auth's
+ * own session (the same `auth.api.getSession` call `auth.ts`'s `sessionReader` makes,
+ * called here directly rather than through that helper because this route also wants the
+ * person's email, which `SessionReader`'s narrower shape does not carry) and their
+ * memberships, sent invitations and access requests from `deps.projects` (S-2's tables,
+ * `projectsStore.ts`).
+ *
  * CORS: the studio on `app.katibstudio.com` calls these with `credentials: "include"`, so
  * every answer to an allowed origin names that origin exactly (never `*`) and says
  * `Access-Control-Allow-Credentials: true`; a request from any other origin is refused
@@ -16,10 +24,19 @@
  * `index.ts` calls `handleAccountRequest` first; `null` means "not one of these routes".
  */
 
+import type { AccountExportReader } from './projectsStore'
 import { switchPayload, type SignInSwitch } from './signInSwitch'
 
+/** What `/api/auth/*` proxies need from a built Better Auth — its raw handler — plus what
+ *  `/api/account/export` needs from it: the same server-side session read `sessionReader`
+ *  (`auth.ts`) makes, widened to the fields the export also carries out (the email). Any
+ *  real `Auth` (`buildAuth` in `auth.ts`) satisfies this structurally; it is written here,
+ *  narrowly, rather than importing `Auth` itself, so this file states exactly what IT uses. */
 export interface AuthHandler {
   handler(request: Request): Promise<Response>
+  api: {
+    getSession(options: { headers: Headers }): Promise<{ user: { id: string; name: string; email: string } } | null>
+  }
 }
 
 export interface AccountRouteDeps {
@@ -28,10 +45,15 @@ export interface AccountRouteDeps {
   signInSwitch: SignInSwitch
   /** Builds Better Auth for this request; `null` when `BETTER_AUTH_SECRET` is not set. */
   buildAuth: () => AuthHandler | null
+  /** Whether Google is offered — both its secrets set (`auth.ts`); reported on `/api/switch`. */
+  googleOffered: boolean
+  /** S-4: `/api/account/export`'s own read of a person's shared-project rows. */
+  projects: AccountExportReader
 }
 
 const AUTH_PATH = /^\/api\/auth(\/|$)/
 const SWITCH_PATH = '/api/switch'
+const EXPORT_PATH = '/api/account/export'
 
 export const API_SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -81,7 +103,8 @@ function withHeaders(response: Response, headers: Record<string, string>): Respo
 export async function handleAccountRequest(request: Request, url: URL, deps: AccountRouteDeps): Promise<Response | null> {
   const isAuth = AUTH_PATH.test(url.pathname)
   const isSwitch = url.pathname === SWITCH_PATH
-  if (!isAuth && !isSwitch) return null
+  const isExport = url.pathname === EXPORT_PATH
+  if (!isAuth && !isSwitch && !isExport) return null
 
   const origin = request.headers.get('Origin')
   const cors = credentialedCorsHeaders(origin, deps.allowedOrigins)
@@ -94,7 +117,21 @@ export async function handleAccountRequest(request: Request, url: URL, deps: Acc
 
   if (isSwitch) {
     if (request.method !== 'GET') return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
-    return jsonResponse(switchPayload(deps.signInSwitch), 200, corsHeaders)
+    return jsonResponse(switchPayload(deps.signInSwitch, deps.googleOffered), 200, corsHeaders)
+  }
+
+  if (isExport) {
+    if (request.method !== 'GET') return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
+    const auth = deps.buildAuth()
+    if (!auth) return jsonResponse({ error: 'sign-in-not-configured' }, 503, corsHeaders)
+    const session = await auth.api.getSession({ headers: request.headers })
+    if (!session) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)
+    const data = await deps.projects.exportFor(session.user.id)
+    return jsonResponse(
+      { account: { id: session.user.id, name: session.user.name, email: session.user.email }, ...data },
+      200,
+      corsHeaders,
+    )
   }
 
   const auth = deps.buildAuth()

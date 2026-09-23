@@ -121,6 +121,10 @@ const GETTING_STARTED: HelpPage = {
           note: '⌘S, or File > Save. There is no autosave. While you have unsaved work a crash backup is kept in the background, and reopening offers it back — see “Saving, history and backups”.',
         },
         {
+          term: 'Signing in',
+          note: 'You need an account only to share a project or open one shared with you. Your own projects need no account.',
+        },
+        {
           term: 'Nothing is a form',
           note: 'No field anywhere is required, nothing is scored, and nothing refuses a keystroke. Where the studio shows a number it says what counted it.',
         },

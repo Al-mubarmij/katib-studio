@@ -13,7 +13,7 @@ import { buildAuth, cookieDomainFor, type GoogleCredentials } from './auth'
 import { RecordingEmailSender } from './email'
 import { D1ProjectStore } from './projectsStore'
 import { readSignInSwitch } from './signInSwitch'
-import { count, insertAccessRequest, insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
+import { count, insertAccessRequest, insertInvitation, insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
 const DatabaseSync = await loadDatabaseSync()
@@ -73,6 +73,8 @@ function build(setup: Setup = {}) {
       builds += 1
       return makeAuth()
     },
+    googleOffered: setup.google != null,
+    projects: new D1ProjectStore(db),
   }
 
   async function call(path: string, options: CallOptions = {}): Promise<CallResult> {
@@ -266,8 +268,14 @@ describe.skipIf(!DatabaseSync)('the switch', () => {
   })
 
   it('tells the studio which way it is set, and never the list', async () => {
-    expect((await build().call('/api/switch')).json).toEqual({ signIn: 'allow-list' })
-    expect((await build({ signIn: 'open' }).call('/api/switch')).json).toEqual({ signIn: 'open' })
+    expect((await build().call('/api/switch')).json).toEqual({ signIn: 'allow-list', google: false })
+    expect((await build({ signIn: 'open' }).call('/api/switch')).json).toEqual({ signIn: 'open', google: false })
+  })
+
+  it('also says whether Google is offered', async () => {
+    expect((await build().call('/api/switch')).json.google).toBe(false)
+    const google = { clientId: 'test-client-id', clientSecret: 'test-client-secret' }
+    expect((await build({ google }).call('/api/switch')).json.google).toBe(true)
   })
 })
 
@@ -438,6 +446,63 @@ describe.skipIf(!DatabaseSync)('deleting an account', () => {
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id IN ('friends', 'thirds')`)).toBe(2)
     expect((await call('/api/auth/get-session', { cookie: leaving.cookie })).json).toBeNull()
     expect((await call('/api/auth/get-session', { cookie: friend.cookie })).json.user.id).toBe(friend.userId)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('downloading your data (S-4, GET /api/account/export)', () => {
+  it('refuses a signed-out request', async () => {
+    const { call } = build()
+    const result = await call('/api/account/export')
+    expect(result.status).toBe(401)
+    expect(result.json).toEqual({ error: 'signed-out' })
+  })
+
+  it('answers the account, the memberships, the invitations sent and the access requests, and nobody else\'s', async () => {
+    const { signIn, call, sqlite } = build({ allow: `${LISTED},friend@example.com` })
+    const writer = await signIn(LISTED)
+    const friend = await signIn('friend@example.com', '203.0.113.51')
+    insertProject(sqlite, 'own', writer.userId) // writer is its owner (a membership)
+    insertProject(sqlite, 'friends', friend.userId)
+    insertMember(sqlite, 'friends', writer.userId, 'commenter')
+    insertInvitation(sqlite, 'inv-1', 'own', writer.userId, 'guest@example.com')
+    insertAccessRequest(sqlite, 'friends', writer.userId)
+    // Someone else's own rows, to prove they stay out of the answer.
+    insertMember(sqlite, 'own', friend.userId, 'viewer')
+
+    const result = await call('/api/account/export', { cookie: writer.cookie })
+    expect(result.status).toBe(200)
+    // Better Auth's own emailOTP sign-up asks for no name (confirmed live: a fresh
+    // account's `user.name` is `''`, not the email) — the export reports it as is.
+    expect(result.json.account).toEqual({ id: writer.userId, name: '', email: LISTED })
+    expect(result.json.memberships).toEqual(
+      expect.arrayContaining([
+        { projectId: 'own', projectName: 'Project own', role: 'owner', addedAt: expect.any(Number) },
+        { projectId: 'friends', projectName: 'Project friends', role: 'commenter', addedAt: expect.any(Number) },
+      ]),
+    )
+    expect(result.json.memberships).toHaveLength(2)
+    expect(result.json.invitationsSent).toEqual([
+      {
+        id: 'inv-1',
+        projectId: 'own',
+        email: 'guest@example.com',
+        role: 'editor',
+        createdAt: expect.any(Number),
+        expiresAt: expect.any(Number),
+        acceptedAt: null,
+      },
+    ])
+    expect(result.json.accessRequests).toEqual([{ projectId: 'friends', createdAt: expect.any(Number), state: 'pending' }])
+  })
+
+  it('answers a CORS preflight, and refuses any other method', async () => {
+    const { call, signIn } = build()
+    const preflight = await call('/api/account/export', { method: 'OPTIONS' })
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
+    const { cookie } = await signIn(LISTED)
+    const posted = await call('/api/account/export', { method: 'POST', body: {}, cookie })
+    expect(posted.status).toBe(405)
   })
 })
 

@@ -36,6 +36,11 @@
    `shared/canvas/canvasStyles.css` already relies on. */
 @import '../features/cowriting/cowriting.css';
 
+/* Sign in and Account (S-4) — app-level for the same reason as the two sheets above:
+   the account corner is the ONE control both the library and the editor's menu bar
+   need, and the library (eager) shows before the editor's own lazy chunk ever loads. */
+@import '../features/account/account.css';
+
 /*
  * App-level base only. The Library and Editor screens carry their own scoped
  * stylesheets (library.css / editor.css); design tokens + self-hosted fonts come

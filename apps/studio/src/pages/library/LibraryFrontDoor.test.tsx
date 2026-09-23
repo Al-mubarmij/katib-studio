@@ -53,6 +53,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
+import { AccountProvider } from '@/features/account/react/AccountContext'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { expectAxeClean } from '@/testA11y'
@@ -135,7 +136,12 @@ async function openTheFrontDoor(projects = new Projects(), documents = new Docum
   await act(() => {
     root?.render(
       <StudioProvider storage={createBrowserStorage({ documents: documents, projects: projects })}>
-        <LibraryPage />
+        {/* S-4: the library's own corner reads `useAccountContext()` — a test that
+            mounts `LibraryPage` on its own, bypassing `AppShell`, wraps this the same
+            way it already wraps its own `StudioProvider`. */}
+        <AccountProvider>
+          <LibraryPage />
+        </AccountProvider>
       </StudioProvider>,
     )
     // The provider loads the library asynchronously, so the render is awaited through
@@ -476,7 +482,9 @@ describe('the destination "Import older writing" offers', () => {
       root?.render(
         <StudioProvider storage={createBrowserStorage({ documents: documents, projects: projects })}>
           <Probe />
-          <LibraryPage />
+          <AccountProvider>
+            <LibraryPage />
+          </AccountProvider>
         </StudioProvider>,
       )
       return Promise.resolve()

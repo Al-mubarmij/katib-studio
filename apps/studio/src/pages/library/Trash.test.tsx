@@ -26,6 +26,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
+import { AccountProvider } from '@/features/account/react/AccountContext'
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { listTrash } from '@/shared/persistence/trashStore'
@@ -125,7 +126,10 @@ async function openTheFrontDoor(projects = new Projects(), documents = new Docum
   await act(() => {
     root?.render(
       <StudioProvider storage={createBrowserStorage({ documents: documents, projects: projects })}>
-        <LibraryPage />
+        {/* S-4: the library's own corner reads `useAccountContext()`. */}
+        <AccountProvider>
+          <LibraryPage />
+        </AccountProvider>
       </StudioProvider>,
     )
     return Promise.resolve()

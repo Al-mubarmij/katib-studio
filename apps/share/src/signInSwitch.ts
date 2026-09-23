@@ -5,8 +5,12 @@
  * `SIGN_IN_ALLOW` is a comma-separated list of email addresses, compared without case,
  * as Better Auth itself lowercases every address it stores.
  *
- * `GET /api/switch` answers `{ "signIn": "open" }` or `{ "signIn": "allow-list" }`, for the
- * studio (S-4) to decide whether to show Sign in at all. It never lists the addresses.
+ * `GET /api/switch` answers `{ "signIn": "open", "google": true|false }` or
+ * `{ "signIn": "allow-list", "google": true|false }`, for the studio (S-4) to decide
+ * whether to show Sign in at all, and whether to offer "Continue with Google" once it
+ * does. `google` is a fact about the server's configuration (both its secrets set,
+ * `auth.ts`), not about the switch, so it is passed in rather than read from the switch
+ * itself.
  */
 
 export type SignInMode = 'allow-list' | 'open'
@@ -36,6 +40,6 @@ export function readSignInSwitch(vars: SignInSwitchVars): SignInSwitch {
   }
 }
 
-export function switchPayload(signInSwitch: SignInSwitch): { signIn: SignInMode } {
-  return { signIn: signInSwitch.mode }
+export function switchPayload(signInSwitch: SignInSwitch, googleOffered: boolean): { signIn: SignInMode; google: boolean } {
+  return { signIn: signInSwitch.mode, google: googleOffered }
 }

@@ -1,0 +1,179 @@
+/*
+ * The account corner (S-4) — "Sign in" and the avatar menu, `AccountCorner.tsx`. App-level
+ * (`app/styles.css`), the same reasoning `cowriting.css` already carries beside it: this is
+ * the ONE sheet both the editor's menu bar AND the library need, and the library loads
+ * BEFORE the editor's own `pages/editor/editor.css` chunk ever does (`EditorPage.tsx` is a
+ * lazy screen, ADR 0130) — so every class here is self-contained, borrowing only the
+ * `--w-*` tokens, never `.ed-menuitem`/`.ed-control`'s OWN rules from that later chunk.
+ * Logical properties only, so EN and AR both flow (Warraq's own rule).
+ */
+
+/* ---- "Sign in" ------------------------------------------------------------- */
+.acct-signin {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.acct-signin:hover {
+  border-color: var(--w-line-strong);
+  background-color: var(--w-surface-sunken);
+}
+.acct-signin:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- the avatar and its menu ------------------------------------------------ */
+.acct-corner {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* The initial in a circle — the one new visual element here (no existing studio
+   pattern draws a face/initial badge; the grounding found only text, `CoWritingFooterSegment.tsx`).
+   Calm and plain (ADR 0004): a token tint, not an accent colour standing for meaning. */
+.acct-avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-8);
+  block-size: var(--w-space-8);
+  border-radius: 50%;
+  border: 1px solid var(--w-line-hairline);
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  font-weight: var(--w-weight-medium);
+  cursor: pointer;
+}
+.acct-avatar:hover,
+.acct-avatar[aria-expanded='true'] {
+  border-color: var(--w-line-strong);
+}
+.acct-avatar:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The dropdown itself — the same floating-menu shape `.ed-lanes-menu` carries
+   (`pages/editor/ManuscriptMasthead.tsx`), self-contained here for the reason above. */
+.acct-menu {
+  position: fixed;
+  inset-block-start: var(--fm-block-start, 0);
+  inset-inline-start: var(--fm-inline-start, 0);
+  z-index: var(--w-z-popover);
+  min-inline-size: 14rem;
+  max-block-size: var(--fm-max-block, calc(100vh - 16px));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--w-space-2) var(--w-space-1);
+  background-color: var(--w-surface-overlay);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  box-shadow: var(--w-shadow-popover);
+}
+
+.acct-menu-head {
+  padding-block-end: var(--w-space-2);
+  margin-block-end: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  border-block-end: 1px solid var(--w-line-hairline);
+}
+.acct-menu-name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-menu-email {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acct-menu-item {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  text-align: start;
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-primary);
+  background: transparent;
+  border: none;
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-3);
+  cursor: pointer;
+}
+.acct-menu-item:hover {
+  background-color: var(--w-surface-sunken);
+}
+.acct-menu-item:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: -2px;
+  background-color: var(--w-surface-sunken);
+}
+
+/* ---- the two windows (pages/account/SignInWindow.tsx, AccountWindow.tsx) --------- */
+/* The same shape `.cw-form` already gives Write together's window — a column, the
+   window's own body padding, one gap rhythm. */
+.acct-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--w-space-3);
+  inline-size: 100%;
+  padding: var(--w-space-6);
+}
+.acct-form form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--w-space-3);
+  inline-size: 100%;
+}
+.acct-form-row {
+  display: flex;
+  gap: var(--w-space-2);
+}
+/* The one divider between "Continue with Google" and the email field — plain text,
+   centred, never a drawn rule (nothing here claims a boundary that matters). */
+.acct-divider {
+  align-self: center;
+}
+.acct-field {
+  inline-size: 100%;
+}
+.acct-name-row {
+  display: flex;
+  gap: var(--w-space-2);
+  align-items: flex-end;
+  inline-size: 100%;
+}
+.acct-name-row .acct-field {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.acct-delete-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+  inline-size: 100%;
+  padding-block-start: var(--w-space-3);
+  border-block-start: 1px solid var(--w-line-hairline);
+}

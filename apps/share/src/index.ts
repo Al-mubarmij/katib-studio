@@ -24,10 +24,12 @@
  * and `pagesCore.ts` — the two links stay two mechanisms, never one shared module.
  *
  * Accounts (S-2, ADR 0236) are a third mechanism beside the two links, the first piece of
- * the project server this Worker grows into: `/api/auth/*` (Better Auth, `auth.ts`) and
- * `/api/switch` (`signInSwitch.ts`), routed by `accountRoutes.ts`. This file builds Better
- * Auth per request over `env.DB`, the email binding and the secrets, as it builds
- * `PagesCore`; with no `BETTER_AUTH_SECRET` those routes answer 503 and nothing else changes.
+ * the project server this Worker grows into: `/api/auth/*` (Better Auth, `auth.ts`),
+ * `/api/switch` (`signInSwitch.ts`) and, since S-4, `GET /api/account/export` ("Download
+ * your data" in the studio's Account window), all routed by `accountRoutes.ts`. This file
+ * builds Better Auth per request over `env.DB`, the email binding and the secrets, as it
+ * builds `PagesCore`; with no `BETTER_AUTH_SECRET` those routes answer 503 and nothing
+ * else changes.
  *
  * Shared projects (S-3, ADR 0236) are the fourth: `POST /api/projects` and
  * `GET /api/projects/:id/live`, routed by `projectRoutes.ts`, and one Durable Object per
@@ -196,12 +198,14 @@ export default {
     const liveMatch = /^\/live\/([^/]+)$/.exec(url.pathname)
     if (liveMatch) return handleLiveUpgrade(request, env, liveMatch[1]!)
 
-    if (url.pathname.startsWith('/api/auth') || url.pathname === '/api/switch') {
+    if (url.pathname.startsWith('/api/auth') || url.pathname === '/api/switch' || url.pathname === '/api/account/export') {
       const signInSwitch = readSignInSwitch(env)
       const response = await handleAccountRequest(request, url, {
         allowedOrigins: allowedOrigins(env),
         signInSwitch,
         buildAuth: () => buildAuthFor(env, signInSwitch, ctx),
+        googleOffered: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+        projects: new D1ProjectStore(env.DB),
       })
       if (response) return response
     }

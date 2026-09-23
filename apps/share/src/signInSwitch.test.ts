@@ -6,7 +6,8 @@ describe('readSignInSwitch', () => {
     const signInSwitch = readSignInSwitch({})
     expect(signInSwitch.mode).toBe('allow-list')
     expect(signInSwitch.allows('anyone@example.com')).toBe(false)
-    expect(switchPayload(signInSwitch)).toEqual({ signIn: 'allow-list' })
+    expect(switchPayload(signInSwitch, false)).toEqual({ signIn: 'allow-list', google: false })
+    expect(switchPayload(signInSwitch, true)).toEqual({ signIn: 'allow-list', google: true })
   })
 
   it('opens only on the exact word "open"; anything else keeps the allow-list', () => {
@@ -29,6 +30,6 @@ describe('readSignInSwitch', () => {
   it('lets anyone in once open, list or no list', () => {
     const signInSwitch = readSignInSwitch({ SIGN_IN: 'open', SIGN_IN_ALLOW: 'owner@example.com' })
     expect(signInSwitch.allows('stranger@example.com')).toBe(true)
-    expect(switchPayload(signInSwitch)).toEqual({ signIn: 'open' })
+    expect(switchPayload(signInSwitch, false)).toEqual({ signIn: 'open', google: false })
   })
 })

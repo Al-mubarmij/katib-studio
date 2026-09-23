@@ -113,6 +113,24 @@
     "gzip": true
   },
   {
+    "name": "Sign in window chunk (gzip, on demand)",
+    "path": "dist/assets/SignInWindow-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Account window chunk (gzip, on demand)",
+    "path": "dist/assets/AccountWindow-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Account client chunk (gzip, on demand)",
+    "path": "dist/assets/accountClient-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
     "name": "CSS a writer loads (gzip)",
     "path": [
       "dist/assets/index-*.css",

@@ -135,3 +135,26 @@ if (typeof Blob !== 'undefined') {
     })
   }
 }
+
+/**
+ * A FIFTH gap, the opposite shape from the four above: not something jsdom lacks, but
+ * something it would otherwise DO — attempt a real network request. `fetch` is the
+ * first thing this app calls over the network at all (S-4,
+ * `features/account/accountClient.ts`), and it is reached from an ALWAYS-MOUNTED hook
+ * (`useAccountState.ts`, provided by `AppShell` itself) — so every existing test that
+ * renders `AppShell` or `LibraryPage` now mounts it too, whether or not the test has
+ * anything to do with accounts. Left to a real `fetch`, that is a live DNS lookup (or a
+ * hang) in hundreds of unrelated tests. This default answers the way
+ * `fetchSwitch`/`fetchSession` already read ANY failure — closed, signed out — the same
+ * safe default the corner reaches on a real network failure, so an unrelated test simply
+ * renders nothing for the account corner and moves on. A test that DOES exercise the
+ * account flow overrides it with its own `vi.stubGlobal('fetch', …)`, as normal —
+ * `vi.unstubAllGlobals()` in that test's own `afterEach` restores exactly this default,
+ * not `undefined`, because `vi.stubGlobal` remembers whatever was live when first called.
+ */
+if (typeof globalThis.fetch !== 'function' || !('__katibTestDefault' in globalThis.fetch)) {
+  const defaultFetch: typeof fetch & { __katibTestDefault?: true } = () =>
+    Promise.reject(new Error('fetch is not available in tests; stub it with vi.stubGlobal for a test that needs it'))
+  defaultFetch.__katibTestDefault = true
+  globalThis.fetch = defaultFetch
+}

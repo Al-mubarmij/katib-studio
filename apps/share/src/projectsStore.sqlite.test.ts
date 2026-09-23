@@ -71,6 +71,34 @@ describe.skipIf(!DatabaseSync)('D1ProjectStore', () => {
     expect(await store.countProjectsOwnedWithOthers('ana')).toBe(1)
     expect(await store.countProjectsOwnedWithOthers('ben')).toBe(0)
   })
+
+  it('exports one person\'s memberships, sent invitations and access requests — nobody else\'s (S-4)', async () => {
+    const { sqlite, store } = build()
+    insertProject(sqlite, 'anas-own', 'ana') // a membership by ownership
+    insertProject(sqlite, 'bens', 'ben')
+    insertMember(sqlite, 'bens', 'ana', 'editor') // a membership by invitation accepted
+    insertInvitation(sqlite, 'inv-1', 'anas-own', 'ana', 'guest@example.com')
+    insertAccessRequest(sqlite, 'bens', 'ana')
+    // Ben's own rows, to prove they stay out of Ana's export.
+    insertInvitation(sqlite, 'inv-2', 'bens', 'ben', 'other@example.com')
+    insertAccessRequest(sqlite, 'anas-own', 'ben')
+
+    const exported = await store.exportFor('ana')
+    expect(exported.memberships).toHaveLength(2)
+    expect(exported.memberships).toEqual(
+      expect.arrayContaining([
+        { projectId: 'anas-own', projectName: 'Project anas-own', role: 'owner', addedAt: expect.any(Number) },
+        { projectId: 'bens', projectName: 'Project bens', role: 'editor', addedAt: expect.any(Number) },
+      ]),
+    )
+    expect(exported.invitationsSent).toEqual([
+      { id: 'inv-1', projectId: 'anas-own', email: 'guest@example.com', role: 'editor', createdAt: expect.any(Number), expiresAt: expect.any(Number), acceptedAt: null },
+    ])
+    expect(exported.accessRequests).toEqual([{ projectId: 'bens', createdAt: expect.any(Number), state: 'pending' }])
+
+    // Someone who belongs to nothing gets three empty lists, not an error.
+    expect(await store.exportFor('cy')).toEqual({ memberships: [], invitationsSent: [], accessRequests: [] })
+  })
 })
 
 describe.skipIf(!DatabaseSync)('releaseProjectsBeforeAccountDeletion', () => {

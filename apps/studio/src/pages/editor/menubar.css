@@ -39,6 +39,18 @@
   display: flex;
 }
 
+/* The bar's trailing corner (S-4: the account control) — pushed to the far end by the
+   auto margin, the same "one flex child left" trick `library__controls` needs nowhere
+   because it is already at the end of its own row. Never clipped by the bar's own
+   `overflow-x: auto` at an ordinary width; a narrow window scrolls it out of reach the
+   same way it scrolls Help out of reach today, until the bar's own menus fit again. */
+.ed-menubar__corner {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
 /* ---- top-level menu buttons -------------------------------------------- */
 /* Type from `.ed-menuitem` / `.ed-menuitem--top` (editor.css) — the bar, its drops and
    its flyouts are one row, set once. */
