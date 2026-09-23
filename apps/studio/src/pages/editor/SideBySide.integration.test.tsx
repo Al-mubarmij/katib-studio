@@ -10,6 +10,7 @@ import {
 } from '@katib/core'
 import { NO_LIVE_DOCUMENT_WHY } from '@/shared/commandFacts'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
 
@@ -123,7 +124,7 @@ async function openJob(typeId: string) {
   window.document.body.append(host)
   root = createRoot(host)
   act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })}>
       <Probe />
       <EditorPage onCommandBridge={(value) => { bridge = value }} />
     </StudioProvider>,

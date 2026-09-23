@@ -8,9 +8,14 @@
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { newSessionId, newSessionKeyBytes, buildLiveLink } from '@katib/core/liveSession'
+import type * as StudioStorageModule from '@/shared/persistence/studioStorage'
 
-const createRepository = vi.fn(() => ({ id: 'fake-repository' }))
-vi.mock('@/shared/persistence', () => ({ createRepository }))
+const fakeStorage = { id: 'fake-storage' }
+const createBrowserStorage = vi.fn(() => fakeStorage)
+vi.mock('@/shared/persistence/studioStorage', async (importOriginal) => {
+  const actual = await importOriginal<typeof StudioStorageModule>()
+  return { ...actual, createBrowserStorage }
+})
 
 const registerPreloadErrorRecovery = vi.fn()
 vi.mock('@/shared/pwa/registerStudioSw', () => ({ registerPreloadErrorRecovery }))
@@ -39,7 +44,7 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   vi.resetModules()
   document.body.innerHTML = '<div id="root"></div>'
-  createRepository.mockClear()
+  createBrowserStorage.mockClear()
   registerPreloadErrorRecovery.mockClear()
 })
 
@@ -60,7 +65,7 @@ describe('a non-link URL', () => {
       await import('./main')
     })
 
-    expect(createRepository).toHaveBeenCalledTimes(1)
+    expect(createBrowserStorage).toHaveBeenCalledTimes(1)
     const root = document.getElementById('root')!
     expect(root.querySelector('[data-testid="preferences-provider"]')).not.toBeNull()
     expect(root.querySelector('[data-testid="studio-provider"]')).not.toBeNull()
@@ -78,7 +83,7 @@ describe('a co-writing link', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
 
-    expect(createRepository).not.toHaveBeenCalled()
+    expect(createBrowserStorage).not.toHaveBeenCalled()
     const root = document.getElementById('root')!
     expect(root.querySelector('[data-testid="preferences-provider"]')).toBeNull()
     expect(root.querySelector('[data-testid="studio-provider"]')).toBeNull()

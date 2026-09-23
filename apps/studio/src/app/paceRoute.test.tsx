@@ -10,6 +10,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 
@@ -121,9 +122,10 @@ async function openArabicScript() {
   host = window.document.createElement('div')
   window.document.body.append(host)
   root = createRoot(host)
+  const testStorage = createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })
   act(() => root?.render(
-    <PreferencesProvider>
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+    <PreferencesProvider storage={testStorage}>
+      <StudioProvider storage={testStorage}>
         <Probe />
         <AppShell />
       </StudioProvider>

@@ -17,6 +17,7 @@ import {
 } from '@katib/core'
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { PreferencesWindow } from './PreferencesWindow'
 
 /**
@@ -108,10 +109,11 @@ async function openBackupsPane(): Promise<void> {
   host = window.document.createElement('div')
   window.document.body.append(host)
   root = createRoot(host)
+  const testStorage = createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })
   act(() =>
     root?.render(
-      <PreferencesProvider>
-        <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+      <PreferencesProvider storage={testStorage}>
+        <StudioProvider storage={testStorage}>
           <PreferencesWindow open={true} onClose={() => {}} shortcuts={[]} />
         </StudioProvider>
       </PreferencesProvider>,

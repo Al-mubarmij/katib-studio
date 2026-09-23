@@ -10,7 +10,7 @@ import { SmallScreenGate } from './app/SmallScreenGate'
 import { StudioErrorBoundary, markPreloadError } from './app/StudioErrorBoundary'
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
-import { createRepository } from '@/shared/persistence'
+import { createBrowserStorage, StudioStorageContext } from '@/shared/persistence/studioStorage'
 import { registerPreloadErrorRecovery } from '@/shared/pwa/registerStudioSw'
 
 // ADR 0130 — when a lazy chunk fails to load (a redeploy replaced the hashed
@@ -49,10 +49,14 @@ if (liveLink) {
     </StudioErrorBoundary>,
   )
 } else {
-  // The injected storage adapter (ADR 0011 — storage is behind a port): IndexedDB when
-  // available, else the localStorage fallback. Selected once here; the app never knows
-  // which is in use. Never created for a guest — see above.
-  const repository = createRepository()
+  // The one storage door (T1-8, ADR 0235 §4/§5): every store the studio touches —
+  // documents and projects (ADR 0011's port), and now takes/cuts/versions/saved lines/
+  // trash/the crash backup/the backup folder/`navigator.storage`/preferences/the
+  // writer's own view state — behind one interface. The writer's door wires today's
+  // real modules, unchanged (IndexedDB-or-localStorage, chosen the same way it always
+  // was). Never created for a guest — see above; a guest's browser is never handed a
+  // channel to the writer's own library (isolation by construction).
+  const storage = createBrowserStorage()
 
   createRoot(root).render(
     // The one top-level error boundary (ADR 0128) sits OUTSIDE every provider, including
@@ -60,17 +64,22 @@ if (liveLink) {
     // thing that crashed. See StudioErrorBoundary.tsx's own header for the precedent.
     <StudioErrorBoundary>
       <StrictMode>
-        {/* Preferences sit ABOVE the work (N6): they are true of the writer, not of any
-            document, and they must apply in the library as well as in the editor. */}
-        <PreferencesProvider>
-          <StudioProvider repository={repository}>
-            {/* The deployment's phone wall (ADR 0150) — inert unless the build set
-                VITE_SMALL_SCREEN_GATE=1, so dev/tests/e2e always render the app. */}
-            <SmallScreenGate>
-              <App />
-            </SmallScreenGate>
-          </StudioProvider>
-        </PreferencesProvider>
+        {/* The door, for every component below the top-level providers
+            (`useStudioStorage()`) — provided beside them, the way this tree has always
+            put a concern's provider next to the components that need it. */}
+        <StudioStorageContext.Provider value={storage}>
+          {/* Preferences sit ABOVE the work (N6): they are true of the writer, not of any
+              document, and they must apply in the library as well as in the editor. */}
+          <PreferencesProvider storage={storage}>
+            <StudioProvider storage={storage}>
+              {/* The deployment's phone wall (ADR 0150) — inert unless the build set
+                  VITE_SMALL_SCREEN_GATE=1, so dev/tests/e2e always render the app. */}
+              <SmallScreenGate>
+                <App />
+              </SmallScreenGate>
+            </StudioProvider>
+          </PreferencesProvider>
+        </StudioStorageContext.Provider>
       </StrictMode>
     </StudioErrorBoundary>,
   )

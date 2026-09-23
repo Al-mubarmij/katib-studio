@@ -1,0 +1,881 @@
+/**
+ * studioStorage — ONE door to every store the studio touches (T1-8, ADR 0235 §4/§5).
+ *
+ * WHY: the owner ruled that a co-writing guest opens the writer's whole project in the
+ * SAME studio, with a browser that keeps nothing when the session ends. Getting there
+ * means every place the studio reads or writes `localStorage`/`indexedDB`/
+ * `navigator.storage`/the File System Access API has to sit behind one seam that a
+ * later unit (T1-10) can swap for an in-memory one. This file is that seam, extending
+ * the port this codebase already ships for documents and projects
+ * (`DocumentRepository`/`ProjectRepository`, `packages/core/src/persistence.ts`,
+ * ADR 0011 — "storage is behind a port") to every OTHER store: takes, cuts, versions,
+ * saved lines, trash, project trash, the crash backup, the `.ktb` import journal, the
+ * automatic backup folder, the `navigator.storage` persistence calls, the writer's own
+ * preferences, and the writer's own view state (phone-wall language, craft-drawer tab,
+ * saved editor layout and panel sizes).
+ *
+ * `StudioStorage` changes NOTHING about what is stored, when, or under what key — every
+ * member's methods are the store module's own exported functions, unchanged, reached
+ * through `storage.<member>.<fn>(...)` instead of a top-level import. A synchronous
+ * function stays synchronous; an async one stays async (`docs/studio/reference/
+ * co-writing-whole-project-grounding-2026-09-23.md` part 1 §3 lists every one).
+ *
+ * TWO DOORS:
+ *  - `createBrowserStorage()` wires today's real modules — IndexedDB-or-localStorage,
+ *    unchanged. This is the writer's door, and the only one main.tsx uses today.
+ *  - `createMemoryStorage()` is the same interface over in-memory state. It never
+ *    touches `localStorage`, `sessionStorage`, `indexedDB`, `navigator.storage` or the
+ *    File System Access API. Nothing calls it in production yet — T1-10 boots the
+ *    guest's studio on it.
+ *
+ * Pure helpers that do no I/O (`makeCut`, `previewOf`, `lostTakesMessage`,
+ * `suggestedKtbFileName`, `remapImportedDocument`, `isBackupReminderDue`,
+ * `describeAutomaticBackup`, `pruneBackupFileNames`, `backupFileNamesForProject`,
+ * `suggestedBackupFileName`, `storagePersistedSentence`, `formatStorageEstimate`) are
+ * NOT members here — they stay directly importable from their own store module
+ * everywhere, exactly as today (`storageDoor.test.ts` keeps this list, as data).
+ */
+import { createContext, useContext } from 'react'
+import type {
+  DocTakes,
+  DocumentRepository,
+  DocumentVersion,
+  KtbBundle,
+  Project,
+  ProjectRepository,
+  SavedLine,
+  StudioDocument,
+} from '@katib/core'
+import { createRepository } from './index'
+import { createProjectRepository } from './projectsStore'
+import { type Cut } from './cutsStore'
+import {
+  appendCutVerified,
+  appendCut,
+  clearCuts,
+  listCuts,
+  readCutsState,
+  removeCut,
+  removeCutVerified,
+  replaceCutsVerified,
+  replaceCutsVerifiedAtomic,
+  writeCutsStateVerified,
+} from './cutsStore'
+import { readTakes, writeTakes, clearTakes, readTakesState, writeTakesStateVerified, writeTakesVerified } from './takesStore'
+import {
+  appendVersion,
+  clearVersions,
+  getVersion,
+  listAllVersions,
+  listVersions,
+  readVersionsState,
+  replaceVersionsVerified,
+  updateVersionLabel,
+  updateVersionNote,
+  writeVersionsStateVerified,
+} from './versionsStore'
+import { readSavedLines, writeSavedLines, writeSavedLinesVerified } from './savedLinesStore'
+import {
+  eraseTrashPermanently,
+  listTrash,
+  moveToTrash,
+  recoverTrash,
+  restoreFromTrash,
+  trashSummaries,
+  type TrashRecord,
+  type TrashSummary,
+} from './trashStore'
+import {
+  eraseProjectPermanently,
+  listProjectTrash,
+  moveProjectToTrash,
+  projectTrashSummaries,
+  recoverProjectTrash,
+  restoreProjectFromTrash,
+  trashedProjectIds,
+  type ProjectTrashRecord,
+  type ProjectTrashSummary,
+} from './projectTrashStore'
+import { clearBackup, readBackup, writeBackup, type Backup } from './crashBackup'
+import {
+  clearImportJournal,
+  hasPendingKtbImport,
+  readImportJournal,
+  writeImportJournal,
+  type ImportJournal,
+} from './ktbImportJournal'
+import {
+  clearBackupHandle,
+  getLastBackupRecord,
+  hasDirectoryPickerSupport,
+  loadBackupHandle,
+  pickBackupDirectory,
+  queryBackupPermission,
+  recordBackupFailure,
+  recordBackupSuccess,
+  requestBackupPermission,
+  rotateProjectBackups,
+  storeBackupHandle,
+  writeAndRotateBackup,
+  type BackupDirectoryHandle,
+  type BackupOrigin,
+  type FileSystemPermissionStateValue,
+  type LastBackupRecord,
+} from './backupFolderStore'
+import { type StoredBackupHandle } from './db'
+import {
+  checkPersisted,
+  requestPersist,
+  requestPersistOnce,
+  readStorageEstimate,
+  type StoragePersisted,
+  type StorageEstimateResult,
+} from './storagePersistence'
+import {
+  DEFAULT_PREFERENCES,
+  EDITOR_WIDTH_KEY,
+  parsePreferences,
+  PREFERENCES_KEY,
+  type StudioPreferences,
+} from './preferencesRecord'
+
+/* ---------------------------------------------------------------------------------- */
+/* The door's shape                                                                   */
+/* ---------------------------------------------------------------------------------- */
+
+/**
+ * A generic, synchronous key-value accessor — the shape every writer's-own,
+ * best-effort `localStorage` read/write already had before this unit (the phone-wall
+ * language, the craft drawer's own view, the saved editor layout, the four docked-panel
+ * sizes). One member, because none of these keys are read or written from more than
+ * one file, and a fifth would need no new shape.
+ */
+export interface KeyValueStore {
+  get: (key: string) => string | null
+  set: (key: string, value: string) => void
+}
+
+/** Every store the studio touches, behind one door (ADR 0235 §4/§5). See this file's
+ *  own header for what "behind one door" does and does not change. */
+// Every member below is written as a PROPERTY of function type (`foo: (x) => y`),
+// never a method signature (`foo(x): y`) — the two are different things to
+// TypeScript, and only the property form lets a consumer destructure `const { foo } =
+// storage.member` without eslint's `@typescript-eslint/unbound-method` treating it as
+// a class method torn from its instance. `documents`/`projects` keep
+// `DocumentRepository`/`ProjectRepository` exactly as `packages/core/src/
+// persistence.ts` already declares them (method signatures, ADR 0011) — nothing here
+// destructures either of those two, only reads them as `storage.documents`/
+// `storage.projects` and calls through the dot, the way this codebase always has.
+export interface StudioStorage {
+  documents: DocumentRepository
+  projects: ProjectRepository
+  takes: {
+    readTakes: (docId: string) => DocTakes
+    writeTakes: (docId: string, takes: DocTakes) => void
+    clearTakes: (docId: string) => void
+    readTakesState: () => Record<string, DocTakes>
+    writeTakesStateVerified: (state: Record<string, DocTakes>) => void
+    writeTakesVerified: (docId: string, takes: DocTakes) => void
+  }
+  cuts: {
+    appendCut: (cut: Cut) => void
+    appendCutVerified: (cut: Cut) => void
+    listCuts: (docId: string) => Cut[]
+    removeCut: (cutId: string) => void
+    removeCutVerified: (cutId: string) => void
+    clearCuts: (docId: string) => void
+    readCutsState: () => Record<string, Cut[]>
+    writeCutsStateVerified: (state: Record<string, Cut[]>) => void
+    replaceCutsVerified: (docId: string, cuts: readonly Cut[]) => void
+    replaceCutsVerifiedAtomic: (docId: string, cuts: readonly Cut[]) => void
+  }
+  versions: {
+    appendVersion: (v: DocumentVersion) => void
+    listVersions: (docId: string) => DocumentVersion[]
+    listAllVersions: () => DocumentVersion[]
+    getVersion: (id: string) => DocumentVersion | undefined
+    updateVersionNote: (id: string, note: string) => void
+    updateVersionLabel: (id: string, label: string) => void
+    clearVersions: (docId: string) => void
+    readVersionsState: () => Record<string, DocumentVersion[]>
+    writeVersionsStateVerified: (state: Record<string, DocumentVersion[]>) => void
+    replaceVersionsVerified: (docId: string, versions: readonly DocumentVersion[]) => void
+  }
+  savedLines: {
+    readSavedLines: () => SavedLine[]
+    writeSavedLines: (lines: readonly SavedLine[]) => void
+    writeSavedLinesVerified: (lines: readonly SavedLine[]) => void
+  }
+  trash: {
+    listTrash: () => TrashRecord[]
+    trashSummaries: () => TrashSummary[]
+    moveToTrash: (document: StudioDocument, repository: DocumentRepository, deletedAt: string) => Promise<void>
+    recoverTrash: (repository: DocumentRepository) => Promise<void>
+    restoreFromTrash: (id: string, repository: DocumentRepository) => Promise<void>
+    eraseTrashPermanently: (id: string) => void
+  }
+  projectTrash: {
+    listProjectTrash: () => ProjectTrashRecord[]
+    projectTrashSummaries: () => ProjectTrashSummary[]
+    moveProjectToTrash: (
+      project: Project,
+      documents: StudioDocument[],
+      keptInTrashIds: readonly string[],
+      repository: DocumentRepository,
+      projects: ProjectRepository,
+      deletedAt: string,
+    ) => Promise<void>
+    recoverProjectTrash: (projects: ProjectRepository) => Promise<void>
+    restoreProjectFromTrash: (id: string, repository: DocumentRepository, projects: ProjectRepository) => Promise<void>
+    eraseProjectPermanently: (id: string) => void
+    trashedProjectIds: () => Set<string>
+  }
+  crashBackup: {
+    writeBackup: (doc: StudioDocument, backedUpAt: string) => boolean
+    readBackup: (id: string) => Backup | null
+    clearBackup: (id: string) => void
+  }
+  importJournal: {
+    writeImportJournal: (journal: ImportJournal) => void
+    readImportJournal: () => ImportJournal | null
+    clearImportJournal: () => void
+    hasPendingKtbImport: () => boolean
+  }
+  backupFolder: {
+    hasDirectoryPickerSupport: () => boolean
+    pickBackupDirectory: () => Promise<BackupDirectoryHandle | 'unsupported' | 'cancelled'>
+    queryBackupPermission: (handle: BackupDirectoryHandle) => Promise<FileSystemPermissionStateValue>
+    requestBackupPermission: (handle: BackupDirectoryHandle) => Promise<FileSystemPermissionStateValue>
+    storeBackupHandle: (handle: BackupDirectoryHandle, grantedAt: string) => Promise<void>
+    loadBackupHandle: () => Promise<StoredBackupHandle | null>
+    clearBackupHandle: () => Promise<void>
+    rotateProjectBackups: (directory: BackupDirectoryHandle, projectTitle: string, keep?: number) => Promise<void>
+    writeAndRotateBackup: (
+      directory: BackupDirectoryHandle,
+      bundle: KtbBundle,
+      projectTitle: string,
+      iso: string,
+    ) => Promise<void>
+    getLastBackupRecord: (projectId: string) => LastBackupRecord
+    recordBackupSuccess: (projectId: string, at: string, origin: BackupOrigin, folderName?: string) => void
+    recordBackupFailure: (projectId: string, at: string, reason: string) => void
+  }
+  persistence: {
+    checkPersisted: () => Promise<StoragePersisted>
+    requestPersist: () => Promise<StoragePersisted>
+    requestPersistOnce: () => Promise<StoragePersisted>
+    readStorageEstimate: () => Promise<StorageEstimateResult>
+  }
+  preferences: {
+    read: () => StudioPreferences
+    write: (preferences: StudioPreferences) => void
+  }
+  /** The writer's own view state, kept by key — see `KeyValueStore`'s own doc. */
+  viewState: KeyValueStore
+}
+
+/* ---------------------------------------------------------------------------------- */
+/* The writer's door                                                                  */
+/* ---------------------------------------------------------------------------------- */
+
+/** A plain, best-effort `localStorage`-backed `KeyValueStore` — the exact posture
+ *  every one of the writer's-own view-state readers already had (try/catch, never
+ *  throws, a blocked or full store is simply not remembered). */
+function browserViewState(): KeyValueStore {
+  return {
+    get(key) {
+      try {
+        return localStorage.getItem(key)
+      } catch {
+        return null
+      }
+    },
+    set(key, value) {
+      try {
+        localStorage.setItem(key, value)
+      } catch {
+        // A blocked/full localStorage must never break the studio — best-effort,
+        // exactly like every other writer's-own store in this file.
+      }
+    },
+  }
+}
+
+/**
+ * The writer's door: today's storage, unchanged. `documents`/`projects` default to the
+ * same IndexedDB-or-localStorage choice `createRepository()`/`createProjectRepository()`
+ * already made (ADR 0011) — the choice itself still lives in those two functions, only
+ * called from here now instead of from `main.tsx`/`StudioProvider` directly.
+ *
+ * `overrides` exists for tests only: today's ~60 test call sites inject a fake
+ * `DocumentRepository`/`ProjectRepository` (`<StudioProvider repository={...}
+ * projectRepository={...}>`); this lets them keep doing exactly that, one level up
+ * (`createBrowserStorage({ documents, projects })`), while every OTHER member stays
+ * wired to the real, unchanged modules — so an existing test's assertions against real
+ * `localStorage` (cuts, takes, versions, …) still see exactly what they saw before.
+ */
+export function createBrowserStorage(overrides?: {
+  documents?: DocumentRepository
+  projects?: ProjectRepository
+}): StudioStorage {
+  return {
+    documents: overrides?.documents ?? createRepository(),
+    projects: overrides?.projects ?? createProjectRepository(),
+    takes: { readTakes, writeTakes, clearTakes, readTakesState, writeTakesStateVerified, writeTakesVerified },
+    cuts: {
+      appendCut,
+      appendCutVerified,
+      listCuts,
+      removeCut,
+      removeCutVerified,
+      clearCuts,
+      readCutsState,
+      writeCutsStateVerified,
+      replaceCutsVerified,
+      replaceCutsVerifiedAtomic,
+    },
+    versions: {
+      appendVersion,
+      listVersions,
+      listAllVersions,
+      getVersion,
+      updateVersionNote,
+      updateVersionLabel,
+      clearVersions,
+      readVersionsState,
+      writeVersionsStateVerified,
+      replaceVersionsVerified,
+    },
+    savedLines: { readSavedLines, writeSavedLines, writeSavedLinesVerified },
+    trash: { listTrash, trashSummaries, moveToTrash, recoverTrash, restoreFromTrash, eraseTrashPermanently },
+    projectTrash: {
+      listProjectTrash,
+      projectTrashSummaries,
+      moveProjectToTrash,
+      recoverProjectTrash,
+      restoreProjectFromTrash,
+      eraseProjectPermanently,
+      trashedProjectIds,
+    },
+    crashBackup: { writeBackup, readBackup, clearBackup },
+    importJournal: { writeImportJournal, readImportJournal, clearImportJournal, hasPendingKtbImport },
+    backupFolder: {
+      hasDirectoryPickerSupport,
+      pickBackupDirectory,
+      queryBackupPermission,
+      requestBackupPermission,
+      storeBackupHandle,
+      loadBackupHandle,
+      clearBackupHandle,
+      rotateProjectBackups,
+      writeAndRotateBackup,
+      getLastBackupRecord,
+      recordBackupSuccess,
+      recordBackupFailure,
+    },
+    persistence: { checkPersisted, requestPersist, requestPersistOnce, readStorageEstimate },
+    preferences: {
+      read(): StudioPreferences {
+        try {
+          const raw = localStorage.getItem(PREFERENCES_KEY)
+          return parsePreferences(raw ? JSON.parse(raw) : {}, localStorage.getItem(EDITOR_WIDTH_KEY))
+        } catch {
+          // A blocked, full or corrupt store must never break the studio — the writer
+          // simply gets the shipped defaults, exactly as every other reader here does.
+          return { ...DEFAULT_PREFERENCES }
+        }
+      },
+      write(preferences: StudioPreferences): void {
+        try {
+          const { editorWidth, ...rest } = preferences
+          localStorage.setItem(PREFERENCES_KEY, JSON.stringify(rest))
+          localStorage.setItem(EDITOR_WIDTH_KEY, editorWidth)
+        } catch {
+          // Best-effort, like every other layout write in this studio.
+        }
+      },
+    },
+    viewState: browserViewState(),
+  }
+}
+
+/* ---------------------------------------------------------------------------------- */
+/* The memory door                                                                    */
+/* ---------------------------------------------------------------------------------- */
+
+/** An in-memory `DocumentRepository` — a plain `Map`, keyed by document id. */
+function memoryDocuments(): DocumentRepository {
+  const byId = new Map<string, StudioDocument>()
+  return {
+    list() {
+      const all = [...byId.values()]
+      all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id))
+      return Promise.resolve(
+        all.map((doc) => ({
+          id: doc.id,
+          title: doc.title,
+          formatId: doc.formatId,
+          status: doc.status,
+          updatedAt: doc.updatedAt,
+          wordCount: doc.sections.reduce(
+            (total, section) =>
+              total + `${section.title} ${section.body}`.trim().split(/\s+/u).filter(Boolean).length,
+            0,
+          ),
+          projectId: doc.projectId,
+          ...(doc.ancestry === undefined ? {} : { ancestry: doc.ancestry }),
+          ...(doc.sequenceStep === undefined ? {} : { sequenceStep: doc.sequenceStep }),
+        })),
+      )
+    },
+    get(id) {
+      return Promise.resolve(byId.get(id))
+    },
+    save(doc) {
+      byId.set(doc.id, doc)
+      return Promise.resolve()
+    },
+    delete(id) {
+      byId.delete(id)
+      return Promise.resolve()
+    },
+  }
+}
+
+/** An in-memory `ProjectRepository` — a plain `Map`, keyed by project id. */
+function memoryProjects(): ProjectRepository {
+  const byId = new Map<string, Project>()
+  return {
+    list() {
+      return Promise.resolve([...byId.values()])
+    },
+    save(project) {
+      byId.set(project.id, project)
+      return Promise.resolve()
+    },
+    delete(id) {
+      byId.delete(id)
+      return Promise.resolve()
+    },
+  }
+}
+
+/** A `KeyValueStore` over a plain `Map` — never touches `localStorage`. */
+function memoryKeyValueStore(): KeyValueStore {
+  const map = new Map<string, string>()
+  return {
+    get(key) {
+      return map.get(key) ?? null
+    },
+    set(key, value) {
+      map.set(key, value)
+    },
+  }
+}
+
+/**
+ * The memory door: the same interface, held entirely in the tab's own memory for the
+ * length of the tab. It never touches `localStorage`, `sessionStorage`, `indexedDB`,
+ * `navigator.storage` or the File System Access API (ADR 0235 §5 — a guest's browser
+ * keeps nothing). Not used in production yet: T1-10 boots the guest's studio on it.
+ */
+export function createMemoryStorage(): StudioStorage {
+  const takesById = new Map<string, DocTakes>()
+  const cutsById = new Map<string, Cut[]>()
+  const versionsById = new Map<string, DocumentVersion[]>()
+  let savedLinesList: SavedLine[] = []
+  const trashById = new Map<string, TrashRecord>()
+  const projectTrashById = new Map<string, ProjectTrashRecord>()
+  const backupsById = new Map<string, Backup>()
+  let importJournal: ImportJournal | null = null
+  const lastBackupRecordByProject = new Map<string, LastBackupRecord>()
+  const documents = memoryDocuments()
+  const projects = memoryProjects()
+  let preferences: StudioPreferences = { ...DEFAULT_PREFERENCES }
+
+  /** Shared by `trash.moveToTrash` and `projectTrash.moveProjectToTrash` — a plain
+   *  local function rather than one member calling another through `this`, which an
+   *  object literal's own shorthand methods cannot do safely. */
+  async function moveDocumentToTrash(
+    document: StudioDocument,
+    repository: DocumentRepository,
+    deletedAt: string,
+  ): Promise<void> {
+    trashById.set(document.id, {
+      id: document.id,
+      deletedAt,
+      state: 'trashed',
+      document: structuredClone(document),
+      versions: structuredClone(versionsById.get(document.id) ?? []),
+      cuts: structuredClone(cutsById.get(document.id) ?? []),
+      takes: structuredClone(takesById.get(document.id) ?? { anchors: [], takes: [] }),
+    })
+    await repository.delete(document.id)
+    versionsById.delete(document.id)
+    cutsById.delete(document.id)
+    takesById.delete(document.id)
+    backupsById.delete(document.id)
+  }
+
+  return {
+    documents,
+    projects,
+    takes: {
+      readTakes(docId) {
+        return takesById.get(docId) ?? { anchors: [], takes: [] }
+      },
+      writeTakes(docId, takes) {
+        takesById.set(docId, takes)
+      },
+      clearTakes(docId) {
+        takesById.delete(docId)
+      },
+      readTakesState() {
+        return Object.fromEntries(takesById)
+      },
+      writeTakesStateVerified(state) {
+        takesById.clear()
+        for (const [docId, takes] of Object.entries(state)) takesById.set(docId, takes)
+      },
+      writeTakesVerified(docId, takes) {
+        if (takes.anchors.length === 0 && takes.takes.length === 0) takesById.delete(docId)
+        else takesById.set(docId, takes)
+      },
+    },
+    cuts: {
+      appendCut(cut) {
+        const existing = cutsById.get(cut.docId) ?? []
+        cutsById.set(cut.docId, [cut, ...existing])
+      },
+      appendCutVerified(cut) {
+        const existing = cutsById.get(cut.docId) ?? []
+        cutsById.set(cut.docId, [cut, ...existing])
+      },
+      listCuts(docId) {
+        return cutsById.get(docId) ?? []
+      },
+      removeCut(cutId) {
+        for (const [docId, list] of cutsById) {
+          const next = list.filter((cut) => cut.id !== cutId)
+          if (next.length !== list.length) cutsById.set(docId, next)
+        }
+      },
+      removeCutVerified(cutId) {
+        for (const [docId, list] of cutsById) {
+          const next = list.filter((cut) => cut.id !== cutId)
+          if (next.length !== list.length) cutsById.set(docId, next)
+        }
+      },
+      clearCuts(docId) {
+        cutsById.delete(docId)
+      },
+      readCutsState() {
+        return Object.fromEntries(cutsById)
+      },
+      writeCutsStateVerified(state) {
+        cutsById.clear()
+        for (const [docId, cuts] of Object.entries(state)) cutsById.set(docId, cuts)
+      },
+      replaceCutsVerified(docId, cuts) {
+        if (cuts.length === 0) cutsById.delete(docId)
+        else cutsById.set(docId, [...cuts])
+      },
+      replaceCutsVerifiedAtomic(docId, cuts) {
+        if (cuts.length === 0) cutsById.delete(docId)
+        else cutsById.set(docId, [...cuts])
+      },
+    },
+    versions: {
+      appendVersion(v) {
+        const existing = versionsById.get(v.docId) ?? []
+        versionsById.set(v.docId, [v, ...existing])
+      },
+      listVersions(docId) {
+        return versionsById.get(docId) ?? []
+      },
+      listAllVersions() {
+        return [...versionsById.values()].flat()
+      },
+      getVersion(id) {
+        for (const list of versionsById.values()) {
+          const found = list.find((v) => v.id === id)
+          if (found) return found
+        }
+        return undefined
+      },
+      updateVersionNote(id, note) {
+        for (const [docId, list] of versionsById) {
+          const idx = list.findIndex((v) => v.id === id)
+          if (idx === -1) continue
+          const found = list[idx]
+          if (found) {
+            const next = [...list]
+            next[idx] = { ...found, note: note.trim() }
+            versionsById.set(docId, next)
+          }
+          return
+        }
+      },
+      updateVersionLabel(id, label) {
+        for (const [docId, list] of versionsById) {
+          const idx = list.findIndex((v) => v.id === id)
+          if (idx === -1) continue
+          const found = list[idx]
+          if (found) {
+            const next = [...list]
+            next[idx] = { ...found, label }
+            versionsById.set(docId, next)
+          }
+          return
+        }
+      },
+      clearVersions(docId) {
+        versionsById.delete(docId)
+      },
+      readVersionsState() {
+        return Object.fromEntries(versionsById)
+      },
+      writeVersionsStateVerified(state) {
+        versionsById.clear()
+        for (const [docId, versions] of Object.entries(state)) versionsById.set(docId, versions)
+      },
+      replaceVersionsVerified(docId, versions) {
+        if (versions.length === 0) versionsById.delete(docId)
+        else versionsById.set(docId, [...versions])
+      },
+    },
+    savedLines: {
+      readSavedLines() {
+        return savedLinesList
+      },
+      writeSavedLines(lines) {
+        savedLinesList = [...lines]
+      },
+      writeSavedLinesVerified(lines) {
+        savedLinesList = [...lines]
+      },
+    },
+    trash: {
+      listTrash() {
+        return [...trashById.values()].sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
+      },
+      trashSummaries() {
+        return [...trashById.values()]
+          .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
+          .map(({ document, deletedAt }) => ({
+            id: document.id,
+            title: document.title,
+            formatId: document.formatId,
+            status: document.status,
+            projectId: document.projectId,
+            updatedAt: document.updatedAt,
+            deletedAt,
+            wordCount: document.sections.reduce(
+              (total, section) =>
+                total + `${section.title} ${section.body}`.trim().split(/\s+/u).filter(Boolean).length,
+              0,
+            ),
+          }))
+      },
+      moveToTrash: moveDocumentToTrash,
+      recoverTrash() {
+        return Promise.resolve()
+      },
+      async restoreFromTrash(id, repository) {
+        const record = trashById.get(id)
+        if (!record) return
+        await repository.save(record.document)
+        versionsById.set(id, record.versions)
+        cutsById.set(id, record.cuts)
+        if (record.takes.anchors.length > 0 || record.takes.takes.length > 0) takesById.set(id, record.takes)
+        trashById.delete(id)
+      },
+      eraseTrashPermanently(id) {
+        trashById.delete(id)
+      },
+    },
+    projectTrash: {
+      listProjectTrash() {
+        return [...projectTrashById.values()].sort((a, b) => b.deletedAt.localeCompare(a.deletedAt))
+      },
+      projectTrashSummaries() {
+        return [...projectTrashById.values()].map((record) => ({
+          id: record.id,
+          title: record.project.title,
+          typeId: null,
+          deletedAt: record.deletedAt,
+          documentCount: record.documentIds.length + record.keptInTrashIds.length,
+        }))
+      },
+      async moveProjectToTrash(project, docs, keptInTrashIds, repository, projectRepository, deletedAt) {
+        for (const document of docs) {
+          await moveDocumentToTrash(document, repository, deletedAt)
+        }
+        projectTrashById.set(project.id, {
+          id: project.id,
+          deletedAt,
+          state: 'trashed',
+          project: structuredClone(project),
+          documentIds: docs.map((document) => document.id),
+          keptInTrashIds: [...keptInTrashIds],
+        })
+        await projectRepository.delete(project.id)
+      },
+      recoverProjectTrash() {
+        return Promise.resolve()
+      },
+      async restoreProjectFromTrash(id, repository, projectRepository) {
+        const record = projectTrashById.get(id)
+        if (!record) return
+        await projectRepository.save(record.project)
+        for (const documentId of record.documentIds) {
+          const trashed = trashById.get(documentId)
+          if (!trashed) continue
+          await repository.save(trashed.document)
+          versionsById.set(documentId, trashed.versions)
+          cutsById.set(documentId, trashed.cuts)
+          if (trashed.takes.anchors.length > 0 || trashed.takes.takes.length > 0) {
+            takesById.set(documentId, trashed.takes)
+          }
+          trashById.delete(documentId)
+        }
+        projectTrashById.delete(id)
+      },
+      eraseProjectPermanently(id) {
+        const record = projectTrashById.get(id)
+        if (!record) return
+        for (const documentId of [...record.documentIds, ...record.keptInTrashIds]) trashById.delete(documentId)
+        projectTrashById.delete(id)
+      },
+      trashedProjectIds() {
+        return new Set(projectTrashById.keys())
+      },
+    },
+    crashBackup: {
+      writeBackup(doc, backedUpAt) {
+        backupsById.set(doc.id, { doc, backedUpAt })
+        return true
+      },
+      readBackup(id) {
+        return backupsById.get(id) ?? null
+      },
+      clearBackup(id) {
+        backupsById.delete(id)
+      },
+    },
+    importJournal: {
+      writeImportJournal(journal) {
+        importJournal = journal
+      },
+      readImportJournal() {
+        return importJournal
+      },
+      clearImportJournal() {
+        importJournal = null
+      },
+      hasPendingKtbImport() {
+        return importJournal !== null
+      },
+    },
+    // A guest's tab has no folder permission to remember and nothing to write to it —
+    // the SAME status the writer's own browser reports when it has no File System
+    // Access support at all (grounding part 2 §5). No File System Access call is ever
+    // made here.
+    backupFolder: {
+      hasDirectoryPickerSupport() {
+        return false
+      },
+      pickBackupDirectory() {
+        return Promise.resolve('unsupported')
+      },
+      queryBackupPermission() {
+        return Promise.resolve('denied')
+      },
+      requestBackupPermission() {
+        return Promise.resolve('denied')
+      },
+      storeBackupHandle() {
+        return Promise.resolve()
+      },
+      loadBackupHandle() {
+        return Promise.resolve(null)
+      },
+      clearBackupHandle() {
+        return Promise.resolve()
+      },
+      rotateProjectBackups() {
+        return Promise.resolve()
+      },
+      writeAndRotateBackup() {
+        return Promise.resolve()
+      },
+      getLastBackupRecord(projectId) {
+        return lastBackupRecordByProject.get(projectId) ?? {}
+      },
+      recordBackupSuccess(projectId, at, origin, folderName) {
+        const existing = lastBackupRecordByProject.get(projectId) ?? {}
+        lastBackupRecordByProject.set(projectId, {
+          ...existing,
+          lastSuccessAt: at,
+          lastSuccessOrigin: origin,
+          lastSuccessFolderName: origin === 'automatic' ? folderName : undefined,
+        })
+      },
+      recordBackupFailure(projectId, at, reason) {
+        const existing = lastBackupRecordByProject.get(projectId) ?? {}
+        lastBackupRecordByProject.set(projectId, { ...existing, lastFailureAt: at, lastFailureReason: reason })
+      },
+    },
+    // No `navigator.storage` call is ever made: a guest's tab has nothing durable to
+    // ask the browser to protect, so it truthfully reports "not persisted" and never
+    // prompts (ADR 0235 §5).
+    persistence: {
+      checkPersisted() {
+        return Promise.resolve(false)
+      },
+      requestPersist() {
+        return Promise.resolve(false)
+      },
+      requestPersistOnce() {
+        return Promise.resolve(false)
+      },
+      readStorageEstimate() {
+        return Promise.resolve('unsupported')
+      },
+    },
+    preferences: {
+      read() {
+        return preferences
+      },
+      write(next) {
+        preferences = next
+      },
+    },
+    viewState: memoryKeyValueStore(),
+  }
+}
+
+/* ---------------------------------------------------------------------------------- */
+/* The context — for components below the top-level providers                        */
+/* ---------------------------------------------------------------------------------- */
+
+export const StudioStorageContext = createContext<StudioStorage | null>(null)
+
+/**
+ * Read the one storage door. Every component below `StudioProvider`/
+ * `PreferencesProvider` reads it here rather than importing a store module directly
+ * (that is the whole point of the door — see this file's own header). Throws with no
+ * provider: unlike `usePreferences()`, nothing below the writer's own tree is ever
+ * mounted without one, so a missing provider here is a wiring mistake worth surfacing
+ * loudly rather than papering over with a fallback nobody asked for.
+ */
+export function useStudioStorage(): StudioStorage {
+  const storage = useContext(StudioStorageContext)
+  if (!storage) {
+    throw new Error(
+      'useStudioStorage() called with no StudioStorageContext.Provider above it — ' +
+        'see main.tsx, which provides the door beside PreferencesProvider/StudioProvider.',
+    )
+  }
+  return storage
+}

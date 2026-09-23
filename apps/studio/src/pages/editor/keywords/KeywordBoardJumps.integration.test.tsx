@@ -10,6 +10,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { EditorPage } from '../EditorPage'
 
 /**
@@ -177,7 +178,7 @@ async function openTheJob(): Promise<void> {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider repository={documents} projectRepository={new MemoryProjects()}>
+      <StudioProvider storage={createBrowserStorage({ documents: documents, projects: new MemoryProjects() })}>
         <Probe />
         <EditorPage />
       </StudioProvider>,

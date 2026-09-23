@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EditorView } from 'prosemirror-view'
 import type { DocumentRepository, DocumentSummary, StudioDocument } from '@katib/core'
 import { useStudio, StudioProvider } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { CoWritingHostProvider, useCoWritingHostContext } from '@/features/cowriting/react/CoWritingHostContext'
 import { FakeCoWritingSession, liveSnapshot, person } from '@/features/cowriting/react/fakeCoWritingSession'
 import { CoWritingWindow } from './CoWritingWindow'
@@ -100,7 +101,7 @@ function mount() {
   root = createRoot(container)
   act(() =>
     root!.render(
-      <StudioProvider repository={new MemoryDocuments()}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments() })}>
         <CoWritingHostProvider documentId="doc-1">
           <ViewReadySpy />
           <NoticeSpy />

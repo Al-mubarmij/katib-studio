@@ -36,6 +36,7 @@ import { computeAccessibleName } from '@/shared/accessibleName'
 import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { buildProjectTree, type ProjectTreeInput, type TreeRow } from './projectTreeModel'
 
 declare global {
@@ -127,7 +128,7 @@ async function openProject(): Promise<void> {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })}>
         <Probe />
         <EditorPage />
       </StudioProvider>,

@@ -11,6 +11,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 
@@ -156,7 +157,7 @@ async function openCampaign() {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider repository={documents} projectRepository={projects}>
+      <StudioProvider storage={createBrowserStorage({ documents: documents, projects: projects })}>
         <Probe />
         <EditorPage />
       </StudioProvider>,

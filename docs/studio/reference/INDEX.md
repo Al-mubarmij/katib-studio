@@ -23,6 +23,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [canvas-markup-conventions-2026-08-17.md](canvas-markup-conventions-2026-08-17.md) | 0028 | 2026-08-17 |
 | [co-writing-grounding-2026-09-17.md](co-writing-grounding-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-whole-project-grounding-2026-09-23.md](co-writing-whole-project-grounding-2026-09-23.md) | T1 0235 | 2026-09-23 |
+| [co-writing-brief-t1-8-2026-09-23.md](co-writing-brief-t1-8-2026-09-23.md) | T1-8 0235 | 2026-09-23 |
 | [co-writing-spike-prosemirror-collab-2026-09-17.md](co-writing-spike-prosemirror-collab-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-spike-yjs-2026-09-17.md](co-writing-spike-yjs-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |

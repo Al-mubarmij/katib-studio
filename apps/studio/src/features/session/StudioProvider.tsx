@@ -214,7 +214,6 @@ import {
   withProjectType,
   type DocStatus,
   type DocTakes,
-  type DocumentRepository,
   type DocumentSummary,
   type DocumentVersion,
   type Format,
@@ -230,7 +229,6 @@ import {
   type TermRenamePlace,
   type TermRenameResult,
   type Project,
-  type ProjectRepository,
   type SavedLine,
   type SceneCard,
   type SearchHit,
@@ -250,80 +248,24 @@ import {
   TUTORIAL_PROJECT_TYPE,
   type ProjectTypeDocumentSeed,
 } from '@katib/packs'
-import { clearBackup, readBackup, writeBackup } from '@/shared/persistence/crashBackup'
+// T1-8 (ADR 0235 §4/§5): every store below is now reached through the one storage
+// door (`storage.<member>.<fn>`, destructured once near the top of `StudioProvider`
+// itself) instead of a top-level import — see `shared/persistence/studioStorage.ts`.
+// The functions that do no I/O stay directly imported here, unchanged, exactly as
+// `storageDoor.test.ts` (the door's guard) expects.
+import { makeCut, type Cut } from '@/shared/persistence/cutsStore'
+import { lostTakesMessage } from '@/shared/persistence/takesStore'
+import { isBackupReminderDue, type BackupDirectoryHandle, type BackupFolderStatus } from '@/shared/persistence/backupFolderStore'
+import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
+import { type TrashSummary } from '@/shared/persistence/trashStore'
+import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
+import { StudioStorageContext, type StudioStorage } from '@/shared/persistence/studioStorage'
 import type { readBriefFile } from '@/shared/fileImports'
-import {
-  checkPersisted,
-  requestPersistOnce,
-  type StoragePersistedStatus,
-} from '@/shared/persistence/storagePersistence'
-import {
-  clearBackupHandle,
-  getLastBackupRecord,
-  hasDirectoryPickerSupport,
-  isBackupReminderDue,
-  loadBackupHandle,
-  pickBackupDirectory,
-  queryBackupPermission,
-  recordBackupFailure,
-  recordBackupSuccess,
-  requestBackupPermission,
-  storeBackupHandle,
-  writeAndRotateBackup,
-  type BackupDirectoryHandle,
-  type BackupFolderStatus,
-} from '@/shared/persistence/backupFolderStore'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { downloadBytes, downloadFile } from '@/shared/download'
 import { printScript } from '@/shared/printScript'
 import { newlyDetachedMessage } from './detachedRecords'
 import { usePreferences } from '@/features/preferences/PreferencesProvider'
-import { createProjectRepository } from '@/shared/persistence/projectsStore'
-import { readSavedLines, writeSavedLines } from '@/shared/persistence/savedLinesStore'
-// The `.ktb` archive arrives through `import()` at the moment a writer exports,
-// imports or backs up — never on open (ADR 0190). It is the studio's largest single
-// body of code, and nothing on the page needs it until a file is being written or
-// read. The one thing startup does need is the one-key question about an interrupted
-// Add-a-Copy, which is why that journal has its own module.
-import { hasPendingKtbImport } from '@/shared/persistence/ktbImportJournal'
-import {
-  appendVersion,
-  clearVersions,
-  getVersion,
-  listVersions,
-  updateVersionLabel,
-  updateVersionNote,
-} from '@/shared/persistence/versionsStore'
-import {
-  appendCutVerified,
-  listCuts,
-  makeCut,
-  removeCutVerified,
-  replaceCutsVerifiedAtomic,
-  type Cut,
-} from '@/shared/persistence/cutsStore'
-import {
-  lostTakesMessage,
-  readTakes,
-  writeTakes,
-} from '@/shared/persistence/takesStore'
-import {
-  eraseTrashPermanently,
-  listTrash,
-  moveToTrash,
-  recoverTrash,
-  restoreFromTrash,
-  trashSummaries,
-  type TrashSummary,
-} from '@/shared/persistence/trashStore'
-import {
-  eraseProjectPermanently as eraseProjectFromTrash,
-  moveProjectToTrash,
-  projectTrashSummaries,
-  recoverProjectTrash,
-  restoreProjectFromTrash,
-  type ProjectTrashSummary,
-} from '@/shared/persistence/projectTrashStore'
 import { errorNotice, infoNotice, type Notice } from './notice'
 import {
   anyRedo,
@@ -1353,27 +1295,57 @@ export interface EditOptions {
 }
 
 export function StudioProvider({
-  repository,
-  projectRepository,
+  storage,
   children,
 }: {
-  repository: DocumentRepository
-  /**
-   * Where projects are kept. Optional so the app root does not have to know about a
-   * second store: left out, the provider picks the same adapter the documents use
-   * (IndexedDB, or localStorage where it is unavailable). Injectable for tests.
-   */
-  projectRepository?: ProjectRepository
+  /** The one storage door (T1-8, ADR 0235 §4) — handed in the way `repository` used
+   *  to be, before every OTHER store this component touches moved behind the same
+   *  seam. See `shared/persistence/studioStorage.ts` for the door's own shape. */
+  storage: StudioStorage
   children: ReactNode
 }) {
   // The writer's own pace (N6). The provider sits INSIDE the preferences provider, so
   // the two clocks it publishes to the status bar and the Inspector count at the pace
   // the writer set rather than only at the Format's own.
   const { pace } = usePreferences()
-  const projectsRepo = useMemo(
-    () => projectRepository ?? createProjectRepository(),
-    [projectRepository],
-  )
+  // Every store this component touches, reached through the one door instead of a
+  // top-level import (ADR 0235 §4/§5) — each local name below is exactly the name the
+  // removed import used to bind, so every call site elsewhere in this file is
+  // unchanged text. `storage` is stable for the app's whole lifetime (created once in
+  // `main.tsx`), so these locals are exactly as stable across renders as the old
+  // `repository` prop and module-level imports were.
+  const repository = storage.documents
+  const projectsRepo = storage.projects
+  const { readTakes, writeTakes } = storage.takes
+  const { appendCutVerified, listCuts, removeCutVerified, replaceCutsVerifiedAtomic } = storage.cuts
+  const { appendVersion, clearVersions, getVersion, listVersions, updateVersionLabel, updateVersionNote } =
+    storage.versions
+  const { readSavedLines, writeSavedLines } = storage.savedLines
+  const { eraseTrashPermanently, listTrash, moveToTrash, recoverTrash, restoreFromTrash, trashSummaries } =
+    storage.trash
+  const {
+    eraseProjectPermanently: eraseProjectFromTrash,
+    moveProjectToTrash,
+    projectTrashSummaries,
+    recoverProjectTrash,
+    restoreProjectFromTrash,
+  } = storage.projectTrash
+  const { clearBackup, readBackup, writeBackup } = storage.crashBackup
+  const { hasPendingKtbImport } = storage.importJournal
+  const {
+    clearBackupHandle,
+    getLastBackupRecord,
+    hasDirectoryPickerSupport,
+    loadBackupHandle,
+    pickBackupDirectory,
+    queryBackupPermission,
+    recordBackupFailure,
+    recordBackupSuccess,
+    requestBackupPermission,
+    storeBackupHandle,
+    writeAndRotateBackup,
+  } = storage.backupFolder
+  const { checkPersisted, requestPersistOnce } = storage.persistence
   const [documents, setDocuments] = useState<DocumentSummary[]>([])
   const [trashedDocuments, setTrashedDocuments] = useState<TrashSummary[]>([])
   /** Projects in Trash — the second half of one Trash home (ADR 0141). */
@@ -1745,7 +1717,7 @@ export function StudioProvider({
       // the archive is fetched only when there is genuinely something to undo.
       if (hasPendingKtbImport()) {
         const { recoverPendingKtbImport } = await import('@/shared/persistence/ktbArchive')
-        await recoverPendingKtbImport(repository, projectsRepo)
+        await recoverPendingKtbImport(repository, storage, projectsRepo)
       }
       await recoverTrash(repository)
       // The project half of the same job (ADR 0141) — it finishes an interrupted
@@ -1753,7 +1725,7 @@ export function StudioProvider({
       await recoverProjectTrash(projectsRepo)
     })()
     return lifecycleRecoveryRef.current
-  }, [repository, projectsRepo])
+  }, [repository, projectsRepo, hasPendingKtbImport, recoverProjectTrash, recoverTrash, storage])
 
   // Mirror `dirty` into a ref so close/unload handlers can read it without being
   // re-created, and a monotonic edit counter so save() can tell whether the user
@@ -1775,7 +1747,7 @@ export function StudioProvider({
       ),
     )
     return false
-  }, [])
+  }, [writeBackup])
 
   // Undo history for the OPEN document. The stack itself lives in a ref because every
   // edit must read the very latest one synchronously (two edits can land in one tick,
@@ -1890,7 +1862,7 @@ export function StudioProvider({
       }
       syncUndoFlags()
     },
-    [syncUndoFlags, canvasDepth, projectOf, writeProject],
+    [syncUndoFlags, canvasDepth, projectOf, writeProject, listCuts, writeTakes],
   )
 
   /** The document-only door — the shape almost every edit uses. */
@@ -2156,7 +2128,7 @@ export function StudioProvider({
       setNotice({ kind: 'error', text: lostTakesMessage(result.lostTakeCount), sticky: true })
     }
     return result.next
-  }, [])
+  }, [writeTakes])
 
   /** Malformed local state is reported and preserved; arithmetic safely excludes it. */
   const reportHeldBeatIntegrity = useCallback((doc: StudioDocument): boolean => {
@@ -2182,7 +2154,7 @@ export function StudioProvider({
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [])
+  }, [writeBackup])
 
   // Every async action below follows the same two rules, because a storage call CAN
   // fail (a full disk, a blocked or evicted database) and the writer must never be
@@ -2203,7 +2175,7 @@ export function StudioProvider({
     } finally {
       setLoadingLibrary(false)
     }
-  }, [repository, recoverLifecycle])
+  }, [repository, recoverLifecycle, projectTrashSummaries, trashSummaries])
 
   useEffect(() => {
     void refreshLibrary()
@@ -2248,7 +2220,7 @@ export function StudioProvider({
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('appinstalled', read)
     }
-  }, [])
+  }, [checkPersisted])
 
   // ADR 0113 — register the service worker (vite-plugin-pwa, `registerType:
   // 'prompt'`) once, on mount. This lives HERE rather than in `main.tsx` for the
@@ -2290,7 +2262,7 @@ export function StudioProvider({
         ? { kind: 'active', name: handle.name }
         : { kind: 'paused', name: handle.name, reason: result === 'prompt' ? 'prompt' : 'denied' },
     )
-  }, [setBackupFolderStatus])
+  }, [setBackupFolderStatus, requestBackupPermission])
 
   // ADR 0115 — the SAME mount-time seam ADR 0112's boot check and ADR 0113's SW
   // registration use: load whatever folder was remembered, and re-check permission
@@ -2337,7 +2309,7 @@ export function StudioProvider({
     return () => {
       cancelled = true
     }
-  }, [reconnectBackupFolder, setBackupFolderStatus])
+  }, [reconnectBackupFolder, setBackupFolderStatus, hasDirectoryPickerSupport, loadBackupHandle, queryBackupPermission])
 
   // ADR 0115 — "Choose a backup folder…" / "Change…" in Preferences. Chromium
   // only; the caller checks `backupFolderStatus.kind !== 'unsupported'` first. A
@@ -2352,7 +2324,7 @@ export function StudioProvider({
     await storeBackupHandle(picked, nowIso())
     backupHandleRef.current = picked
     setBackupFolderStatus({ kind: 'active', name: picked.name })
-  }, [setBackupFolderStatus])
+  }, [setBackupFolderStatus, pickBackupDirectory, storeBackupHandle])
 
   // ADR 0115 — "Stop backing up". Only the studio's OWN memory of the folder is
   // cleared; nothing already written to it is touched or removed.
@@ -2360,7 +2332,7 @@ export function StudioProvider({
     backupHandleRef.current = null
     setBackupFolderStatus({ kind: 'none' })
     await clearBackupHandle()
-  }, [setBackupFolderStatus])
+  }, [setBackupFolderStatus, clearBackupHandle])
 
   /**
    * Re-read the projects. `withDefaultProject` supplies the default when the store has
@@ -2399,7 +2371,7 @@ export function StudioProvider({
     const doc = activeDocument
     const timer = setTimeout(() => writeBackup(doc, doc.updatedAt), 400)
     return () => clearTimeout(timer)
-  }, [activeDocument, dirty])
+  }, [activeDocument, dirty, writeBackup])
 
   /**
    * Make a document — and it is BORN IN A PROJECT (ADR 0049 §2).
@@ -2644,7 +2616,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork, documentsInProjectOrder],
+    [repository, refreshLibrary, refreshProjects, resetHistory, protectVisibleWork, documentsInProjectOrder, listVersions],
   )
 
   /**
@@ -2708,7 +2680,7 @@ export function StudioProvider({
       setBackup(found && found.backedUpAt > doc.updatedAt ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity],
+    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity, listVersions, readBackup, readTakes],
   )
 
   useEffect(() => {
@@ -2799,6 +2771,7 @@ export function StudioProvider({
     },
     [
       repository,
+      moveToTrash,
       refreshLibrary,
       refreshProjects,
       closeActive,
@@ -2817,7 +2790,7 @@ export function StudioProvider({
     } catch {
       setNotice(errorNotice('Sorry, that document could not be restored. It remains in Trash.'))
     }
-  }, [repository, refreshLibrary, refreshProjects])
+  }, [repository, refreshLibrary, refreshProjects, restoreFromTrash])
   useEffect(() => { restoreDocumentRef.current = restoreDocument }, [restoreDocument])
 
   const eraseDocumentPermanently = useCallback((id: string) => {
@@ -2834,7 +2807,7 @@ export function StudioProvider({
     } catch {
       setNotice(errorNotice('Sorry, that document could not be erased. It remains in Trash.'))
     }
-  }, [])
+  }, [eraseTrashPermanently, listTrash, trashSummaries])
 
   const requestDeleteDocument = useCallback(
     (id: string) => {
@@ -2887,7 +2860,7 @@ export function StudioProvider({
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary, commitEdit],
+    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup],
   )
 
   // Search never rejects: it answers with an empty result and a visible notice instead.
@@ -2935,6 +2908,7 @@ export function StudioProvider({
         appVersion: KATIB_APP_VERSION,
         project,
         visibleDocument: activeDocRef.current,
+        store: storage,
       })
       // A cancelled Save dialog is already a quiet no-op inside saveKtb, so anything
       // that reaches this catch is a real failure worth telling the writer about.
@@ -2949,7 +2923,7 @@ export function StudioProvider({
     } catch {
       setNotice(errorNotice('Sorry, your project could not be exported.'))
     }
-  }, [repository, protectVisibleWork])
+  }, [repository, protectVisibleWork, recordBackupSuccess, storage])
 
   /**
    * THE NOTE'S OWN DECLARATION for the document being exported (ADR 0209).
@@ -3095,6 +3069,7 @@ export function StudioProvider({
           appVersion: KATIB_APP_VERSION,
           project,
           visibleDocument: doc,
+          store: storage,
         })
         await writeAndRotateBackup(handle, bundle, project.title, stamp)
         recordBackupSuccess(project.id, stamp, 'automatic', handle.name)
@@ -3106,7 +3081,7 @@ export function StudioProvider({
         )
       }
     },
-    [repository, exportProject],
+    [repository, exportProject, getLastBackupRecord, recordBackupFailure, recordBackupSuccess, writeAndRotateBackup, storage],
   )
 
   /**
@@ -3149,6 +3124,7 @@ export function StudioProvider({
         appVersion: KATIB_APP_VERSION,
         project,
         visibleDocument: doc,
+        store: storage,
       })
       await writeAndRotateBackup(handle, bundle, project.title, stamp)
       recordBackupSuccess(project.id, stamp, 'automatic', handle.name)
@@ -3158,7 +3134,7 @@ export function StudioProvider({
       recordBackupFailure(project.id, stamp, reason)
       setNotice(errorNotice(`Sorry, this backup failed — ${reason}`))
     }
-  }, [repository, exportProject, chooseBackupFolder, reconnectBackupFolder])
+  }, [repository, exportProject, chooseBackupFolder, reconnectBackupFolder, recordBackupFailure, recordBackupSuccess, writeAndRotateBackup, storage])
 
   // Import: pick a `.ktb` file and ADD its documents to the library. Always additive —
   // the service mints fresh ids, so it can never overwrite or delete existing work. A
@@ -3172,6 +3148,7 @@ export function StudioProvider({
       if (text === null) return // the user cancelled the picker
       const { imported, projectsCreated } = await importKtbIntoLibrary(text, repository, {
         projectRepository: projectsRepo,
+        store: storage,
       })
       await refreshLibrary()
       await refreshProjects()
@@ -3197,7 +3174,7 @@ export function StudioProvider({
         ),
       )
     }
-  }, [repository, refreshLibrary, projectsRepo, refreshProjects, protectVisibleWork])
+  }, [repository, refreshLibrary, projectsRepo, refreshProjects, protectVisibleWork, readSavedLines, storage])
 
   const openBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(true), [])
   const closeBackCatalogueImport = useCallback(() => setBackCatalogueImportOpen(false), [])
@@ -3259,7 +3236,7 @@ export function StudioProvider({
     }
     await refreshLibrary()
     return results
-  }, [repository, refreshLibrary])
+  }, [repository, refreshLibrary, appendVersion, clearVersions, listVersions])
 
   // ---- Projects (surface brief 003) ---------------------------------------
   // Same two rules as every other async action here: the failure becomes a visible
@@ -3390,6 +3367,7 @@ export function StudioProvider({
       createDocumentAction,
       resetHistory,
       repository,
+      clearBackup,
       projectsRepo,
       promoteShortAction,
       newFromScriptAction,
@@ -3527,7 +3505,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [projectsRepo, repository, refreshLibrary, refreshProjects],
+    [projectsRepo, repository, refreshLibrary, refreshProjects, moveProjectToTrash, trashSummaries],
   )
 
   /** Put a trashed project back, with the documents that went to Trash with it. */
@@ -3542,7 +3520,7 @@ export function StudioProvider({
       await refreshLibrary()
       await refreshProjects()
     },
-    [projectsRepo, repository, refreshLibrary, refreshProjects],
+    [projectsRepo, repository, refreshLibrary, refreshProjects, restoreProjectFromTrash],
   )
   useEffect(() => {
     restoreProjectRef.current = restoreProject
@@ -3571,7 +3549,7 @@ export function StudioProvider({
       }
       await refreshLibrary()
     },
-    [refreshLibrary],
+    [refreshLibrary, eraseProjectFromTrash, projectTrashSummaries],
   )
 
   /**
@@ -3921,7 +3899,7 @@ export function StudioProvider({
       await refreshLibrary()
       return done
     },
-    [repository, refreshLibrary, applyDocumentOperation, loadTheJob],
+    [repository, refreshLibrary, applyDocumentOperation, loadTheJob, appendVersion],
   )
 
   /**
@@ -4028,7 +4006,7 @@ export function StudioProvider({
         return next
       })
     },
-    [],
+    [writeSavedLines],
   )
 
   /** Forget a saved line — reversible from the notice, because a keepsake is easy to drop by mistake. */
@@ -4056,7 +4034,7 @@ export function StudioProvider({
       })
       return next
     })
-  }, [])
+  }, [writeSavedLines])
 
   // ---- Promises (setup → payoff marks, ADR 0015) --------------------------
   // Plain marks on the document, so they take the ordinary edit door: each one is a
@@ -4407,7 +4385,7 @@ export function StudioProvider({
       }
       setNotice(infoNotice('Section and its attached records moved to Cuts.'))
     },
-    [bumpCuts, commitSnapshot, reportHeldBeatIntegrity],
+    [bumpCuts, commitSnapshot, reportHeldBeatIntegrity, appendCutVerified, listCuts],
   )
 
   const restoreSection = useCallback(
@@ -4461,7 +4439,7 @@ export function StudioProvider({
       if (cut) bumpCuts()
       setNotice(infoNotice('Section and its attached records restored from Cuts.'))
     },
-    [commitSnapshot, bumpCuts],
+    [commitSnapshot, bumpCuts, listCuts, removeCutVerified],
   )
 
   const setStatus = useCallback(
@@ -4906,7 +4884,7 @@ export function StudioProvider({
       )
       bumpCuts()
     },
-    [applyEdit, bumpCuts, commitSnapshot],
+    [applyEdit, bumpCuts, commitSnapshot, listCuts, replaceCutsVerifiedAtomic],
   )
 
   const removeMaterial = useCallback(
@@ -4932,7 +4910,7 @@ export function StudioProvider({
       }
       applyEdit((doc) => removeMaterialPure(doc, id))
     },
-    [applyEdit],
+    [applyEdit, listCuts],
   )
 
   // ---- One material's own sources (ADR 0170) ------------------------------
@@ -5293,7 +5271,7 @@ export function StudioProvider({
       bumpCuts()
       syncUndoFlags()
     },
-    [syncUndoFlags, bumpCuts, projectOf, writeProject],
+    [syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes],
   )
 
   /** The snapshot of RIGHT NOW — what a step back puts on the redo pile. */
@@ -5305,7 +5283,7 @@ export function StudioProvider({
       project: projectOf(doc),
       pmDepth: canvasDepth(),
     }),
-    [canvasDepth, projectOf],
+    [canvasDepth, projectOf, listCuts],
   )
 
   /**
@@ -5436,7 +5414,7 @@ export function StudioProvider({
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave])
+  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, appendVersion, clearBackup, listVersions, requestPersistOnce])
   useEffect(() => {
     saveRef.current = save
   }, [save])
@@ -5513,7 +5491,7 @@ export function StudioProvider({
       if (cutsChanged) bumpCuts()
       return true
     },
-    [bumpCuts, commitSnapshot, reconcileRetainedCuts],
+    [bumpCuts, commitSnapshot, reconcileRetainedCuts, listCuts, replaceCutsVerifiedAtomic],
   )
 
   const onRestore = useCallback(() => {
@@ -5527,13 +5505,13 @@ export function StudioProvider({
     if (!reportHeldBeatIntegrity(found.doc)) return
     if (!restoreDocumentWithCuts(cur, found.doc)) return
     setBackup(null)
-  }, [reportHeldBeatIntegrity, restoreDocumentWithCuts])
+  }, [reportHeldBeatIntegrity, restoreDocumentWithCuts, readBackup])
 
   const onDismiss = useCallback(() => {
     const id = activeDocRef.current?.id
     if (id) clearBackup(id)
     setBackup(null)
-  }, [])
+  }, [clearBackup])
 
   // `versionsRev` is a deliberate memo key, not used inside the reader: Name this draft and
   // rename write to the store WITHOUT changing document state, so they bump it to rebind
@@ -5559,7 +5537,7 @@ export function StudioProvider({
       // save — this is "branch from any past node".
       currentVersionIdRef.current = versionId
     },
-    [reportHeldBeatIntegrity, restoreDocumentWithCuts],
+    [reportHeldBeatIntegrity, restoreDocumentWithCuts, getVersion],
   )
 
   // Name this draft — snapshot the current state as a NAMED milestone in the graph, without
@@ -5588,7 +5566,7 @@ export function StudioProvider({
             // must not drag the punctuation around it (the studio's own rule for notices).
             setNotice(infoNotice(`Named ${isolateNoticeText(label)}. It is in History, at the end.`))
     },
-    [bumpVersions],
+    [bumpVersions, appendVersion],
   )
 
   // Rename a stored version's label (naming a milestone). A store-only change, so it
@@ -5598,7 +5576,7 @@ export function StudioProvider({
       updateVersionLabel(versionId, label)
       bumpVersions()
     },
-    [bumpVersions],
+    [bumpVersions, updateVersionLabel],
   )
 
   // Write a version's change note (ADR 0198) — the writer's own account of what changed
@@ -5610,7 +5588,7 @@ export function StudioProvider({
       updateVersionNote(versionId, note)
       bumpVersions()
     },
-    [bumpVersions],
+    [bumpVersions, updateVersionNote],
   )
 
   // The Cuts tray reader. Like `versions`, it re-reads the store whenever `cutsRev`
@@ -5677,7 +5655,7 @@ export function StudioProvider({
       bumpCuts()
       setNotice(infoNotice('Section and its attached records restored from Cuts.'))
     },
-    [commitSnapshot, bumpCuts],
+    [commitSnapshot, bumpCuts, listCuts, removeCutVerified],
   )
 
   const activeFormat = useMemo(
@@ -6217,7 +6195,18 @@ export function StudioProvider({
     tutorialActionsRef.current = value
   }, [value])
 
-  return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>
+  // Every component below this provider reads the door through `useStudioStorage()`
+  // (T1-8, ADR 0235 §4) — provided here, beside `StudioContext`, rather than requiring
+  // every render of `<StudioProvider>` (production and test alike) to separately wrap
+  // it in `<StudioStorageContext.Provider>` too. `main.tsx` also wraps it explicitly,
+  // one level up, for the same reason `repository` used to be handed in at the root —
+  // React tolerates the nested duplicate, since it is the SAME `storage` value either
+  // way.
+  return (
+    <StudioStorageContext.Provider value={storage}>
+      <StudioContext.Provider value={value}>{children}</StudioContext.Provider>
+    </StudioStorageContext.Provider>
+  )
 }
 
 export function useStudio(): StudioValue {

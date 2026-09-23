@@ -87,27 +87,27 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 404,
+    line: 403,
     classes: 'w-note ed-craft-pick-summary',
     reason: 'A method’s own one-line summary, the template-picker-caption shape (Word/Notion/Canva).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 416,
+    line: 415,
     classes: 'w-note ed-craft-pick-summary',
     reason:
       'The constraint rack’s own one-line summary, the same picker-caption shape as the method rows above it (ADR 0187).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 365,
+    line: 364,
     classes: 'w-note ed-craft-beat-note',
     reason:
       'A copy scaffold step’s own plain description, the same field-caption shape as the story sheet’s beats below, one per checklist row (ADR 0192).',
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 550,
+    line: 549,
     classes: 'w-note ed-craft-beat-note',
     reason: 'A beat’s own plain description, the field-caption shape, one per checklist row.',
   },
@@ -126,7 +126,7 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/CraftTab.tsx',
-    line: 754,
+    line: 753,
     classes: 'w-note ed-craft-constraint-summary',
     reason:
       'A constraint’s own one-line summary, the field-caption shape, one per row of the rack (ADR 0187).',
@@ -239,25 +239,25 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 901,
+    line: 905,
     classes: 'w-note pb-item__note',
     reason: 'A chosen document’s own live format/size, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 920,
+    line: 924,
     classes: 'w-note pb-folder__label',
     reason: 'The scope choice named directly above the checkbox list it describes.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 960,
+    line: 964,
     classes: 'w-note pb-folder__label',
     reason: 'A folder group’s own one-line label, the manifest-row shape.',
   },
   {
     file: 'apps/studio/src/pages/editor/publish/PublishView.tsx',
-    line: 985,
+    line: 989,
     classes: 'w-note pb-item__note',
     reason: 'A checklist item’s own one-line description, the manifest-row shape (11 of these in publishRecipes.ts).',
   },
@@ -289,19 +289,19 @@ const TABLE: StandingNoteRow[] = [
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 141,
+    line: 138,
     classes: 'w-note pw-choice-blurb',
     reason: 'A radio option’s own one-line caption — Preferences IS destination 2 (ADR 0034), not an instance of the violation.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 209,
+    line: 205,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own hint — Preferences is destination 2 by design.',
   },
   {
     file: 'apps/studio/src/pages/preferences/PreferencesWindow.tsx',
-    line: 208,
+    line: 206,
     classes: 'w-note pw-note',
     reason: 'The pace field’s own citation — Preferences is destination 2 by design.',
   },

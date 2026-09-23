@@ -13,6 +13,7 @@ import {
 } from '@katib/core'
 import { expectAxeClean } from '@/testA11y'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { SideBySideLens } from './SideBySideLens'
 
 /**
@@ -128,7 +129,7 @@ function mountLens(documents: StudioDocument[] = THREE, openId = 'm1') {
   document.body.append(container)
   root = createRoot(container)
   act(() => root?.render(
-    <StudioProvider repository={docs} projectRepository={projects}>
+    <StudioProvider storage={createBrowserStorage({ documents: docs, projects: projects })}>
       <Harness />
     </StudioProvider>,
   ))

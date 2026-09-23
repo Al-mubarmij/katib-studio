@@ -20,14 +20,8 @@ import {
   type ReactNode,
 } from 'react'
 import { type PaceDefaults } from '@katib/core'
-import {
-  DEFAULT_PREFERENCES,
-  paceOf,
-  readPreferences,
-  resolveTheme,
-  writePreferences,
-  type StudioPreferences,
-} from './preferences'
+import { DEFAULT_PREFERENCES, paceOf, resolveTheme, type StudioPreferences } from './preferences'
+import { type StudioStorage } from '@/shared/persistence/studioStorage'
 
 interface PreferencesApi {
   preferences: StudioPreferences
@@ -60,8 +54,18 @@ function prefersDarkNow(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const [preferences, setState] = useState<StudioPreferences>(readPreferences)
+export function PreferencesProvider({
+  storage,
+  children,
+}: {
+  /** The one storage door (T1-8, ADR 0235 §4) — handed in the way `repository` used
+   *  to be, since this provider sits above `StudioProvider` and cannot read it from
+   *  `useStudioStorage()`'s context (that context is provided beside both, not above
+   *  either — see `main.tsx`). */
+  storage: StudioStorage
+  children: ReactNode
+}) {
+  const [preferences, setState] = useState<StudioPreferences>(() => storage.preferences.read())
   const [prefersDark, setPrefersDark] = useState(prefersDarkNow)
 
   // "Follow the system" has to keep following it. Without this the choice would be
@@ -85,19 +89,22 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     )
   }, [preferences.theme, prefersDark])
 
-  const setPreferences = useCallback((patch: Partial<StudioPreferences>) => {
-    setState((current) => {
-      const next = { ...current, ...patch }
-      writePreferences(next)
-      return next
-    })
-  }, [])
+  const setPreferences = useCallback(
+    (patch: Partial<StudioPreferences>) => {
+      setState((current) => {
+        const next = { ...current, ...patch }
+        storage.preferences.write(next)
+        return next
+      })
+    },
+    [storage],
+  )
 
   const resetPreferences = useCallback(() => {
     const next = { ...DEFAULT_PREFERENCES }
-    writePreferences(next)
+    storage.preferences.write(next)
     setState(next)
-  }, [])
+  }, [storage])
 
   const [paceFocusRequested, setPaceFocusRequested] = useState(false)
   const requestPaceFocus = useCallback(() => setPaceFocusRequested(true), [])

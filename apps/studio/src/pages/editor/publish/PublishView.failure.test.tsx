@@ -10,6 +10,7 @@ import {
 } from '@katib/packs'
 import type * as DownloadModuleNamespace from '@/shared/download'
 import { HelpLinkProvider } from '@/shared/helpLink'
+import { createBrowserStorage, StudioStorageContext } from '@/shared/persistence/studioStorage'
 import { PublishView } from './PublishView'
 
 /**
@@ -86,6 +87,8 @@ afterEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
 })
 
+const testStorage = createBrowserStorage()
+
 function render(): void {
   const doc = makeDocument()
   const profile = deliverablesProfileFor('deliverables.long-video')
@@ -95,29 +98,31 @@ function render(): void {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <HelpLinkProvider openHelp={() => {}}>
-        <PublishView
-          document={doc}
-          format={LONG_VIDEO_FORMAT}
-          project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-          takes={{ anchors: [], takes: [] }}
-          brief={briefOf(doc)}
-          ownWords={[]}
-          projectDocuments={[
-            { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
-          ]}
-          loadDocument={() => Promise.resolve(undefined)}
-          formatOf={() => LONG_VIDEO_FORMAT}
-          recipe={LONG_VIDEO_PUBLISH_RECIPE}
-          deliverablesProfile={profile}
-          briefProfile={LONG_VIDEO_BRIEF_PROFILE}
-          chapterClock={{ speakingWpm: 150 }}
-          packagingProfile={null}
-          dirty={false}
-          versions={[]}
-          now={() => NOW}
-        />
-      </HelpLinkProvider>,
+      <StudioStorageContext.Provider value={testStorage}>
+        <HelpLinkProvider openHelp={() => {}}>
+          <PublishView
+            document={doc}
+            format={LONG_VIDEO_FORMAT}
+            project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+            takes={{ anchors: [], takes: [] }}
+            brief={briefOf(doc)}
+            ownWords={[]}
+            projectDocuments={[
+              { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
+            ]}
+            loadDocument={() => Promise.resolve(undefined)}
+            formatOf={() => LONG_VIDEO_FORMAT}
+            recipe={LONG_VIDEO_PUBLISH_RECIPE}
+            deliverablesProfile={profile}
+            briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+            chapterClock={{ speakingWpm: 150 }}
+            packagingProfile={null}
+            dirty={false}
+            versions={[]}
+            now={() => NOW}
+          />
+        </HelpLinkProvider>
+      </StudioStorageContext.Provider>,
     )
   })
 }

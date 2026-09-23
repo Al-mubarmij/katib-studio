@@ -2,6 +2,15 @@
  * THE STUDIO'S PREFERENCES — the knobs that follow the WRITER, not the script (N6,
  * ADR 0034; Feature Register `FR-U066`).
  *
+ * T1-8 (ADR 0235 §4): the type, the shipped defaults, the read-forward parser and the
+ * two storage keys now live in `shared/persistence/preferencesRecord.ts` — this file
+ * re-exports every one of them unchanged, so nothing that imported them from here has
+ * to change. They moved because the storage door's `preferences` member is built in
+ * `shared/persistence/studioStorage.ts`, and `shared/` may not import `features/`
+ * (ADR 0002); see that file's own header for the reason. `readPreferences`/
+ * `writePreferences` moved the same way, INTO the door — this file no longer touches
+ * `localStorage` at all; `createBrowserStorage().preferences` does, byte-identical.
+ *
  * Until now every setting in this studio belonged to something: a runtime target
  * belongs to a document, a lens is session state, a dock width is part of a layout.
  * What had no home at all was the small set of answers that are true of the person
@@ -41,7 +50,34 @@
  * of a document, a project or a `.ktb` — they follow the writer on this machine, which
  * is why they are not in the persistence port at all.
  */
-import { normalisePace, type PaceDefaults } from '@katib/core'
+import { type PaceDefaults } from '@katib/core'
+import {
+  DEFAULT_PREFERENCES,
+  isEditorWidth,
+  isRightClickChoice,
+  isTextSize,
+  isThemeChoice,
+  parsePreferences,
+  type EditorWidthId,
+  type RightClickChoice,
+  type StudioPreferences,
+  type TextSizeId,
+  type ThemeChoice,
+} from '@/shared/persistence/preferencesRecord'
+
+export {
+  DEFAULT_PREFERENCES,
+  isEditorWidth,
+  isRightClickChoice,
+  isTextSize,
+  isThemeChoice,
+  parsePreferences,
+  type EditorWidthId,
+  type RightClickChoice,
+  type StudioPreferences,
+  type TextSizeId,
+  type ThemeChoice,
+}
 
 /**
  * How wide the writing runs. Declared HERE rather than in `EditorPage`, where N1 first
@@ -50,8 +86,6 @@ import { normalisePace, type PaceDefaults } from '@katib/core'
  * preference, and it now has one owner reachable from both the View menu and this
  * window. `EditorPage` re-exports it, so nothing that already imported it moved.
  */
-export type EditorWidthId = 'standard' | 'wide' | 'full'
-
 export const EDITOR_WIDTHS: readonly {
   id: EditorWidthId
   label: string
@@ -83,10 +117,6 @@ export const EDITOR_WIDTHS: readonly {
   },
 ]
 
-export function isEditorWidth(value: unknown): value is EditorWidthId {
-  return EDITOR_WIDTHS.some((width) => width.id === value)
-}
-
 /**
  * How big the reading/writing text is — the EDITOR FONT-SIZE model, not page zoom
  * (ADR 0057, `docs/studio/research/editor-zoom-and-type-size.md`). Word/Docs/Pages/Final
@@ -101,7 +131,7 @@ export function isEditorWidth(value: unknown): value is EditorWidthId {
  *
  * Three named steps, exactly the View ▸ Editor width discipline this table sits beside:
  * no slider, because "a drag would invite a writer to land on a measure nobody chose"
- * (the width steps' own recorded reason, `EDITOR_WIDTHS` below) applies to a font size
+ * (the width steps' own recorded reason, `EDITOR_WIDTHS` above) applies to a font size
  * exactly as it does to a column measure. Large/Largest are not invented numbers: the
  * type scale already steps `--w-text-body-sm`/`--w-text-body`/`--w-text-subtitle` by
  * +2px (14 → 16 → 18, `warraq.css`) and Standard's `--w-reading-size` (18px) IS that
@@ -114,8 +144,6 @@ export function isEditorWidth(value: unknown): value is EditorWidthId {
  * Preferences blurb, the same shape `EDITOR_WIDTHS` uses for its own non-geometric
  * fields.
  */
-export type TextSizeId = 'standard' | 'large' | 'largest'
-
 export const TEXT_SIZES: readonly {
   id: TextSizeId
   label: string
@@ -139,10 +167,6 @@ export const TEXT_SIZES: readonly {
   },
 ]
 
-export function isTextSize(value: unknown): value is TextSizeId {
-  return TEXT_SIZES.some((size) => size.id === value)
-}
-
 /**
  * What right-click does IN THE WRITING. Chrome rows are unaffected either way — they
  * have no browser menu worth keeping and they always show the studio's (ADR 0033).
@@ -160,14 +184,7 @@ export function isTextSize(value: unknown): value is TextSizeId {
  *  · `browser` — option B: the writing always keeps the browser's own menu. Every
  *    command in the studio menu is still on the menu bar, the palette and its shortcut,
  *    which is what makes this a safe choice to offer rather than a way to lose actions.
- */
-export type RightClickChoice = 'selection' | 'browser'
-
-export function isRightClickChoice(value: unknown): value is RightClickChoice {
-  return value === 'selection' || value === 'browser'
-}
-
-/**
+ *
  * Which palette the studio wears. Not a new feature: the vendored Warraq tokens have
  * carried a complete `paper` (light) and `ink` (dark) set from the beginning, and
  * `packages/ui/base.css` has kept the ink half current through every phase since —
@@ -181,51 +198,6 @@ export function isRightClickChoice(value: unknown): value is RightClickChoice {
  * Resolving it here means `data-theme` on the root is always a theme that is fully
  * defined, which is the difference between following the system and half-following it.
  */
-export type ThemeChoice = 'system' | 'paper' | 'ink'
-
-export function isThemeChoice(value: unknown): value is ThemeChoice {
-  return value === 'system' || value === 'paper' || value === 'ink'
-}
-
-/** Everything the writer has told the studio about themselves. */
-export interface StudioPreferences {
-  /** Silent reading, in words a minute. Absent = the Format's own clock. */
-  readingWpm?: number
-  /** Speaking aloud, in words a minute. Absent = the Format's own clock. */
-  speakingWpm?: number
-  editorWidth: EditorWidthId
-  /**
-   * How big the reading/writing text is (View ▸ Text size, ADR 0057). Unlike
-   * `editorWidth`, this field is brand new — there is no pre-existing saved-layout key
-   * to read forward from, so it lives in the JSON blob below with `rightClick`/`theme`
-   * rather than earning its own `localStorage` key.
-   */
-  textSize: TextSizeId
-  rightClick: RightClickChoice
-  theme: ThemeChoice
-}
-
-/**
- * The studio as it ships. Every pace is ABSENT rather than a stored copy of 150 or 240:
- * a stored copy would quietly stop following the Format the day the Format changed, and
- * "no pace of my own" is a real, meaningful answer that a number cannot express.
- */
-export const DEFAULT_PREFERENCES: StudioPreferences = {
-  editorWidth: 'standard',
-  textSize: 'standard',
-  rightClick: 'selection',
-  theme: 'ink',
-}
-
-/**
- * Where the record is kept. TWO keys, not one, and the split is deliberate rather than
- * untidy: `editorWidth` already had this key when N1 shipped it, a saved layout already
- * carries the value under that name, and `EditorPage.test.ts` already pins the layout's
- * read-forward rung to it. Moving it into the JSON would rewrite a value already on
- * disk to gain nothing, which is the one thing this codebase does not do.
- */
-const PREFERENCES_KEY = 'katib.preferences'
-const EDITOR_WIDTH_KEY = 'katib.editor.editorWidth'
 
 /** The paces alone, in the shape core takes (`@katib/core`'s `PaceDefaults`). */
 export function paceOf(preferences: StudioPreferences): PaceDefaults {
@@ -233,49 +205,6 @@ export function paceOf(preferences: StudioPreferences): PaceDefaults {
   if (preferences.readingWpm !== undefined) pace.readingWpm = preferences.readingWpm
   if (preferences.speakingWpm !== undefined) pace.speakingWpm = preferences.speakingWpm
   return pace
-}
-
-/** Anything at all becomes a usable record — an unknown value falls back, never throws. */
-export function parsePreferences(raw: unknown, width: unknown): StudioPreferences {
-  const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
-  const readingWpm = normalisePace(
-    typeof source.readingWpm === 'number' ? source.readingWpm : undefined,
-  )
-  const speakingWpm = normalisePace(
-    typeof source.speakingWpm === 'number' ? source.speakingWpm : undefined,
-  )
-  const out: StudioPreferences = {
-    editorWidth: isEditorWidth(width) ? width : DEFAULT_PREFERENCES.editorWidth,
-    textSize: isTextSize(source.textSize) ? source.textSize : DEFAULT_PREFERENCES.textSize,
-    rightClick: isRightClickChoice(source.rightClick)
-      ? source.rightClick
-      : DEFAULT_PREFERENCES.rightClick,
-    theme: isThemeChoice(source.theme) ? source.theme : DEFAULT_PREFERENCES.theme,
-  }
-  if (readingWpm !== undefined) out.readingWpm = readingWpm
-  if (speakingWpm !== undefined) out.speakingWpm = speakingWpm
-  return out
-}
-
-export function readPreferences(): StudioPreferences {
-  try {
-    const raw = localStorage.getItem(PREFERENCES_KEY)
-    return parsePreferences(raw ? JSON.parse(raw) : {}, localStorage.getItem(EDITOR_WIDTH_KEY))
-  } catch {
-    // A blocked, full or corrupt store must never break the studio — the writer simply
-    // gets the shipped defaults, exactly as the layout reader does.
-    return { ...DEFAULT_PREFERENCES }
-  }
-}
-
-export function writePreferences(preferences: StudioPreferences): void {
-  try {
-    const { editorWidth, ...rest } = preferences
-    localStorage.setItem(PREFERENCES_KEY, JSON.stringify(rest))
-    localStorage.setItem(EDITOR_WIDTH_KEY, editorWidth)
-  } catch {
-    // Best-effort, like every other layout write in this studio.
-  }
 }
 
 /**

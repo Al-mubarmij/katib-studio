@@ -5,6 +5,7 @@ import { listFormats } from '@katib/packs'
 import { DEFAULT_PROJECT_ID, type DocumentRepository, type DocumentSummary, type Project, type ProjectRepository, type StudioDocument } from '@katib/core'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 
 declare global { var IS_REACT_ACT_ENVIRONMENT: boolean | undefined }
@@ -62,7 +63,7 @@ function mount(repository: CountingDocuments) {
   document.body.append(host)
   root = createRoot(host)
   act(() => {
-    root?.render(<StudioProvider repository={repository} projectRepository={noProjects}><Probe /><EditorPage onCommandBridge={(next) => { bridge = next }} /></StudioProvider>)
+    root?.render(<StudioProvider storage={createBrowserStorage({ documents: repository, projects: noProjects })}><Probe /><EditorPage onCommandBridge={(next) => { bridge = next }} /></StudioProvider>)
   })
 }
 

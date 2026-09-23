@@ -24,6 +24,7 @@ import type {
   StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 interface RegisterStudioSwHandlers {
   onNeedRefresh: (update: () => void) => void
@@ -85,7 +86,7 @@ function mountStudio(): Harness {
   const root = createRoot(container)
   act(() => {
     root.render(
-      <StudioProvider repository={noDocuments} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: noDocuments, projects: noProjects })}>
         <Probe />
       </StudioProvider>,
     )

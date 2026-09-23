@@ -54,6 +54,7 @@ import {
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { expectAxeClean } from '@/testA11y'
 import { lazyViewReady } from '@/testLazyReady'
 
@@ -133,7 +134,7 @@ async function openTheFrontDoor(projects = new Projects(), documents = new Docum
   root = createRoot(host)
   await act(() => {
     root?.render(
-      <StudioProvider repository={documents} projectRepository={projects}>
+      <StudioProvider storage={createBrowserStorage({ documents: documents, projects: projects })}>
         <LibraryPage />
       </StudioProvider>,
     )
@@ -473,7 +474,7 @@ describe('the destination "Import older writing" offers', () => {
     root = createRoot(host)
     await act(() => {
       root?.render(
-        <StudioProvider repository={documents} projectRepository={projects}>
+        <StudioProvider storage={createBrowserStorage({ documents: documents, projects: projects })}>
           <Probe />
           <LibraryPage />
         </StudioProvider>,

@@ -45,7 +45,7 @@ import { withPathSeparators } from '@/shared/PathSeparator'
 import { downloadBytes, handoffMessage, humanBytes, type Handoff } from '@/shared/download'
 import { sha256 } from '@/shared/sha256'
 import { Tooltip } from '@/shared/Tooltip'
-import { readTakes } from '@/shared/persistence/takesStore'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { exportLabelsFor } from '../deliverables/exportLabels'
 
 /**
@@ -217,6 +217,9 @@ export function PublishView(props: PublishViewProps) {
     now: nowFn,
   } = props
   const projectTitle = project?.title ?? doc.title
+  // The one storage door (T1-8, ADR 0235 §4) — another document's takes are read
+  // through it instead of `@/shared/persistence/takesStore` directly.
+  const { takes: takesStore } = useStudioStorage()
 
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' })
 
@@ -328,7 +331,7 @@ export function PublishView(props: PublishViewProps) {
       // considered (ADR 0194). The open document's are the live ones the writer is
       // still editing; another document in the same job is read from the store, the
       // same way its own text is. A document with nothing filed writes no such file.
-      takes: target.id === doc.id ? takes : readTakes(target.id),
+      takes: target.id === doc.id ? takes : takesStore.readTakes(target.id),
       // The project's own names and terms, threaded exactly like the brief above so the
       // handed-off page carries them to whoever receives the script (ADR 0186).
       ownWords,
@@ -359,6 +362,7 @@ export function PublishView(props: PublishViewProps) {
       deliveryRecipe,
       doc.id,
       takes,
+      takesStore,
     ],
   )
 

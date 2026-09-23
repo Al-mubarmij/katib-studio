@@ -14,7 +14,11 @@ import {
 import type * as DownloadModuleNamespace from '@/shared/download'
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { expectAxeClean } from '@/testA11y'
+import { createBrowserStorage, StudioStorageContext } from '@/shared/persistence/studioStorage'
 import { PublishView } from './PublishView'
+
+/** The one storage door (T1-8) — `PublishView` reads a job-mate's takes through it. */
+const testStorage = createBrowserStorage()
 
 /**
  * File ▸ Hand off (ADR 0027), driven through the DOM.
@@ -116,35 +120,37 @@ function renderJob(
   root = createRoot(host)
   act(() => {
     root?.render(
-      <HelpLinkProvider openHelp={() => {}}>
-        <PublishView
-          document={script}
-          format={LONG_VIDEO_FORMAT}
-          project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-          takes={{ anchors: [], takes: [] }}
-          brief={briefOf(script)}
-          ownWords={[]}
-          projectDocuments={[
-            { id: script.id, title: script.title, formatId: script.formatId, editsNotSaved: false },
-            {
-              id: short.id,
-              title: short.title,
-              formatId: short.formatId,
-              editsNotSaved: options.shortEditsNotSaved === true,
-            },
-          ]}
-          loadDocument={(id) => Promise.resolve(id === short.id ? short : undefined)}
-          formatOf={() => LONG_VIDEO_FORMAT}
-          recipe={LONG_VIDEO_PUBLISH_RECIPE}
-          deliverablesProfile={profile}
-          briefProfile={LONG_VIDEO_BRIEF_PROFILE}
-          chapterClock={{ speakingWpm: 150 }}
-          packagingProfile={null}
-          dirty={options.dirty === true}
-          versions={[]}
-          now={() => NOW}
-        />
-      </HelpLinkProvider>,
+      <StudioStorageContext.Provider value={testStorage}>
+        <HelpLinkProvider openHelp={() => {}}>
+          <PublishView
+            document={script}
+            format={LONG_VIDEO_FORMAT}
+            project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+            takes={{ anchors: [], takes: [] }}
+            brief={briefOf(script)}
+            ownWords={[]}
+            projectDocuments={[
+              { id: script.id, title: script.title, formatId: script.formatId, editsNotSaved: false },
+              {
+                id: short.id,
+                title: short.title,
+                formatId: short.formatId,
+                editsNotSaved: options.shortEditsNotSaved === true,
+              },
+            ]}
+            loadDocument={(id) => Promise.resolve(id === short.id ? short : undefined)}
+            formatOf={() => LONG_VIDEO_FORMAT}
+            recipe={LONG_VIDEO_PUBLISH_RECIPE}
+            deliverablesProfile={profile}
+            briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+            chapterClock={{ speakingWpm: 150 }}
+            packagingProfile={null}
+            dirty={options.dirty === true}
+            versions={[]}
+            now={() => NOW}
+          />
+        </HelpLinkProvider>
+      </StudioStorageContext.Provider>,
     )
   })
   return { script, short }
@@ -188,30 +194,32 @@ function renderDocument(
       // Wrapped, because "How this works" is only offered where the shell provides it —
       // and this test's job is to prove the view offers the way back to the prose that
       // moved into Help in N6.
-      <HelpLinkProvider openHelp={() => {}}>
-        <PublishView
-          document={doc}
-          format={LONG_VIDEO_FORMAT}
-          project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-          takes={{ anchors: [], takes: [] }}
-          brief={briefOf(doc)}
-          ownWords={[]}
-          projectDocuments={[
-            { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
-          ]}
-          loadDocument={() => Promise.resolve(undefined)}
-          formatOf={() => LONG_VIDEO_FORMAT}
-          recipe={LONG_VIDEO_PUBLISH_RECIPE}
-          deliverablesProfile={profile}
-          briefProfile={LONG_VIDEO_BRIEF_PROFILE}
-          chapterClock={{ speakingWpm: 150 }}
-          pace={pace}
-          packagingProfile={null}
-          dirty={options.dirty === true}
-          versions={[]}
-          now={() => NOW}
-        />
-      </HelpLinkProvider>,
+      <StudioStorageContext.Provider value={testStorage}>
+        <HelpLinkProvider openHelp={() => {}}>
+          <PublishView
+            document={doc}
+            format={LONG_VIDEO_FORMAT}
+            project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+            takes={{ anchors: [], takes: [] }}
+            brief={briefOf(doc)}
+            ownWords={[]}
+            projectDocuments={[
+              { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
+            ]}
+            loadDocument={() => Promise.resolve(undefined)}
+            formatOf={() => LONG_VIDEO_FORMAT}
+            recipe={LONG_VIDEO_PUBLISH_RECIPE}
+            deliverablesProfile={profile}
+            briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+            chapterClock={{ speakingWpm: 150 }}
+            pace={pace}
+            packagingProfile={null}
+            dirty={options.dirty === true}
+            versions={[]}
+            now={() => NOW}
+          />
+        </HelpLinkProvider>
+      </StudioStorageContext.Provider>,
     )
   })
 }
@@ -771,29 +779,31 @@ describe('the packet’s own delivery language, chosen with a real picker (ADR 0
     if (!profile) throw new Error('the long-video deliverables profile is missing')
     act(() => {
       root?.render(
-        <HelpLinkProvider openHelp={() => {}}>
-          <PublishView
-            document={doc}
-            format={LONG_VIDEO_FORMAT}
-            project={{ id: 'p1', title: doc.title }}
-            takes={{ anchors: [], takes: [] }}
-            brief={briefOf(doc)}
-            ownWords={[]}
-            projectDocuments={[
-              { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
-            ]}
-            loadDocument={() => Promise.resolve(undefined)}
-            formatOf={() => LONG_VIDEO_FORMAT}
-            recipe={LONG_VIDEO_PUBLISH_RECIPE}
-            deliverablesProfile={profile}
-            briefProfile={LONG_VIDEO_BRIEF_PROFILE}
-            chapterClock={{ speakingWpm: 150 }}
-            packagingProfile={null}
-            dirty={false}
-            versions={[]}
-            now={() => NOW}
-          />
-        </HelpLinkProvider>,
+        <StudioStorageContext.Provider value={testStorage}>
+          <HelpLinkProvider openHelp={() => {}}>
+            <PublishView
+              document={doc}
+              format={LONG_VIDEO_FORMAT}
+              project={{ id: 'p1', title: doc.title }}
+              takes={{ anchors: [], takes: [] }}
+              brief={briefOf(doc)}
+              ownWords={[]}
+              projectDocuments={[
+                { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
+              ]}
+              loadDocument={() => Promise.resolve(undefined)}
+              formatOf={() => LONG_VIDEO_FORMAT}
+              recipe={LONG_VIDEO_PUBLISH_RECIPE}
+              deliverablesProfile={profile}
+              briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+              chapterClock={{ speakingWpm: 150 }}
+              packagingProfile={null}
+              dirty={false}
+              versions={[]}
+              now={() => NOW}
+            />
+          </HelpLinkProvider>
+        </StudioStorageContext.Provider>,
       )
     })
   }
@@ -1031,29 +1041,31 @@ describe('the version this folder was handed off at', () => {
     root = createRoot(host)
     act(() => {
       root?.render(
-        <HelpLinkProvider openHelp={() => {}}>
-          <PublishView
-            document={doc}
-            format={LONG_VIDEO_FORMAT}
-            project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
-            brief={briefOf(doc)}
-            projectDocuments={[
-              { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
-            ]}
-            loadDocument={() => Promise.resolve(undefined)}
-            formatOf={() => LONG_VIDEO_FORMAT}
-            recipe={panel ? { ...LONG_VIDEO_PUBLISH_RECIPE, versionPanel: true } : LONG_VIDEO_PUBLISH_RECIPE}
-            deliverablesProfile={profile}
-            briefProfile={LONG_VIDEO_BRIEF_PROFILE}
-            ownWords={[]}
-            chapterClock={{ speakingWpm: 150 }}
-            packagingProfile={null}
-            takes={{ anchors: [], takes: [] }}
-            dirty={dirty}
-            versions={versions}
-            now={() => NOW}
-          />
-        </HelpLinkProvider>,
+        <StudioStorageContext.Provider value={testStorage}>
+          <HelpLinkProvider openHelp={() => {}}>
+            <PublishView
+              document={doc}
+              format={LONG_VIDEO_FORMAT}
+              project={{ id: 'p1', title: 'Why Chernobyl Exploded' }}
+              brief={briefOf(doc)}
+              projectDocuments={[
+                { id: doc.id, title: doc.title, formatId: doc.formatId, editsNotSaved: false },
+              ]}
+              loadDocument={() => Promise.resolve(undefined)}
+              formatOf={() => LONG_VIDEO_FORMAT}
+              recipe={panel ? { ...LONG_VIDEO_PUBLISH_RECIPE, versionPanel: true } : LONG_VIDEO_PUBLISH_RECIPE}
+              deliverablesProfile={profile}
+              briefProfile={LONG_VIDEO_BRIEF_PROFILE}
+              ownWords={[]}
+              chapterClock={{ speakingWpm: 150 }}
+              packagingProfile={null}
+              takes={{ anchors: [], takes: [] }}
+              dirty={dirty}
+              versions={versions}
+              now={() => NOW}
+            />
+          </HelpLinkProvider>
+        </StudioStorageContext.Provider>,
       )
     })
   }

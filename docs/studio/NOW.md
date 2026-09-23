@@ -69,8 +69,8 @@ guest opens the same studio with the writer's whole project, every document and 
 beside the text, and works in any of it live; the project stays on the writer's machine, and
 Save, whoever presses it, saves it there (ADR 0235 §4, §5). T1-6, the grounding,
 landed with the mechanism it settles (ADR 0235 §4, "The whole project, live"). What is left, in
-order (ADR 0235 §6), T1-7 the privacy page having landed: T1-8 one door to storage; T1-9 the live project
-engine; T1-10 the guest opens the studio and the writer's studio runs on the live project, the
+order (ADR 0235 §6), T1-7 the privacy page and T1-8 one door to storage having landed: T1-9 the
+live project engine; T1-10 the guest opens the studio and the writer's studio runs on the live project, the
 guest's own screens deleted; T1-11 the walk in two browsers. Then `road-0b`, the reader's link in the studio
 (L-2, brief on disk at `reference/readers-link-brief-l-2-2026-09-23.md`, unstarted; L-3 the
 comments back; L-4 the runbook and the walk); then C2 resumes. Builders are subagents from pinned

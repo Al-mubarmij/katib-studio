@@ -9,6 +9,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { EditorPage } from './EditorPage'
 
 /**
@@ -134,7 +135,7 @@ async function openScript(): Promise<void> {
   root = createRoot(host)
   act(() =>
     root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })}>
         <Probe />
         <EditorPage />
       </StudioProvider>,

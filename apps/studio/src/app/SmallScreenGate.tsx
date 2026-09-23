@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { useCompactShell } from '@/shared/useCompactShell'
 import { KatibSymbolIcon } from '@/shared/icons'
+import { StudioStorageContext, type KeyValueStore } from '@/shared/persistence/studioStorage'
 
 /**
  * The public deployment's small-screen gate (ADR 0150; owner decisions 2026-08-28/29):
@@ -30,22 +31,33 @@ const LANG_KEY = 'katib-studio.wall-language'
 
 type WallLang = 'en' | 'ar'
 
-function initialLang(): WallLang {
-  try {
-    const stored = window.localStorage.getItem(LANG_KEY)
-    if (stored === 'ar' || stored === 'en') return stored
-  } catch {
-    // Storage may be unavailable (private mode, blocked site data) — fall through.
+/**
+ * A guest's tab (`?together=`) renders this same component with no
+ * `StudioStorageContext.Provider` above it at all (main.tsx's guest branch mounts no
+ * provider of any kind — isolation by construction). Falling back to an in-memory,
+ * never-persisted store here — rather than reading `localStorage` directly — is what
+ * lets this file carry NO storage-touching identifier of its own (`storageDoor.test.ts`
+ * would otherwise have to special-case it): the choice simply lasts the visit, same
+ * outward behaviour the old try/catch had for a blocked store.
+ */
+function ephemeralViewState(): KeyValueStore {
+  const map = new Map<string, string>()
+  return {
+    get: (key) => map.get(key) ?? null,
+    set: (key, value) => {
+      map.set(key, value)
+    },
   }
+}
+
+function initialLang(viewState: KeyValueStore): WallLang {
+  const stored = viewState.get(LANG_KEY)
+  if (stored === 'ar' || stored === 'en') return stored
   return typeof navigator !== 'undefined' && navigator.language?.startsWith('ar') ? 'ar' : 'en'
 }
 
-function rememberLang(lang: WallLang) {
-  try {
-    window.localStorage.setItem(LANG_KEY, lang)
-  } catch {
-    // Same storage caveat: the choice simply lasts the visit.
-  }
+function rememberLang(lang: WallLang, viewState: KeyValueStore) {
+  viewState.set(LANG_KEY, lang)
 }
 
 export function SmallScreenGate({
@@ -56,7 +68,11 @@ export function SmallScreenGate({
   enabled?: boolean
 }) {
   const compact = useCompactShell()
-  const [lang, setLang] = useState<WallLang>(initialLang)
+  // The writer's tab has the real door (main.tsx wraps it in `StudioStorageContext`);
+  // a guest's tab has none — see `ephemeralViewState`'s own doc above.
+  const storage = useContext(StudioStorageContext)
+  const [viewState] = useState<KeyValueStore>(() => storage?.viewState ?? ephemeralViewState())
+  const [lang, setLang] = useState<WallLang>(() => initialLang(viewState))
   if (!enabled || !compact) return <>{children}</>
   const other: WallLang = lang === 'en' ? 'ar' : 'en'
   return (
@@ -78,7 +94,7 @@ export function SmallScreenGate({
         dir={other === 'ar' ? 'rtl' : 'ltr'}
         onClick={() => {
           setLang(other)
-          rememberLang(other)
+          rememberLang(other, viewState)
         }}
       >
         {other === 'ar' ? 'العربية' : 'English'}

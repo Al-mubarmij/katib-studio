@@ -17,6 +17,7 @@ import {
 import { listFormats } from '@katib/packs'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider, usePreferences } from '@/features/preferences/PreferencesProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 
@@ -127,10 +128,11 @@ function mount() {
   host = window.document.createElement('div')
   window.document.body.append(host)
   root = createRoot(host)
+  const testStorage = createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })
   act(() => root?.render(
-    <PreferencesProvider>
+    <PreferencesProvider storage={testStorage}>
       <PreferencesProbe />
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+      <StudioProvider storage={testStorage}>
         <Probe />
         <EditorPage />
       </StudioProvider>

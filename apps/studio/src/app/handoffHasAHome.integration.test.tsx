@@ -38,6 +38,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { HANDOFF_NO_RECIPE_WHY } from '@/shared/commandFacts'
 import { PROJECT_VIEW_IDS } from '@/pages/editor/ProjectNodeView'
 import { type ProjectViewId } from '@/pages/editor/projectTreeModel'
@@ -130,7 +131,7 @@ async function mount(): Promise<void> {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })}>
         <Probe />
         <AppShell />
       </StudioProvider>,

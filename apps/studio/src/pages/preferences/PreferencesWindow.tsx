@@ -58,14 +58,11 @@ import {
 } from '@/features/preferences/preferences'
 import {
   formatStorageEstimate,
-  readStorageEstimate,
   storagePersistedSentence,
   type StorageEstimateResult,
 } from '@/shared/persistence/storagePersistence'
-import {
-  describeAutomaticBackup,
-  getLastBackupRecord,
-} from '@/shared/persistence/backupFolderStore'
+import { describeAutomaticBackup } from '@/shared/persistence/backupFolderStore'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 
 /**
  * One keyboard shortcut, as the window needs to see it.
@@ -239,6 +236,10 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
     reconnectBackupFolder,
     activeProject,
   } = useStudio()
+  // The one storage door (T1-8, ADR 0235 §4) — the storage estimate and the
+  // automatic-backup "last result" record, both reached through it instead of
+  // `@/shared/persistence/storagePersistence`/`backupFolderStore` directly.
+  const { persistence, backupFolder } = useStudioStorage()
   const [category, setCategory] = useState<PreferenceCategoryId>('general')
   const [shortcutQuery, setShortcutQuery] = useState('')
   const [storageEstimate, setStorageEstimate] = useState<StorageEstimateResult | null>(null)
@@ -250,13 +251,13 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
   useEffect(() => {
     if (!open || category !== 'backups') return
     let cancelled = false
-    void readStorageEstimate().then((result) => {
+    void persistence.readStorageEstimate().then((result) => {
       if (!cancelled) setStorageEstimate(result)
     })
     return () => {
       cancelled = true
     }
-  }, [open, category])
+  }, [open, category, persistence])
 
   // THE ARABIC CAUTION'S REAL ROUTE, the other half (ADR 0042 §2): once the window is
   // open and something asked to focus the pace field, land on General (where the pace
@@ -575,7 +576,7 @@ export function PreferencesWindow({ open, onClose, shortcuts }: PreferencesWindo
                 <dd className="w-note pw-fact-note">
                   {describeAutomaticBackup(
                     backupFolderStatus,
-                    activeProject ? getLastBackupRecord(activeProject.id) : {},
+                    activeProject ? backupFolder.getLastBackupRecord(activeProject.id) : {},
                   )}
                 </dd>
               </dl>

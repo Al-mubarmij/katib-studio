@@ -10,6 +10,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { AppShell } from './AppShell'
 
@@ -81,7 +82,7 @@ function mount() {
   document.body.append(host)
   root = createRoot(host)
   act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })}>
       <Probe />
       <AppShell />
     </StudioProvider>,

@@ -18,9 +18,14 @@
  * in the default project — the same rule the live library applies to a document
  * written before projects existed.
  *
- * The bundle-assembly and fresh-id remap are pure and injectable (versions read /
- * append are passed in, defaulting to the real localStorage-backed store), so they
- * are unit-testable without any browser storage.
+ * The bundle-assembly and fresh-id remap are pure; every OTHER store touch (versions,
+ * cuts, takes, saved lines, the import journal) is REQUIRED input — a `store` slice of
+ * `StudioStorage` (T1-8, ADR 0235 §4/§5) — not a default to the real, localStorage-
+ * backed modules. That is deliberate: a caller who forgets to pass one must fail to
+ * compile, not silently reach past whatever door it was handed (a guest's door, in
+ * particular) into the writer's real storage. This file names no store module by
+ * VALUE — only by type, for the `Cut`/`ImportJournal` shapes it already carried through
+ * its own options — so `storageDoor.test.ts` can hold that guarantee for good.
  */
 import {
   addDocumentToProject,
@@ -53,36 +58,15 @@ import {
   type Translation,
 } from '@katib/core'
 import { downloadFile } from '@/shared/download'
-import {
-  appendCut as appendCutToStore,
-  listCuts as listCutsFromStore,
-  readCutsState,
-  replaceCutsVerified,
-  writeCutsStateVerified,
-  type Cut,
-} from './cutsStore'
-import { readSavedLines, writeSavedLines, writeSavedLinesVerified } from './savedLinesStore'
-import {
-  readTakes,
-  readTakesState,
-  writeTakes,
-  writeTakesStateVerified,
-  writeTakesVerified,
-} from './takesStore'
-import {
-  appendVersion as appendVersionToStore,
-  listAllVersions as listAllVersionsFromStore,
-  listVersions as listVersionsFromStore,
-  readVersionsState,
-  replaceVersionsVerified,
-  writeVersionsStateVerified,
-} from './versionsStore'
-import {
-  clearImportJournal,
-  readImportJournal,
-  writeImportJournal,
-  type ImportJournal,
-} from './ktbImportJournal'
+import { type Cut } from './cutsStore'
+import { type ImportJournal } from './ktbImportJournal'
+import { type StudioStorage } from './studioStorage'
+
+/** The store slices `exportProjectToKtb`/`exportLibraryToKtb` need — read-only. */
+export type KtbExportStore = Pick<StudioStorage, 'versions' | 'cuts' | 'takes' | 'savedLines'>
+/** The store slices `importKtbIntoLibrary`/`recoverPendingKtbImport` need — the same
+ *  four, plus the import journal itself. */
+export type KtbImportStore = KtbExportStore & Pick<StudioStorage, 'importJournal'>
 
 /** The Katib build that stamps `appVersion` into a written file — informational only. */
 export const KATIB_APP_VERSION = '0.0.0'
@@ -150,13 +134,22 @@ export interface ExportLibraryOptions {
   projectTitle?: string
   /** Mint an id — injectable for tests. Defaults to `crypto.randomUUID`. */
   newId?: () => string
-  /** Read a document's version history — injectable for tests. Defaults to the real store. */
+  /**
+   * Where versions/cuts/takes/saved lines are read — the door, or the slice of it this
+   * needs (T1-8). REQUIRED: no default to the real store lives in this file — a caller
+   * that forgets it fails to compile, not reaches past whatever door it was handed.
+   * `listVersions`/`listCuts`/`readTakes`/`readSavedLines` below still override ONE
+   * store at a time for a test that wants to fake only that one; each still falls back
+   * to `store`, never to a hardcoded real module.
+   */
+  store: KtbExportStore
+  /** Read a document's version history — injectable for tests; falls back to `store.versions.listVersions`. */
   listVersions?: (docId: string) => DocumentVersion[]
-  /** Read one document's kept Cuts — injectable for archive tests. */
+  /** Read one document's kept Cuts — injectable for archive tests; falls back to `store.cuts.listCuts`. */
   listCuts?: (docId: string) => KtbCut[]
-  /** Read one document's alternate Takes — injectable for archive tests. */
+  /** Read one document's alternate Takes — injectable for archive tests; falls back to `store.takes.readTakes`. */
   readTakes?: (docId: string) => DocTakes
-  /** Read the library-wide saved-lines memory — injectable for archive tests. */
+  /** Read the library-wide saved-lines memory — injectable for archive tests; falls back to `store.savedLines.readSavedLines`. */
   readSavedLines?: () => SavedLine[]
   /**
    * The writer's projects, written into the file so a round-trip keeps the grouping.
@@ -172,6 +165,8 @@ export interface ExportProjectOptions {
   project: Project
   /** The visible working buffer, used instead of its older stored copy when applicable. */
   visibleDocument?: StudioDocument | null
+  /** See `ExportLibraryOptions.store` — the same REQUIRED-input rule applies here. */
+  store: KtbExportStore
   listVersions?: (docId: string) => DocumentVersion[]
   listCuts?: (docId: string) => KtbCut[]
   readTakes?: (docId: string) => DocTakes
@@ -183,10 +178,10 @@ export async function exportProjectToKtb(
   repository: DocumentRepository,
   opts: ExportProjectOptions,
 ): Promise<KtbBundle> {
-  const readVersions = opts.listVersions ?? listVersionsFromStore
-  const readCuts = opts.listCuts ?? listCutsFromStore
-  const readTakesForDocument = opts.readTakes ?? readTakes
-  const readLines = opts.readSavedLines ?? readSavedLines
+  const readVersions = opts.listVersions ?? opts.store.versions.listVersions
+  const readCuts = opts.listCuts ?? opts.store.cuts.listCuts
+  const readTakesForDocument = opts.readTakes ?? opts.store.takes.readTakes
+  const readLines = opts.readSavedLines ?? opts.store.savedLines.readSavedLines
   const summaries = (await repository.list()).filter(
     (summary) => projectIdOf(summary) === opts.project.id,
   )
@@ -244,10 +239,10 @@ export async function exportLibraryToKtb(
   opts: ExportLibraryOptions,
 ): Promise<KtbBundle> {
   const newId = opts.newId ?? (() => crypto.randomUUID())
-  const readVersions = opts.listVersions ?? listVersionsFromStore
-  const readCuts = opts.listCuts ?? listCutsFromStore
-  const readTakesForDocument = opts.readTakes ?? readTakes
-  const readLines = opts.readSavedLines ?? readSavedLines
+  const readVersions = opts.listVersions ?? opts.store.versions.listVersions
+  const readCuts = opts.listCuts ?? opts.store.cuts.listCuts
+  const readTakesForDocument = opts.readTakes ?? opts.store.takes.readTakes
+  const readLines = opts.readSavedLines ?? opts.store.savedLines.readSavedLines
 
   const summaries = await repository.list()
   const documents: StudioDocument[] = []
@@ -787,9 +782,17 @@ export function remapImportedDocument(
 }
 
 export interface ImportKtbOptions {
+  /**
+   * Where every store this import touches lives — the door, or the slice of it this
+   * needs (T1-8). REQUIRED: no default to the real store lives in this file. Every
+   * `append*`/`list*`/`read*`/`write*` option below still overrides ONE store at a
+   * time for a test that wants to fake only that one; each still falls back to
+   * `store`, never to a hardcoded real module.
+   */
+  store: KtbImportStore
   /** Mint an id — injectable for tests. Defaults to `crypto.randomUUID`. */
   newId?: () => string
-  /** Persist a re-homed version — injectable for tests. Defaults to the real store. */
+  /** Persist a re-homed version — injectable for tests. Falls back to `store.versions.appendVersion`. */
   appendVersion?: (v: DocumentVersion) => void
   /** Read every stored version so imported version ids cannot collide with history. */
   listAllVersions?: () => readonly DocumentVersion[]
@@ -824,27 +827,29 @@ export interface ImportKtbResult {
 async function rollbackJournal(
   journal: ImportJournal,
   repository: DocumentRepository,
+  store: KtbImportStore,
   projectRepository?: ProjectRepository,
 ): Promise<void> {
   for (const id of journal.documentIds) await repository.delete(id)
   if (projectRepository) {
     for (const id of journal.projectIds) await projectRepository.delete(id)
   }
-  writeVersionsStateVerified(journal.versions)
-  writeCutsStateVerified(journal.cuts)
-  writeTakesStateVerified(journal.takes)
-  writeSavedLinesVerified(journal.savedLines)
-  clearImportJournal()
+  store.versions.writeVersionsStateVerified(journal.versions)
+  store.cuts.writeCutsStateVerified(journal.cuts)
+  store.takes.writeTakesStateVerified(journal.takes)
+  store.savedLines.writeSavedLinesVerified(journal.savedLines)
+  store.importJournal.clearImportJournal()
 }
 
 /** Complete recovery for an interrupted Add-a-Copy before the Library is shown. */
 export async function recoverPendingKtbImport(
   repository: DocumentRepository,
+  store: KtbImportStore,
   projectRepository?: ProjectRepository,
 ): Promise<boolean> {
-  const journal = readImportJournal()
+  const journal = store.importJournal.readImportJournal()
   if (!journal) return false
-  await rollbackJournal(journal, repository, projectRepository)
+  await rollbackJournal(journal, repository, store, projectRepository)
   return true
 }
 
@@ -865,17 +870,17 @@ export async function recoverPendingKtbImport(
 export async function importKtbIntoLibrary(
   text: string,
   repository: DocumentRepository,
-  opts: ImportKtbOptions = {},
+  opts: ImportKtbOptions,
 ): Promise<ImportKtbResult> {
-  await recoverPendingKtbImport(repository, opts.projectRepository)
+  await recoverPendingKtbImport(repository, opts.store, opts.projectRepository)
   const rawNewId = opts.newId ?? (() => crypto.randomUUID())
-  const appendVersion = opts.appendVersion ?? appendVersionToStore
-  const readAllVersions = opts.listAllVersions ?? listAllVersionsFromStore
-  const appendCut = opts.appendCut ?? appendCutToStore
-  const readCuts = opts.listCuts ?? listCutsFromStore
-  const writeImportedTakes = opts.writeTakes ?? writeTakes
-  const readLines = opts.readSavedLines ?? readSavedLines
-  const writeLines = opts.writeSavedLines ?? writeSavedLines
+  const appendVersion = opts.appendVersion ?? opts.store.versions.appendVersion
+  const readAllVersions = opts.listAllVersions ?? opts.store.versions.listAllVersions
+  const appendCut = opts.appendCut ?? opts.store.cuts.appendCut
+  const readCuts = opts.listCuts ?? opts.store.cuts.listCuts
+  const writeImportedTakes = opts.writeTakes ?? opts.store.takes.writeTakes
+  const readLines = opts.readSavedLines ?? opts.store.savedLines.readSavedLines
+  const writeLines = opts.writeSavedLines ?? opts.store.savedLines.writeSavedLines
   const projectRepository = opts.projectRepository
 
   const bundle = validateKtbAggregate(parseKtb(text))
@@ -1240,12 +1245,12 @@ export async function importKtbIntoLibrary(
   const journal: ImportJournal = {
     documentIds: plannedDocuments.map(({ document }) => document.id),
     projectIds: plannedProjects.map((project) => project.id),
-    versions: readVersionsState(),
-    cuts: readCutsState(),
-    takes: readTakesState(),
-    savedLines: readSavedLines(),
+    versions: opts.store.versions.readVersionsState(),
+    cuts: opts.store.cuts.readCutsState(),
+    takes: opts.store.takes.readTakesState(),
+    savedLines: opts.store.savedLines.readSavedLines(),
   }
-  writeImportJournal(journal)
+  opts.store.importJournal.writeImportJournal(journal)
 
   try {
     await opts.afterWrite?.('journal')
@@ -1255,7 +1260,7 @@ export async function importKtbIntoLibrary(
       if (opts.appendVersion) {
         for (const version of [...versions].reverse()) appendVersion(version)
       } else {
-        replaceVersionsVerified(document.id, versions)
+        opts.store.versions.replaceVersionsVerified(document.id, versions)
       }
       await opts.afterWrite?.(`versions:${document.id}`)
     }
@@ -1269,18 +1274,20 @@ export async function importKtbIntoLibrary(
     if (opts.appendCut) {
       for (const cut of plannedCuts) appendCut(cut)
     } else {
-      for (const [docId, documentCuts] of cutsByDocument) replaceCutsVerified(docId, documentCuts)
+      for (const [docId, documentCuts] of cutsByDocument) {
+        opts.store.cuts.replaceCutsVerified(docId, documentCuts)
+      }
     }
     if (plannedCuts.length > 0) await opts.afterWrite?.('cuts')
 
     for (const { docId, takes } of plannedTakes) {
       if (opts.writeTakes) writeImportedTakes(docId, takes)
-      else writeTakesVerified(docId, takes)
+      else opts.store.takes.writeTakesVerified(docId, takes)
       await opts.afterWrite?.(`takes:${docId}`)
     }
     if (savedLines !== existingSavedLines) {
       if (opts.writeSavedLines) writeLines(savedLines)
-      else writeSavedLinesVerified(savedLines)
+      else opts.store.savedLines.writeSavedLinesVerified(savedLines)
       await opts.afterWrite?.('savedLines')
     }
     if (projectRepository) {
@@ -1296,25 +1303,31 @@ export async function importKtbIntoLibrary(
       if (!stored || JSON.stringify(stored) !== JSON.stringify(document)) {
         throw new Error('imported document could not be verified')
       }
-      if (!opts.appendVersion && JSON.stringify(listVersionsFromStore(document.id)) !== JSON.stringify(versions)) {
+      if (
+        !opts.appendVersion &&
+        JSON.stringify(opts.store.versions.listVersions(document.id)) !== JSON.stringify(versions)
+      ) {
         throw new Error('imported History could not be verified')
       }
     }
     if (!opts.appendCut) {
       for (const [docId, documentCuts] of cutsByDocument) {
-        if (JSON.stringify(listCutsFromStore(docId)) !== JSON.stringify(documentCuts)) {
+        if (JSON.stringify(opts.store.cuts.listCuts(docId)) !== JSON.stringify(documentCuts)) {
           throw new Error('imported Cuts could not be verified')
         }
       }
     }
     if (!opts.writeTakes) {
       for (const { docId, takes } of plannedTakes) {
-        if (JSON.stringify(readTakes(docId)) !== JSON.stringify(takes)) {
+        if (JSON.stringify(opts.store.takes.readTakes(docId)) !== JSON.stringify(takes)) {
           throw new Error('imported Takes could not be verified')
         }
       }
     }
-    if (!opts.writeSavedLines && JSON.stringify(readSavedLines()) !== JSON.stringify(savedLines)) {
+    if (
+      !opts.writeSavedLines &&
+      JSON.stringify(opts.store.savedLines.readSavedLines()) !== JSON.stringify(savedLines)
+    ) {
       throw new Error('imported Saved Lines could not be verified')
     }
     if (projectRepository) {
@@ -1326,11 +1339,11 @@ export async function importKtbIntoLibrary(
         }
       }
     }
-    clearImportJournal()
+    opts.store.importJournal.clearImportJournal()
     return { imported: plannedDocuments.length, projectsCreated: plannedProjects.length }
   } catch (error) {
     try {
-      await rollbackJournal(journal, repository, projectRepository)
+      await rollbackJournal(journal, repository, opts.store, projectRepository)
     } catch {
       // Leave the journal in place so the next application start retries recovery.
     }

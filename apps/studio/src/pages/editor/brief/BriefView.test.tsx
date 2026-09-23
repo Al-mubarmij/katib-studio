@@ -14,6 +14,7 @@ import {
 } from '@katib/core'
 import { LONG_VIDEO_BRIEF_PROFILE } from '@katib/packs'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { EditorPage } from '../EditorPage'
 import { RUNTIME_TARGET_HOME, RUNTIME_TARGET_SHOW } from '../RuntimeTargetPointer'
 
@@ -136,7 +137,7 @@ async function mount(documents: DocumentRepository, projects: ProjectRepository)
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider repository={documents} projectRepository={projects}>
+      <StudioProvider storage={createBrowserStorage({ documents: documents, projects: projects })}>
         <Probe />
         <EditorPage />
       </StudioProvider>,

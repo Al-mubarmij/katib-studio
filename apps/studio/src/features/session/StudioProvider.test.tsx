@@ -32,10 +32,18 @@ import {
   useStudio,
   type StudioValue,
 } from './StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { type CanvasHistory } from './undoRoute'
 import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import { appendCut, CUTS_KEY, listCuts, makeCut, replaceCutsVerified } from '@/shared/persistence/cutsStore'
 import { exportLibraryToKtb, importKtbIntoLibrary } from '@/shared/persistence/ktbArchive'
+
+/** T1-8 (ADR 0235 §4): `ktbArchive.ts` no longer defaults to the real store modules —
+ *  every direct call below now hands it the door explicitly. A fresh
+ *  `createBrowserStorage()` wraps the SAME real, localStorage-backed modules this file
+ *  already imports by name (`listCuts`, `readBackup`, `writeBackup`), so this changes
+ *  nothing about what these calls read or write. */
+const testStore = createBrowserStorage()
 
 declare global {
   // React's own flag for "act() is available here" — set once, for this file.
@@ -107,7 +115,7 @@ function mountStudio(repository: MemoryDocuments = new MemoryDocuments()): Harne
   const root = createRoot(container)
   act(() => {
     root.render(
-      <StudioProvider repository={repository} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: repository, projects: noProjects })}>
         <Probe />
       </StudioProvider>,
     )
@@ -781,9 +789,10 @@ describe('nothing else moved', () => {
       now: '2026-08-13T10:00:00.000Z',
       appVersion: 'test',
       listCuts,
+      store: testStore,
     })
     const destination = new MemoryDocuments()
-    await expect(importKtbIntoLibrary(serializeKtb(bundle), destination)).resolves.toMatchObject({ imported: 1 })
+    await expect(importKtbIntoLibrary(serializeKtb(bundle), destination, { store: testStore })).resolves.toMatchObject({ imported: 1 })
   })
 
   it('removes conflicting Cuts on crash restore and reverses both halves through undo/redo', async () => {
@@ -838,9 +847,9 @@ describe('nothing else moved', () => {
 
       await act(async () => { await harness?.studio().save() })
       const bundle = await exportLibraryToKtb(harness.repository, {
-        now: '2026-08-13T10:31:00.000Z', appVersion: 'test', listCuts,
+        now: '2026-08-13T10:31:00.000Z', appVersion: 'test', listCuts, store: testStore,
       })
-      await expect(importKtbIntoLibrary(serializeKtb(bundle), new MemoryDocuments())).resolves.toMatchObject({ imported: 1 })
+      await expect(importKtbIntoLibrary(serializeKtb(bundle), new MemoryDocuments(), { store: testStore })).resolves.toMatchObject({ imported: 1 })
     },
   )
 
@@ -887,9 +896,9 @@ describe('nothing else moved', () => {
 
       await act(async () => { await harness?.studio().save() })
       const bundle = await exportLibraryToKtb(harness.repository, {
-        now: '2026-08-13T10:41:00.000Z', appVersion: 'test', listCuts,
+        now: '2026-08-13T10:41:00.000Z', appVersion: 'test', listCuts, store: testStore,
       })
-      await expect(importKtbIntoLibrary(serializeKtb(bundle), new MemoryDocuments())).resolves.toMatchObject({ imported: 1 })
+      await expect(importKtbIntoLibrary(serializeKtb(bundle), new MemoryDocuments(), { store: testStore })).resolves.toMatchObject({ imported: 1 })
     },
   )
 

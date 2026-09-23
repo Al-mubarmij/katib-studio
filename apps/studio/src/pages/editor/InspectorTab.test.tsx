@@ -18,6 +18,7 @@ import {
 import type { CanvasBodySelection } from './canvas/useProseCanvas'
 import { CommentsGroup, HeldBeatsGroup, PillarCarriersGroup, PromisesGroup, ReelRow, SourcesGroup, TakesGroup, ThreadsCard, ThreadsGroup } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -108,7 +109,7 @@ function mountHeldBeats() {
   document.body.append(container)
   root = createRoot(container)
   act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
       <Harness />
     </StudioProvider>,
   ))
@@ -138,7 +139,7 @@ function mountComments() {
   document.body.append(container)
   root = createRoot(container)
   act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
       <Harness />
     </StudioProvider>,
   ))
@@ -175,7 +176,7 @@ function mountComposer() {
   document.body.append(container)
   root = createRoot(container)
   act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
       <Harness />
     </StudioProvider>,
   ))
@@ -202,7 +203,7 @@ function mountSources() {
   document.body.append(container)
   root = createRoot(container)
   act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
       <Harness />
     </StudioProvider>,
   ))
@@ -258,7 +259,7 @@ describe('exact Sources Inspector focus and accessible actions', () => {
     document.body.append(container)
     root = createRoot(container)
     act(() => root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
         <Harness />
       </StudioProvider>,
     ))
@@ -527,7 +528,7 @@ describe('the Held Beats card lights on reveal from the canvas badge (register r
     document.body.append(container)
     root = createRoot(container)
     act(() => root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
         <Harness />
       </StudioProvider>,
     ))
@@ -937,7 +938,7 @@ describe('the comment card and source row light on reveal (ADR 0054)', () => {
     document.body.append(container)
     root = createRoot(container)
     act(() => root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
         <Harness />
       </StudioProvider>,
     ))
@@ -1007,7 +1008,7 @@ describe('the comment card and source row light on reveal (ADR 0054)', () => {
     document.body.append(container)
     root = createRoot(container)
     act(() => root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
         <Harness />
       </StudioProvider>,
     ))
@@ -1092,7 +1093,7 @@ describe('the comment card and source row light on reveal (ADR 0054)', () => {
     document.body.append(container)
     root = createRoot(container)
     act(() => root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
         <Harness />
       </StudioProvider>,
     ))
@@ -1133,7 +1134,7 @@ function mountTakes() {
   document.body.append(container)
   root = createRoot(container)
   act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
       <Harness />
     </StudioProvider>,
   ))
@@ -1344,7 +1345,7 @@ describe('the bound never hides a card the manuscript is asking for (ADR 0140)',
     document.body.append(container)
     root = createRoot(container)
     act(() => root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
         <Harness />
       </StudioProvider>,
     ))
@@ -1391,7 +1392,7 @@ function mountGroup(render: (section: Section | null) => ReactNode) {
   root = createRoot(container)
   act(() =>
     root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
         <Harness />
       </StudioProvider>,
     ),
@@ -1534,7 +1535,7 @@ function mountCarriedIn(pick: (doc: StudioDocument) => Section | null = (doc) =>
   document.body.append(container)
   root = createRoot(container)
   act(() => root?.render(
-    <StudioProvider repository={docs} projectRepository={projects}>
+    <StudioProvider storage={createBrowserStorage({ documents: docs, projects: projects })}>
       <Harness />
     </StudioProvider>,
   ))

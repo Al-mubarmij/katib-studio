@@ -23,6 +23,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -105,7 +106,7 @@ async function openAScriptWithABigSection(): Promise<string> {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider repository={new Documents()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new Documents(), projects: noProjects })}>
         <Probe />
       </StudioProvider>,
     )

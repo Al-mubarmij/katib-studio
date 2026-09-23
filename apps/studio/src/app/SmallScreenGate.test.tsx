@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SmallScreenGate } from './SmallScreenGate'
+import { createBrowserStorage, StudioStorageContext } from '@/shared/persistence/studioStorage'
 
 /**
  * ADR 0150 + addendum — the small-screen gate's contract, pinned from both sides:
@@ -9,6 +10,14 @@ import { SmallScreenGate } from './SmallScreenGate'
  * flag-off-narrow-screen case keeps the Pixel-7 e2e project and the mobile build
  * alive behind it), and the wall itself is one line in ONE language at a time —
  * browser-language first visit, a button to switch, the choice remembered.
+ *
+ * T1-8 (ADR 0235 §4): the remembered choice now goes through the storage door's
+ * `viewState` member (`shared/persistence/studioStorage.ts`) instead of `localStorage`
+ * directly — every `mount()` below wraps the writer's own real door
+ * (`createBrowserStorage()`, real `localStorage` underneath, unchanged), the same tree
+ * `main.tsx` puts above `SmallScreenGate` for the writer. A guest's tab (no provider at
+ * all) is the OTHER path this component takes — see `SmallScreenGate.tsx`'s own doc —
+ * and is not this file's concern.
  */
 
 let container: HTMLDivElement
@@ -27,7 +36,12 @@ function stubMatchMedia(matches: boolean) {
 
 function mount(node: Parameters<Root['render']>[0]) {
   root = createRoot(container)
-  act(() => root?.render(node))
+  const storage = createBrowserStorage()
+  act(() =>
+    root?.render(
+      <StudioStorageContext.Provider value={storage}>{node}</StudioStorageContext.Provider>,
+    ),
+  )
 }
 
 beforeEach(() => {

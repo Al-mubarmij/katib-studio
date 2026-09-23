@@ -13,19 +13,22 @@
  *  · **"Follow the system" must keep following it**, and must always resolve to a theme
  *    that is fully defined — never to the token file's own `auto`, which declares the
  *    dark half only.
+ *
+ * T1-8 (ADR 0235 §4): `readPreferences`/`writePreferences` moved into the storage
+ * door's `preferences` member (`shared/persistence/studioStorage.ts`,
+ * `createBrowserStorage().preferences`) — the "where the record is kept" block below
+ * now drives that instead, byte-identical behaviour, real `localStorage` underneath.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import {
-  DEFAULT_PREFERENCES,
-  paceOf,
-  parsePreferences,
-  readPreferences,
-  resolveTheme,
-  writePreferences,
-} from './preferences'
+import { DEFAULT_PREFERENCES, paceOf, parsePreferences, resolveTheme } from './preferences'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 const PREFERENCES_KEY = 'katib.preferences'
 const EDITOR_WIDTH_KEY = 'katib.editor.editorWidth'
+
+/** Construction is lazy (no store is opened until a method is called), so one door,
+ *  reused by every test below, is exactly as isolated as a fresh one each time. */
+const storage = createBrowserStorage()
 
 beforeEach(() => localStorage.clear())
 afterEach(() => localStorage.clear())
@@ -62,7 +65,7 @@ describe('reading a record', () => {
 
   it('survives a corrupt store', () => {
     localStorage.setItem(PREFERENCES_KEY, '{ not json')
-    expect(readPreferences()).toEqual(DEFAULT_PREFERENCES)
+    expect(storage.preferences.read()).toEqual(DEFAULT_PREFERENCES)
   })
 
   it('drops a pace outside the sane range instead of storing it', () => {
@@ -75,11 +78,11 @@ describe('reading a record', () => {
 describe('where the record is kept', () => {
   it('reads the editor width from the key it has had since N1', () => {
     localStorage.setItem(EDITOR_WIDTH_KEY, 'wide')
-    expect(readPreferences().editorWidth).toBe('wide')
+    expect(storage.preferences.read().editorWidth).toBe('wide')
   })
 
   it('writes it back to that same key, so a saved layout still finds it', () => {
-    writePreferences({ ...DEFAULT_PREFERENCES, editorWidth: 'full', speakingWpm: 130 })
+    storage.preferences.write({ ...DEFAULT_PREFERENCES, editorWidth: 'full', speakingWpm: 130 })
     expect(localStorage.getItem(EDITOR_WIDTH_KEY)).toBe('full')
     // …and the width is NOT duplicated into the JSON, or there would be two answers.
     const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? '{}') as Record<
@@ -100,19 +103,19 @@ describe('where the record is kept', () => {
       rightClick: 'browser' as const,
       theme: 'ink' as const,
     }
-    writePreferences(chosen)
-    expect(readPreferences()).toEqual(chosen)
-    expect(paceOf(readPreferences())).toEqual({ readingWpm: 200, speakingWpm: 120 })
+    storage.preferences.write(chosen)
+    expect(storage.preferences.read()).toEqual(chosen)
+    expect(paceOf(storage.preferences.read())).toEqual({ readingWpm: 200, speakingWpm: 120 })
   })
 
   it('keeps the text size in the JSON blob, unlike editorWidth — there is no legacy key to read forward from (ADR 0057)', () => {
-    writePreferences({ ...DEFAULT_PREFERENCES, textSize: 'large' })
+    storage.preferences.write({ ...DEFAULT_PREFERENCES, textSize: 'large' })
     const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? '{}') as Record<
       string,
       unknown
     >
     expect(stored.textSize).toBe('large')
-    expect(readPreferences().textSize).toBe('large')
+    expect(storage.preferences.read().textSize).toBe('large')
   })
 })
 

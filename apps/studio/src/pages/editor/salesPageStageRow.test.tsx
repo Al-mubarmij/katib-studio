@@ -13,6 +13,7 @@ import type {
 } from '@katib/core'
 import { SectionStageRow } from './InspectorTab'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 /**
  * WHO THIS BLOCK IS WRITTEN FOR — the Inspector control the awareness-ladder ribbon reads
@@ -83,7 +84,7 @@ function mount(section: Section, format: Format | null = SALES_PAGE_FORMAT) {
   document.body.append(container)
   root = createRoot(container)
   act(() => root?.render(
-    <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+    <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
       <Harness />
     </StudioProvider>,
   ))

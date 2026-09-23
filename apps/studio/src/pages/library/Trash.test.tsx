@@ -27,6 +27,7 @@ import {
 } from '@katib/core'
 import { LibraryPage } from './LibraryPage'
 import { StudioProvider } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { listTrash } from '@/shared/persistence/trashStore'
 import { listProjectTrash } from '@/shared/persistence/projectTrashStore'
 import { expectAxeClean } from '@/testA11y'
@@ -123,7 +124,7 @@ async function openTheFrontDoor(projects = new Projects(), documents = new Docum
   root = createRoot(host)
   await act(() => {
     root?.render(
-      <StudioProvider repository={documents} projectRepository={projects}>
+      <StudioProvider storage={createBrowserStorage({ documents: documents, projects: projects })}>
         <LibraryPage />
       </StudioProvider>,
     )

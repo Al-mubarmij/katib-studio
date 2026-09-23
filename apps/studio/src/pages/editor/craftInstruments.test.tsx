@@ -17,6 +17,7 @@ import {
 import { CraftTab } from './CraftTab'
 import { ObviousTakesCard } from './IdeatePanel'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 /**
  * THE FOUR RECLAIMED CRAFT INSTRUMENTS — the surface (ADR 0187).
@@ -126,7 +127,7 @@ function render(view: (studio: StudioValue) => React.ReactNode) {
   root = createRoot(container)
   act(() =>
     root?.render(
-      <StudioProvider repository={new MemoryDocuments()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: noProjects })}>
         <Harness />
       </StudioProvider>,
     ),

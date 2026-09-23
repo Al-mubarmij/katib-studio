@@ -37,6 +37,7 @@ import {
 } from '@katib/core'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -142,7 +143,7 @@ async function openAScript(): Promise<void> {
   root = createRoot(host)
   act(() => {
     root?.render(
-      <StudioProvider repository={new Documents()} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: new Documents(), projects: noProjects })}>
         <Probe />
         <EditorPage onCommandBridge={(next) => { bridge = next }} />
       </StudioProvider>,

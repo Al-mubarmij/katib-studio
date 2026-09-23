@@ -38,6 +38,13 @@ import {
 import { readSavedLines, writeSavedLines } from './savedLinesStore'
 import { readTakes, writeTakes } from './takesStore'
 import { appendVersion, listVersions } from './versionsStore'
+import { createBrowserStorage } from './studioStorage'
+
+/** T1-8 (ADR 0235 §4): `ktbArchive.ts` no longer defaults to the real store modules —
+ *  every call below now hands it the door explicitly. A fresh `createBrowserStorage()`
+ *  wraps the SAME real, localStorage-backed modules this file already imports by name
+ *  above, so this changes nothing about what any of these calls reads or writes. */
+const testStore = createBrowserStorage()
 
 /** A tiny in-memory repository so the archive logic is tested without any browser storage. */
 function memoryRepo(seed: StudioDocument[] = []): DocumentRepository {
@@ -144,7 +151,7 @@ describe('exact source links in portable archives', () => {
     }
     const project = createProject({ title: 'Series', now: '2026-01-01T00:00:00.000Z', id: 'series' })
     project.documentIds = [saved.id]
-    const bundle = await exportProjectToKtb(memoryRepo([{ ...current, projectId: 'series' }]), {
+    const bundle = await exportProjectToKtb(memoryRepo([{ ...current, projectId: 'series' }]), { store: testStore,
       now: '2026-01-01T00:00:00.000Z', appVersion: 'test', project,
       listVersions: () => [version], listCuts: () => [cut],
     })
@@ -157,7 +164,7 @@ describe('exact source links in portable archives', () => {
     const importedCuts: KtbCut[] = []
     let n = 0
     const destination = memoryRepo()
-    await importKtbIntoLibrary(serializeKtb(roundTrip), destination, {
+    await importKtbIntoLibrary(serializeKtb(roundTrip), destination, { store: testStore,
       newId: () => `fresh-${++n}`,
       appendVersion: () => undefined,
       listAllVersions: () => [],
@@ -203,7 +210,7 @@ describe('exact source links in portable archives', () => {
         }
     const project = createProject({ title: 'Series', now: '2026-01-01T00:00:00.000Z', id: 'series' })
     project.documentIds = [current.id]
-    await expect(exportProjectToKtb(memoryRepo([{ ...current, projectId: 'series' }]), {
+    await expect(exportProjectToKtb(memoryRepo([{ ...current, projectId: 'series' }]), { store: testStore,
       now: '2026-01-01T00:00:00.000Z', appVersion: 'test', project,
       listVersions: () => [{ ...makeVersion(current.id, 'v-conflict'), snapshot }],
       listCuts: () => boundary === 'history-cut' ? [{
@@ -248,7 +255,7 @@ describe('exportLibraryToKtb (bundle assembly)', () => {
       b: [],
     }
 
-    const bundle = await exportLibraryToKtb(repo, {
+    const bundle = await exportLibraryToKtb(repo, { store: testStore,
       now: '2026-06-01T00:00:00.000Z',
       appVersion: '0.0.0',
       projectId: 'proj-1',
@@ -271,7 +278,7 @@ describe('exportLibraryToKtb (bundle assembly)', () => {
 
   it('produces a bundle that parses back cleanly (roundtrip through the pure format)', async () => {
     const repo = memoryRepo([makeDoc({ id: 'a' })])
-    const bundle = await exportLibraryToKtb(repo, {
+    const bundle = await exportLibraryToKtb(repo, { store: testStore,
       now: '2026-06-01T00:00:00.000Z',
       appVersion: '0.0.0',
       listVersions: () => [],
@@ -455,7 +462,7 @@ describe('remapImportedDocument (fresh-id remap — the non-destructive core)', 
       versions: {},
     }
 
-    await importKtbIntoLibrary(serializeKtb(bundle), repo, { newId: sequentialIds() })
+    await importKtbIntoLibrary(serializeKtb(bundle), repo, { store: testStore, newId: sequentialIds() })
 
     const summaries = await repo.list()
     const imported = await repo.get(summaries[0]!.id)
@@ -513,7 +520,7 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
     const versions: DocumentVersion[] = []
     const cuts: KtbCut[] = []
 
-    await importKtbIntoLibrary(bundle, repository, {
+    await importKtbIntoLibrary(bundle, repository, { store: testStore,
       newId: sequentialIds('fresh'),
       appendVersion: (item) => versions.push(item),
       appendCut: (item) => cuts.push(item),
@@ -563,7 +570,7 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
     }
 
     const appended: DocumentVersion[] = []
-    const { imported } = await importKtbIntoLibrary(JSON.stringify(bundle), repo, {
+    const { imported } = await importKtbIntoLibrary(JSON.stringify(bundle), repo, { store: testStore,
       newId: sequentialIds(),
       appendVersion: (v) => appended.push(v),
     })
@@ -599,7 +606,7 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
 
     // Emulate the real store: prepend, newest-first.
     const store: DocumentVersion[] = []
-    await importKtbIntoLibrary(JSON.stringify(bundle), repo, {
+    await importKtbIntoLibrary(JSON.stringify(bundle), repo, { store: testStore,
       newId: sequentialIds(),
       appendVersion: (v) => store.unshift(v),
     })
@@ -611,7 +618,7 @@ describe('importKtbIntoLibrary (additive, never destructive)', () => {
 
   it('propagates KtbFormatError for a bad file (caller shows the message)', async () => {
     const repo = memoryRepo()
-    await expect(importKtbIntoLibrary('not json at all', repo)).rejects.toThrow(
+    await expect(importKtbIntoLibrary('not json at all', repo, { store: testStore })).rejects.toThrow(
       /not valid JSON/i,
     )
   })
@@ -662,7 +669,7 @@ describe('a multi-document project through a Project Copy', () => {
     })
     const repository = memoryRepo()
     const saved: Project[] = []
-    await importKtbIntoLibrary(bundle, repository, {
+    await importKtbIntoLibrary(bundle, repository, { store: testStore,
       newId: sequentialIds('fresh'),
       projectRepository: {
         list: () => Promise.resolve([...saved]),
@@ -749,7 +756,7 @@ describe('a derived document through a Project Copy', () => {
     })
     const repository = memoryRepo()
     const saved: Project[] = []
-    await importKtbIntoLibrary(bundle, repository, {
+    await importKtbIntoLibrary(bundle, repository, { store: testStore,
       newId: sequentialIds('fresh'),
       projectRepository: {
         list: () => Promise.resolve([...saved]),
@@ -823,7 +830,7 @@ describe('a derived document through a Project Copy', () => {
       versions: {},
     })
     const repository = memoryRepo()
-    await importKtbIntoLibrary(bundle, repository, { newId: sequentialIds('links') })
+    await importKtbIntoLibrary(bundle, repository, { store: testStore, newId: sequentialIds('links') })
 
     const summaries = await repository.list()
     const imported = await Promise.all(summaries.map((summary) => repository.get(summary.id)))
@@ -880,7 +887,7 @@ describe('a derived document through a Project Copy', () => {
       versions: {},
     })
     const repository = memoryRepo()
-    await importKtbIntoLibrary(bundle, repository, { newId: sequentialIds('gone') })
+    await importKtbIntoLibrary(bundle, repository, { store: testStore, newId: sequentialIds('gone') })
 
     const summaries = await repository.list()
     const imported = await Promise.all(summaries.map((summary) => repository.get(summary.id)))
@@ -934,7 +941,7 @@ describe('a derived document through a Project Copy', () => {
     const repository = memoryRepo()
     // A different prefix from the test above: the version store persists across the two,
     // and the importer refuses a fresh id that collides with anything already stored.
-    await importKtbIntoLibrary(bundle, repository, { newId: sequentialIds('again') })
+    await importKtbIntoLibrary(bundle, repository, { store: testStore, newId: sequentialIds('again') })
     const summaries = await repository.list()
     const imported = await Promise.all(summaries.map((summary) => repository.get(summary.id)))
     const stamp = derivedStampOf(imported.find((doc) => doc?.ancestry?.kind === 'derived')!)!
@@ -1022,7 +1029,7 @@ describe('import preflight', () => {
     ]
 
     await expect(
-      importKtbIntoLibrary(JSON.stringify({ ...validIncoming(), ...malformed }), documents, {
+      importKtbIntoLibrary(JSON.stringify({ ...validIncoming(), ...malformed }), documents, { store: testStore,
         newId: sequentialIds('fresh'),
         appendVersion: (version) => versions.push(version),
         appendCut: (cut) => cuts.push(cut),
@@ -1047,7 +1054,7 @@ describe('import preflight', () => {
     const documents = memoryRepo([existing])
     const versions: DocumentVersion[] = []
     await expect(
-      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, {
+      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, { store: testStore,
         newId: () => 'already-here',
         appendVersion: (version) => versions.push(version),
       }),
@@ -1060,7 +1067,7 @@ describe('import preflight', () => {
   it('fails before writes when a mint repeats inside the import plan', async () => {
     const documents = memoryRepo()
     await expect(
-      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, {
+      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, { store: testStore,
         newId: () => 'repeated-id',
       }),
     ).rejects.toThrow(/fresh id collided/i)
@@ -1073,7 +1080,7 @@ describe('import preflight', () => {
       ...validIncoming(),
       takes: { missing: { anchors: [], takes: [] } },
     }
-    await expect(importKtbIntoLibrary(JSON.stringify(bundle), documents)).rejects.toThrow(KtbFormatError)
+    await expect(importKtbIntoLibrary(JSON.stringify(bundle), documents, { store: testStore })).rejects.toThrow(KtbFormatError)
     expect(await documents.list()).toEqual([])
   })
 
@@ -1105,7 +1112,7 @@ describe('import preflight', () => {
     }
     const minted = ['new-document', 'new-section', 'existing-cut-id']
     await expect(
-      importKtbIntoLibrary(JSON.stringify(bundle), documents, {
+      importKtbIntoLibrary(JSON.stringify(bundle), documents, { store: testStore,
         newId: () => minted.shift() ?? 'unexpected-id',
         listCuts: (id) => (id === existing.id ? [existingCut] : []),
       }),
@@ -1126,7 +1133,7 @@ describe('import preflight', () => {
     const importedVersions: DocumentVersion[] = []
 
     await expect(
-      importKtbIntoLibrary(JSON.stringify(bundle), documents, {
+      importKtbIntoLibrary(JSON.stringify(bundle), documents, { store: testStore,
         newId: () => minted.shift() ?? 'unexpected-id',
         listAllVersions: () => [existingVersion],
         appendVersion: (version) => importedVersions.push(version),
@@ -1153,7 +1160,7 @@ describe('import preflight', () => {
     const minted = ['new-document', 'new-section-1', 'new-section-2', 'history-only-comment']
 
     await expect(
-      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, {
+      importKtbIntoLibrary(JSON.stringify(validIncoming()), documents, { store: testStore,
         newId: () => minted.shift() ?? 'unexpected-id',
         listAllVersions: () => [existingVersion],
       }),
@@ -1178,7 +1185,7 @@ describe('import preflight', () => {
         },
       ],
     }
-    await expect(importKtbIntoLibrary(JSON.stringify(bundle), documents)).rejects.toThrow(KtbFormatError)
+    await expect(importKtbIntoLibrary(JSON.stringify(bundle), documents, { store: testStore })).rejects.toThrow(KtbFormatError)
     expect(await documents.get(destination.id)).toEqual(destination)
   })
 })
@@ -1225,7 +1232,7 @@ describe('state-integrity archive gate', () => {
 
     const observed: string[] = []
     localStorage.clear()
-    await importKtbIntoLibrary(bundle, memoryRepo(), {
+    await importKtbIntoLibrary(bundle, memoryRepo(), { store: testStore,
       newId: sequentialIds('observe'),
       projectRepository: memoryProjects(),
       afterWrite: (boundary) => { observed.push(boundary) },
@@ -1244,14 +1251,14 @@ describe('state-integrity archive gate', () => {
       localStorage.clear()
       const documents = memoryRepo()
       const projects = memoryProjects()
-      await expect(importKtbIntoLibrary(bundle, documents, {
+      await expect(importKtbIntoLibrary(bundle, documents, { store: testStore,
         newId: sequentialIds(`fail-${boundary}`),
         projectRepository: projects,
         afterWrite: (written) => { if (written.split(':')[0] === boundary) throw new Error('injected failure') },
       })).rejects.toThrow('injected failure')
       expect(await documents.list()).toEqual([])
       expect(await projects.list()).toEqual([])
-      expect(await recoverPendingKtbImport(documents, projects)).toBe(false)
+      expect(await recoverPendingKtbImport(documents, testStore, projects)).toBe(false)
       expect(listVersions('missing')).toEqual([])
       expect(readSavedLines()).toEqual([])
     }
@@ -1337,7 +1344,7 @@ describe('state-integrity archive gate', () => {
     }
     const source = memoryRepo([document])
 
-    const bundle = await exportLibraryToKtb(source, {
+    const bundle = await exportLibraryToKtb(source, { store: testStore,
       now: '2026-08-13T00:04:00.000Z',
       appVersion: '0.0.0',
       listVersions: (id) => (id === document.id ? [version] : []),
@@ -1362,7 +1369,7 @@ describe('state-integrity archive gate', () => {
     }
     let restoredLines: SavedLine[] = [existingSavedLine]
 
-    await importKtbIntoLibrary(serializeKtb(bundle), destination, {
+    await importKtbIntoLibrary(serializeKtb(bundle), destination, { store: testStore,
       newId: sequentialIds('import'),
       appendVersion: (item) => restoredVersions.unshift(item),
       appendCut: (item) => restoredCuts.push(item),
@@ -1475,7 +1482,7 @@ describe('state-integrity archive gate', () => {
         },
       ])
 
-      const archive = await exportLibraryToKtb(repository, {
+      const archive = await exportLibraryToKtb(repository, { store: testStore,
         now: '2026-08-13T00:01:00.000Z',
         appVersion: '0.0.0',
       })
@@ -1485,7 +1492,7 @@ describe('state-integrity archive gate', () => {
       const existing = makeDoc({ id: source.id, title: 'Existing destination document' })
       await repository.save(existing)
 
-      await importKtbIntoLibrary(serializeKtb(archive), repository, {
+      await importKtbIntoLibrary(serializeKtb(archive), repository, { store: testStore,
         newId: sequentialIds('production-import'),
       })
 
@@ -1532,7 +1539,7 @@ describe('one-Project .ktb copy', () => {
       anchors: [{ id: 'dirty-anchor', sectionId: 'dirty-section', text: 'visible عربي', currentId: null }],
       takes: [{ id: 'dirty-take', anchorId: 'dirty-anchor', text: 'بديل', preview: 'بديل', name: '', note: '', createdAt: stored.updatedAt, state: 'kept' }],
     }
-    const bundle = await exportProjectToKtb(memoryRepo([stored]), {
+    const bundle = await exportProjectToKtb(memoryRepo([stored]), { store: testStore,
       now: '2026-08-13T00:00:00.000Z', appVersion: '0.0.0', project, visibleDocument: visible,
       listVersions: () => [version], listCuts: () => [cut], readTakes: () => takes,
       readSavedLines: () => [{ id: 'dirty-line', text: 'سطر', docId: stored.id, docTitle: stored.title, sectionId: 'dirty-section', sectionTitle: 'Old', savedAt: stored.updatedAt }],
@@ -1569,7 +1576,7 @@ describe('one-Project .ktb copy', () => {
       documentIds: [saved.id],
     }
 
-    const exported = await exportProjectToKtb(memoryRepo([current]), {
+    const exported = await exportProjectToKtb(memoryRepo([current]), { store: testStore,
       now: '2026-08-13T02:00:00.000Z', appVersion: '0.0.0', project,
       listVersions: () => [version], listCuts: () => [cut], readSavedLines: () => [],
     })
@@ -1579,12 +1586,12 @@ describe('one-Project .ktb copy', () => {
 
     const conflictingCut = structuredClone(cut)
     conflictingCut.comments![0]!.anchor.id = 'conflicting-anchor'
-    await expect(exportProjectToKtb(memoryRepo([current]), {
+    await expect(exportProjectToKtb(memoryRepo([current]), { store: testStore,
       now: '2026-08-13T02:00:00.000Z', appVersion: '0.0.0', project,
       listVersions: () => [version], listCuts: () => [conflictingCut], readSavedLines: () => [],
     })).rejects.toThrow(KtbFormatError)
 
-    await expect(exportProjectToKtb(memoryRepo([current]), {
+    await expect(exportProjectToKtb(memoryRepo([current]), { store: testStore,
       now: '2026-08-13T02:00:00.000Z', appVersion: '0.0.0', project,
       listVersions: () => [version],
       listCuts: () => [cut, { ...structuredClone(cut), id: 'duplicate-comment-cut' }],
@@ -1602,7 +1609,7 @@ describe('one-Project .ktb copy', () => {
       makeDoc({ id: 'b', projectId: 'series', sections: [{ id: 'b-s1', title: 'B', body: 'b' }], materials: [{ id: 'b-m1', title: 'B source', sources: [], body: '' }] }),
       makeDoc({ id: 'c', projectId: 'series', sections: [{ id: 'c-s1', title: 'C', body: 'c' }], materials: [{ id: 'c-m1', title: 'C source', sources: [], body: '' }] }),
     ])
-    const bundle = await exportProjectToKtb(source, {
+    const bundle = await exportProjectToKtb(source, { store: testStore,
       now: '2026-06-01T00:00:00.000Z',
       appVersion: '0.0.0',
       project: series,
@@ -1615,7 +1622,7 @@ describe('one-Project .ktb copy', () => {
 
     const documents = memoryRepo()
     const projects = memoryProjects()
-    const result = await importKtbIntoLibrary(serializeKtb(bundle), documents, {
+    const result = await importKtbIntoLibrary(serializeKtb(bundle), documents, { store: testStore,
       newId: sequentialIds(),
       appendVersion: () => undefined,
       projectRepository: projects,
@@ -1631,7 +1638,7 @@ describe('one-Project .ktb copy', () => {
   })
 
   it('rejects an ambiguous old whole-Library archive before writing', async () => {
-    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), {
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), { store: testStore,
       now: '2026-06-01T00:00:00.000Z',
       appVersion: '0.0.0',
       projects: withDefaultProject([
@@ -1639,7 +1646,7 @@ describe('one-Project .ktb copy', () => {
       ]),
     })
     const destination = memoryRepo()
-    await expect(importKtbIntoLibrary(serializeKtb(bundle), destination)).rejects.toThrow(/more than one Project/)
+    await expect(importKtbIntoLibrary(serializeKtb(bundle), destination, { store: testStore })).rejects.toThrow(/more than one Project/)
     expect(await destination.list()).toEqual([])
   })
 })
@@ -1672,7 +1679,7 @@ describe('.ktb round-trip WITHOUT projects (an older file still imports)', () =>
   it('repairs the unambiguous wrapper as one fresh Project copy', async () => {
     const documents = memoryRepo()
     const projects = memoryProjects()
-    const result = await importKtbIntoLibrary(oldFile, documents, {
+    const result = await importKtbIntoLibrary(oldFile, documents, { store: testStore,
       newId: sequentialIds(),
       appendVersion: () => undefined,
       projectRepository: projects,
@@ -1690,7 +1697,7 @@ describe('.ktb round-trip WITHOUT projects (an older file still imports)', () =>
 
   it('files every imported document under the same fresh Project id', async () => {
     const documents = memoryRepo()
-    await importKtbIntoLibrary(oldFile, documents, {
+    await importKtbIntoLibrary(oldFile, documents, { store: testStore,
       newId: sequentialIds(),
       appendVersion: () => undefined,
       projectRepository: memoryProjects(),
@@ -1702,7 +1709,7 @@ describe('.ktb round-trip WITHOUT projects (an older file still imports)', () =>
 
   it('drops the grouping (rather than orphaning a document) when no projects store is given', async () => {
     const documents = memoryRepo()
-    await importKtbIntoLibrary(oldFile, documents, {
+    await importKtbIntoLibrary(oldFile, documents, { store: testStore,
       newId: sequentialIds(),
       appendVersion: () => undefined,
     })
@@ -1713,7 +1720,7 @@ describe('.ktb round-trip WITHOUT projects (an older file still imports)', () =>
 
 describe('exportLibraryToKtb (projects)', () => {
   it('writes the projects list into the file, and the parse reads it back', async () => {
-    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), {
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), { store: testStore,
       now: '2026-06-01T00:00:00.000Z',
       appVersion: '0.0.0',
       listVersions: () => [],
@@ -1726,7 +1733,7 @@ describe('exportLibraryToKtb (projects)', () => {
   })
 
   it('writes an empty projects list when the library has never made one', async () => {
-    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), {
+    const bundle = await exportLibraryToKtb(memoryRepo([makeDoc({ id: 'a' })]), { store: testStore,
       now: '2026-06-01T00:00:00.000Z',
       appVersion: '0.0.0',
       listVersions: () => [],

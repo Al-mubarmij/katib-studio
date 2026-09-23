@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { writeBackup } from '@/shared/persistence/crashBackup'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { EditorPage } from './EditorPage'
 import {
   type DocumentRepository,
@@ -210,7 +211,7 @@ describe('the banner renders on the project stage while a restore is pending (F5
     root = createRoot(host)
     act(() => {
       root?.render(
-        <StudioProvider repository={new MemoryDocuments()} projectRepository={new MemoryProjects()}>
+        <StudioProvider storage={createBrowserStorage({ documents: new MemoryDocuments(), projects: new MemoryProjects() })}>
           <Probe />
           <EditorPage />
         </StudioProvider>,

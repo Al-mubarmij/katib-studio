@@ -22,6 +22,7 @@ import {
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -113,13 +114,14 @@ function mount(repository: Documents) {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
+  const testStorage = createBrowserStorage({ documents: repository, projects: noProjects })
   act(() => {
     root?.render(
       // The editor width lives in Preferences as of N6 (one setting, two surfaces), so
       // the page needs its provider to change it — outside one it reads the shipped
       // default and every setter is a no-op.
-      <PreferencesProvider>
-        <StudioProvider repository={repository} projectRepository={noProjects}>
+      <PreferencesProvider storage={testStorage}>
+        <StudioProvider storage={testStorage}>
           <Probe />
           <EditorPage
             onCommandBridge={(next) => {

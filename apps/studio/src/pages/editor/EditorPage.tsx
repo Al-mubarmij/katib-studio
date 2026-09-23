@@ -130,7 +130,7 @@ import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
-import { readBackup } from '@/shared/persistence/crashBackup'
+import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
 import {
   addedToTerms,
   alreadyInTerms,
@@ -470,26 +470,30 @@ export function parseSavedLayout(value: unknown): LayoutState | null {
   }
 }
 
-function readSavedLayout(): LayoutState | null {
+function readSavedLayout(viewState: KeyValueStore): LayoutState | null {
   try {
-    const raw = localStorage.getItem(SAVED_LAYOUT_KEY)
+    const raw = viewState.get(SAVED_LAYOUT_KEY)
     return raw ? parseSavedLayout(JSON.parse(raw)) : null
   } catch {
     return null
   }
 }
 
-function writeSavedLayout(layout: LayoutState): void {
-  try {
-    localStorage.setItem(SAVED_LAYOUT_KEY, JSON.stringify(layout))
-  } catch {
-    // A blocked/full localStorage must never break the editor — layout is best-effort.
-  }
+function writeSavedLayout(layout: LayoutState, viewState: KeyValueStore): void {
+  // A blocked/full localStorage must never break the editor — layout is best-effort
+  // (`viewState.set` is already best-effort, see `shared/persistence/studioStorage.ts`).
+  viewState.set(SAVED_LAYOUT_KEY, JSON.stringify(layout))
 }
 
-function readSize(key: string, fallback: number, lo: number, hi: number): number {
+function readSize(
+  key: string,
+  fallback: number,
+  lo: number,
+  hi: number,
+  viewState: KeyValueStore,
+): number {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = viewState.get(key)
     if (!raw) return fallback
     const n = Number.parseInt(raw, 10)
     return Number.isFinite(n) ? clamp(n, lo, hi) : fallback
@@ -498,12 +502,9 @@ function readSize(key: string, fallback: number, lo: number, hi: number): number
   }
 }
 
-function writeSize(key: string, value: number): void {
-  try {
-    localStorage.setItem(key, String(value))
-  } catch {
-    // A blocked/full localStorage must never break the editor — layout is best-effort.
-  }
+function writeSize(key: string, value: number, viewState: KeyValueStore): void {
+  // A blocked/full localStorage must never break the editor — layout is best-effort.
+  viewState.set(key, String(value))
 }
 
 /** A short local clock time for the status bar's "Saved …" readout. */
@@ -1092,6 +1093,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     useDocumentInHandoff,
     setDocumentAside,
   } = useStudio()
+  // The one storage door (T1-8, ADR 0235 §4) — the writer's own view state (docked
+  // panel sizes, the saved layout) and the crash backup's read side, both reached
+  // through it instead of `localStorage`/`@/shared/persistence/crashBackup` directly.
+  const { viewState, crashBackup } = useStudioStorage()
 
   // The writer's own settings (N6): how wide the writing runs, what right-click does in
   // the manuscript, and the pace every clock on this page counts at.
@@ -1812,21 +1817,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [projectView])
 
   // Resizable container sizes (persisted). Applied to the grid as CSS custom properties.
-  const [leftWidth, setLeftWidth] = useState(() => readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX))
+  const [leftWidth, setLeftWidth] = useState(() =>
+    readSize(LEFT_KEY, LEFT_DEFAULT, LEFT_MIN, LEFT_MAX, viewState),
+  )
   const [rightWidth, setRightWidth] = useState(() =>
-    readSize(RIGHT_KEY, RIGHT_DEFAULT, RIGHT_MIN, RIGHT_MAX),
+    readSize(RIGHT_KEY, RIGHT_DEFAULT, RIGHT_MIN, RIGHT_MAX, viewState),
   )
   const [shelfHeight, setShelfHeight] = useState(() =>
-    readSize(SHELF_KEY, SHELF_DEFAULT, SHELF_MIN, SHELF_MAX),
+    readSize(SHELF_KEY, SHELF_DEFAULT, SHELF_MIN, SHELF_MAX, viewState),
   )
   // The materials pane's own width (ADR 0040 §3) — same drag-and-persist shape.
   const [besideWidth, setBesideWidth] = useState(() =>
-    readSize(BESIDE_KEY, BESIDE_DEFAULT, BESIDE_MIN, BESIDE_MAX),
+    readSize(BESIDE_KEY, BESIDE_DEFAULT, BESIDE_MIN, BESIDE_MAX, viewState),
   )
-  useEffect(() => writeSize(LEFT_KEY, leftWidth), [leftWidth])
-  useEffect(() => writeSize(RIGHT_KEY, rightWidth), [rightWidth])
-  useEffect(() => writeSize(SHELF_KEY, shelfHeight), [shelfHeight])
-  useEffect(() => writeSize(BESIDE_KEY, besideWidth), [besideWidth])
+  useEffect(() => writeSize(LEFT_KEY, leftWidth, viewState), [leftWidth, viewState])
+  useEffect(() => writeSize(RIGHT_KEY, rightWidth, viewState), [rightWidth, viewState])
+  useEffect(() => writeSize(SHELF_KEY, shelfHeight, viewState), [shelfHeight, viewState])
+  useEffect(() => writeSize(BESIDE_KEY, besideWidth, viewState), [besideWidth, viewState])
 
   // How wide the writing runs (View ▸ Editor width, or Preferences ▸ Editor). ONE piece
   // of state with two surfaces on it (N6): the preferences provider owns it and
@@ -1870,7 +1877,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   // Saveable workspace layouts (the familiar After Effects / Premiere "Workspaces",
   // exposed through the View menu). `hasSavedLayout` is read once and kept in sync when
   // the writer saves, so "Restore saved layout" only lights up once a layout exists.
-  const [hasSavedLayout, setHasSavedLayout] = useState(() => readSavedLayout() !== null)
+  const [hasSavedLayout, setHasSavedLayout] = useState(() => readSavedLayout(viewState) !== null)
 
   // The strong default arrangement: both side docks open at their default sizes, the
   // shelf down — the arrangement a writer should land in.
@@ -1907,20 +1914,23 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   }, [])
 
   const saveCurrentLayout = useCallback(() => {
-    writeSavedLayout({
-      showNavigator,
-      showProperties,
-      showShelf,
-      leftWidth,
-      rightWidth,
-      shelfHeight,
-      navigatorPanels,
-      navigatorCollapsed: [...navigatorCollapsed],
-      propertiesTab,
-      shelfTab,
-      editorWidth,
-      besideWidth,
-    })
+    writeSavedLayout(
+      {
+        showNavigator,
+        showProperties,
+        showShelf,
+        leftWidth,
+        rightWidth,
+        shelfHeight,
+        navigatorPanels,
+        navigatorCollapsed: [...navigatorCollapsed],
+        propertiesTab,
+        shelfTab,
+        editorWidth,
+        besideWidth,
+      },
+      viewState,
+    )
     setHasSavedLayout(true)
   }, [
     showNavigator,
@@ -1935,10 +1945,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     shelfTab,
     editorWidth,
     besideWidth,
+    viewState,
   ])
 
   const restoreSavedLayout = useCallback(() => {
-    const layout = readSavedLayout()
+    const layout = readSavedLayout(viewState)
     if (!layout) return
     setShowNavigator(layout.showNavigator)
     setShowProperties(layout.showProperties)
@@ -1952,7 +1963,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setShelfTab(layout.shelfTab)
     setEditorWidth(layout.editorWidth)
     setBesideWidth(layout.besideWidth)
-  }, [setEditorWidth])
+  }, [setEditorWidth, viewState])
 
   // Pointer-drag to resize a container: capture the start point + size, then track
   // moves on the window until pointer-up. The side docks drag across (width), the
@@ -2915,9 +2926,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
         // reaches the packet live, edits and all.
         editsNotSaved:
           doc.id !== activeDocument.id &&
-          (readBackup(doc.id)?.backedUpAt ?? '') > doc.updatedAt,
+          (crashBackup.readBackup(doc.id)?.backedUpAt ?? '') > doc.updatedAt,
       }))
-  }, [documents, activeDocument, activeProject, liveDocument])
+  }, [documents, activeDocument, activeProject, liveDocument, crashBackup])
 
   /**
    * WHAT THE JOB'S FINDINGS ARE READ AGAINST (ADR 0193), resolved from pack data alone.

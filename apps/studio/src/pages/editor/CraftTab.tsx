@@ -61,6 +61,7 @@ import {
 import { craftProfileFor, projectTypeFor } from '@katib/packs'
 import { Bidi, cn } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
 import { selectedText } from '@/shared/selection'
 import { ChipRadioGroup } from './ChipRadioGroup'
 import { CraftCardBox } from './CraftCardBox'
@@ -217,9 +218,9 @@ const isTemplateId = (v: unknown): v is MethodPanelId => typeof v === 'string'
    be. */
 const isQuestionSetId = (v: unknown): v is IdeaQuestionSetId => typeof v === 'string'
 
-function readView(): CraftView {
+function readView(viewState: KeyValueStore): CraftView {
   try {
-    const raw = localStorage.getItem(VIEW_KEY)
+    const raw = viewState.get(VIEW_KEY)
     if (!raw) return DEFAULT_VIEW
     const parsed = JSON.parse(raw) as Record<string, unknown>
     return {
@@ -236,13 +237,11 @@ function readView(): CraftView {
   }
 }
 
-function writeView(view: CraftView): void {
-  try {
-    localStorage.setItem(VIEW_KEY, JSON.stringify(view))
-  } catch {
-    // A blocked or full localStorage must never break the drawer — this is only a
-    // convenience, and the default view is always usable.
-  }
+function writeView(view: CraftView, viewState: KeyValueStore): void {
+  // A blocked or full localStorage must never break the drawer — this is only a
+  // convenience, and the default view is always usable (`viewState.set` itself is
+  // already best-effort, see `shared/persistence/studioStorage.ts`).
+  viewState.set(VIEW_KEY, JSON.stringify(view))
 }
 
 /** A percentage, said the way a writer reads it: "at 50%" or "50–75%". */
@@ -1200,7 +1199,8 @@ export function CraftTab({
   revealWorries?: { token: number } | null
   onWorriesRevealed?: () => void
 }) {
-  const [view, setView] = useState<CraftView>(readView)
+  const { viewState } = useStudioStorage()
+  const [view, setView] = useState<CraftView>(() => readView(viewState))
   const { activeProject, projectBrief } = useStudio()
   /* WHICH methods this drawer offers, and in what order, are two facts about the project
      rather than about this component: the project type names a craft profile (ADR 0192),
@@ -1224,14 +1224,14 @@ export function CraftTab({
     if (token === null) return
     setView((cur) => {
       const next = { ...cur, sub: 'memory' as const }
-      writeView(next)
+      writeView(next, viewState)
       return next
     })
-  }, [token])
+  }, [token, viewState])
   const update = (patch: Partial<CraftView>) => {
     setView((cur) => {
       const next = { ...cur, ...patch }
-      writeView(next)
+      writeView(next, viewState)
       return next
     })
   }

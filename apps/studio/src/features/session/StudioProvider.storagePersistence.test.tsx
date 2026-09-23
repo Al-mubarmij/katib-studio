@@ -26,6 +26,7 @@ import {
   type StudioDocument,
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from './StudioProvider'
+import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -101,7 +102,7 @@ function mountStudio(repository: MemoryDocuments = new MemoryDocuments()): Harne
   const root = createRoot(container)
   act(() => {
     root.render(
-      <StudioProvider repository={repository} projectRepository={noProjects}>
+      <StudioProvider storage={createBrowserStorage({ documents: repository, projects: noProjects })}>
         <Probe />
       </StudioProvider>,
     )
