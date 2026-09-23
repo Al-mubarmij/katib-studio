@@ -23,6 +23,7 @@ import { createPortal } from 'react-dom'
 import { Tooltip } from '@/shared/Tooltip'
 import { floatingMenuStyle, isWithinFloatingMenu, useFloatingMenuStyle } from '@/shared/floatingMenu'
 import { useAccountContext } from './AccountContext'
+import { initialOf } from '../initialOf'
 
 const FLOAT_CLASS = 'acct-menu--float'
 
@@ -43,12 +44,6 @@ function AccountMenuDrop({
   )
 }
 
-/** The first letter of a name, the way an initial reads in every account avatar the
- *  precedent products draw one from — `dir="auto"` because an Arabic name's first letter
- *  is still its own first character, never a Latin fallback. */
-function initialOf(name: string): string {
-  return [...name.trim()][0]?.toLocaleUpperCase() ?? '?'
-}
 
 export function AccountCorner() {
   const account = useAccountContext()

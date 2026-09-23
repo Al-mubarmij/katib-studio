@@ -177,6 +177,29 @@ describe.skipIf(!hasSqlite)('opening a shared project', () => {
     expect((await own.documents.get('d1'))!.sections[0]!.body).toBe('The local copy, out of date.')
   }, 30_000)
 
+  it('opens a search result from a project this machine shared through the server, at that document (S-6b)', async () => {
+    const projects = await projectServer()
+    const own = createMemoryStorage()
+    await own.projects.save({ ...PROJECT, sharedId: 'srv-1' })
+    await own.documents.save(document_('d1', 'The local copy, out of date.'))
+    await own.documents.save(document_('d2', 'More.'))
+    const sharing = sharingServer({
+      person: ME,
+      projects: [{ id: 'srv-1', name: 'Episode 12', role: 'owner', ownerId: 'me', ownerName: 'Mona', updatedAt: Date.parse(AT) }],
+    })
+    await mountShell(sharing, projects, '/?preview=shared', own)
+    const field = () => host?.querySelector<HTMLInputElement>('input[aria-label="Search all your writing"]') ?? null
+    await until(() => field() !== null && latest?.projects.some((project) => project.sharedId === 'srv-1') === true, 'the search field')
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field(), 'local copy')
+      field()!.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await until(() => host?.querySelector('.search-result__btn') !== null, 'the result')
+    act(() => host!.querySelector<HTMLButtonElement>('.search-result__btn')!.click())
+    await landedOnServerCopy()
+    expect((await own.documents.get('d1'))!.sections[0]!.body).toBe('The local copy, out of date.')
+  }, 30_000)
+
   it('opens from a project\'s link for someone with access', async () => {
     const projects = await projectServer()
     const sharing = sharingServer({ person: ME, linkStatus: { 'srv-1': 200 } })

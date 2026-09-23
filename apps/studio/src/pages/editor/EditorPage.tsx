@@ -89,6 +89,7 @@ import {
   isSpokenSurface,
   statesAPace,
   videoPromise,
+  makeVersion,
   type ArabicOperationId,
   type ArabicOperationScope,
   type CheckFinding,
@@ -1100,7 +1101,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     liveDocument,
     useDocumentInHandoff,
     setDocumentAside,
+    // Who else is in the open shared project, for the tree's faces (S-6b).
+    livePeople,
   } = useStudio()
+  const peopleIn = useCallback(
+    (documentId: string) => livePeople.filter((person) => person.documentId === documentId),
+    [livePeople],
+  )
   // The one storage door (T1-8, ADR 0235 §4) — the writer's own view state (docked
   // panel sizes, the saved layout) and the crash backup's read side, both reached
   // through it instead of `localStorage`/`@/shared/persistence/crashBackup` directly.
@@ -3206,14 +3213,21 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   useEffect(() => {
     if (!pendingComparison || pendingComparison.documentId !== activeDocId) return
     const before = historyVersions.find((v) => v.id === pendingComparison.beforeVersionId)
-    const after = historyVersions.find((v) => v.id === pendingComparison.afterVersionId)
     clearPendingComparison()
+    // The offline notice's Compare (S-6b): the version it kept beside the page as it is now,
+    // a snapshot of the page that is shown and never stored.
+    if (pendingComparison.afterVersionId === null) {
+      if (before && activeDocument) transitionReadLens('comparison', [before, makeVersion(activeDocument, new Date().toISOString())])
+      return
+    }
+    const after = historyVersions.find((v) => v.id === pendingComparison.afterVersionId)
     if (!before || !after || before.id === after.id) return
     setComparisonSelection([before.id, after.id])
     transitionReadLens('comparison', [before, after])
   }, [
     pendingComparison,
     activeDocId,
+    activeDocument,
     historyVersions,
     clearPendingComparison,
     transitionReadLens,
@@ -5215,6 +5229,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             resizerMax={LEFT_MAX}
             onResizerChange={setLeftWidth}
             rows={treeRows}
+            peopleIn={peopleIn}
             treeFocusedId={treeFocusedId}
             onTreeFocusedIdChange={setTreeFocusedId}
             treeSelectedId={treeSelectedId}

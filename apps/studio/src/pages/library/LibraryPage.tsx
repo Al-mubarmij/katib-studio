@@ -214,6 +214,14 @@ export function LibraryPage() {
     if (accountsShown && project.sharedId !== undefined) openSharedProject(project.sharedId)
     else void openProject(project.id)
   }
+  // A search result opens the same way its project's card does (S-6b): a document of a
+  // shared project through the server, at that document; any other as it always has.
+  const openHit = (documentId: string) => {
+    const summary = documents.find((document) => document.id === documentId)
+    const project = summary ? projects.find((candidate) => candidate.id === projectIdOf(summary)) : undefined
+    if (accountsShown && project?.sharedId !== undefined) openSharedProject(project.sharedId, documentId)
+    else void openDocument(documentId)
+  }
 
   /**
    * WHERE OLDER WRITING LANDS (ADR 0049 §2).
@@ -496,7 +504,7 @@ export function LibraryPage() {
             query={trimmedQuery}
             hits={searchResults ?? []}
             isSearching={isSearching}
-            onOpen={(id) => void openDocument(id)}
+            onOpen={openHit}
             projectNameOf={projectNameOf}
           />
         </section>

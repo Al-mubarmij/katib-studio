@@ -279,6 +279,71 @@ describe('Save, for a shared project', () => {
 })
 
 /**
+ * A VIEWER'S AND A COMMENTER'S LIMITS (S-6b; ADR 0236 §1.8). Every command a role cannot use
+ * stays in the menus, unavailable, with the reason on hover, and the reason comes from the one
+ * roles table (`may()`, through `roleLimit`), never a list of its own: each command says what
+ * it does to a project (`needs`), and the table says who may. The writer's own document has
+ * no role, and nothing about it changes.
+ */
+describe('a role\'s limits in a shared project', () => {
+  const open = (overrides: Partial<CommandContext>) =>
+    libraryCtx({
+      view: 'editor',
+      hasDocument: true,
+      documentTitle: 'A script',
+      formatLabel: 'Video script',
+      savesAsItChanges: true,
+      canUndo: true,
+      canRedo: true,
+      editor: editorBridge({ selectedSection: { id: 's1', title: 'Opening', hasContent: true, reel: false }, canAddComment: true }),
+      ...overrides,
+    })
+  const rows = (ctx: CommandContext) => new Map(buildMenus(ctx).flatMap((menu) => actionRows(menu.items)).map((row) => [row.id, row]))
+
+  it('greys every command a viewer cannot use, with the viewer\'s reason, and leaves every other as the editor has it', () => {
+    const viewer = open({ projectRole: 'viewer' })
+    const editor = open({ projectRole: 'editor' })
+    const needing = resolveCommands(viewer).filter((command) => command.needs !== undefined)
+    expect(needing.map((command) => command.id)).toEqual(expect.arrayContaining(['edit.addSection', 'edit.addComment', 'edit.undo', 'file.rename', 'file.delete']))
+    for (const command of needing) {
+      const reason = commandUnavailableReason(command, viewer)
+      expect(reason, command.id).toBe(command.needs === 'comment' ? 'You can view this project but not comment on it.' : 'You can view this project but not change it.')
+    }
+    const viewerRows = rows(viewer)
+    const editorRows = rows(editor)
+    for (const [id, row] of viewerRows) {
+      const command = needing.find((candidate) => candidate.id === id)
+      if (command) {
+        expect(row.disabled, id).toBe(true)
+        expect(row.disabledReason, id).toBe(commandUnavailableReason(command, viewer))
+      } else {
+        expect(row.disabled, id).toBe(editorRows.get(id)?.disabled)
+      }
+    }
+  })
+
+  it('lets a commenter comment, and greys the rest of what changes the project with the commenter\'s reason', () => {
+    const commenter = open({ projectRole: 'commenter' })
+    for (const command of resolveCommands(commenter).filter((candidate) => candidate.needs !== undefined)) {
+      if (command.needs === 'comment') expect(commandUnavailableReason(command, commenter), command.id).toBeNull()
+      else expect(commandUnavailableReason(command, commenter), command.id).toBe('You can comment on this project but not change it.')
+    }
+    expect(rows(commenter).get('view.lens.skim')?.disabled).toBeFalsy()
+  })
+
+  it('changes nothing for an editor, the owner, or the writer\'s own document', () => {
+    for (const projectRole of ['owner', 'editor', null] as const) {
+      const ctx = open({ projectRole })
+      const limits = ['You can view this project but not change it.', 'You can view this project but not comment on it.', 'You can comment on this project but not change it.']
+      for (const command of resolveCommands(ctx).filter((candidate) => candidate.needs !== undefined)) {
+        expect(limits, command.id).not.toContain(commandUnavailableReason(command, ctx))
+      }
+      expect(rows(ctx).get('edit.addSection')?.disabled).toBeFalsy()
+    }
+  })
+})
+
+/**
  * A COPY OF WHICH PROJECT? (acceptance walkthrough, 2026-08-20)
  *
  * `File ▸ Copy this project to a file (.ktb)…` was the one row in its group with no availability

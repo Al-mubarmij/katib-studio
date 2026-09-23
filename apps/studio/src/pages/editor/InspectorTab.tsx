@@ -68,6 +68,7 @@ import {
 import { ladderFor, projectTypeFor } from '@katib/packs'
 import { Bidi } from '@katib/ui'
 import { useStudio } from '@/features/session/StudioProvider'
+import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
 import { useAutoGrow } from '@/shared/autoGrow'
 import {
   ChevronDownIcon,
@@ -368,6 +369,25 @@ function useRevealFloor(sectionId: string | undefined, revealIndex: number): num
   return floor.current
 }
 
+/** One comment's button: live, or unavailable with the reason on hover (`ProjectBar.tsx`'s
+ *  greyed-with-a-reason idiom: `aria-disabled` and the reason in the tooltip). */
+function CommentAction({ limit, label, subject, run }: { limit: string | null; label: string; subject: string; run: () => void }) {
+  if (limit === null) {
+    return (
+      <button type="button" aria-label={`${label} ${subject}`} onClick={run}>
+        {label}
+      </button>
+    )
+  }
+  return (
+    <Tooltip label={limit}>
+      <button type="button" aria-label={`${label} ${subject}`} aria-disabled onClick={() => {}}>
+        {label}
+      </button>
+    </Tooltip>
+  )
+}
+
 function CommentCard({
   comment,
   index,
@@ -377,7 +397,10 @@ function CommentCard({
   index: number
   onRemove: () => void
 }) {
-  const { editRangeComment, resolveRangeComment, reopenRangeComment } = useStudio()
+  const { editRangeComment, resolveRangeComment, reopenRangeComment, mayChangeComment, liveRole } = useStudio()
+  // In a shared project a commenter changes only their own comments and a viewer none
+  // (S-6b, as Google Docs): the controls stay, unavailable, with the reason on hover.
+  const limit = mayChangeComment(comment) ? null : (roleLimit(liveRole, 'comment') ?? OWN_COMMENTS_ONLY)
   const [editBody, setEditBody] = useState(comment.body)
   const sourceBodyRef = useRef(comment.body)
   const fieldRef = useRef<HTMLTextAreaElement>(null)
@@ -400,6 +423,7 @@ function CommentCard({
   useAutoGrow(fieldRef, [editBody])
 
   const commitBody = (): void => {
+    if (limit !== null) return
     const trimmed = editBody.trim()
     if (!trimmed) {
       setEditBody(sourceBodyRef.current)
@@ -422,23 +446,26 @@ function CommentCard({
       <div className="w-meta ed-comment-status">
         {comment.anchor.state === 'attached' ? 'Attached' : 'Detached — the original words no longer have one clear place'}
       </div>
+      {/* Who wrote it, in a shared project (S-6b): the name as their account showed it. */}
+      {comment.author && <Bidi className="w-meta ed-comment-status">{comment.author.name}</Bidi>}
       <Bidi className="w-prose ed-comment-quote">“{comment.anchor.quote}”</Bidi>
       <textarea
         ref={fieldRef}
         className="ed-input"
         dir="auto"
         aria-label={`Edit ${accessibleSubject}`}
+        readOnly={limit !== null}
         value={editBody}
         onChange={(event) => setEditBody(event.target.value)}
         onBlur={commitBody}
       />
       <div className="ed-comment-actions">
         {comment.state === 'open' ? (
-          <button type="button" aria-label={`Resolve ${accessibleSubject}`} onClick={() => resolveRangeComment(comment.id)}>Resolve</button>
+          <CommentAction limit={limit} label="Resolve" subject={accessibleSubject} run={() => resolveRangeComment(comment.id)} />
         ) : (
-          <button type="button" aria-label={`Reopen ${accessibleSubject}`} onClick={() => reopenRangeComment(comment.id)}>Reopen</button>
+          <CommentAction limit={limit} label="Reopen" subject={accessibleSubject} run={() => reopenRangeComment(comment.id)} />
         )}
-        <button type="button" aria-label={`Remove ${accessibleSubject}`} onClick={onRemove}>Remove</button>
+        <CommentAction limit={limit} label="Remove" subject={accessibleSubject} run={onRemove} />
       </div>
     </article>
   )
@@ -458,7 +485,7 @@ export function CommentsGroup({
   reveal?: { id: string; token: number } | null
   onRevealed?: () => void
 }) {
-  const { activeDocument, addRangeComment, removeRangeComment } = useStudio()
+  const { activeDocument, addRangeComment, removeRangeComment, liveRole } = useStudio()
   /**
    * THE DRAFT BELONGS TO THE WORDS, NOT TO THE PANEL (F4, C-038).
    *
@@ -584,7 +611,8 @@ export function CommentsGroup({
    * form went away, does.
    */
   const revealedComposerKey = useRef<string | null>(null)
-  const composerShowing = selection !== null && selection.sectionId === section?.id
+  // A viewer reads the comments and adds none (S-6b): the Edit menu's row says why.
+  const composerShowing = selection !== null && selection.sectionId === section?.id && roleLimit(liveRole, 'comment') === null
   useEffect(() => {
     if (!composerShowing || draftKey === null) {
       revealedComposerKey.current = null

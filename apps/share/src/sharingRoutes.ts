@@ -19,8 +19,8 @@
  *    never the owner (`mayManageMember`).
  *  - `PUT|DELETE /api/projects/:id/pending/:invitationId`: the same for a pending invitation.
  *  - `PUT  /api/projects/:id/general-access`: Restricted (`off`) or anyone with the link at a role.
- *  - `POST /api/projects/:id/requests`: someone with no role asks for access; the owner and
- *    every editor get an email.
+ *  - `POST /api/projects/:id/requests`: someone with no role asks for access, or a viewer or a
+ *    commenter asks to edit (S-6b); the owner and every editor get an email.
  *  - `GET  /api/projects/:id/requests`, `POST .../requests/:userId/approve|decline`: the
  *    requests waiting, and their answers; an approval is a share at the chosen role, with the
  *    share's own email.
@@ -349,7 +349,10 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
   const [projectId] = params as [string]
   const project = await deps.store.project(projectId)
   if (!project) return jsonResponse({ error: 'not-found' }, 404, cors)
-  if (await roleOn(deps.store, projectId, person.id)) return jsonResponse({ error: 'has-access' }, 409, cors)
+  // Someone with no role asks for access; someone who may only view or comment asks to edit
+  // (S-6b, Google Docs' "Request edit access"). A person who may already edit has nothing to ask.
+  const role = await roleOn(deps.store, projectId, person.id)
+  if (role !== null && may(role, 'edit')) return jsonResponse({ error: 'has-access' }, 409, cors)
   const body = await readBody(ctx.request)
   await deps.store.requestAccess(projectId, person.id, deps.nowMs())
   const people = await deps.store.people(projectId)
@@ -385,7 +388,8 @@ async function approve(ctx: RouteContext): Promise<Response> {
   const body = await readBody(ctx.request)
   if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
   if (!(await deps.store.resolveRequest(projectId, userId, 'granted'))) return jsonResponse({ error: 'not-found' }, 404, cors)
-  await deps.store.addMember(projectId, userId, body.role, deps.nowMs())
+  // A member who asked to edit keeps their place with the role chosen now (never the owner's).
+  if (!(await deps.store.addMember(projectId, userId, body.role, deps.nowMs()))) await deps.store.setMemberRole(projectId, userId, body.role)
   const [project, requester] = await Promise.all([deps.store.project(projectId), deps.store.person(userId)])
   if (project && requester) {
     await sendAll(deps, [

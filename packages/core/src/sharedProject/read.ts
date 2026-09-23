@@ -218,6 +218,20 @@ export function readCuts<T extends StoredElement>(view: RecordsView, documentId:
   return entries(view, 'cuts', documentId).map((entry) => present('cuts', entry.properties, ADDED_TO_ELEMENT) as unknown as T)
 }
 
+/** A document's versions, newest first, as the studio lists them (S-6b; kept here until S-7). */
+export function readVersions<T extends StoredElement & { readonly createdAt: string }>(view: RecordsView, documentId: string): T[] {
+  return entries(view, 'versions', documentId)
+    .map((entry) => present('versions', entry.properties, ADDED_TO_ELEMENT) as unknown as T)
+    .sort((a, b) => compare(b.createdAt, a.createdAt) || compare(a.id, b.id))
+}
+
+/** The change that keeps a new version of a document: one record, its id the version's own. */
+export function versionChanges<T extends StoredElement>(documentId: string, version: T): RecordOp[] {
+  const element: StoredElement = version
+  const properties = { ...element, documentId }
+  return [{ op: 'create', collection: 'versions', id: documentRecordId(documentId, version.id), properties }]
+}
+
 /** The saved lines of the project's documents, document by document in the project's order. */
 export function readSavedLines(view: RecordsView): SavedLine[] {
   return projectDocumentIds(view).flatMap((documentId) =>

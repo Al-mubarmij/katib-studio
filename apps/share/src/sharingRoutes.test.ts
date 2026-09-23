@@ -328,7 +328,7 @@ describe.skipIf(!DatabaseSync)('asking for access', () => {
     expect(await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en' } })).toMatchObject({ status: 200 })
     expect(mail.sent.map((sent) => sent.to).sort()).toEqual([email('ed'), email('owner')])
     expect(mail.sent[0]!.subject).toBe(`${email('stranger')} asked for access to Episode 12`)
-    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: view, body: { lang: 'en' } })).toMatchObject({ status: 409, json: { error: 'has-access' } })
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: ed, body: { lang: 'en' } })).toMatchObject({ status: 409, json: { error: 'has-access' } })
 
     expect(await call('GET', `/api/projects/${projectId}/requests`, { as: view })).toMatchObject({ status: 403 })
     const waiting = await call('GET', `/api/projects/${projectId}/requests`, { as: ed })
@@ -341,6 +341,25 @@ describe.skipIf(!DatabaseSync)('asking for access', () => {
     expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([[email('stranger'), `${email('ed')} shared a project with you`]])
     expect(lastAccess()).toMatchObject({ members: expect.objectContaining({ [stranger.userId]: 'commenter' }) })
     expect(await call('POST', `/api/projects/${projectId}/requests/${stranger.userId}/approve`, { as: owner, body: { role: 'editor', lang: 'en' } })).toMatchObject({ status: 404 })
+  })
+
+  it('lets a viewer or a commenter ask to edit, and approving gives them the role chosen (S-6b)', async () => {
+    const { share, members, call, mail, lastAccess } = await build()
+    const { owner, projectId } = await share()
+    const { view, com } = await members(owner, projectId, { ed: 'editor', com: 'commenter', view: 'viewer' })
+    mail.sent.length = 0
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: view, body: { lang: 'en' } })).toMatchObject({ status: 200 })
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: com, body: { lang: 'en' } })).toMatchObject({ status: 200 })
+    expect(mail.sent.map((sent) => sent.to).sort()).toEqual([email('ed'), email('ed'), email('owner'), email('owner')])
+    const waiting = await call('GET', `/api/projects/${projectId}/requests`, { as: owner })
+    expect((waiting.json!.requests as { userId: string }[]).map((request) => request.userId).sort()).toEqual([com.userId, view.userId].sort())
+
+    expect(await call('POST', `/api/projects/${projectId}/requests/${view.userId}/approve`, { as: owner, body: { role: 'editor', lang: 'en' } })).toMatchObject({ status: 200 })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: view })).json).toMatchObject({ role: 'editor' })
+    expect(lastAccess()).toMatchObject({ members: expect.objectContaining({ [view.userId]: 'editor' }) })
+    expect(await call('POST', `/api/projects/${projectId}/requests/${com.userId}/decline`, { as: owner })).toMatchObject({ status: 200 })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: com })).json).toMatchObject({ role: 'commenter' })
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: view, body: { lang: 'en' } })).toMatchObject({ status: 409, json: { error: 'has-access' } })
   })
 
   it('declining leaves the person without access, and they may ask again', async () => {

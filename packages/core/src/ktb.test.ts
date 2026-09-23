@@ -191,12 +191,14 @@ describe('serializeKtb → parseKtb round-trip', () => {
     const source = bundle.documents[0]!
     source.sections[0]!.body = 'قبل مرحبًا بعد'
     const commented = addRangeComment(source, source.sections[0]!.id, 4, 10, 'راجع', {
-      commentId: 'comment-1', anchorId: 'anchor-1', now: NOW,
+      commentId: 'comment-1', anchorId: 'anchor-1', now: NOW, author: { id: 'ana', name: 'Ana' },
     })
     bundle.documents[0] = commented
     bundle.versions[commented.id] = [makeVersion(commented, NOW)]
     const parsed = validateKtbAggregate(parseKtb(serializeKtb(bundle)))
     expect(parsed.documents[0]?.comments?.[0]?.anchor.quote).toBe('مرحبًا')
+    // Who wrote it, in a shared project (S-6b), comes back with it.
+    expect(parsed.documents[0]?.comments?.[0]?.author).toEqual({ id: 'ana', name: 'Ana' })
     const bad = structuredClone(bundle)
     bad.documents[0]!.comments![0]!.anchor.start = 5
     expect(() => validateKtbAggregate(bad)).toThrow(KtbFormatError)

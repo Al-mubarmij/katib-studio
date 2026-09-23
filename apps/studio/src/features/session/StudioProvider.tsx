@@ -229,6 +229,7 @@ import {
   type TermRenamePlace,
   type TermRenameResult,
   type Project,
+  type RangeComment,
   type SavedLine,
   type SceneCard,
   type SearchHit,
@@ -259,7 +260,10 @@ import { isBackupReminderDue, type BackupDirectoryHandle, type BackupFolderStatu
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
-import { StudioStorageContext, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { StudioStorageContext, type LivePerson, type LiveRefusal, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { may, type ProjectRole } from '@katib/core/sharedProject/roles'
+import { OWN_COMMENTS_ONLY, roleLimit } from '@/features/sharing/roleLimits'
+import { rebaseChange } from './ownChange'
 import type { readBriefFile } from '@/shared/fileImports'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { downloadBytes, downloadFile } from '@/shared/download'
@@ -359,6 +363,29 @@ const QUOTA_EXCEEDED_MESSAGE =
   'did not save. Your work is still here. Use File > "Download a copy ' +
   '(.ktb)…" to protect it, then free up space or try a different browser.'
 
+/** No one else here: the writer's own project, or a shared one with nobody else in it. */
+const NO_PEOPLE: readonly LivePerson[] = []
+
+/**
+ * The one sentence for a change a shared project's server would not take (S-6b): what the
+ * person's role allows (`roleLimit`, from the one roles table), a section gone before their
+ * move arrived, a change too large to keep, or a document that stays in its project.
+ */
+function refusalText(reason: LiveRefusal, role: ProjectRole | null): string {
+  switch (reason) {
+    case 'not-allowed':
+      return roleLimit(role, 'edit') ?? "Your role in this project doesn't allow that change."
+    case 'others-comment':
+      return OWN_COMMENTS_ONLY
+    case 'gone':
+      return "That section is gone, so it wasn't moved."
+    case 'too-large':
+      return 'That change is too large to save to the project.'
+    case 'stays-in-project':
+      return "A document can't be moved out of a shared project."
+  }
+}
+
 /**
  * How long a lazily-loaded export may take before the studio says anything (ADR 0143).
  *
@@ -449,7 +476,8 @@ export async function persistBackCatalogueDocument(
 export interface PendingComparison {
   documentId: string
   beforeVersionId: string
-  afterVersionId: string
+  /** `null`: the page as it is now (S-6b, the offline notice's Compare). */
+  afterVersionId: string | null
 }
 
 export interface StudioValue {
@@ -1043,6 +1071,22 @@ export interface StudioValue {
    * for Save (ADR 0011) and is never both.
    */
   liveSaveState: LiveSaveState | null
+  /**
+   * This person's role in the shared project the open document is in (ADR 0236 §1.8), or
+   * `null` for the writer's own, where there are no roles. A viewer reads; a commenter reads
+   * and comments; an editor and the owner do everything inside the project.
+   */
+  liveRole: ProjectRole | null
+  /** Everyone else in the open shared project, one face each (S-6b); empty for the writer's own. */
+  livePeople: readonly LivePerson[]
+  /** Goes to where this person is: their document, and their place in it (S-6b). */
+  goToPerson: (personId: string) => void
+  /**
+   * Whether this person may change this comment (S-6b): anyone may on their own project; in a
+   * shared project an editor and the owner may change any, a commenter only their own, and a
+   * viewer none, as in Google Docs.
+   */
+  mayChangeComment: (comment: RangeComment) => boolean
   /**
    * Counts EXPLICIT saves that wrote (⌘S / File ▸ Save) — never an open, a
    * document-creating act or a crash backup, all of which also move `lastSavedAt`. The
@@ -1772,6 +1816,10 @@ export function StudioProvider({
   // mirrored into state, and only when they flip — so typing does not re-render the
   // menu bar on every keystroke.
   const undoRef = useRef<UndoStack<EditSnapshot>>(emptyUndoStack())
+  // In a shared document a step takes back only its own change (S-6b; ADR 0236 §4): for each
+  // snapshot on either pile, the change a move landing on it makes, from one state to the
+  // other (`ownChange.ts`). Kept beside the piles so `undoStack.ts` stays plain data.
+  const ownChangesRef = useRef(new WeakMap<EditSnapshot, { from: EditSnapshot; to: EditSnapshot }>())
   // The writing canvas's own history, while one is mounted (ADR 0014 stage 3). Read
   // live — its depth changes on every history event, and asking it costs nothing.
   const canvasHistoryRef = useRef<CanvasHistory | null>(null)
@@ -1845,6 +1893,21 @@ export function StudioProvider({
           },
           { coalesceKey },
         )
+        // A shared document's step remembers what it moved to, so its undo can set back only
+        // that (a run of typing folded into one step moves to its latest).
+        const top = undoRef.current.past[undoRef.current.past.length - 1]
+        if (top && live.saveState(next.doc.id) !== null) {
+          ownChangesRef.current.set(top, {
+            from: {
+              doc: next.doc,
+              takes: next.takes,
+              cuts: next.cuts ?? listCuts(next.doc.id),
+              project: next.project ?? projectOf(next.doc),
+              pmDepth: top.pmDepth,
+            },
+            to: top,
+          })
+        }
       } else {
         // The canvas is remembering this one. A genuinely NEW canvas edit starts a new
         // branch, so the provider redo pile goes. Undo/redo is different: it is only
@@ -2387,7 +2450,7 @@ export function StudioProvider({
   // read again through the door, the way the studio reads back its own change of it: the
   // open document, the library's lists, the projects, the takes, the cuts and the saved
   // lines; and the saving state, for the footer. Nothing arrives for a writer's own.
-  const [, setLiveTick] = useState(0)
+  const [liveTick, setLiveTick] = useState(0)
   useEffect(
     () =>
       live.subscribe((change) => {
@@ -2419,15 +2482,42 @@ export function StudioProvider({
             setSavedLines(readSavedLines())
             return
           case 'saveState':
+          case 'people':
+          case 'role':
             setLiveTick((tick) => tick + 1)
+            return
+          case 'versions':
+            bumpVersions()
+            return
+          // Offline work that did not merge (S-6b; ADR 0236 §4): kept as a version, and said,
+          // with the comparison of that version and the page one press away (Notion's notice).
+          case 'offline':
+            setNotice({
+              kind: 'info',
+              sticky: true,
+              text: `Some of your offline changes couldn't be merged. They're kept in history as '${change.label}'.`,
+              action: { label: 'Compare', run: () => void compareWithPageRef.current(change.documentId, change.versionId) },
+            })
+            return
+          case 'refused':
+            setNotice(errorNotice(refusalText(change.reason, change.role)))
             return
         }
       }),
-    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts],
+    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions],
   )
-  // Read on every render (a change of the saving state makes one): a question the door
+  // Read on every render (a change of the saving state makes one): questions the door
   // answers from what it holds, with no I/O.
   const liveSaveState = activeDocument ? live.saveState(activeDocument.id) : null
+  const liveRole = activeDocument ? live.role(activeDocument.id) : null
+  const livePeople = useMemo(
+    () => (activeDocument ? live.people(activeDocument.id) : NO_PEOPLE),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- liveTick is the door's own change signal
+    [live, activeDocument?.id, liveTick],
+  )
+  // The comparison the offline notice opens: that version beside the page (the ref, because
+  // the pending comparison is declared further down).
+  const compareWithPageRef = useRef<(documentId: string, versionId: string) => Promise<void>>(() => Promise.resolve())
 
   // Debounced crash-backup: whenever the active doc changes while dirty, back it up.
   // Cleanup cancels a pending write when dirty flips false (e.g. after save).
@@ -2702,6 +2792,10 @@ export function StudioProvider({
     },
     [],
   )
+  compareWithPageRef.current = async (documentId: string, versionId: string) => {
+    setPendingComparison({ documentId, beforeVersionId: versionId, afterVersionId: null })
+    if (activeDocRef.current?.id !== documentId) await openDocumentRef.current(documentId)
+  }
 
   const openDocument = useCallback(
     async (id: string) => {
@@ -4207,13 +4301,32 @@ export function StudioProvider({
   const addRangeComment = useCallback((sectionId: string, start: number, end: number, body: string) => {
     const cur = activeDocRef.current
     if (!cur) return
+    // In a shared project a comment carries who wrote it (S-6b, as Google Docs' does).
+    const author = live.me(cur.id)
     const next = addRangeCommentPure(cur, sectionId, start, end, body, {
-      commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(),
+      commentId: crypto.randomUUID(), anchorId: crypto.randomUUID(), now: nowIso(), ...(author ? { author } : {}),
     })
     if (next === cur) { setNotice(errorNotice('Select manuscript words in one Section and enter a comment.')); return }
     commitEdit(cur, { ...next, updatedAt: nowIso() })
     setNotice(infoNotice('Comment added to the selected words.'))
-  }, [commitEdit])
+  }, [commitEdit, live])
+
+  const goToPerson = useCallback(
+    (personId: string) => {
+      const documentId = live.goTo(personId)
+      if (documentId !== null && activeDocRef.current?.id !== documentId) void openDocumentRef.current(documentId)
+    },
+    [live],
+  )
+
+  const mayChangeComment = useCallback(
+    (comment: RangeComment): boolean => {
+      if (liveRole === null || may(liveRole, 'edit')) return true
+      const me = activeDocRef.current ? live.me(activeDocRef.current.id) : null
+      return may(liveRole, 'comment') && me !== null && comment.author?.id === me.id
+    },
+    [live, liveRole],
+  )
 
   const editRangeComment = useCallback((id: string, body: string) => {
     applyEdit((cur) => updateRangeCommentPure(cur, id, body, nowIso()))
@@ -5328,9 +5441,23 @@ export function StudioProvider({
    * debounced crash-backup exactly as typing does.
    */
   const stepTo = useCallback(
-    (step: UndoResult<EditSnapshot> | null) => {
+    (step: UndoResult<EditSnapshot> | null, here?: EditSnapshot) => {
       if (!step) return
-      const { doc, takes: filed, cuts: filedCuts, project: filedProject } = step.value
+      // In a shared document, only the step's own change moves (S-6b): everyone else's since
+      // stays, and the snapshot put on the other pile moves that same change back again.
+      const change = here && live.saveState(here.doc.id) !== null ? ownChangesRef.current.get(step.value) : undefined
+      let landing = step.value
+      if (change && here) {
+        landing = {
+          doc: rebaseChange(here.doc, change.from.doc, change.to.doc),
+          takes: rebaseChange(here.takes, change.from.takes, change.to.takes),
+          cuts: rebaseChange(here.cuts, change.from.cuts, change.to.cuts),
+          project: here.project && change.from.project && change.to.project ? rebaseChange(here.project, change.from.project, change.to.project) : here.project,
+          pmDepth: step.value.pmDepth,
+        }
+        ownChangesRef.current.set(here, { from: change.to, to: change.from })
+      }
+      const { doc, takes: filed, cuts: filedCuts, project: filedProject } = landing
       try {
         if (JSON.stringify(listCuts(doc.id)) !== JSON.stringify(filedCuts)) {
           replaceCutsVerifiedAtomic(doc.id, filedCuts)
@@ -5395,7 +5522,10 @@ export function StudioProvider({
       canvas?.undo()
       return
     }
-    if (route === 'provider') stepTo(undoStep(undoRef.current, hereNow(cur)))
+    if (route === 'provider') {
+      const here = hereNow(cur)
+      stepTo(undoStep(undoRef.current, here), here)
+    }
   }, [stepTo, hereNow])
 
   /** Redo — put back an edit that was taken away. The mirror image of `undo`. */
@@ -5410,7 +5540,10 @@ export function StudioProvider({
       canvas?.redo()
       return
     }
-    if (route === 'provider') stepTo(redoStep(undoRef.current, hereNow(cur)))
+    if (route === 'provider') {
+      const here = hereNow(cur)
+      stepTo(redoStep(undoRef.current, here), here)
+    }
   }, [stepTo, hereNow])
 
   const save = useCallback(async () => {
@@ -6051,6 +6184,10 @@ export function StudioProvider({
       save,
       lastSavedAt,
       liveSaveState,
+      liveRole,
+      livePeople,
+      goToPerson,
+      mayChangeComment,
       savedTick,
       versions,
       restoreVersion,
@@ -6241,6 +6378,10 @@ export function StudioProvider({
       save,
       lastSavedAt,
       liveSaveState,
+      liveRole,
+      livePeople,
+      goToPerson,
+      mayChangeComment,
       savedTick,
       versions,
       restoreVersion,

@@ -23,8 +23,8 @@
  *    ProseMirror node, a cache rebuilt from storage whenever it is missing.
  *
  * Every change is checked against the sender's role (`@katib/core/sharedProject`'s
- * `mayEditManuscript`, `mayWriteCollection`): a viewer changes nothing, a commenter only the
- * comments, an editor and the owner everything inside the project. The role comes from the
+ * `mayEditManuscript`, `mayWriteCollection`, `mayWriteRecord`): a viewer changes nothing, a
+ * commenter only their own comments, an editor and the owner everything inside the project. The role comes from the
  * Worker, which read it from the database before it opened the socket (`projectRoutes.ts`).
  *
  * When the project's access changes (S-5: someone is removed, a role is changed, the link's
@@ -51,6 +51,7 @@ import {
   isProjectRole,
   mayEditManuscript,
   mayWriteCollection,
+  mayWriteRecord,
   nextRecordState,
   parseCollections,
   PieceJoiner,
@@ -668,11 +669,15 @@ export class ProjectRoomCore {
     if (!frame.ops.every((op) => mayWriteCollection(connection.role, op.collection))) return refuse('not-allowed')
     if (!fitsInARow(JSON.stringify(frame.ops))) return refuse('too-large')
 
-    // Work out every row first, so a frame too large for storage is refused whole.
+    // Work out every row first, so a frame too large for storage is refused whole. Each change
+    // is checked against the record as it stands by then: a commenter changes only their own
+    // comments (`mayWriteRecord`, S-6b), and a frame with one change they may not make is
+    // refused whole, as every refusal here is.
     const next = new Map<string, { collection: string; id: string; state: RecordState | undefined; changed: boolean }>()
     for (const op of frame.ops) {
       const key = JSON.stringify([op.collection, op.id])
       const current = next.has(key) ? next.get(key)!.state : this.store.record(op.collection, op.id)
+      if (!mayWriteRecord(connection.role, connection.userId, op, current && !current.deleted ? current.properties : undefined)) return refuse('not-allowed')
       const state = nextRecordState(current, op)
       next.set(key, { collection: op.collection, id: op.id, state, changed: (next.get(key)?.changed ?? false) || state !== current })
     }

@@ -93,3 +93,68 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---- who is here, and the role's pill, in the editor's corner (S-6b) --------------------- */
+
+/* The faces (`PeopleHere.tsx`): the account corner's initial in a circle, ringed in each
+   person's caret colour, the same five highlight tokens the carets use (`cowriting.css`). */
+.people-here {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people-face {
+  border-width: 2px;
+}
+.people-face[data-color-index='0'] {
+  border-color: var(--w-mark-red);
+}
+.people-face[data-color-index='1'] {
+  border-color: var(--w-mark-yellow);
+}
+.people-face[data-color-index='2'] {
+  border-color: var(--w-mark-green);
+}
+.people-face[data-color-index='3'] {
+  border-color: var(--w-mark-blue);
+}
+.people-face[data-color-index='4'] {
+  border-color: var(--w-mark-purple);
+}
+
+/* The same faces, small, on each document's row in the project tree (`ProjectTree.tsx`). */
+.pt-people {
+  display: inline-flex;
+  gap: 2px;
+  flex: none;
+}
+.pt-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--w-space-4);
+  block-size: var(--w-space-4);
+  border: 2px solid var(--w-line-hairline);
+  border-radius: 50%;
+  font-family: var(--w-font-ui);
+  font-size: 0.625rem;
+  color: var(--w-ink-primary);
+}
+
+/* "View only" and "Commenting" (`RolePill.tsx`): a quiet label in a rounded hairline, the
+   corner's own type. */
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-full);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-body-sm);
+  color: var(--w-ink-secondary);
+  white-space: nowrap;
+}

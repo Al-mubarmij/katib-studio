@@ -17,17 +17,46 @@
  *
  * WHAT ARRIVES from someone else is told to the provider as a `LiveChange`, one per kind of
  * thing it touches (a document, the list of documents, the projects, takes, cuts, saved lines,
- * the saving state), and to the one canvas on a document as the new state.
+ * versions, the saving state, who is here, this person's role), and to the one canvas on a
+ * document as the new state.
+ *
+ * PEOPLE (S-6b; ADR 0236 §1.4, Google Docs' faces and named carets): this studio says where
+ * its person is, ten times a second at most, as the co-writing session does; everyone else's
+ * caret is drawn on the page by the co-writing's own carets (`features/cowriting/carets.ts`),
+ * shown when they spoke at the version this studio holds and carried over its own typing.
+ *
+ * SAFETY (S-6b; ADR 0236 §4, "Offline" and "Moves"): when some of this studio's steps could
+ * not be merged (the client's dropped count), what it had before the merge is kept as a
+ * version named "Offline changes, [time]", through this door's versions, so the whole
+ * project has it, and the provider says so. A change the person's role does not allow is
+ * never sent (the one table, `mayWriteCollection`); it and the server's refusals a person
+ * can cause are told to the provider to say. A document's change time goes out at most once
+ * every few seconds while someone types, and the last one always follows.
  *
  * Nothing here is written to the browser's storage but the writer's own view state: which
  * document they last had open in each shared project (`own.viewState`).
  */
 import type { Node as PMNode } from 'prosemirror-model'
-import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
-import { documentWordCount, type DocTakes, type DocumentSummary, type Project, type SavedLine, type StudioDocument } from '@katib/core'
+import { TextSelection, type EditorState, type Plugin, type Transaction } from 'prosemirror-state'
+import { getVersion as collabVersion, sendableSteps } from 'prosemirror-collab'
+import {
+  documentWordCount,
+  makeVersion,
+  type CommentAuthor,
+  type DocTakes,
+  type DocumentSummary,
+  type DocumentVersion,
+  type Project,
+  type SavedLine,
+  type StudioDocument,
+} from '@katib/core'
 import {
   cutsChanges,
+  DOCUMENT_COLLECTION,
   documentChanges,
+  documentRecordId,
+  mayEditManuscript,
+  mayWriteCollection,
   newClientId,
   newRecordId,
   projectChanges,
@@ -38,17 +67,28 @@ import {
   readProject,
   readSavedLines,
   readTakes,
+  readVersions,
   removeDocumentChanges,
   savedLinesChanges,
   sharedProjectRecordId,
   SharedProjectClient,
   takesChanges,
+  versionChanges,
   type Manuscript,
   type RecordOp,
   type SharedProjectEvent,
 } from '@katib/core/sharedProject'
+import { COWRITING_CARETS_META, remoteCaretsPlugin, type RemoteCaretState, type RemoteCaretUpdate } from '@/features/cowriting/carets'
 import type { Cut } from '@/shared/persistence/cutsStore'
-import type { LiveChange, LiveManuscript, LiveOpenOutcome, LiveSaveState, StudioStorage } from '@/shared/persistence/studioStorage'
+import type {
+  LiveChange,
+  LiveManuscript,
+  LiveOpenOutcome,
+  LivePerson,
+  LiveRefusal,
+  LiveSaveState,
+  StudioStorage,
+} from '@/shared/persistence/studioStorage'
 import { ProjectConnection } from './projectConnection'
 import { SERVER_URL } from './sharingClient'
 
@@ -73,15 +113,27 @@ export interface SharedProjectsEngineOptions {
   serverUrl?: string
   WebSocketImpl?: typeof WebSocket
   backoffMs?: (attempt: number) => number
+  /** How often a document's change time goes out at most; `STAMP_EVERY_MS` unless a test says. */
+  stampEveryMs?: number
 }
 
 /** The parts of the door this file answers for a shared project. */
-export type SharedProjectsDoor = Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines'> & {
+export type SharedProjectsDoor = Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines' | 'versions'> & {
   live: Omit<StudioStorage['live'], 'subscribe'>
 }
 
 /** The writer's own view state: the document they last had open in each shared project. */
 const LAST_DOCUMENT_KEY = 'katib.sharedProjects.lastDocument'
+
+/** How often this person's place goes out at most while they type or move: ten times a
+ *  second, as the co-writing session sends it (`features/cowriting/session.ts`). */
+const PRESENCE_EVERY_MS = 100
+
+/** How often a document's change time goes out at most while someone types (S-6b). */
+export const STAMP_EVERY_MS = 3000
+
+/** The studio's caret colours (`features/cowriting/cowriting.css`, five highlight tokens). */
+const CARET_COLOURS = 5
 
 /** One shared project open through the server. */
 interface Held {
@@ -110,31 +162,70 @@ interface Held {
   /** Each document's title as last told to the library. */
   readonly titles: Map<string, string>
   unsubscribe: () => void
+  /** The person's name, as their account gave it when they opened the project. */
+  readonly name: string
+  /** Where this person is, and when it last went out (`PRESENCE_EVERY_MS`). */
+  place: { documentId: string | null; selection: { anchor: number; head: number } | null }
+  placeAt: number
+  placeTimer: ReturnType<typeof setTimeout> | null
+  /** The carets wait for a quiet moment to be redrawn: never inside a transaction. */
+  caretsQueued: boolean
+  /** A face was pressed: the page of this document puts the caret at this person's. */
+  goTo: { documentId: string; personId: string } | null
+  /** The section moves this studio asked for, so a refused one is told apart. */
+  readonly moveRefs: Set<number>
+  /** A commenter's changes, so a refused one is told apart: a comment someone else wrote. */
+  readonly commentRefs: Set<number>
+  /** Each document's change time: when it last went out, and the send waiting for the last. */
+  readonly stampedAt: Map<string, number>
+  readonly stampTimers: Map<string, ReturnType<typeof setTimeout>>
+}
+
+/** What a canvas's page asks of the rest of this file: who is here, and what a role allows. */
+interface BindingHooks {
+  /** The carets to draw on a page that is just mounting. */
+  carets: (documentId: string) => ReadonlyMap<string, RemoteCaretState>
+  /** The page is up: a face pressed for someone in this document takes the caret to theirs. */
+  arrived: (documentId: string) => void
+  /** The person moved, typed, or left the page (`null`). */
+  moved: (documentId: string | null, state: EditorState | null) => void
+  /** Does this person's role keep this transaction off the page? Said once if so. */
+  withheld: (tr: Transaction) => boolean
 }
 
 /** The manuscript of one document, for the one canvas on it. */
 class Binding implements LiveManuscript {
   attached = false
   lastState: EditorState | null = null
-  private dispatching = false
+  dispatching = false
   private readonly listeners = new Set<(state: EditorState) => void>()
 
   constructor(
     private readonly held: Held,
     private readonly documentId: string,
     private readonly remember: (documentId: string) => void,
+    private readonly hooks: BindingHooks,
   ) {}
 
   attach = (plugins: readonly Plugin[]): EditorState => {
-    this.held.canvasPlugins.set(this.documentId, plugins)
+    const carets = remoteCaretsPlugin(() => this.hooks.carets(this.documentId))
+    this.held.canvasPlugins.set(this.documentId, [...plugins, carets])
     this.attached = true
     this.remember(this.documentId)
     const state = this.held.client.reconfigure(this.documentId)!
     this.lastState = state
+    this.hooks.arrived(this.documentId)
+    this.hooks.moved(this.documentId, state)
     return state
   }
 
   dispatch = (tr: Transaction): EditorState => {
+    // A role that may not change the text changes nothing on the page (S-6b): it stays as
+    // it is, and the studio says why.
+    if (this.hooks.withheld(tr)) {
+      this.lastState = this.held.client.documentState(this.documentId)!
+      return this.lastState
+    }
     // The client tells this file what changed while it applies the canvas's own
     // transaction; that is not news to the canvas, which is about to show it.
     this.dispatching = true
@@ -145,6 +236,7 @@ class Binding implements LiveManuscript {
       this.dispatching = false
     }
     this.lastState = next
+    this.hooks.moved(this.documentId, next)
     return next
   }
 
@@ -160,6 +252,7 @@ class Binding implements LiveManuscript {
     this.attached = false
     this.lastState = null
     this.held.client.reconfigure(this.documentId)
+    this.hooks.moved(null, null)
   }
 
   /** The shared state moved other than by this canvas's own `dispatch`. */
@@ -260,8 +353,28 @@ export function createSharedProjectsDoor(
     return () => newRecordId(held.client.clientId)
   }
 
-  function send(held: Held, ops: readonly RecordOp[]): void {
-    if (ops.length > 0) held.client.changeRecords(ops)
+  /** Tells the provider, once, that the server would not take a change of this person's. */
+  function refuse(held: Held, reason: LiveRefusal): void {
+    emit({ kind: 'refused', reason, role: held.client.role() })
+  }
+
+  /**
+   * Sends the changes this person's role allows (`mayWriteCollection`, the one table the
+   * server checks too), and answers whether all of them were: a change the role does not
+   * allow is never sent, and is said once. A document's change time on its own is no change
+   * of the person's (it rides on a comment as on typing), so it is left out without a word.
+   */
+  function send(held: Held, ops: readonly RecordOp[]): boolean {
+    const role = held.client.role()
+    const allowed = ops.filter((op) => mayWriteCollection(role, op.collection))
+    if (allowed.length > 0) {
+      const ref = held.client.changeRecords(allowed)
+      // A commenter's change the server refuses is a comment someone else wrote.
+      if (!mayEditManuscript(role)) held.commentRefs.add(ref)
+    }
+    const withheld = ops.some((op) => !allowed.includes(op) && !isStampOnly(op))
+    if (withheld) refuse(held, 'not-allowed')
+    return !withheld
   }
 
   // ---- reading -----------------------------------------------------------------------------
@@ -301,35 +414,126 @@ export function createSharedProjectsDoor(
 
   // ---- writing -----------------------------------------------------------------------------
 
-  /** Brings a document's shared manuscript to `document`: moves as intents, the rest as steps. */
-  function patchManuscript(held: Held, document: StudioDocument): void {
+  /** Asks the server to move a section, when this person's role may. */
+  function moveSection(held: Held, documentId: string, sectionId: string, before: string | null): void {
+    if (!mayEditManuscript(held.client.role())) {
+      refuse(held, 'not-allowed')
+      return
+    }
+    held.moveRefs.add(held.client.moveSection(documentId, sectionId, before))
+  }
+
+  /** Brings a document's shared manuscript to `document`: moves as intents, the rest as steps.
+   *  Answers false when this person's role kept a change of the text back. */
+  function patchManuscript(held: Held, document: StudioDocument): boolean {
     const state = held.client.documentState(document.id)
-    if (!state) return
+    if (!state) return true
     const { tr, moves } = codec.patch(state, document)
-    for (const move of moves) held.client.moveSection(document.id, move.sectionId, move.before)
+    if ((tr || moves.length > 0) && !mayEditManuscript(held.client.role())) {
+      refuse(held, 'not-allowed')
+      return false
+    }
+    for (const move of moves) moveSection(held, document.id, move.sectionId, move.before)
     if (tr) {
       held.client.dispatch(document.id, tr)
       held.bindings.get(document.id)?.follow()
     }
+    return true
+  }
+
+  /**
+   * Holds back a document's change time while someone types (S-6b): it goes out at most once
+   * every `STAMP_EVERY_MS`, and the last one always follows, on its own, when the time is up.
+   */
+  function throttleStamp(held: Held, documentId: string, ops: RecordOp[]): RecordOp[] {
+    const index = ops.findIndex((op) => op.op === 'set' && op.collection === DOCUMENT_COLLECTION && op.id === documentId && 'updatedAt' in op.properties)
+    if (index === -1) return ops
+    const now = Date.now()
+    const last = held.stampedAt.get(documentId)
+    const every = options.stampEveryMs ?? STAMP_EVERY_MS
+    if (last === undefined || now - last >= every) {
+      held.stampedAt.set(documentId, now)
+      return ops
+    }
+    const op = ops[index]!
+    if (op.op !== 'set') return ops
+    const { updatedAt: _held, ...rest } = op.properties
+    const out = [...ops]
+    if (Object.keys(rest).length > 0) out[index] = { ...op, properties: rest }
+    else out.splice(index, 1)
+    if (!held.stampTimers.has(documentId)) {
+      held.stampTimers.set(documentId, setTimeout(() => sendStamp(held, documentId), last + every - now))
+    }
+    return out
+  }
+
+  /** The last change time held back, sent now if the server does not have it. */
+  function sendStamp(held: Held, documentId: string): void {
+    const timer = held.stampTimers.get(documentId)
+    if (timer !== undefined) clearTimeout(timer)
+    held.stampTimers.delete(documentId)
+    if (helds.get(held.sharedId) !== held) return
+    const written = held.lastWritten.get(documentId)
+    const current = held.client.record(DOCUMENT_COLLECTION, documentId)
+    held.stampedAt.set(documentId, Date.now())
+    if (!written || !current || current.updatedAt === written.updatedAt) return
+    send(held, [{ op: 'set', collection: DOCUMENT_COLLECTION, id: documentId, properties: { updatedAt: written.updatedAt } }])
+  }
+
+  function sendStamps(held: Held): void {
+    for (const documentId of [...held.stampTimers.keys()]) sendStamp(held, documentId)
+  }
+
+  /**
+   * A document joins a shared project through this door (an import, a document put back
+   * from the Trash): if this machine held it in another project of the writer's own, it
+   * leaves that one, so it is in one project, not two. This machine's own copy of the shared
+   * project itself (S-5: "this machine keeps a copy") is left as it is.
+   */
+  function leaveOwnProject(document: StudioDocument): void {
+    void own.documents
+      .get(document.id)
+      .then((mine) => (mine && mine.projectId !== document.projectId ? own.documents.delete(document.id) : undefined))
+      .catch(() => {})
   }
 
   function write(document: StudioDocument, options: { manuscript: boolean }): boolean {
     const held = holderOfDocument(document)
     if (!held) return false
     const { client } = held
+    // Out of the shared project, into another: not through here. The document would leave
+    // the project on the server for everyone in it, which nobody but its owner may decide
+    // and no act of the studio's does today (ADR 0135 cut Move to; S-8 builds the owner's).
+    if (held.projectId !== null && document.projectId !== held.projectId && inProject(held, document.id)) {
+      refuse(held, 'stays-in-project')
+      held.fresh.delete(document.id)
+      emit({ kind: 'document', documentId: document.id })
+      return true
+    }
+    let kept = true
     if (held.pendingAdds.has(document.id)) {
       held.pendingAdds.set(document.id, document)
     } else if (!client.documentState(document.id)) {
+      if (!mayEditManuscript(client.role())) {
+        refuse(held, 'not-allowed')
+        return true
+      }
       held.addRefs.set(client.addDocument(document.id, codec.toManuscript(document)), document.id)
       held.pendingAdds.set(document.id, document)
+      leaveOwnProject(document)
     } else if (options.manuscript || !held.bindings.get(document.id)?.attached) {
-      patchManuscript(held, document)
+      kept = patchManuscript(held, document)
     }
-    const ops = documentChanges(client, document, newKey(held), held.lastWritten.get(document.id))
+    const ops = throttleStamp(held, document.id, documentChanges(client, document, newKey(held), held.lastWritten.get(document.id)))
     if (document.projectId === held.projectId) ops.push(...projectEntryChanges(client, document.id, newKey(held)))
-    send(held, ops)
-    held.lastWritten.set(document.id, document)
-    held.fresh.add(document.id)
+    if (send(held, ops) && kept) {
+      held.lastWritten.set(document.id, document)
+      held.fresh.add(document.id)
+    } else {
+      // What the role kept back is taken off the page again: the document as the project has it.
+      held.fresh.delete(document.id)
+      emit({ kind: 'document', documentId: document.id })
+    }
     return true
   }
 
@@ -359,12 +563,14 @@ export function createSharedProjectsDoor(
         emit({ kind: 'document', documentId })
         emit({ kind: 'takes', documentId })
         emit({ kind: 'cuts', documentId })
+        emit({ kind: 'versions', documentId })
       }
       return
     }
     const documents = new Set<string>()
     const takes = new Set<string>()
     const cuts = new Set<string>()
+    const versions = new Set<string>()
     let projects = false
     let list = false
     let savedLines = false
@@ -379,6 +585,7 @@ export function createSharedProjectsDoor(
       } else if (collection === 'takes') takes.add(documentOfRecord(id))
       else if (collection === 'cuts') cuts.add(documentOfRecord(id))
       else if (collection === 'savedLines') savedLines = true
+      else if (collection === 'versions') versions.add(documentOfRecord(id))
       else documents.add(documentOfRecord(id))
     }
     if (projects) emit({ kind: 'projects' })
@@ -390,6 +597,180 @@ export function createSharedProjectsDoor(
     }
     for (const documentId of takes) emit({ kind: 'takes', documentId })
     for (const documentId of cuts) emit({ kind: 'cuts', documentId })
+    for (const documentId of versions) emit({ kind: 'versions', documentId })
+  }
+
+  // ---- who is here -------------------------------------------------------------------------
+
+  /** Where this person is goes out at most every `PRESENCE_EVERY_MS`; the last place always
+   *  follows. The client sends it only while the page has nothing unconfirmed. */
+  function moved(held: Held, documentId: string | null, state: EditorState | null): void {
+    held.place = { documentId, selection: documentId !== null && state ? { anchor: state.selection.anchor, head: state.selection.head } : null }
+    const wait = PRESENCE_EVERY_MS - (Date.now() - held.placeAt)
+    if (documentId === null || wait <= 0) {
+      sendPlace(held)
+      return
+    }
+    held.placeTimer ??= setTimeout(() => sendPlace(held), wait)
+  }
+
+  function sendPlace(held: Held): void {
+    if (held.placeTimer !== null) clearTimeout(held.placeTimer)
+    held.placeTimer = null
+    held.placeAt = Date.now()
+    held.client.setPresence(held.place.documentId, held.place.selection)
+  }
+
+  /**
+   * The other people's carets on this document, as this studio can place them now: someone
+   * who spoke at the version this page holds is shown where they said, carried over this
+   * page's own unconfirmed typing; someone who spoke at another version keeps the caret they
+   * have (the plugin carries it through every change) until they speak again, as the
+   * co-writing session does (`features/cowriting/session.ts`, `resolvePresence`).
+   */
+  function caretsFor(held: Held, documentId: string, state: EditorState): Map<string, RemoteCaretState | 'keep'> {
+    const out = new Map<string, RemoteCaretState | 'keep'>()
+    const version = collabVersion(state)
+    const unconfirmed = sendableSteps(state)?.steps ?? []
+    const size = state.doc.content.size
+    for (const person of held.client.people()) {
+      if (person.id === held.client.clientId || person.documentId !== documentId || person.anchor === null || person.head === null) continue
+      if (person.version !== version) {
+        out.set(person.id, 'keep')
+        continue
+      }
+      let { anchor, head } = person
+      for (const step of unconfirmed) {
+        const map = step.getMap()
+        anchor = map.map(anchor)
+        head = map.map(head)
+      }
+      out.set(person.id, {
+        name: person.name,
+        colorIndex: person.color % CARET_COLOURS,
+        anchor: Math.max(0, Math.min(anchor, size)),
+        head: Math.max(0, Math.min(head, size)),
+      })
+    }
+    return out
+  }
+
+  function caretsNow(held: Held, documentId: string): ReadonlyMap<string, RemoteCaretState> {
+    const state = held.client.documentState(documentId)
+    const out = new Map<string, RemoteCaretState>()
+    if (!state) return out
+    for (const [peer, caret] of caretsFor(held, documentId, state)) if (caret !== 'keep') out.set(peer, caret)
+    return out
+  }
+
+  /** Redraws the carets on every open page, at the next quiet moment: never from inside a
+   *  transaction the page or the client is still applying. */
+  function queueCarets(held: Held): void {
+    if (held.caretsQueued) return
+    held.caretsQueued = true
+    queueMicrotask(() => {
+      held.caretsQueued = false
+      if (helds.get(held.sharedId) !== held) return
+      for (const [documentId, found] of held.bindings) if (found.attached) drawCarets(held, documentId, found)
+    })
+  }
+
+  function drawCarets(held: Held, documentId: string, found: Binding): void {
+    let state = held.client.documentState(documentId)
+    if (!state || found.dispatching) return
+    const shown = COWRITING_CARETS_META.getState(state) ?? new Map<string, RemoteCaretState>()
+    const wanted = caretsFor(held, documentId, state)
+    const updates: RemoteCaretUpdate[] = []
+    for (const [peer, caret] of wanted) {
+      if (caret === 'keep') continue
+      const now = shown.get(peer)
+      if (!now || now.anchor !== caret.anchor || now.head !== caret.head || now.name !== caret.name || now.colorIndex !== caret.colorIndex) {
+        updates.push({ kind: 'set', peer, state: caret })
+      }
+    }
+    for (const peer of shown.keys()) if (!wanted.has(peer)) updates.push({ kind: 'remove', peer })
+    if (updates.length === 0) return
+    for (const update of updates) state = held.client.dispatch(documentId, state.tr.setMeta(COWRITING_CARETS_META, update))
+    found.follow()
+  }
+
+  /** Where a face's person is on this page, or `null` when this studio cannot place them. */
+  function placeOf(held: Held, documentId: string, personId: string, state: EditorState): number | null {
+    const shown = COWRITING_CARETS_META.getState(state)?.get(personId)
+    if (shown) return shown.head
+    const caret = caretsFor(held, documentId, state).get(personId)
+    return caret && caret !== 'keep' ? caret.head : null
+  }
+
+  /** Puts this studio's caret at a face's person's, in view, on a page that is up. */
+  function placeAt(held: Held, documentId: string, personId: string): void {
+    const state = held.client.documentState(documentId)
+    const found = held.bindings.get(documentId)
+    if (!state || !found?.attached || helds.get(held.sharedId) !== held) return
+    const head = placeOf(held, documentId, personId, state)
+    if (head === null) return
+    // The view scrolls to a selection a newer state asks for (`scrollIntoView`).
+    held.client.dispatch(documentId, state.tr.setSelection(TextSelection.near(state.doc.resolve(head))).scrollIntoView())
+    found.follow()
+  }
+
+  /** The page of this document is up: a face pressed for someone in it takes the caret to
+   *  theirs once the page has settled, after the caret a page lands with (`useProseCanvas`). */
+  function arrived(held: Held, documentId: string): void {
+    const target = held.goTo
+    if (target === null || target.documentId !== documentId) return
+    held.goTo = null
+    setTimeout(() => placeAt(held, documentId, target.personId), 0)
+  }
+
+  function goTo(personId: string): string | null {
+    for (const held of liveHelds()) {
+      const person = held.client.people().find((candidate) => candidate.id === personId)
+      if (!person) continue
+      const { documentId } = person
+      if (documentId === null) return null
+      if (held.bindings.get(documentId)?.attached) placeAt(held, documentId, personId)
+      else held.goTo = { documentId, personId }
+      return documentId
+    }
+    return null
+  }
+
+  /** Everyone else here, one each (a person with two tabs open is one face), in the order they came. */
+  function peopleOf(held: Held): LivePerson[] {
+    const seen = new Set<string>([held.userId])
+    const out: LivePerson[] = []
+    for (const person of held.client.people()) {
+      if (seen.has(person.userId)) continue
+      seen.add(person.userId)
+      out.push({ id: person.id, userId: person.userId, name: person.name, color: person.color % CARET_COLOURS, documentId: person.documentId })
+    }
+    return out
+  }
+
+  function me(held: Held): CommentAuthor {
+    const self = held.client.people().find((person) => person.id === held.client.clientId)
+    return { id: held.userId, name: self?.name || held.name }
+  }
+
+  // ---- offline work that did not merge ---------------------------------------------------------
+
+  /**
+   * Some of this studio's steps could not be merged (ADR 0236 §4, "Offline"; the client's
+   * dropped count): what the document held before the merge is kept as a version, through
+   * this door, so it is in the project's history for everyone, and the provider says so.
+   * A role that may not keep versions has written no text to lose.
+   */
+  function keepUnmerged(held: Held, documentId: string, before: PMNode): void {
+    if (!mayWriteCollection(held.client.role(), 'versions')) return
+    const document = readDocument(held.client, documentId, codec.read(before))
+    if (!document) return
+    const at = new Date()
+    const label = `Offline changes, ${at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+    const version = makeVersion(document, at.toISOString(), label)
+    send(held, versionChanges(documentId, version))
+    emit({ kind: 'versions', documentId })
+    emit({ kind: 'offline', documentId, versionId: version.id, label })
   }
 
   function onEvent(held: Held, event: SharedProjectEvent): void {
@@ -401,21 +782,26 @@ export function createSharedProjectsDoor(
           held.resolveJoined(true)
         }
         emit({ kind: 'saveState' })
+        if (event.status === 'offline') emit({ kind: 'people' })
         return
       case 'project':
         held.fresh.clear()
         held.projectId = sharedProjectRecordId(held.client)
         for (const documentId of [...held.pendingAdds.keys()]) if (held.client.documentState(documentId)) onDocumentArrived(held, documentId)
         followAll(held)
+        queueCarets(held)
+        emit({ kind: 'role' })
         return
       case 'document': {
         held.fresh.delete(event.documentId)
         onDocumentArrived(held, event.documentId)
         held.bindings.get(event.documentId)?.follow()
+        if (event.dropped > 0 && event.before) keepUnmerged(held, event.documentId, event.before)
         emit({ kind: 'document', documentId: event.documentId })
         const title = held.titles.get(event.documentId)
         const now = read(held, event.documentId)?.title
         if (title === undefined || now !== title) emit({ kind: 'documents' })
+        queueCarets(held)
         return
       }
       case 'document-removed':
@@ -429,7 +815,15 @@ export function createSharedProjectsDoor(
       case 'unconfirmed':
         followAll(held)
         emit({ kind: 'saveState' })
+        queueCarets(held)
         if (event.count === 0 && held.closing) close(held)
+        return
+      case 'presence':
+        emit({ kind: 'people' })
+        queueCarets(held)
+        return
+      case 'role':
+        emit({ kind: 'role' })
         return
       case 'refused': {
         const documentId = event.ref === null ? undefined : held.addRefs.get(event.ref)
@@ -438,8 +832,18 @@ export function createSharedProjectsDoor(
           held.pendingAdds.delete(documentId)
           emit({ kind: 'documents' })
         }
+        const move = event.ref !== null && held.moveRefs.delete(event.ref)
+        const comment = event.ref !== null && held.commentRefs.delete(event.ref)
+        // The refusals a person can cause are said (S-6b): their role, or a comment someone
+        // else wrote; a section that is gone by the time their move arrives, which leaves
+        // the page as it is; a change too large to keep.
+        if (event.reason === 'not-allowed') refuse(held, comment ? 'others-comment' : 'not-allowed')
+        else if (event.reason === 'too-large' || (event.reason === 'gone' && move)) refuse(held, event.reason)
         return
       }
+      case 'moved':
+        held.moveRefs.delete(event.ref)
+        return
       default:
         return
     }
@@ -447,7 +851,7 @@ export function createSharedProjectsDoor(
 
   // ---- opening and closing -----------------------------------------------------------------
 
-  function start(sharedId: string, userId: string): Held {
+  function start(sharedId: string, userId: string, name: string): Held {
     let resolveJoined: (joined: boolean) => void = () => {}
     const joined = new Promise<boolean>((resolve) => {
       resolveJoined = resolve
@@ -482,6 +886,16 @@ export function createSharedProjectsDoor(
       addRefs: new Map(),
       titles: new Map(),
       unsubscribe: () => {},
+      name,
+      place: { documentId: null, selection: null },
+      placeAt: 0,
+      placeTimer: null,
+      caretsQueued: false,
+      goTo: null,
+      moveRefs: new Set(),
+      commentRefs: new Set(),
+      stampedAt: new Map(),
+      stampTimers: new Map(),
     }
     held.unsubscribe = client.subscribe((event) => onEvent(held, event))
     helds.set(sharedId, held)
@@ -495,20 +909,24 @@ export function createSharedProjectsDoor(
     held.unsubscribe()
     held.connection.close()
     held.resolveJoined(false)
+    if (held.placeTimer !== null) clearTimeout(held.placeTimer)
+    for (const timer of held.stampTimers.values()) clearTimeout(timer)
+    held.stampTimers.clear()
     if (held.live) {
       emit({ kind: 'projects' })
       emit({ kind: 'documents' })
       emit({ kind: 'saveState' })
+      emit({ kind: 'people' })
     }
   }
 
-  async function open(sharedId: string, userId: string): Promise<LiveOpenOutcome> {
+  async function open(sharedId: string, userId: string, name = ''): Promise<LiveOpenOutcome> {
     let held = helds.get(sharedId)
     if (held && held.userId !== userId) {
       close(held)
       held = undefined
     }
-    held ??= start(sharedId, userId)
+    held ??= start(sharedId, userId, name)
     held.closing = false
     const joined = await held.joined
     const projectId = joined ? sharedProjectRecordId(held.client) : null
@@ -528,6 +946,8 @@ export function createSharedProjectsDoor(
     for (const held of [...helds.values()]) {
       if (held.sharedId === sharedId) continue
       held.closing = true
+      // The last change time held back goes with it (`throttleStamp`).
+      sendStamps(held)
       if (held.client.unconfirmed() === 0) close(held)
     }
   }
@@ -546,7 +966,16 @@ export function createSharedProjectsDoor(
     if (!held || !held.client.documentState(documentId) || !inProject(held, documentId)) return null
     let found = held.bindings.get(documentId)
     if (!found) {
-      found = new Binding(held, documentId, (id) => rememberLast(held.sharedId, id))
+      found = new Binding(held, documentId, (id) => rememberLast(held.sharedId, id), {
+        carets: (id) => caretsNow(held, id),
+        arrived: (id) => arrived(held, id),
+        moved: (id, state) => moved(held, id, state),
+        withheld: (tr) => {
+          if (!tr.docChanged || mayEditManuscript(held.client.role())) return false
+          refuse(held, 'not-allowed')
+          return true
+        },
+      })
       held.bindings.set(documentId, found)
     }
     return found
@@ -612,6 +1041,23 @@ export function createSharedProjectsDoor(
       }
     }
     return false
+  }
+
+  /** Every version the shared projects hold, with the project that holds each. */
+  function heldVersions(): { held: Held; version: DocumentVersion }[] {
+    return liveHelds().flatMap((held) =>
+      projectDocumentIds(held.client).flatMap((documentId) => readVersions<DocumentVersion>(held.client, documentId).map((version) => ({ held, version }))),
+    )
+  }
+
+  /** A shared version's name or note, changed; `false` for a version this machine keeps. */
+  function changeVersion(id: string, properties: Partial<Pick<DocumentVersion, 'label' | 'note'>>): boolean {
+    const found = heldVersions().find(({ version }) => version.id === id)
+    if (!found) return false
+    const { held, version } = found
+    send(held, [{ op: 'set', collection: 'versions', id: documentRecordId(version.docId, version.id), properties }])
+    emit({ kind: 'versions', documentId: version.docId })
+    return true
   }
 
   function heldSavedLines(): SavedLine[] {
@@ -738,13 +1184,42 @@ export function createSharedProjectsDoor(
       writeSavedLines: (lines) => writeSavedLines(lines, (kept) => own.savedLines.writeSavedLines(kept)),
       writeSavedLinesVerified: (lines) => writeSavedLines(lines, (kept) => own.savedLines.writeSavedLinesVerified(kept)),
     },
+    versions: {
+      appendVersion(version) {
+        const held = holderOfId(version.docId)
+        if (!held) return own.versions.appendVersion(version)
+        send(held, versionChanges(version.docId, version))
+        emit({ kind: 'versions', documentId: version.docId })
+      },
+      // A shared document's versions are the project's, then any this machine kept of it
+      // before it was shared (S-5 moved the project, not its history).
+      listVersions: (docId) => {
+        const held = holderOfId(docId)
+        const mine = own.versions.listVersions(docId)
+        return held ? [...readVersions<DocumentVersion>(held.client, docId), ...mine] : mine
+      },
+      listAllVersions: () => [...own.versions.listAllVersions(), ...heldVersions().map(({ version }) => version)],
+      getVersion: (id) => heldVersions().find(({ version }) => version.id === id)?.version ?? own.versions.getVersion(id),
+      updateVersionNote(id, note) {
+        if (!changeVersion(id, { note: note.trim() })) own.versions.updateVersionNote(id, note)
+      },
+      updateVersionLabel(id, label) {
+        if (!changeVersion(id, { label })) own.versions.updateVersionLabel(id, label)
+      },
+      // A shared document's versions stay with its records, as its document record does, so
+      // a document put back from the Trash comes back with them.
+      clearVersions: (docId) => own.versions.clearVersions(docId),
+      readVersionsState: () => own.versions.readVersionsState(),
+      writeVersionsStateVerified: (state) => own.versions.writeVersionsStateVerified(state),
+      replaceVersionsVerified: (docId, versions) => own.versions.replaceVersionsVerified(docId, versions),
+    },
     live: {
       saveState,
       write,
       moveSection(documentId, sectionId, before) {
         const held = holderOfId(documentId)
         if (!held || !held.client.documentState(documentId)) return false
-        held.client.moveSection(documentId, sectionId, before)
+        moveSection(held, documentId, sectionId, before)
         return true
       },
       manuscript: binding,
@@ -754,6 +1229,21 @@ export function createSharedProjectsDoor(
       },
       open,
       keepOnly,
+      role: (documentId) => holderOfId(documentId)?.client.role() ?? null,
+      me(documentId) {
+        const held = holderOfId(documentId)
+        return held ? me(held) : null
+      },
+      people(documentId) {
+        const held = holderOfId(documentId)
+        return held ? peopleOf(held) : []
+      },
+      goTo,
     },
   }
+}
+
+/** A document's change time on its own: no change of the person's (see `send`). */
+function isStampOnly(op: RecordOp): boolean {
+  return op.op === 'set' && op.collection === DOCUMENT_COLLECTION && Object.keys(op.properties).every((key) => key === 'updatedAt')
 }

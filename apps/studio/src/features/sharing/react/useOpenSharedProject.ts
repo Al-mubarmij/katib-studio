@@ -32,8 +32,8 @@ export function useOpenSharedProject(
   const waiting = useRef<{ sharedId: string; documentId?: string } | null>(null)
 
   const open = useCallback(
-    async (sharedId: string, userId: string, documentId?: string) => {
-      const outcome = await live.open(sharedId, userId)
+    async (sharedId: string, person: { id: string; name: string }, documentId?: string) => {
+      const outcome = await live.open(sharedId, person.id, person.name)
       if (!outcome.ok) {
         studioRef.current.showNotice(errorNotice('This project could not be opened. Try again.'))
         return
@@ -46,19 +46,21 @@ export function useOpenSharedProject(
     [live],
   )
 
-  const personId = account.status.kind === 'signed-in' ? account.status.person.id : null
+  const person = account.status.kind === 'signed-in' ? account.status.person : null
+  const personId = person?.id ?? null
+  const personName = person?.name ?? ''
   useEffect(() => {
     const pending = waiting.current
     if (pending === null || personId === null) return
     waiting.current = null
-    void open(pending.sharedId, personId, pending.documentId)
-  }, [personId, open])
+    void open(pending.sharedId, { id: personId, name: personName }, pending.documentId)
+  }, [personId, personName, open])
 
   return useCallback(
     (sharedId: string, documentId?: string) => {
       const { status, openSignIn } = accountRef.current
       if (status.kind === 'signed-in') {
-        void open(sharedId, status.person.id, documentId)
+        void open(sharedId, status.person, documentId)
       } else if (status.kind === 'signed-out') {
         waiting.current = { sharedId, documentId }
         openSignIn()

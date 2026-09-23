@@ -33,6 +33,8 @@ import { AboutWindow } from '@/pages/about/AboutWindow'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { ShareButton } from '@/features/sharing/react/ShareButton'
+import { PeopleHere } from '@/features/sharing/react/PeopleHere'
+import { RolePill } from '@/features/sharing/react/RolePill'
 import { useProjectLink } from '@/features/sharing/react/useProjectLink'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
@@ -450,6 +452,7 @@ function AppShellInner() {
       dirty: studio.dirty,
       saving: studio.saving,
       savesAsItChanges: studio.liveSaveState !== null,
+      projectRole: studio.liveRole,
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
       formats,
@@ -722,6 +725,8 @@ function AppShellInner() {
             inert={modalOpen}
             corner={
               <>
+                <RolePill />
+                <PeopleHere />
                 <ShareButton onShare={requestShare} />
                 <AccountCorner />
               </>

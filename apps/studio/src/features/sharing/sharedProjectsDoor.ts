@@ -2,10 +2,10 @@
  * A door per project (S-6a; ADR 0236 §4, "Each device's copy"): the one place the studio
  * routes by id between the writer's own door (T1-8's `StudioStorage`, which it wraps) and the
  * door of a project open through the studio's server (`sharedProjectsEngine.ts`). A shared
- * project's documents, its project record, and its takes, cuts and saved lines go to the
- * shared door; everything that belongs to the writer (preferences, view state, versions, the
- * Trash, the backup folder, the crash backup, the import journal, the browser's persistence)
- * stays on their own. `StudioProvider` reads this door as it read the writer's, and the
+ * project's documents, its project record, its takes, cuts and saved lines, and from S-6b its
+ * documents' versions go to the shared door; everything that belongs to the writer
+ * (preferences, view state, the Trash, the backup folder, the crash backup, the import
+ * journal, the browser's persistence) stays on their own. `StudioProvider` reads this door as it read the writer's, and the
  * library, the Trash and `projectsStore` see a shared project as they see any project.
  *
  * Until a shared project is first opened, every call is the writer's own door's, unchanged:
@@ -26,7 +26,7 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
     for (const listener of [...listeners]) listener(change)
   }
   /** The door that answers now: the shared projects' once one has been opened. */
-  const door = (): Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines'> => shared ?? own
+  const door = (): Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines' | 'versions'> => shared ?? own
 
   return {
     documents: {
@@ -65,7 +65,18 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       writeSavedLines: (lines) => door().savedLines.writeSavedLines(lines),
       writeSavedLinesVerified: (lines) => door().savedLines.writeSavedLinesVerified(lines),
     },
-    versions: own.versions,
+    versions: {
+      appendVersion: (v) => door().versions.appendVersion(v),
+      listVersions: (docId) => door().versions.listVersions(docId),
+      listAllVersions: () => door().versions.listAllVersions(),
+      getVersion: (id) => door().versions.getVersion(id),
+      updateVersionNote: (id, note) => door().versions.updateVersionNote(id, note),
+      updateVersionLabel: (id, label) => door().versions.updateVersionLabel(id, label),
+      clearVersions: (docId) => door().versions.clearVersions(docId),
+      readVersionsState: () => door().versions.readVersionsState(),
+      writeVersionsStateVerified: (state) => door().versions.writeVersionsStateVerified(state),
+      replaceVersionsVerified: (docId, versions) => door().versions.replaceVersionsVerified(docId, versions),
+    },
     trash: own.trash,
     projectTrash: own.projectTrash,
     crashBackup: own.crashBackup,
@@ -86,16 +97,20 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
           listeners.delete(listener)
         }
       },
-      async open(sharedId, userId) {
+      async open(sharedId, userId, name) {
         try {
           shared ??= await (loading ??= load(own, emit))
         } catch {
           loading = null
           return { ok: false, reason: 'failed' }
         }
-        return shared.live.open(sharedId, userId)
+        return shared.live.open(sharedId, userId, name)
       },
       keepOnly: (sharedId) => shared?.live.keepOnly(sharedId),
+      role: (documentId) => shared?.live.role(documentId) ?? null,
+      me: (documentId) => shared?.live.me(documentId) ?? null,
+      people: (documentId) => shared?.live.people(documentId) ?? [],
+      goTo: (personId) => shared?.live.goTo(personId) ?? null,
     },
   }
 }

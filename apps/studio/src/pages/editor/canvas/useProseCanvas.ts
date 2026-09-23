@@ -130,6 +130,12 @@ export interface ProseCanvasWiring {
    * as false while the manuscript is not the thing on screen.
    */
   autoFocus?: boolean
+  /**
+   * `false`: the page cannot be typed into — a viewer's or a commenter's shared project
+   * (S-6b; ADR 0236 §1.8), ProseMirror's own `editable` prop. Words can still be selected,
+   * so a commenter can comment on them.
+   */
+  editable?: boolean
   /** Hand each section's element up, for the binder's jump-to and the scroll-spy. */
   registerSection?: (id: string, el: HTMLElement | null) => void
   /**
@@ -708,6 +714,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
       // physical typing and spellcheck/autocorrect are untouched.
       attributes: { ...CANVAS_EDITOR_ATTRIBUTES },
+      editable: () => wiringRef.current.editable !== false,
       // Direct EditorView props run before state-plugin props. Claiming native history
       // input here keeps prosemirror-history's own beforeinput handler from bypassing
       // the studio's unified router (and, in particular, its abandoned-redo floor).
@@ -845,6 +852,12 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     publishParagraphDirection,
     publishAtMenu,
   ])
+
+  // A role that changes while the page is up (S-6b) is read again at once.
+  const editable = wiring.editable !== false
+  useEffect(() => {
+    viewRef.current?.setProps({})
+  }, [editable])
 
   // Something OUTSIDE the canvas changed the document (a take swap, a restored version,
   // a section added, removed or moved, an undo of any of those). Bring the change in

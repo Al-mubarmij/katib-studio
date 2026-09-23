@@ -11,7 +11,8 @@
     "./liveSession": "./src/liveSession.ts",
     "./handoffPage": "./src/handoffPage.ts",
     "./canvasSchema": "./src/canvasSchema.ts",
-    "./sharedProject": "./src/sharedProject/index.ts"
+    "./sharedProject": "./src/sharedProject/index.ts",
+    "./sharedProject/roles": "./src/sharedProject/roles.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

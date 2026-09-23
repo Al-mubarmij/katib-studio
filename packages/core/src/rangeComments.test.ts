@@ -44,6 +44,16 @@ describe('durable range comments', () => {
     expect(removeRangeComment(resolved, 'comment').comments).toBeUndefined()
   })
 
+  it('carries its author in a shared project, and none on the writer\'s own (S-6b)', () => {
+    expect(add().comments?.[0]?.author).toBeUndefined()
+    const shared = addRangeComment(base(), 'section', 7, 13, 'Check this', {
+      commentId: 'comment', anchorId: 'anchor', now: NOW, author: { id: 'ana', name: 'Ana' },
+    })
+    expect(shared.comments?.[0]?.author).toEqual({ id: 'ana', name: 'Ana' })
+    expect(resolveRangeComment(shared, 'comment', LATER).comments?.[0]?.author).toEqual({ id: 'ana', name: 'Ana' })
+    expect(rangeCommentIntegrity(shared)).toEqual([])
+  })
+
   it('requires non-empty body-only ranges on grapheme boundaries', () => {
     const doc = base('a👩🏽‍💻b')
     expect(addRangeComment(doc, 'section', 1, 2, 'bad split', { commentId: 'c', anchorId: 'a', now: NOW })).toBe(doc)

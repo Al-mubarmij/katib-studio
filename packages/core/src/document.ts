@@ -388,6 +388,12 @@ export interface RangeAnchor extends DurableTextRange {
   sectionId: string
 }
 
+/** Who wrote a comment in a shared project: their account's id and the name it showed then. */
+export interface CommentAuthor {
+  id: string
+  name: string
+}
+
 export interface RangeComment {
   id: string
   anchor: RangeAnchor
@@ -395,6 +401,12 @@ export interface RangeComment {
   state: 'open' | 'resolved'
   createdAt: string
   updatedAt: string
+  /**
+   * Who wrote it, in a shared project (S-6b; ADR 0236 §1.8): a comment carries its author as
+   * Google Docs' does, and a commenter may change only their own. Absent on a writer's own
+   * project, where there is only one person, and on a comment written before it was shared.
+   */
+  author?: CommentAuthor
 }
 
 export interface MaterialRangeAnchor extends DurableTextRange {
@@ -1120,6 +1132,8 @@ export interface RangeCommentStamp {
   commentId: string
   anchorId: string
   now: string
+  /** The signed-in person, in a shared project (`RangeComment.author`). */
+  author?: CommentAuthor
 }
 
 export interface RangeCommentIntegrityIssue {
@@ -1153,6 +1167,7 @@ export function addRangeComment(
     state: 'open',
     createdAt: stamp.now,
     updatedAt: stamp.now,
+    ...(stamp.author ? { author: { id: stamp.author.id, name: stamp.author.name } } : {}),
   }
   return { ...doc, comments: [...(doc.comments ?? []), comment] }
 }

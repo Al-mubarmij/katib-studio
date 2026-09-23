@@ -131,12 +131,13 @@ export const PROJECTS_SQL = {
   /** Asking again after a decline asks again. */
   requestAccess: `INSERT INTO access_request (project_id, user_id, created_at, state) VALUES (?, ?, ?, 'pending')
     ON CONFLICT (project_id, user_id) DO UPDATE SET state = 'pending', created_at = excluded.created_at`,
-  /** Requests still waiting from people who are not members. */
+  /** Requests still waiting from people who may not edit yet: no member at all, or a viewer
+   *  or a commenter asking to edit (S-6b). */
   pendingRequests: `SELECT r.user_id AS user_id, u.name AS name, u.email AS email, r.created_at AS created_at
     FROM access_request r
     JOIN "user" u ON u.id = r.user_id
     WHERE r.project_id = ? AND r.state = 'pending'
-    AND NOT EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = r.project_id AND m.user_id = r.user_id)
+    AND NOT EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = r.project_id AND m.user_id = r.user_id AND m.role IN ('owner', 'editor'))
     ORDER BY r.created_at`,
   resolveRequest: `UPDATE access_request SET state = ? WHERE project_id = ? AND user_id = ? AND state = 'pending'`,
   /** A person's name and address, for the emails that name them. */

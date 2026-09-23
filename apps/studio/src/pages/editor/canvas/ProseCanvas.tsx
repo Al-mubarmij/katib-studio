@@ -55,6 +55,7 @@ import {
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { useCoWritingHostContext } from '@/features/cowriting/react/CoWritingHostContext'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
+import { roleLimit } from '@/features/sharing/roleLimits'
 import { type BuiltContextMenu } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
@@ -369,6 +370,7 @@ export function ProseCanvas({
     undo,
     redo,
     takesForSection,
+    liveRole,
   } = useStudio()
 
   // Nothing to mount an editor over until there is at least one section. The page then
@@ -752,6 +754,9 @@ export function ProseCanvas({
   // the storage door hands over; the writer's own document has none.
   const { live } = useStudioStorage()
   const manuscript = source ? live.manuscript(source.id) : null
+  // A viewer's and a commenter's page cannot be typed into or formatted (S-6b; ADR 0236
+  // §1.8), and says why where a control greys; the one roles table decides (`roleLimit`).
+  const editLimit = roleLimit(liveRole, 'edit')
 
   const {
     mountRef,
@@ -771,6 +776,7 @@ export function ProseCanvas({
     marker,
     onChange,
     manuscript,
+    editable: editLimit === null,
     onViewReady: cowritingHost.onViewReady,
     onPaste: capturePaste,
     onSelectSection,
@@ -974,7 +980,7 @@ export function ProseCanvas({
           onLinkSourcePassage={onLinkSourcePassage}
           onAddComment={onAddComment}
           overflowMenu={toolbarOverflow}
-          marks={{ enabled: canFormatSelection, whyDisabled: FORMAT_MARK_WHY }}
+          marks={{ enabled: canFormatSelection && editLimit === null, whyDisabled: editLimit ?? FORMAT_MARK_WHY }}
           emphasisAllowed={emphasisAllowed}
           anchored={{
             enabled: canAnchorSelection,
@@ -991,8 +997,8 @@ export function ProseCanvas({
           direction={{
             value: paragraphDirection.dir,
             availability: {
-              enabled: paragraphDirection.available,
-              whyDisabled: PARAGRAPH_DIRECTION_WHY,
+              enabled: paragraphDirection.available && editLimit === null,
+              whyDisabled: editLimit ?? PARAGRAPH_DIRECTION_WHY,
             },
             onSet: setParagraphDirection,
           }}
@@ -1111,7 +1117,7 @@ export function ProseCanvas({
           </Suspense>
           {comparisonLens}
 
-          {!lensOn && (
+          {!lensOn && editLimit === null && (
             <button type="button" className="ed-add-section" onClick={() => addSectionHere()}>
               <span className="ed-add-section-icon" aria-hidden="true">
                 <PlusIcon />

@@ -2,7 +2,7 @@ import { type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { type Cut } from '@/shared/persistence/cutsStore'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@/shared/icons'
 import { CutsTab } from './CutsTab'
-import { ProjectTree } from './ProjectTree'
+import { ProjectTree, type ProjectTreeProps } from './ProjectTree'
 import { Resizer } from './Resizer'
 import {
   NAVIGATOR_PANELS,
@@ -71,6 +71,8 @@ interface NavigatorDockProps {
 
   // The project tree
   rows: readonly TreeRow[]
+  /** Who else is in each document, in a shared project (S-6b; `ProjectTree`'s own prop). */
+  peopleIn?: ProjectTreeProps['peopleIn']
   treeFocusedId: string | null
   onTreeFocusedIdChange: (id: string) => void
   treeSelectedId: string | null
@@ -195,6 +197,7 @@ export function NavigatorDock({
   resizerMax,
   onResizerChange,
   rows,
+  peopleIn,
   treeFocusedId,
   onTreeFocusedIdChange,
   treeSelectedId,
@@ -247,6 +250,7 @@ export function NavigatorDock({
             onActivate={onActivateNode}
             onReorder={onReorderNode}
             onAddMaterial={onAddMaterial}
+            peopleIn={peopleIn}
           />
         </DockSection>
 

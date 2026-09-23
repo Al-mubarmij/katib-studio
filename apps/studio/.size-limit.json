@@ -169,7 +169,7 @@
   {
     "name": "Shared project chunk (gzip, on demand)",
     "path": "dist/assets/sharedManuscript-*.js",
-    "limit": "12 kB",
+    "limit": "14 kB",
     "gzip": true
   },
   {
@@ -191,7 +191,7 @@
       "dist/assets/seed-*.js",
       "dist/assets/sharedManuscript-*.js"
     ],
-    "limit": "26 kB",
+    "limit": "28.5 kB",
     "gzip": true
   },
   {

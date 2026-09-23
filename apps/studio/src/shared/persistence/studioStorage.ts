@@ -44,7 +44,9 @@
  */
 import { createContext, useContext } from 'react'
 import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
+import type { ProjectRole } from '@katib/core/sharedProject/roles'
 import type {
+  CommentAuthor,
   DocTakes,
   DocumentRepository,
   DocumentVersion,
@@ -166,10 +168,17 @@ export interface KeyValueStore {
 /** Whether a shared project's changes have reached the server (ADR 0236 §1 point 5). */
 export type LiveSaveState = 'saving' | 'saved' | 'offline'
 
+/** A change the server would not take, of the kinds a person can cause (S-6b): their role
+ *  does not allow it, it changes a comment someone else wrote (a commenter's), the section it
+ *  moves is gone, it is too large to keep, or it would take a document out of its shared
+ *  project (`stays-in-project`, the door's own rule). */
+export type LiveRefusal = 'not-allowed' | 'others-comment' | 'gone' | 'too-large' | 'stays-in-project'
+
 /**
  * Something that changed in a shared project and not by this studio's own hand: someone
  * else's change, the server's answer, or the connection. The provider re-reads what each one
- * touches through the door (S-6a).
+ * touches through the door (S-6a), and says what a person needs told (S-6b): offline work
+ * that did not merge, kept as a version (`offline`), and a change that was refused.
  */
 export type LiveChange =
   | { kind: 'document'; documentId: string }
@@ -179,6 +188,23 @@ export type LiveChange =
   | { kind: 'cuts'; documentId: string }
   | { kind: 'savedLines' }
   | { kind: 'saveState' }
+  | { kind: 'versions'; documentId: string }
+  | { kind: 'people' }
+  | { kind: 'role' }
+  | { kind: 'offline'; documentId: string; versionId: string; label: string }
+  | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null }
+
+/** Someone else in a shared project, as the faces show them (S-6b): one per person. */
+export interface LivePerson {
+  /** Their studio's client id: where `goTo` takes this studio. */
+  readonly id: string
+  readonly userId: string
+  readonly name: string
+  /** Their caret's colour, one of the studio's five (`features/cowriting/cowriting.css`). */
+  readonly color: number
+  /** The document they are in, or `null` for none. */
+  readonly documentId: string | null
+}
 
 /** How opening a shared project went. `documentId` is the one to land on. */
 export type LiveOpenOutcome =
@@ -335,10 +361,19 @@ export interface StudioStorage {
     /** A document in a shared project, read now. */
     read: (documentId: string) => StudioDocument | null
     subscribe: (listener: (change: LiveChange) => void) => () => void
-    /** Opens a shared project through the server, as this person. */
-    open: (sharedId: string, userId: string) => Promise<LiveOpenOutcome>
+    /** Opens a shared project through the server, as this person (`name`, their account's). */
+    open: (sharedId: string, userId: string, name?: string) => Promise<LiveOpenOutcome>
     /** Keeps this shared project open (`null`: none) and closes the others. */
     keepOnly: (sharedId: string | null) => void
+    /** This person's role in the shared project a document is in; `null` for the writer's own. */
+    role: (documentId: string) => ProjectRole | null
+    /** The signed-in person, in the shared project a document is in: a comment's author. */
+    me: (documentId: string) => CommentAuthor | null
+    /** Everyone else in the shared project a document is in, one each, in the order they came. */
+    people: (documentId: string) => LivePerson[]
+    /** Goes to where this person is: answers the document to open, whose page then puts the
+     *  caret at theirs, in view; `null` when they are in no document. */
+    goTo: (personId: string) => string | null
   }
 }
 
@@ -353,6 +388,10 @@ export function noSharedProjects(): StudioStorage['live'] {
     subscribe: () => () => {},
     open: () => Promise.resolve({ ok: false, reason: 'failed' }),
     keepOnly: () => {},
+    role: () => null,
+    me: () => null,
+    people: () => [],
+    goTo: () => null,
   }
 }
 

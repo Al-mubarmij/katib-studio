@@ -31,6 +31,8 @@ import {
   type ExportPresetId,
   type ForeignPromise,
 } from '@katib/core'
+import type { ProjectRole } from '@katib/core/sharedProject/roles'
+import { roleLimit } from '@/features/sharing/roleLimits'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarAction, MenuBarItem, MenuBarMenu, MenuBarSubmenu } from '@/pages/editor/MenuBar'
 import {
@@ -117,6 +119,9 @@ export interface CommandContext {
   /** The open document is in a shared project, which saves as it changes (ADR 0236 §1 point 5).
    *  Absent is false: the writer's own document, which waits for Save (ADR 0011). */
   savesAsItChanges?: boolean
+  /** This person's role in the shared project the open document is in (ADR 0236 §1.8);
+   *  absent or `null` for the writer's own, where every command is theirs. */
+  projectRole?: ProjectRole | null
   canUndo: boolean
   canRedo: boolean
   /**
@@ -302,6 +307,13 @@ export type CommandAvailability =
 export type Command = CommandAvailability & {
   /** Stable identity, e.g. 'file.save'. Also the menu row's key. */
   id: string
+  /**
+   * What the command does to a shared project, when it changes it (S-6b; ADR 0236 §1.8):
+   * `edit` changes the project, `comment` adds a comment. A role that may not (the one roles
+   * table, `may()`, read through `roleLimit`) sees the row unavailable, with the reason; the
+   * writer's own project has no roles, so there it changes nothing.
+   */
+  needs?: 'edit' | 'comment'
   /** Plain user language. A function when the label names what it acts on. */
   label: string | ((ctx: CommandContext) => string)
   /** Where it lives: ['File'] or ['File', 'New'] for a submenu row. [] = unlisted. */
@@ -502,6 +514,7 @@ const FORMAT_COMMANDS: Command[] = TEXT_MARK_KINDS.map((kind) => {
   const spokenOk = (ctx: CommandContext) => kind !== 'emphasis' || ctx.editor?.spokenSurface === true
   const command: Command = {
     id: `edit.mark.${kind}`,
+    needs: 'edit',
     label: FORMAT_MARK_LABELS[kind],
     menu: ['Edit'],
     group: 'formatting',
@@ -630,6 +643,7 @@ const REGISTRY: CommandEntry[] = [
     )
     return creatable.map((format) => ({
       id: `file.addDocument.${format.id}`,
+      needs: 'edit',
       label: `Add ${/^[aeiou]/i.test(format.label) ? 'an' : 'a'} ${format.label}`,
       menu: ['File', 'Add document'],
       group: 'new',
@@ -697,6 +711,7 @@ const REGISTRY: CommandEntry[] = [
       return [
         {
           id: 'file.newFromScript.none',
+          needs: 'edit',
           label: from ? `A ${from} is not made into anything else` : 'Open a document first',
           menu: deriveSubmenuPath(ctx),
           group: 'new',
@@ -712,6 +727,7 @@ const REGISTRY: CommandEntry[] = [
     }
     return ctx.repurposeTargets.map((target) => ({
       id: `file.newFromScript.${target.id}`,
+      needs: 'edit',
       label: target.label,
       menu: deriveSubmenuPath(ctx),
       group: 'new',
@@ -798,6 +814,7 @@ const REGISTRY: CommandEntry[] = [
   // are untouched — the cut is at the acting routes, never at open/edit/export.
   {
     id: 'file.rename',
+    needs: 'edit',
     label: 'Rename…',
     menu: ['File'],
     group: 'document',
@@ -833,6 +850,7 @@ const REGISTRY: CommandEntry[] = [
    */
   {
     id: 'document.useInHandoff',
+    needs: 'edit',
     label: 'Use this one in the hand-off',
     menu: ['File'],
     group: 'document',
@@ -849,6 +867,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'document.setAside',
+    needs: 'edit',
     label: 'Set aside',
     menu: ['File'],
     group: 'document',
@@ -868,6 +887,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'document.bringBack',
+    needs: 'edit',
     label: 'Bring back',
     menu: ['File'],
     group: 'document',
@@ -921,6 +941,7 @@ const REGISTRY: CommandEntry[] = [
     // changed — the command id, the recipe ids and every module name still say
     // `publish`, the same label-only rename ADR 0023 made for the Video script Format.
     id: 'file.publish',
+    needs: 'edit',
     // The word itself lives in `shared/commandFacts.ts` now, because F6 gave the export
     // step a second standing surface — the project bar's trailing control (C-044) — and
     // the two must not be able to drift into two spellings. The "…" is the menu's own
@@ -1064,6 +1085,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'file.lockDraft',
+    needs: 'edit',
     // "Name this draft…" — Google Docs' own "Name current version" family (owner register
     // issue 14, ADR 0134; `menu-ordering-and-command-names.md` second pass §c). It was
     // "Lock draft…", and no surveyed precedent for this act uses "Lock" — Docs names a
@@ -1083,6 +1105,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'file.delete',
+    needs: 'edit',
     // Says which document — and it is undoable (a sticky Undo notice), so it needs no
     // "are you sure?" gate in front of it (and so it correctly takes no "…", which is
     // the ellipsis rule: a row that will ask something first says so).
@@ -1144,6 +1167,7 @@ const REGISTRY: CommandEntry[] = [
   // compared tools puts that many "mark this as X" rows flat in it.
   {
     id: 'edit.undo',
+    needs: 'edit',
     label: 'Undo',
     menu: ['Edit'],
     group: 'undo',
@@ -1154,6 +1178,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.redo',
+    needs: 'edit',
     label: 'Redo',
     menu: ['Edit'],
     group: 'undo',
@@ -1188,6 +1213,7 @@ const REGISTRY: CommandEntry[] = [
     { dir: 'ltr' as const, label: 'Left-to-right text direction' },
   ].map(({ dir, label }): Command => ({
     id: `edit.paragraphDirection.${dir}`,
+    needs: 'edit',
     label,
     menu: ['Edit'],
     group: 'paragraph',
@@ -1238,6 +1264,7 @@ const REGISTRY: CommandEntry[] = [
   ...ARABIC_OPERATION_IDS.map(
     (op): Command => ({
       id: `edit.arabic.${op}`,
+      needs: 'edit',
       label: ARABIC_OPERATION_LABELS[op] ?? op,
       menu: ['Edit', 'Arabic'],
       group: 'arabic',
@@ -1268,6 +1295,7 @@ const REGISTRY: CommandEntry[] = [
    */
   {
     id: 'edit.addToTerms',
+    needs: 'edit',
     label: ADD_TO_TERMS_LABEL,
     menu: ['Edit'],
     group: 'links',
@@ -1277,6 +1305,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.linkSourcePassage',
+    needs: 'edit',
     // The EXACT-pointer link (ADR 0020), as distinct from the coarse
     // Material↔Section link in the submenu below it (ADR 0008). Task 1 flagged that
     // the two labels read as one verb — "Link source passage" and, a row later,
@@ -1300,6 +1329,7 @@ const REGISTRY: CommandEntry[] = [
   (ctx): Command[] => {
     const rows: Command[] = ctx.materials.map((material) => ({
       id: `edit.link.${material.id}`,
+      needs: 'edit',
       label: material.title.trim() || 'Untitled material',
       menu: ['Edit', 'Link to source'],
       group: 'links',
@@ -1315,6 +1345,7 @@ const REGISTRY: CommandEntry[] = [
     return [
       {
         id: 'edit.link.none',
+        needs: 'edit',
         label: 'No materials yet',
         ...NOT_BUILT_YET('Add a material in the Navigator first.'),
         menu: ['Edit', 'Link to source'],
@@ -1349,6 +1380,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.removeMaterial',
+    needs: 'edit',
     label: (c) => {
       const name = c.editor?.selectedMaterial?.title
       const shown = name ? shortenForLabel(name) : null
@@ -1367,6 +1399,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.saveLine',
+    needs: 'edit',
     // The craft drawer's memory (roadmap Phase 3). Deliberately plain: it keeps a COPY
     // of the words you highlighted, and they come back to you later while you are
     // writing something else. Available whenever a document is open — with nothing
@@ -1385,6 +1418,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.parkWorry',
+    needs: 'edit',
     // The Worry Ledger's capture (ADR 0187). It sits in the same group as "Save this
     // line" because it is the same act one layer over: something goes beside the piece
     // without a word of the prose moving. It is the only one of the four reclaimed
@@ -1420,6 +1454,7 @@ const REGISTRY: CommandEntry[] = [
    */
   {
     id: 'edit.addSection',
+    needs: 'edit',
     // Both section commands act on the section you are working IN, so both say which
     // one that is. With nothing selected, Add still has an honest home (the end of the
     // piece) and Remove has nothing to aim at, so it greys out.
@@ -1435,6 +1470,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.removeSection',
+    needs: 'edit',
     label: (c) => {
       const name = c.editor?.selectedSection?.title
       const shown = name ? shortenForLabel(name) : null
@@ -1466,6 +1502,7 @@ const REGISTRY: CommandEntry[] = [
    */
   {
     id: 'edit.splitSection',
+    needs: 'edit',
     // "here" is Ulysses' own word for this act — "right-click the sheet right where you
     // want to split it and select Split Here…" (§1) — and it is the word that says the
     // command acts on the CARET rather than on the section as a whole.
@@ -1491,6 +1528,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.insertSectionHere',
+    needs: 'edit',
     // The other half of the same cut: divide, and stand an empty section between the
     // halves. Descript draws exactly this distinction in a script editor — typing "/"
     // mid-script divides and carries the words on, on an empty line it opens an empty
@@ -1506,6 +1544,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.joinSectionWithNext',
+    needs: 'edit',
     // The row names what it will absorb, which is the modifier-in-the-label rule the
     // menu-ordering entry records; an untitled next section is named by its place instead,
     // because a row that says "" would tell the writer nothing.
@@ -1535,6 +1574,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.addTake',
+    needs: 'edit',
     // Same "acts on the section you're in" story as Add/Remove above — but a take
     // needs actual words to keep, so an empty section leaves this greyed out (the
     // same rule the Inspector's own "Add take" button uses).
@@ -1557,6 +1597,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.addHeldBeat',
+    needs: 'edit',
     label: (c) => {
       const name = c.editor?.selectedSection?.title
       const shown = name ? shortenForLabel(name) : null
@@ -1574,6 +1615,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.addComment',
+    needs: 'comment',
     label: 'Add comment',
     menu: ['Insert'],
     group: 'notes',
@@ -1588,6 +1630,7 @@ const REGISTRY: CommandEntry[] = [
     // row and the right-click menu's own fenced group are the two standing routes now
     // that the floating selection bar, which once carried a third, is gone (ADR 0055).
     id: 'edit.addOnScreenText',
+    needs: 'edit',
     label: 'Add on-screen text',
     menu: ['Insert'],
     group: 'notes',
@@ -1600,6 +1643,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.addQuoteCard',
+    needs: 'edit',
     label: 'Add quote card',
     menu: ['Insert'],
     group: 'notes',
@@ -1614,6 +1658,7 @@ const REGISTRY: CommandEntry[] = [
     // A shot-list row starts from the same gesture — a selected passage the shot covers
     // (ADR 0025 addendum) — so it sits beside the two above and shares their shape.
     id: 'edit.addShotRow',
+    needs: 'edit',
     label: 'Add to shot list',
     menu: ['Insert'],
     group: 'notes',
@@ -1630,6 +1675,7 @@ const REGISTRY: CommandEntry[] = [
     // project type declares translations (the real condition; the mark is a translation
     // aid). The web's own words for the act are the label.
     id: 'edit.addDoNotTranslate',
+    needs: 'edit',
     label: 'Keep as-is (do not translate)',
     menu: ['Insert'],
     group: 'notes',
@@ -1649,6 +1695,7 @@ const REGISTRY: CommandEntry[] = [
     // small print after the word and in the teleprompter — neither of which a Newsletter,
     // Thread or Article has.
     id: 'edit.addPronunciation',
+    needs: 'edit',
     label: 'Add pronunciation guide',
     menu: ['Insert'],
     group: 'notes',
@@ -1676,6 +1723,7 @@ const REGISTRY: CommandEntry[] = [
     // mnemonic falls to the second letter. Deliberately NO toolbar button (T5: the
     // toolbar's real common core is formatting, never object insertion).
     id: 'edit.addBreathMark',
+    needs: 'edit',
     label: 'Add breath mark',
     menu: ['Insert'],
     group: 'notes',
@@ -1703,6 +1751,7 @@ const REGISTRY: CommandEntry[] = [
    */
   {
     id: 'edit.toggleReel',
+    needs: 'edit',
     // "Mark this moment as a Short" (surface brief 002). Same "acts on the section you
     // are in" story as the rows above, and the label says which WAY it will flip — a
     // menu row should never leave you guessing whether it marks or un-marks.
@@ -1738,6 +1787,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.promoteShort',
+    needs: 'edit',
     /**
      * "Make this a Short document" (ADR 0037 §4) — the item ADR 0023 logged as deferred.
      *
@@ -1788,6 +1838,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.markPromiseSetup',
+    needs: 'edit',
     // "This part promises something" (ADR 0015). Same "acts on the section you are in"
     // story as the rows above it, and the same plain writer's word the Inspector uses:
     // Setup. Never an internal or trademarked craft name.
@@ -1814,6 +1865,7 @@ const REGISTRY: CommandEntry[] = [
   },
   {
     id: 'edit.markPromisePayoff',
+    needs: 'edit',
     // The menu closes the MOST RECENT open promise — the one a writer almost always
     // means, and the only one a single row can honestly mean. The label SAYS which
     // one, so it is never a guess; the Inspector's Promises group is where a different
@@ -2582,16 +2634,25 @@ export function commandLabel(command: Command, ctx: CommandContext): string {
   return typeof command.label === 'function' ? command.label(ctx) : command.label
 }
 
+/** Why the person's role in a shared project keeps this command from them, or null. */
+function roleWithholds(command: Command, ctx: CommandContext): string | null {
+  return command.needs ? roleLimit(ctx.projectRole ?? null, command.needs) : null
+}
+
 export function commandEnabled(command: Command, ctx: CommandContext): boolean {
+  if (roleWithholds(command, ctx) !== null) return false
   return command.enabled?.(ctx) ?? true
 }
 
 /**
  * Why this command is greyed, or null when it is not (F4, C-041). Every command that
  * can be disabled declares this — `CommandAvailability` makes the pair a type error to
- * separate — so this can never be the reason a greyed row says nothing.
+ * separate — so this can never be the reason a greyed row says nothing. A role's limit in
+ * a shared project (S-6b) is the first reason, since no other change would make it available.
  */
 export function commandUnavailableReason(command: Command, ctx: CommandContext): string | null {
+  const withheld = roleWithholds(command, ctx)
+  if (withheld !== null) return withheld
   if (commandEnabled(command, ctx)) return null
   return command.whyDisabled?.(ctx) ?? null
 }

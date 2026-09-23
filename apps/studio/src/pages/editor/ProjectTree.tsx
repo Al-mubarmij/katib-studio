@@ -9,6 +9,7 @@ import { Bidi } from '@katib/ui'
 import { cn } from '@katib/ui'
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, PlusIcon } from '@/shared/icons'
 import { withPathSeparators } from '@/shared/PathSeparator'
+import { initialOf } from '@/features/account/initialOf'
 import { type TreeRow } from './projectTreeModel'
 
 /**
@@ -62,7 +63,7 @@ import { type TreeRow } from './projectTreeModel'
  * title, a quoted comment — renders in a bidi isolate, so an Arabic title stays RTL
  * without dragging the row around it. Indentation uses a logical property.
  */
-interface ProjectTreeProps {
+export interface ProjectTreeProps {
   rows: readonly TreeRow[]
   /** The focused row id — the tree's single tab stop follows it (roving tabindex). */
   focusedId: string | null
@@ -85,6 +86,12 @@ interface ProjectTreeProps {
    * tree right now, and a second would get its own field the same way `addAction` did.
    */
   onAddMaterial: () => void
+  /**
+   * Who else is in each document, in a shared project (S-6b; ADR 0236 §1.4): each
+   * document's row shows their small faces, in their caret colours, as Figma shows who is
+   * on each page. Absent, or empty for a document, shows nothing.
+   */
+  peopleIn?: (documentId: string) => readonly { readonly userId: string; readonly name: string; readonly color: number }[]
 }
 
 /**
@@ -132,6 +139,7 @@ export function ProjectTree({
   onActivate,
   onReorder,
   onAddMaterial,
+  peopleIn,
 }: ProjectTreeProps) {
   // Drag-reorder state, scoped to one reorderable group at a time.
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -266,6 +274,7 @@ export function ProjectTree({
         // never pretends to be a destination — the sentence it carries IS the reason a
         // greyed control owes the reader (ADR 0047 §2), so it needs no second one.
         const empty = row.action.kind === 'empty'
+        const inDocument = row.action.kind === 'open-document' && peopleIn ? peopleIn(row.action.documentId) : []
         const position = positions[index]
         const labelId = `${row.id}--label`
 
@@ -419,6 +428,17 @@ export function ProjectTree({
                 beside a title the writer already knows. The title truncates instead. */}
             {row.standing && <span className="w-meta pt-note pt-standing">{row.standing}</span>}
             {row.count !== undefined && <span className="w-meta pt-count">{row.count}</span>}
+            {/* Who is in this document (S-6b): their small faces, in their caret colours, as
+                the corner draws them; the names are read as one. */}
+            {inDocument.length > 0 && (
+              <span className="pt-people" role="img" aria-label={inDocument.map((person) => person.name).join(', ')}>
+                {inDocument.map((person) => (
+                  <span key={person.userId} className="people-face pt-face" data-color-index={person.color}>
+                    {initialOf(person.name)}
+                  </span>
+                ))}
+              </span>
+            )}
 
             {/* Drag is mouse-only, so a reorderable row also carries a quiet
                 keyboard-operable Move-up / Move-down pair (WCAG 2.1.1) — the same pair

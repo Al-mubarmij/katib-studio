@@ -22,6 +22,7 @@
 
 import type { StudioDocument } from '../document'
 import type { Project } from '../project'
+import type { RecordOp, RecordProperties } from './records'
 import { may, type ProjectRole } from './roles'
 
 /**
@@ -129,9 +130,12 @@ export const DOCUMENT_ARRAY_COLLECTIONS = [
   'translations',
 ] as const satisfies readonly CollectionFieldOf<typeof DOCUMENT_FIELD_HOMES>[]
 
-/** What the studio keeps beside each document rather than in it: its takes, its cuts and
- *  its saved lines, one record each, with the document's id among the properties. */
-export const DOCUMENT_STORE_COLLECTIONS = ['takes', 'cuts', 'savedLines'] as const
+/** What the studio keeps beside each document rather than in it: its takes, its cuts, its
+ *  saved lines and its versions, one record each, with the document's id among the
+ *  properties. A shared document's versions are kept here from S-6b (the version its device
+ *  keeps of offline work that did not merge, and every version made in a shared project)
+ *  until S-7 builds the project's own history; S-5's seed sends none. */
+export const DOCUMENT_STORE_COLLECTIONS = ['takes', 'cuts', 'savedLines', 'versions'] as const
 
 export const SHARED_COLLECTIONS = [
   PROJECT_COLLECTION,
@@ -160,6 +164,30 @@ export function mayWriteCollection(role: ProjectRole | null, collection: string)
   if (!isSharedCollection(collection)) return false
   if (may(role, 'edit')) return true
   return may(role, 'comment') && COMMENT_COLLECTIONS.includes(collection)
+}
+
+/** The person a comment's record names as its author (`RangeComment.author`), or `null`. */
+export function commentAuthorId(properties: RecordProperties | undefined): string | null {
+  const author = properties?.author
+  if (typeof author !== 'object' || author === null) return null
+  const id = (author as { id?: unknown }).id
+  return typeof id === 'string' ? id : null
+}
+
+/**
+ * May this person make this one change, given the record as it stands (`stored`, `undefined`
+ * when there is none)? The collection's rule first (`mayWriteCollection`); then a commenter
+ * writes only their own comments, as in Google Docs: a comment they add names them as its
+ * author, and a comment someone else wrote they may neither change nor delete. An editor and
+ * the owner change any comment (S-6b; ADR 0236 §1.8).
+ */
+export function mayWriteRecord(role: ProjectRole | null, userId: string, op: RecordOp, stored: RecordProperties | undefined): boolean {
+  if (!mayWriteCollection(role, op.collection)) return false
+  if (may(role, 'edit')) return true
+  // A commenter, on a comment: a new one names them, and one that stands must be theirs.
+  if (stored === undefined) return op.op === 'create' && commentAuthorId(op.properties) === userId
+  if (commentAuthorId(stored) !== userId) return false
+  return op.op === 'delete' || !('author' in op.properties) || commentAuthorId(op.properties) === userId
 }
 
 /** May a person with this role change a manuscript: type, move a section, add a document? */

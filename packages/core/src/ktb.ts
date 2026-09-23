@@ -541,7 +541,11 @@ function parseRangeComments(value: unknown, path: string, sections: readonly Sec
     if (!isValidIsoTimestamp(createdAt) || !isValidIsoTimestamp(updatedAt)) invalidArchiveField(`${commentPath}.updatedAt`)
     const body = requiredString(record.body, `${commentPath}.body`)
     if (!body.trim()) invalidArchiveField(`${commentPath}.body`)
-    return { id, anchor: { id: anchorId, sectionId, start: start as number, end: end as number, quote, prefix, suffix, state: anchorState }, body, state, createdAt, updatedAt }
+    // Who wrote it, in a shared project (S-6b): kept when the file carries it whole.
+    const author = isPlainObject(record.author) && typeof record.author.id === 'string' && typeof record.author.name === 'string'
+      ? { author: { id: record.author.id, name: record.author.name } }
+      : {}
+    return { id, anchor: { id: anchorId, sectionId, start: start as number, end: end as number, quote, prefix, suffix, state: anchorState }, body, state, createdAt, updatedAt, ...author }
   })
   const validationDoc: StudioDocument = {
     id: 'range-validation', title: '', formatId: '', status: 'draft', sections: [...sections],

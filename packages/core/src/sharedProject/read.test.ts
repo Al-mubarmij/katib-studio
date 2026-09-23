@@ -12,8 +12,10 @@ import {
   readDocument,
   readProjectContent,
   readTakes,
+  readVersions,
   removeDocumentChanges,
   takesChanges,
+  versionChanges,
   type Manuscript,
   type RecordsView,
 } from './read'
@@ -202,6 +204,17 @@ describe('writing the studio\'s changes as record changes', () => {
     // A list that is out of date never takes out a document someone else added.
     apply(projectChanges(view, { ...start.project, documentIds: ['d1', 'd2', 'd3'] }, newKey, start.project))
     expect(projectDocumentIds(view)).toEqual(['d1', 'd2', 'd3', 'd4'])
+  })
+
+  it('keeps a document\'s versions, newest first, and reads each back whole (S-6b)', () => {
+    const store = new RecordsStore()
+    const older = { id: 'v1', docId: 'd1', label: 'Offline changes, 10:00', createdAt: '2026-09-24T10:00:00.000Z', wordCount: 3, note: '', snapshot: document('d1') }
+    const newer = { ...older, id: 'v2', label: 'Named', createdAt: '2026-09-24T11:00:00.000Z' }
+    for (const op of [...versionChanges('d1', older), ...versionChanges('d1', newer), ...versionChanges('d2', { ...older, id: 'v3', docId: 'd2' })]) store.apply(op)
+    const view: RecordsView = { record: (collection, id) => store.get(collection, id), recordIds: (collection) => store.ids(collection) }
+    expect(versionChanges('d1', older)).toEqual([{ op: 'create', collection: 'versions', id: 'd1:v1', properties: { ...older, documentId: 'd1' } }])
+    expect(readVersions(view, 'd1')).toEqual([newer, older])
+    expect(readVersions(view, 'd2').map((version) => version.id)).toEqual(['v3'])
   })
 
   it('keeps the keys already in order and puts new ones between their neighbours', () => {

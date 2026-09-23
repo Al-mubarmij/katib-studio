@@ -223,10 +223,14 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
       return setLinkAccess(id, access)
     })
 
+  // A request from someone already here is a viewer's or a commenter's "Ask to edit" (S-6b),
+  // so Approve offers the editor's role first; anyone else's starts at viewer.
+  const requestRole = (request: AccessRequest): ShareRole =>
+    requestRoles[request.userId] ?? (loaded?.people.some((person) => person.userId === request.userId) ? 'editor' : 'viewer')
   const answer = (request: AccessRequest, approve: boolean) =>
     void act(async (id) => {
       const { approveRequest, declineRequest } = await client()
-      return approve ? approveRequest(id, request.userId, requestRoles[request.userId] ?? 'viewer') : declineRequest(id, request.userId)
+      return approve ? approveRequest(id, request.userId, requestRole(request)) : declineRequest(id, request.userId)
     })
 
   const copyLink = async () => {
@@ -321,7 +325,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
                     <select
                       className="ed-input ed-input--well"
                       aria-label={`Role for ${request.name}`}
-                      value={requestRoles[request.userId] ?? 'viewer'}
+                      value={requestRole(request)}
                       onChange={(event) => setRequestRoles((roles) => ({ ...roles, [request.userId]: event.target.value as ShareRole }))}
                     >
                       <RoleOptions />
