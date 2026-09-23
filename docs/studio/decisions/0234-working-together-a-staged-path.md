@@ -1,6 +1,6 @@
 # ADR 0234 — Working together is an option, reached in four rows from a reader's link to a team
 
-- **Status:** Accepted (2026-09-17). The direction is the owner's word of that day. The staging, the order, the precedents and the lean on an engine are the session's recommendation under "you recommend and continue" (ADR 0202 §3); the owner overturns any of them by a dated line in this file. Nothing is built. 2026-09-23: T1's reach widened to the whole project by the owner's ruling in ADR 0235 §5 (History).
+- **Status:** Accepted (2026-09-17). The direction is the owner's word of that day. The staging, the order, the precedents and the lean on an engine are the session's recommendation under "you recommend and continue" (ADR 0202 §3); the owner overturns any of them by a dated line in this file. Nothing is built. 2026-09-23: T1's reach widened to the whole project by the owner's ruling in ADR 0235 §5 (History). **Superseded in part by ADR 0236 (2026-09-23):** the T1 and T2 rows and their order give way to one shared project on the studio's server with sign-in, members and roles, built now; T0 and `road-0b` stand.
 - **Date:** 2026-09-17
 - **Numbering:** 0234, claimed on the `adr-numbers` ledger before this ADR was written (ADR 0185), so no other branch can hold it.
 - **Builds on:** ADR 0002 and ADR 0169 (availability is data, at the Format seam), ADR 0003 (one page, no modes), ADR 0004 (labelled values), ADR 0011 (explicit save; corrected by this ADR), ADR 0012 (the `.ktb`), ADR 0019 (durable range comments), ADR 0039 (one word, one thing), ADR 0110 and ADR 0150 (the phone), ADR 0221 rule 9 (research enters the plan through an ADR), ADR 0222 §1, §3, §5, §6.
@@ -16,6 +16,8 @@ A Sonnet check of the record found one third of that already planned. The link a
 Six discovery entries and a code map then filled what the corpus lacked. Four findings shape the decision. Frame.io's link never lets its holder change the project, so the owner's sentence holds two asks, and the second is one Frame.io has not built. Live work by link exists on two engines: a server that holds the document, or a session served from the host's own running app that ends when the host leaves; the second is how Final Draft, VS Code Live Share and JetBrains Code With Me work, and it keeps the project on the writer's machine. In every tool that works without an account, the account unlocks one named thing and never the software. And in this codebase only the document body and the project list sit behind a storage port; nothing records who made anything; and two tabs on one project overwrite each other silently today.
 
 ## Decision
+
+_The T1 and T2 rows below, and the order that put a live session first and a shared space with login later, are superseded by ADR 0236 on the owner's ruling of 2026-09-23: "i want the full thing, no basic or generic or custom". T0 and `road-0b` stand._
 
 ### 1. Working together is an option, never a condition
 
@@ -79,6 +81,7 @@ Nothing here is built or spiked; every claim about fit is from documents, and T1
 
 ## History
 
+- 2026-09-23 (later) — superseded in part by ADR 0236: the T1 and T2 rows and their order; the Status and a note at the head of the Decision say so.
 - 2026-09-23 — the T1 row and the two-links paragraph rewritten to the owner's ruling recorded in ADR 0235 §5, "it's not only the writing, it's everything". Before, the row read "whoever opens the link writes on the same page at the same time" with "the open document, to the guests' browsers, for the length of the session" leaving the machine, and the paragraph said the link "lets its holder write".
 - 2026-09-17, later the same day: the owner turned on the Cloudflare paid plan. §4's `road-0b` line rewritten. Before, it read: "Its build waits on two things only the owner can do: the $5 a month Cloudflare paid plan, and a name on the privacy policy and the processor agreement." Two facts read first-hand the same hour narrowed what is left (`research/holding-someone-elses-unpublished-work.md` §6): the DPA is part of the self-serve agreement, and R2 is its own subscription.
 - 2026-09-17, later again: the owner accepted R2's checkout. §4's `road-0b` line rewritten. Before, it read that two things were left before it goes live, "R2's own checkout in the dashboard, which only the owner can accept, and a privacy policy that names who holds the data". The session took the owner's word for both acts and did not read the Cloudflare account.

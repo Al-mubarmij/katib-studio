@@ -28,7 +28,7 @@ Ten rules of the record (ADR 0221 §2): one fact, one home, the others point. Su
 - Ground a whole phase in one batched pass, persisted as a committed reference spec, then build from it (ADR 0222 §5). Discovery research finds unknowns: constrain its method and quality, never its conclusions (ADR 0222 §6).
 - Feature availability is data per project type, declared at the pack seam, never hardcoded (ADR 0002, ADR 0222 §7).
 - One word, one thing (ADR 0039, `vocabulary.test.ts`). One pattern, one implementation, a11y at strict with no rule off (ADR 0046, `patterns.test.ts`). One surface, one named precedent (ADR 0046 addendum, `precedents.test.ts`).
-- Non-modal, one continuous page (ADR 0003). No fake scores, no trademarked frameworks (ADR 0004). Packs and formats are data (ADR 0002). Craft and AI are pull-only and post-hoc. No autosave (ADR 0011).
+- Non-modal, one continuous page (ADR 0003). No fake scores, no trademarked frameworks (ADR 0004). Packs and formats are data (ADR 0002). Craft and AI are pull-only and post-hoc. No autosave in a writer's own project; a shared project saves as it changes (ADR 0011, ADR 0236).
 - Every writer-facing or public string, and every record the owner reads, is checked against `docs/studio/reference/ai-writing-signs.md`: say the one thing, once, plainly (ADR 0222 §8).
 - An ADR's number is claimed before it is written: `pnpm run studio:adr-claim <slug>` from the unit's branch; take the number it gives (ADR 0185).
 - Agents: Opus 4.8 (never Opus 5) build and think from a pinned brief; Sonnet does muscle; the main session orchestrates, writes law and ADRs, runs the gate, commits, deploys. Parallel agents only on disjoint files of one unit. No browser, no dev server, no commit inside an agent (ADR 0222 §9).

@@ -60,25 +60,29 @@ never from here.
 
 ## 3. The active unit
 
-**`T1`, writing together (roadmap rank 8, ADR 0234, ADR 0235), reopened on 2026-09-23 by two owner
-rulings.** What has landed and is live: a writer hands out an invitation and up to four people write
-with them at once through share.katibstudio.com, which cannot read the writing (T1-1 to T1-5, walked
-on the deployed app); the server side of the reader's link (L-1). What the owner overturned: the
-guest got screens of their own, and a plan that shared only the open document. The ruling: the
-guest opens the same studio with the writer's whole project, every document and every record
-beside the text, and works in any of it live; the project stays on the writer's machine, and
-Save, whoever presses it, saves it there (ADR 0235 §4, §5). T1-6, the grounding,
-landed with the mechanism it settles (ADR 0235 §4, "The whole project, live"). What is left, in
-order (ADR 0235 §6), T1-7 the privacy page and T1-8 one door to storage having landed: T1-9 the
-live project engine; T1-10 the guest opens the studio and the writer's studio runs on the live project, the
-guest's own screens deleted; T1-11 the walk in two browsers. Then `road-0b`, the reader's link in the studio
-(L-2, brief on disk at `reference/readers-link-brief-l-2-2026-09-23.md`, unstarted; L-3 the
-comments back; L-4 the runbook and the walk); then C2 resumes. Builders are subagents from pinned
-briefs; the main session reviews, runs the gate, commits and deploys. Stop line for T1: a guest
-opens the invitation and lands in the same studio with the writer's whole project, works in any
-document and record live, the Save keeps it on the writer's machine, and the guest's browser holds nothing after
-the tab closes, walked on the deployed app in two browsers.
-§1's last sentence still waits on the owner's wording (A21).
+**`T1`, shared projects (roadmap rank 8, ADR 0236), ruled by the owner on 2026-09-23:** "i want
+the full thing, no basic or generic or custom, people work together as a team in a lot of softwares".
+A writer signs in only to share; a shared project moves to the studio's server and a team works in
+it in the same studio, live: every document and every record beside the text, faces and carets,
+editor, commenter and viewer, saving as it changes, a version history, offline on each device. The
+server can read a shared project, as Google Docs' can. The technology is Cloudflare (Workers, a
+Durable Object per project, D1, R2), Better Auth, `prosemirror-collab` with the server as the
+authority, and records by id for the rest (ADR 0236 §4). What happened before it: the co-writing
+link of ADR 0235 landed on 2026-09-18 and is still live; the owner rejected its guest screens, then
+its sharing of one document, then its host in the writer's tab; T1-6's grounding and T1-8's
+storage door carry into ADR 0236, and the stopped engine's work is on the branch
+`salvage/t1-9-engine-2026-09-23`. What is left, in order (ADR 0236 §6): S-1 the grounding, one
+pass by four read-only agents; the owner's checkpoint on each new screen before any is built; S-2
+accounts on the server; S-3 the project server; S-4 sign-in in the studio; S-5 sharing; S-6 working
+together; S-7 version history; S-8 members; S-9 comment emails; S-10 the old pieces removed and the
+privacy page, terms and Help rewritten; S-11 the walk. Everything ships behind a switch that stays
+off for the public until the walk. Then `road-0b` (L-2 brief on disk at
+`reference/readers-link-brief-l-2-2026-09-23.md`), then C2. Builders are subagents from pinned
+briefs; the main session reviews, runs the gate, commits and deploys. Stop line for T1: two
+accounts in two browsers, one shares a project, the other accepts and works in it, every document
+and record live, history restores, a commenter and a viewer meet their limits, walked on the
+deployed app with screenshots of both sides to the owner, and the switch opens.
+§1's "The work stays on the writer's own machine" is untrue for a shared project and waits on the owner's wording (A21).
 
 **Paused behind both links: C2, the web page, the Section-Stack (roadmap rank 10, ADR 0202, ADR 0210).** The five
 typed sections and the paginated page shipped (ADR 0210); the row is `deviated` until the
