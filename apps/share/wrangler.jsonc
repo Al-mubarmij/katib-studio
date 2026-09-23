@@ -110,10 +110,10 @@
     "PUBLIC_ORIGIN": "https://share.katibstudio.com",
     "PRIVACY_URL": "https://katibstudio.com/en/privacy",
     // Accounts (S-2). The switch (ADR 0236 §5): "allow-list" until S-11 sets "open". The
-    // list is comma-separated email addresses, empty here so nobody can sign in by default;
-    // real addresses are passed at deploy (`--var SIGN_IN_ALLOW:...`), never committed.
+    // list itself, SIGN_IN_ALLOW (comma-separated email addresses), is a secret set with
+    // `npx wrangler secret put SIGN_IN_ALLOW`, never a var here: a var in this file was reset
+    // to empty by every deploy that forgot `--var`. Absent, nobody is on the list.
     "SIGN_IN": "allow-list",
-    "SIGN_IN_ALLOW": "",
     // Better Auth's own address: its cookies, its Google callback, its trusted origin.
     "BETTER_AUTH_URL": "https://share.katibstudio.com",
     // The sign-in code's sender; the domain must be onboarded to Email Service.
