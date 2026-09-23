@@ -232,6 +232,7 @@ _Text that left a live record verbatim when that record passed its byte budget (
 |---|---|---|
 | [feature-register-preface-2026-08.md](feature-register-preface-2026-08.md) | 0221 | 2026-08 |
 | [log-2026-08.md](log-2026-08.md) | 0221 | 2026-08 |
+| [log-2026-09.md](log-2026-09.md) | 0221 | 2026-09 |
 | [now-archive-2026-08.md](now-archive-2026-08.md) | 0109 0154 | 2026-08 |
 | [now-archive-2026-09.md](now-archive-2026-09.md) | 0220-0221 | 2026-09 |
 | [open-questions-archive-2026-09.md](open-questions-archive-2026-09.md) | 0156 0168-0169 0181 0188-0189 0202 | 2026-09 |

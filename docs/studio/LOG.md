@@ -3,54 +3,10 @@
 One line per landed unit, deviation or correction, oldest first.
 When this file passes its byte budget its oldest lines move verbatim to `reference/log-<YYYY-MM>.md` in the same commit.
 Row is the roadmap row the unit belonged to; Kind is landed, deviated, absorbed, fixed, records, refused or ruled; Commit is the landing commit. A line written inside its own landing commit carries `—`, and `git log --diff-filter=A -- docs/studio/decisions/<ADR>*` finds the hash.
-August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
+August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). September 2026 from 2026-09-02 to 2026-09-04 is in [`reference/log-2026-09.md`](reference/log-2026-09.md).
 
 | Date | Row | Kind | What | ADR | Commit |
 |---|---|---|---|---|---|
-| 2026-09-02 | — | records | The destination leads every session, and no file is written without a reader | 0154 | 9b1bfd70 |
-| 2026-09-03 | — | records | The copywriters project types | — | 7a43ec96 |
-| 2026-09-03 | row 0 | records | The Copywriting family leads the road | — | 01a05a52 |
-| 2026-09-03 | — | records | Answered questions leave the live file, and OPEN-QUESTIONS gets a byte budget | 0109 0154 | d2bfc990 |
-| 2026-09-03 | — | records | The research index is an index | 0154 | 1f98917b |
-| 2026-09-03 | — | records | Research: what working copywriters produce, hand off and use | — | 47fccd76 |
-| 2026-09-03 | — | landed | Every record has a reader | 0154 | 1ccf90ae |
-| 2026-09-03 | row 0 | records | The copy deck: spec page for the first copywriting project type, for the owner's approval | — | 9309a56e |
-| 2026-09-03 | — | records | The copy-deck spec is rejected and archived | — | 948e9ab8 |
-| 2026-09-03 | — | records | Research: what a studio for copywriters does, the whole feature landscape | — | 13901a73 |
-| 2026-09-03 | — | records | The studio is not a video tool in its own records: the framing sweep | 0155 | 0dec85ed |
-| 2026-09-03 | — | fixed | The caption draft is format-true too: ADR 0081's one exemption was wrong | 0156 | 9213be59 |
-| 2026-09-03 | row 5 | landed | A Format may declare only a Deliverable Set it can produce | 0157 | e24d7e2a |
-| 2026-09-03 | row 0 | landed | The Campaign: the studio's second production kind, and its first that is not a video | 0158 | c1bea871 |
-| 2026-09-03 | — | records | ADR 0157's numbering note records the settled numbers | 0157 | 80b21919 |
-| 2026-09-03 | — | records | Every research entry records which model wrote it | 0159 | ba1ed616 |
-| 2026-09-03 | — | records | GitHub is the working repository, and the gate runs in CI | 0160 | b8f15568 |
-| 2026-09-03 | — | fixed | A shot mark no longer turns an Arabic line around | 0058 | 14e32cba |
-| 2026-09-03 | — | fixed | The derive menu names the source document, not the video's Script | 0167 | 865f2adf |
-| 2026-09-03 | — | fixed | The pronouncer stands where the word is, inline after its word on the prompter | 0161 | bdc885f8 |
-| 2026-09-03 | row 0b | records | The cloud hand-off to the editor | — | ecee457b |
-| 2026-09-03 | — | landed | A section divides where the writer is reading, and joins back | 0166 | 03a425df |
-| 2026-09-03 | — | fixed | The storage label stops being stale, and says what moves it | 0114 | 090ce148 |
-| 2026-09-03 | — | landed | Both ends of what a hand-off file times | 0172 | 53802738 |
-| 2026-09-03 | — | fixed | Decide the join's chord and the two key refusals | 0166 | 806f840e |
-| 2026-09-03 | — | landed | The storage fact has one home, and it is not the status bar | 0162 | f8262477 |
-| 2026-09-03 | — | landed | A Material holds every source it rests on, below its text | 0170 | 40b828ce |
-| 2026-09-03 | — | fixed | Close three of the four things the scope pass parked | 0161 | 2fb4aa5d |
-| 2026-09-03 | — | records | The owner queue gets its own ceiling | 0168 | 2e6c74a5 |
-| 2026-09-03 | — | deviated | The copy deck was built green and not adopted; each type gets its own features | 0155 | — |
-| 2026-09-04 | — | landed | Capability follows the document, not the project it sits in | 0169 | 658c1797 |
-| 2026-09-04 | — | records | Correct ADR 0168's numbering line | 0168 | 40823109 |
-| 2026-09-04 | — | landed | The Arabic writing tools: what the script decides, the studio builds | 0163 | 58691db4 |
-| 2026-09-04 | — | landed | Ideate carries named, credited question sets, not a bigger deck of cards | 0165 | 91ef69a6 |
-| 2026-09-04 | — | fixed | The hand-off page says what language each passage is in (WCAG 2.2 SC 3.1.2) | 0164 | 09965192 |
-| 2026-09-04 | — | landed | The list-driven checks read Arabic: the matcher first, then the lists | 0171 | 45d040f3 |
-| 2026-09-04 | — | fixed | An Arabic run marked italic renders upright | 0163 | b778e062 |
-| 2026-09-04 | — | records | The Arabic lexical resources, audited by licence | 0163 | 07f6e32f |
-| 2026-09-04 | row 5 | fixed | The row 5 table names the caption draft as withheld | 0156 0157 | 6f4a32d9 |
-| 2026-09-04 | — | fixed | The hand-off language tests pass the Format argument ADR 0156 added | 0156 | 7d3198f5 |
-| 2026-09-04 | — | landed | The two Arabic spelling questions a word list can answer, and the two it cannot | 0173 | 6203a6a7 |
-| 2026-09-04 | — | fixed | The split-command rows carry the source-role label ADR 0167 added | 0167 | 808971d8 |
-| 2026-09-04 | — | landed | The Arabic tools a writer runs, not only reads: six operations, and the three refusals | 0174 | 009d202f |
-| 2026-09-04 | — | fixed | The split/join research entry names the model that wrote it | 0159 | 9d030df0 |
 | 2026-09-04 | — | landed | Paragraph direction, on the toolbar: the one Arabic control every product puts there | 0175 | 1fe95ddf |
 | 2026-09-04 | — | records | The research index goes back to one line per entry | 0154 | 330f7643 |
 | 2026-09-04 | — | landed | A Word file comes back in as a document | 0179 | 3bc8091b |
@@ -204,3 +160,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md).
 | 2026-09-23 | T1 | landed | S-2, accounts on the server in apps/share: Better Auth 1.7.5 on D1, a code by email and Google when its secrets are set, a session shared by app. and share.katibstudio.com, rate limits in D1, the allow-list switch answered like a wrong code, the code email in English and Arabic, the project, member, invitation and access-request tables, the four roles as data, account deletion refused while the person owns a project others are in; built by an Opus 5.5 agent; two things only the owner can do asked as A27 (the email domain, the Google client) | 0236 | — |
 | 2026-09-23 | T1 | landed | S-3, the project server: the canvas schema in @katib/core; @katib/core/sharedProject (frames, pieces, the salvaged records with two fixes, collections, roles, the client); a ProjectRoom Durable Object per shared project in apps/share (sockets by role, role checks on every change, one capped step log per document, server-made moves, records, every change stored before it is confirmed, a change log, history snapshots to R2); POST /api/projects; built by an Opus 5.5 agent, four steps past the brief accepted (an add-document frame, the two record fixes, shared CORS helpers, server-made ids) | 0236 | — |
 | 2026-09-23 | T1 | landed | S-4, sign-in in the studio: the corner at the top right of the library and the editor, shown only when the switch is open or with ?preview=shared; the sign-in window with Google when offered or an emailed code, then the person's name the first time; the account menu and window (name, data download, delete); /api/switch says whether Google is offered, /api/account/export; review sent the Sonnet builder back once, for the missing name step and a wordy Help line | 0236 | — |
+| 2026-09-23 | T1 | fix | LOG.md passed its 32,000-byte budget with S-4's line and was committed that way in cf511f16, because the session's command did not stop at the failed record check; its oldest lines moved verbatim to reference/log-2026-09.md | 0221 | — |
