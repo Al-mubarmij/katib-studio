@@ -66,16 +66,17 @@ with them at once through share.katibstudio.com, which cannot read the writing (
 on the deployed app); the server side of the reader's link (L-1). What the owner overturned: the
 guest got screens of their own, and a plan that shared only the open document. The ruling: the
 guest opens the same studio with the writer's whole project, every document and every record
-beside the text, and works in any of it live; the project stays on the writer's machine and the
-writer's Save is the only save (ADR 0235 §5). What is left, in order (ADR 0235 §6): T1-6 the
-grounding, one pass on disk; T1-7 the privacy page; T1-8 one door to storage; T1-9 the guest opens
-the studio with the whole project and the guest's own screens go; T1-10 every change flows back
-live; T1-11 the materials' files; T1-12 the walk. Then `road-0b`, the reader's link in the studio
+beside the text, and works in any of it live; the project stays on the writer's machine, and
+Save, whoever presses it, saves it there (ADR 0235 §4, §5). T1-6, the grounding,
+landed with the mechanism it settles (ADR 0235 §4, "The whole project, live"). What is left, in
+order (ADR 0235 §6): T1-7 the privacy page; T1-8 one door to storage; T1-9 the live project
+engine; T1-10 the guest opens the studio and the writer's studio runs on the live project, the
+guest's own screens deleted; T1-11 the walk in two browsers. Then `road-0b`, the reader's link in the studio
 (L-2, brief on disk at `reference/readers-link-brief-l-2-2026-09-23.md`, unstarted; L-3 the
 comments back; L-4 the runbook and the walk); then C2 resumes. Builders are subagents from pinned
 briefs; the main session reviews, runs the gate, commits and deploys. Stop line for T1: a guest
 opens the invitation and lands in the same studio with the writer's whole project, works in any
-document and record live, the writer's Save keeps it, and the guest's browser holds nothing after
+document and record live, the Save keeps it on the writer's machine, and the guest's browser holds nothing after
 the tab closes, walked on the deployed app in two browsers.
 §1's last sentence still waits on the owner's wording (A21).
 

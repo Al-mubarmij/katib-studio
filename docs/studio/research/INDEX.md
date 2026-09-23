@@ -106,6 +106,8 @@ _An entry also names the MODEL that wrote it, on one line under its title (ADR 0
 - [Optional accounts and teams](optional-accounts-and-teams.md) — the account unlocks one named thing, never the software; signing in and uploading are two acts; MENA sign-in evidence is thin
 - [Live shared editing in a browser editor](live-shared-editing-in-a-browser-editor.md) — `prosemirror-collab` cannot merge work done apart, by its author's word; Yjs can; nothing covers Arabic typing under remote edits
 - [Running live shared editing](running-live-shared-editing.md) — a Durable Object bills by time awake and hibernates; near $0 to 10,000 writers; three of five sync vendors changed hands
+- [A guest inside the host's whole project](guest-in-the-hosts-project.md) — Live Share, Code With Me: the whole project, nothing kept, a guest's Save writes the host's file. 2026-09-23
+- [Records live between people](live-records-by-id.md) — Figma: ids, the server orders, last value wins per property. 2026-09-23
 
 ### Mobile — making the studio native on a phone (discovery passes, 2026-08-25)
 
