@@ -57,15 +57,18 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 | [where-the-studio-stands-for-sharing-2026-09-17.md](where-the-studio-stands-for-sharing-2026-09-17.md) | 0234 0011 | 2026-09-17 |
 
-## Walkthrough (42)
+## Walkthrough (43)
 
 _A browser run of a unit after it was built, step by step, with what it actually did._
 
 | File | Feeds | Date |
 |---|---|---|
+| [ad-cards-walkthrough-2026-09-12.md](ad-cards-walkthrough-2026-09-12.md) | C1 0233 | 2026-09-12 |
 | [ad-set-walkthrough-2026-09-05.md](ad-set-walkthrough-2026-09-05.md) | 0206 | 2026-09-05 |
 | [bilingual-pair-walkthrough-2026-09-05.md](bilingual-pair-walkthrough-2026-09-05.md) | 0203 | 2026-09-05 |
+| [brief-strike-and-read-back-walkthrough-2026-09-11.md](brief-strike-and-read-back-walkthrough-2026-09-11.md) | C0 0226 | 2026-09-11 |
 | [campaign-deliverables-walkthrough-2026-09-05.md](campaign-deliverables-walkthrough-2026-09-05.md) | 0213 | 2026-09-05 |
+| [co-writing-walkthrough-2026-09-18.md](co-writing-walkthrough-2026-09-18.md) | T1 0235 | 2026-09-18 |
 | [copy-checks-walkthrough-2026-09-04.md](copy-checks-walkthrough-2026-09-04.md) | 0191 | 2026-09-04 |
 | [export-notes-walkthrough-2026-09-05.md](export-notes-walkthrough-2026-09-05.md) | 0209 | 2026-09-05 |
 | [f5-walkthrough-2026-08-20.md](f5-walkthrough-2026-08-20.md) | 0048 | 2026-08-20 |
@@ -78,9 +81,11 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [insert-source-passage-walkthrough-2026-09-11.md](insert-source-passage-walkthrough-2026-09-11.md) | C0 0230 | 2026-09-11 |
 | [interaction-qa-2026-08-17.md](interaction-qa-2026-08-17.md) | 0023 0034 | 2026-08-17 |
 | [job-findings-walkthrough-2026-09-04.md](job-findings-walkthrough-2026-09-04.md) | 0193 | 2026-09-04 |
+| [keyword-board-walkthrough-2026-09-11.md](keyword-board-walkthrough-2026-09-11.md) | 0229 | 2026-09-11 |
 | [landing-page-walkthrough-2026-09-05.md](landing-page-walkthrough-2026-09-05.md) | 0211 0217 | 2026-09-05 |
 | [left-dock-walkthrough-2026-08-17.md](left-dock-walkthrough-2026-08-17.md) | 0023 | 2026-08-17 |
 | [line-sheet-walkthrough-2026-09-05.md](line-sheet-walkthrough-2026-09-05.md) | 0214-0215 | 2026-09-05 |
+| [live-message-walkthrough-2026-09-11.md](live-message-walkthrough-2026-09-11.md) | C0 0231 | 2026-09-11 |
 | [long-video-walkthrough-2026-08-16.md](long-video-walkthrough-2026-08-16.md) | 0023 | 2026-08-16 |
 | [names-and-terms-walkthrough-2026-09-04.md](names-and-terms-walkthrough-2026-09-04.md) | 0186 | 2026-09-04 |
 | [naming-sheet-walkthrough-2026-09-05.md](naming-sheet-walkthrough-2026-09-05.md) | 0207 | 2026-09-05 |
@@ -88,7 +93,7 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [one-script-many-outputs-walkthrough-2026-08-18.md](one-script-many-outputs-walkthrough-2026-08-18.md) | — | 2026-08-18 |
 | [p13-end-to-end-acceptance-2026-08-23.md](p13-end-to-end-acceptance-2026-08-23.md) | — | 2026-08-23 |
 | [passage-keyword-walkthrough-2026-09-11.md](passage-keyword-walkthrough-2026-09-11.md) | 0228 | 2026-09-11 |
-| [keyword-board-walkthrough-2026-09-11.md](keyword-board-walkthrough-2026-09-11.md) | 0229 | 2026-09-11 |
+| [pillars-reach-walkthrough-2026-09-11.md](pillars-reach-walkthrough-2026-09-11.md) | C0 0224 | 2026-09-11 |
 | [project-first-shell-walkthrough-2026-08-20.md](project-first-shell-walkthrough-2026-08-20.md) | 0049 | 2026-08-20 |
 | [read-and-record-walkthrough-2026-08-18.md](read-and-record-walkthrough-2026-08-18.md) | register | 2026-08-18 |
 | [reader-awareness-walkthrough-2026-09-04.md](reader-awareness-walkthrough-2026-09-04.md) | 0192 | 2026-09-04 |
@@ -96,13 +101,9 @@ _A browser run of a unit after it was built, step by step, with what it actually
 | [rename-across-the-job-walkthrough-2026-09-11.md](rename-across-the-job-walkthrough-2026-09-11.md) | 0225 | 2026-09-11 |
 | [sales-page-walkthrough-2026-09-05.md](sales-page-walkthrough-2026-09-05.md) | 0216 | 2026-09-05 |
 | [shorts-walkthrough-2026-08-17.md](shorts-walkthrough-2026-08-17.md) | — | 2026-08-17 |
+| [side-by-side-walkthrough-2026-09-11.md](side-by-side-walkthrough-2026-09-11.md) | C0 0232 | 2026-09-11 |
 | [smooth-page-walkthrough-2026-08-17.md](smooth-page-walkthrough-2026-08-17.md) | — | 2026-08-17 |
 | [strings-sheet-walkthrough-2026-09-05.md](strings-sheet-walkthrough-2026-09-05.md) | 0212 | 2026-09-05 |
-| [pillars-reach-walkthrough-2026-09-11.md](pillars-reach-walkthrough-2026-09-11.md) | C0 0224 | 2026-09-11 |
-| [brief-strike-and-read-back-walkthrough-2026-09-11.md](brief-strike-and-read-back-walkthrough-2026-09-11.md) | C0 0226 | 2026-09-11 |
-| [live-message-walkthrough-2026-09-11.md](live-message-walkthrough-2026-09-11.md) | C0 0231 | 2026-09-11 |
-| [side-by-side-walkthrough-2026-09-11.md](side-by-side-walkthrough-2026-09-11.md) | C0 0232 | 2026-09-11 |
-| [ad-cards-walkthrough-2026-09-12.md](ad-cards-walkthrough-2026-09-12.md) | C1 0233 | 2026-09-12 |
 | [studio-chrome-walkthrough-2026-08-17.md](studio-chrome-walkthrough-2026-08-17.md) | 0033 | 2026-08-17 |
 | [ui-depth-and-context-menu-probe-2026-08-16.md](ui-depth-and-context-menu-probe-2026-08-16.md) | 0033 | 2026-08-16 |
 | [web-page-walkthrough-2026-09-05.md](web-page-walkthrough-2026-09-05.md) | 0210 | 2026-09-05 |

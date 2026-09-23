@@ -60,14 +60,14 @@ never from here.
 
 ## 3. The active unit
 
-**T1, the co-writing link (roadmap rank 8, ADR 0234, ADR 0235).** The owner ordered it built
-on 2026-09-17: whoever opens the link writes on the same page as the writer, live, while the
-writer's session is open. Two links and nothing else, no users and no levels of auth; the
-second, the reader's link (`road-0b`), is built straight after it. The units, their order and
+**`road-0b`, the reader's link (roadmap rank 9, ADR 0234, ADR 0235).** T1, writing together, landed
+on 2026-09-18, walked on the deployed app. The reader's link is the second of the owner's two
+links: whoever opens it reads the hand-off page and leaves comments that come back onto the
+writer's page. Its server side (L-1) is live at share.katibstudio.com. The units, their order and
 which have landed are in ADR 0235 §"The units"; read that before doing anything. Builders are
 subagents from pinned briefs; the main session reviews, runs the gate, commits and deploys.
-Stop line: both links walked end to end on the deployed app, then C2 resumes. §1's last
-sentence still waits on the owner's wording (A21).
+Stop line: the reader's link walked end to end on the deployed app, comments back on the page;
+then C2 resumes. §1's last sentence still waits on the owner's wording (A21).
 
 **Paused behind it: C2, the web page, the Section-Stack (roadmap rank 10, ADR 0202, ADR 0210).** The five
 typed sections and the paginated page shipped (ADR 0210); the row is `deviated` until the
