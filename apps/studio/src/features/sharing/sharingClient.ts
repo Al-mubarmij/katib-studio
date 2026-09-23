@@ -1,9 +1,11 @@
 /**
  * Talking to the server about sharing (S-5, ADR 0236 §1 points 2, 3 and 10): the routes in
- * `apps/share/src/sharingRoutes.ts` and S-3's `POST /api/projects`, called with plain `fetch`
+ * `apps/share/src/sharingRoutes.ts`, S-3's `POST /api/projects` and, since S-7, a shared
+ * document's version history (`historyRoutes.ts`), called with plain `fetch`
  * and `credentials: "include"` exactly as `features/account/accountClient.ts` calls Better
  * Auth's, from the same server address, and like it reached only through a dynamic `import()`
- * (the Share dialog, the library's shared projects, the "You need access" window), so none of
+ * (the Share dialog, the library's shared projects, the "You need access" window, and the
+ * Version history of a shared document), so none of
  * it rides in the entry chunk for a writer who never shares.
  *
  * The studio's chrome is English, so every email the server sends on its behalf is asked for
@@ -12,6 +14,8 @@
  * Nothing here is written to the browser's storage: every answer is held by its caller, in
  * memory, for as long as its window or page is open.
  */
+
+import type { HistoryPage, HistoryPerson, HistoryVersion, HistoryVersionContent } from '@katib/core/sharedProject'
 
 /** The studio's server, from the same configuration the account corner reads. */
 export const SERVER_URL = (import.meta.env.VITE_SHARE_SERVER_URL as string | undefined) ?? 'https://share.katibstudio.com'
@@ -269,6 +273,84 @@ export function declineRequest(projectId: string, userId: string): Promise<Outco
 /** `POST /api/projects/:id/requests` — "Request access". */
 export function requestAccess(projectId: string): Promise<Outcome> {
   return change('POST', projectPath(projectId, '/requests'), { lang: 'en' }, 'The request could not be sent. Try again.')
+}
+
+// ---------------------------------------------------------------------------
+// Version history (S-7): `apps/share/src/historyRoutes.ts`
+// ---------------------------------------------------------------------------
+
+function versionsPath(projectId: string, documentId: string, rest = ''): string {
+  return projectPath(projectId, `/documents/${encodeURIComponent(documentId)}/versions${rest}`)
+}
+
+function isHistoryVersion(value: unknown): value is HistoryVersion {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'number' &&
+    typeof value.at === 'number' &&
+    (value.name === null || isString(value.name)) &&
+    Array.isArray(value.editors) &&
+    value.editors.every(isString)
+  )
+}
+
+function readPeople(value: unknown): HistoryPerson[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is HistoryPerson => isRecord(item) && isString(item.userId) && isString(item.name) && typeof item.color === 'number')
+}
+
+/** `GET …/versions`: a page of one document's versions, newest first; `null` when the server
+ *  cannot be asked. `before` is the `next` of the page before. */
+export async function fetchVersions(projectId: string, documentId: string, before: number | null = null): Promise<HistoryPage | null> {
+  try {
+    const response = await send('GET', versionsPath(projectId, documentId, before === null ? '' : `?before=${before}`))
+    if (!response.ok) return null
+    const body = await readJson(response)
+    if (!isRecord(body) || !Array.isArray(body.versions)) return null
+    return {
+      versions: body.versions.filter(isHistoryVersion),
+      named: Array.isArray(body.named) ? body.named.filter(isHistoryVersion) : null,
+      next: typeof body.next === 'number' ? body.next : null,
+      people: readPeople(body.people),
+    }
+  } catch {
+    return null
+  }
+}
+
+/** `GET …/versions/:id`: one version whole, or `null` when it could not be had. */
+export async function fetchVersion(projectId: string, documentId: string, versionId: number): Promise<HistoryVersionContent | null> {
+  try {
+    const response = await send('GET', versionsPath(projectId, documentId, `/${versionId}`))
+    if (!response.ok) return null
+    const body = await readJson(response)
+    if (!isRecord(body) || !isHistoryVersion(body.version) || !isRecord(body.doc) || !isRecord(body.records)) return null
+    const previous = body.previous
+    const steps = body.steps
+    return {
+      version: body.version,
+      doc: body.doc,
+      records: body.records as HistoryVersionContent['records'],
+      previous: isRecord(previous) && typeof previous.id === 'number' && typeof previous.at === 'number' && isRecord(previous.doc) ? { id: previous.id, at: previous.at, doc: previous.doc } : null,
+      steps:
+        isRecord(steps) && Array.isArray(steps.steps) && Array.isArray(steps.authors) && steps.steps.length === steps.authors.length && steps.authors.every((author) => author === null || isString(author))
+          ? { steps: steps.steps as unknown[], authors: steps.authors as (string | null)[] }
+          : null,
+      people: readPeople(body.people),
+    }
+  } catch {
+    return null
+  }
+}
+
+/** `PUT …/versions/:id/name`. */
+export function nameVersion(projectId: string, documentId: string, versionId: number, name: string): Promise<Outcome> {
+  return change('PUT', versionsPath(projectId, documentId, `/${versionId}/name`), { name }, 'The version could not be named. Try again.')
+}
+
+/** `POST …/versions/:id/restore`, named as the person's studio names it ("Restored from …"). */
+export function restoreVersion(projectId: string, documentId: string, versionId: number, name: string): Promise<Outcome> {
+  return change('POST', versionsPath(projectId, documentId, `/${versionId}/restore`), { name }, 'The version could not be restored. Try again.')
 }
 
 /** The project's link, as the invitation email and "Copy link" give it. */

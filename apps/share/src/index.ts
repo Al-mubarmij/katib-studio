@@ -41,6 +41,10 @@
  * through `projectRoutes.ts`): a person's projects, the people with access, inviting, roles,
  * removal, the link's access and requests for access, with their emails, and each change of
  * access passed on to the project's object (`/access` below).
+ *
+ * Version history (S-7, ADR 0236) is `/api/projects/:id/documents/:documentId/versions…`
+ * (`historyRoutes.ts`, reached the same way): the object answers its `/history` calls from the
+ * `history` table of its own storage and the snapshots in the `HISTORY` bucket.
  */
 
 import { base64UrlToBytes } from '@katib/core/liveSession'
@@ -55,6 +59,7 @@ import { buildAuth, sessionReader, type Auth } from './auth'
 import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type SendEmailBinding } from './email'
 import { D1ProjectStore, D1SharingStore } from './projectsStore'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
+import { handleRoomHistoryRequest } from './historyRoutes'
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
@@ -376,6 +381,10 @@ function wrapHistory(bucket: R2Bucket): HistoryBucket {
     async put(key, body, customMetadata) {
       await bucket.put(key, body, { httpMetadata: { contentType: 'application/json' }, customMetadata })
     },
+    async get(key) {
+      const object = await bucket.get(key)
+      return object ? object.text() : null
+    },
   }
 }
 
@@ -413,6 +422,8 @@ export class ProjectRoom implements DurableObject {
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
+    const history = await handleRoomHistoryRequest(this.core, request)
+    if (history) return history
     if (request.method === 'POST' && url.pathname === '/create') {
       const projectId = request.headers.get(PROJECT_HEADERS.projectId)
       const userId = request.headers.get(PROJECT_HEADERS.userId)

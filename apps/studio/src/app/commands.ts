@@ -1061,10 +1061,12 @@ const REGISTRY: CommandEntry[] = [
   },
   // The occasional actions on THIS document's history. Task 1 also recommended nesting
   // these under a submenu, because each is a second, thinner entrance to the Properties
-  // dock's own History tab. Not taken here: nesting them is a navigation decision about
-  // whether that second entrance should exist at all, and this phase's brief is the
+  // dock's own Version history tab. Not taken here: nesting them is a navigation decision
+  // about whether that second entrance should exist at all, and this phase's brief is the
   // grouping. They keep their own separator run, which is what stops them reading as
-  // peers of Save and Export.
+  // peers of Save and Export. "Compare selected versions" left with S-7: its two ticked
+  // saves became picking a version in Version history, whose page shows what changed since
+  // the version before (Google Docs' own shape).
   {
     id: 'file.versionHistory',
     label: 'Version history',
@@ -1072,16 +1074,6 @@ const REGISTRY: CommandEntry[] = [
     group: 'history',
     ...NEEDS_PROJECT,
     run: (c) => c.editor?.versionHistory(),
-  },
-  {
-    id: 'file.compareVersions',
-    label: 'Compare selected versions',
-    menu: ['File'],
-    group: 'history',
-    enabled: (c) => c.editor?.canCompareVersions === true,
-    whyDisabled: (c) =>
-      inEditor(c) ? 'Tick two saved versions in History first.' : 'Open a project first.',
-    run: (c) => c.editor?.compareVersions?.(),
   },
   {
     id: 'file.lockDraft',
@@ -1094,7 +1086,7 @@ const REGISTRY: CommandEntry[] = [
     // was never built, failing ADR 0047's name-must-be-true test; the field this row
     // focuses was already labelled "Name this draft", so the menu now matches its own
     // form. The "…" is the promise every menu makes: this row settles nothing on the
-    // spot, it opens the History tab with the cursor in the name field (non-modal).
+    // spot, it opens Version history with the cursor in the name field (non-modal).
     // LABEL-ONLY (ADR 0039): the id, `lockDraft` fields and `.ed-versions-lock-*`
     // classes never move.
     label: 'Name this draft…',

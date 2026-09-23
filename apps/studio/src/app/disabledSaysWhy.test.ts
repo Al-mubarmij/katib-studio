@@ -242,7 +242,9 @@ describe('every greyed row says why (F4, C-041)', () => {
   it('the four rows the production run named all say why now', () => {
     const ctx = CONTEXTS[2]!.ctx
     const rows = buildMenus(ctx).flatMap((menu) => actionRows(menu.items))
-    const named = ['file.save', 'file.publish', 'file.compareVersions']
+    // "Compare selected versions" was the fourth; S-7 retired it, as picking a version in
+    // Version history is the comparison now, so the rows that remain are held here.
+    const named = ['file.save', 'file.publish']
     for (const id of named) {
       const row = rows.find((r) => r.id === id)
       expect(row, `${id} should exist in the File menu`).toBeDefined()

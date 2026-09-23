@@ -95,7 +95,6 @@ function contextWithEditor(): CommandContext {
       rename: noop,
       review: noop,
       versionHistory: noop,
-      canCompareVersions: false,
       lockDraft: noop,
       findReplace: noop,
       heldBeatsDeclared: true,

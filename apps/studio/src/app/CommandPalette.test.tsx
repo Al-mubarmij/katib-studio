@@ -208,17 +208,16 @@ describe('buildCommandGroups', () => {
     expect(run).toHaveBeenCalledOnce()
     expect(commandEnabled(command!, libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() }))).toBe(false)
   })
-  it('keeps Compare selected versions disabled until History has exactly two selections', () => {
-    const noSelection = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge() })
-    const ready = libraryCtx({
-      view: 'editor',
-      hasDocument: true,
-      editor: editorBridge({ canCompareVersions: true, compareVersions: () => {} }),
-    })
-    const command = (ctx: CommandContext) => resolveCommands(ctx).find((item) => item.id === 'file.compareVersions')
-    expect(command(noSelection)).toBeDefined()
-    expect(commandEnabled(command(noSelection)!, noSelection)).toBe(false)
-    expect(commandEnabled(command(ready)!, ready)).toBe(true)
+  it('opens Version history, where picking a version is the comparison (S-7)', () => {
+    // "Compare selected versions" compared two ticked saves; Version history replaced the
+    // ticks with picking a version, whose page shows what changed since the one before.
+    const versionHistory = vi.fn()
+    const ctx = libraryCtx({ view: 'editor', hasDocument: true, editor: editorBridge({ versionHistory }) })
+    expect(resolveCommands(ctx).find((item) => item.id === 'file.compareVersions')).toBeUndefined()
+    const command = resolveCommands(ctx).find((item) => item.id === 'file.versionHistory')!
+    expect(commandEnabled(command, ctx)).toBe(true)
+    command.run(ctx)
+    expect(versionHistory).toHaveBeenCalledOnce()
   })
 
   /**

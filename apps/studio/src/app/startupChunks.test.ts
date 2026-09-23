@@ -73,6 +73,18 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     row: 'Craft tab chunk (gzip, on demand)',
   },
   {
+    // Version history (S-7): the tab's list, and the page as it was with
+    // `prosemirror-changeset` inside it, each fetched when it is first shown.
+    surface: 'the Version history panel (S-7, ADR 0236)',
+    module: 'apps/studio/src/pages/editor/VersionHistoryPanel.tsx',
+    row: 'Version history panel chunk (gzip, on demand)',
+  },
+  {
+    surface: "Version history's page as it was (S-7, ADR 0236)",
+    module: 'apps/studio/src/pages/editor/VersionLens.tsx',
+    row: 'Version history page chunk (gzip, on demand)',
+  },
+  {
     surface: 'the Help window',
     module: 'apps/studio/src/pages/help/HelpWindow.tsx',
     row: 'Help window chunk (gzip, on demand)',

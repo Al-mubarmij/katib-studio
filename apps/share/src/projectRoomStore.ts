@@ -20,7 +20,15 @@
  *    `seq` is the sequence number a confirmed record change carries.
  *  - `client`: the last change frame (`ref`) accepted from each client, so a frame sent
  *    again after a dropped connection is never applied twice.
- *  - `meta`: the project's id, when it was created, and how far the history has been written.
+ *  - `meta`: the project's id, when it was created, how far the history has been written,
+ *    how far it has read the change log for each document, and the name a restore asked for
+ *    until its version is written (S-7).
+ *  - `history` (S-7): one row per version of a document, the index of what went to R2: the
+ *    last change it holds (`seq`, its id), when it was written, which manuscript snapshot
+ *    and which records snapshot it is (their R2 keys end in `version` and `records_seq`),
+ *    whose changes it holds since the version before (`editors`, user ids in the order of
+ *    their first change, JSON), and its name, if someone gave it one. Kept as long as the
+ *    project is (ADR 0236 §1 point 7).
  *
  * Durable Objects hold a row, string or BLOB of at most 2 MB ("Maximum string, BLOB or table
  * row size | 2 MB", developers.cloudflare.com/durable-objects/platform/limits/, read
@@ -76,11 +84,22 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
     body TEXT NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS client (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, last_ref INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS history (
+    document_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    version INTEGER NOT NULL,
+    records_seq INTEGER NOT NULL,
+    editors TEXT NOT NULL,
+    name TEXT,
+    PRIMARY KEY (document_id, seq)
+  )`,
 ]
 
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
   setMeta: `INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  deleteMeta: `DELETE FROM meta WHERE key = ?`,
   listDocumentIds: `SELECT id FROM document ORDER BY id`,
   getDocument: `SELECT id, version, checkpoint, checkpoint_version, snapshot_version FROM document WHERE id = ?`,
   insertDocument: `INSERT INTO document (id, version, checkpoint, checkpoint_version, snapshot_version) VALUES (?, ?, ?, ?, -1)`,
@@ -97,7 +116,23 @@ export const PROJECT_ROOM_SQL = {
   listLiveRecords: `SELECT collection, id, properties FROM record WHERE properties IS NOT NULL ORDER BY collection, id`,
   insertChange: `INSERT INTO change (at, user_id, client_id, kind, document_id, body) VALUES (?, ?, ?, ?, ?, ?)`,
   lastChangeSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change`,
-  lastRecordsSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change WHERE kind IN ('records', 'create')`,
+  lastRecordsSeq: `SELECT COALESCE(MAX(seq), 0) AS seq FROM change WHERE kind IN ('records', 'create', 'restore')`,
+  // The bodies the history reads: record changes, the steps a move or a restore made, and the
+  // documents the project was shared with. A body of typed steps it never needs from here.
+  listChangesAfter: `SELECT seq, user_id, kind, document_id, CASE WHEN kind IN ('records', 'restore', 'move', 'create') THEN body ELSE NULL END AS body
+    FROM change WHERE seq > ? AND seq <= ? ORDER BY seq`,
+  listFirstChanges: `SELECT user_id, MIN(seq) AS first FROM change GROUP BY user_id ORDER BY first, user_id`,
+  insertHistory: `INSERT INTO history (document_id, seq, at, version, records_seq, editors, name) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  listHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
+    WHERE document_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?`,
+  listNamedHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
+    WHERE document_id = ? AND name IS NOT NULL ORDER BY seq DESC`,
+  getHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history WHERE document_id = ? AND seq = ?`,
+  previousHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
+    WHERE document_id = ? AND seq < ? ORDER BY seq DESC LIMIT 1`,
+  lastHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
+    WHERE document_id = ? ORDER BY seq DESC LIMIT 1`,
+  setHistoryName: `UPDATE history SET name = ? WHERE document_id = ? AND seq = ?`,
   getClientRef: `SELECT last_ref FROM client WHERE id = ?`,
   putClientRef: `INSERT INTO client (id, user_id, last_ref) VALUES (?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET last_ref = MAX(client.last_ref, excluded.last_ref)`,
@@ -117,7 +152,29 @@ export interface StepRow {
   client_id: string
 }
 
-export type ChangeKind = 'create' | 'steps' | 'move' | 'add-document' | 'records'
+/** `restore` (S-7): a version restored, its steps and its record changes in one change. */
+export type ChangeKind = 'create' | 'steps' | 'move' | 'add-document' | 'records' | 'restore'
+
+/** One change, read back for the history: its body only when it carries record changes or
+ *  names the steps it made (a move's and a restore's). */
+export interface ChangeRow {
+  seq: number
+  user_id: string
+  kind: ChangeKind
+  document_id: string | null
+  body: string | null
+}
+
+/** One version of one document (the `history` table). */
+export interface HistoryRow {
+  document_id: string
+  seq: number
+  at: number
+  version: number
+  records_seq: number
+  editors: string
+  name: string | null
+}
 
 export interface NewChange {
   at: number
@@ -157,6 +214,10 @@ export class ProjectRoomStore {
 
   setMeta(key: string, value: string): void {
     this.sql.exec(PROJECT_ROOM_SQL.setMeta, key, value)
+  }
+
+  deleteMeta(key: string): void {
+    this.sql.exec(PROJECT_ROOM_SQL.deleteMeta, key)
   }
 
   documentIds(): string[] {
@@ -250,6 +311,48 @@ export class ProjectRoomStore {
 
   setClientRef(clientId: string, userId: string, ref: number): void {
     this.sql.exec(PROJECT_ROOM_SQL.putClientRef, clientId, userId, ref)
+  }
+
+  // ---- history (S-7) ----------------------------------------------------------------------
+
+  /** The changes after `after`, up to and including `through`, in order. */
+  changesAfter(after: number, through: number): ChangeRow[] {
+    return this.sql.exec<ChangeRow>(PROJECT_ROOM_SQL.listChangesAfter, after, through)
+  }
+
+  /** Everyone who ever changed the project, in the order of their first change: the order the
+   *  history gives out its colours in, the same for every version and every page. */
+  peopleInOrder(): string[] {
+    return this.sql.exec<{ user_id: string }>(PROJECT_ROOM_SQL.listFirstChanges).map((row) => row.user_id)
+  }
+
+  insertHistory(row: HistoryRow): void {
+    this.sql.exec(PROJECT_ROOM_SQL.insertHistory, row.document_id, row.seq, row.at, row.version, row.records_seq, row.editors, row.name)
+  }
+
+  /** A document's versions older than `before`, newest first, at most `limit`. */
+  history(documentId: string, before: number, limit: number): HistoryRow[] {
+    return this.sql.exec<HistoryRow>(PROJECT_ROOM_SQL.listHistory, documentId, before, limit)
+  }
+
+  namedHistory(documentId: string): HistoryRow[] {
+    return this.sql.exec<HistoryRow>(PROJECT_ROOM_SQL.listNamedHistory, documentId)
+  }
+
+  historyRow(documentId: string, seq: number): HistoryRow | null {
+    return this.sql.exec<HistoryRow>(PROJECT_ROOM_SQL.getHistory, documentId, seq)[0] ?? null
+  }
+
+  previousHistory(documentId: string, seq: number): HistoryRow | null {
+    return this.sql.exec<HistoryRow>(PROJECT_ROOM_SQL.previousHistory, documentId, seq)[0] ?? null
+  }
+
+  lastHistory(documentId: string): HistoryRow | null {
+    return this.sql.exec<HistoryRow>(PROJECT_ROOM_SQL.lastHistory, documentId)[0] ?? null
+  }
+
+  setHistoryName(documentId: string, seq: number, name: string | null): void {
+    this.sql.exec(PROJECT_ROOM_SQL.setHistoryName, name, documentId, seq)
   }
 }
 

@@ -60,7 +60,7 @@ test('Name this draft commits on a real Enter — implicit form submission (clos
   page,
 }) => {
   await newProject(page)
-  await page.getByRole('tab', { name: 'History' }).click()
+  await page.getByRole('tab', { name: 'Version history' }).click()
   const lockField = page.locator('form:has(button[type="submit"]) input').first()
   await lockField.click()
   await lockField.fill('Enter-key acceptance draft')

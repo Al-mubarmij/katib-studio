@@ -89,12 +89,10 @@ import {
   isSpokenSurface,
   statesAPace,
   videoPromise,
-  makeVersion,
   type ArabicOperationId,
   type ArabicOperationScope,
   type CheckFinding,
   type FindingDismissalGrain,
-  type DocumentVersion,
   type JobObservationId,
   type JobWords,
   type MaterialPassageLink,
@@ -224,6 +222,9 @@ const Shelf = lazy(() => import('./Shelf').then((m) => ({ default: m.Shelf })))
 const CoWritingWindow = lazy(() =>
   import('@/pages/cowriting/CoWritingWindow').then((m) => ({ default: m.CoWritingWindow })),
 )
+/** The page as it was (S-7): Version history's read lens, fetched when a version is picked,
+ *  with `prosemirror-changeset` inside it. */
+const VersionLens = lazy(() => import('./VersionLens').then((m) => ({ default: m.VersionLens })))
 import './projectTree.css'
 import './brief/brief.css'
 import './terms/terms.css'
@@ -240,7 +241,8 @@ import { type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
-import { VersionComparisonLens } from './VersionComparisonLens'
+import { savedBefore, savedEntry, type HistoryEntry } from './versionHistoryModel'
+import type { VersionView } from './VersionLens'
 import { LineageLine } from './LineageLine'
 import { isShelfTab, type ShelfTab } from './shelfTabs'
 import { useCompactShell } from '@/shared/useCompactShell'
@@ -746,10 +748,8 @@ export interface EditorCommandBridge {
   parkWorry?: () => void
   /** Open the shelf on Findings and run the writing checks (Tools ▸ Review writing). */
   review: () => void
-  /** Open the Properties dock on History (File ▸ Version history). */
+  /** Open the Properties dock on Version history (File ▸ Version history). */
   versionHistory: () => void
-  canCompareVersions?: boolean
-  compareVersions?: () => void
   lockDraft: () => void
   findReplace: () => void
   /** Whether this Format declares the Held Beats lane. */
@@ -1040,10 +1040,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     lastSavedAt,
     liveSaveState,
     versions,
-    describeVersion,
-    restoreVersion,
-    lockDraft,
-    renameVersion,
     cuts,
     restoreCut,
     notice,
@@ -1103,6 +1099,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setDocumentAside,
     // Who else is in the open shared project, for the tree's faces (S-6b).
     livePeople,
+    // The open document's shared project, if it is in one: its versions are the server's too (S-7).
+    liveRole,
   } = useStudio()
   const peopleIn = useCallback(
     (documentId: string) => livePeople.filter((person) => person.documentId === documentId),
@@ -1767,16 +1765,15 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   const [previewLens, setPreviewLens] = useState(false)
   // Side by side — the job's alternatives read against each other (ADR 0232).
   const [sideBySideLens, setSideBySideLens] = useState(false)
-  // History-only A/B selection; these are saved snapshots, not the live draft.
-  const [comparisonSelection, setComparisonSelection] = useState<string[]>([])
-  const [comparisonVersions, setComparisonVersions] = useState<[DocumentVersion, DocumentVersion] | null>(null)
+  // The version whose page is showing (S-7, Version history): a past page, never the live draft.
+  const [versionView, setVersionView] = useState<VersionView | null>(null)
 
-  // THE one transition seam for centre read lenses. A comparison is a lens just like
-  // Skim, Reels and Coverage, so no route can leave an older lens behind to reappear
+  // THE one transition seam for centre read lenses. A past version's page is a lens just
+  // like Skim, Reels and Coverage, so no route can leave an older lens behind to reappear
   // when the writer returns to the manuscript.
   const transitionReadLens = useCallback((
     target: 'manuscript' | 'skim' | 'reels' | 'coverage' | 'prompter' | 'preview' | 'sideBySide' | 'comparison',
-    comparison: [DocumentVersion, DocumentVersion] | null = null,
+    comparison: VersionView | null = null,
   ) => {
     setSkimLens(target === 'skim')
     setReelsLens(target === 'reels')
@@ -1784,7 +1781,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     setPrompterLens(target === 'prompter')
     setPreviewLens(target === 'preview')
     setSideBySideLens(target === 'sideBySide')
-    setComparisonVersions(target === 'comparison' ? comparison : null)
+    setVersionView(target === 'comparison' ? comparison : null)
   }, [])
   const showSkim = useCallback((on: boolean) => transitionReadLens(on ? 'skim' : 'manuscript'), [transitionReadLens])
   const showReels = useCallback((on: boolean) => transitionReadLens(on ? 'reels' : 'manuscript'), [transitionReadLens])
@@ -2283,7 +2280,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       target.kind === 'comment' ||
       target.kind === 'source-link' ||
       target.kind === 'held-beats' ||
-      target.kind === 'worries'
+      target.kind === 'worries' ||
+      target.kind === 'lock-draft'
     )
       return
     // The control exists only after the dock and tab have rendered — which is exactly
@@ -2294,14 +2292,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       setPropertiesReveal(null)
       select.focus()
       select.scrollIntoView({ block: 'nearest' })
-      return
-    }
-    if (target.kind === 'lock-draft') {
-      const el = document.querySelector<HTMLInputElement>('.ed-versions-lock-input')
-      if (!el) return
-      setPropertiesReveal(null)
-      el.focus()
-      el.select()
       return
     }
     if (target.kind === 'promises') {
@@ -2343,6 +2333,10 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   /** The Craft drawer's worry-capture field, asked for by Edit ▸ Park a worry. */
   const revealWorries =
     propertiesReveal?.target.kind === 'worries' ? { token: propertiesReveal.token } : null
+  /** Version history's "Name this draft" field, asked for by File ▸ Name this draft… — the
+   *  panel is fetched on demand, so it takes the caret itself once it is there, as Craft does. */
+  const revealLockDraft =
+    propertiesReveal?.target.kind === 'lock-draft' ? { token: propertiesReveal.token } : null
   const parkAWorry = useCallback(
     () => revealInProperties({ kind: 'worries' }),
     [revealInProperties],
@@ -2754,7 +2748,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     runChecksNow()
   }, [runChecksNow])
 
-  // File ▸ Version history: open the Properties dock on History.
+  // File ▸ Version history: open the Properties dock on Version history.
   const openVersions = useCallback(() => {
     setShowProperties(true)
     setPropertiesTab('history')
@@ -2762,14 +2756,13 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
 
   // The localStorage reader returns a fresh array on every call. Memoize it by the
   // document/version-store identities so an unrelated render (such as opening Rhythm)
-  // cannot recreate `openComparison`, then the command bridge, then feed a new bridge
-  // back through AppShell forever.
+  // cannot recreate the tree's rows or the version jumps below on every one.
   // Keyed on the three events that can actually CHANGE the list — a document switch
   // (id), a save (every version is written on save, and every save moves
   // `lastSavedAt`), and a store-side rename/name (which bumps `versions`' own
   // identity) — never on `activeDocument` itself, which is a fresh object every
-  // keystroke and re-derived this list, then `openComparison`, then the command
-  // bridge, on every one of them (ADR 0153).
+  // keystroke and re-derived this list, then the command bridge, on every one of them
+  // (ADR 0153).
   const activeDocumentId = activeDocument?.id ?? null
   const historyVersions = useMemo(
     () => (activeDocumentId ? versions(activeDocumentId) : []),
@@ -2997,7 +2990,9 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             roleLabels: sectionRoleLabels,
             comments: activeDocument.comments ?? [],
             cuts: documentCuts,
-            versionCount: historyVersions.length,
+            // A shared document's versions are mostly the server's, which the panel reads
+            // when it opens: the row shows no count it could not stand behind (S-7).
+            versionCount: liveRole === null ? historyVersions.length : 0,
             materials: activeDocument.materials ?? [],
             activeMaterialId,
             materialUsage,
@@ -3028,6 +3023,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       sectionRoleLabels,
       documentCuts,
       historyVersions.length,
+      liveRole,
       expandedNodes,
       projectView,
       visibleSectionId,
@@ -3106,8 +3102,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           openMaterialsBeside()
           break
         case 'reveal':
-          // Versions already have a home — Properties ▸ History (ADR 0013). The tree
-          // reveals that home rather than growing a second copy of the version graph.
+          // Versions already have a home — Properties ▸ Version history (ADR 0013, S-7). The
+          // tree reveals that home rather than growing a second copy of the list.
           setShowProperties(true)
           setPropertiesTab('history')
           break
@@ -3158,53 +3154,35 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     ],
   )
 
-  const historyVersionIdentity = [...new Set(historyVersions.map((version) => version.id))].sort().join('\u0000')
-
   // A different document is a clean slate: different sections, different history.
   useEffect(() => {
-    setComparisonSelection([])
     transitionReadLens('manuscript')
   }, [activeDocId, transitionReadLens])
 
   /**
-   * AN A/B PICK SURVIVES AS LONG AS THE VERSION IT NAMES DOES (F4, C-033).
-   *
-   * This used to clear BOTH picks whenever the identity set changed — and adding a
-   * version changes the identity set, so every ordinary save, and every "Name this draft",
-   * silently threw away a comparison the writer had set up. The production run caught
-   * it at Lock draft ("an unrelated control lost its state because a neighbour was
-   * used") but it was never about Lock draft: it was the guard being the wrong shape.
-   * The question is not "did the set change" but "is what I picked still there".
+   * A VERSION PICKED IN VERSION HISTORY (S-7): its page in the centre, compared with the
+   * version before it. A server version's page and the one before it come from the server,
+   * with the lens; a saved version's are both held here.
    */
-  useEffect(() => {
-    const live = new Set(historyVersions.map((version) => version.id))
-    const kept = comparisonSelection.filter((id) => live.has(id))
-    if (kept.length === comparisonSelection.length) return
-    setComparisonSelection(kept)
-    // A comparison of something that is gone cannot stay on screen.
-    transitionReadLens('manuscript')
-  }, [historyVersionIdentity, historyVersions, comparisonSelection, transitionReadLens])
-  const selectedComparisonVersions = useMemo(
-    () =>
-      comparisonSelection
-        .map((id) => historyVersions.find((version) => version.id === id))
-        .filter((version): version is DocumentVersion => version !== undefined),
-    [comparisonSelection, historyVersions],
+  const pickVersion = useCallback(
+    (entry: HistoryEntry, entries: readonly HistoryEntry[]) => {
+      transitionReadLens('comparison', { entry, base: entry.kind === 'saved' ? savedBefore(entry, entries) : null })
+    },
+    [transitionReadLens],
   )
-  const canCompareVersions = selectedComparisonVersions.length === 2 && selectedComparisonVersions[0]!.id !== selectedComparisonVersions[1]!.id
-  const openComparison = useCallback(() => {
-    if (!canCompareVersions) return
-    transitionReadLens('comparison', [selectedComparisonVersions[0]!, selectedComparisonVersions[1]!])
-  }, [canCompareVersions, selectedComparisonVersions, transitionReadLens])
+  // Restored: the page holds that version now, and it is the page that shows.
+  const versionRestored = useCallback(() => transitionReadLens('manuscript'), [transitionReadLens])
 
   /**
-   * THE STALE GUARD'S JUMP, ARRIVING (N9, ADR 0038). A derived document's line asks for two
-   * of its SOURCE's saves side by side; the provider opens that document and leaves the
-   * request here, because the comparison lens is this page's own state.
+   * THE JUMPS INTO VERSION HISTORY, ARRIVING (N9, ADR 0038; S-6b). A derived document's stale
+   * line asks for its SOURCE's save compared with the save it was made from; the offline
+   * notice's Compare asks for the version it kept compared with the page as it is now. The
+   * provider opens that document and leaves the request here, because the version showing is
+   * this page's own state; this opens Version history and shows that version's page.
    *
-   * It is declared AFTER the effect above that clears a selection when the document
-   * changes, so on arrival that reset runs first and this lands on top of it in the same
-   * commit — the writer sees the comparison, not a blank manuscript.
+   * It is declared AFTER the effect above that clears the lens when the document changes, so
+   * on arrival that reset runs first and this lands on top of it in the same commit — the
+   * writer sees the version, not a blank manuscript.
    *
    * A request whose versions are not in this document's history is DROPPED rather than
    * left pending: history is capped, and a request that could never be satisfied would
@@ -3214,26 +3192,28 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     if (!pendingComparison || pendingComparison.documentId !== activeDocId) return
     const before = historyVersions.find((v) => v.id === pendingComparison.beforeVersionId)
     clearPendingComparison()
-    // The offline notice's Compare (S-6b): the version it kept beside the page as it is now,
-    // a snapshot of the page that is shown and never stored.
+    if (!before) return
+    // The offline notice's Compare (S-6b): the kept version beside the page as it is now.
     if (pendingComparison.afterVersionId === null) {
-      if (before && activeDocument) transitionReadLens('comparison', [before, makeVersion(activeDocument, new Date().toISOString())])
+      setShowProperties(true)
+      setPropertiesTab('history')
+      transitionReadLens('comparison', { entry: savedEntry(before), base: 'page' })
       return
     }
     const after = historyVersions.find((v) => v.id === pendingComparison.afterVersionId)
-    if (!before || !after || before.id === after.id) return
-    setComparisonSelection([before.id, after.id])
-    transitionReadLens('comparison', [before, after])
+    if (!after || before.id === after.id) return
+    setShowProperties(true)
+    setPropertiesTab('history')
+    transitionReadLens('comparison', { entry: savedEntry(after), base: savedEntry(before) })
   }, [
     pendingComparison,
     activeDocId,
-    activeDocument,
     historyVersions,
     clearPendingComparison,
     transitionReadLens,
   ])
 
-  // File ▸ Name this draft… — the same History tab, but the menu item must actually START
+  // File ▸ Name this draft… — the same Version history tab, but the menu item must actually START
   // the thing it names, so it also drops the cursor into the "Name this draft" field.
   // One of the four callers of `revealInProperties` (ADR 0054, B7f) — the reach itself
   // is in the shared effect above.
@@ -4714,8 +4694,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       parkWorry: parkAWorry,
       review: openReview,
       versionHistory: openVersions,
-      canCompareVersions,
-      compareVersions: openComparison,
       lockDraft: openLockDraft,
       findReplace: openFind,
       heldBeatsDeclared,
@@ -4844,8 +4822,6 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       focusTitle,
       openReview,
       openVersions,
-      canCompareVersions,
-      openComparison,
       openLockDraft,
       openFind,
       heldBeatsDeclared,
@@ -5326,12 +5302,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           previewFrame={previewFrame}
           deliverableProfile={deliverablesProfile}
           tempo={spokenTempo}
-          comparisonLens={comparisonVersions && (
-            <VersionComparisonLens
-              before={comparisonVersions[0]}
-              after={comparisonVersions[1]}
-              onReturn={() => transitionReadLens('manuscript')}
-            />
+          comparisonLens={versionView && activeDocument && (
+            <Suspense fallback={<p className="app-shell__view-loading">Opening…</p>}>
+              <VersionLens
+                view={versionView}
+                documentId={activeDocument.id}
+                sharedId={liveRole !== null ? (activeProject?.sharedId ?? null) : null}
+                page={activeDocument}
+                onReturn={() => transitionReadLens('manuscript')}
+              />
+            </Suspense>
           )}
           banner={crashBanner}
           findBar={findBar}
@@ -5695,16 +5675,11 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
             // Undefined for a production kind that declares none, and the dock then
             // shows no such card — availability follows the pack, not this file.
             sectionNote={publishRecipe?.sectionNote}
-            versions={historyVersions}
-            comparisonSelection={comparisonSelection}
-            onComparisonSelectionChange={setComparisonSelection}
-            onCompareVersions={openComparison}
-            onRestore={(id) => {
-              restoreVersion(id)
-            }}
-            onRenameVersion={renameVersion}
-            onDescribeVersion={describeVersion}
-            onLockDraft={lockDraft}
+            pickedVersion={versionView?.entry.key ?? null}
+            onPickVersion={pickVersion}
+            onVersionRestored={versionRestored}
+            revealLockDraft={revealLockDraft}
+            onLockDraftRevealed={clearPropertiesReveal}
           />
         )}
 

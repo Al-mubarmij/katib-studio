@@ -1,0 +1,292 @@
+/*
+ * VERSION HISTORY (S-7) — the panel in the Properties dock (`VersionHistoryPanel.tsx`) and the
+ * page as it was, the centre read lens (`VersionLens.tsx`). Loaded with them, on demand. The
+ * `.ed-versions-*` and `.ed-version-compare-*` rules came here unchanged from the Versions tab
+ * (`properties.css`) and the History comparison (`editor.css`) this replaces.
+ *
+ * Every colour is a token: each person's changes, and their dot, take one of the five
+ * highlight tokens the carets and the faces already use (`features/cowriting/cowriting.css`,
+ * `features/sharing/sharing.css`); a change whose author is not known takes the comparison's
+ * own neutral highlight and strike, as before.
+ */
+
+/* ---- the panel ------------------------------------------------------------------------ */
+.ed-versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-4);
+}
+
+/* Name this draft — a non-modal inline field + button to name the current state. Same
+   affordance weight as any other flat `.ed-control` action; the field stays flat. */
+.ed-versions-lockbar {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+/* Type, flatness, placeholder ink and focus from `.ed-input` (editor.css). */
+.ed-versions-lock-input {
+  flex: 1;
+  background: transparent;
+  padding-block: var(--w-space-1);
+  padding-inline: 0;
+}
+.ed-versions-lock-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+/* Shape, size, hover and focus from `.ed-control` (see editor.css). */
+.ed-versions-lock-btn {
+  flex: none;
+}
+
+/* "Only show named versions": a label around a checkbox, not a control. */
+.vh-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+  align-self: flex-start;
+  font-family: inherit;
+}
+
+.vh-group {
+  display: grid;
+  gap: var(--w-space-2);
+}
+.vh-group-title {
+  margin: 0;
+}
+
+.ed-versions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ed-versions-item {
+  padding-block: var(--w-space-2);
+  padding-inline: var(--w-space-2);
+  border-block-end: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+}
+.ed-versions-item.is-picked {
+  background: var(--w-surface-sunken);
+}
+
+/* A version, pressed to show its page: its name over its time, or its time alone. */
+.vh-pick {
+  display: grid;
+  gap: var(--w-space-1);
+  inline-size: 100%;
+  text-align: start;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+.vh-pick:hover .vh-pick-name,
+.vh-pick:hover .vh-pick-when {
+  color: var(--w-accent-nile);
+}
+.vh-pick:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--w-radius-control);
+}
+.vh-pick-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In-place naming — flat, no bordered box. It takes the ROLE of the name it replaces
+   (`.w-row-title`), never the field's, so nothing moves under the writer's eye. */
+.ed-versions-name-input {
+  inline-size: 100%;
+  font-family: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.ed-versions-name-input:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The people whose changes a version holds: a dot in each one's colour, then the name. */
+.vh-editors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-1) var(--w-space-3);
+  margin: var(--w-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.vh-editors li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-1);
+}
+.vh-dot {
+  flex: none;
+  inline-size: var(--w-space-2);
+  block-size: var(--w-space-2);
+  border-radius: 50%;
+  background: var(--w-ink-faint);
+}
+.vh-dot[data-color-index='0'] {
+  background: var(--w-mark-red);
+}
+.vh-dot[data-color-index='1'] {
+  background: var(--w-mark-yellow);
+}
+.vh-dot[data-color-index='2'] {
+  background: var(--w-mark-green);
+}
+.vh-dot[data-color-index='3'] {
+  background: var(--w-mark-blue);
+}
+.vh-dot[data-color-index='4'] {
+  background: var(--w-mark-purple);
+}
+
+/* The picked version's own actions, under it. */
+.vh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--w-space-2);
+  margin-block-start: var(--w-space-2);
+}
+
+/* The inline danger-confirm step (C-026): replaces the Restore button in place, with the
+   one honest sentence naming the way back — never a modal. */
+.ed-versions-restore-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+.ed-versions-restore-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* The change note (ADR 0198): the writer's own account of what changed in a version. Its
+   editing form is the Inspector's comment composer. */
+.ed-versions-note-form {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--w-space-2);
+  justify-items: start;
+}
+.ed-versions-note-text {
+  margin: var(--w-space-1) 0 0;
+}
+.ed-versions-note-field {
+  inline-size: 100%;
+  min-block-size: calc(var(--w-space-6) * 2);
+  font-family: inherit;
+  resize: vertical;
+}
+.ed-versions-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2);
+}
+
+.ed-versions-empty,
+.vh-problem {
+  margin: 0;
+}
+.vh-more {
+  align-self: flex-start;
+}
+
+/* ---- the page as it was (the centre read lens) ------------------------------------------ */
+.ed-version-compare {
+  padding: var(--w-space-6);
+  color: var(--w-ink-primary);
+}
+.ed-version-compare-header {
+  display: flex;
+  gap: var(--w-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+  border-block-end: 1px solid var(--w-line-hairline);
+  padding-block-end: var(--w-space-4);
+}
+.ed-version-compare-kicker {
+  margin: 0;
+  font-size: var(--w-text-meta);
+  color: var(--w-ink-secondary);
+}
+.ed-version-compare-header h2 {
+  margin: var(--w-space-1) 0 0;
+  font-family: inherit;
+  font-size: var(--w-text-subtitle);
+}
+.ed-version-compare-return {
+  font-family: inherit;
+  font-size: var(--w-text-body-sm);
+  border: 1px solid var(--w-line-control);
+  border-radius: var(--w-radius-control);
+  background: transparent;
+  padding: var(--w-space-1) var(--w-space-2);
+  cursor: pointer;
+}
+.vh-lens-when {
+  display: block;
+  margin-block-start: var(--w-space-1);
+}
+.vh-lens .vh-editors {
+  margin-block-start: var(--w-space-3);
+}
+.vh-lens-note {
+  margin: var(--w-space-3) 0 0;
+}
+.vh-lens-page {
+  margin-block-start: var(--w-space-6);
+}
+
+/* What changed since the version before: added text on a wash of its author's colour,
+   removed text struck through in it; an author not known takes the neutral pair. */
+.vh-added {
+  background: color-mix(in srgb, var(--w-accent-nile) 16%, transparent);
+}
+.vh-removed {
+  text-decoration: line-through;
+  background: var(--w-surface-sunken);
+}
+.vh-added[data-color-index='0'] {
+  background: var(--w-mark-red-wash);
+}
+.vh-added[data-color-index='1'] {
+  background: var(--w-mark-yellow-wash);
+}
+.vh-added[data-color-index='2'] {
+  background: var(--w-mark-green-wash);
+}
+.vh-added[data-color-index='3'] {
+  background: var(--w-mark-blue-wash);
+}
+.vh-added[data-color-index='4'] {
+  background: var(--w-mark-purple-wash);
+}
+.vh-removed[data-color-index='0'] {
+  text-decoration-color: var(--w-mark-red);
+}
+.vh-removed[data-color-index='1'] {
+  text-decoration-color: var(--w-mark-yellow);
+}
+.vh-removed[data-color-index='2'] {
+  text-decoration-color: var(--w-mark-green);
+}
+.vh-removed[data-color-index='3'] {
+  text-decoration-color: var(--w-mark-blue);
+}
+.vh-removed[data-color-index='4'] {
+  text-decoration-color: var(--w-mark-purple);
+}

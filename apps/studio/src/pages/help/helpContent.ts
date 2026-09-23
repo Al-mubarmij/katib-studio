@@ -684,7 +684,7 @@ const KEYWORDS: HelpPage = {
         },
         {
           term: 'What Undo reaches',
-          note: 'The document you have open, which changes like any other edit and is still unsaved until you save it. Every other document in the job is saved as the change is made, and Properties ▸ History is the way back to those.',
+          note: 'The document you have open, which changes like any other edit and is still unsaved until you save it. Every other document in the job is saved as the change is made, and Properties ▸ Version history is the way back to those.',
         },
         {
           term: 'Taking a keyword off',
@@ -1120,7 +1120,7 @@ const SAVING: HelpPage = {
       items: [
         {
           term: 'Version history',
-          note: 'Properties > History lists every saved version. You can name a milestone, compare exactly two versions side by side, and branch from any point.',
+          note: 'Properties > Version history lists every saved version, the named ones first. Pick one to see its page as it was, with what changed since the version before, then name it or restore it.',
         },
         {
           term: 'The recovery banner',
@@ -1304,7 +1304,7 @@ function repurposingPage(): HelpPage {
       },
       {
         kind: 'para',
-        text: 'A derived document says at the top where it came from, and whether that document has been saved since. It says SAVED, not "out of date", because saves are what the studio actually knows — it has not compared a word of the two, and it never will: you have been rewriting this one on purpose. Nothing is ever updated for you. “See what changed there” opens that document’s own two-version comparison so you can decide what, if anything, to carry over by hand.',
+        text: 'A derived document says at the top where it came from, and whether that document has been saved since. It says SAVED, not "out of date", because saves are what the studio actually knows — it has not compared a word of the two, and it never will: you have been rewriting this one on purpose. Nothing is ever updated for you. “See what changed there” opens that document’s Version history on its newer save, with what changed since the save this one came from, so you can decide what, if anything, to carry over by hand.',
       },
       {
         kind: 'para',

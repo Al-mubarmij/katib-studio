@@ -108,8 +108,9 @@ export function LineageLine() {
           </button>
         )}
         {/* Offered only when BOTH saves are still stored, because history is capped and a
-            button that could not open the lens it names is worse than no button. The lens
-            it opens is the shipped read-only two-version comparison — it writes nothing. */}
+            button that could not open the lens it names is worse than no button. It opens
+            Version history on the newer save, read-only, compared with the older (S-7) —
+            it writes nothing. */}
         {state.comparable && state.fromVersionId && state.latestVersionId && (
           <button
             type="button"

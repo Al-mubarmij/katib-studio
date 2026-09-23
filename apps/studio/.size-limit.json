@@ -79,7 +79,7 @@
   {
     "name": "Hand-off surfaces chunk (gzip, on demand)",
     "path": "dist/assets/handoffSurfaces-*.js",
-    "limit": "28 kB",
+    "limit": "31 kB",
     "gzip": true
   },
   {
@@ -110,6 +110,18 @@
     "name": "Craft tab chunk (gzip, on demand)",
     "path": "dist/assets/CraftTab-*.js",
     "limit": "12 kB",
+    "gzip": true
+  },
+  {
+    "name": "Version history panel chunk (gzip, on demand)",
+    "path": "dist/assets/VersionHistoryPanel-*.js",
+    "limit": "3.5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Version history page chunk (gzip, on demand)",
+    "path": "dist/assets/VersionLens-*.js",
+    "limit": "7 kB",
     "gzip": true
   },
   {

@@ -16,12 +16,14 @@
  * Plain fetch-API types only, so it runs under plain Node `vitest`; `index.ts` passes in the
  * real bindings. `null` means "not one of these routes".
  *
- * Every other `/api/projects` route is sharing (S-5, `sharingRoutes.ts`), reached from here.
+ * Every other `/api/projects` route is version history (S-7, `historyRoutes.ts`) or sharing (S-5,
+ * `sharingRoutes.ts`), reached from here.
  */
 
 import { isId } from '@katib/core/sharedProject'
 import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
 import type { SessionReader } from './auth'
+import { handleHistoryRequest } from './historyRoutes'
 import { roleOn, type ProjectAccessReader } from './projectRoles'
 import { readProjectSeed } from './projectRoom'
 import type { ProjectCreator } from './projectsStore'
@@ -72,6 +74,8 @@ export async function handleProjectRequest(request: Request, url: URL, deps: Pro
   const live = LIVE_PATH.exec(url.pathname)
   if (live) return openLive(request, decodeURIComponent(live[1]!), deps)
   if (url.pathname === PROJECTS_PATH && request.method !== 'GET') return createProject(request, deps)
+  const history = deps.sharing ? await handleHistoryRequest(request, url, deps.sharing) : null
+  if (history) return history
   const shared = deps.sharing ? await handleSharingRequest(request, url, deps.sharing) : null
   return shared ?? textResponse('Not found.', 404)
 }

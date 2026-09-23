@@ -34,8 +34,8 @@ import { describe, expect, it } from 'vitest'
  *
  * It governs `--w-*` ONLY: the studio's shared design tokens, which are always declared
  * in CSS. Component-local properties (`--ed-*`, `--pc-*`, `--dl-*`) are deliberately out,
- * because several are set from JavaScript — `style={{ '--ed-v-depth': depth }}` in
- * `VersionsTab.tsx` is a real one — and a CSS-only scan would report them as missing and
+ * because several are set from JavaScript — the `--ed-right-w` width `EditorPage.tsx`
+ * sets on its grid is a real one — and a CSS-only scan would report them as missing and
  * be wrong. Narrowing to the tokens catches the whole bug class with no false alarm.
  *
  * A reference WITH a fallback — `var(--w-thing, 8px)` — is allowed by design: that is the

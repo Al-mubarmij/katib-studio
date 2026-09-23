@@ -8,9 +8,12 @@
  * queue and is delivered on the next turn, so a test waits for it as it waits for anything
  * else, and `drop` loses whatever was still on its way, as a real drop does.
  *
+ * `history` answers the version history routes (S-7) from the same object.
+ *
  * Not a `.test` file: no assertions live here.
  */
 import type { DatabaseSync as DatabaseSyncInstance } from 'node:sqlite'
+import { may, type ProjectRole } from '@katib/core/sharedProject'
 import { ProjectRoomCore, readProjectSeed, type ProjectPerson } from '../../../../../share/src/projectRoom'
 import { ProjectRoomStore } from '../../../../../share/src/projectRoomStore'
 import { FakeAlarms, FakeBucket, FakeSocket, sqliteProjectSql } from '../../../../../share/src/testSupport/projectRoomFakes'
@@ -43,6 +46,9 @@ export class FakeProjectServer {
   private pumping = false
   private count = 0
 
+  /** The project's id on the server, as `create` was given it. */
+  projectId = ''
+
   private constructor(sql: ReturnType<typeof sqliteProjectSql>['sql']) {
     this.store = new ProjectRoomStore(sql)
     this.core = new ProjectRoomCore({
@@ -68,7 +74,47 @@ export class FakeProjectServer {
     const reading = readProjectSeed(JSON.parse(JSON.stringify(seed)))
     if (!reading.ok) throw new Error(`the seed does not read: ${reading.reason}`)
     await server.core.create(projectId, ownerUserId, reading.seed)
+    server.projectId = projectId
     return server
+  }
+
+  /**
+   * A shared document's version history (S-7): the routes of `apps/share/src/historyRoutes.ts`,
+   * answered from this server's object for a studio signed in as `me`, each person named from
+   * `people` as the Worker names them from the database, and the Worker's role check (anyone
+   * with a role reads; an editor or the owner names and restores). The Worker's own route code
+   * is tested in `apps/share`; it imports the Worker's database types, which this app does not
+   * build with. `null` for a request that is not one of those routes.
+   */
+  async history(request: Request, me: string, people: Readonly<Record<string, { name: string; role: ProjectRole }>>): Promise<Response | null> {
+    const url = new URL(request.url)
+    const found = /^\/api\/projects\/([^/]+)\/documents\/([^/]+)\/versions(?:\/(\d+))?(?:\/(name|restore))?$/.exec(url.pathname)
+    if (!found) return null
+    const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+    const role = people[me]?.role ?? null
+    if (decodeURIComponent(found[1]!) !== this.projectId || !role) return answer({ error: 'no-access' }, 403)
+    const documentId = decodeURIComponent(found[2]!)
+    const id = found[3] === undefined ? null : Number(found[3])
+    const named = (colors: Record<string, number>) =>
+      Object.entries(colors)
+        .map(([userId, color]) => ({ userId, name: people[userId]?.name ?? '', color }))
+        .sort((a, b) => a.color - b.color)
+    if (request.method === 'GET' && id === null) {
+      const before = url.searchParams.get('before')
+      const { colors, ...page } = this.core.listHistory(documentId, before === null ? null : Number(before), 50)
+      return answer({ ...page, people: named(colors) })
+    }
+    if (request.method === 'GET' && id !== null) {
+      const reading = await this.core.historyVersion(documentId, id)
+      if (!reading) return answer({ error: 'not-found' }, 404)
+      const { colors, ...content } = reading
+      return answer({ ...content, people: named(colors) })
+    }
+    if (id === null || !may(role, 'edit')) return answer({ error: 'not-allowed' }, 403)
+    const body = (await request.json()) as { name?: string }
+    if (found[4] === 'name') return this.core.nameVersion(documentId, id, body.name?.trim() || null) ? answer({ ok: true }) : answer({ error: 'not-found' }, 404)
+    const outcome = await this.core.restoreVersion(documentId, id, { userId: me, role }, body.name ?? '')
+    return outcome.ok ? answer({ ok: true, id: outcome.id }) : answer({ error: outcome.reason }, 403)
   }
 
   /** The `WebSocket` class a studio signed in as this person uses. */

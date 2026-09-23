@@ -599,8 +599,8 @@
 }
 /* The name, read or being renamed — the ONE place left to do either in the pane
    (`showTitle={false}` drops the field stack's own Title row). Flat, no bordered box,
-   the same "takes the role of what it replaces" rule `VersionsTab`'s own inline rename
-   follows (`properties.css`'s `.ed-versions-name-input`), so nothing shifts under the
+   the same "takes the role of what it replaces" rule Version history's own inline naming
+   follows (`versionHistory.css`'s `.ed-versions-name-input`), so nothing shifts under the
    writer's eye when the field opens. */
 .mr-pane-section__name,
 .mr-pane-section__name-input {

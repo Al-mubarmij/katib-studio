@@ -469,9 +469,10 @@ export async function persistBackCatalogueDocument(
 }
 
 /**
- * A request to show two of one document's saves side by side. Raised by a derived
- * document's stale line (ADR 0038) and satisfied by the editor page, which owns the
- * comparison lens. Read-only from end to end: nothing on this path writes.
+ * A request to show one of a document's saves compared with another, or with the page as it
+ * is now. Raised by a derived document's stale line (ADR 0038) and by the offline notice's
+ * Compare (S-6b), and satisfied by the editor page, which opens Version history on it (S-7).
+ * Read-only from end to end: nothing on this path writes.
  */
 export interface PendingComparison {
   documentId: string
@@ -2775,8 +2776,9 @@ export function StudioProvider({
   )
 
   /**
-   * THE STALE GUARD'S ONE JUMP. It opens the source and asks the editor page to put the
-   * two named saves side by side in the comparison lens that already ships (`FR-U177`).
+   * THE STALE GUARD'S ONE JUMP. It opens the source and asks the editor page to show the
+   * newer of the two named saves in Version history, compared with the older (`FR-U177`,
+   * S-7).
    *
    * A pending REQUEST rather than a direct call, because the lens lives inside the editor
    * page's own state and the source may not even be the open document yet. The page picks
@@ -5772,11 +5774,10 @@ export function StudioProvider({
    *
    * IT SAYS SO (F4, C-033). This did the work and then said nothing at all — no
    * notice, no sound, and the bar it was typed into simply emptied itself, which is
-   * indistinguishable from the field having been cleared by mistake. The version also
-   * lands at the BOTTOM of the History list, because that list is the version tree in
-   * parent-before-child order and a new save is a child of the last one — so "did that
-   * work?" had no answer anywhere on screen. Naming the draft back is the answer, and
-   * it is the studio's ordinary one-line notice, not a new mechanism.
+   * indistinguishable from the field having been cleared by mistake. Naming the draft
+   * back is the answer, and it is the studio's ordinary one-line notice, not a new
+   * mechanism. Since S-7 the named version stands at the top of Version history, with the
+   * other named versions, and the notice says where.
    */
   const lockDraft = useCallback(
     (label: string) => {
@@ -5788,7 +5789,7 @@ export function StudioProvider({
       bumpVersions()
       // Isolated, because a writer's Arabic draft name inside an English sentence
             // must not drag the punctuation around it (the studio's own rule for notices).
-            setNotice(infoNotice(`Named ${isolateNoticeText(label)}. It is in History, at the end.`))
+            setNotice(infoNotice(`Named ${isolateNoticeText(label)}. It is at the top of Version history.`))
     },
     [bumpVersions, appendVersion],
   )

@@ -46,9 +46,11 @@ import {
   ACCESS_ENDED_CLOSE_CODE,
   decodeClientFrame,
   effectiveRole,
+  collectionsView,
   isGeneralAccess,
   isId,
   isProjectRole,
+  isVersionRecordOf,
   mayEditManuscript,
   mayWriteCollection,
   mayWriteRecord,
@@ -57,11 +59,15 @@ import {
   PieceJoiner,
   PiecesTooLargeError,
   readWireText,
+  restoreChanges,
   SERVER_CLIENT_ID,
   toWireTexts,
+  versionRecords,
   type AddDocumentFrame,
   type ClientFrame,
   type GeneralAccess,
+  type HistoryVersion,
+  type HistoryVersionContent,
   type JoinFrame,
   type MoveSectionFrame,
   type Person,
@@ -76,7 +82,7 @@ import {
   type SubmitRecordsFrame,
   type SubmitStepsFrame,
 } from '@katib/core/sharedProject'
-import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, type ProjectRoomStore } from './projectRoomStore'
+import { CHECKPOINT_EVERY, fitsInARow, MAX_STEPS_BEHIND, type ChangeRow, type HistoryRow, type ProjectRoomStore } from './projectRoomStore'
 
 /** How long after a change the history snapshot is written, if nobody leaves first. */
 export const HISTORY_EVERY_MS = 10 * 60 * 1000
@@ -107,9 +113,11 @@ export interface ProjectAlarms {
   set(scheduledTimeMs: number): Promise<void>
 }
 
-/** Where history snapshots go: the `HISTORY` R2 bucket. */
+/** Where history snapshots go: the `HISTORY` R2 bucket. `get` answers `null` for a key it
+ *  does not hold (S-7 reads the versions back). */
 export interface HistoryBucket {
   put(key: string, body: string, customMetadata: Record<string, string>): Promise<void>
+  get(key: string): Promise<string | null>
 }
 
 export interface ProjectRoomDeps {
@@ -246,6 +254,22 @@ interface LoadedDocument {
 }
 
 const pad = (value: number) => String(value).padStart(12, '0')
+
+/** Where a document's manuscript at one version is kept in R2. */
+export function documentSnapshotKey(projectId: string, documentId: string, version: number): string {
+  return `${projectId}/documents/${encodeURIComponent(documentId)}/${pad(version)}.json`
+}
+
+/** Where the project's records, as they were after one change, are kept in R2. */
+export function recordsSnapshotKey(projectId: string, seq: number): string {
+  return `${projectId}/records/${pad(seq)}.json`
+}
+
+/** The name a restore asked for, kept until the version it names is written. */
+const pendingNameKey = (documentId: string) => `pending_name:${documentId}`
+
+/** How far the history has read the change log for a document that did not change. */
+const checkedKey = (documentId: string) => `history_checked:${documentId}`
 
 export class ProjectRoomCore {
   /** Each open document, rebuilt from storage whenever it is missing (see the header). */
@@ -566,13 +590,13 @@ export class ProjectRoomCore {
     doc: PMNode,
     stepTexts: readonly string[],
     clientIds: readonly string[],
-    change: { userId: string; clientId: string; kind: 'steps' | 'move'; body: unknown },
-    extra?: () => void,
-  ): void {
+    change: { userId: string; clientId: string; kind: 'steps' | 'move' | 'restore'; body: unknown },
+    extra?: (seq: number) => void,
+  ): number {
     const from = loaded.version
     const to = from + stepTexts.length
     let checkpointVersion = loaded.checkpointVersion
-    this.store.transaction(() => {
+    const seq = this.store.transaction(() => {
       this.store.appendSteps(documentId, from, stepTexts.map((json, index) => ({ json, clientId: clientIds[index]! })))
       if (to - checkpointVersion >= CHECKPOINT_EVERY) {
         const checkpoint = JSON.stringify(doc.toJSON())
@@ -583,12 +607,14 @@ export class ProjectRoomCore {
         }
       }
       this.store.trimSteps(documentId, to - MAX_STEPS_BEHIND, checkpointVersion)
-      this.store.appendChange({ at: this.deps.nowMs(), documentId, ...change })
-      extra?.()
+      const changeSeq = this.store.appendChange({ at: this.deps.nowMs(), documentId, ...change })
+      extra?.(changeSeq)
+      return changeSeq
     })
     loaded.version = to
     loaded.doc = doc
     loaded.checkpointVersion = checkpointVersion
+    return seq
   }
 
   private async onMove(socket: ProjectSocket, connection: Connection & { clientId: string }, frame: MoveSectionFrame): Promise<void> {
@@ -620,7 +646,9 @@ export class ProjectRoomCore {
       steps.doc,
       texts,
       json.map(() => SERVER_CLIENT_ID),
-      { userId: connection.userId, clientId: connection.clientId, kind: 'move', body: { sectionId: frame.sectionId, before: frame.before } },
+      // Which steps the move made, so the history can say whose they are (S-7): the steps
+      // themselves carry the server's client id, as every client must apply them as another's.
+      { userId: connection.userId, clientId: connection.clientId, kind: 'move', body: { sectionId: frame.sectionId, before: frame.before, version, steps: texts.length } },
       settle,
     )
     this.broadcast({ t: 'steps', documentId: frame.documentId, version, steps: json, clientIDs: json.map(() => SERVER_CLIENT_ID), move })
@@ -781,55 +809,382 @@ export class ProjectRoomCore {
   }
 
   /**
-   * Writes to R2, under the project's id, each document changed since its last snapshot and
-   * the records if they changed, and checkpoints each document so written. A document's key
-   * ends in its version and the records' in their sequence number, zero-padded, so a listing
-   * by prefix is in order (S-7 builds the list and restore on this).
+   * Writes the history: to R2, under the project's id, each document whose manuscript changed
+   * since its last snapshot, and the records if they changed, checkpointing each document so
+   * written; and, for each document that changed in any way since its last version (its
+   * manuscript, or one of its records, `versionCollections`), a new version in the `history`
+   * table, with whose changes it holds (S-7). A document's key ends in its version and the
+   * records' in their sequence number, zero-padded, so a listing by prefix is in order.
+   *
+   * Everything is read at one moment, before the first write to R2: what arrives while the
+   * snapshots are on their way has a later sequence number and belongs to the next version.
    */
   async writeHistory(): Promise<void> {
     const projectId = this.store.meta('project_id')
     if (projectId === null) return
     const at = this.deps.nowMs()
     const iso = new Date(at).toISOString()
-    let changed = false
-    for (const documentId of this.store.documentIds()) {
+    const seq = this.store.lastChangeSeq()
+    const recordsSeq = this.store.lastRecordsSeq()
+    const recordsWritten = Number(this.store.meta('records_snapshot_seq') ?? '-1')
+    const records = recordsSeq > recordsWritten ? this.store.liveRecords() : null
+
+    const documentIds = this.store.documentIds()
+    const lastSeqs = new Map(documentIds.map((documentId) => [documentId, this.store.lastHistory(documentId)?.seq ?? null]))
+    // Each document's changes are read from its last version, or from where the last write of
+    // the history found none for it, so a document nobody touches is never read back through
+    // the whole change log again.
+    const checkedSeqs = new Map(
+      documentIds.map((documentId) => [documentId, Math.max(lastSeqs.get(documentId) ?? 0, Number(this.store.meta(checkedKey(documentId)) ?? '0'))]),
+    )
+    const oldest = Math.min(seq, ...checkedSeqs.values())
+    const changes = this.store.changesAfter(oldest, seq)
+    const plans: { documentId: string; version: number; doc: PMNode | null; editors: string[] }[] = []
+    for (const documentId of documentIds) {
       const row = this.store.document(documentId)
-      if (!row || row.version <= row.snapshot_version) continue
-      const loaded = this.load(documentId)
-      if (!loaded) continue
-      const { version, doc } = loaded
-      const body = JSON.stringify({ projectId, documentId, version, at: iso, doc: doc.toJSON() })
-      await this.deps.history.put(`${projectId}/documents/${encodeURIComponent(documentId)}/${pad(version)}.json`, body, {
-        at: iso,
-        version: String(version),
-      })
-      changed = true
-      const checkpoint = JSON.stringify(doc.toJSON())
+      if (!row) continue
+      const last = lastSeqs.get(documentId) ?? null
+      const editors = editorsOf(
+        documentId,
+        changes.filter((change) => change.seq > (checkedSeqs.get(documentId) ?? 0)),
+        (collection, id) => this.store.record(collection, id),
+      )
+      const manuscript = row.version > row.snapshot_version
+      if (!manuscript && editors.length === 0 && last !== null) continue
+      const loaded = manuscript ? this.load(documentId) : null
+      if (manuscript && !loaded) continue
+      plans.push({ documentId, version: loaded ? loaded.version : row.snapshot_version, doc: loaded ? loaded.doc : null, editors })
+    }
+    if (plans.length === 0 && records === null) {
       this.store.transaction(() => {
-        this.store.setSnapshotVersion(documentId, version)
-        const now = this.store.document(documentId)
-        if (now && version > now.checkpoint_version && fitsInARow(checkpoint)) {
-          this.store.setCheckpoint(documentId, checkpoint, version)
-          const cached = this.documents.get(documentId)
-          if (cached && cached.checkpointVersion < version) cached.checkpointVersion = version
-        }
+        for (const documentId of documentIds) this.store.setMeta(checkedKey(documentId), String(seq))
       })
+      return
     }
-    const seq = this.store.lastRecordsSeq()
-    const written = Number(this.store.meta('records_snapshot_seq') ?? '-1')
-    if (seq > written) {
-      const body = JSON.stringify({ projectId, seq, at: iso, collections: this.store.liveRecords() })
-      await this.deps.history.put(`${projectId}/records/${pad(seq)}.json`, body, { at: iso, seq: String(seq) })
-      this.store.setMeta('records_snapshot_seq', String(seq))
-      changed = true
+
+    for (const plan of plans) {
+      if (!plan.doc) continue
+      const body = JSON.stringify({ projectId, documentId: plan.documentId, version: plan.version, at: iso, doc: plan.doc.toJSON() })
+      await this.deps.history.put(documentSnapshotKey(projectId, plan.documentId, plan.version), body, { at: iso, version: String(plan.version) })
     }
-    if (changed && this.deps.touch) {
+    if (records !== null) {
+      const body = JSON.stringify({ projectId, seq: recordsSeq, at: iso, collections: records })
+      await this.deps.history.put(recordsSnapshotKey(projectId, recordsSeq), body, { at: iso, seq: String(recordsSeq) })
+    }
+
+    this.store.transaction(() => {
+      for (const plan of plans) {
+        const { documentId, version, doc } = plan
+        if (doc) {
+          this.store.setSnapshotVersion(documentId, version)
+          const now = this.store.document(documentId)
+          const checkpoint = JSON.stringify(doc.toJSON())
+          if (now && version > now.checkpoint_version && fitsInARow(checkpoint)) {
+            this.store.setCheckpoint(documentId, checkpoint, version)
+            const cached = this.documents.get(documentId)
+            if (cached && cached.checkpointVersion < version) cached.checkpointVersion = version
+          }
+        }
+        // Two writes of the history can overlap (the alarm, and the last person leaving):
+        // the one that lands second finds its version already there.
+        if ((this.store.lastHistory(documentId)?.seq ?? -1) >= seq) continue
+        this.store.insertHistory({
+          document_id: documentId,
+          seq,
+          at,
+          version,
+          records_seq: records !== null ? recordsSeq : recordsWritten,
+          editors: JSON.stringify(plan.editors),
+          name: this.takePendingName(documentId, seq),
+        })
+      }
+      if (records !== null) this.store.setMeta('records_snapshot_seq', String(recordsSeq))
+      for (const documentId of documentIds) this.store.setMeta(checkedKey(documentId), String(seq))
+    })
+    if (this.deps.touch) {
       try {
         await this.deps.touch(projectId, at)
       } catch {
         // Only the list's "when it changed" waits for the next write; the history is kept.
       }
     }
+  }
+
+  /** The name a restore asked for, when the version being written holds that restore. */
+  private takePendingName(documentId: string, seq: number): string | null {
+    const text = this.store.meta(pendingNameKey(documentId))
+    if (text === null) return null
+    const pending = JSON.parse(text) as { seq: number; name: string }
+    if (pending.seq > seq) return null
+    this.store.deleteMeta(pendingNameKey(documentId))
+    return pending.name
+  }
+
+  // ---- the history, read and restored (S-7) ------------------------------------------------
+
+  /**
+   * A document's versions, newest first, `limit` at a time: those older than `before` (the
+   * `next` of the page before), and on the first page every named one too. `colors` gives
+   * each person in them their colour: the order of their first change to the project, so a
+   * person keeps one colour on every version and every page.
+   */
+  listHistory(documentId: string, before: number | null, limit: number): HistoryListing {
+    const rows = this.store.history(documentId, before ?? Number.MAX_SAFE_INTEGER, limit + 1)
+    const page = rows.slice(0, limit)
+    const named = before === null ? this.store.namedHistory(documentId) : null
+    const versions = page.map(historyVersionOf)
+    const namedVersions = named ? named.map(historyVersionOf) : null
+    const people = new Set([...versions, ...(namedVersions ?? [])].flatMap((version) => version.editors))
+    return { versions, named: namedVersions, next: rows.length > limit ? page[page.length - 1]!.seq : null, colors: this.colorsFor(people) }
+  }
+
+  /** One version whole: its manuscript and its records as they were, the version before it,
+   *  and the steps between the two with whose each is, while the step log still holds them. */
+  async historyVersion(documentId: string, id: number): Promise<HistoryVersionReading | null> {
+    const projectId = this.store.meta('project_id')
+    const row = projectId === null ? null : this.store.historyRow(documentId, id)
+    if (projectId === null || !row) return null
+    const previous = this.store.previousHistory(documentId, id)
+    const docText = await this.deps.history.get(documentSnapshotKey(projectId, documentId, row.version))
+    const recordsText = await this.deps.history.get(recordsSnapshotKey(projectId, row.records_seq))
+    if (docText === null || recordsText === null) return null
+    const previousText = !previous ? null : previous.version === row.version ? docText : await this.deps.history.get(documentSnapshotKey(projectId, documentId, previous.version))
+    const steps = previous && previousText !== null ? this.stepsBetween(documentId, previous, row) : null
+    const version = historyVersionOf(row)
+    const people = new Set([...version.editors, ...(steps?.authors ?? []).filter((author): author is string => author !== null)])
+    return {
+      version,
+      doc: (JSON.parse(docText) as { doc: unknown }).doc,
+      records: versionRecords((JSON.parse(recordsText) as { collections: RecordsCollections }).collections, documentId),
+      previous: previous && previousText !== null ? { id: previous.seq, at: previous.at, doc: (JSON.parse(previousText) as { doc: unknown }).doc } : null,
+      steps,
+      colors: this.colorsFor(people),
+    }
+  }
+
+  /** Names a version, or takes its name away (`null`). `false` when there is no such version. */
+  nameVersion(documentId: string, id: number, name: string | null): boolean {
+    if (!this.store.historyRow(documentId, id)) return false
+    this.store.setHistoryName(documentId, id, name)
+    return true
+  }
+
+  /**
+   * Restores a version (ADR 0236 §1 point 7; the S-7 brief): the page as it is now is kept as
+   * a version first, as Figma keeps "the current version up until you clicked Restore"
+   * (grounding part A §7); then the document's manuscript and records are set to the
+   * version's as ONE change by the person who restored it, sent to everyone like any other,
+   * and that change is written as a new version with the name the person's studio gave it
+   * ("Restored from [time]"). Nothing before it goes: restoring adds a version on top.
+   */
+  async restoreVersion(documentId: string, id: number, person: { userId: string; role: ProjectRole }, name: string): Promise<RestoreOutcome> {
+    if (!mayEditManuscript(person.role)) return { ok: false, reason: 'not-allowed' }
+    const projectId = this.store.meta('project_id')
+    const row = projectId === null ? null : this.store.historyRow(documentId, id)
+    if (projectId === null || !row) return { ok: false, reason: 'gone' }
+    await this.writeHistory()
+    const docText = await this.deps.history.get(documentSnapshotKey(projectId, documentId, row.version))
+    const recordsText = await this.deps.history.get(recordsSnapshotKey(projectId, row.records_seq))
+    const target = docText === null ? null : readDoc((JSON.parse(docText) as { doc: unknown }).doc)
+    const loaded = this.load(documentId)
+    if (!target || recordsText === null || !loaded) return { ok: false, reason: 'gone' }
+
+    // From here to the sends, nothing waits: the change is worked out on the document and the
+    // records exactly as they stand, and stored before anyone is told.
+    const at = this.deps.nowMs()
+    const steps = replaceSteps(loaded.doc, target)
+    if (!steps) return { ok: false, reason: 'gone' }
+    const sectionIds: string[] = []
+    target.forEach((node) => {
+      if (node.type.name === 'section') sectionIds.push(String(node.attrs.id))
+    })
+    const ops = restoreChanges(
+      collectionsView(this.store.liveRecords()),
+      collectionsView((JSON.parse(recordsText) as { collections: RecordsCollections }).collections),
+      documentId,
+      sectionIds,
+      new Date(at).toISOString(),
+      () => this.deps.newId(),
+    )
+    const rows: { collection: string; id: string; properties: string | null }[] = []
+    const states = new Map<string, RecordState | undefined>()
+    for (const op of ops) {
+      const key = JSON.stringify([op.collection, op.id])
+      const current = states.has(key) ? states.get(key) : this.store.record(op.collection, op.id)
+      states.set(key, nextRecordState(current, op))
+    }
+    for (const [key, state] of states) {
+      if (!state) continue
+      const [collection, recordId] = JSON.parse(key) as [string, string]
+      const properties = state.deleted ? null : JSON.stringify(state.properties)
+      if (properties !== null && !fitsInARow(properties)) return { ok: false, reason: 'too-large' }
+      rows.push({ collection, id: recordId, properties })
+    }
+    const effective = effectiveOps(ops, (collection, recordId) => this.store.record(collection, recordId))
+    const json = steps.steps.map((step): unknown => step.toJSON())
+    const texts = json.map((step) => JSON.stringify(step))
+    if (!texts.every(fitsInARow) || !fitsInARow(JSON.stringify(effective))) return { ok: false, reason: 'too-large' }
+    if (json.length === 0 && effective.length === 0) return { ok: true, id: null }
+
+    const version = loaded.version
+    const change = { userId: person.userId, clientId: SERVER_CLIENT_ID, kind: 'restore' as const, body: { from: id, version, steps: json.length, ops: effective } }
+    const keep = (seq: number) => {
+      for (const record of rows) this.store.putRecord(record.collection, record.id, record.properties)
+      this.store.setMeta(pendingNameKey(documentId), JSON.stringify({ seq, name }))
+    }
+    const seq =
+      json.length > 0
+        ? this.keepSteps(documentId, loaded, steps.doc, texts, json.map(() => SERVER_CLIENT_ID), change, keep)
+        : this.store.transaction(() => {
+            const changeSeq = this.store.appendChange({ at, documentId, ...change })
+            keep(changeSeq)
+            return changeSeq
+          })
+    if (json.length > 0) this.broadcast({ t: 'steps', documentId, version, steps: json, clientIDs: json.map(() => SERVER_CLIENT_ID) })
+    if (effective.length > 0) this.broadcast({ t: 'records', seq, by: person.userId, at, origin: SERVER_CLIENT_ID, ref: 1, ops: effective })
+    await this.armHistory()
+    try {
+      await this.writeHistory()
+    } catch {
+      // The restore is stored; its version is written by the alarm, with its name.
+    }
+    const written = this.store.lastHistory(documentId)
+    return { ok: true, id: written && written.seq >= seq ? written.seq : null }
+  }
+
+  /** The steps from one version to the next, each with whose it is, or `null` when the step log
+   *  no longer holds them all. A step the server made (a move, a restore) is the person's whose
+   *  change made it, which the change log names. */
+  private stepsBetween(documentId: string, from: HistoryRow, to: HistoryRow): HistoryVersionReading['steps'] {
+    if (to.version === from.version) return { steps: [], authors: [] }
+    const rows = this.store.stepsFrom(documentId, from.version).filter((row) => row.version < to.version)
+    if (rows.length !== to.version - from.version || rows[0]?.version !== from.version) return null
+    const changes = this.store.changesAfter(from.seq, to.seq)
+    const people = new Set(changes.map((change) => change.user_id))
+    const made = new Map<number, string>()
+    for (const change of changes) {
+      if (change.document_id !== documentId || (change.kind !== 'move' && change.kind !== 'restore') || change.body === null) continue
+      const body = JSON.parse(change.body) as { version?: unknown; steps?: unknown }
+      if (typeof body.version !== 'number' || typeof body.steps !== 'number') continue
+      for (let version = body.version; version < body.version + body.steps; version += 1) made.set(version, change.user_id)
+    }
+    return {
+      steps: rows.map((row) => JSON.parse(row.step) as unknown),
+      authors: rows.map((row) => {
+        if (row.client_id === SERVER_CLIENT_ID) return made.get(row.version) ?? null
+        // A client's id starts with its person's id (`onJoin` refuses any other).
+        const userId = row.client_id.slice(0, row.client_id.indexOf(':'))
+        return people.has(userId) ? userId : null
+      }),
+    }
+  }
+
+  /** Each of these people's colour: their place in the order of first changes. */
+  private colorsFor(people: ReadonlySet<string>): Record<string, number> {
+    const colors: Record<string, number> = {}
+    if (people.size === 0) return colors
+    this.store.peopleInOrder().forEach((userId, index) => {
+      if (people.has(userId)) colors[userId] = index
+    })
+    return colors
+  }
+}
+
+/** A page of a document's versions, the people in them given as their colours; the Worker
+ *  adds their names (`historyRoutes.ts`). */
+export interface HistoryListing {
+  versions: HistoryVersion[]
+  named: HistoryVersion[] | null
+  next: number | null
+  colors: Record<string, number>
+}
+
+/** One version whole, the people as their colours (see `HistoryListing`). */
+export type HistoryVersionReading = Omit<HistoryVersionContent, 'people'> & { colors: Record<string, number> }
+
+export type RestoreOutcome = { ok: true; id: number | null } | { ok: false; reason: 'not-allowed' | 'gone' | 'too-large' }
+
+function historyVersionOf(row: HistoryRow): HistoryVersion {
+  const editors: unknown = JSON.parse(row.editors)
+  return {
+    id: row.seq,
+    at: row.at,
+    name: row.name,
+    editors: Array.isArray(editors) ? editors.filter((editor): editor is string => typeof editor === 'string') : [],
+  }
+}
+
+/**
+ * The people whose changes, of these, touched this document: its manuscript (typing, a move, a
+ * document added, a restore), its records (`isVersionRecordOf`), or the project as it was
+ * shared, when the document was in it. Each once, in the order of their first such change.
+ */
+function editorsOf(
+  documentId: string,
+  changes: readonly ChangeRow[],
+  stored: (collection: string, id: string) => RecordState | undefined,
+): string[] {
+  const editors: string[] = []
+  const add = (userId: string) => {
+    if (!editors.includes(userId)) editors.push(userId)
+  }
+  for (const change of changes) {
+    switch (change.kind) {
+      case 'steps':
+      case 'move':
+      case 'add-document':
+      case 'restore':
+        if (change.document_id === documentId) add(change.user_id)
+        break
+      case 'create': {
+        const body = change.body === null ? null : (JSON.parse(change.body) as { documents?: unknown })
+        if (Array.isArray(body?.documents) && body.documents.includes(documentId)) add(change.user_id)
+        break
+      }
+      case 'records': {
+        const ops = change.body === null ? [] : (JSON.parse(change.body) as RecordOp[])
+        const touches = ops.some((op) => {
+          const record = stored(op.collection, op.id)
+          const properties = op.op === 'create' ? op.properties : record && !record.deleted ? record.properties : undefined
+          return isVersionRecordOf(documentId, op.collection, op.id, properties)
+        })
+        if (touches) add(change.user_id)
+        break
+      }
+    }
+  }
+  return editors
+}
+
+/**
+ * The steps that make `doc` into `target`: one replacement of the stretch between where they
+ * first and last differ, the way ProseMirror's own view reads a change (`findDiffStart`,
+ * `findDiffEnd`), or the whole content when that does not give `target` exactly. No steps when
+ * they are the same; `null` when neither gives `target`.
+ */
+export function replaceSteps(doc: PMNode, target: PMNode): { steps: readonly Step[]; doc: PMNode } | null {
+  const start = doc.content.findDiffStart(target.content)
+  if (start === null) return { steps: [], doc }
+  const end = doc.content.findDiffEnd(target.content)
+  if (end) {
+    let { a: endA, b: endB } = end
+    const overlap = start - Math.min(endA, endB)
+    if (overlap > 0) {
+      endA += overlap
+      endB += overlap
+    }
+    try {
+      const tr = new Transform(doc).replace(start, endA, target.slice(start, endB))
+      if (tr.doc.eq(target)) return { steps: tr.steps, doc: tr.doc }
+    } catch {
+      // not a replacement that fits; the whole content below
+    }
+  }
+  try {
+    const tr = new Transform(doc).replaceWith(0, doc.content.size, target.content)
+    return tr.doc.eq(target) ? { steps: tr.steps, doc: tr.doc } : null
+  } catch {
+    return null
   }
 }
 

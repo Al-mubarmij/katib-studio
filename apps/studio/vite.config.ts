@@ -85,7 +85,11 @@ export default defineConfig({
         // the budget's entry row (`.size-limit.json`, `dist/assets/index-*.js`) as if every
         // writer loaded it at start. The shared projects' door, which uses the editor's
         // ProseMirror packages without its keymaps, is what first split them out that way.
+        // `prosemirror-changeset` is the one left out (S-7): only Version history's read lens
+        // uses it, so it rides in that lens's own on-demand chunk, not in the one every
+        // writer loads.
         manualChunks(id) {
+          if (/[\\/]node_modules[\\/]prosemirror-changeset[\\/]/.test(id)) return undefined
           if (/[\\/]node_modules[\\/]prosemirror-[a-z-]+[\\/]/.test(id)) return 'prosemirror'
           return undefined
         },

@@ -67,8 +67,15 @@ function mount(repository: CountingDocuments) {
   })
 }
 
-describe('History comparison acceptance', () => {
-  it('compares non-adjacent branch snapshots without touching the live manuscript or its stores', async () => {
+/**
+ * VERSION HISTORY'S PAGE AS IT WAS, ACCEPTED (S-7). It replaced the History comparison, and
+ * what that comparison's acceptance proved holds for it: showing a past version touches
+ * neither the live manuscript nor its stores, every other read lens closes it through the one
+ * transition seam, a comment jump reveals the live page, "Return to manuscript" is the way
+ * back, and naming a draft leaves the version on screen alone.
+ */
+describe('Version history acceptance', () => {
+  it('shows an older version\'s page without touching the live manuscript or its stores', async () => {
     const repository = new CountingDocuments()
     mount(repository)
     const format = listFormats()[0]
@@ -77,26 +84,22 @@ describe('History comparison acceptance', () => {
     const sectionId = studio().activeDocument?.sections[0]?.id
     if (!sectionId) throw new Error('A section is required')
 
-    // Make a root and two sibling branches: the root and the older sibling are not
-    // adjacent in the rendered History graph.
+    // Three saves, the oldest restored and saved again: the oldest is not the one before the
+    // newest, and picking it still shows its own page.
     act(() => studio().editSection(sectionId, { body: 'root' }))
     await act(async () => { await studio().save() })
     const rootVersion = studio().versions(studio().activeDocument!.id)[0]!
     act(() => studio().editSection(sectionId, { body: 'main branch' }))
     await act(async () => { await studio().save() })
-    const mainVersion = studio().versions(studio().activeDocument!.id)[0]!
     act(() => studio().restoreVersion(rootVersion.id))
     act(() => studio().editSection(sectionId, { body: 'other branch' }))
     await act(async () => { await studio().save() })
     act(() => studio().addRangeComment(sectionId, 0, 5, 'Review this exact line'))
 
     act(() => bridge?.versionHistory())
-    const choices = () => [...(host?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? [])]
-    expect(choices()).toHaveLength(3)
-    // Graph order is root → newest child → older child: 0 and 2 are non-adjacent.
-    act(() => choices()[0]?.click())
-    act(() => choices()[2]?.click())
-    expect(host?.querySelector<HTMLButtonElement>('.ed-versions-compare-btn')?.disabled).toBe(false)
+    await lazyViewReady(() => host, '.vh-pick')
+    const picks = () => [...(host?.querySelectorAll<HTMLButtonElement>('.vh-pick') ?? [])]
+    expect(picks()).toHaveLength(3)
 
     const liveBefore = structuredClone(studio().activeDocument)
     const dirtyBefore = studio().dirty
@@ -104,13 +107,16 @@ describe('History comparison acceptance', () => {
     const redoBefore = studio().canRedo
     const saveCallsBefore = repository.save.mock.calls.length
     const versionsBefore = JSON.stringify(studio().versions(liveBefore!.id))
-    act(() => bridge?.compareVersions?.())
+    const showOldest = async () => {
+      act(() => picks()[2]!.click())
+      await lazyViewReady(() => host, '[aria-label="Past version"] .pc-editor')
+    }
+    await showOldest()
 
-    expect(host?.querySelector('[aria-label="Version comparison"]')).not.toBeNull()
+    const lens = host!.querySelector('[aria-label="Past version"]')!
+    expect(lens.querySelector('.pc-editor')?.textContent).toContain('root')
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(true)
     expect(host?.querySelector('[contenteditable="true"]')?.closest('[hidden]')).not.toBeNull()
-    expect(host?.textContent).toContain(rootVersion.label)
-    expect(host?.textContent).toContain(mainVersion.label)
     expect(studio().activeDocument).toEqual(liveBefore)
     expect(studio().dirty).toBe(dirtyBefore)
     expect(studio().canUndo).toBe(undoBefore)
@@ -118,52 +124,63 @@ describe('History comparison acceptance', () => {
     expect(repository.save).toHaveBeenCalledTimes(saveCallsBefore)
     expect(JSON.stringify(studio().versions(liveBefore!.id))).toBe(versionsBefore)
 
-    // Any ordinary read lens closes comparison through the same transition seam.
+    // Any ordinary read lens closes it through the same transition seam.
     act(() => bridge?.toggleReelsLens())
-    expect(host?.querySelector('[aria-label="Version comparison"]')).toBeNull()
+    expect(host?.querySelector('[aria-label="Past version"]')).toBeNull()
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(true)
     act(() => bridge?.toggleReelsLens())
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
 
     // Open it again, then an attached comment jump must reveal and select the live manuscript.
-    act(() => bridge?.compareVersions?.())
+    await showOldest()
     act(() => bridge?.review())
     // The Shelf is fetched on demand now (ADR 0188) — wait for it to really mount.
     await lazyViewReady(() => host, '.ed-shelf')
     const commentJump = [...(host?.querySelectorAll<HTMLButtonElement>('.ed-findings-row') ?? [])]
       .find((button) => button.textContent?.includes('Review this exact line'))
     act(() => commentJump?.click())
-    expect(host?.querySelector('[aria-label="Version comparison"]')).toBeNull()
+    expect(host?.querySelector('[aria-label="Past version"]')).toBeNull()
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Manuscript')
     expect(bridge?.canAddComment).toBe(true)
 
-    // Return from comparison uses that same manuscript transition seam.
-    act(() => bridge?.compareVersions?.())
+    // Return to manuscript uses that same transition seam.
+    act(() => bridge?.versionHistory())
+    await showOldest()
     act(() => host?.querySelector<HTMLButtonElement>('.ed-version-compare-return')?.click())
-    expect(host?.querySelector('[aria-label="Version comparison"]')).toBeNull()
+    expect(host?.querySelector('[aria-label="Past version"]')).toBeNull()
     expect(host?.querySelector<HTMLElement>('.pc-mount')?.hidden).toBe(false)
     expect(studio().activeDocument).toEqual(liveBefore)
     expect(studio().dirty).toBe(dirtyBefore)
     expect(repository.save).toHaveBeenCalledTimes(saveCallsBefore)
 
     /**
-     * A NEW VERSION LEAVES THE A/B PICKS ALONE (F4, C-033) — this used to assert the
-     * opposite, and the opposite was the defect. Adding a version changed the identity
-     * set, and the guard cleared BOTH picks on any identity change, so every ordinary
-     * save and every "Lock draft" silently threw away a comparison the writer had set
-     * up. The production run reported it at Lock draft ("an unrelated control lost its
-     * state because a neighbour was used"); it was never about Lock draft. The rule is
-     * now "a pick survives as long as the version it names does", and neither picked
-     * version goes anywhere when a third one is added.
+     * A NEW VERSION LEAVES THE VERSION ON SCREEN ALONE (F4, C-033): an unrelated control must
+     * not lose its state because a neighbour was used. Naming a draft adds a version; the one
+     * being shown stays shown and picked, and the naming says where it went.
      */
-    act(() => bridge?.versionHistory())
+    await showOldest()
     act(() => studio().lockDraft('A new History node'))
-    expect(host?.textContent).not.toContain('A: not chosen')
-    expect(host?.textContent).not.toContain('B: not chosen')
-    expect(host?.querySelector<HTMLButtonElement>('.ed-versions-compare-btn')?.disabled).toBe(false)
-    // And it says it happened, which is the other half of C-033.
-    expect(host?.textContent).toContain('It is in History, at the end.')
+    expect(host?.querySelector('[aria-label="Past version"]')).not.toBeNull()
+    expect(host?.querySelector('.vh-pick[aria-pressed="true"]')?.textContent).not.toContain('A new History node')
+    expect(host?.textContent).toContain('It is at the top of Version history.')
+  })
+
+  it('opens Version history with the caret in "Name this draft" for File ▸ Name this draft…', async () => {
+    const repository = new CountingDocuments()
+    mount(repository)
+    const format = listFormats()[0]
+    if (!format) throw new Error('A format is required')
+    await act(async () => { await studio().createDocument(format.id, DEFAULT_PROJECT_ID) })
+    act(() => bridge?.lockDraft())
+    // The panel is fetched on demand: it takes the caret itself once it is there.
+    await lazyViewReady(() => host, '.ed-versions-lock-input')
+    const deadline = Date.now() + 5_000
+    while (document.activeElement !== host?.querySelector('.ed-versions-lock-input') && Date.now() < deadline) {
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)) })
+    }
+    expect(document.activeElement).toBe(host?.querySelector('.ed-versions-lock-input'))
+    expect(host?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Version history')
   })
 
   it('leaves Skim and focuses the owning Section when a detached comment is opened', async () => {

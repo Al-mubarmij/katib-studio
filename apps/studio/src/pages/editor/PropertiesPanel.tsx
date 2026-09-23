@@ -1,7 +1,6 @@
 import { lazy, Suspense, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   type DocStatus,
-  type DocumentVersion,
   type Format,
   type MaterialPassageLink,
   type Section,
@@ -10,8 +9,8 @@ import { ChevronRightIcon } from '@/shared/icons'
 import { InspectorTab } from './InspectorTab'
 import { Resizer } from './Resizer'
 import { type CanvasBodySelection } from './canvas/useProseCanvas'
-import { VersionsTab } from './VersionsTab'
 import { TabPanel, TabStrip, type TabSpec } from './TabStrip'
+import type { HistoryEntry } from './versionHistoryModel'
 import './properties.css'
 
 // Craft, fetched when the writer opens the Craft tab (ADR 0188). The dock opens on the
@@ -19,6 +18,11 @@ import './properties.css'
 // choose it never download it. Named export re-mapped to a default for `React.lazy`, the
 // shape the app shell already ships (research/code-splitting-and-bundle-budgets.md §2).
 const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.CraftTab })))
+
+// Version history, fetched when the writer opens its tab (S-7), the same way: the dock opens
+// on the Inspector, and a writer who never looks back through their versions never downloads
+// the list.
+const VersionHistoryPanel = lazy(() => import('./VersionHistoryPanel').then((m) => ({ default: m.VersionHistoryPanel })))
 
 /**
  * The right dock — PROPERTIES (ADR 0013, container 4): properties of what is selected,
@@ -28,7 +32,8 @@ const CraftTab = lazy(() => import('./CraftTab').then((m) => ({ default: m.Craft
  * It holds exactly three tabs and the budget is now FULL (ADR 0013 reserved the third
  * for Craft: "Craft (Method/Ideate/Memory) joins when built"). Inspector is where every
  * new selection-driven capability arrives — as a collapsible GROUP inside it, never as
- * another tab — History is the version graph, and Craft is the pull-only drawer of
+ * another tab — Version history is every version of the open document (S-7, Google Docs'
+ * version history panel; it replaced the version graph), and Craft is the pull-only drawer of
  * structure templates, idea prompts and saved lines. Anything after this replaces
  * something here or needs its own ADR. Materials, Cuts, Review and Rhythm left for the
  * Navigator and the Shelf, which is what stopped this dock being a junk drawer.
@@ -42,7 +47,7 @@ export type PropertiesTab = 'inspector' | 'history' | 'craft'
 
 const TABS: TabSpec<PropertiesTab>[] = [
   { id: 'inspector', label: 'Inspector' },
-  { id: 'history', label: 'History' },
+  { id: 'history', label: 'Version history' },
   { id: 'craft', label: 'Craft' },
 ]
 
@@ -109,16 +114,14 @@ interface PropertiesPanelProps {
   /** The per-section note this project's hand-off recipe declares, if it declares one. */
   sectionNote?: { label: string; blurb: string; hint: string }
 
-  // History data (the version graph + Name this draft)
-  versions: DocumentVersion[]
-  comparisonSelection: readonly string[]
-  onComparisonSelectionChange: (ids: string[]) => void
-  onCompareVersions: () => void
-  onRestore: (versionId: string) => void
-  onRenameVersion: (versionId: string, label: string) => void
-  /** Write (or clear) one version's change note (ADR 0198). */
-  onDescribeVersion: (versionId: string, note: string) => void
-  onLockDraft: (label: string) => void
+  // Version history (S-7): the panel reads the versions and their acts off `useStudio()`, as
+  // Craft does; the page owns which version is showing in the centre.
+  pickedVersion: string | null
+  onPickVersion: (entry: HistoryEntry, entries: readonly HistoryEntry[]) => void
+  onVersionRestored: () => void
+  /** File ▸ Name this draft… asked for the name field. */
+  revealLockDraft?: { token: number } | null
+  onLockDraftRevealed?: () => void
 }
 
 export function PropertiesPanel({
@@ -158,14 +161,11 @@ export function PropertiesPanel({
   revealSourceLink,
   onSourceLinkRevealed,
   sectionNote,
-  versions,
-  comparisonSelection,
-  onComparisonSelectionChange,
-  onCompareVersions,
-  onRestore,
-  onRenameVersion,
-  onDescribeVersion,
-  onLockDraft,
+  pickedVersion,
+  onPickVersion,
+  onVersionRestored,
+  revealLockDraft,
+  onLockDraftRevealed,
 }: PropertiesPanelProps) {
   return (
     <aside className="ed-dock ed-dock--right" aria-label="Properties">
@@ -215,16 +215,15 @@ export function PropertiesPanel({
           />
         )}
         {activeTab === 'history' && (
-          <VersionsTab
-            versions={versions}
-            comparisonSelection={comparisonSelection}
-            onComparisonSelectionChange={onComparisonSelectionChange}
-            onCompare={onCompareVersions}
-            onRestore={onRestore}
-            onRename={onRenameVersion}
-            onDescribe={onDescribeVersion}
-            onLock={onLockDraft}
-          />
+          <Suspense fallback={null}>
+            <VersionHistoryPanel
+              picked={pickedVersion}
+              onPick={onPickVersion}
+              onRestored={onVersionRestored}
+              revealLockDraft={revealLockDraft}
+              onLockDraftRevealed={onLockDraftRevealed}
+            />
+          </Suspense>
         )}
         {/* Craft reads everything else it needs straight off `useStudio()` (the same
             shortcut the Inspector's Takes group takes), so the drawer can grow without

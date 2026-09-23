@@ -61,6 +61,10 @@ export class FakeBucket implements HistoryBucket {
     if (this.failing) throw new Error('R2 is down')
     this.objects.set(key, { body, customMetadata })
   }
+  async get(key: string): Promise<string | null> {
+    if (this.failing) throw new Error('R2 is down')
+    return this.objects.get(key)?.body ?? null
+  }
 }
 
 /** The server end of one connection. What it sends waits in `toClient` until delivered. */

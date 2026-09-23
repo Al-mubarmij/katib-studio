@@ -91,7 +91,7 @@ export type TreeAction =
    * is a SEPARATE action, the same way a section's twisty and its own click are.
    */
   | { kind: 'open-materials-beside' }
-  /** Reveal a list in the container that already owns it (Versions → Properties ▸ History). */
+  /** Reveal a list in the container that already owns it (Versions → Properties ▸ Version history). */
   | { kind: 'reveal'; target: 'history' }
   /** Jump to a section and pulse it. */
   | { kind: 'locate-section'; sectionId: string }
@@ -731,8 +731,8 @@ function pushDocumentGroups(
     count: countOf(input.cuts.length),
   })
 
-  // Versions live in Properties ▸ History (ADR 0013). The tree reveals that home; it
-  // does not grow a second copy of the version graph.
+  // Versions live in Properties ▸ Version history (ADR 0013, S-7). The tree reveals that
+  // home; it does not grow a second copy of the list.
   push({
     id: groupId(docId, 'versions'),
     label: GROUP_LABELS.versions,

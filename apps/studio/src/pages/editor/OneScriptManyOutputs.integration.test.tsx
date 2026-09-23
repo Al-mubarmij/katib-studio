@@ -12,6 +12,7 @@ import {
 } from '@katib/core'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage } from './EditorPage'
 
 /**
@@ -329,13 +330,16 @@ describe('the line a derived document draws (ADR 0038)', () => {
     act(() => {
       button('See what changed there').click()
     })
-    await act(async () => {
-      await Promise.resolve()
-    })
+    // Version history's page as it was (S-7) is fetched on demand: wait for it to mount.
+    await lazyViewReady(() => host, '[aria-label="Past version"] .pc-editor')
 
-    // The comparison lens is up, on the SCRIPT.
+    // The script's newer save is up, on the SCRIPT, with what changed since the save the
+    // newsletter was made from.
     expect(studio().activeDocument?.id).toBe(scriptId)
-    expect(host?.querySelector('.ed-version-compare-section')).not.toBeNull()
+    const lens = host!.querySelector('[aria-label="Past version"]')!
+    const text = (selector: string) => [...lens.querySelectorAll(selector)].map((element) => element.textContent).join(' ')
+    expect(text('.vh-added')).toContain('test')
+    expect(text('del.vh-removed')).toContain('reactor')
     // A read-only lens: neither document changed on disk.
     expect(documents.docs.get(scriptId)).toEqual(scriptBefore)
     expect(documents.docs.get(derived.id)).toEqual(derivedBefore)

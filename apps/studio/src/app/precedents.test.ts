@@ -171,11 +171,15 @@ const CENSUS: readonly string[] = [
   'pages/editor/AdCardLens.tsx',
   // Scrivener's Outliner/Corkboard and Google Docs' Outline:
   'pages/editor/SkimView.tsx',
-  // GitHub's unified diff view and the HTML `<ins>`/`<del>` convention:
-  'pages/editor/VersionComparisonLens.tsx',
-  // Google Docs' named-version naming/restore, combined with a Git-style commit graph —
-  // a real synthesis of two precedents, flagged in the file head for a quick owner look.
-  'pages/editor/VersionsTab.tsx',
+  // Version history (S-7) — Google Docs' version history panel, with Figma's and Notion's
+  // restore that keeps what it replaces, in the Properties dock beside the Inspector; it
+  // replaced the Versions tab and the History comparison. The file head cites the
+  // grounding's part A §7 and the dock's own corpus entry.
+  'pages/editor/VersionHistoryPanel.tsx',
+  // The page as it was — Google Docs' picked version shown in place of the document with
+  // each editor's changes in their colour, Figma's preview in the viewport, and the HTML
+  // `<ins>`/`<del>` convention for a change whose author is not known.
+  'pages/editor/VersionLens.tsx',
   // ADR 0026's pack-declared optional-fields brief form:
   'pages/editor/brief/BriefView.tsx',
   // Kit's linear Sequences list — the per-email "days between this email and the one
