@@ -13,7 +13,8 @@
  * memory, for as long as its window or page is open.
  */
 
-const SERVER_URL = (import.meta.env.VITE_SHARE_SERVER_URL as string | undefined) ?? 'https://share.katibstudio.com'
+/** The studio's server, from the same configuration the account corner reads. */
+export const SERVER_URL = (import.meta.env.VITE_SHARE_SERVER_URL as string | undefined) ?? 'https://share.katibstudio.com'
 
 /** The three roles a person is given (the owner's only by a transfer, S-8). */
 export type ShareRole = 'editor' | 'commenter' | 'viewer'

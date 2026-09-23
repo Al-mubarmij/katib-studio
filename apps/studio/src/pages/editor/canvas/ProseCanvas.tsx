@@ -54,6 +54,7 @@ import {
 } from '@/shared/commandFacts'
 import { useStudio, type EditOptions } from '@/features/session/StudioProvider'
 import { useCoWritingHostContext } from '@/features/cowriting/react/CoWritingHostContext'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { type BuiltContextMenu } from '../ContextMenu'
 import { type MenuBarAction } from '../MenuBar'
 import { roleLabel } from '../InspectorTab'
@@ -747,6 +748,11 @@ export function ProseCanvas({
   // `EditorView` the instant it exists, and is told the instant it goes away.
   const cowritingHost = useCoWritingHostContext()
 
+  // A document in a shared project is edited on the shared state (S-6a, ADR 0236 §4), which
+  // the storage door hands over; the writer's own document has none.
+  const { live } = useStudioStorage()
+  const manuscript = source ? live.manuscript(source.id) : null
+
   const {
     mountRef,
     focusSection,
@@ -764,6 +770,7 @@ export function ProseCanvas({
     doc: source,
     marker,
     onChange,
+    manuscript,
     onViewReady: cowritingHost.onViewReady,
     onPaste: capturePaste,
     onSelectSection,

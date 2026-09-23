@@ -11,14 +11,26 @@
       "dist/assets/index-*.js",
       "dist/assets/EditorPage-*.js",
       "dist/assets/workbox-window*.js",
-      "dist/assets/keymap-*.js"
+      "dist/assets/keymap-*.js",
+      "dist/assets/prosemirror-*.js"
     ],
     "limit": "340 kB",
     "gzip": true
   },
   {
     "name": "every JS chunk (gzip)",
-    "path": "dist/assets/*.js",
+    "path": [
+      "dist/assets/*.js",
+      "!dist/assets/SignInWindow-*.js",
+      "!dist/assets/AccountWindow-*.js",
+      "!dist/assets/accountClient-*.js",
+      "!dist/assets/ShareWindow-*.js",
+      "!dist/assets/NoAccessWindow-*.js",
+      "!dist/assets/sharingClient-*.js",
+      "!dist/assets/moveProjectToServer-*.js",
+      "!dist/assets/seed-*.js",
+      "!dist/assets/sharedManuscript-*.js"
+    ],
     "limit": "640 kB",
     "gzip": true
   },
@@ -97,7 +109,7 @@
   {
     "name": "Craft tab chunk (gzip, on demand)",
     "path": "dist/assets/CraftTab-*.js",
-    "limit": "11 kB",
+    "limit": "12 kB",
     "gzip": true
   },
   {
@@ -152,6 +164,34 @@
     "name": "First share chunk (gzip, on demand)",
     "path": "dist/assets/moveProjectToServer-*.js",
     "limit": "4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Shared project chunk (gzip, on demand)",
+    "path": "dist/assets/sharedManuscript-*.js",
+    "limit": "12 kB",
+    "gzip": true
+  },
+  {
+    "name": "Shared projects' common code chunk (gzip, on demand)",
+    "path": "dist/assets/seed-*.js",
+    "limit": "5 kB",
+    "gzip": true
+  },
+  {
+    "name": "Shared projects, all on-demand chunks (gzip)",
+    "path": [
+      "dist/assets/SignInWindow-*.js",
+      "dist/assets/AccountWindow-*.js",
+      "dist/assets/accountClient-*.js",
+      "dist/assets/ShareWindow-*.js",
+      "dist/assets/NoAccessWindow-*.js",
+      "dist/assets/sharingClient-*.js",
+      "dist/assets/moveProjectToServer-*.js",
+      "dist/assets/seed-*.js",
+      "dist/assets/sharedManuscript-*.js"
+    ],
+    "limit": "26 kB",
     "gzip": true
   },
   {

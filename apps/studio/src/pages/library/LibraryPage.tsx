@@ -35,6 +35,7 @@ import {
   isDefaultProject,
   projectIdOf,
   projectTypeIdOf,
+  type Project,
   type SearchHit,
 } from '@katib/core'
 import { listFormats, listOfferedProjectTypes, projectTypeFor } from '@katib/packs'
@@ -50,6 +51,7 @@ import { NoticeToast } from '@/shared/NoticeToast'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useSharedProjects } from '@/features/sharing/react/useSharedProjects'
+import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { ProjectRow, SharedProjectRow } from './ProjectRow'
 import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
@@ -204,6 +206,14 @@ export function LibraryPage() {
     () => libraryEntries(rows, accountsShown ? { listings, myId } : null, sharedWithMeOnly && listings !== null),
     [rows, accountsShown, listings, myId, sharedWithMeOnly],
   )
+  // A shared project opens through the server (S-6a): the server's own cards, and a project
+  // this machine shared, which S-5 marked with the server's id and which from then on is
+  // never opened from its local copy. Every other card opens as it always has.
+  const openSharedProject = useOpenSharedProject(account)
+  const openEntry = (project: Project) => {
+    if (accountsShown && project.sharedId !== undefined) openSharedProject(project.sharedId)
+    else void openProject(project.id)
+  }
 
   /**
    * WHERE OLDER WRITING LANDS (ADR 0049 §2).
@@ -271,10 +281,15 @@ export function LibraryPage() {
    * project gone can finally have it gone. The default project stays, because there is
    * nowhere for the writing inside it to go.
    */
-  const deleteBlockedReason = (projectId: string): string | null =>
-    isDefaultProject(projectId)
+  // A shared project opens through the server (S-6a), so deleting it here would take its
+  // documents away from everyone in it; deleting a shared project is its owner's, and is
+  // not built yet (ADR 0236 §6, S-8).
+  const deleteBlockedReason = (project: Project): string | null =>
+    isDefaultProject(project.id)
       ? 'This is where writing with no project of its own lives — it cannot be deleted.'
-      : null
+      : accountsShown && project.sharedId !== undefined
+        ? 'A shared project cannot be deleted from here.'
+        : null
 
   // A project the writer just made opens with its name selected, ready to be typed
   // over — the Finder "New Folder" move. Cleared only once the project has actually
@@ -519,16 +534,21 @@ export function LibraryPage() {
               <ul className="project-list">
                 {entries.map((entry) =>
                   entry.kind === 'server' ? (
-                    <SharedProjectRow key={`server-${entry.listing.id}`} listing={entry.listing} ownerName={entry.ownerName} />
+                    <SharedProjectRow
+                      key={`server-${entry.listing.id}`}
+                      listing={entry.listing}
+                      ownerName={entry.ownerName}
+                      onOpen={() => openSharedProject(entry.listing.id)}
+                    />
                   ) : (
                     <ProjectRow
                       key={entry.row.project.id}
                       row={entry.row}
                       shared={entry.shared}
                       ownerName={entry.ownerName}
-                      deleteBlockedReason={deleteBlockedReason(entry.row.project.id)}
+                      deleteBlockedReason={deleteBlockedReason(entry.row.project)}
                       autoRename={entry.row.project.id === justCreatedProjectId}
-                      onOpen={() => void openProject(entry.row.project.id)}
+                      onOpen={() => openEntry(entry.row.project)}
                       onRename={(title) => void renameProject(entry.row.project.id, title)}
                       onDelete={() => void deleteProject(entry.row.project.id)}
                       onExport={() => void exportProject(entry.row.project.id)}

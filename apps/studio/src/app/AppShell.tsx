@@ -34,6 +34,8 @@ import { AccountProvider, useAccountContext } from '@/features/account/react/Acc
 import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { ShareButton } from '@/features/sharing/react/ShareButton'
 import { useProjectLink } from '@/features/sharing/react/useProjectLink'
+import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 
 /**
  * The two lazy screens (ADR 0130). `React.lazy` needs a default export, and both
@@ -381,9 +383,24 @@ function AppShellInner() {
   useEffect(() => {
     if (studio.view !== 'editor') setShareOpen(false)
   }, [studio.view])
-  // A project's link in the address (S-5): held for S-6, and "You need access" when the server
-  // says this person has none.
-  const projectLink = useProjectLink(account)
+  // A project's link in the address (S-5): opened through the server when the person has
+  // access (S-6a), and "You need access" when the server says they have none.
+  const openSharedProject = useOpenSharedProject(account)
+  const projectLink = useProjectLink(account, undefined, openSharedProject)
+  // Signing out leaves every shared project (S-6a): its connection was this person's, and
+  // nothing of it stays open on the screen or on this machine once they are gone.
+  const { live } = useStudioStorage()
+  const studioRef = useRef(studio)
+  studioRef.current = studio
+  const signedIn = account.status.kind === 'signed-in'
+  const wasSignedIn = useRef(signedIn)
+  useEffect(() => {
+    if (wasSignedIn.current && !signedIn) {
+      if (studioRef.current.liveSaveState !== null) studioRef.current.closeDocument()
+      live.keepOnly(null)
+    }
+    wasSignedIn.current = signedIn
+  }, [signedIn, live])
   const noAccessOpen = projectLink.noAccessProjectId !== null
   const [noAccessEverOpened, setNoAccessEverOpened] = useState(false)
   useEffect(() => {
@@ -432,6 +449,7 @@ function AppShellInner() {
       sourceRoleLabel: sourceRoleLabelFor(studio.activeFormat) ?? defaultSourceRoleLabel(),
       dirty: studio.dirty,
       saving: studio.saving,
+      savesAsItChanges: studio.liveSaveState !== null,
       canUndo: studio.canUndo,
       canRedo: studio.canRedo,
       formats,

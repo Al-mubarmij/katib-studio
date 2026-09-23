@@ -49,6 +49,7 @@ import { type ResolvedPos } from 'prosemirror-model'
 import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type CanvasHistory } from '@/features/session/undoRoute'
+import type { LiveManuscript } from '@/shared/persistence/studioStorage'
 import {
   atMenuTrigger,
   cancelTransaction,
@@ -63,6 +64,7 @@ import { bodyPointPosition, matchRanges } from './find'
 import { canvasPlugins, canvasRedoDepth, canvasUndoDepth } from './keymap'
 import { buildCanvasPatch, planCanvasPatch, SYNC_META } from './patch'
 import { attrString, canvasSchema, CANVAS_MARK_NAMES } from './schema'
+import { sharedHeadingView, sharedMarkersPlugin } from './sharedMarkers'
 import {
   canvasDocFromSnapshot,
   canvasSignature,
@@ -169,6 +171,15 @@ export interface ProseCanvasWiring {
    * flows OUT to the provider exactly like typing, with nothing else to add here.
    */
   onViewReady?: (view: EditorView | null) => void
+  /**
+   * The manuscript of a document in a shared project (S-6a, ADR 0236 §4), or nothing for the
+   * writer's own. When it is given, the page is built on its state rather than on `doc`,
+   * every transaction goes through it (so the text is sent as it is typed), and every change
+   * it reports (someone else's, or one the studio made outside the page) is shown as it is.
+   * The studio's own changes reach it through the storage door, never through the patch
+   * below, so a section that only moved is never sent as a delete and an insert.
+   */
+  manuscript?: LiveManuscript | null
 }
 
 /** An open caret menu, as the page needs it: what opened it, what to filter by, where to draw. */
@@ -672,20 +683,27 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     registeredRef.current = seen
   }, [])
 
+  // A shared document's page is built on the shared state, never patched from `doc`.
+  const sharedRef = useRef<LiveManuscript | null>(null)
+
   // One view per open document. Keyed on the document id (empty when there is nothing
-  // to edit), so opening another document builds a fresh page and a fresh history.
-  const mountKey = wiring.doc?.id ?? ''
+  // to edit), so opening another document builds a fresh page and a fresh history; and on
+  // whether it is a shared document's page, which is built another way (S-6a).
+  const mountKey = `${wiring.doc?.id ?? ''}${wiring.manuscript ? ':shared' : ''}`
   useEffect(() => {
     const mount = mountRef.current
     const source = wiringRef.current.doc
     if (!mount || !source) return
     invalidRedoRef.current = 0
+    const shared = wiringRef.current.manuscript ?? null
+    sharedRef.current = shared
 
+    const plugins = canvasPlugins(chromeBox, wiringRef.current.atMenu)
     const view = new EditorView(mount, {
-      state: EditorState.create({
-        doc: docToProse(source, { marker: wiringRef.current.marker }),
-        plugins: canvasPlugins(chromeBox, wiringRef.current.atMenu),
-      }),
+      state: shared
+        ? shared.attach([...plugins, sharedMarkersPlugin(() => wiringRef.current.marker)])
+        : EditorState.create({ doc: docToProse(source, { marker: wiringRef.current.marker }), plugins }),
+      ...(shared ? { nodeViews: { heading: sharedHeadingView } } : {}),
       // Prose-favourable virtual-keyboard hints on the contenteditable root — see
       // CANVAS_EDITOR_ATTRIBUTES (ADR 0110 Phase 6a, AC-4.5). Mobile-only effect; desktop
       // physical typing and spellcheck/autocorrect are untouched.
@@ -706,7 +724,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       dispatchTransaction: (tr: Transaction) => {
         const live = viewRef.current
         if (!live) return
-        const next = live.state.apply(tr)
+        const next = shared ? shared.dispatch(tr) : live.state.apply(tr)
         live.updateState(next)
 
         if (tr.docChanged) {
@@ -759,6 +777,21 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // null makes the patch effect's very next run fall through to the signature
     // check, exactly as it does today, for that one document-open event only.
     lastSnapshotRef.current = null
+    // A shared document's page follows the shared state: someone else's change, or one the
+    // studio made outside the page. The provider reads the same change through the door,
+    // so nothing goes back out; the fingerprint says what the page now holds.
+    const stopFollowing = shared?.subscribe((state) => {
+      if (viewRef.current !== view) return
+      view.updateState(state)
+      const snapshot = snapshotProse(state.doc)
+      echoRef.current = canvasSignature(snapshot)
+      lastSnapshotRef.current = snapshot
+      publishSectionElements()
+      publishHistory()
+      publishBodySelection()
+      publishActiveMarks()
+      publishParagraphDirection()
+    })
     selectedRef.current = null
     publishSectionElements()
     publishHistory()
@@ -791,7 +824,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
       // it, the same ordering `onHistory`/`onBodySelectionChange` below already use for
       // "nothing outside may hold a handle to a page that no longer exists".
       wiringRef.current.onViewReady?.(null)
+      stopFollowing?.()
       view.destroy()
+      shared?.detach()
+      sharedRef.current = null
       // The history goes with the page: nothing outside may hold a handle to a view
       // that no longer exists.
       publishHistory()
@@ -820,7 +856,9 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   const marker = wiring.marker
   useEffect(() => {
     const view = viewRef.current
-    if (!view || !source) return
+    // A shared document's page is never patched from here: the studio's own changes reach
+    // the shared state through the storage door, and the page follows that state (S-6a).
+    if (!view || !source || sharedRef.current) return
     // The identity fast path (ADR 0153, Unit 3), strictly in FRONT of the signature
     // check: on an ordinary keystroke the returning document matches the snapshot the
     // dispatch just pushed out, field by field, and the whole-document serialization

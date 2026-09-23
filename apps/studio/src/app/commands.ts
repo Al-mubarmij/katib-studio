@@ -114,6 +114,9 @@ export interface CommandContext {
   sourceRoleLabel: string
   dirty: boolean
   saving: boolean
+  /** The open document is in a shared project, which saves as it changes (ADR 0236 §1 point 5).
+   *  Absent is false: the writer's own document, which waits for Save (ADR 0011). */
+  savesAsItChanges?: boolean
   canUndo: boolean
   canRedo: boolean
   /**
@@ -740,9 +743,11 @@ const REGISTRY: CommandEntry[] = [
     group: 'save',
     shortcut: 'Mod+S',
     // The key and the menu tell the same story: nothing to save, nothing happens
-    // (and never a second save on top of one still in flight).
-    enabled: (c) => c.dirty && !c.saving,
-    whyDisabled: (c) => (c.saving ? 'Saving now…' : 'Everything here is already saved.'),
+    // (and never a second save on top of one still in flight). A shared project saves as it
+    // changes, so Save stays here, unavailable, and says why (S-6a; Google Docs has no Save).
+    enabled: (c) => c.savesAsItChanges !== true && c.dirty && !c.saving,
+    whyDisabled: (c) =>
+      c.savesAsItChanges === true ? 'This project saves as it changes.' : c.saving ? 'Saving now…' : 'Everything here is already saved.',
     run: (c) => c.save(),
   },
   {

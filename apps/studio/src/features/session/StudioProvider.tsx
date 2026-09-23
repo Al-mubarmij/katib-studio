@@ -259,7 +259,7 @@ import { isBackupReminderDue, type BackupDirectoryHandle, type BackupFolderStatu
 import { type StoragePersistedStatus } from '@/shared/persistence/storagePersistence'
 import { type TrashSummary } from '@/shared/persistence/trashStore'
 import { type ProjectTrashSummary } from '@/shared/persistence/projectTrashStore'
-import { StudioStorageContext, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { StudioStorageContext, type LiveSaveState, type StudioStorage } from '@/shared/persistence/studioStorage'
 import type { readBriefFile } from '@/shared/fileImports'
 import { registerStudioSw } from '@/shared/pwa/registerStudioSw'
 import { downloadBytes, downloadFile } from '@/shared/download'
@@ -1038,6 +1038,12 @@ export interface StudioValue {
   save: () => Promise<void>
   lastSavedAt: string | null
   /**
+   * For a document in a shared project, which saves as it changes (ADR 0236 §1 point 5):
+   * whether its changes have reached the server. `null` for the writer's own, which waits
+   * for Save (ADR 0011) and is never both.
+   */
+  liveSaveState: LiveSaveState | null
+  /**
    * Counts EXPLICIT saves that wrote (⌘S / File ▸ Save) — never an open, a
    * document-creating act or a crash backup, all of which also move `lastSavedAt`. The
    * editor watches it to ask an unnamed project for its name at the moment Word, Pages
@@ -1353,6 +1359,10 @@ export function StudioProvider({
     writeAndRotateBackup,
   } = storage.backupFolder
   const { checkPersisted, requestPersistOnce } = storage.persistence
+  // Projects on the studio's server (S-6a, ADR 0236 §4): what a shared project needs beyond
+  // the stores. The door answers every question for the writer's own documents with "not
+  // one of those", so nothing below changes for them.
+  const live = storage.live
   const [documents, setDocuments] = useState<DocumentSummary[]>([])
   const [trashedDocuments, setTrashedDocuments] = useState<TrashSummary[]>([])
   /** Projects in Trash — the second half of one Trash home (ADR 0141). */
@@ -1855,7 +1865,9 @@ export function StudioProvider({
         activeDocRef.current = next.doc
         editSeqRef.current += 1
         setActiveDocument(next.doc)
-        setDirty(true)
+        // A document in a shared project saves as it changes (ADR 0236 §1 point 5) and is
+        // never dirty; the canvas has already sent what it typed (`record: false`).
+        if (!live.write(next.doc, { manuscript: record })) setDirty(true)
       }
       if (next.takes !== before.takes) {
         takesRef.current = next.takes
@@ -1869,7 +1881,7 @@ export function StudioProvider({
       }
       syncUndoFlags()
     },
-    [syncUndoFlags, canvasDepth, projectOf, writeProject, listCuts, writeTakes],
+    [syncUndoFlags, canvasDepth, projectOf, writeProject, listCuts, writeTakes, live],
   )
 
   /** The document-only door — the shape almost every edit uses. */
@@ -2371,6 +2383,52 @@ export function StudioProvider({
     void refreshProjects()
   }, [refreshProjects])
 
+  // What arrives in a shared project from someone else (S-6a, ADR 0236 §4). Each kind is
+  // read again through the door, the way the studio reads back its own change of it: the
+  // open document, the library's lists, the projects, the takes, the cuts and the saved
+  // lines; and the saving state, for the footer. Nothing arrives for a writer's own.
+  const [, setLiveTick] = useState(0)
+  useEffect(
+    () =>
+      live.subscribe((change) => {
+        switch (change.kind) {
+          case 'document': {
+            if (activeDocRef.current?.id !== change.documentId) return
+            const next = live.read(change.documentId)
+            if (!next) return
+            activeDocRef.current = next
+            setActiveDocument(next)
+            return
+          }
+          case 'documents':
+            void refreshLibrary()
+            return
+          case 'projects':
+            void refreshProjects()
+            return
+          case 'takes': {
+            if (activeDocRef.current?.id !== change.documentId) return
+            takesRef.current = readTakes(change.documentId)
+            setTakes(takesRef.current)
+            return
+          }
+          case 'cuts':
+            bumpCuts()
+            return
+          case 'savedLines':
+            setSavedLines(readSavedLines())
+            return
+          case 'saveState':
+            setLiveTick((tick) => tick + 1)
+            return
+        }
+      }),
+    [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts],
+  )
+  // Read on every render (a change of the saving state makes one): a question the door
+  // answers from what it holds, with no I/O.
+  const liveSaveState = activeDocument ? live.saveState(activeDocument.id) : null
+
   // Debounced crash-backup: whenever the active doc changes while dirty, back it up.
   // Cleanup cancels a pending write when dirty flips false (e.g. after save).
   useEffect(() => {
@@ -2684,10 +2742,12 @@ export function StudioProvider({
       setActiveDocument(doc)
       setLastSavedAt(doc.updatedAt)
       setDirty(false)
-      setBackup(found && found.backedUpAt > doc.updatedAt ? { backedUpAt: found.backedUpAt } : null)
+      // A shared project keeps no crash backup (ADR 0236 §1 point 5): a backup under the
+      // same id is this machine's own copy from before it was shared, never newer work.
+      setBackup(found && found.backedUpAt > doc.updatedAt && live.saveState(id) === null ? { backedUpAt: found.backedUpAt } : null)
       setView('editor')
     },
-    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity, listVersions, readBackup, readTakes],
+    [repository, refreshLibrary, resetHistory, settleTakes, protectVisibleWork, reportHeldBeatIntegrity, listVersions, readBackup, readTakes, live],
   )
 
   useEffect(() => {
@@ -2835,7 +2895,8 @@ export function StudioProvider({
           // Rename changes only the working buffer. It deliberately remains dirty;
           // explicit Save is the one path that checkpoints prose and History together.
           commitEdit(active, stamped)
-          if (!writeBackup(stamped, stamped.updatedAt)) {
+          // A shared project keeps no crash backup: its rename has already gone out.
+          if (live.saveState(id) === null && !writeBackup(stamped, stamped.updatedAt)) {
             setNotice(errorNotice('The new name is still on screen, but it could not be protected yet.'))
           }
         } else {
@@ -2867,7 +2928,7 @@ export function StudioProvider({
       }
       await refreshLibrary()
     },
-    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup],
+    [repository, refreshLibrary, commitEdit, appendVersion, listVersions, writeBackup, live],
   )
 
   // Search never rejects: it answers with an empty result and a visible notice instead.
@@ -4249,9 +4310,20 @@ export function StudioProvider({
 
   const reorderSections = useCallback(
     (fromId: string, toId: string) => {
+      // In a shared project a move goes to the server as what the person meant, "this
+      // section before that one", and comes back as the server's steps (ADR 0236 §4,
+      // "Moves"); nothing moves here until it does.
+      const cur = activeDocRef.current
+      if (cur) {
+        const order = reorderSectionsPure(cur, fromId, toId).sections.map((section) => section.id)
+        const at = order.indexOf(fromId)
+        if (at !== -1 && order.join() !== cur.sections.map((section) => section.id).join()) {
+          if (live.moveSection(cur.id, fromId, order[at + 1] ?? null)) return
+        }
+      }
       applyEdit((cur) => reorderSectionsPure(cur, fromId, toId))
     },
-    [applyEdit],
+    [applyEdit, live],
   )
 
   /**
@@ -5275,7 +5347,7 @@ export function StudioProvider({
         activeDocRef.current = doc
         editSeqRef.current += 1
         setActiveDocument(doc)
-        setDirty(true)
+        if (!live.write(doc, { manuscript: true })) setDirty(true)
       }
       if (filed !== takesRef.current) {
         takesRef.current = filed
@@ -5288,7 +5360,7 @@ export function StudioProvider({
       bumpCuts()
       syncUndoFlags()
     },
-    [syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes],
+    [syncUndoFlags, bumpCuts, projectOf, writeProject, listCuts, replaceCutsVerifiedAtomic, writeTakes, live],
   )
 
   /** The snapshot of RIGHT NOW — what a step back puts on the redo pile. */
@@ -5344,6 +5416,8 @@ export function StudioProvider({
   const save = useCallback(async () => {
     const doc = activeDocRef.current
     if (!doc) return
+    // A shared project saves as it changes: there is nothing for Save to do (ADR 0236 §1).
+    if (live.saveState(doc.id) !== null) return
     if (!reportHeldBeatIntegrity(doc)) return
     const seqAtStart = editSeqRef.current
     setSaving(true)
@@ -5431,7 +5505,7 @@ export function StudioProvider({
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, appendVersion, clearBackup, listVersions, requestPersistOnce])
+  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, appendVersion, clearBackup, listVersions, requestPersistOnce, live])
   useEffect(() => {
     saveRef.current = save
   }, [save])
@@ -5976,6 +6050,7 @@ export function StudioProvider({
       saving,
       save,
       lastSavedAt,
+      liveSaveState,
       savedTick,
       versions,
       restoreVersion,
@@ -6165,6 +6240,7 @@ export function StudioProvider({
       saving,
       save,
       lastSavedAt,
+      liveSaveState,
       savedTick,
       versions,
       restoreVersion,

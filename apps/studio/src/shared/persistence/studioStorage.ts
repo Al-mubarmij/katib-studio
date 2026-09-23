@@ -20,9 +20,16 @@
  * function stays synchronous; an async one stays async (`docs/studio/reference/
  * co-writing-whole-project-grounding-2026-09-23.md` part 1 §3 lists every one).
  *
+ * A PROJECT ON THE SERVER (S-6a, ADR 0236 §4 "Each device's copy") gets a door of its own:
+ * `features/sharing/sharedProjects.ts` wraps the writer's door and routes, by id, a shared
+ * project's documents, its project record, and its takes, cuts and saved lines to that
+ * project's `SharedProjectClient`, leaving everything that belongs to the writer here. The
+ * `live` member below is what such a project needs beyond the stores; the writer's own door
+ * holds no shared project, so every answer it gives is "not one of those" (`noSharedProjects`).
+ *
  * TWO DOORS:
  *  - `createBrowserStorage()` wires today's real modules — IndexedDB-or-localStorage,
- *    unchanged. This is the writer's door, and the only one main.tsx uses today.
+ *    unchanged. This is the writer's door, and main.tsx wraps it in the shared projects'.
  *  - `createMemoryStorage()` is the same interface over in-memory state. It never
  *    touches `localStorage`, `sessionStorage`, `indexedDB`, `navigator.storage` or the
  *    File System Access API. Nothing calls it in production yet — T1-10 boots the
@@ -36,6 +43,7 @@
  * everywhere, exactly as today (`storageDoor.test.ts` keeps this list, as data).
  */
 import { createContext, useContext } from 'react'
+import type { EditorState, Plugin, Transaction } from 'prosemirror-state'
 import type {
   DocTakes,
   DocumentRepository,
@@ -155,6 +163,43 @@ export interface KeyValueStore {
   set: (key: string, value: string) => void
 }
 
+/** Whether a shared project's changes have reached the server (ADR 0236 §1 point 5). */
+export type LiveSaveState = 'saving' | 'saved' | 'offline'
+
+/**
+ * Something that changed in a shared project and not by this studio's own hand: someone
+ * else's change, the server's answer, or the connection. The provider re-reads what each one
+ * touches through the door (S-6a).
+ */
+export type LiveChange =
+  | { kind: 'document'; documentId: string }
+  | { kind: 'documents' }
+  | { kind: 'projects' }
+  | { kind: 'takes'; documentId: string }
+  | { kind: 'cuts'; documentId: string }
+  | { kind: 'savedLines' }
+  | { kind: 'saveState' }
+
+/** How opening a shared project went. `documentId` is the one to land on. */
+export type LiveOpenOutcome =
+  | { ok: true; projectId: string; documentId: string | null }
+  | { ok: false; reason: 'failed' }
+
+/**
+ * A shared document's manuscript, for the one canvas that edits it (S-6a): the canvas mounts
+ * its view on this state, sends every transaction through `dispatch`, and follows `subscribe`
+ * for every change that did not come from its own `dispatch`.
+ */
+export interface LiveManuscript {
+  /** The state, with the canvas's own plugins beside the shared project's. */
+  attach: (plugins: readonly Plugin[]) => EditorState
+  /** A transaction made from the current state: applied, sent, and the new state. */
+  dispatch: (tr: Transaction) => EditorState
+  subscribe: (listener: (state: EditorState) => void) => () => void
+  /** The canvas went; its plugins go with it. */
+  detach: () => void
+}
+
 /** Every store the studio touches, behind one door (ADR 0235 §4/§5). See this file's
  *  own header for what "behind one door" does and does not change. */
 // Every member below is written as a PROPERTY of function type (`foo: (x) => y`),
@@ -272,6 +317,43 @@ export interface StudioStorage {
   }
   /** The writer's own view state, kept by key — see `KeyValueStore`'s own doc. */
   viewState: KeyValueStore
+  /** Projects on the studio's server (S-6a): see this file's own header. */
+  live: {
+    /** `null` for a document that waits for Save (ADR 0011); for one in a shared project,
+     *  whether its changes have reached the server. */
+    saveState: (documentId: string) => LiveSaveState | null
+    /**
+     * Writes a changed document at once when it is in a shared project, and answers whether
+     * it did. `manuscript: false` when the canvas already sent the text as it was typed.
+     */
+    write: (document: StudioDocument, options: { manuscript: boolean }) => boolean
+    /** Sends a section move as what the person meant (ADR 0236 §4, "Moves"), and answers
+     *  whether it did; `before` is the section it goes before, `null` for the end. */
+    moveSection: (documentId: string, sectionId: string, before: string | null) => boolean
+    /** The manuscript a canvas edits, for a document in a shared project. */
+    manuscript: (documentId: string) => LiveManuscript | null
+    /** A document in a shared project, read now. */
+    read: (documentId: string) => StudioDocument | null
+    subscribe: (listener: (change: LiveChange) => void) => () => void
+    /** Opens a shared project through the server, as this person. */
+    open: (sharedId: string, userId: string) => Promise<LiveOpenOutcome>
+    /** Keeps this shared project open (`null`: none) and closes the others. */
+    keepOnly: (sharedId: string | null) => void
+  }
+}
+
+/** The `live` member of a door that holds no shared project. */
+export function noSharedProjects(): StudioStorage['live'] {
+  return {
+    saveState: () => null,
+    write: () => false,
+    moveSection: () => false,
+    manuscript: () => null,
+    read: () => null,
+    subscribe: () => () => {},
+    open: () => Promise.resolve({ ok: false, reason: 'failed' }),
+    keepOnly: () => {},
+  }
 }
 
 /* ---------------------------------------------------------------------------------- */
@@ -396,6 +478,7 @@ export function createBrowserStorage(overrides?: {
       },
     },
     viewState: browserViewState(),
+    live: noSharedProjects(),
   }
 }
 
@@ -852,6 +935,7 @@ export function createMemoryStorage(): StudioStorage {
       },
     },
     viewState: memoryKeyValueStore(),
+    live: noSharedProjects(),
   }
 }
 

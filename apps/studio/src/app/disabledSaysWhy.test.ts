@@ -253,6 +253,32 @@ describe('every greyed row says why (F4, C-041)', () => {
 })
 
 /**
+ * SAVE, FOR A SHARED PROJECT (S-6a; ADR 0236 §1 point 5). A shared project saves as it
+ * changes, so Save stays in the File menu, unavailable, with the reason on hover, as every
+ * greyed row here says why; for the writer's own document it is what it always was.
+ */
+describe('Save, for a shared project', () => {
+  const saveRow = (ctx: CommandContext) => buildMenus(ctx).flatMap((menu) => actionRows(menu.items)).find((row) => row.id === 'file.save')!
+  const open = (overrides: Partial<CommandContext>) =>
+    libraryCtx({ view: 'editor', hasDocument: true, documentTitle: 'A script', formatLabel: 'Video script', editor: editorBridge(), ...overrides })
+
+  it('stays in the menu, unavailable, and says the project saves as it changes', () => {
+    for (const dirty of [false, true]) {
+      const row = saveRow(open({ savesAsItChanges: true, dirty }))
+      expect(row.disabled).toBe(true)
+      expect(row.disabledReason).toBe('This project saves as it changes.')
+    }
+  })
+
+  it('is unchanged for the writer\'s own document', () => {
+    expect(saveRow(open({ dirty: true })).disabled).toBeFalsy()
+    const clean = saveRow(open({ dirty: false }))
+    expect(clean.disabled).toBe(true)
+    expect(clean.disabledReason).toBe('Everything here is already saved.')
+  })
+})
+
+/**
  * A COPY OF WHICH PROJECT? (acceptance walkthrough, 2026-08-20)
  *
  * `File ▸ Copy this project to a file (.ktb)…` was the one row in its group with no availability

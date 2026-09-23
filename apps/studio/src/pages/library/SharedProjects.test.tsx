@@ -112,7 +112,8 @@ describe('the library\'s shared projects', () => {
     const theirs = card('Their show')
     expect(theirs.querySelector('.project-shared')).not.toBeNull()
     expect(theirs.textContent).toContain('Owned by Sam')
-    expect(theirs.querySelector('button[aria-label="Open Their show"]')!.getAttribute('aria-disabled')).toBe('true')
+    // Live since S-6a, which opens a shared project through the server (S-5 had it greyed).
+    expect(theirs.querySelector('button[aria-label="Open Their show"]')!.hasAttribute('aria-disabled')).toBe(false)
 
     const filter = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Shared with me')!
     expect(filter.getAttribute('aria-pressed')).toBe('false')

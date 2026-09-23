@@ -1,0 +1,101 @@
+/**
+ * A door per project (S-6a; ADR 0236 §4, "Each device's copy"): the one place the studio
+ * routes by id between the writer's own door (T1-8's `StudioStorage`, which it wraps) and the
+ * door of a project open through the studio's server (`sharedProjectsEngine.ts`). A shared
+ * project's documents, its project record, and its takes, cuts and saved lines go to the
+ * shared door; everything that belongs to the writer (preferences, view state, versions, the
+ * Trash, the backup folder, the crash backup, the import journal, the browser's persistence)
+ * stays on their own. `StudioProvider` reads this door as it read the writer's, and the
+ * library, the Trash and `projectsStore` see a shared project as they see any project.
+ *
+ * Until a shared project is first opened, every call is the writer's own door's, unchanged:
+ * the shared door is loaded on demand (`load`), ADR 0188's idiom, so nothing of it reaches a
+ * writer who never opens one. Building this door calls nothing on the writer's.
+ */
+import type { LiveChange, StudioStorage } from '@/shared/persistence/studioStorage'
+import type { SharedProjectsDoor } from './sharedProjectsEngine'
+
+/** Builds the shared projects' door over the writer's, telling `emit` what arrives. */
+export type LoadSharedProjectsDoor = (own: StudioStorage, emit: (change: LiveChange) => void) => Promise<SharedProjectsDoor>
+
+export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsDoor): StudioStorage {
+  let shared: SharedProjectsDoor | null = null
+  let loading: Promise<SharedProjectsDoor> | null = null
+  const listeners = new Set<(change: LiveChange) => void>()
+  const emit = (change: LiveChange): void => {
+    for (const listener of [...listeners]) listener(change)
+  }
+  /** The door that answers now: the shared projects' once one has been opened. */
+  const door = (): Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines'> => shared ?? own
+
+  return {
+    documents: {
+      list: () => door().documents.list(),
+      get: (id) => door().documents.get(id),
+      save: (doc) => door().documents.save(doc),
+      delete: (id) => door().documents.delete(id),
+    },
+    projects: {
+      list: () => door().projects.list(),
+      save: (project) => door().projects.save(project),
+      delete: (id) => door().projects.delete(id),
+    },
+    takes: {
+      readTakes: (docId) => door().takes.readTakes(docId),
+      writeTakes: (docId, takes) => door().takes.writeTakes(docId, takes),
+      clearTakes: (docId) => door().takes.clearTakes(docId),
+      readTakesState: () => door().takes.readTakesState(),
+      writeTakesStateVerified: (state) => door().takes.writeTakesStateVerified(state),
+      writeTakesVerified: (docId, takes) => door().takes.writeTakesVerified(docId, takes),
+    },
+    cuts: {
+      appendCut: (cut) => door().cuts.appendCut(cut),
+      appendCutVerified: (cut) => door().cuts.appendCutVerified(cut),
+      listCuts: (docId) => door().cuts.listCuts(docId),
+      removeCut: (cutId) => door().cuts.removeCut(cutId),
+      removeCutVerified: (cutId) => door().cuts.removeCutVerified(cutId),
+      clearCuts: (docId) => door().cuts.clearCuts(docId),
+      readCutsState: () => door().cuts.readCutsState(),
+      writeCutsStateVerified: (state) => door().cuts.writeCutsStateVerified(state),
+      replaceCutsVerified: (docId, cuts) => door().cuts.replaceCutsVerified(docId, cuts),
+      replaceCutsVerifiedAtomic: (docId, cuts) => door().cuts.replaceCutsVerifiedAtomic(docId, cuts),
+    },
+    savedLines: {
+      readSavedLines: () => door().savedLines.readSavedLines(),
+      writeSavedLines: (lines) => door().savedLines.writeSavedLines(lines),
+      writeSavedLinesVerified: (lines) => door().savedLines.writeSavedLinesVerified(lines),
+    },
+    versions: own.versions,
+    trash: own.trash,
+    projectTrash: own.projectTrash,
+    crashBackup: own.crashBackup,
+    importJournal: own.importJournal,
+    backupFolder: own.backupFolder,
+    persistence: own.persistence,
+    preferences: own.preferences,
+    viewState: own.viewState,
+    live: {
+      saveState: (documentId) => shared?.live.saveState(documentId) ?? null,
+      write: (document, options) => shared?.live.write(document, options) ?? false,
+      moveSection: (documentId, sectionId, before) => shared?.live.moveSection(documentId, sectionId, before) ?? false,
+      manuscript: (documentId) => shared?.live.manuscript(documentId) ?? null,
+      read: (documentId) => shared?.live.read(documentId) ?? null,
+      subscribe: (listener) => {
+        listeners.add(listener)
+        return () => {
+          listeners.delete(listener)
+        }
+      },
+      async open(sharedId, userId) {
+        try {
+          shared ??= await (loading ??= load(own, emit))
+        } catch {
+          loading = null
+          return { ok: false, reason: 'failed' }
+        }
+        return shared.live.open(sharedId, userId)
+      },
+      keepOnly: (sharedId) => shared?.live.keepOnly(sharedId),
+    },
+  }
+}

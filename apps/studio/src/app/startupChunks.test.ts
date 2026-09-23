@@ -117,6 +117,13 @@ const ON_DEMAND: readonly { surface: string; module: string; row: string | null 
     module: 'apps/studio/src/pages/cowriting/CoWritingWindow.tsx',
     row: 'Write together window chunk (gzip, on demand)',
   },
+  {
+    // The shared projects' door (S-6a): loaded the first time a shared project is opened,
+    // so nothing of it reaches a writer who never opens one.
+    surface: "a shared project's door (S-6a, ADR 0236)",
+    module: 'apps/studio/src/pages/share/sharedManuscript.ts',
+    row: 'Shared project chunk (gzip, on demand)',
+  },
 ]
 
 /** What `all JS a writer loads` is allowed to name — the chunks loaded before any choice. */
@@ -130,6 +137,11 @@ const ALWAYS_LOADED_GLOBS = [
   // duplicating it. Every writer who opens a document still downloads it, exactly as
   // before the split; it simply no longer arrives folded inside EditorPage's own file.
   'dist/assets/keymap-*.js',
+  // Every ProseMirror package, in one chunk of its own name (S-6a, `vite.config.ts`): the
+  // editor loads it, so every writer who opens a document downloads it. Before S-6a it was
+  // folded inside `keymap-*.js`; the shared projects' door uses it too, and it now arrives
+  // as its own file rather than as a chunk the entry row's `index-*` glob would count.
+  'dist/assets/prosemirror-*.js',
 ]
 
 /** Comments can hold example imports; the bundler does not read them and neither do we. */
@@ -274,7 +286,17 @@ describe('the startup path holds only what a writer needs before choosing anythi
 
   it('nothing escapes measurement: one row sums every chunk', () => {
     const total = budget.find((entry) => entry.name === 'every JS chunk (gzip)')
-    expect(total?.path, 'the total row must sum every built chunk').toBe('dist/assets/*.js')
+    const paths = Array.isArray(total?.path) ? total.path : [total?.path]
+    expect(paths[0], 'the total row must sum every built chunk').toBe('dist/assets/*.js')
+    // The one family it leaves out, the shared projects' on-demand chunks (S-6a, ADR 0129's
+    // 2026-09-05 addendum), is summed on a row of its own, glob for glob, so nothing it
+    // excludes goes unmeasured (`sharedProjectsBudget.test.ts` pins each glob to its module).
+    const family = budget.find((entry) => entry.name === 'Shared projects, all on-demand chunks (gzip)')
+    const summed = Array.isArray(family?.path) ? family.path : [family?.path]
+    for (const excluded of paths.slice(1)) {
+      expect(String(excluded).startsWith('!'), `${String(excluded)} is not an exclusion`).toBe(true)
+      expect(summed, `${String(excluded)} is left out of the total and summed nowhere`).toContain(String(excluded).slice(1))
+    }
   })
 
   it('the on-demand table and the app agree on where the studio root is', () => {

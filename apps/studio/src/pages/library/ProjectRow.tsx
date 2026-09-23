@@ -80,26 +80,29 @@ function OwnedBy({ name }: { name: string }) {
   )
 }
 
-/** Why a card for a project that is only on the server does not open yet (S-6 opens it). */
-const SERVER_ONLY_WHY = 'Shared projects on the server do not open here yet.'
-
 /**
  * A PROJECT SHARED WITH THE WRITER THAT IS NOT ON THIS MACHINE (S-5): the server's own listing
  * as a card of the same shape — its name, the shared mark, its owner when that is someone
- * else, and when it last changed. Its heading control stays in place, greyed with its reason
- * (the house rule, ADR 0047), until S-6 opens a shared project through the server; it has no
- * ⋯ menu, because nothing on this machine can be renamed, downloaded or deleted.
+ * else, and when it last changed. Pressing it opens the project through the server (S-6a), as
+ * every other card opens its project; it has no ⋯ menu, because nothing on this machine can be
+ * renamed, downloaded or deleted.
  */
-export function SharedProjectRow({ listing, ownerName }: { listing: SharedListing; ownerName: string | null }) {
+export function SharedProjectRow({
+  listing,
+  ownerName,
+  onOpen,
+}: {
+  listing: SharedListing
+  ownerName: string | null
+  onOpen: () => void
+}) {
   return (
     <li className="project-card">
       <div className="project-card__head">
         <h2 className="w-subject project-name">
-          <Tooltip label={SERVER_ONLY_WHY}>
-            <button type="button" className="project-open" aria-label={`Open ${listing.name}`} aria-disabled="true">
-              <Bidi>{listing.name}</Bidi>
-            </button>
-          </Tooltip>
+          <button type="button" className="project-open" aria-label={`Open ${listing.name}`} onClick={onOpen}>
+            <Bidi>{listing.name}</Bidi>
+          </button>
         </h2>
       </div>
       <span className="w-meta project-meta">

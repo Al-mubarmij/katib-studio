@@ -1,0 +1,69 @@
+/**
+ * Opening a shared project (S-6a; ADR 0236 §1 point 4): from the library's shared projects,
+ * from a project this machine shared (S-5 kept the server's id on it, and from then on it
+ * opens through the server, never from its local copy), and from a project's link. Signed
+ * out, the person is asked to sign in first (S-4's window), and the project opens once they
+ * are in, as Google Docs opens a shared file after sign-in; the press is remembered until
+ * then, never stored anywhere.
+ *
+ * The studio joins the project through the storage door (`live.open`), which opens the
+ * socket and waits for the project to arrive, then lands on the document the writer last had
+ * open in it, or its first (`openDocument`, the provider's own opening, reading the shared
+ * document through the door); a caller that is already in one of its documents (the Share
+ * dialog, the moment a project first moves to the server) stays in it. Only the project just
+ * opened is kept open; any other is closed once its changes have reached the server.
+ */
+import { useCallback, useEffect, useRef } from 'react'
+import type { AccountState } from '@/features/account/react/useAccountState'
+import { useStudio } from '@/features/session/StudioProvider'
+import { errorNotice } from '@/features/session/notice'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
+
+export function useOpenSharedProject(
+  account: Pick<AccountState, 'status' | 'openSignIn'>,
+): (sharedId: string, documentId?: string) => void {
+  const studio = useStudio()
+  const { live } = useStudioStorage()
+  // The latest of each, read by the callbacks below without re-making them on every render.
+  const studioRef = useRef(studio)
+  studioRef.current = studio
+  const accountRef = useRef(account)
+  accountRef.current = account
+  const waiting = useRef<{ sharedId: string; documentId?: string } | null>(null)
+
+  const open = useCallback(
+    async (sharedId: string, userId: string, documentId?: string) => {
+      const outcome = await live.open(sharedId, userId)
+      if (!outcome.ok) {
+        studioRef.current.showNotice(errorNotice('This project could not be opened. Try again.'))
+        return
+      }
+      live.keepOnly(sharedId)
+      const landing = documentId ?? outcome.documentId
+      if (landing !== null) await studioRef.current.openDocument(landing)
+      else await studioRef.current.openProject(outcome.projectId)
+    },
+    [live],
+  )
+
+  const personId = account.status.kind === 'signed-in' ? account.status.person.id : null
+  useEffect(() => {
+    const pending = waiting.current
+    if (pending === null || personId === null) return
+    waiting.current = null
+    void open(pending.sharedId, personId, pending.documentId)
+  }, [personId, open])
+
+  return useCallback(
+    (sharedId: string, documentId?: string) => {
+      const { status, openSignIn } = accountRef.current
+      if (status.kind === 'signed-in') {
+        void open(sharedId, status.person.id, documentId)
+      } else if (status.kind === 'signed-out') {
+        waiting.current = { sharedId, documentId }
+        openSignIn()
+      }
+    },
+    [open],
+  )
+}

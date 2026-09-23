@@ -33,6 +33,7 @@ import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
+import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import type {
   AccessRequest,
   LinkAccess,
@@ -82,6 +83,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   const { showNotice } = studio
   const storage = useStudioStorage()
   const account = useAccountContext()
+  const openSharedProject = useOpenSharedProject(account)
   const person = account.status.kind === 'signed-in' ? account.status.person : null
   const sharedId = project?.sharedId ?? null
 
@@ -157,6 +159,9 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
           return null
         }
         await studio.linkProjectToServer(project.id, outcome.value)
+        // From now on the project is the server's (S-6a): the studio goes on in it there, in
+        // the same document, so what is written next is shared as it is written.
+        openSharedProject(outcome.value, studio.activeDocument?.id)
         return outcome.value
       })().finally(() => {
         moving.current = null

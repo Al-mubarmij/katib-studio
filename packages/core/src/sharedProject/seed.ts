@@ -57,7 +57,7 @@ import { orderKeyBetween } from './orderKey'
 import type { RecordProperties } from './records'
 
 /** A section's fields that are its manuscript; every other field goes in `sections`. */
-const SECTION_MANUSCRIPT_FIELDS: ReadonlySet<string> = new Set(['id', 'role', 'title', 'body', 'marks', 'paragraphDirections'])
+export const SECTION_MANUSCRIPT_FIELDS: ReadonlySet<string> = new Set(['id', 'role', 'title', 'body', 'marks', 'paragraphDirections'])
 
 /** One element of a list the studio keeps beside a document (a cut): kept whole. */
 export interface StoredElement {
@@ -103,7 +103,7 @@ function orderKeys(count: number): string[] {
 }
 
 /** The fields of `value` whose home is `record`, those that are set. */
-function recordFields(value: object, homes: Readonly<Record<string, string>>): Record<string, unknown> {
+export function recordFields(value: object, homes: Readonly<Record<string, string>>): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const [field, home] of Object.entries(homes)) {
     if (home !== 'record') continue
@@ -111,6 +111,15 @@ function recordFields(value: object, homes: Readonly<Record<string, string>>): R
     if (fieldValue !== undefined) out[field] = fieldValue
   }
   return out
+}
+
+/** A section's fields that the manuscript does not hold, those that are set. */
+export function sectionExtras(section: object): Record<string, unknown> {
+  const extras: Record<string, unknown> = {}
+  for (const [field, value] of Object.entries(section)) {
+    if (!SECTION_MANUSCRIPT_FIELDS.has(field) && value !== undefined) extras[field] = value
+  }
+  return extras
 }
 
 function put(collections: SeedCollections, collection: string, id: string, properties: RecordProperties): void {
@@ -155,10 +164,7 @@ export function projectRecords(content: LocalProjectContent): SeedCollections {
     put(collections, DOCUMENT_COLLECTION, document.id, recordFields(document, DOCUMENT_FIELD_HOMES))
 
     for (const section of document.sections) {
-      const extras: Record<string, unknown> = {}
-      for (const [field, value] of Object.entries(section)) {
-        if (!SECTION_MANUSCRIPT_FIELDS.has(field) && value !== undefined) extras[field] = value
-      }
+      const extras = sectionExtras(section)
       if (Object.keys(extras).length > 0) {
         put(collections, SECTIONS_COLLECTION, documentRecordId(document.id, section.id), { ...extras, documentId: document.id })
       }

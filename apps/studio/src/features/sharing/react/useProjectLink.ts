@@ -3,11 +3,11 @@
  * way `?preview=shared` is (`useAccountState.ts`), and held in memory for the tab. Nothing of it
  * is written to the browser's storage.
  *
- * In this unit the studio holds the link and answers one case, Google Docs' own: someone signed
- * in who opens it without a role, and without the link's access, is told "You need access" and
- * can ask for it. Opening a shared project through the server is S-6, which reads `heldProjectId`
- * from here. Someone signed out who opens the link is asked to sign in first, as Docs asks; only
- * when accounts are shown at all.
+ * Someone signed in who has access is taken into the project (`onAccess`, S-6a, which opens it
+ * through the server); someone signed in who opens it without a role, and without the link's
+ * access, is told "You need access" and can ask for it, Google Docs' own answer. Someone signed
+ * out who opens the link is asked to sign in first, as Docs asks; only when accounts are shown
+ * at all.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountState } from '@/features/account/react/useAccountState'
@@ -28,6 +28,7 @@ export function readProjectLink(search: string): string | null {
 export function useProjectLink(
   account: Pick<AccountState, 'status' | 'openSignIn'>,
   search: string = typeof window !== 'undefined' ? window.location.search : '',
+  onAccess?: (projectId: string) => void,
 ): ProjectLinkState {
   const heldProjectId = useRef(readProjectLink(search)).current
   const [noAccessProjectId, setNoAccessProjectId] = useState<string | null>(null)
@@ -37,6 +38,8 @@ export function useProjectLink(
   // so that it runs only when the person changes, never again mid-question.
   const openSignIn = useRef(account.openSignIn)
   openSignIn.current = account.openSignIn
+  const enter = useRef(onAccess)
+  enter.current = onAccess
   const kind = account.status.kind
   const personId = account.status.kind === 'signed-in' ? account.status.person.id : null
   const mounted = useRef(true)
@@ -59,7 +62,9 @@ export function useProjectLink(
     void (async () => {
       const { fetchLinkAccess } = await import('../sharingClient')
       const answer = await fetchLinkAccess(heldProjectId)
-      if (mounted.current && answer.kind === 'no-access') setNoAccessProjectId(heldProjectId)
+      if (!mounted.current) return
+      if (answer.kind === 'no-access') setNoAccessProjectId(heldProjectId)
+      else if (answer.kind === 'access') enter.current?.(heldProjectId)
     })()
   }, [heldProjectId, kind, personId])
 

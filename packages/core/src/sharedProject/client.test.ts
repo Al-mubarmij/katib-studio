@@ -156,7 +156,9 @@ describe('SharedProjectClient — the manuscript', () => {
     })
     expect(client.documentState('d1')!.doc.child(1).attrs.id).toBe('s2')
     expect(client.pendingMoves()).toHaveLength(0)
-    expect(events.at(-1)).toEqual({ type: 'moved', ref, documentId: 'd1' })
+    expect(events.filter((event) => event.type !== 'unconfirmed').at(-1)).toEqual({ type: 'moved', ref, documentId: 'd1' })
+    // The move was this client's one unconfirmed change; now there are none (S-6a).
+    expect(events.at(-1)).toEqual({ type: 'unconfirmed', count: 0 })
   })
 
   it('replaces a document whole when the server sends it, counting what it drops', () => {

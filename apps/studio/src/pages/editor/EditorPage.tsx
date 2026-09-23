@@ -130,7 +130,7 @@ import { BasisCard } from '@/shared/BasisCard'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { Tooltip } from '@/shared/Tooltip'
 import { loadArabicStemLexicon } from '@/shared/arabicStems'
-import { useStudioStorage, type KeyValueStore } from '@/shared/persistence/studioStorage'
+import { useStudioStorage, type KeyValueStore, type LiveSaveState } from '@/shared/persistence/studioStorage'
 import {
   addedToTerms,
   alreadyInTerms,
@@ -468,6 +468,13 @@ export function parseSavedLayout(value: unknown): LayoutState | null {
     editorWidth: isEditorWidth(parsed.editorWidth) ? parsed.editorWidth : 'standard',
     besideWidth: readNum(parsed.besideWidth, BESIDE_DEFAULT, BESIDE_MIN, BESIDE_MAX),
   }
+}
+
+/** What the status bar says of a shared project's changes (S-6a). */
+const LIVE_SAVE_WORDS: Readonly<Record<LiveSaveState, string>> = {
+  saving: 'Saving…',
+  saved: 'Saved',
+  offline: "Offline. Changes will sync when you're back",
 }
 
 function readSavedLayout(viewState: KeyValueStore): LayoutState | null {
@@ -1030,6 +1037,7 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     twoClocks,
     crashRestore,
     lastSavedAt,
+    liveSaveState,
     versions,
     describeVersion,
     restoreVersion,
@@ -5037,15 +5045,22 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
   const formatLabel = activeFormat?.label ?? 'Document'
   // The passive save-state readout for the status bar (the explicit-save model,
-  // ADR 0011 — this only REPORTS state; the Save action lives in the File menu).
+  // ADR 0011 — this only REPORTS state; the Save action lives in the File menu). A shared
+  // project saves as it changes (ADR 0236 §1 point 5), and the same place says whether its
+  // changes have reached the server. Precedent: Google Docs' own "Saving…", "Saved" and
+  // offline line beside the document (reference/shared-projects-grounding-2026-09-23.md
+  // part A §5).
   const savedAt = lastSavedAt ? formatSavedAt(lastSavedAt) : ''
-  const saveState = saving
-    ? 'Saving…'
-    : dirty
-      ? 'Unsaved changes'
-      : savedAt
-        ? `Saved ${savedAt}`
-        : ''
+  const saveState =
+    liveSaveState !== null
+      ? LIVE_SAVE_WORDS[liveSaveState]
+      : saving
+        ? 'Saving…'
+        : dirty
+          ? 'Unsaved changes'
+          : savedAt
+            ? `Saved ${savedAt}`
+            : ''
   // ADR 0114 — the honest storage-status fact beside it. `null` (not yet checked)
   const backedUpAt = crashRestore.backedUpAt
   // The per-section Runtime readout counts at the SAME resolved pace as everything else

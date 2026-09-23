@@ -19,7 +19,8 @@
  * `documentState(id)`, route its `dispatchTransaction` to `dispatch(id, tr)`, and on a
  * `document` event call `view.updateState(documentState(id))`. The plugins a view needs
  * (history, keymaps, the canvas's own) are passed in as `plugins`, and the client adds its
- * own `collab` plugin to each state it builds.
+ * own `collab` plugin to each state it builds; `reconfigure` rebuilds a document's state with
+ * them when a view mounts on it after the document arrived (S-6a).
  *
  * STEPS A REBASE DROPS are counted (`receiveTransaction` drops, silently, a step of ours that
  * no longer applies — grounding part C §2), so S-6 can keep work done offline as a version
@@ -87,8 +88,16 @@ export type SharedProjectEvent =
   | { readonly type: 'moved'; readonly ref: number; readonly documentId: string }
   /** A document the server no longer holds; this client's copy is gone with it. */
   | { readonly type: 'document-removed'; readonly documentId: string; readonly dropped: number; readonly before: PMNode | null }
-  /** Records shown differently now, by collection and id. */
-  | { readonly type: 'records'; readonly changed: readonly { readonly collection: string; readonly id: string }[] }
+  /**
+   * Records shown differently now, by collection and id. `remote` is false only for this
+   * client's own change as it was made, which the studio already shows (S-6a).
+   */
+  | { readonly type: 'records'; readonly changed: readonly { readonly collection: string; readonly id: string }[]; readonly remote: boolean }
+  /**
+   * How many of this client's changes the server has not yet confirmed (steps and change
+   * frames), whenever that number changes: the studio's "Saving…" and "Saved" (S-6a).
+   */
+  | { readonly type: 'unconfirmed'; readonly count: number }
   | { readonly type: 'presence'; readonly people: readonly Person[] }
   /** This person's role changed while they were here (`role()` now answers the new one). */
   | { readonly type: 'role'; readonly role: ProjectRole }
@@ -160,6 +169,8 @@ export class SharedProjectClient {
   private joiner = new PieceJoiner()
   private place: PresencePlace = { documentId: null, selection: null }
   private lastPresenceSent: string | null = null
+  private lastUnconfirmed = 0
+  private readonly collabPlugins = new Map<string, Plugin>()
 
   constructor(options: SharedProjectClientOptions) {
     this.clientId = options.clientId
@@ -251,7 +262,29 @@ export class SharedProjectClient {
     this.states.set(documentId, next)
     this.flushSteps(documentId)
     this.flushPresence()
+    this.reportUnconfirmed()
     return next
+  }
+
+  /**
+   * Rebuilds a document's state with the plugins `plugins` gives for it now, keeping its own
+   * `collab` plugin and what it holds: a canvas mounting on the document (S-6a) brings its
+   * history, keymaps and the rest, and takes them away again when it goes.
+   */
+  reconfigure(documentId: string): EditorState | undefined {
+    const state = this.states.get(documentId)
+    const collabPlugin = this.collabPlugins.get(documentId)
+    if (!state || !collabPlugin) return state
+    const next = state.reconfigure({ plugins: [...this.extraPlugins(documentId), collabPlugin] })
+    this.states.set(documentId, next)
+    return next
+  }
+
+  /** How many of this client's changes the server has not yet confirmed. */
+  unconfirmed(): number {
+    let count = this.outbox.length
+    for (const state of this.states.values()) count += sendableSteps(state)?.steps.length ?? 0
+    return count
   }
 
   /** Ask the server to move a section before another one, or to the end. Nothing changes
@@ -295,7 +328,7 @@ export class SharedProjectClient {
     const ref = this.nextRef()
     for (const op of ops) this.records.applyLocal(op, ref)
     this.queue({ t: 'records', ref, ops: [...ops] })
-    this.emit({ type: 'records', changed: ops.map(({ collection, id }) => ({ collection, id })) })
+    this.emit({ type: 'records', changed: ops.map(({ collection, id }) => ({ collection, id })), remote: false })
     return ref
   }
 
@@ -333,6 +366,7 @@ export class SharedProjectClient {
   private queue(frame: OutboxFrame): void {
     this.outbox.push(frame)
     if (this.currentStatus === 'live') this.sendFrame(frame)
+    this.reportUnconfirmed()
   }
 
   /** `refetch`: documents to leave out of the list, so the server sends them whole. */
@@ -385,6 +419,11 @@ export class SharedProjectClient {
   // ---- receiving ---------------------------------------------------------------------
 
   private handle(frame: ServerFrame): void {
+    this.handleFrame(frame)
+    this.reportUnconfirmed()
+  }
+
+  private handleFrame(frame: ServerFrame): void {
     switch (frame.t) {
       case 'project':
         this.onProject(frame)
@@ -451,7 +490,7 @@ export class SharedProjectClient {
 
     this.setStatus('live')
     this.emit({ type: 'project' })
-    this.emit({ type: 'records', changed: [] })
+    this.emit({ type: 'records', changed: [], remote: true })
     for (const pending of this.outbox) this.sendFrame(pending)
     for (const documentId of current) this.flushSteps(documentId)
     this.flushPresence()
@@ -556,10 +595,12 @@ export class SharedProjectClient {
   }
 
   private buildState(documentId: string, doc: PMNode, version: number): EditorState {
+    const collabPlugin = collab({ version, clientID: this.clientId })
+    this.collabPlugins.set(documentId, collabPlugin)
     return EditorState.create({
       schema: this.schema,
       doc,
-      plugins: [...this.extraPlugins(documentId), collab({ version, clientID: this.clientId })],
+      plugins: [...this.extraPlugins(documentId), collabPlugin],
     })
   }
 
@@ -573,7 +614,7 @@ export class SharedProjectClient {
       this.records.confirmThrough(frame.ref)
       this.settleThrough(frame.ref)
     }
-    this.emit({ type: 'records', changed: frame.ops.map(({ collection, id }) => ({ collection, id })) })
+    this.emit({ type: 'records', changed: frame.ops.map(({ collection, id }) => ({ collection, id })), remote: frame.origin !== this.clientId })
   }
 
   private onRefused(frame: RefusedFrame): void {
@@ -585,7 +626,8 @@ export class SharedProjectClient {
       if (refused?.t === 'add-document') this.adds.delete(refused.documentId)
       this.settleThrough(ref)
       if (refused?.t === 'records') {
-        this.emit({ type: 'records', changed: refused.ops.map(({ collection, id }) => ({ collection, id })) })
+        // What was shown is taken back: news to the studio, like anyone else's change.
+        this.emit({ type: 'records', changed: refused.ops.map(({ collection, id }) => ({ collection, id })), remote: true })
       }
     }
     this.emit({ type: 'refused', reason: frame.reason, ref, documentId: frame.documentId ?? null })
@@ -595,6 +637,13 @@ export class SharedProjectClient {
 
   private addDropped(documentId: string, count: number): void {
     if (count > 0) this.dropped.set(documentId, (this.dropped.get(documentId) ?? 0) + count)
+  }
+
+  private reportUnconfirmed(): void {
+    const count = this.unconfirmed()
+    if (count === this.lastUnconfirmed) return
+    this.lastUnconfirmed = count
+    this.emit({ type: 'unconfirmed', count })
   }
 
   private setStatus(status: SharedProjectStatus): void {

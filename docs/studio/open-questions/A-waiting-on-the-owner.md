@@ -18,7 +18,7 @@ The accounts server is built and deployed with sign-in closed. For the sign-in c
 an inbox and for "Continue with Google" to appear, two things need your Cloudflare and Google
 accounts:
 
-1. **Email:** Cloudflare dashboard → Email Service → Email Sending → Onboard Domain →
+1. **Email, done by the owner on 2026-09-23** (Sending status Enabled, DNS records Configured): Cloudflare dashboard → Email Service → Email Sending → Onboard Domain →
    `katibstudio.com`. It adds the SPF, DKIM and DMARC records itself. The sender is
    `no-reply@katibstudio.com`.
 2. **Google:** Google Cloud console → APIs & Services → create an OAuth client of type "Web

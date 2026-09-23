@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest'
+import type { StudioDocument } from '../document'
+import type { Project } from '../project'
+import { RecordsStore, type RecordOp } from './records'
+import {
+  assignOrder,
+  collectionsView,
+  documentChanges,
+  projectChanges,
+  projectDocumentIds,
+  projectEntryChanges,
+  readDocument,
+  readProjectContent,
+  readTakes,
+  removeDocumentChanges,
+  takesChanges,
+  type Manuscript,
+  type RecordsView,
+} from './read'
+import { projectRecords, type LocalProjectContent } from './seed'
+
+const AT = '2026-09-23T10:00:00.000Z'
+
+/** A document holding something in every list and every record field a writer fills. */
+function document(id: string, extra: Partial<StudioDocument> = {}): StudioDocument {
+  return {
+    id,
+    title: `Document ${id}`,
+    formatId: 'format.long-video',
+    status: 'draft',
+    sections: [
+      { id: 's1', title: 'Hook', body: 'The opening.', role: 'hook', reel: true, threads: ['A'], marks: [{ kind: 'bold', start: 0, end: 3 }] },
+      { id: 's2', title: 'Body', body: 'The rest.\n\nMore.', paragraphDirections: [{ start: 11, end: 16, dir: 'rtl' }] },
+    ],
+    projectId: 'p1',
+    notes: 'Notes here',
+    packaging: { title: 'A title' } as never,
+    target: { minutes: 8 } as never,
+    beatSheet: ['a'],
+    comments: [
+      { id: 'c1', anchor: { sectionId: 's2' } as never, body: 'Check this', state: 'open', createdAt: AT, updatedAt: AT },
+      { id: 'c2', anchor: { sectionId: 's1' } as never, body: 'And this', state: 'resolved', createdAt: AT, updatedAt: AT },
+    ],
+    materials: [{ id: 'm1', title: 'Source', sources: [], body: 'Quoted' }],
+    links: [{ id: 'l1', materialId: 'm1', sectionId: 's1' } as never],
+    promises: [{ id: 'p1', text: 'A promise' } as never],
+    keptPromises: [{ id: 'k1' } as never],
+    heldBeats: [{ id: 'h1', sectionId: 's1', durationSeconds: 2 } as never],
+    breathMarks: [{ id: 'b1', sectionId: 's2', at: 3 } as never],
+    passageLinks: [{ id: 'pl1' } as never],
+    markedPassages: [{ id: 'mp1', keywords: ['x'] } as never],
+    dismissedFindings: [{ grain: 'passage', check: 'long-sentence', text: 'x' } as never, { grain: 'section', check: 'x', text: 'y' } as never],
+    worries: [{ id: 'w1', text: 'Too long?' } as never],
+    constraints: [{ id: 'no-adverbs' } as never],
+    translations: [{ id: 't-ar', lang: 'ar' } as never],
+    createdAt: AT,
+    updatedAt: AT,
+    ...extra,
+  }
+}
+
+const PROJECT: Project = {
+  id: 'p1',
+  title: 'Episode 12',
+  createdAt: AT,
+  updatedAt: AT,
+  documentIds: ['d1', 'd2', 'd3'],
+  sharedMaterials: [{ id: 'sm1', title: 'Archive', sources: [], body: 'Notes on the archive' }],
+  metadata: { brief: { goal: 'Explain it' } } as never,
+  sharedId: 'server-1',
+}
+
+function content(): LocalProjectContent {
+  return {
+    project: PROJECT,
+    documents: [document('d1'), document('d2', { comments: undefined, constraints: [{ id: 'no-adverbs' } as never] }), document('d3', { sections: [{ id: 's1', title: '', body: '' }] })],
+    takes: {
+      d1: {
+        anchors: [{ id: 'a1', sectionId: 's1', text: 'The opening.', currentId: 't1' }, { id: 'a2', sectionId: null, text: 'Gone', currentId: null }],
+        takes: [{ id: 't1', anchorId: 'a1', text: 'Another opening.', preview: 'Another opening.', name: '', note: '', createdAt: AT, state: 'kept' }],
+      },
+    },
+    cuts: { d2: [{ id: 'cut2', docId: 'd2' } as never, { id: 'cut1', docId: 'd2' } as never] },
+    savedLines: [
+      { id: 'sl1', text: 'A line', docId: 'd1', docTitle: 'Document d1', sectionId: 's1', sectionTitle: 'Hook', savedAt: AT },
+      { id: 'sl2', text: 'Another', docId: 'd1', docTitle: 'Document d1', sectionId: null, sectionTitle: '', savedAt: AT },
+      { id: 'sl3', text: 'Third', docId: 'd2', docTitle: 'Document d2', sectionId: 's2', sectionTitle: 'Body', savedAt: AT },
+    ],
+  }
+}
+
+/** A document's manuscript, as the canvas carries it. */
+function manuscriptOf(doc: StudioDocument): Manuscript {
+  return {
+    title: doc.title,
+    sections: doc.sections.map(({ id, role, title, body, marks, paragraphDirections }) => ({ id, role, title, body, marks, paragraphDirections })),
+  }
+}
+
+/** The server: every op applied in order, as the project object applies them. */
+function server(start: LocalProjectContent) {
+  const store = new RecordsStore()
+  store.restore({ collections: projectRecords(start) })
+  const view: RecordsView = {
+    record: (collection, id) => store.get(collection, id),
+    recordIds: (collection) => store.ids(collection),
+  }
+  return { store, view, apply: (ops: readonly RecordOp[]) => ops.forEach((op) => store.apply(op)) }
+}
+
+let counter = 0
+const newKey = () => `k${(counter += 1)}`
+
+describe('reading a shared project back', () => {
+  it('is the exact inverse of the seed: a project seeded and read back is the project it was', () => {
+    const start = content()
+    const view = collectionsView(projectRecords(start))
+    const byId = new Map(start.documents.map((doc) => [doc.id, doc]))
+    const read = readProjectContent(view, (id) => (byId.has(id) ? manuscriptOf(byId.get(id)!) : null), 'server-1')
+    expect(read).toEqual(start)
+  })
+
+  it('reads a removed property as absent, and keeps a null the studio\'s own type holds', () => {
+    const { view, apply } = server(content())
+    apply([{ op: 'set', collection: 'document', id: 'd1', properties: { notes: null } }])
+    expect(readDocument(view, 'd1', manuscriptOf(document('d1')))).not.toHaveProperty('notes')
+    expect(readTakes(view, 'd1').anchors[1]).toEqual({ id: 'a2', sectionId: null, text: 'Gone', currentId: null })
+  })
+})
+
+describe('writing the studio\'s changes as record changes', () => {
+  it('changes nothing when nothing changed', () => {
+    const start = content()
+    const { view } = server(start)
+    for (const doc of start.documents) expect(documentChanges(view, doc, newKey)).toEqual([])
+    expect(projectChanges(view, start.project, newKey)).toEqual([])
+    expect(takesChanges(view, 'd1', start.takes.d1!, newKey)).toEqual([])
+  })
+
+  it('adds a comment as a new record at the end, and reads back what was written', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    const before = start.documents[0]!
+    const next: StudioDocument = {
+      ...before,
+      updatedAt: '2026-09-24T09:00:00.000Z',
+      comments: [...before.comments!, { id: 'c3', anchor: { sectionId: 's1' } as never, body: 'New', state: 'open', createdAt: AT, updatedAt: AT }],
+    }
+    const ops = documentChanges(view, next, newKey, before)
+    expect(ops.map((op) => [op.op, op.collection])).toEqual([
+      ['set', 'document'],
+      ['create', 'comments'],
+    ])
+    apply(ops)
+    expect(readDocument(view, 'd1', manuscriptOf(next))).toEqual(next)
+  })
+
+  it('removes a property with null, and brings back a deleted element under a new record', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    const before = start.documents[0]!
+    const unmarked: StudioDocument = { ...before, sections: [{ ...before.sections[0]!, reel: undefined }, before.sections[1]!], comments: [before.comments![1]!] }
+    apply(documentChanges(view, unmarked, newKey, before))
+    const read = readDocument(view, 'd1', manuscriptOf(unmarked))!
+    expect(read.sections[0]).not.toHaveProperty('reel')
+    expect(read.comments!.map((comment) => comment.id)).toEqual(['c2'])
+
+    // Undo brings the first comment back: its old record is deleted for good, so it comes
+    // back in a new one, in its old place.
+    const restored = documentChanges(view, before, newKey, unmarked)
+    expect(restored.find((op) => op.collection === 'comments')).toMatchObject({ op: 'create', id: expect.stringMatching(/^d1:k\d+$/) })
+    apply(restored)
+    expect(readDocument(view, 'd1', manuscriptOf(before))!.comments!.map((comment) => comment.id)).toEqual(['c1', 'c2'])
+  })
+
+  it('moves an element by changing its order alone', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    const before = start.documents[0]!
+    const swapped: StudioDocument = { ...before, comments: [before.comments![1]!, before.comments![0]!] }
+    const ops = documentChanges(view, swapped, newKey, before)
+    expect(ops).toHaveLength(1)
+    expect(ops[0]).toMatchObject({ op: 'set', collection: 'comments' })
+    expect(Object.keys((ops[0] as { properties: object }).properties)).toEqual(['order'])
+    apply(ops)
+    expect(readDocument(view, 'd1', manuscriptOf(swapped))!.comments!.map((comment) => comment.id)).toEqual(['c2', 'c1'])
+  })
+
+  it('orders the project\'s documents, adds one at the end, and takes one out', () => {
+    const start = content()
+    const { view, apply } = server(start)
+    apply(projectChanges(view, { ...start.project, documentIds: ['d3', 'd1', 'd2'], title: 'Renamed' }, newKey, start.project))
+    expect(projectDocumentIds(view)).toEqual(['d3', 'd1', 'd2'])
+    apply(projectEntryChanges(view, 'd4', newKey))
+    expect(projectEntryChanges(view, 'd4', newKey)).toEqual([])
+    expect(projectDocumentIds(view)).toEqual(['d3', 'd1', 'd2', 'd4'])
+    apply(removeDocumentChanges(view, 'd1'))
+    expect(projectDocumentIds(view)).toEqual(['d3', 'd2', 'd4'])
+    // Back from the Trash: a new entry, since the old one is deleted for good.
+    apply(projectEntryChanges(view, 'd1', newKey))
+    expect(projectDocumentIds(view)).toEqual(['d3', 'd2', 'd4', 'd1'])
+    // A list that is out of date never takes out a document someone else added.
+    apply(projectChanges(view, { ...start.project, documentIds: ['d1', 'd2', 'd3'] }, newKey, start.project))
+    expect(projectDocumentIds(view)).toEqual(['d1', 'd2', 'd3', 'd4'])
+  })
+
+  it('keeps the keys already in order and puts new ones between their neighbours', () => {
+    const keys = assignOrder(['a0', null, 'a2', 'a1', null])
+    expect(keys[0]).toBe('a0')
+    expect(keys[2]).toBe('a2')
+    expect([...keys].sort()).toEqual(keys)
+    expect(new Set(keys).size).toBe(5)
+  })
+})

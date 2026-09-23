@@ -76,6 +76,22 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Every ProseMirror package in ONE named chunk, `prosemirror-[hash].js` (S-6a,
+        // ADR 0129). Left to itself, Rollup names a shared vendor chunk after its first
+        // module, a package's `dist/index.js`, and a chunk called `index-*` is counted by
+        // the budget's entry row (`.size-limit.json`, `dist/assets/index-*.js`) as if every
+        // writer loaded it at start. The shared projects' door, which uses the editor's
+        // ProseMirror packages without its keymaps, is what first split them out that way.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/]prosemirror-[a-z-]+[\\/]/.test(id)) return 'prosemirror'
+          return undefined
+        },
+      },
+    },
+  },
   server: {
     // 5175 keeps clear of the Deewan web (5173/5174) and API (8787).
     port: 5175,

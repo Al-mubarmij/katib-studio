@@ -176,7 +176,11 @@ describe('the Word encoder stays out of the always-loaded budget, and keeps one 
         .not.toContain(String(chunk.path))
       expect(chunk.limit, `${chunk.name} has no limit — excluded is not unwatched`).toBeDefined()
     }
-    expect(row('every JS chunk (gzip)')?.path).toBe('dist/assets/*.js')
+    // The sum of every chunk starts from every chunk; the one family it leaves out, the
+    // shared projects' on-demand chunks, is summed and gated on a row of its own (S-6a,
+    // `sharedProjectsBudget.test.ts` pins that family).
+    const every = row('every JS chunk (gzip)')?.path
+    expect(Array.isArray(every) ? every[0] : every).toBe('dist/assets/*.js')
   })
 
   it('measures the Craft tab in its own right too (ADR 0187, ADR 0188)', () => {

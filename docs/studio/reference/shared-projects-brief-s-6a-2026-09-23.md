@@ -1,0 +1,35 @@
+# S-6a — opening a shared project and working in it live: the pinned brief
+
+Written 2026-09-23 by the main session for roadmap row T1, unit S-6a (ADR 0236 §1 points 4 and 5, §4, §6; the checkpoint's screen 9). S-6 is cut in two: S-6a opens a shared project and keeps everything live and saved as it changes; S-6b adds the faces and carets, offline safety, the undo rule and the role limits. The builder builds from this file, ADR 0236, the S-2 to S-5 briefs in `docs/studio/reference/`, `reference/shared-projects-grounding-2026-09-23.md` part C and part D, and `reference/co-writing-whole-project-grounding-2026-09-23.md` parts 1 and 2 (the provider), and from nothing else.
+
+## Why
+
+A shared project opens in the same studio, with the whole project, everything live, and it saves as it changes, the way Google Docs does (ADR 0236 §1, the owner's rulings of 2026-09-23). The owner: "don't invent shit unneceserily, you're not solving new problems". S-3 built the server and the client (`@katib/core/sharedProject`, `SharedProjectClient`); S-5 built sharing, the seed (`buildProjectSeed`, `projectRecords`, `documentRecordId` in `seed.ts`) and the library's shared projects, whose open control is still greyed. This unit makes them open and work.
+
+ADR 0222 §2, §3; ADR 0222 §8 for every string.
+
+## The form
+
+1. **A door per project** (ADR 0236 §4, "Each device's copy"). The app keeps the writer's own door (T1-8) for everything that is not a shared project. A shared project's documents, its project record, and its takes, cuts and saved lines go through a second door built on that project's `SharedProjectClient`: reads come from the client's records and manuscripts, turned back into `StudioDocument` and `Project` by the exact inverse of S-5's `seed.ts` (write it beside `seed.ts`, with a round-trip test: a real project with several documents and every kind of record, seeded, read back, equal); writes go out as record changes at once. Everything that belongs to the writer, not the project (preferences, view state, the backup folder, the crash backup, the import journal, the browser's persistence), stays on the writer's own door. Route by id in one place, so `StudioProvider.tsx` reads one door as it does today and does not learn which kind it holds; `projectsStore`, the trash and the library see a shared project as they see any project. Grounding part D §5 names what in the provider and `main.tsx` assumes one door; change only that.
+2. **Opening.** From the library's shared projects (S-5's greyed control becomes live) and from a project link (`?project=<id>`, held by S-5's `useProjectLink`), after sign-in if needed: the studio opens a socket to `wss://share.katibstudio.com/api/projects/<id>/live` (the address from the same configuration S-4 reads), joins, and when the project arrives opens the document the writer last had open in it, or its first. Someone with no access sees S-5's no-access window. A project the writer shared from this machine (S-5 put `sharedId` on it) opens through the server from then on, not from its local copy.
+3. **The text, live.** The canvas for a shared document is built on the client's state for that document with `prosemirror-collab`'s plugin, its transactions going through `client.dispatch`, and the view updated on each of the client's `document` events (S-3's report names exactly this). Use the seam the canvas already has (`onViewReady` and the canvas wiring in `useProseCanvas.ts`); the canvas's existing path from its document to the provider's `StudioDocument` stays, so every panel that reads sections keeps working. A section move from the navigator or the canvas goes through `client.moveSection`, not a local delete and insert (ADR 0236 §4, "Moves").
+4. **Everything else, live.** The provider's one edit ledger (`commitSnapshot`) is where a change to the open document is made; for a shared document, what a change alters beyond the manuscript goes out as record changes through the door at once. When the client reports records changed by someone else, the provider re-reads what they touch through the door: the open document's fields, the project, the library's lists, takes, cuts, saved lines (grounding part 2 §4 lists the refresh paths; add one per kind, not one per call site).
+5. **Saving as it changes** (ADR 0011 as amended, ADR 0236 §1 point 5). A shared project is never dirty: no unsaved state, no crash backup, no "unsaved changes" prompt. The footer, where the save state is shown today, says "Saving…" while any change is unconfirmed, "Saved" when none is, and "Offline. Changes will sync when you're back" when the socket is down; Google Docs is the precedent (part A §5). Save and ⌘S stay in the menus, unavailable for a shared project, with the reason on hover: "This project saves as it changes." (`whyDisabled`).
+6. **The writer's own projects are untouched.** Every existing test passes; a writer who never signs in sees nothing new.
+
+## The proof
+
+- The round trip of item 1.
+- Two studios in jsdom, one project, the real `ProjectRoom` core from `apps/share` behind a fake socket (copy how S-3's tests connect several clients): one types and the other's canvas shows it; one adds a comment, renames a document, adds a take, and the other's panels show each; one moves a section and both show the new order; the footer goes Saving…, then Saved; the socket drops and the footer says Offline; it comes back and catches up.
+- Opening from the library and from `?project=`; no access shows the no-access window.
+- Save is unavailable with its reason for a shared project and unchanged for the writer's own.
+- The storage door's guard stays green; the `size` budget holds.
+
+## How to work
+
+- **Codebase idiom first:** `StudioProvider.tsx` (never read it top to bottom; the groundings give file and line), `useProseCanvas.ts`, the old co-writing host (`features/cowriting/react/useCoWritingHost.ts`) for how a collab plugin already met this canvas, S-3's client and S-5's seed. One targeted check before relying on behaviour you are unsure of. No research expeditions.
+- Do not touch the old co-writing pieces; S-10 removes them.
+- No browser, no dev server, no deploy, no remote command, no git commit, no package install.
+- Write as you go: keep `/private/tmp/claude-501/-Users-monzirbashir-Downloads-deewan-local/0857b7be-7b95-499a-b331-0e27622cc31d/scratchpad/s6a-progress.md` current after each step.
+- At the end run `pnpm -r typecheck`, `pnpm --filter @katib/core test`, `pnpm --filter @katib/share test`, `pnpm --filter @katib/studio lint`, `pnpm --filter @katib/studio build`, `pnpm --filter @katib/studio run size`, and `pnpm --filter @katib/studio test` alone, each to a log file, and read each exit code. If tests time out at 5 seconds, check `uptime` and rerun alone.
+- Your report: the first line is the exact model name your system prompt gives you; the files changed; how the door routes; what changed in the provider and why; each new string; anything you could not confirm; anything left undone.

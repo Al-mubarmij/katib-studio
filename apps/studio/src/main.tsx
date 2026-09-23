@@ -11,6 +11,7 @@ import { StudioErrorBoundary, markPreloadError } from './app/StudioErrorBoundary
 import { StudioProvider } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage, StudioStorageContext } from '@/shared/persistence/studioStorage'
+import { withSharedProjects } from '@/features/sharing/sharedProjectsDoor'
 import { registerPreloadErrorRecovery } from '@/shared/pwa/registerStudioSw'
 
 // ADR 0130 — when a lazy chunk fails to load (a redeploy replaced the hashed
@@ -56,7 +57,13 @@ if (liveLink) {
   // real modules, unchanged (IndexedDB-or-localStorage, chosen the same way it always
   // was). Never created for a guest — see above; a guest's browser is never handed a
   // channel to the writer's own library (isolation by construction).
-  const storage = createBrowserStorage()
+  //
+  // A door per project (S-6a, ADR 0236 §4): a project open through the studio's server gets
+  // its own door, routed to by id around the writer's, and loaded only when a shared project
+  // is first opened. Until then every call is the writer's own door's, unchanged.
+  const storage = withSharedProjects(createBrowserStorage(), (own, emit) =>
+    import('@/pages/share/sharedManuscript').then(({ createDoor }) => createDoor(own, emit)),
+  )
 
   createRoot(root).render(
     // The one top-level error boundary (ADR 0128) sits OUTSIDE every provider, including
