@@ -24,6 +24,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [co-writing-grounding-2026-09-17.md](co-writing-grounding-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-whole-project-grounding-2026-09-23.md](co-writing-whole-project-grounding-2026-09-23.md) | T1 0235 | 2026-09-23 |
 | [co-writing-brief-t1-8-2026-09-23.md](co-writing-brief-t1-8-2026-09-23.md) | T1-8 0235 | 2026-09-23 |
+| [shared-projects-grounding-2026-09-23.md](shared-projects-grounding-2026-09-23.md) | S-1 0236 | 2026-09-23 |
 | [co-writing-spike-prosemirror-collab-2026-09-17.md](co-writing-spike-prosemirror-collab-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-spike-yjs-2026-09-17.md](co-writing-spike-yjs-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |
@@ -231,6 +232,7 @@ _Text that left a live record verbatim when that record passed its byte budget (
 | [now-archive-2026-08.md](now-archive-2026-08.md) | 0109 0154 | 2026-08 |
 | [now-archive-2026-09.md](now-archive-2026-09.md) | 0220-0221 | 2026-09 |
 | [open-questions-archive-2026-09.md](open-questions-archive-2026-09.md) | 0156 0168-0169 0181 0188-0189 0202 | 2026-09 |
+| [research-index-archive-2026-09.md](research-index-archive-2026-09.md) | 0221 0236 | 2026-09 |
 | [roadmap-archive-2026-08.md](roadmap-archive-2026-08.md) | 0109 | 2026-08 |
 | [roadmap-archive-2026-09.md](roadmap-archive-2026-09.md) | 0179 0202 0220 | 2026-09 |
 

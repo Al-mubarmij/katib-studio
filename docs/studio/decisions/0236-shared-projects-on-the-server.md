@@ -5,7 +5,7 @@
 - **Numbering:** 0236, claimed on the `adr-numbers` ledger from the branch `unit/t1-shared-project` before this ADR was written (ADR 0185).
 - **Builds on:** ADR 0002 and ADR 0169 (availability is data), ADR 0003, ADR 0011, ADR 0019 (range comments), ADR 0039, ADR 0046, ADR 0150 (the phone wall), ADR 0222 §3 and §5, ADR 0234, ADR 0235 (T1-6's grounding and T1-8's storage door).
 - **Answers:** roadmap row T1; row T2 is absorbed into it.
-- **Evidence:** `research/a-team-inside-one-studio-project.md`, `research/optional-accounts-and-teams.md`, `research/running-live-shared-editing.md`, `research/live-shared-editing-in-a-browser-editor.md`, `research/guest-in-the-hosts-project.md`, `research/live-records-by-id.md`, `reference/co-writing-whole-project-grounding-2026-09-23.md`; S-1's grounding when it lands.
+- **Evidence:** `research/a-team-inside-one-studio-project.md`, `research/optional-accounts-and-teams.md`, `research/running-live-shared-editing.md`, `research/live-shared-editing-in-a-browser-editor.md`, `research/guest-in-the-hosts-project.md`, `research/live-records-by-id.md`, `reference/co-writing-whole-project-grounding-2026-09-23.md`; S-1's grounding, `reference/shared-projects-grounding-2026-09-23.md`, with `research/team-sharing-in-docs-figma-notion.md`, `research/sign-in-on-cloudflare.md` and `research/a-project-server-on-durable-objects.md`.
 
 ## Context
 
@@ -41,11 +41,22 @@ Stays: the storage door of T1-8, which becomes the switch between a project on t
 
 ### 4. The technology
 
-Cloudflare, TypeScript throughout: Workers for the server; one Durable Object per shared project holding the live project, the connections and the change log; D1 for accounts, members, roles, invitations and the list of projects; R2 for history snapshots; Better Auth for sign-in with Google and an emailed code, and an email service picked in S-1; the text of each document through `prosemirror-collab` with the server as the authority, the model Google Docs uses; everything else as records by id, the last value winning per property, the server ordering (`research/live-records-by-id.md`); each device's copy in the browser's storage through the T1-8 door. Django was weighed and not chosen: the live server must run ProseMirror's own JavaScript, and the rest of the studio already runs on Cloudflare.
+Cloudflare and TypeScript throughout; Django was weighed and not chosen, because the live server must run ProseMirror's own JavaScript and the rest of the studio already runs on Cloudflare. S-1's grounding (`reference/shared-projects-grounding-2026-09-23.md`) confirmed or corrected each piece:
+
+- **Accounts:** Better Auth on Workers and D1 through its built-in database support (`research/sign-in-on-cloudflare.md`). Vercel has owned it since 7 July 2026 and it stays MIT-licensed; it has a steady run of security fixes, so its version is pinned and updated promptly. Its rate limits are kept in D1, never in memory. The app on `app.katibstudio.com` and the server on another subdomain share the sign-in through cross-subdomain cookies, named trusted origins and credentialed requests. Its organisation roles do not fit a project's editor, commenter and viewer, so the project's roles are the studio's own table in D1.
+- **Sign-in:** Google, asking only for name and email, and a code sent by email. Google's verification is submitted before the switch opens, because an unverified app stops at 100 users.
+- **Email:** Cloudflare's own Email Service, which now sends to any address and sets the domain's SPF, DKIM and DMARC; Resend is the fallback while the service is in beta.
+- **The project server:** one Durable Object per shared project, with its SQLite storage (10 GB an object, 2 MB a row, 30 days of point-in-time recovery), sleeping when nobody is in it. D1 holds accounts, members, roles, invitations and the list of projects; R2 holds history snapshots. ProseMirror runs in a Worker with no DOM; the canvas schema moves out of the studio app into a package the server can import.
+- **The text:** `prosemirror-collab` with the server as the authority, one step log per document, capped at 10,000 steps as the reference server caps it; a device that falls further behind fetches the document again (`research/a-project-server-on-durable-objects.md`).
+- **Moves:** the grounding's test found that a section move carries a frozen copy of the section and silently overwrites someone else's concurrent edit to it. So a move is sent as what the person meant, "move this section before that one", and the server performs it on its current document and sends the resulting steps to everyone; a move whose content no longer matches the document is refused and made again from what is there now.
+- **Offline:** ProseMirror's author says his method cannot safely merge long work done apart, and the grounding's test lost edits three ways. So before a device merges work it did offline, it keeps that work as a version in the history, named for the person and the time; after merging, if any of it did not apply, a notice says so and opens the comparison with that version. Nothing is lost without the person being told. Notion's own help page describes the same shape: text merges on its own, other changes sometimes need a review.
+- **Everything else in a project:** records by id, the last value winning per property, the server ordering (`research/live-records-by-id.md`); the salvaged records set and order keys carry over as they are, and every change is checked against the sender's role.
+- **Each device's copy:** in the browser's storage, through a door per project: the writer's own projects keep today's door, a shared project gets one that leads to the server and keeps its copy on the device.
+- **Cost:** for a small team using a shared project about an hour each working day, about $7 a month at 100 shared projects, $120 at 1,000 and $1,500 at 10,000, about 15 cents a project, most of it the time the objects are awake (part C §7).
 
 ### 5. Behind a switch until the walk
 
-Every unit ships behind a switch that is off for the public. S-11's walk on the deployed app opens it.
+The studio has one build-time switch today (`VITE_SMALL_SCREEN_GATE`); a build-time switch cannot let the owner test on the deployed app while the public cannot. So the switch lives on the server: until S-11 opens it, the server accepts sign-in only from accounts on an allow-list, and the studio shows Sign in only when the server says it may.
 
 ### 6. The units
 
@@ -53,18 +64,18 @@ Each is built by subagents from a pinned brief, reviewed by the main session, ga
 
 | # | Unit | State |
 |---|---|---|
-| S-1 | (next) The grounding, one pass by four read-only agents, research read first: how Docs, Figma and Notion do sharing, roles, the shared list, presence, history, the offline state, removal and stopping; sign-in on Cloudflare with Better Auth, Google and an emailed code, sessions, the email service, and what holding accounts obliges (deleting an account, exporting data, the privacy duties); the server engine, `prosemirror-collab` inside a Durable Object, its storage limits, history, and whether it merges long offline work safely, with a small test if the documents do not settle it; the studio's code, what a project that saves as it changes needs, how today's versions become history, what goes. This ADR's §4 and §6 are rewritten from it | planned |
-| Checkpoint | Before any screen is built, the owner sees each new screen as a short list of steps with the product it copies named, and says yes or corrects it | planned |
-| S-2 | Accounts on the server: sign-in, sessions, members, roles, invitations; tests; nothing visible | planned |
-| S-3 | The project server: a Durable Object per project that checks roles, orders changes to the text and the records, keeps the history and stores snapshots; tests with several clients | planned |
-| S-4 | Sign-in in the studio: an account menu, sign in and out, the person's name, delete the account | planned |
-| S-5 | Sharing: the Share dialog, moving a project to the server, the shared projects in the library, the invitation email, accepting an invitation | planned |
-| S-6 | Working together: a shared project opened through the door, the text and the records live, presence, saving as it changes, offline and catching up, undo that takes back only your own change, the limits of each role | planned |
-| S-7 | Version history: who changed what, named versions, restore | planned |
+| S-1 | The grounding, one pass by four read-only agents (`reference/shared-projects-grounding-2026-09-23.md`): the team shape in Docs, Figma and Notion; sign-in on Cloudflare; the project server, with a test of long offline work; the studio's code; three research entries; §4 and §5 rewritten from it | landed 2026-09-23 |
+| Checkpoint | (next) Before any screen is built, the owner sees each new screen as a short list of steps with the product it copies named, and says yes or corrects it | planned |
+| S-2 | Accounts on the server: Better Auth on Workers and D1, Google and an emailed code, sessions across the two subdomains, rate limits in D1, the project roles table, members and invitations, the allow-list switch, Cloudflare Email Service; tests; nothing visible | planned |
+| S-3 | The project server: the canvas schema moved into a shared package; a Durable Object per project that checks every change against the sender's role, keeps one capped step log per document, performs moves as intents, keeps the records, sends a project in pieces, keeps the history and writes snapshots to R2; tests with several clients | planned |
+| S-4 | Sign-in in the studio: an account menu, sign in and out, the person's name, delete the account and export its data | planned |
+| S-5 | Sharing: the Share dialog, moving a project to the server, the shared projects in the library, the invitation email, accepting an invitation, asking for access | planned |
+| S-6 | Working together: a door per project, a shared project opened through its door, the text and the records live, presence, saving as it changes, offline with its kept version and notice, undo that takes back only your own change, a read-only page for a viewer and for a commenter's text, the limits of each role | planned |
+| S-7 | Version history: who changed what, named versions, restore that adds a version | planned |
 | S-8 | Members: change a role, remove, leave, stop sharing, delete | planned |
-| S-9 | Comment emails | planned |
-| S-10 | The old co-writing pieces removed; the privacy page, the terms of use and Help rewritten | planned |
-| S-11 | The walk on the deployed app, two accounts in two browsers, the whole journey, screenshots of both sides to the owner; the switch opens; T1 lands | planned |
+| S-9 | Comment emails, and turning them off | planned |
+| S-10 | The old co-writing pieces removed (the relay session, the Write together window, the guest's screens, `?together=`; the carets and the list of people stay); the privacy page, the terms of use and Help rewritten | planned |
+| S-11 | The walk on the deployed app, two accounts in two browsers, the whole journey, screenshots of both sides to the owner; Google's verification in; the switch opens; T1 lands | planned |
 
 ## Consequences
 
@@ -74,8 +85,9 @@ Each is built by subagents from a pinned brief, reviewed by the main session, ga
 
 ## Stated limits
 
-The live Write together of ADR 0235, which the owner rejected on sight, stays live until S-10 removes it. Real-device Arabic and Android typing under someone else's edits cannot be tested by a session, and while the phone wall stands no phone reaches the editor (HANDOFF constraint 7, ADR 0150). The builders are Sonnet 5, because the Agent tool offers no Opus 4.8 and its "opus" is Opus 5.
+The live Write together of ADR 0235, which the owner rejected on sight, stays live until S-10 removes it. Real-device Arabic and Android typing under someone else's edits cannot be tested by a session, and while the phone wall stands no phone reaches the editor (HANDOFF constraint 7, ADR 0150). The builders are Sonnet 5, because the Agent tool offers no Opus 4.8 and its "opus" is Opus 5. What the grounding could not settle and a lawyer should read before the switch opens: whether a seven-day sign-in cookie needs consent under the UK's rules, and Saudi Arabia's data protection law, whose regulator's pages would not load (open-questions A25). Figma's rule for a link visitor without an account reads two ways in two passes and waits on a hands-on check before any design leans on it.
 
 ## History
 
+- 2026-09-23 (S-1) — §4 and §5 rewritten from the grounding and §6's rows filled in. Before, §4 named the pieces without their limits or the handling of moves, offline work and the switch, §5 said only that every unit ships behind a switch off for the public, and §6's rows carried no detail from the grounding.
 - 2026-09-23 — written the day of the rulings, before S-1; §4 and §6 are rewritten when S-1 lands.
