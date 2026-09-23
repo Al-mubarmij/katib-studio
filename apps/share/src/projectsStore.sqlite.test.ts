@@ -1,0 +1,113 @@
+/**
+ * Shared projects (S-2) — `migrations/0003_shared_projects.sql` and `PROJECTS_SQL`, run
+ * through `D1ProjectStore` against a real SQLite engine (`node:sqlite`, via the D1-shaped
+ * adapter in `testSupport/sqliteD1.ts`), the way `pagesStore.sqlite.test.ts` proves the
+ * reader's link's SQL. Skips itself where `node:sqlite` is unavailable.
+ */
+
+import { describe, expect, it } from 'vitest'
+import { D1ProjectStore, releaseProjectsBeforeAccountDeletion } from './projectsStore'
+import { count, insertAccessRequest, insertInvitation, insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
+import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
+
+const DatabaseSync = await loadDatabaseSync()
+
+function build() {
+  const sqlite = migratedSqlite(DatabaseSync!)
+  for (const id of ['ana', 'ben', 'cy']) insertUser(sqlite, id)
+  return { sqlite, store: new D1ProjectStore(d1OverSqlite(sqlite)) }
+}
+
+describe.skipIf(!DatabaseSync)('the shared-project tables', () => {
+  it('refuse a second owner on one project', () => {
+    const { sqlite } = build()
+    insertProject(sqlite, 'p1', 'ana')
+    expect(() => insertMember(sqlite, 'p1', 'ben', 'owner')).toThrow(/UNIQUE/)
+    insertMember(sqlite, 'p1', 'ben', 'editor')
+  })
+
+  it('refuse a role, a general access or a request state outside the four, and ownership by invitation', () => {
+    const { sqlite } = build()
+    insertProject(sqlite, 'p1', 'ana')
+    expect(() => insertMember(sqlite, 'p1', 'ben', 'admin' as never)).toThrow(/CHECK/)
+    expect(() => sqlite.prepare(`UPDATE shared_project SET general_access = 'owner' WHERE id = 'p1'`).run()).toThrow(/CHECK/)
+    expect(() => sqlite.prepare(`INSERT INTO invitation (id, project_id, email, role, invited_by, token_hash, created_at, expires_at) VALUES ('i1', 'p1', 'x@example.com', 'owner', 'ana', 'h', 0, 1)`).run()).toThrow(/CHECK/)
+    expect(() => sqlite.prepare(`INSERT INTO access_request (project_id, user_id, created_at, state) VALUES ('p1', 'ben', 0, 'maybe')`).run()).toThrow(/CHECK/)
+  })
+
+  it('refuse a member, a project or a request for a person or project that does not exist', () => {
+    const { sqlite } = build()
+    expect(() => insertProject(sqlite, 'p1', 'nobody')).toThrow(/FOREIGN KEY/)
+    insertProject(sqlite, 'p2', 'ana')
+    expect(() => insertMember(sqlite, 'p2', 'nobody', 'viewer')).toThrow(/FOREIGN KEY/)
+    expect(() => insertMember(sqlite, 'no-project', 'ben', 'viewer')).toThrow(/FOREIGN KEY/)
+    expect(() => insertAccessRequest(sqlite, 'p2', 'nobody')).toThrow(/FOREIGN KEY/)
+  })
+
+  it('refuse to delete a person who is still a member anywhere, so nobody is ever left owning nothing', () => {
+    const { sqlite } = build()
+    insertProject(sqlite, 'p1', 'ana')
+    expect(() => sqlite.prepare(`DELETE FROM "user" WHERE id = 'ana'`).run()).toThrow(/FOREIGN KEY/)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('D1ProjectStore', () => {
+  it('reads a project\'s general access and one person\'s membership in one query', async () => {
+    const { sqlite, store } = build()
+    insertProject(sqlite, 'p1', 'ana', 'viewer')
+    insertMember(sqlite, 'p1', 'ben', 'commenter')
+    expect(await store.accessFor('p1', 'ana')).toEqual({ generalAccess: 'viewer', memberRole: 'owner' })
+    expect(await store.accessFor('p1', 'ben')).toEqual({ generalAccess: 'viewer', memberRole: 'commenter' })
+    expect(await store.accessFor('p1', 'cy')).toEqual({ generalAccess: 'viewer', memberRole: null })
+    expect(await store.accessFor('nope', 'ana')).toBeNull()
+  })
+
+  it('counts only the projects a person owns that someone else is in', async () => {
+    const { sqlite, store } = build()
+    insertProject(sqlite, 'alone', 'ana')
+    expect(await store.countProjectsOwnedWithOthers('ana')).toBe(0)
+    insertProject(sqlite, 'shared', 'ana')
+    insertMember(sqlite, 'shared', 'ben', 'viewer')
+    expect(await store.countProjectsOwnedWithOthers('ana')).toBe(1)
+    expect(await store.countProjectsOwnedWithOthers('ben')).toBe(0)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('releaseProjectsBeforeAccountDeletion', () => {
+  it('refuses, and changes nothing, while the person owns a project others are in', async () => {
+    const { sqlite, store } = build()
+    insertProject(sqlite, 'shared', 'ana')
+    insertMember(sqlite, 'shared', 'ben', 'editor')
+    insertProject(sqlite, 'alone', 'ana')
+
+    expect(await releaseProjectsBeforeAccountDeletion(store, 'ana')).toEqual({ ok: false, reason: 'owns-shared-project' })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project`)).toBe(2)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE user_id = 'ana'`)).toBe(2)
+  })
+
+  it('otherwise removes the person\'s memberships and requests, the projects they own alone, and their name on invitations', async () => {
+    const { sqlite, store } = build()
+    insertProject(sqlite, 'anas-own', 'ana')
+    insertInvitation(sqlite, 'inv-own', 'anas-own', 'ana')
+    insertProject(sqlite, 'bens', 'ben')
+    insertMember(sqlite, 'bens', 'ana', 'editor')
+    insertMember(sqlite, 'bens', 'cy', 'viewer')
+    insertInvitation(sqlite, 'inv-bens', 'bens', 'ana') // sent while ana owned it, before a transfer
+    insertProject(sqlite, 'cys', 'cy')
+    insertAccessRequest(sqlite, 'cys', 'ana')
+
+    expect(await releaseProjectsBeforeAccountDeletion(store, 'ana')).toEqual({ ok: true })
+
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = 'anas-own'`)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM invitation WHERE id = 'inv-own'`)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE user_id = 'ana'`)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM access_request WHERE user_id = 'ana'`)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM invitation WHERE id = 'inv-bens' AND invited_by IS NULL`)).toBe(1)
+    // Everyone else's projects and memberships are untouched.
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id IN ('bens', 'cys')`)).toBe(2)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = 'bens'`)).toBe(2)
+    // And now the account itself can go: nothing refers to it any more.
+    sqlite.prepare(`DELETE FROM "user" WHERE id = 'ana'`).run()
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = 'ana'`)).toBe(0)
+  })
+})

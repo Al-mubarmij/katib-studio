@@ -9,11 +9,21 @@
 //   node apps/share/scripts/smoke.mjs wss://share.katibstudio.com https://app.katibstudio.com
 //   node apps/share/scripts/smoke-pages.mjs https://share.katibstudio.com https://app.katibstudio.com
 // A new migration is applied first: `pnpm exec wrangler d1 migrations apply katib-share --remote`.
+//
+// Accounts (S-2, ADR 0236): migrations 0002 (Better Auth's tables) and 0003 (shared projects)
+// are applied by that same command. Three secrets are set with `npx wrangler secret put <NAME>`,
+// never written here: BETTER_AUTH_SECRET (without it every /api/auth/* answers 503),
+// GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (without both, Google is not offered).
 {
   "name": "katib-share",
   // The studio's and the site's own already-proven value (ADR 0120, ADR 0150).
   "compatibility_date": "2026-08-29",
   "main": "src/index.ts",
+
+  // Better Auth (S-2) imports `node:async_hooks` and `node:crypto` under the `workerd`
+  // condition, and its own warning points Workers at this flag (read in the installed
+  // better-auth 1.7.5, 2026-09-23).
+  "compatibility_flags": ["nodejs_compat"],
 
   // The comments layer (`src/client/comments.ts`) is bundled to
   // `public/assets/comments.js` by `scripts/build-client.mjs` (esbuild — already a
@@ -46,6 +56,14 @@
     { "binding": "PAGES", "bucket_name": "katib-share-pages" }
   ],
 
+  // Cloudflare Email Service (S-2): the sign-in code email. `katibstudio.com` must be
+  // onboarded first (dashboard, Email Service, Email Sending), which adds SPF, DKIM and
+  // DMARC. Shape checked against developers.cloudflare.com/email-service/api/send-emails/
+  // workers-api/ on 2026-09-23. With no binding (a bare local run) the code is logged instead.
+  "send_email": [
+    { "name": "EMAIL" }
+  ],
+
   // The daily purge (`scheduled` in src/index.ts): expired pages' R2 objects,
   // rows/comments past `keepAfterEndDays`, and old rate-limit buckets. Once a day,
   // off-peak UTC — the exact hour is not load-bearing, so 03:00 UTC is chosen and
@@ -76,7 +94,16 @@
     "ALLOWED_ORIGINS": "https://app.katibstudio.com,http://localhost:5175,http://localhost:5176,http://localhost:4173",
     // The address handed out for a served page. Configuration, never the request's own origin.
     "PUBLIC_ORIGIN": "https://share.katibstudio.com",
-    "PRIVACY_URL": "https://katibstudio.com/en/privacy"
+    "PRIVACY_URL": "https://katibstudio.com/en/privacy",
+    // Accounts (S-2). The switch (ADR 0236 §5): "allow-list" until S-11 sets "open". The
+    // list is comma-separated email addresses, empty here so nobody can sign in by default;
+    // real addresses are passed at deploy (`--var SIGN_IN_ALLOW:...`), never committed.
+    "SIGN_IN": "allow-list",
+    "SIGN_IN_ALLOW": "",
+    // Better Auth's own address: its cookies, its Google callback, its trusted origin.
+    "BETTER_AUTH_URL": "https://share.katibstudio.com",
+    // The sign-in code's sender; the domain must be onboarded to Email Service.
+    "EMAIL_FROM": "no-reply@katibstudio.com"
   },
 
   // The app's own hostname, apart from app.katibstudio.com on purpose: it serves uploaded HTML.

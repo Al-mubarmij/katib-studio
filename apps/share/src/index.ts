@@ -22,6 +22,12 @@
  * in only that one small module, never the rest of core). L-1's own wire contract,
  * `@katib/core/handoffPage`, is a SEPARATE subpath, imported only by `pagesRoutes.ts`
  * and `pagesCore.ts` — the two links stay two mechanisms, never one shared module.
+ *
+ * Accounts (S-2, ADR 0236) are a third mechanism beside the two links, the first piece of
+ * the project server this Worker grows into: `/api/auth/*` (Better Auth, `auth.ts`) and
+ * `/api/switch` (`signInSwitch.ts`), routed by `accountRoutes.ts`. This file builds Better
+ * Auth per request over `env.DB`, the email binding and the secrets, as it builds
+ * `PagesCore`; with no `BETTER_AUTH_SECRET` those routes answer 503 and nothing else changes.
  */
 
 import { base64UrlToBytes } from '@katib/core/liveSession'
@@ -31,9 +37,20 @@ import { D1PageStore, R2ObjectStore } from './pagesStore'
 import { CryptoRandomSource } from './pagesRandom'
 import { handlePagesRequest } from './pagesRoutes'
 import { buildHandoffResponse } from './pageRewrite'
+import { handleAccountRequest } from './accountRoutes'
+import { buildAuth, type Auth } from './auth'
+import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type SendEmailBinding } from './email'
+import { D1ProjectStore } from './projectsStore'
+import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 
 /** The public site's privacy page — named in the banner every served page carries. */
 const DEFAULT_PRIVACY_URL = 'https://katibstudio.com/en/privacy'
+
+/** The server's own address for Better Auth, when `BETTER_AUTH_URL` is not set. */
+const DEFAULT_AUTH_URL = 'https://share.katibstudio.com'
+
+/** The sign-in code's sender, when `EMAIL_FROM` is not set. */
+const DEFAULT_EMAIL_FROM = 'no-reply@katibstudio.com'
 
 const PLAIN_TEXT_HEADERS = {
   'Content-Type': 'text/plain; charset=utf-8',
@@ -87,6 +104,19 @@ export interface Env {
   PAGES: R2Bucket
   ASSETS: Fetcher
   PRIVACY_URL?: string
+  /** Accounts (S-2). `SIGN_IN` is `"allow-list"` (the default) or `"open"`; see `signInSwitch.ts`. */
+  SIGN_IN?: string
+  /** Comma-separated email addresses that may sign in while `SIGN_IN` is `"allow-list"`. */
+  SIGN_IN_ALLOW?: string
+  /** A secret, set at deploy (`wrangler secret put`), never in a file. */
+  BETTER_AUTH_SECRET?: string
+  BETTER_AUTH_URL?: string
+  /** Both secrets, or neither: Google is offered only when both are set. */
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
+  /** Cloudflare Email Service's `send_email` binding. Absent: codes are logged, never sent. */
+  EMAIL?: SendEmailBinding
+  EMAIL_FROM?: string
 }
 
 function buildPagesCore(env: Env): PagesCore {
@@ -96,6 +126,31 @@ function buildPagesCore(env: Env): PagesCore {
     { nowMs: () => Date.now() },
     new CryptoRandomSource(),
   )
+}
+
+function emailSenderFor(env: Env): EmailSender {
+  if (env.EMAIL) return new CloudflareEmailSender(env.EMAIL)
+  // Local development with no binding: the code shows in the Worker's own log instead.
+  return new RecordingEmailSender((email) => console.log(`[email not sent: no EMAIL binding] to ${email.to}: ${email.text}`))
+}
+
+/** `null` without `BETTER_AUTH_SECRET`: Better Auth never runs on its development default. */
+function buildAuthFor(env: Env, signInSwitch: SignInSwitch, ctx: ExecutionContext | undefined): Auth | null {
+  if (!env.BETTER_AUTH_SECRET) return null
+  return buildAuth({
+    database: env.DB,
+    secret: env.BETTER_AUTH_SECRET,
+    baseURL: env.BETTER_AUTH_URL ?? DEFAULT_AUTH_URL,
+    trustedOrigins: allowedOrigins(env),
+    signInSwitch,
+    emailSender: emailSenderFor(env),
+    emailFrom: env.EMAIL_FROM ?? DEFAULT_EMAIL_FROM,
+    google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+      : null,
+    projects: new D1ProjectStore(env.DB),
+    runInBackground: ctx ? (promise) => ctx.waitUntil(promise) : undefined,
+  })
 }
 
 async function handleLiveUpgrade(request: Request, env: Env, sessionId: string): Promise<Response> {
@@ -118,7 +173,7 @@ async function handleLiveUpgrade(request: Request, env: Env, sessionId: string):
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
 
     if (url.pathname === '/' || url.pathname === '/health') {
@@ -127,6 +182,16 @@ export default {
 
     const liveMatch = /^\/live\/([^/]+)$/.exec(url.pathname)
     if (liveMatch) return handleLiveUpgrade(request, env, liveMatch[1]!)
+
+    if (url.pathname.startsWith('/api/auth') || url.pathname === '/api/switch') {
+      const signInSwitch = readSignInSwitch(env)
+      const response = await handleAccountRequest(request, url, {
+        allowedOrigins: allowedOrigins(env),
+        signInSwitch,
+        buildAuth: () => buildAuthFor(env, signInSwitch, ctx),
+      })
+      if (response) return response
+    }
 
     if (url.pathname.startsWith('/api/pages') || url.pathname.startsWith('/p/')) {
       const response = await handlePagesRequest(request, url, {

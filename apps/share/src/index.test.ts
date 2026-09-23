@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import worker, { type Env, type SessionNamespace } from './index'
+import type { SendEmailBinding } from './email'
+import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
 /**
  * A fake `env.SESSION` binding: records every `idFromName`/`fetch` call, answers a
@@ -203,5 +205,98 @@ describe('L-1 wiring: /api/pages and /p/* reach PagesCore over the real D1/R2 ad
     const wiredEnv = env({ DB: fakeD1AlwaysEmpty(), PAGES: fakeR2Empty() })
     const controller = { scheduledTime: Date.now(), cron: '0 3 * * *', noRetry: () => {} } as ScheduledController
     await expect(worker.scheduled(controller, wiredEnv)).resolves.toBeUndefined()
+  })
+})
+
+/**
+ * Accounts (S-2): the wiring this file owns — `/api/switch` and `/api/auth/*` reach
+ * `accountRoutes.ts`, Better Auth is built over `env.DB` only when `BETTER_AUTH_SECRET` is
+ * set, Google only when both of its variables are, the code email goes out through the
+ * `EMAIL` binding inside `ctx.waitUntil`, and with no binding it is logged, never sent.
+ * The behaviour behind those routes is `accounts.test.ts`'s.
+ */
+describe('S-2 wiring: /api/switch and /api/auth/* reach the account routes', () => {
+  const STUDIO = 'https://app.katibstudio.com'
+  /** A test value only; the real one is a Worker secret set at deploy. */
+  const TEST_SECRET = 'test-only-secret-7f3a9c1e5b8d2f4a6c0e9b7d5f3a1c8e'
+
+  async function accountsEnv(overrides: Partial<Env> = {}): Promise<Env> {
+    const DatabaseSync = await loadDatabaseSync()
+    if (!DatabaseSync) throw new Error('node:sqlite unavailable')
+    return env({ DB: d1OverSqlite(migratedSqlite(DatabaseSync)), BETTER_AUTH_SECRET: TEST_SECRET, ...overrides })
+  }
+
+  function fakeContext(): ExecutionContext & { pending: Promise<unknown>[] } {
+    const pending: Promise<unknown>[] = []
+    return { pending, waitUntil: (promise: Promise<unknown>) => void pending.push(promise), passThroughOnException: () => {} } as unknown as ExecutionContext & { pending: Promise<unknown>[] }
+  }
+
+  function sendCodeRequest(email: string): Request {
+    return new Request('https://share.katibstudio.com/api/auth/email-otp/send-verification-otp', {
+      method: 'POST',
+      headers: { Origin: STUDIO, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.5' },
+      body: JSON.stringify({ email, type: 'sign-in' }),
+    })
+  }
+
+  it('answers /api/switch from SIGN_IN, allow-list by default, with no database or secret needed', async () => {
+    const closed = await worker.fetch(new Request('https://share.katibstudio.com/api/switch', { headers: { Origin: STUDIO } }), env())
+    expect(await closed.json()).toEqual({ signIn: 'allow-list' })
+    expect(closed.headers.get('Access-Control-Allow-Credentials')).toBe('true')
+    const open = await worker.fetch(new Request('https://share.katibstudio.com/api/switch'), env({ SIGN_IN: 'open' }))
+    expect(await open.json()).toEqual({ signIn: 'open' })
+  })
+
+  it('answers 503 on /api/auth/* without BETTER_AUTH_SECRET, never running on a default secret', async () => {
+    const response = await worker.fetch(new Request('https://share.katibstudio.com/api/auth/get-session'), env())
+    expect(response.status).toBe(503)
+  })
+
+  it('runs Better Auth over env.DB once the secret is set', async () => {
+    const response = await worker.fetch(new Request('https://share.katibstudio.com/api/auth/get-session'), await accountsEnv())
+    expect(response.status).toBe(200)
+    expect(await response.json()).toBeNull()
+  })
+
+  it('offers Google only when both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set', async () => {
+    const socialRequest = () =>
+      new Request('https://share.katibstudio.com/api/auth/sign-in/social', {
+        method: 'POST',
+        headers: { Origin: STUDIO, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.6' },
+        body: JSON.stringify({ provider: 'google', callbackURL: `${STUDIO}/` }),
+      })
+    expect((await worker.fetch(socialRequest(), await accountsEnv())).status).toBe(404)
+    expect((await worker.fetch(socialRequest(), await accountsEnv({ GOOGLE_CLIENT_ID: 'id-only' }))).status).toBe(404)
+    expect((await worker.fetch(socialRequest(), await accountsEnv({ GOOGLE_CLIENT_SECRET: 'secret-only' }))).status).toBe(404)
+    const both = await worker.fetch(socialRequest(), await accountsEnv({ GOOGLE_CLIENT_ID: 'test-id', GOOGLE_CLIENT_SECRET: 'test-secret' }))
+    expect(both.status).toBe(200)
+  })
+
+  it('sends the code through the EMAIL binding, after the answer, from EMAIL_FROM', async () => {
+    const sent: Array<{ from: unknown; to: string; subject: string }> = []
+    const binding: SendEmailBinding = { send: async (message) => void sent.push(message) }
+    const ctx = fakeContext()
+    const response = await worker.fetch(
+      sendCodeRequest('writer@example.com'),
+      await accountsEnv({ SIGN_IN_ALLOW: 'writer@example.com', EMAIL: binding, EMAIL_FROM: 'sign-in@katibstudio.com' }),
+      ctx,
+    )
+    expect(response.status).toBe(200)
+    expect(ctx.pending.length).toBeGreaterThan(0)
+    await Promise.all(ctx.pending)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]!.to).toBe('writer@example.com')
+    expect(sent[0]!.from).toEqual({ name: 'Katib Studio', email: 'sign-in@katibstudio.com' })
+  })
+
+  it('logs the code instead of sending it when no EMAIL binding is configured (local development)', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      const response = await worker.fetch(sendCodeRequest('writer@example.com'), await accountsEnv({ SIGN_IN_ALLOW: 'writer@example.com' }))
+      expect(response.status).toBe(200)
+      expect(log).toHaveBeenCalledWith(expect.stringContaining('[email not sent: no EMAIL binding] to writer@example.com'))
+    } finally {
+      log.mockRestore()
+    }
   })
 })

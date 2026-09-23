@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import {
+  effectiveRole,
+  GENERAL_ACCESS_VALUES,
+  isGeneralAccess,
+  isProjectRole,
+  may,
+  PROJECT_ABILITIES,
+  PROJECT_ROLES,
+  roleOn,
+  type ProjectAbility,
+  type ProjectRole,
+} from './projectRoles'
+import { D1ProjectStore } from './projectsStore'
+import { insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
+import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
+
+/**
+ * Every role against every ability, written out whole so a change to the table in
+ * `projectRoles.ts` has to be made here as well, on purpose (ADR 0236 §1 points 8 and 9).
+ */
+const EXPECTED: Record<ProjectRole, Record<ProjectAbility, boolean>> = {
+  owner: { read: true, comment: true, edit: true, share: true, 'change-role': true, 'remove-member': true, 'stop-sharing': true, 'transfer-ownership': true, leave: false },
+  editor: { read: true, comment: true, edit: true, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, leave: true },
+  commenter: { read: true, comment: true, edit: false, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, leave: true },
+  viewer: { read: true, comment: false, edit: false, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, leave: true },
+}
+
+describe('may', () => {
+  it('answers every role and every ability', () => {
+    for (const role of PROJECT_ROLES) {
+      for (const ability of PROJECT_ABILITIES) {
+        expect({ role, ability, allowed: may(role, ability) }).toEqual({ role, ability, allowed: EXPECTED[role][ability] })
+      }
+    }
+  })
+
+  it('answers no to everything for someone with no role', () => {
+    for (const ability of PROJECT_ABILITIES) expect(may(null, ability)).toBe(false)
+  })
+
+  it('keeps sharing onward, role changes and removal to the owner alone', () => {
+    for (const ability of ['share', 'change-role', 'remove-member', 'stop-sharing', 'transfer-ownership'] as const) {
+      expect(PROJECT_ROLES.filter((role) => may(role, ability))).toEqual(['owner'])
+    }
+  })
+})
+
+describe('effectiveRole', () => {
+  it('is the membership when the link is off, and the link role for someone who is not a member', () => {
+    for (const role of PROJECT_ROLES) expect(effectiveRole(role, 'off')).toBe(role)
+    expect(effectiveRole(null, 'off')).toBeNull()
+    expect(effectiveRole(null, 'viewer')).toBe('viewer')
+    expect(effectiveRole(null, 'commenter')).toBe('commenter')
+    expect(effectiveRole(null, 'editor')).toBe('editor')
+  })
+
+  it('is the stronger of the two when a member also has the link', () => {
+    expect(effectiveRole('viewer', 'editor')).toBe('editor')
+    expect(effectiveRole('commenter', 'viewer')).toBe('commenter')
+    expect(effectiveRole('editor', 'editor')).toBe('editor')
+    expect(effectiveRole('owner', 'editor')).toBe('owner')
+  })
+})
+
+describe('the guards', () => {
+  it('know the four roles and the four general-access values, and nothing else', () => {
+    for (const role of PROJECT_ROLES) expect(isProjectRole(role)).toBe(true)
+    for (const value of GENERAL_ACCESS_VALUES) expect(isGeneralAccess(value)).toBe(true)
+    for (const value of ['admin', 'Owner', '', null, 3]) expect(isProjectRole(value)).toBe(false)
+    for (const value of ['owner', 'on', '', null]) expect(isGeneralAccess(value)).toBe(false)
+  })
+})
+
+const DatabaseSync = await loadDatabaseSync()
+
+describe.skipIf(!DatabaseSync)('roleOn, over the real tables in SQLite', () => {
+  function build() {
+    const sqlite = migratedSqlite(DatabaseSync!)
+    for (const id of ['owner', 'editor', 'commenter', 'viewer', 'stranger']) insertUser(sqlite, id)
+    insertProject(sqlite, 'p1', 'owner')
+    insertMember(sqlite, 'p1', 'editor', 'editor')
+    insertMember(sqlite, 'p1', 'commenter', 'commenter')
+    insertMember(sqlite, 'p1', 'viewer', 'viewer')
+    return { sqlite, store: new D1ProjectStore(d1OverSqlite(sqlite)) }
+  }
+
+  it('answers each member\'s own role, and none for a stranger or an unknown project', async () => {
+    const { store } = build()
+    expect(await roleOn(store, 'p1', 'owner')).toBe('owner')
+    expect(await roleOn(store, 'p1', 'editor')).toBe('editor')
+    expect(await roleOn(store, 'p1', 'commenter')).toBe('commenter')
+    expect(await roleOn(store, 'p1', 'viewer')).toBe('viewer')
+    expect(await roleOn(store, 'p1', 'stranger')).toBeNull()
+    expect(await roleOn(store, 'no-such-project', 'owner')).toBeNull()
+  })
+
+  it('gives a stranger the link\'s role once general access is on', async () => {
+    const { sqlite, store } = build()
+    sqlite.prepare(`UPDATE shared_project SET general_access = 'commenter' WHERE id = 'p1'`).run()
+    expect(await roleOn(store, 'p1', 'stranger')).toBe('commenter')
+    expect(await roleOn(store, 'p1', 'viewer')).toBe('commenter')
+    expect(await roleOn(store, 'p1', 'editor')).toBe('editor')
+  })
+})

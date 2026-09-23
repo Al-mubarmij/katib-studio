@@ -1,0 +1,451 @@
+/**
+ * Accounts (S-2) end to end: requests go through `handleAccountRequest` into Better Auth
+ * as `auth.ts` configures it, over a D1-shaped SQLite database with every real migration
+ * applied (`testSupport/sqliteD1.ts`), so Better Auth takes its own D1 path and checks
+ * its schema against `0002_accounts.sql` on first use. A fresh Better Auth is built for
+ * every request, as the Worker builds one. Skips itself where `node:sqlite` is missing.
+ */
+
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getMigrations } from 'better-auth/db/migration'
+import { handleAccountRequest, type AccountRouteDeps } from './accountRoutes'
+import { buildAuth, cookieDomainFor, type GoogleCredentials } from './auth'
+import { RecordingEmailSender } from './email'
+import { D1ProjectStore } from './projectsStore'
+import { readSignInSwitch } from './signInSwitch'
+import { count, insertAccessRequest, insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
+import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
+
+const DatabaseSync = await loadDatabaseSync()
+
+const STUDIO = 'https://app.katibstudio.com'
+const SERVER = 'https://share.katibstudio.com'
+const ALLOWED = [STUDIO, 'http://localhost:5175']
+/** A test value only; the real one is a Worker secret set at deploy. */
+const TEST_SECRET = 'test-only-secret-7f3a9c1e5b8d2f4a6c0e9b7d5f3a1c8e'
+const LISTED = 'writer@example.com'
+const SESSION_COOKIE = '__Secure-better-auth.session_token'
+
+interface Setup {
+  signIn?: string
+  allow?: string
+  google?: GoogleCredentials | null
+  baseURL?: string
+}
+
+interface CallOptions {
+  body?: unknown
+  method?: string
+  ip?: string
+  cookie?: string
+  origin?: string | null
+}
+
+interface CallResult {
+  status: number
+  headers: Headers
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  json: any
+}
+
+function build(setup: Setup = {}) {
+  const sqlite = migratedSqlite(DatabaseSync!)
+  const db = d1OverSqlite(sqlite)
+  const sender = new RecordingEmailSender()
+  const signInSwitch = readSignInSwitch({ SIGN_IN: setup.signIn, SIGN_IN_ALLOW: setup.allow ?? LISTED })
+  const makeAuth = () =>
+    buildAuth({
+      database: db,
+      secret: TEST_SECRET,
+      baseURL: setup.baseURL ?? SERVER,
+      trustedOrigins: ALLOWED,
+      signInSwitch,
+      emailSender: sender,
+      emailFrom: 'no-reply@katibstudio.com',
+      google: setup.google ?? null,
+      projects: new D1ProjectStore(db),
+    })
+  let builds = 0
+  const deps: AccountRouteDeps = {
+    allowedOrigins: ALLOWED,
+    signInSwitch,
+    buildAuth: () => {
+      builds += 1
+      return makeAuth()
+    },
+  }
+
+  async function call(path: string, options: CallOptions = {}): Promise<CallResult> {
+    const url = new URL(`${setup.baseURL ?? SERVER}${path}`)
+    const headers = new Headers({ 'CF-Connecting-IP': options.ip ?? '203.0.113.1' })
+    const origin = options.origin === undefined ? STUDIO : options.origin
+    if (origin) headers.set('Origin', origin)
+    if (options.cookie) headers.set('Cookie', options.cookie)
+    if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+    const request = new Request(url, {
+      method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    })
+    const response = await handleAccountRequest(request, url, deps)
+    if (!response) throw new Error(`not an account route: ${path}`)
+    const text = await response.text()
+    return { status: response.status, headers: response.headers, json: text ? JSON.parse(text) : null }
+  }
+
+  function sendCode(email: string, options: CallOptions & { lang?: string } = {}) {
+    const query = options.lang ? `?lang=${options.lang}` : ''
+    return call(`/api/auth/email-otp/send-verification-otp${query}`, { ...options, body: { email, type: 'sign-in' } })
+  }
+
+  function lastCodeFor(email: string): string {
+    const message = [...sender.sent].reverse().find((sent) => sent.to === email)
+    const code = message ? /\b(\d{6})\b/.exec(message.text)?.[1] : undefined
+    if (!code) throw new Error(`no code was emailed to ${email}`)
+    return code
+  }
+
+  function typeCode(email: string, otp: string, options: CallOptions = {}) {
+    return call('/api/auth/sign-in/email-otp', { ...options, body: { email, otp } })
+  }
+
+  async function signIn(email: string, ip = '203.0.113.50'): Promise<{ cookie: string; userId: string }> {
+    await sendCode(email, { ip })
+    const result = await typeCode(email, lastCodeFor(email), { ip })
+    if (result.status !== 200) throw new Error(`sign-in failed: ${result.status} ${JSON.stringify(result.json)}`)
+    return { cookie: sessionCookie(result.headers), userId: result.json.user.id }
+  }
+
+  return { sqlite, db, sender, deps, call, sendCode, lastCodeFor, typeCode, signIn, makeAuth, builds: () => builds }
+}
+
+function sessionCookie(headers: Headers): string {
+  const setCookie = headers.getSetCookie().find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))
+  if (!setCookie) throw new Error('no session cookie was set')
+  return setCookie.split(';')[0]!
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe.skipIf(!DatabaseSync)('sign-in by an emailed code', () => {
+  it('sends a listed address a six-digit code, signs it in with that code and sets a session', async () => {
+    const { sqlite, sender, sendCode, lastCodeFor, typeCode, call } = build()
+
+    const sent = await sendCode(LISTED)
+    expect(sent.status).toBe(200)
+    expect(sent.json).toEqual({ success: true })
+    expect(sender.sent).toHaveLength(1)
+    expect(sender.sent[0]!.to).toBe(LISTED)
+    const code = lastCodeFor(LISTED)
+    expect(code).toMatch(/^\d{6}$/)
+    // Only the code's digest is kept.
+    const stored = sqlite.prepare(`SELECT value FROM verification WHERE identifier = ?`).get(`sign-in-otp-${LISTED}`) as { value: string }
+    expect(stored.value).not.toContain(code)
+
+    const signedIn = await typeCode(LISTED, code)
+    expect(signedIn.status).toBe(200)
+    expect(signedIn.json.user.email).toBe(LISTED)
+    const cookie = sessionCookie(signedIn.headers)
+
+    const session = await call('/api/auth/get-session', { cookie })
+    expect(session.status).toBe(200)
+    expect(session.json.user.email).toBe(LISTED)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user"`)).toBe(1)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM session`)).toBe(1)
+    // The code is used up.
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM verification WHERE identifier = ?`, `sign-in-otp-${LISTED}`)).toBe(0)
+  })
+
+  it('sets the session cookie for katibstudio.com, Secure, HttpOnly, SameSite=Lax, for seven days', async () => {
+    const { sendCode, lastCodeFor, typeCode } = build()
+    await sendCode(LISTED)
+    const signedIn = await typeCode(LISTED, lastCodeFor(LISTED))
+    const setCookie = signedIn.headers.getSetCookie().find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))!
+    const attributes = setCookie.split(';').slice(1).map((part) => part.trim())
+    expect(attributes).toEqual(expect.arrayContaining(['Domain=katibstudio.com', 'Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax', 'Max-Age=604800']))
+  })
+
+  it('emails the code in the language the studio asks for, English when it asks for none', async () => {
+    const { sender, sendCode } = build({ allow: `${LISTED},second@example.com` })
+    await sendCode(LISTED, { lang: 'ar' })
+    await sendCode('second@example.com')
+    expect(sender.sent[0]!.html).toContain('<html lang="ar" dir="rtl">')
+    expect(sender.sent[0]!.subject).toContain('استديو الكاتب')
+    expect(sender.sent[1]!.html).toContain('<html lang="en" dir="ltr">')
+  })
+
+  it('refuses a wrong code, and sets no cookie', async () => {
+    const { sendCode, lastCodeFor, typeCode } = build()
+    await sendCode(LISTED)
+    const wrong = lastCodeFor(LISTED) === '000000' ? '111111' : '000000'
+    const result = await typeCode(LISTED, wrong)
+    expect(result.status).toBe(400)
+    expect(result.json).toEqual({ code: 'INVALID_OTP', message: 'Invalid OTP' })
+    expect(result.headers.getSetCookie()).toEqual([])
+  })
+
+  it('refuses the right code once its five minutes are up', async () => {
+    const { sendCode, lastCodeFor, typeCode, sqlite } = build()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    await sendCode(LISTED)
+    const code = lastCodeFor(LISTED)
+    vi.setSystemTime(Date.now() + 5 * 60_000 + 1_000)
+    const result = await typeCode(LISTED, code)
+    expect(result.status).toBe(400)
+    expect(result.json).toEqual({ code: 'OTP_EXPIRED', message: 'OTP expired' })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM session`)).toBe(0)
+  })
+
+  it('locks a code after three wrong tries', async () => {
+    const { sendCode, lastCodeFor, typeCode } = build()
+    await sendCode(LISTED)
+    const right = lastCodeFor(LISTED)
+    const wrong = right === '000000' ? '111111' : '000000'
+    for (let i = 0; i < 3; i += 1) expect((await typeCode(LISTED, wrong, { ip: `198.51.100.${i}` })).status).toBe(400)
+    const fourth = await typeCode(LISTED, right, { ip: '198.51.100.9' })
+    expect(fourth.status).toBe(403)
+    expect(fourth.json.code).toBe('TOO_MANY_ATTEMPTS')
+  })
+})
+
+describe.skipIf(!DatabaseSync)('the switch', () => {
+  /** Four tries with a wrong code, each from its own address so the rate limit stays out of it. */
+  async function fourWrongTries(typeCode: ReturnType<typeof build>['typeCode'], email: string, prefix: string) {
+    const answers: Array<{ status: number; json: unknown }> = []
+    for (let i = 0; i < 4; i += 1) {
+      const result = await typeCode(email, '000000', { ip: `${prefix}.${i}` })
+      answers.push({ status: result.status, json: result.json })
+    }
+    return answers
+  }
+
+  it('answers an address off the list exactly as it answers a wrong code, and emails it nothing', async () => {
+    const { sender, sendCode, typeCode, sqlite, lastCodeFor } = build()
+    const listedSend = await sendCode(LISTED, { ip: '192.0.2.1' })
+    const offListSend = await sendCode('stranger@example.com', { ip: '192.0.2.2' })
+    expect(offListSend.status).toBe(listedSend.status)
+    expect(offListSend.json).toEqual(listedSend.json)
+    expect(sender.sent.map((email) => email.to)).toEqual([LISTED])
+
+    // Make sure the listed address's wrong tries really are wrong.
+    expect(lastCodeFor(LISTED)).not.toBe('000000')
+    const listedTries = await fourWrongTries(typeCode, LISTED, '192.0.2')
+    const offListTries = await fourWrongTries(typeCode, 'stranger@example.com', '198.51.100')
+    expect(offListTries).toEqual(listedTries)
+    expect(listedTries.map((answer) => answer.status)).toEqual([400, 400, 400, 403])
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE email = 'stranger@example.com'`)).toBe(0)
+  })
+
+  it('refuses an address off the list even with the right code, with the wrong-code answer', async () => {
+    const { makeAuth, typeCode, sqlite } = build()
+    const code = await makeAuth().api.createVerificationOTP({ body: { email: 'stranger@example.com', type: 'sign-in' } })
+    const result = await typeCode('stranger@example.com', code)
+    expect(result.status).toBe(400)
+    expect(result.json).toEqual({ code: 'INVALID_OTP', message: 'Invalid OTP' })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user"`)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM session`)).toBe(0)
+  })
+
+  it('refuses an address off the list for every sign-in method, Google included', async () => {
+    const { makeAuth } = build()
+    const validate = makeAuth().options.user.validateUserInfo
+    const source = { method: 'oauth', action: 'create-user', oauth: { providerId: 'google' } } as const
+    expect(await validate({ user: { email: 'stranger@example.com' }, source })).toEqual({ error: 'sign_in_not_open' })
+    expect(await validate({ user: { email: LISTED }, source })).toBeUndefined()
+  })
+
+  it('lets anyone in once it is open', async () => {
+    const { sender, sendCode, lastCodeFor, typeCode } = build({ signIn: 'open', allow: '' })
+    await sendCode('anyone@example.com')
+    expect(sender.sent.map((email) => email.to)).toEqual(['anyone@example.com'])
+    const result = await typeCode('anyone@example.com', lastCodeFor('anyone@example.com'))
+    expect(result.status).toBe(200)
+    expect(result.json.user.email).toBe('anyone@example.com')
+  })
+
+  it('tells the studio which way it is set, and never the list', async () => {
+    expect((await build().call('/api/switch')).json).toEqual({ signIn: 'allow-list' })
+    expect((await build({ signIn: 'open' }).call('/api/switch')).json).toEqual({ signIn: 'open' })
+  })
+})
+
+describe.skipIf(!DatabaseSync)('rate limits', () => {
+  it('stop a burst of code requests from one address, counted in the database', async () => {
+    const { sendCode, sqlite } = build()
+    for (let i = 0; i < 3; i += 1) expect((await sendCode(LISTED, { ip: '203.0.113.9' })).status).toBe(200)
+    const fourth = await sendCode(LISTED, { ip: '203.0.113.9' })
+    expect(fourth.status).toBe(429)
+    expect(fourth.headers.get('X-Retry-After')).toMatch(/^\d+$/)
+
+    const rows = sqlite.prepare(`SELECT key, count FROM "rateLimit"`).all() as Array<{ key: string; count: number }>
+    expect(rows).toEqual([{ key: '203.0.113.9|/email-otp/send-verification-otp', count: 3 }])
+
+    // Keyed on the client's own address (CF-Connecting-IP): another address is not held up.
+    expect((await sendCode(LISTED, { ip: '203.0.113.10' })).status).toBe(200)
+  })
+
+  it('stop a burst of sign-in tries from one address', async () => {
+    const { sendCode, typeCode } = build()
+    await sendCode(LISTED)
+    for (let i = 0; i < 3; i += 1) expect((await typeCode(LISTED, '000000', { ip: '203.0.113.20' })).status).not.toBe(429)
+    expect((await typeCode(LISTED, '000000', { ip: '203.0.113.20' })).status).toBe(429)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('CORS', () => {
+  it('answers the studio\'s preflight with its own origin and credentials, never a wildcard', async () => {
+    const { call } = build()
+    for (const path of ['/api/auth/sign-in/email-otp', '/api/switch']) {
+      const result = await call(path, { method: 'OPTIONS' })
+      expect(result.status).toBe(204)
+      expect(result.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
+      expect(result.headers.get('Access-Control-Allow-Credentials')).toBe('true')
+      expect(result.headers.get('Access-Control-Allow-Methods')).toContain('POST')
+      expect(result.headers.get('Vary')).toBe('Origin')
+    }
+  })
+
+  it('puts the same headers on the real answers, and allows the local studio for development', async () => {
+    const { sendCode, call } = build()
+    const sent = await sendCode(LISTED)
+    expect(sent.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
+    expect(sent.headers.get('Access-Control-Allow-Credentials')).toBe('true')
+    const local = await call('/api/switch', { origin: 'http://localhost:5175' })
+    expect(local.status).toBe(200)
+    expect(local.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:5175')
+  })
+
+  it('refuses any other origin before Better Auth is even built', async () => {
+    const { call, builds } = build()
+    for (const method of ['OPTIONS', 'POST', 'GET']) {
+      const result = await call('/api/auth/sign-in/email-otp', { method, origin: 'https://evil.example', body: method === 'POST' ? {} : undefined })
+      expect(result.status).toBe(403)
+      expect(result.headers.get('Access-Control-Allow-Origin')).toBeNull()
+    }
+    expect((await call('/api/switch', { origin: 'https://evil.example' })).status).toBe(403)
+    expect(builds()).toBe(0)
+  })
+
+  it('lets a request with no Origin through to Better Auth, with no CORS headers', async () => {
+    const { call, builds } = build()
+    const result = await call('/api/auth/get-session', { origin: null })
+    expect(result.status).toBe(200)
+    expect(result.headers.get('Access-Control-Allow-Origin')).toBeNull()
+    expect(builds()).toBe(1)
+  })
+
+  it('answers 503 when Better Auth cannot be built (no secret), and /api/switch still answers', async () => {
+    const { deps } = build()
+    const noAuth: AccountRouteDeps = { ...deps, buildAuth: () => null }
+    const url = new URL(`${SERVER}/api/auth/get-session`)
+    const response = await handleAccountRequest(new Request(url, { headers: { Origin: STUDIO } }), url, noAuth)
+    expect(response?.status).toBe(503)
+    expect(await response?.json()).toEqual({ error: 'sign-in-not-configured' })
+    const switchUrl = new URL(`${SERVER}/api/switch`)
+    expect((await handleAccountRequest(new Request(switchUrl), switchUrl, noAuth))?.status).toBe(200)
+  })
+
+  it('leaves every other path to the rest of the Worker', async () => {
+    const { deps } = build()
+    for (const path of ['/api/pages', '/api/authors', '/api/switchboard', '/p/x', '/live/x']) {
+      const url = new URL(`${SERVER}${path}`)
+      expect(await handleAccountRequest(new Request(url), url, deps)).toBeNull()
+    }
+  })
+})
+
+describe.skipIf(!DatabaseSync)('Google', () => {
+  it('is not offered without its client id and secret', async () => {
+    const { call } = build()
+    const result = await call('/api/auth/sign-in/social', { body: { provider: 'google', callbackURL: `${STUDIO}/` } })
+    expect(result.status).toBe(404)
+    expect(result.json.code).toBe('PROVIDER_NOT_FOUND')
+  })
+
+  it('with both, sends the person to Google asking for name and email only, back to this server', async () => {
+    const { call } = build({ google: { clientId: 'test-client-id', clientSecret: 'test-client-secret' } })
+    const result = await call('/api/auth/sign-in/social', { body: { provider: 'google', callbackURL: `${STUDIO}/` } })
+    expect(result.status).toBe(200)
+    const url = new URL(result.json.url)
+    expect(`${url.origin}${url.pathname}`).toBe('https://accounts.google.com/o/oauth2/v2/auth')
+    expect(url.searchParams.get('scope')!.split(' ').sort()).toEqual(['email', 'openid', 'profile'])
+    expect(url.searchParams.get('redirect_uri')).toBe(`${SERVER}/api/auth/callback/google`)
+    expect(url.searchParams.get('client_id')).toBe('test-client-id')
+  })
+})
+
+describe('the cookie domain', () => {
+  it('is katibstudio.com under that domain, and host-only anywhere else', () => {
+    expect(cookieDomainFor('https://share.katibstudio.com')).toBe('katibstudio.com')
+    expect(cookieDomainFor('https://katibstudio.com')).toBe('katibstudio.com')
+    expect(cookieDomainFor('http://localhost:8787')).toBeUndefined()
+    expect(cookieDomainFor('https://notkatibstudio.com')).toBeUndefined()
+  })
+})
+
+describe.skipIf(!DatabaseSync)('the cookie in local development', () => {
+  it('carries no Domain when the server runs on localhost', async () => {
+    const { sendCode, lastCodeFor, typeCode } = build({ baseURL: 'http://localhost:8787' })
+    await sendCode(LISTED, { origin: 'http://localhost:5175' })
+    const signedIn = await typeCode(LISTED, lastCodeFor(LISTED), { origin: 'http://localhost:5175' })
+    expect(signedIn.status).toBe(200)
+    const setCookie = signedIn.headers.getSetCookie().find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))!
+    expect(setCookie).not.toMatch(/Domain=/i)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('deleting an account', () => {
+  it('is refused, with a plain reason, while the person owns a project others are in', async () => {
+    const { signIn, call, sqlite } = build({ allow: `${LISTED},friend@example.com` })
+    const owner = await signIn(LISTED)
+    const friend = await signIn('friend@example.com', '203.0.113.51')
+    insertProject(sqlite, 'shared', owner.userId)
+    insertMember(sqlite, 'shared', friend.userId, 'editor')
+
+    const result = await call('/api/auth/delete-user', { body: {}, cookie: owner.cookie })
+    expect(result.status).toBe(400)
+    expect(result.json.code).toBe('OWNS_SHARED_PROJECT')
+    expect(result.json.message).toMatch(/shared project/)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = ?`, owner.userId)).toBe(1)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = 'shared'`)).toBe(2)
+    expect((await call('/api/auth/get-session', { cookie: owner.cookie })).json.user.id).toBe(owner.userId)
+  })
+
+  it('otherwise removes the person\'s memberships, the projects they own alone, their sessions and the account', async () => {
+    const { signIn, call, sqlite } = build({ allow: `${LISTED},friend@example.com` })
+    const leaving = await signIn(LISTED)
+    const friend = await signIn('friend@example.com', '203.0.113.51')
+    insertProject(sqlite, 'own', leaving.userId)
+    insertProject(sqlite, 'friends', friend.userId)
+    insertMember(sqlite, 'friends', leaving.userId, 'commenter')
+    insertUser(sqlite, 'third')
+    insertProject(sqlite, 'thirds', 'third')
+    insertAccessRequest(sqlite, 'thirds', leaving.userId)
+
+    const result = await call('/api/auth/delete-user', { body: {}, cookie: leaving.cookie })
+    expect(result.status).toBe(200)
+    expect(result.json).toEqual({ success: true, message: 'User deleted' })
+
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = ?`, leaving.userId)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM session WHERE userId = ?`, leaving.userId)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE user_id = ?`, leaving.userId)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM access_request WHERE user_id = ?`, leaving.userId)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = 'own'`)).toBe(0)
+    // Other people's projects stay, with their own members.
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = 'friends'`)).toBe(1)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id IN ('friends', 'thirds')`)).toBe(2)
+    expect((await call('/api/auth/get-session', { cookie: leaving.cookie })).json).toBeNull()
+    expect((await call('/api/auth/get-session', { cookie: friend.cookie })).json.user.id).toBe(friend.userId)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('the accounts migration', () => {
+  it('is exactly Better Auth\'s schema for this configuration: nothing to create, nothing to add', async () => {
+    const { makeAuth } = build()
+    const { toBeCreated, toBeAdded } = await getMigrations(makeAuth().options)
+    expect(toBeCreated).toEqual([])
+    expect(toBeAdded).toEqual([])
+  })
+})

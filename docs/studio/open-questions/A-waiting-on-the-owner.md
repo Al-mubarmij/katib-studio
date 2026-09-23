@@ -12,6 +12,25 @@ the repo still reads true._
 
 ## A. Waiting on the owner — raise these early
 
+### A27. Two things only you can do before anyone can sign in (ADR 0236 S-2; NEW, 2026-09-23)
+
+The accounts server is built and deployed with sign-in closed. For the sign-in code to reach
+an inbox and for "Continue with Google" to appear, two things need your Cloudflare and Google
+accounts:
+
+1. **Email:** Cloudflare dashboard → Email Service → Email Sending → Onboard Domain →
+   `katibstudio.com`. It adds the SPF, DKIM and DMARC records itself. The sender is
+   `no-reply@katibstudio.com`.
+2. **Google:** Google Cloud console → APIs & Services → create an OAuth client of type "Web
+   application"; authorised redirect URI `https://share.katibstudio.com/api/auth/callback/google`;
+   on the consent screen, the app name Katib Studio, the home page `https://katibstudio.com`,
+   the privacy page `https://katibstudio.com/en/privacy`, and the scopes for email and profile
+   only. Then, in the repository: `cd apps/share && npx wrangler secret put GOOGLE_CLIENT_ID`
+   and the same for `GOOGLE_CLIENT_SECRET`.
+
+Until then the session keeps building; the walk (S-11) needs both, and the addresses you
+want let in before the switch opens.
+
 ### A26. CLAUDE.md's agent line still names Opus 4.8 (ADR 0222 §9; NEW, 2026-09-23)
 
 On 2026-09-23 you said to use Opus 5.5 for harder things and Sonnet for easier ones. The

@@ -12,7 +12,8 @@
     "build:client": "node scripts/build-client.mjs"
   },
   "dependencies": {
-    "@katib/core": "workspace:*"
+    "@katib/core": "workspace:*",
+    "better-auth": "1.7.5"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260917.1",

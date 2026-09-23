@@ -72,9 +72,8 @@ link of ADR 0235 landed on 2026-09-18 and is still live; the owner rejected its 
 its sharing of one document, then its host in the writer's tab; T1-6's grounding and T1-8's
 storage door carry into ADR 0236, and the stopped engine's work is on the branch
 `salvage/t1-9-engine-2026-09-23`. S-1, the grounding, landed and settled the technology, moves as intents and offline work kept as a
-version (ADR 0236 §4). The owner's checkpoint on the fourteen screens passed with no correction. What is left,
-in order (ADR 0236 §6): S-2
-accounts on the server; S-3 the project server; S-4 sign-in in the studio; S-5 sharing; S-6 working
+version (ADR 0236 §4). The owner's checkpoint on the fourteen screens passed with no correction; S-2, accounts on the
+server, landed. What is left, in order (ADR 0236 §6): S-3 the project server; S-4 sign-in in the studio; S-5 sharing; S-6 working
 together; S-7 version history; S-8 members; S-9 comment emails; S-10 the old pieces removed and the
 privacy page, terms and Help rewritten; S-11 the walk. Everything ships behind a switch that stays
 off for the public until the walk. Then `road-0b` (L-2 brief on disk at
