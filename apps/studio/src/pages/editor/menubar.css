@@ -48,6 +48,8 @@
   margin-inline-start: auto;
   display: flex;
   align-items: center;
+  /* S-5: "Share" sits just before the account control, a small gap apart. */
+  gap: var(--w-space-2);
   flex: none;
 }
 

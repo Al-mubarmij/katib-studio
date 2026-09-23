@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
 import { Bidi, cn } from '@katib/ui'
-import { DownloadIcon, MoreIcon } from '@/shared/icons'
+import { DownloadIcon, MoreIcon, PeopleIcon } from '@/shared/icons'
 import { Tooltip } from '@/shared/Tooltip'
 // The studio's ONE popover-menu implementation (ADR 0046) — reused, never re-rolled.
 // It still LIVES under pages/editor (its types and stylesheet are entangled with the
@@ -10,7 +10,7 @@ import { Tooltip } from '@/shared/Tooltip'
 import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { relativeTime } from './library-format'
-import { projectCountLabel, type ProjectRowModel } from './projectsView'
+import { projectCountLabel, type ProjectRowModel, type SharedListing } from './projectsView'
 import { useInlineRename } from '@/shared/useInlineRename'
 import { useInlineConfirm } from '@/shared/useInlineConfirm'
 import { formatShortcut } from '@/shared/shortcutLabel'
@@ -50,6 +50,68 @@ interface ProjectRowProps {
   onRename: (title: string) => void
   onDelete: () => void
   onExport: () => void
+  /** Shared on the server (S-5): the card carries the shared mark. */
+  shared?: boolean
+  /** The owner's name, when someone else owns it (S-5); `null` for the writer's own. */
+  ownerName?: string | null
+}
+
+/**
+ * THE SHARED MARK (S-5) — the people glyph Google Drive puts on a shared file, named on hover
+ * and, for a screen reader, in words; a plain mark, never a colour or a badge (ADR 0004).
+ */
+function SharedMark() {
+  return (
+    <Tooltip label="Shared">
+      <span className="project-shared">
+        <PeopleIcon size={14} />
+        <span className="w-visually-hidden">Shared</span>
+      </span>
+    </Tooltip>
+  )
+}
+
+/** Who owns a project shared with the writer, in the card's line of facts. */
+function OwnedBy({ name }: { name: string }) {
+  return (
+    <span className="project-owner">
+      Owned by <Bidi>{name}</Bidi>
+    </span>
+  )
+}
+
+/** Why a card for a project that is only on the server does not open yet (S-6 opens it). */
+const SERVER_ONLY_WHY = 'Shared projects on the server do not open here yet.'
+
+/**
+ * A PROJECT SHARED WITH THE WRITER THAT IS NOT ON THIS MACHINE (S-5): the server's own listing
+ * as a card of the same shape — its name, the shared mark, its owner when that is someone
+ * else, and when it last changed. Its heading control stays in place, greyed with its reason
+ * (the house rule, ADR 0047), until S-6 opens a shared project through the server; it has no
+ * ⋯ menu, because nothing on this machine can be renamed, downloaded or deleted.
+ */
+export function SharedProjectRow({ listing, ownerName }: { listing: SharedListing; ownerName: string | null }) {
+  return (
+    <li className="project-card">
+      <div className="project-card__head">
+        <h2 className="w-subject project-name">
+          <Tooltip label={SERVER_ONLY_WHY}>
+            <button type="button" className="project-open" aria-label={`Open ${listing.name}`} aria-disabled="true">
+              <Bidi>{listing.name}</Bidi>
+            </button>
+          </Tooltip>
+        </h2>
+      </div>
+      <span className="w-meta project-meta">
+        <SharedMark />
+        {ownerName !== null && <OwnedBy name={ownerName} />}
+        <span className="sep" aria-hidden="true">
+          ·
+        </span>
+        <span className="project-updated">{relativeTime(new Date(listing.updatedAt).toISOString())}</span>
+      </span>
+    </li>
+  )
 }
 
 /**
@@ -111,6 +173,8 @@ export function ProjectRow({
   onRename,
   onDelete,
   onExport,
+  shared = false,
+  ownerName = null,
 }: ProjectRowProps) {
   const { project, typeLabel, documentCount, lastWorkedAt } = row
   const rename = useInlineRename(project.title, onRename, autoRename)
@@ -264,6 +328,8 @@ export function ProjectRow({
           still needed as a SORT KEY. */}
       <span className="w-meta project-meta">
         <span className="w-stamp w-stamp--accent tag">{typeLabel}</span>
+        {shared && <SharedMark />}
+        {ownerName !== null && <OwnedBy name={ownerName} />}
         <span className="project-count">{projectCountLabel(documentCount)}</span>
         {documentCount > 0 && (
           <>

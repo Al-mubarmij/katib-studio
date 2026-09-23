@@ -1,0 +1,374 @@
+/**
+ * Sharing (S-5): every route in `sharingRoutes.ts`, reached through `handleProjectRequest` as
+ * the Worker reaches it, with real Better Auth over a D1-shaped SQLite database carrying every
+ * migration (`accounts.test.ts`'s and `projectRoutes.test.ts`'s way), so each person is a real
+ * account signed in with a real code, and a pending invitation meets a real first sign-in. The
+ * project's object is a fake that records what it is told; the emails go to a recording sender.
+ * Skips itself where `node:sqlite` is missing.
+ */
+
+import { describe, expect, it } from 'vitest'
+import { ACCESS_ENDED_CLOSE_CODE } from '@katib/core/sharedProject'
+import { handleAccountRequest } from './accountRoutes'
+import { buildAuth, sessionReader } from './auth'
+import { RecordingEmailSender } from './email'
+import { handleProjectRequest, PROJECT_CREATE_URL, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
+import { D1ProjectStore, D1SharingStore } from './projectsStore'
+import { PROJECT_ACCESS_URL } from './sharingRoutes'
+import { readSignInSwitch } from './signInSwitch'
+import { makeDoc } from './testSupport/projectRoomFakes'
+import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
+
+const DatabaseSync = await loadDatabaseSync()
+
+const STUDIO = 'https://app.katibstudio.com'
+const SERVER = 'https://share.katibstudio.com'
+const TEST_SECRET = 'test-only-secret-7f3a9c1e5b8d2f4a6c0e9b7d5f3a1c8e'
+const SESSION_COOKIE = '__Secure-better-auth.session_token'
+const AT = 1_790_000_000_000
+const PEOPLE = ['owner', 'ed', 'com', 'view', 'stranger', 'newbie']
+const email = (name: string) => `${name}@example.com`
+
+interface RoomCall {
+  name: string
+  url: string
+  body: unknown
+}
+
+function fakeRooms(): ProjectRoomNamespace & { calls: RoomCall[] } {
+  const calls: RoomCall[] = []
+  return {
+    calls,
+    idFromName: (name) => ({ name }),
+    get: (id) => ({
+      async fetch(request: Request) {
+        const text = await request.text()
+        calls.push({ name: (id as { name: string }).name, url: request.url, body: text ? JSON.parse(text) : null })
+        return new Response(request.url === PROJECT_CREATE_URL ? 'created' : 'ok', { status: request.url === PROJECT_CREATE_URL ? 201 : 200 })
+      },
+    }),
+  }
+}
+
+interface Person {
+  cookie: string
+  userId: string
+}
+
+async function build() {
+  const sqlite = migratedSqlite(DatabaseSync!)
+  const db = d1OverSqlite(sqlite)
+  const codes = new RecordingEmailSender()
+  const mail = new RecordingEmailSender()
+  const signInSwitch = readSignInSwitch({ SIGN_IN_ALLOW: PEOPLE.map(email).join(',') })
+  const makeAuth = () =>
+    buildAuth({
+      database: db,
+      secret: TEST_SECRET,
+      baseURL: SERVER,
+      trustedOrigins: [STUDIO],
+      signInSwitch,
+      emailSender: codes,
+      emailFrom: 'no-reply@katibstudio.com',
+      google: null,
+      projects: new D1ProjectStore(db),
+    })
+  const rooms = fakeRooms()
+  const sessions = sessionReader(makeAuth())
+  let ids = 0
+  const deps: ProjectRouteDeps = {
+    allowedOrigins: [STUDIO],
+    sessions,
+    projects: new D1ProjectStore(db),
+    rooms,
+    newProjectId: () => `shared-${(ids += 1)}`,
+    nowMs: () => AT,
+    sharing: {
+      allowedOrigins: [STUDIO],
+      sessions,
+      store: new D1SharingStore(db),
+      rooms,
+      emailSender: mail,
+      emailFrom: 'no-reply@katibstudio.com',
+      studioUrl: STUDIO,
+      newId: () => `invitation-${(ids += 1)}`,
+      nowMs: () => AT,
+    },
+  }
+
+  async function signIn(name: string): Promise<Person> {
+    const accountDeps = { allowedOrigins: [STUDIO], signInSwitch, buildAuth: makeAuth, googleOffered: false, projects: new D1ProjectStore(db) }
+    const post = (path: string, body: unknown) =>
+      handleAccountRequest(
+        new Request(`${SERVER}${path}`, {
+          method: 'POST',
+          // One address per person: Better Auth's rate limit counts per address, and a test signs
+          // in more people from one address than the limit lets through.
+          headers: { Origin: STUDIO, 'Content-Type': 'application/json', 'CF-Connecting-IP': `203.0.113.${PEOPLE.indexOf(name) + 10}` },
+          body: JSON.stringify(body),
+        }),
+        new URL(`${SERVER}${path}`),
+        accountDeps,
+      )
+    await post('/api/auth/email-otp/send-verification-otp', { email: email(name), type: 'sign-in' })
+    const message = [...codes.sent].reverse().find((sent) => sent.to === email(name))!
+    const code = /\b(\d{6})\b/.exec(message.text)![1]!
+    const signedIn = (await post('/api/auth/sign-in/email-otp', { email: email(name), otp: code }))!
+    const json = (await signedIn.json()) as { user: { id: string } }
+    const setCookie = signedIn.headers.getSetCookie().find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`))!
+    return { cookie: setCookie.split(';')[0]!, userId: json.user.id }
+  }
+
+  async function call(method: string, path: string, options: { as?: Person; body?: unknown; origin?: string | null } = {}) {
+    const headers = new Headers()
+    const origin = options.origin === undefined ? STUDIO : options.origin
+    if (origin) headers.set('Origin', origin)
+    if (options.as) headers.set('Cookie', options.as.cookie)
+    if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+    const url = new URL(`${SERVER}${path}`)
+    const response = (await handleProjectRequest(
+      new Request(url, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) }),
+      url,
+      deps,
+    ))!
+    const text = await response.text()
+    return { status: response.status, headers: response.headers, json: text ? (JSON.parse(text) as Record<string, unknown>) : null }
+  }
+
+  /** The owner signs in and shares a project; it is `shared-1`. */
+  async function share(): Promise<{ owner: Person; projectId: string }> {
+    const owner = await signIn('owner')
+    const created = await call('POST', '/api/projects', {
+      as: owner,
+      body: { name: 'Episode 12', documents: [{ documentId: 'd1', doc: makeDoc([{ id: 's1', text: 'One' }]).toJSON() }], collections: {} },
+    })
+    expect(created.status).toBe(201)
+    return { owner, projectId: created.json!.id as string }
+  }
+
+  /** Invites people who already have accounts, each at a role, with no email. */
+  async function members<K extends string>(owner: Person, projectId: string, roles: Record<K, 'editor' | 'commenter' | 'viewer'>): Promise<Record<K, Person>> {
+    const out = {} as Record<K, Person>
+    for (const [name, role] of Object.entries(roles) as [K, 'editor' | 'commenter' | 'viewer'][]) {
+      out[name] = await signIn(name)
+      const invited = await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: { emails: [email(name)], role, notify: false, note: '', lang: 'en' } })
+      expect(invited.json).toEqual({ added: [email(name)], invited: [], already: [] })
+    }
+    return out
+  }
+
+  /** What the project's object was last told about who may be in it. */
+  function lastAccess() {
+    return [...rooms.calls].reverse().find((entry) => entry.url === PROJECT_ACCESS_URL)?.body
+  }
+
+  return { sqlite, rooms, mail, signIn, call, share, members, lastAccess }
+}
+
+describe.skipIf(!DatabaseSync)('a person\'s projects, and one project\'s link', () => {
+  it('lists the projects a person is in, with their role, the owner\'s name and when each changed', async () => {
+    const { share, members, call } = await build()
+    const { owner, projectId } = await share()
+    const { ed } = await members(owner, projectId, { ed: 'editor' })
+    const mine = await call('GET', '/api/projects', { as: owner })
+    expect(mine.status).toBe(200)
+    expect(mine.json).toEqual({ projects: [{ id: projectId, name: 'Episode 12', role: 'owner', ownerId: owner.userId, ownerName: email('owner'), updatedAt: AT }] })
+    const theirs = await call('GET', '/api/projects', { as: ed })
+    expect(theirs.json!.projects).toEqual([expect.objectContaining({ id: projectId, role: 'editor', ownerName: email('owner') })])
+    expect(mine.headers.get('Access-Control-Allow-Origin')).toBe(STUDIO)
+  })
+
+  it('answers the link with the person\'s role, "no-access" for someone without one, and 404 for no project', async () => {
+    const { share, signIn, call } = await build()
+    const { owner, projectId } = await share()
+    expect((await call('GET', `/api/projects/${projectId}`, { as: owner })).json).toEqual({ id: projectId, name: 'Episode 12', role: 'owner' })
+    const stranger = await signIn('stranger')
+    expect(await call('GET', `/api/projects/${projectId}`, { as: stranger })).toMatchObject({ status: 403, json: { error: 'no-access' } })
+    expect(await call('GET', '/api/projects/no-such-project', { as: stranger })).toMatchObject({ status: 404, json: { error: 'not-found' } })
+    expect(await call('GET', '/api/projects')).toMatchObject({ status: 401, json: { error: 'signed-out' } })
+  })
+})
+
+describe.skipIf(!DatabaseSync)('inviting people by email', () => {
+  it('adds an address with an account at once, gives any other a pending invitation, and emails both', async () => {
+    const { share, signIn, call, mail, lastAccess } = await build()
+    const { owner, projectId } = await share()
+    const ed = await signIn('ed')
+    const invited = await call('POST', `/api/projects/${projectId}/people`, {
+      as: owner,
+      body: { emails: [email('ed'), ' NEWBIE@example.com ', email('owner')], role: 'editor', notify: true, note: 'Have a look.', lang: 'en' },
+    })
+    expect(invited).toMatchObject({ status: 200, json: { added: [email('ed')], invited: [email('newbie')], already: [email('owner')] } })
+
+    const people = await call('GET', `/api/projects/${projectId}/people`, { as: owner })
+    expect(people.json).toEqual({
+      id: projectId,
+      name: 'Episode 12',
+      role: 'owner',
+      generalAccess: 'off',
+      people: [
+        { userId: owner.userId, name: email('owner'), email: email('owner'), role: 'owner' },
+        { userId: ed.userId, name: email('ed'), email: email('ed'), role: 'editor' },
+      ],
+      pending: [{ id: expect.any(String), email: email('newbie'), role: 'editor' }],
+    })
+
+    expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([
+      [email('ed'), `${email('owner')} shared a project with you`],
+      [email('newbie'), `${email('owner')} shared a project with you`],
+    ])
+    expect(mail.sent[0]!.text).toContain('Have a look.')
+    expect(mail.sent[0]!.text).toContain(`${STUDIO}/?project=${projectId}`)
+    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor' } })
+  })
+
+  it('writes the invitation in Arabic when the sharer\'s studio asks, and sends nothing with Notify people off', async () => {
+    const { share, call, mail } = await build()
+    const { owner, projectId } = await share()
+    await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: { emails: [email('newbie')], role: 'viewer', notify: true, note: '', lang: 'ar' } })
+    expect(mail.sent[0]!.subject).toBe(`شارك ${email('owner')} مشروعًا معك`)
+    expect(mail.sent[0]!.html).toContain('dir="rtl"')
+    await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: { emails: [email('stranger')], role: 'viewer', notify: false, note: '', lang: 'en' } })
+    expect(mail.sent).toHaveLength(1)
+  })
+
+  it('turns a pending invitation into a membership the first time someone signs in with that address', async () => {
+    const { share, signIn, call } = await build()
+    const { owner, projectId } = await share()
+    await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: { emails: [email('newbie')], role: 'commenter', notify: false, note: '', lang: 'en' } })
+    const newbie = await signIn('newbie')
+    expect((await call('GET', `/api/projects/${projectId}`, { as: newbie })).json).toMatchObject({ role: 'commenter' })
+    expect((await call('GET', '/api/projects', { as: newbie })).json!.projects).toEqual([expect.objectContaining({ id: projectId, role: 'commenter' })])
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json!.pending).toEqual([])
+  })
+
+  it('refuses a malformed invitation, and an address that is not one', async () => {
+    const { share, call } = await build()
+    const { owner, projectId } = await share()
+    const path = `/api/projects/${projectId}/people`
+    expect((await call('POST', path, { as: owner, body: { emails: ['not an address'], role: 'editor', notify: false, note: '', lang: 'en' } })).json).toEqual({ error: 'bad-email', email: 'not an address' })
+    expect((await call('POST', path, { as: owner, body: { emails: [email('ed')], role: 'owner', notify: false, note: '', lang: 'en' } })).status).toBe(400)
+    expect((await call('POST', path, { as: owner, body: { emails: [], role: 'editor', notify: false, note: '', lang: 'en' } })).status).toBe(400)
+  })
+
+  it('changes a pending invitation\'s role and takes it back', async () => {
+    const { share, call } = await build()
+    const { owner, projectId } = await share()
+    await call('POST', `/api/projects/${projectId}/people`, { as: owner, body: { emails: [email('newbie')], role: 'editor', notify: false, note: '', lang: 'en' } })
+    const [pending] = (await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json!.pending as { id: string }[]
+    expect((await call('PUT', `/api/projects/${projectId}/pending/${pending!.id}`, { as: owner, body: { role: 'viewer' } })).status).toBe(200)
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json!.pending).toEqual([{ id: pending!.id, email: email('newbie'), role: 'viewer' }])
+    expect((await call('DELETE', `/api/projects/${projectId}/pending/${pending!.id}`, { as: owner })).status).toBe(200)
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json!.pending).toEqual([])
+  })
+})
+
+describe.skipIf(!DatabaseSync)('roles', () => {
+  it('a viewer and a commenter see the people but cannot invite; an editor can', async () => {
+    const { share, members, call } = await build()
+    const { owner, projectId } = await share()
+    const { ed, com, view } = await members(owner, projectId, { ed: 'editor', com: 'commenter', view: 'viewer' })
+    const body = { emails: [email('stranger')], role: 'viewer', notify: false, note: '', lang: 'en' }
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: view })).json).toMatchObject({ role: 'viewer' })
+    expect(await call('POST', `/api/projects/${projectId}/people`, { as: view, body })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+    expect(await call('POST', `/api/projects/${projectId}/people`, { as: com, body })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+    expect(await call('POST', `/api/projects/${projectId}/people`, { as: ed, body })).toMatchObject({ status: 200, json: { invited: [email('stranger')] } })
+  })
+
+  it('an editor changes and removes anyone but the owner, and the project\'s object is told each time', async () => {
+    const { share, members, call, lastAccess } = await build()
+    const { owner, projectId } = await share()
+    const { ed, com, view } = await members(owner, projectId, { ed: 'editor', com: 'commenter', view: 'viewer' })
+    expect(await call('PUT', `/api/projects/${projectId}/people/${owner.userId}`, { as: ed, body: { role: 'viewer' } })).toMatchObject({ status: 403 })
+    expect(await call('DELETE', `/api/projects/${projectId}/people/${owner.userId}`, { as: ed })).toMatchObject({ status: 403 })
+    expect(await call('PUT', `/api/projects/${projectId}/people/${ed.userId}`, { as: com, body: { role: 'viewer' } })).toMatchObject({ status: 403 })
+
+    expect(await call('PUT', `/api/projects/${projectId}/people/${com.userId}`, { as: ed, body: { role: 'viewer' } })).toMatchObject({ status: 200 })
+    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor', [com.userId]: 'viewer', [view.userId]: 'viewer' } })
+    expect(await call('DELETE', `/api/projects/${projectId}/people/${view.userId}`, { as: ed })).toMatchObject({ status: 200 })
+    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor', [com.userId]: 'viewer' } })
+    expect(await call('GET', `/api/projects/${projectId}`, { as: view })).toMatchObject({ status: 403, json: { error: 'no-access' } })
+    expect(await call('PUT', `/api/projects/${projectId}/people/${com.userId}`, { as: ed, body: { role: 'owner' } })).toMatchObject({ status: 400 })
+  })
+
+  it('has no route yet to transfer the project or delete it: only the owner will, in S-8', async () => {
+    const { share, call } = await build()
+    const { owner, projectId } = await share()
+    expect((await call('DELETE', `/api/projects/${projectId}`, { as: owner })).status).toBe(405)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('general access', () => {
+  it('opens the link to anyone signed in at a role, and closes it again', async () => {
+    const { share, members, signIn, call, lastAccess } = await build()
+    const { owner, projectId } = await share()
+    const { view } = await members(owner, projectId, { view: 'viewer' })
+    const stranger = await signIn('stranger')
+    expect(await call('PUT', `/api/projects/${projectId}/general-access`, { as: view, body: { access: 'editor' } })).toMatchObject({ status: 403 })
+    expect(await call('PUT', `/api/projects/${projectId}/general-access`, { as: owner, body: { access: 'owner' } })).toMatchObject({ status: 400 })
+
+    expect(await call('PUT', `/api/projects/${projectId}/general-access`, { as: owner, body: { access: 'commenter' } })).toMatchObject({ status: 200 })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: stranger })).json).toMatchObject({ role: 'commenter' })
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json).toMatchObject({ generalAccess: 'commenter' })
+    expect(lastAccess()).toMatchObject({ generalAccess: 'commenter' })
+
+    expect(await call('PUT', `/api/projects/${projectId}/general-access`, { as: owner, body: { access: 'off' } })).toMatchObject({ status: 200 })
+    expect(await call('GET', `/api/projects/${projectId}`, { as: stranger })).toMatchObject({ status: 403 })
+    expect(lastAccess()).toMatchObject({ generalAccess: 'off' })
+  })
+})
+
+describe.skipIf(!DatabaseSync)('asking for access', () => {
+  it('emails the owner and every editor, lists the request for them alone, and approving shares at the role chosen', async () => {
+    const { share, members, signIn, call, mail, lastAccess } = await build()
+    const { owner, projectId } = await share()
+    const { ed, view } = await members(owner, projectId, { ed: 'editor', com: 'commenter', view: 'viewer' })
+    const stranger = await signIn('stranger')
+
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en' } })).toMatchObject({ status: 200 })
+    expect(mail.sent.map((sent) => sent.to).sort()).toEqual([email('ed'), email('owner')])
+    expect(mail.sent[0]!.subject).toBe(`${email('stranger')} asked for access to Episode 12`)
+    expect(await call('POST', `/api/projects/${projectId}/requests`, { as: view, body: { lang: 'en' } })).toMatchObject({ status: 409, json: { error: 'has-access' } })
+
+    expect(await call('GET', `/api/projects/${projectId}/requests`, { as: view })).toMatchObject({ status: 403 })
+    const waiting = await call('GET', `/api/projects/${projectId}/requests`, { as: ed })
+    expect(waiting.json).toEqual({ requests: [{ userId: stranger.userId, name: email('stranger'), email: email('stranger'), createdAt: AT }] })
+
+    mail.sent.length = 0
+    expect(await call('POST', `/api/projects/${projectId}/requests/${stranger.userId}/approve`, { as: ed, body: { role: 'commenter', lang: 'en' } })).toMatchObject({ status: 200 })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: stranger })).json).toMatchObject({ role: 'commenter' })
+    expect((await call('GET', `/api/projects/${projectId}/requests`, { as: owner })).json).toEqual({ requests: [] })
+    expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([[email('stranger'), `${email('ed')} shared a project with you`]])
+    expect(lastAccess()).toMatchObject({ members: expect.objectContaining({ [stranger.userId]: 'commenter' }) })
+    expect(await call('POST', `/api/projects/${projectId}/requests/${stranger.userId}/approve`, { as: owner, body: { role: 'editor', lang: 'en' } })).toMatchObject({ status: 404 })
+  })
+
+  it('declining leaves the person without access, and they may ask again', async () => {
+    const { share, signIn, call } = await build()
+    const { owner, projectId } = await share()
+    const stranger = await signIn('stranger')
+    await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en' } })
+    expect(await call('POST', `/api/projects/${projectId}/requests/${stranger.userId}/decline`, { as: owner })).toMatchObject({ status: 200 })
+    expect(await call('GET', `/api/projects/${projectId}`, { as: stranger })).toMatchObject({ status: 403 })
+    expect((await call('GET', `/api/projects/${projectId}/requests`, { as: owner })).json).toEqual({ requests: [] })
+    await call('POST', `/api/projects/${projectId}/requests`, { as: stranger, body: { lang: 'en' } })
+    expect((await call('GET', `/api/projects/${projectId}/requests`, { as: owner })).json!.requests).toHaveLength(1)
+  })
+})
+
+describe.skipIf(!DatabaseSync)('the studio\'s origin', () => {
+  it('answers a preflight for a role change or a removal from the studio, and refuses any other site', async () => {
+    const { call } = await build()
+    const preflight = await call('OPTIONS', '/api/projects/p/people/u')
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PUT, DELETE, OPTIONS')
+    expect(preflight.headers.get('Access-Control-Allow-Credentials')).toBe('true')
+    expect((await call('GET', '/api/projects', { origin: 'https://evil.example' })).status).toBe(403)
+  })
+})
+
+describe('the close code a removed person\'s socket gets', () => {
+  it('is an application code after HTTP 403', () => {
+    expect(ACCESS_ENDED_CLOSE_CODE).toBe(4403)
+  })
+})

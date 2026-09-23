@@ -573,6 +573,49 @@
   color: var(--w-ink-secondary);
 }
 
+/* A shared project (S-5): the people glyph Google Drive marks one with, and the owner's name
+   when that is someone else, in the same line of plain facts. Ink, never a colour. */
+.project-shared {
+  display: inline-flex;
+  align-items: center;
+  color: var(--w-ink-secondary);
+}
+
+.project-owner {
+  color: var(--w-ink-secondary);
+}
+
+/* "Shared with me" (S-5) — Drive's own name for the projects someone else owns, as a toggle
+   at the end of the Projects heading: pressed, the list keeps only those. The quiet half of
+   the header's own control style (`.library__import`). */
+.library__filter {
+  margin-inline-start: auto;
+  padding-block: var(--w-space-1);
+  padding-inline: var(--w-space-3);
+  border: 1px solid var(--w-line-hairline);
+  border-radius: var(--w-radius-control);
+  background-color: var(--w-surface-card);
+  color: var(--w-ink-secondary);
+  font-family: var(--w-font-ui);
+  font-size: var(--w-text-caption);
+  cursor: pointer;
+}
+
+.library__filter:hover {
+  border-color: var(--w-line-strong);
+}
+
+.library__filter[aria-pressed='true'] {
+  border-color: var(--w-line-strong);
+  background-color: var(--w-surface-sunken);
+  color: var(--w-ink-primary);
+}
+
+.library__filter:focus-visible {
+  outline: 2px solid var(--w-focus-ring);
+  outline-offset: 2px;
+}
+
 /* Flat in-place rename — no bordered box, matching the manuscript fields. A rename
    field takes the ROLE of the heading it stands in for, not the field type, so nothing
    moves under the writer's eye when the field opens. All it strips is the box. */

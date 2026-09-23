@@ -4,10 +4,23 @@
  * person out of every project before their account is deleted. The same split as
  * `pagesStore.ts`: `PROJECTS_SQL` is exported once, as data, so
  * `projectsStore.sqlite.test.ts` runs the SAME query text against a real SQLite engine.
- * S-3 to S-8 add their own queries here as they add routes; S-3 added creating a project.
+ * S-3 to S-8 add their own queries here as they add routes; S-3 added creating a project,
+ * S-5 the sharing: a person's projects, the people with access and pending invitations,
+ * inviting, roles, removal, general access, requests for access, and turning a person's
+ * pending invitations into memberships the first time they sign in with that address.
  */
 
-import { isGeneralAccess, isProjectRole, type ProjectAccessReader, type ProjectAccessRow, type ProjectRole } from './projectRoles'
+import {
+  effectiveRole,
+  isGeneralAccess,
+  isGrantableRole,
+  isProjectRole,
+  type GeneralAccess,
+  type GrantableRole,
+  type ProjectAccessReader,
+  type ProjectAccessRow,
+  type ProjectRole,
+} from './projectRoles'
 
 /** `access_request.state`'s three values (`migrations/0003_shared_projects.sql`'s own CHECK). */
 export type AccessRequestState = 'pending' | 'granted' | 'declined'
@@ -54,6 +67,82 @@ export const PROJECTS_SQL = {
     FROM access_request
     WHERE user_id = ?
     ORDER BY created_at`,
+  /** S-5: the projects this person is a member of, with their owner's name, newest change first. */
+  projectsFor: `SELECT p.id AS id, p.name AS name, p.owner_user_id AS owner_id, u.name AS owner_name, u.email AS owner_email,
+      p.general_access AS general_access, m.role AS member_role, p.updated_at AS updated_at
+    FROM project_member m
+    JOIN shared_project p ON p.id = m.project_id
+    JOIN "user" u ON u.id = p.owner_user_id
+    WHERE m.user_id = ?
+    ORDER BY p.updated_at DESC, p.id`,
+  /** S-5: one project's own row, with its owner's name. */
+  projectById: `SELECT p.id AS id, p.name AS name, p.owner_user_id AS owner_id, u.name AS owner_name, u.email AS owner_email,
+      p.general_access AS general_access, p.updated_at AS updated_at
+    FROM shared_project p
+    JOIN "user" u ON u.id = p.owner_user_id
+    WHERE p.id = ?`,
+  /** S-5: the people with access by membership, the owner first. */
+  peopleOf: `SELECT m.user_id AS user_id, u.name AS name, u.email AS email, m.role AS role
+    FROM project_member m
+    JOIN "user" u ON u.id = m.user_id
+    WHERE m.project_id = ?
+    ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END, m.added_at, u.email`,
+  /** S-5: invitations to addresses with no account yet, still waiting. */
+  pendingOf: `SELECT id, email, role FROM invitation
+    WHERE project_id = ? AND accepted_at IS NULL
+    ORDER BY created_at, email`,
+  userIdByEmail: `SELECT id FROM "user" WHERE email = ?`,
+  memberRole: `SELECT role FROM project_member WHERE project_id = ? AND user_id = ?`,
+  /** A person who is already a member keeps the role they have. */
+  addMember: `INSERT INTO project_member (project_id, user_id, role, added_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT (project_id, user_id) DO NOTHING`,
+  /** A second invitation to an address still waiting changes the one it has. */
+  updatePendingByEmail: `UPDATE invitation SET role = ?, invited_by = ?
+    WHERE project_id = ? AND email = ? AND accepted_at IS NULL`,
+  /**
+   * `token_hash` holds the invitation's own id and `expires_at` the largest time: both columns
+   * are NOT NULL from S-2, which planned a token in the invitation's link that would lapse. The
+   * link is the project's own link instead, and signing in with the invited address proves it
+   * is theirs, so no token exists and nothing reads either column; a pending invitation stands
+   * until it is accepted or taken back, as a pending share does in Google Docs.
+   */
+  insertPending: `INSERT INTO invitation (id, project_id, email, role, invited_by, token_hash, created_at, expires_at, accepted_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+  setMemberRole: `UPDATE project_member SET role = ? WHERE project_id = ? AND user_id = ? AND role != 'owner'`,
+  removeMember: `DELETE FROM project_member WHERE project_id = ? AND user_id = ? AND role != 'owner'`,
+  setPendingRole: `UPDATE invitation SET role = ? WHERE id = ? AND project_id = ? AND accepted_at IS NULL`,
+  removePending: `DELETE FROM invitation WHERE id = ? AND project_id = ? AND accepted_at IS NULL`,
+  setGeneralAccess: `UPDATE shared_project SET general_access = ? WHERE id = ?`,
+  /** Every member's role, for the project's object when access changes. */
+  memberRoles: `SELECT user_id AS user_id, role FROM project_member WHERE project_id = ?`,
+  /**
+   * The first time someone signs in with a verified address, every invitation still waiting for
+   * that address becomes a membership at the invited role (a membership already held stays as
+   * it is), and the invitations are marked accepted.
+   */
+  claimPending: `INSERT INTO project_member (project_id, user_id, role, added_at)
+    SELECT i.project_id, u.id, i.role, ?
+    FROM invitation i
+    JOIN "user" u ON u.email = i.email
+    WHERE u.id = ? AND u.emailVerified = 1 AND i.accepted_at IS NULL
+    ON CONFLICT (project_id, user_id) DO NOTHING`,
+  acceptPending: `UPDATE invitation SET accepted_at = ?
+    WHERE accepted_at IS NULL AND email = (SELECT email FROM "user" WHERE id = ? AND emailVerified = 1)`,
+  /** Asking again after a decline asks again. */
+  requestAccess: `INSERT INTO access_request (project_id, user_id, created_at, state) VALUES (?, ?, ?, 'pending')
+    ON CONFLICT (project_id, user_id) DO UPDATE SET state = 'pending', created_at = excluded.created_at`,
+  /** Requests still waiting from people who are not members. */
+  pendingRequests: `SELECT r.user_id AS user_id, u.name AS name, u.email AS email, r.created_at AS created_at
+    FROM access_request r
+    JOIN "user" u ON u.id = r.user_id
+    WHERE r.project_id = ? AND r.state = 'pending'
+    AND NOT EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = r.project_id AND m.user_id = r.user_id)
+    ORDER BY r.created_at`,
+  resolveRequest: `UPDATE access_request SET state = ? WHERE project_id = ? AND user_id = ? AND state = 'pending'`,
+  /** A person's name and address, for the emails that name them. */
+  personById: `SELECT id, name, email FROM "user" WHERE id = ?`,
+  /** When a change was last written to a project's history (the object, `projectRoom.ts`). */
+  touchProject: `UPDATE shared_project SET updated_at = ? WHERE id = ? AND updated_at < ?`,
 } as const
 
 export interface AccessRow {
@@ -120,6 +209,8 @@ export interface AccountExportReader {
 
 export interface ProjectStore extends ProjectAccessReader, ProjectCreator, AccountExportReader {
   countProjectsOwnedWithOthers(userId: string): Promise<number>
+  /** S-5: every invitation still waiting for this person's verified address becomes a membership. */
+  claimPending(userId: string, at: number): Promise<void>
   /**
    * In one batch: deletes the projects this person owns alone, their memberships and their
    * requests for access, and clears them as the sender of any invitation.
@@ -150,6 +241,14 @@ export class D1ProjectStore implements ProjectStore {
 
   async deleteProject(projectId: string): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.deleteProject).bind(projectId).run()
+  }
+
+  async claimPending(userId: string, at: number): Promise<void> {
+    // One batch, one transaction: the memberships and the invitations marked accepted together.
+    await this.db.batch([
+      this.db.prepare(PROJECTS_SQL.claimPending).bind(at, userId),
+      this.db.prepare(PROJECTS_SQL.acceptPending).bind(at, userId),
+    ])
   }
 
   async removePersonFromProjects(userId: string): Promise<void> {
@@ -220,6 +319,255 @@ interface AccessRequestRow {
 function rowToAccessRequest(row: AccessRequestRow): AccountExportAccessRequest {
   if (!isAccessRequestState(row.state)) throw new Error(`Unknown access request state: ${row.state}`)
   return { projectId: row.project_id, createdAt: row.created_at, state: row.state }
+}
+
+// ---------------------------------------------------------------------------
+// Sharing (S-5)
+// ---------------------------------------------------------------------------
+
+/** What `invitation.expires_at` holds: the largest time, so nothing lapses (see `insertPending`). */
+export const PENDING_STANDS_UNTIL = Number.MAX_SAFE_INTEGER
+
+/** One project in a person's list: their role on it (membership and the link together). */
+export interface ProjectListing {
+  id: string
+  name: string
+  role: ProjectRole
+  ownerId: string
+  ownerName: string
+  updatedAt: number
+}
+
+/** A project's own row, as the sharing routes need it. */
+export interface ProjectSummary {
+  id: string
+  name: string
+  ownerId: string
+  ownerName: string
+  generalAccess: GeneralAccess
+  updatedAt: number
+}
+
+export interface ProjectPersonRow {
+  userId: string
+  name: string
+  email: string
+  role: ProjectRole
+}
+
+export interface PendingRow {
+  id: string
+  email: string
+  role: GrantableRole
+}
+
+export interface WaitingRequest {
+  userId: string
+  name: string
+  email: string
+  createdAt: number
+}
+
+export interface PersonRow {
+  id: string
+  name: string
+  email: string
+}
+
+export interface SharingStore extends ProjectAccessReader {
+  projectsFor(userId: string): Promise<ProjectListing[]>
+  project(projectId: string): Promise<ProjectSummary | null>
+  people(projectId: string): Promise<ProjectPersonRow[]>
+  pending(projectId: string): Promise<PendingRow[]>
+  person(userId: string): Promise<PersonRow | null>
+  userIdByEmail(email: string): Promise<string | null>
+  memberRole(projectId: string, userId: string): Promise<ProjectRole | null>
+  /** `false` when the person was already a member (their role is left as it is). */
+  addMember(projectId: string, userId: string, role: GrantableRole, at: number): Promise<boolean>
+  /** A new pending invitation, or the role of the one already waiting for this address. */
+  putPending(invitation: { id: string; projectId: string; email: string; role: GrantableRole; invitedBy: string; at: number }): Promise<void>
+  /** `false` when there is no such member, or they are the owner. */
+  setMemberRole(projectId: string, userId: string, role: GrantableRole): Promise<boolean>
+  removeMember(projectId: string, userId: string): Promise<boolean>
+  setPendingRole(projectId: string, invitationId: string, role: GrantableRole): Promise<boolean>
+  removePending(projectId: string, invitationId: string): Promise<boolean>
+  setGeneralAccess(projectId: string, access: GeneralAccess): Promise<void>
+  memberRoles(projectId: string): Promise<Record<string, ProjectRole>>
+  requestAccess(projectId: string, userId: string, at: number): Promise<void>
+  pendingRequests(projectId: string): Promise<WaitingRequest[]>
+  /** `false` when there is no request waiting from this person. */
+  resolveRequest(projectId: string, userId: string, state: 'granted' | 'declined'): Promise<boolean>
+  touch(projectId: string, at: number): Promise<void>
+}
+
+interface ListingRow {
+  id: string
+  name: string
+  owner_id: string
+  owner_name: string
+  owner_email: string
+  general_access: string
+  member_role: string
+  updated_at: number
+}
+
+interface SummaryRow {
+  id: string
+  name: string
+  owner_id: string
+  owner_name: string
+  owner_email: string
+  general_access: string
+  updated_at: number
+}
+
+/** A person's name as the others see it: the address, when they have not given one. */
+export function shownName(name: string, email: string): string {
+  return name.trim() === '' ? email : name
+}
+
+function rowToListing(row: ListingRow): ProjectListing {
+  const access = rowToAccess({ general_access: row.general_access, member_role: row.member_role })
+  // A member always has a role, so the stronger of their two routes in is never null.
+  const role = access.memberRole!
+  return {
+    id: row.id,
+    name: row.name,
+    role: effectiveRole(role, access.generalAccess)!,
+    ownerId: row.owner_id,
+    ownerName: shownName(row.owner_name, row.owner_email),
+    updatedAt: row.updated_at,
+  }
+}
+
+function rowToSummary(row: SummaryRow): ProjectSummary {
+  if (!isGeneralAccess(row.general_access)) throw new Error(`Unknown general access value: ${row.general_access}`)
+  return {
+    id: row.id,
+    name: row.name,
+    ownerId: row.owner_id,
+    ownerName: shownName(row.owner_name, row.owner_email),
+    generalAccess: row.general_access,
+    updatedAt: row.updated_at,
+  }
+}
+
+function roleOf(value: string): ProjectRole {
+  if (!isProjectRole(value)) throw new Error(`Unknown role: ${value}`)
+  return value
+}
+
+function grantableOf(value: string): GrantableRole {
+  if (!isGrantableRole(value)) throw new Error(`Unknown invitation role: ${value}`)
+  return value
+}
+
+export class D1SharingStore implements SharingStore {
+  private readonly access: D1ProjectStore
+
+  constructor(private readonly db: D1Database) {
+    this.access = new D1ProjectStore(db)
+  }
+
+  accessFor(projectId: string, userId: string): Promise<ProjectAccessRow | null> {
+    return this.access.accessFor(projectId, userId)
+  }
+
+  async projectsFor(userId: string): Promise<ProjectListing[]> {
+    const rows = await this.db.prepare(PROJECTS_SQL.projectsFor).bind(userId).all<ListingRow>()
+    return rows.results.map(rowToListing)
+  }
+
+  async project(projectId: string): Promise<ProjectSummary | null> {
+    const row = await this.db.prepare(PROJECTS_SQL.projectById).bind(projectId).first<SummaryRow>()
+    return row ? rowToSummary(row) : null
+  }
+
+  async people(projectId: string): Promise<ProjectPersonRow[]> {
+    const rows = await this.db.prepare(PROJECTS_SQL.peopleOf).bind(projectId).all<{ user_id: string; name: string; email: string; role: string }>()
+    return rows.results.map((row) => ({ userId: row.user_id, name: row.name, email: row.email, role: roleOf(row.role) }))
+  }
+
+  async pending(projectId: string): Promise<PendingRow[]> {
+    const rows = await this.db.prepare(PROJECTS_SQL.pendingOf).bind(projectId).all<{ id: string; email: string; role: string }>()
+    return rows.results.map((row) => ({ id: row.id, email: row.email, role: grantableOf(row.role) }))
+  }
+
+  async person(userId: string): Promise<PersonRow | null> {
+    return (await this.db.prepare(PROJECTS_SQL.personById).bind(userId).first<PersonRow>()) ?? null
+  }
+
+  async userIdByEmail(email: string): Promise<string | null> {
+    const row = await this.db.prepare(PROJECTS_SQL.userIdByEmail).bind(email).first<{ id: string }>()
+    return row?.id ?? null
+  }
+
+  async memberRole(projectId: string, userId: string): Promise<ProjectRole | null> {
+    const row = await this.db.prepare(PROJECTS_SQL.memberRole).bind(projectId, userId).first<{ role: string }>()
+    return row ? roleOf(row.role) : null
+  }
+
+  async addMember(projectId: string, userId: string, role: GrantableRole, at: number): Promise<boolean> {
+    const result = await this.db.prepare(PROJECTS_SQL.addMember).bind(projectId, userId, role, at).run()
+    return result.meta.changes > 0
+  }
+
+  async putPending(invitation: { id: string; projectId: string; email: string; role: GrantableRole; invitedBy: string; at: number }): Promise<void> {
+    const updated = await this.db
+      .prepare(PROJECTS_SQL.updatePendingByEmail)
+      .bind(invitation.role, invitation.invitedBy, invitation.projectId, invitation.email)
+      .run()
+    if (updated.meta.changes > 0) return
+    await this.db
+      .prepare(PROJECTS_SQL.insertPending)
+      .bind(invitation.id, invitation.projectId, invitation.email, invitation.role, invitation.invitedBy, invitation.id, invitation.at, PENDING_STANDS_UNTIL)
+      .run()
+  }
+
+  async setMemberRole(projectId: string, userId: string, role: GrantableRole): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.setMemberRole).bind(role, projectId, userId).run()).meta.changes > 0
+  }
+
+  async removeMember(projectId: string, userId: string): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.removeMember).bind(projectId, userId).run()).meta.changes > 0
+  }
+
+  async setPendingRole(projectId: string, invitationId: string, role: GrantableRole): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.setPendingRole).bind(role, invitationId, projectId).run()).meta.changes > 0
+  }
+
+  async removePending(projectId: string, invitationId: string): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.removePending).bind(invitationId, projectId).run()).meta.changes > 0
+  }
+
+  async setGeneralAccess(projectId: string, access: GeneralAccess): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.setGeneralAccess).bind(access, projectId).run()
+  }
+
+  async memberRoles(projectId: string): Promise<Record<string, ProjectRole>> {
+    const rows = await this.db.prepare(PROJECTS_SQL.memberRoles).bind(projectId).all<{ user_id: string; role: string }>()
+    return Object.fromEntries(rows.results.map((row) => [row.user_id, roleOf(row.role)]))
+  }
+
+  async requestAccess(projectId: string, userId: string, at: number): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.requestAccess).bind(projectId, userId, at).run()
+  }
+
+  async pendingRequests(projectId: string): Promise<WaitingRequest[]> {
+    const rows = await this.db
+      .prepare(PROJECTS_SQL.pendingRequests)
+      .bind(projectId)
+      .all<{ user_id: string; name: string; email: string; created_at: number }>()
+    return rows.results.map((row) => ({ userId: row.user_id, name: row.name, email: row.email, createdAt: row.created_at }))
+  }
+
+  async resolveRequest(projectId: string, userId: string, state: 'granted' | 'declined'): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.resolveRequest).bind(state, projectId, userId).run()).meta.changes > 0
+  }
+
+  async touch(projectId: string, at: number): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.touchProject).bind(at, projectId, at).run()
+  }
 }
 
 export type AccountDeletionOutcome = { ok: true } | { ok: false; reason: 'owns-shared-project' }

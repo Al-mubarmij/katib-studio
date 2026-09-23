@@ -146,6 +146,8 @@ function libraryCtx(): CommandContext {
     openTutorial: noop,
     openAbout: noop,
     openWriteTogether: noop,
+    accountsShown: false,
+    openShare: noop,
   }
 }
 

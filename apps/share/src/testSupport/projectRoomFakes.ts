@@ -103,6 +103,8 @@ export class Harness {
   readonly alarms = new FakeAlarms()
   readonly bucket = new FakeBucket()
   readonly pipes: Pipe[] = []
+  /** Every time the object told the list of projects it changed (S-5). */
+  readonly touched: { projectId: string; at: number }[] = []
   core: ProjectRoomCore
   now = 1_790_000_000_000
   private socketCount = 0
@@ -120,6 +122,9 @@ export class Harness {
       history: this.bucket,
       nowMs: () => this.now,
       newId: () => `socket-${(this.socketCount += 1)}`,
+      touch: async (projectId, at) => {
+        this.touched.push({ projectId, at })
+      },
     })
   }
 

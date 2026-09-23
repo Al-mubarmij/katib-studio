@@ -117,6 +117,8 @@ describe('the File menu really runs them', () => {
       openTutorial: () => {},
       openAbout: () => {},
       openWriteTogether: () => {},
+      accountsShown: false,
+      openShare: () => {},
       ...overrides,
     }
   }

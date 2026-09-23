@@ -18,6 +18,13 @@
  * control, never a tile or row inside the grid, deferring the type choice to a
  * second step rather than baking a type name into the button's own label.
  *
+ * Precedent: Google Drive's own list and Figma's file browser, which hold a person's own
+ * files beside the ones shared with them, each shared one marked, its owner named, and Drive's
+ * "Shared with me" keeping only those someone else owns — for the shared projects this page
+ * lists once a writer is signed in (S-5; reference/shared-projects-grounding-2026-09-23.md
+ * part A §3; ADR 0236 §1 point 3, the checkpoint's screen 7). `SharedProjectRow` in
+ * `ProjectRow.tsx` is covered by this citation.
+ *
  * Precedent: research/trash-and-version-history-patterns.md, Part C (2026-08-27) for
  * the Trash entry point below the grid — Notion, Figma and Google Drive all reach
  * Trash through ONE fixed, named control that opens a page of its own, never through
@@ -41,8 +48,10 @@ import { ContextMenu } from '@/pages/editor/ContextMenu'
 import { type MenuBarItem } from '@/pages/editor/MenuBar'
 import { NoticeToast } from '@/shared/NoticeToast'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
-import { ProjectRow } from './ProjectRow'
-import { frontDoorProjects, offerableProjects } from './projectsView'
+import { useAccountContext } from '@/features/account/react/AccountContext'
+import { useSharedProjects } from '@/features/sharing/react/useSharedProjects'
+import { ProjectRow, SharedProjectRow } from './ProjectRow'
+import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
 import { BackCatalogueImport } from './BackCatalogueImport'
 import { TrashPage } from './TrashPage'
@@ -181,6 +190,19 @@ export function LibraryPage() {
         projectTypeFor(projectTypeIdOf(project)).label,
       ),
     [projects, documents],
+  )
+
+  // SHARED PROJECTS (S-5) — only once accounts are shown at all, and the server's list only
+  // for a signed-in writer (`useSharedProjects`). Otherwise `sharing` is null and the list is
+  // the front door's own rows, unmarked: nothing of sharing for a writer who never signs in.
+  const account = useAccountContext()
+  const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
+  const listings = useSharedProjects(account.status)
+  const myId = account.status.kind === 'signed-in' ? account.status.person.id : null
+  const [sharedWithMeOnly, setSharedWithMeOnly] = useState(false)
+  const entries = useMemo(
+    () => libraryEntries(rows, accountsShown ? { listings, myId } : null, sharedWithMeOnly && listings !== null),
+    [rows, accountsShown, listings, myId, sharedWithMeOnly],
   )
 
   /**
@@ -468,31 +490,51 @@ export function LibraryPage() {
           <section className="library__section">
             <div className="library__section-head">
               <span className="w-card-title library__section-label">Projects</span>
-              {rows.length > 0 && (
-                <span className="w-meta library__section-count">{rows.length}</span>
+              {entries.length > 0 && (
+                <span className="w-meta library__section-count">{entries.length}</span>
+              )}
+              {/* "Shared with me" (S-5): Drive's own name, for the projects someone else
+                  owns. Offered once the server's list is here, so only to a signed-in writer. */}
+              {listings !== null && (
+                <button
+                  type="button"
+                  className="library__filter"
+                  aria-pressed={sharedWithMeOnly}
+                  onClick={() => setSharedWithMeOnly((on) => !on)}
+                >
+                  Shared with me
+                </button>
               )}
             </div>
 
             {loadingLibrary ? (
               <p className="library-status">Loading your projects…</p>
-            ) : rows.length === 0 ? (
+            ) : sharedWithMeOnly && listings !== null && entries.length === 0 ? (
+              <p className="w-empty library-empty">Nothing is shared with you yet.</p>
+            ) : entries.length === 0 ? (
               <p className="w-empty library-empty">
                 No projects yet — make your first one above.
               </p>
             ) : (
               <ul className="project-list">
-                {rows.map((row) => (
-                  <ProjectRow
-                    key={row.project.id}
-                    row={row}
-                    deleteBlockedReason={deleteBlockedReason(row.project.id)}
-                    autoRename={row.project.id === justCreatedProjectId}
-                    onOpen={() => void openProject(row.project.id)}
-                    onRename={(title) => void renameProject(row.project.id, title)}
-                    onDelete={() => void deleteProject(row.project.id)}
-                    onExport={() => void exportProject(row.project.id)}
-                  />
-                ))}
+                {entries.map((entry) =>
+                  entry.kind === 'server' ? (
+                    <SharedProjectRow key={`server-${entry.listing.id}`} listing={entry.listing} ownerName={entry.ownerName} />
+                  ) : (
+                    <ProjectRow
+                      key={entry.row.project.id}
+                      row={entry.row}
+                      shared={entry.shared}
+                      ownerName={entry.ownerName}
+                      deleteBlockedReason={deleteBlockedReason(entry.row.project.id)}
+                      autoRename={entry.row.project.id === justCreatedProjectId}
+                      onOpen={() => void openProject(entry.row.project.id)}
+                      onRename={(title) => void renameProject(entry.row.project.id, title)}
+                      onDelete={() => void deleteProject(entry.row.project.id)}
+                      onExport={() => void exportProject(entry.row.project.id)}
+                    />
+                  ),
+                )}
               </ul>
             )}
           </section>

@@ -27,6 +27,11 @@
  * can never match. So every answer it gets is the answer a wrong code gets, including the
  * lockout after three tries, and the list cannot be probed. `validateUserInfo` refuses an
  * address off the list for every sign-in method, which is what keeps Google closed.
+ *
+ * Every new session (S-5) turns the person's pending invitations into memberships
+ * (`claimPending`, `projectsStore.ts`): a project shared with an address that had no account
+ * reaches that person the first time they sign in with it, the address proven by the sign-in
+ * itself (a code sent to it, or Google's own verified address).
  */
 
 import { betterAuth } from 'better-auth'
@@ -133,6 +138,19 @@ export function buildAuth(deps: AuthDeps) {
         },
       },
     },
+    databaseHooks: {
+      session: {
+        create: {
+          async after(session) {
+            try {
+              await deps.projects.claimPending(session.userId, Date.now())
+            } catch {
+              // The sign-in stands; the invitations are claimed at the next one.
+            }
+          },
+        },
+      },
+    },
     rateLimit: { enabled: true, storage: 'database' },
     advanced: {
       useSecureCookies: true,
@@ -147,10 +165,12 @@ export function buildAuth(deps: AuthDeps) {
 
 export type Auth = ReturnType<typeof buildAuth>
 
-/** The signed-in person behind a request, as the project server needs them (S-3). */
+/** The signed-in person behind a request, as the project server needs them (S-3; the email
+ *  since S-5, for the sharing routes' emails and their "is this you" checks). */
 export interface SignedInPerson {
   id: string
   name: string
+  email: string
 }
 
 export interface SessionReader {
@@ -167,7 +187,7 @@ export function sessionReader(auth: Auth): SessionReader {
   return {
     async personFor(request) {
       const session = await auth.api.getSession({ headers: request.headers })
-      return session ? { id: session.user.id, name: session.user.name } : null
+      return session ? { id: session.user.id, name: session.user.name, email: session.user.email } : null
     },
   }
 }

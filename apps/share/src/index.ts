@@ -36,6 +36,11 @@
  * shared project, `ProjectRoom`, whose logic is `ProjectRoomCore` (`projectRoom.ts`) over its
  * own SQLite storage (`projectRoomStore.ts`), with history snapshots in the `HISTORY` bucket.
  * The adapter below is the same thin translation `SessionRoom` is.
+ *
+ * Sharing (S-5, ADR 0236) is every other `/api/projects` route (`sharingRoutes.ts`, reached
+ * through `projectRoutes.ts`): a person's projects, the people with access, inviting, roles,
+ * removal, the link's access and requests for access, with their emails, and each change of
+ * access passed on to the project's object (`/access` below).
  */
 
 import { base64UrlToBytes } from '@katib/core/liveSession'
@@ -48,10 +53,10 @@ import { buildHandoffResponse } from './pageRewrite'
 import { handleAccountRequest } from './accountRoutes'
 import { buildAuth, sessionReader, type Auth } from './auth'
 import { CloudflareEmailSender, RecordingEmailSender, type EmailSender, type SendEmailBinding } from './email'
-import { D1ProjectStore } from './projectsStore'
+import { D1ProjectStore, D1SharingStore } from './projectsStore'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
-import { ProjectRoomCore, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
+import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
 import { isId, isProjectRole } from '@katib/core/sharedProject'
 
@@ -63,6 +68,9 @@ const DEFAULT_AUTH_URL = 'https://share.katibstudio.com'
 
 /** The sign-in code's sender, when `EMAIL_FROM` is not set. */
 const DEFAULT_EMAIL_FROM = 'no-reply@katibstudio.com'
+
+/** The studio, for a shared project's link (`?project=<id>`), when `STUDIO_URL` is not set. */
+const DEFAULT_STUDIO_URL = 'https://app.katibstudio.com'
 
 const PLAIN_TEXT_HEADERS = {
   'Content-Type': 'text/plain; charset=utf-8',
@@ -129,6 +137,8 @@ export interface Env {
   /** Cloudflare Email Service's `send_email` binding. Absent: codes are logged, never sent. */
   EMAIL?: SendEmailBinding
   EMAIL_FROM?: string
+  /** The studio's address, for a shared project's link in the sharing emails (S-5). */
+  STUDIO_URL?: string
   /** Shared projects (S-3): one Durable Object per project, and the bucket its history goes to. */
   PROJECT: ProjectRoomNamespace
   HISTORY: R2Bucket
@@ -219,6 +229,17 @@ export default {
         rooms: env.PROJECT,
         newProjectId: () => crypto.randomUUID(),
         nowMs: () => Date.now(),
+        sharing: {
+          allowedOrigins: allowedOrigins(env),
+          sessions: auth ? sessionReader(auth) : null,
+          store: new D1SharingStore(env.DB),
+          rooms: env.PROJECT,
+          emailSender: emailSenderFor(env),
+          emailFrom: env.EMAIL_FROM ?? DEFAULT_EMAIL_FROM,
+          studioUrl: env.STUDIO_URL ?? DEFAULT_STUDIO_URL,
+          newId: () => crypto.randomUUID(),
+          nowMs: () => Date.now(),
+        },
       })
       if (response) return response
     }
@@ -386,6 +407,7 @@ export class ProjectRoom implements DurableObject {
       history: wrapHistory(env.HISTORY),
       nowMs: () => Date.now(),
       newId: () => crypto.randomUUID(),
+      touch: (projectId, at) => new D1SharingStore(env.DB).touch(projectId, at),
     })
   }
 
@@ -405,6 +427,18 @@ export class ProjectRoom implements DurableObject {
       if (!reading.ok) return textResponse('Not a project.', 400)
       const outcome = await this.core.create(projectId, userId, reading.seed)
       return textResponse(outcome, outcome === 'created' ? 201 : 409)
+    }
+    if (request.method === 'POST' && url.pathname === '/access') {
+      let body: unknown
+      try {
+        body = await request.json()
+      } catch {
+        return textResponse('Not an access list.', 400)
+      }
+      const access = readProjectAccess(body)
+      if (!access) return textResponse('Not an access list.', 400)
+      this.core.updateAccess(access)
+      return textResponse('updated', 200)
     }
     if (request.headers.get('Upgrade') !== 'websocket') {
       return textResponse('This address only accepts a connection that is opening a shared project.', 426)

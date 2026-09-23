@@ -156,3 +156,63 @@ export function frontDoorProjects(
         a.project.id.localeCompare(b.project.id),
     )
 }
+
+/**
+ * THE LIBRARY WITH SHARED PROJECTS IN IT (S-5, ADR 0236 §1 point 3). A signed-in writer's
+ * library holds, beside the projects on this machine, every project shared with them on the
+ * server (`GET /api/projects`), the way Google Drive's own list and Figma's file browser hold a
+ * person's own files beside the ones shared with them:
+ *
+ *  - a project on this machine that has been shared (`sharedId`) is one card, marked shared,
+ *    naming its owner when that is someone else;
+ *  - a project on the server with no copy on this machine is a card of its own, from the
+ *    server's listing, marked the same way;
+ *  - "Shared with me" keeps only the projects someone else owns (Drive's own "Shared with me").
+ *
+ * One list, most recently changed first, as the front door already orders its rows. With
+ * accounts not shown (`sharing` null) the rows are exactly the front door's own, unmarked.
+ * Pure: nothing is mutated.
+ */
+export interface SharedListing {
+  id: string
+  name: string
+  ownerId: string
+  ownerName: string
+  /** Milliseconds since the epoch. */
+  updatedAt: number
+}
+
+export type LibraryEntry =
+  | { kind: 'local'; row: ProjectRowModel; shared: boolean; ownerName: string | null; at: number }
+  | { kind: 'server'; listing: SharedListing; ownerName: string | null; at: number }
+
+export function libraryEntries(
+  rows: readonly ProjectRowModel[],
+  sharing: { listings: readonly SharedListing[] | null; myId: string | null } | null,
+  sharedWithMeOnly: boolean,
+): LibraryEntry[] {
+  if (!sharing) {
+    return rows.map((row) => ({ kind: 'local', row, shared: false, ownerName: null, at: Date.parse(row.lastWorkedAt) || 0 }))
+  }
+  const listings = sharing.listings ?? []
+  const byId = new Map(listings.map((listing) => [listing.id, listing]))
+  const onThisMachine = new Set<string>()
+  const ownerOf = (listing: SharedListing | undefined) => (listing && listing.ownerId !== sharing.myId ? listing.ownerName : null)
+  const entries: LibraryEntry[] = rows.map((row) => {
+    const sharedId = row.project.sharedId
+    if (sharedId !== undefined) onThisMachine.add(sharedId)
+    return {
+      kind: 'local',
+      row,
+      shared: sharedId !== undefined,
+      ownerName: sharedId === undefined ? null : ownerOf(byId.get(sharedId)),
+      at: Date.parse(row.lastWorkedAt) || 0,
+    }
+  })
+  for (const listing of listings) {
+    if (onThisMachine.has(listing.id)) continue
+    entries.push({ kind: 'server', listing, ownerName: ownerOf(listing), at: listing.updatedAt })
+  }
+  const shown = sharedWithMeOnly ? entries.filter((entry) => entry.ownerName !== null) : entries
+  return shown.sort((a, b) => b.at - a.at)
+}

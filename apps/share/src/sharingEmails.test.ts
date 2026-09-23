@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import { buildAccessRequestEmail, buildInvitationEmail } from './sharingEmails'
+
+const LINK = 'https://app.katibstudio.com/?project=abc'
+
+describe('the invitation email', () => {
+  it('says who shared it, the project, the note, and opens the project\'s link, in English', () => {
+    const email = buildInvitationEmail({
+      to: 'sam@example.com',
+      lang: 'en',
+      sharerName: 'Mona',
+      projectName: 'Episode 12',
+      note: 'Have a look at the opening.',
+      link: LINK,
+      fromAddress: 'no-reply@katibstudio.com',
+    })
+    expect(email.subject).toBe('Mona shared a project with you')
+    expect(email.from).toEqual({ name: 'Katib Studio', email: 'no-reply@katibstudio.com' })
+    expect(email.to).toBe('sam@example.com')
+    expect(email.text).toBe(`Mona shared a project with you\n\nEpisode 12\n\nHave a look at the opening.\n\nOpen: ${LINK}\n`)
+    expect(email.html).toContain('<html lang="en" dir="ltr">')
+    expect(email.html).toContain('Episode 12')
+    expect(email.html).toContain('Have a look at the opening.')
+    expect(email.html).toContain(`<a href="${LINK.replace('&', '&amp;')}"`)
+    expect(email.html).toContain('>Open</a>')
+  })
+
+  it('is written right to left in Arabic, the writer\'s own words keeping their own direction', () => {
+    const email = buildInvitationEmail({
+      to: 'sam@example.com',
+      lang: 'ar',
+      sharerName: 'منى',
+      projectName: 'Episode 12',
+      note: '',
+      link: LINK,
+      fromAddress: 'no-reply@katibstudio.com',
+    })
+    expect(email.subject).toBe('شارك منى مشروعًا معك')
+    expect(email.from.name).toBe('استديو الكاتب')
+    expect(email.html).toContain('<html lang="ar" dir="rtl">')
+    expect(email.html).toContain('dir="auto"')
+    expect(email.html).toContain('>فتح</a>')
+    expect(email.text).toBe(`شارك منى مشروعًا معك\n\nEpisode 12\n\nفتح: ${LINK}\n`)
+  })
+
+  it('leaves the note out when there is none, and escapes what the writer typed', () => {
+    const email = buildInvitationEmail({
+      to: 'sam@example.com',
+      lang: 'en',
+      sharerName: '<b>Mona</b>',
+      projectName: 'A & B',
+      note: '  ',
+      link: LINK,
+      fromAddress: 'no-reply@katibstudio.com',
+    })
+    expect(email.html).not.toContain('<b>Mona</b>')
+    expect(email.html).toContain('&lt;b&gt;Mona&lt;/b&gt;')
+    expect(email.html).toContain('A &amp; B')
+    expect(email.text).toBe(`<b>Mona</b> shared a project with you\n\nA & B\n\nOpen: ${LINK}\n`)
+  })
+})
+
+describe('the request-for-access email', () => {
+  it('names who asked, the project, and where to answer, in both languages', () => {
+    const input = { to: 'owner@example.com', requesterName: 'Sam', requesterEmail: 'sam@example.com', projectName: 'Episode 12', link: LINK, fromAddress: 'no-reply@katibstudio.com' }
+    const en = buildAccessRequestEmail({ ...input, lang: 'en' })
+    expect(en.subject).toBe('Sam asked for access to Episode 12')
+    expect(en.text).toContain('Sam (sam@example.com) asked for access to this project:')
+    expect(en.text).toContain('To answer, open the project and choose Share.')
+    expect(en.html).toContain(`href="${LINK}"`)
+    const ar = buildAccessRequestEmail({ ...input, lang: 'ar' })
+    expect(ar.subject).toBe('طلب Sam الوصول إلى Episode 12')
+    expect(ar.html).toContain('<html lang="ar" dir="rtl">')
+    expect(ar.text).toContain('للرد، افتح المشروع واختر «مشاركة».')
+  })
+})

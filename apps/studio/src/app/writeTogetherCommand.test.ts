@@ -64,6 +64,8 @@ function libraryCtx(overrides: Partial<CommandContext> = {}): CommandContext {
     openTutorial: () => {},
     openAbout: () => {},
     openWriteTogether: () => {},
+    accountsShown: false,
+    openShare: () => {},
     ...overrides,
   }
 }
@@ -170,5 +172,36 @@ describe('File ▸ Write together… (ADR 0235, T1-4)', () => {
     })
     findCommand(ctx).run(ctx)
     expect(openWriteTogether).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * `File ▸ Share…` (S-5), its sibling in the same File group of rows about sharing, against the
+ * same registry and the same fixtures. The one row the studio hides rather than greys: it is
+ * not there at all until accounts are shown (S-4's rule), and then follows the house rule.
+ */
+describe('File ▸ Share… (S-5)', () => {
+  const share = (ctx: CommandContext) => resolveCommands(ctx).find((c) => c.id === 'file.share')
+
+  it('is not in the menus at all while accounts are not shown', () => {
+    expect(share(libraryCtx({ view: 'editor', editor: editorBridge() }))).toBeUndefined()
+  })
+
+  it('is in the File menu once they are, greyed in the Library with the registry’s own reason', () => {
+    const ctx = libraryCtx({ accountsShown: true })
+    const command = share(ctx)!
+    expect(command.menu).toEqual(['File'])
+    expect(command.label).toBe('Share…')
+    expect(commandEnabled(command, ctx)).toBe(false)
+    expect(commandUnavailableReason(command, ctx)).toBe('Open a project first.')
+  })
+
+  it('runs `openShare` inside a project', () => {
+    const openShare = vi.fn()
+    const ctx = libraryCtx({ view: 'editor', editor: editorBridge(), accountsShown: true, openShare })
+    const command = share(ctx)!
+    expect(commandEnabled(command, ctx)).toBe(true)
+    command.run(ctx)
+    expect(openShare).toHaveBeenCalledTimes(1)
   })
 })

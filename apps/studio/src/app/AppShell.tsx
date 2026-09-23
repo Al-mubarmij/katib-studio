@@ -32,6 +32,8 @@ import { HelpLinkProvider } from '@/shared/helpLink'
 import { AboutWindow } from '@/pages/about/AboutWindow'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
+import { ShareButton } from '@/features/sharing/react/ShareButton'
+import { useProjectLink } from '@/features/sharing/react/useProjectLink'
 
 /**
  * The two lazy screens (ADR 0130). `React.lazy` needs a default export, and both
@@ -77,6 +79,15 @@ const SignInWindow = lazy(() =>
 )
 const AccountWindow = lazy(() =>
   import('@/pages/account/AccountWindow').then((m) => ({ default: m.AccountWindow })),
+)
+/**
+ * Share and "You need access" (S-5) — lazy on the same latch. Share opens from the editor
+ * (its button and File ▸ Share…); "You need access" can open over the library, when the
+ * address held a project's link (`useProjectLink`), so both live here with Sign in.
+ */
+const ShareWindow = lazy(() => import('@/pages/share/ShareWindow').then((m) => ({ default: m.ShareWindow })))
+const NoAccessWindow = lazy(() =>
+  import('@/pages/share/NoAccessWindow').then((m) => ({ default: m.NoAccessWindow })),
 )
 // Write together (ADR 0235, T1-4) has no lazy import here: unlike Preferences/Help/
 // About, it is reachable from the EDITOR alone (`NEEDS_DOCUMENT`), so its window, its
@@ -341,6 +352,43 @@ function AppShellInner() {
   useEffect(() => {
     if (account.accountOpen) setAccountEverOpened(true)
   }, [account.accountOpen])
+  // Share (S-5) — the same latch. Signed out, Share asks for sign-in first (S-4's window) and
+  // opens once the person is in: the press is remembered until then, never stored anywhere.
+  const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareEverOpened, setShareEverOpened] = useState(false)
+  useEffect(() => {
+    if (shareOpen) setShareEverOpened(true)
+  }, [shareOpen])
+  const accountRef = useRef(account)
+  accountRef.current = account
+  const shareAfterSignIn = useRef(false)
+  const requestShare = useCallback(() => {
+    const current = accountRef.current
+    if (current.status.kind === 'signed-in') {
+      setShareOpen(true)
+    } else if (current.status.kind === 'signed-out') {
+      shareAfterSignIn.current = true
+      current.openSignIn()
+    }
+  }, [])
+  useEffect(() => {
+    if (!shareAfterSignIn.current || account.signInOpen || account.status.kind !== 'signed-in') return
+    shareAfterSignIn.current = false
+    if (studio.view === 'editor') setShareOpen(true)
+  }, [account.status.kind, account.signInOpen, studio.view])
+  // The dialog is about the open project; leaving the editor closes it.
+  useEffect(() => {
+    if (studio.view !== 'editor') setShareOpen(false)
+  }, [studio.view])
+  // A project's link in the address (S-5): held for S-6, and "You need access" when the server
+  // says this person has none.
+  const projectLink = useProjectLink(account)
+  const noAccessOpen = projectLink.noAccessProjectId !== null
+  const [noAccessEverOpened, setNoAccessEverOpened] = useState(false)
+  useEffect(() => {
+    if (noAccessOpen) setNoAccessEverOpened(true)
+  }, [noAccessOpen])
   // Write together (ADR 0235, T1-4) has its own state and its own latch INSIDE
   // `EditorPage.tsx` — see the note beside `CoWritingWindow`'s import above. Its
   // `aria-modal` dialog still has to stand the app-wide keyboard shortcuts aside the
@@ -353,8 +401,10 @@ function AppShellInner() {
       aboutOpen ||
       account.signInOpen ||
       account.accountOpen ||
+      shareOpen ||
+      noAccessOpen ||
       editorBridge?.cowritingWindowOpen === true
-  }, [preferencesOpen, helpOpen, aboutOpen, account.signInOpen, account.accountOpen, editorBridge])
+  }, [preferencesOpen, helpOpen, aboutOpen, account.signInOpen, account.accountOpen, shareOpen, noAccessOpen, editorBridge])
 
   // THE ARABIC CAUTION'S REAL ROUTE (ADR 0042 §2): a "set your own pace" control buried
   // under the Inspector, Packaging or the Teleprompter has no way to reach a window this
@@ -451,6 +501,8 @@ function AppShellInner() {
       // Lives on the bridge, not a local `useState` here — see the note beside
       // `CoWritingWindow`'s import above.
       openWriteTogether: () => editorBridge?.openWriteTogether?.(),
+      accountsShown,
+      openShare: requestShare,
       openHelp: (topic) => {
         setHelpTopic(topic)
         setHelpOpen(true)
@@ -469,6 +521,8 @@ function AppShellInner() {
       promiseRows,
       materialRows,
       shortPromotion,
+      accountsShown,
+      requestShare,
     ],
   )
 
@@ -618,6 +672,8 @@ function AppShellInner() {
     aboutOpen ||
     account.signInOpen ||
     account.accountOpen ||
+    shareOpen ||
+    noAccessOpen ||
     editorBridge?.cowritingWindowOpen === true
 
   return (
@@ -642,7 +698,17 @@ function AppShellInner() {
         {isCompact ? (
           <MobileMenu menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} />
         ) : studio.view === 'editor' ? (
-          <MenuBar menus={menus} onOpenChange={onMenuOpenChange} inert={modalOpen} corner={<AccountCorner />} />
+          <MenuBar
+            menus={menus}
+            onOpenChange={onMenuOpenChange}
+            inert={modalOpen}
+            corner={
+              <>
+                <ShareButton onShare={requestShare} />
+                <AccountCorner />
+              </>
+            }
+          />
         ) : null}
         <div className="app-shell__view" inert={modalOpen}>
           {studio.view === 'editor' ? (
@@ -713,6 +779,17 @@ function AppShellInner() {
         {accountEverOpened && (
           <Suspense fallback={null}>
             <AccountWindow open={account.accountOpen} onClose={account.closeAccount} />
+          </Suspense>
+        )}
+        {/* Share and "You need access" (S-5) — the same latch. */}
+        {shareEverOpened && (
+          <Suspense fallback={null}>
+            <ShareWindow open={shareOpen} onClose={() => setShareOpen(false)} project={studio.activeProject} />
+          </Suspense>
+        )}
+        {noAccessEverOpened && (
+          <Suspense fallback={null}>
+            <NoAccessWindow open={noAccessOpen} onClose={projectLink.closeNoAccess} projectId={projectLink.noAccessProjectId} />
           </Suspense>
         )}
       </div>

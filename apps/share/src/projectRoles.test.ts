@@ -3,8 +3,10 @@ import {
   effectiveRole,
   GENERAL_ACCESS_VALUES,
   isGeneralAccess,
+  isGrantableRole,
   isProjectRole,
   may,
+  mayManageMember,
   PROJECT_ABILITIES,
   PROJECT_ROLES,
   roleOn,
@@ -20,10 +22,10 @@ import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sq
  * `projectRoles.ts` has to be made here as well, on purpose (ADR 0236 §1 points 8 and 9).
  */
 const EXPECTED: Record<ProjectRole, Record<ProjectAbility, boolean>> = {
-  owner: { read: true, comment: true, edit: true, share: true, 'change-role': true, 'remove-member': true, 'stop-sharing': true, 'transfer-ownership': true, leave: false },
-  editor: { read: true, comment: true, edit: true, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, leave: true },
-  commenter: { read: true, comment: true, edit: false, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, leave: true },
-  viewer: { read: true, comment: false, edit: false, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, leave: true },
+  owner: { read: true, comment: true, edit: true, share: true, 'change-role': true, 'remove-member': true, 'stop-sharing': true, 'transfer-ownership': true, 'delete-project': true, leave: false },
+  editor: { read: true, comment: true, edit: true, share: true, 'change-role': true, 'remove-member': true, 'stop-sharing': false, 'transfer-ownership': false, 'delete-project': false, leave: true },
+  commenter: { read: true, comment: true, edit: false, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, 'delete-project': false, leave: true },
+  viewer: { read: true, comment: false, edit: false, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, 'delete-project': false, leave: true },
 }
 
 describe('may', () => {
@@ -39,9 +41,35 @@ describe('may', () => {
     for (const ability of PROJECT_ABILITIES) expect(may(null, ability)).toBe(false)
   })
 
-  it('keeps sharing onward, role changes and removal to the owner alone', () => {
-    for (const ability of ['share', 'change-role', 'remove-member', 'stop-sharing', 'transfer-ownership'] as const) {
+  it('gives sharing onward, role changes and removal to the owner and every editor, as Docs, Figma and Notion do', () => {
+    for (const ability of ['share', 'change-role', 'remove-member'] as const) {
+      expect(PROJECT_ROLES.filter((role) => may(role, ability))).toEqual(['owner', 'editor'])
+    }
+  })
+
+  it('keeps stopping sharing, transferring ownership and deleting the project to the owner alone', () => {
+    for (const ability of ['stop-sharing', 'transfer-ownership', 'delete-project'] as const) {
       expect(PROJECT_ROLES.filter((role) => may(role, ability))).toEqual(['owner'])
+    }
+  })
+})
+
+describe('mayManageMember', () => {
+  it('lets the owner and an editor change or remove anyone but the owner', () => {
+    for (const actor of ['owner', 'editor'] as const) {
+      for (const ability of ['change-role', 'remove-member'] as const) {
+        expect(mayManageMember(actor, ability, 'owner')).toBe(false)
+        for (const target of ['editor', 'commenter', 'viewer'] as const) expect(mayManageMember(actor, ability, target)).toBe(true)
+      }
+    }
+  })
+
+  it('lets a commenter, a viewer or nobody change no one', () => {
+    for (const actor of ['commenter', 'viewer', null] as const) {
+      for (const target of PROJECT_ROLES) {
+        expect(mayManageMember(actor, 'change-role', target)).toBe(false)
+        expect(mayManageMember(actor, 'remove-member', target)).toBe(false)
+      }
     }
   })
 })
@@ -69,6 +97,8 @@ describe('the guards', () => {
     for (const value of GENERAL_ACCESS_VALUES) expect(isGeneralAccess(value)).toBe(true)
     for (const value of ['admin', 'Owner', '', null, 3]) expect(isProjectRole(value)).toBe(false)
     for (const value of ['owner', 'on', '', null]) expect(isGeneralAccess(value)).toBe(false)
+    for (const role of ['editor', 'commenter', 'viewer']) expect(isGrantableRole(role)).toBe(true)
+    for (const value of ['owner', 'admin', '', null]) expect(isGrantableRole(value)).toBe(false)
   })
 })
 

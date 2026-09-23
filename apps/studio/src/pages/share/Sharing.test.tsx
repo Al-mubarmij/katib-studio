@@ -1,0 +1,401 @@
+/**
+ * Sharing in the studio (S-5 brief's proof list): the Share button only when accounts are shown;
+ * the Share dialog's four parts, and what a viewer sees of them; the first share, which builds
+ * the project from a real project on this machine with several documents and records, sends
+ * it, and links the local project to the id the server answers with; "You need access" and its
+ * request, and the sign-in a signed-out person is asked for when the address holds a link.
+ *
+ * A real `StudioProvider` over the memory door (`createMemoryStorage`) and a real
+ * `AccountProvider`; only `fetch` is faked (`features/sharing/testing/fakeSharingServer.ts`),
+ * S-4's own way (`pages/account/AccountFlow.test.tsx`).
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Project, StudioDocument } from '@katib/core'
+import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
+import { createMemoryStorage, type StudioStorage } from '@/shared/persistence/studioStorage'
+import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
+import { ShareButton } from '@/features/sharing/react/ShareButton'
+import { useProjectLink } from '@/features/sharing/react/useProjectLink'
+import { fakeSharingFetch, sharingServer, type FakeSharingServer } from '@/features/sharing/testing/fakeSharingServer'
+import { ShareWindow } from './ShareWindow'
+import { NoAccessWindow } from './NoAccessWindow'
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
+}
+
+const AT = '2026-09-23T10:00:00.000Z'
+const ME = { id: 'me', name: 'Mona', email: 'mona@example.com' }
+
+let container: HTMLDivElement
+let root: Root | null = null
+let latest: StudioValue | null = null
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  container = document.createElement('div')
+  document.body.append(container)
+})
+
+afterEach(() => {
+  act(() => root?.unmount())
+  root = null
+  latest = null
+  container.remove()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false
+  vi.unstubAllGlobals()
+})
+
+async function flush() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+}
+
+/**
+ * Flushes until `done` holds. A wall-clock deadline, `lazyViewReady`'s own reasoning: the first
+ * dynamic `import()` in a file pays a real module transform, longer under a loaded full run
+ * than any fixed number of turns; ten seconds is a backstop, never a wait actually spent.
+ */
+async function until(done: () => boolean, what: string) {
+  const deadline = Date.now() + 10_000
+  while (!done() && Date.now() < deadline) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    })
+  }
+  if (!done()) throw new Error(`never happened: ${what}`)
+}
+
+function document_(id: string, extra: Partial<StudioDocument> = {}): StudioDocument {
+  return {
+    id,
+    title: `Document ${id}`,
+    formatId: 'format.long-video',
+    status: 'draft',
+    sections: [
+      { id: 's1', title: 'Hook', body: 'The opening line.', reel: true },
+      { id: 's2', title: 'Body', body: 'The rest of it.' },
+    ],
+    projectId: 'p1',
+    createdAt: AT,
+    updatedAt: AT,
+    ...extra,
+  }
+}
+
+async function storageWith(sharedId?: string): Promise<StudioStorage> {
+  const storage = createMemoryStorage()
+  const project: Project = {
+    id: 'p1',
+    title: 'Episode 12',
+    createdAt: AT,
+    updatedAt: AT,
+    documentIds: ['d1', 'd2'],
+    sharedMaterials: [],
+    ...(sharedId ? { sharedId } : {}),
+  }
+  await storage.projects.save(project)
+  await storage.documents.save(
+    document_('d1', {
+      comments: [{ id: 'c1', anchor: { sectionId: 's2' } as never, body: 'Check this', state: 'open', createdAt: AT, updatedAt: AT }],
+    }),
+  )
+  await storage.documents.save(document_('d2'))
+  storage.takes.writeTakes('d1', {
+    anchors: [{ id: 'a1', sectionId: 's1', text: 'The opening line.', currentId: 't1' }],
+    takes: [{ id: 't1', anchorId: 'a1', text: 'Another opening.', preview: 'Another opening.', name: '', note: '', createdAt: AT, state: 'kept' }],
+  })
+  storage.cuts.appendCut({ id: 'cut1', docId: 'd2', section: { id: 's9', title: 'Gone', body: 'Cut text' }, title: 'Gone', preview: 'Cut text', cutAt: AT })
+  storage.savedLines.writeSavedLines([
+    { id: 'l1', text: 'A line', docId: 'd1', docTitle: 'Document d1', sectionId: 's1', sectionTitle: 'Hook', savedAt: AT },
+    { id: 'l2', text: 'Not this one', docId: 'elsewhere', docTitle: 'Elsewhere', sectionId: null, sectionTitle: '', savedAt: AT },
+  ])
+  return storage
+}
+
+function ShareHarness() {
+  latest = useStudio()
+  const project = latest.projects.find((candidate) => candidate.id === 'p1') ?? null
+  return <ShareWindow open onClose={() => {}} project={project} />
+}
+
+async function mountShare(server: FakeSharingServer, storage: StudioStorage) {
+  vi.stubGlobal('fetch', fakeSharingFetch(server))
+  root = createRoot(container)
+  act(() => {
+    root!.render(
+      <StudioProvider storage={storage}>
+        <AccountProvider search="?preview=shared">
+          <ShareHarness />
+        </AccountProvider>
+      </StudioProvider>,
+    )
+  })
+  await until(() => document.querySelector('[role="dialog"]') !== null && latest?.projects.some((p) => p.id === 'p1') === true, 'the Share dialog')
+  await flush()
+  await flush()
+}
+
+function button(text: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll('button')].find((candidate) => candidate.textContent?.trim() === text)
+  if (!found) throw new Error(`no button "${text}"`)
+  return found
+}
+
+function labelled<T extends HTMLElement>(text: string): T {
+  const label = [...document.querySelectorAll('label')].find((candidate) => candidate.textContent?.trim() === text)
+  const control = label?.htmlFor ? document.getElementById(label.htmlFor) : null
+  if (!control) throw new Error(`no control labelled "${text}"`)
+  return control as T
+}
+
+function select(name: string): HTMLSelectElement {
+  const found = document.querySelector<HTMLSelectElement>(`select[aria-label="${name}"]`)
+  if (!found) throw new Error(`no menu "${name}"`)
+  return found
+}
+
+/** S-4's own way (`AccountFlow.test.tsx`): the value set on the element, then the event. */
+function typeInto(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  Object.defineProperty(input, 'value', { value, configurable: true, writable: true })
+  act(() => {
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
+async function choose(menu: HTMLSelectElement, value: string) {
+  act(() => {
+    menu.value = value
+    menu.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await flush()
+  await flush()
+}
+
+async function click(element: HTMLElement) {
+  act(() => {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  await flush()
+  await flush()
+}
+
+describe('the Share button', () => {
+  function Corner({ onShare }: { onShare: () => void }) {
+    return <ShareButton onShare={onShare} />
+  }
+
+  async function mountButton(server: FakeSharingServer, onShare = () => {}) {
+    vi.stubGlobal('fetch', fakeSharingFetch(server))
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <AccountProvider>
+          <Corner onShare={onShare} />
+        </AccountProvider>,
+      )
+    })
+    await flush()
+    await flush()
+  }
+
+  it('is not there while accounts are not shown', async () => {
+    const server = sharingServer({ signIn: 'allow-list' })
+    await mountButton(server)
+    await until(() => server.calls.some((call) => call.path === '/api/switch'), 'the switch asked')
+    await flush()
+    expect(container.textContent).toBe('')
+  })
+
+  it('is there, signed in or out, once they are, and runs Share', async () => {
+    const onShare = vi.fn()
+    await mountButton(sharingServer({ signIn: 'open' }), onShare)
+    await until(() => container.textContent === 'Share', 'the Share button')
+    await click(button('Share'))
+    expect(onShare).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the first share', () => {
+  it('says once that the project moves to the server, then builds it from this machine, sends it, and links the local project', async () => {
+    const server = sharingServer({ person: ME, people: {} })
+    const storage = await storageWith()
+    await mountShare(server, storage)
+    expect(document.body.textContent).toContain('Sharing moves this project to the Katib server. This computer keeps a copy.')
+    expect(document.body.textContent).toContain('Mona (you)')
+    expect(document.body.textContent).toContain('Owner')
+    expect(labelled<HTMLSelectElement>('General access').value).toBe('off')
+
+    typeInto(labelled<HTMLInputElement>('Add people by email'), 'sam@example.com, rana@example.com')
+    typeInto(labelled<HTMLTextAreaElement>('Add a note'), 'Have a look.')
+    server.people['srv-1'] = {
+      name: 'Episode 12',
+      role: 'owner',
+      generalAccess: 'off',
+      people: [{ userId: 'me', name: 'Mona', email: ME.email, role: 'owner' }],
+      pending: [],
+    }
+    act(() => {
+      document.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    await until(() => server.calls.some((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST'), 'the people sent')
+
+    const created = server.calls.find((call) => call.path === '/api/projects' && call.method === 'POST')!.body as {
+      name: string
+      documents: { documentId: string; doc: { type: string } }[]
+      collections: Record<string, Record<string, Record<string, unknown>>>
+    }
+    expect(created.name).toBe('Episode 12')
+    expect(created.documents.map((document) => document.documentId)).toEqual(['d1', 'd2'])
+    expect(created.documents.every((document) => document.doc.type === 'doc')).toBe(true)
+    expect(Object.keys(created.collections.comments!)).toEqual(['d1:c1'])
+    expect(Object.keys(created.collections.takes!).sort()).toEqual(['d1:a1', 'd1:t1'])
+    expect(Object.keys(created.collections.cuts!)).toEqual(['d2:cut1'])
+    expect(Object.keys(created.collections.savedLines!)).toEqual(['d1:l1'])
+    expect(created.collections.sections!['d1:s1']).toMatchObject({ reel: true, documentId: 'd1' })
+    expect(created.collections.project!.p1).not.toHaveProperty('sharedId')
+
+    const sent = server.calls.find((call) => call.path === '/api/projects/srv-1/people' && call.method === 'POST')!.body
+    expect(sent).toEqual({ emails: ['sam@example.com', 'rana@example.com'], role: 'editor', notify: true, note: 'Have a look.', lang: 'en' })
+
+    await until(() => latest?.projects.find((project) => project.id === 'p1')?.sharedId === 'srv-1', 'the local project linked')
+    expect((await storage.projects.list()).find((project) => project.id === 'p1')?.sharedId).toBe('srv-1')
+    await flush()
+    expect(document.body.textContent).not.toContain('Sharing moves this project')
+  })
+})
+
+describe('the Share dialog of a shared project', () => {
+  function sharedPeople(role: 'owner' | 'viewer') {
+    return {
+      name: 'Episode 12',
+      role,
+      generalAccess: 'commenter' as const,
+      people: [
+        { userId: 'owner-id', name: 'Owner Person', email: 'owner@example.com', role: 'owner' as const },
+        { userId: 'ed-id', name: 'Ed', email: 'ed@example.com', role: 'editor' as const },
+      ],
+      pending: [{ id: 'w1', email: 'new@example.com', role: 'viewer' as const }],
+    }
+  }
+
+  it('has its four parts: add people, the people with access, general access, and the link', async () => {
+    const server = sharingServer({
+      person: ME,
+      people: { 'srv-1': sharedPeople('owner') },
+      requests: { 'srv-1': [{ userId: 'u9', name: 'Rana', email: 'rana@example.com' }] },
+    })
+    const writeText = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
+
+    expect(document.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('Share “Episode 12”')
+    expect(document.body.textContent).not.toContain('Sharing moves this project')
+
+    // 1. Add people by email.
+    const role = labelled<HTMLSelectElement>('Role')
+    expect([...role.options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer'])
+    const notify = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    expect(notify.checked).toBe(true)
+    expect(notify.closest('label')!.textContent).toContain('Notify people')
+    expect(labelled('Add a note').tagName).toBe('TEXTAREA')
+    expect(button('Send').disabled).toBe(true)
+
+    // 2. People with access: the owner marked Owner; another person's role menu, with Remove
+    //    access; an address still waiting marked Invited.
+    expect(document.querySelector('select[aria-label="Role for Owner Person"]')).toBeNull()
+    const ed = select('Role for Ed')
+    expect(ed.value).toBe('editor')
+    expect([...ed.options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Remove access'])
+    expect(document.body.textContent).toContain('new@example.com')
+    expect(document.body.textContent).toContain('Invited')
+    await choose(ed, 'viewer')
+    expect(server.calls).toContainEqual({ method: 'PUT', path: '/api/projects/srv-1/people/ed-id', body: { role: 'viewer' } })
+    await choose(select('Role for Ed'), 'remove')
+    expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/people/ed-id', body: undefined })
+    await choose(select('Role for new@example.com'), 'remove')
+    expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/pending/w1', body: undefined })
+
+    // Requests, with a role, Approve and Decline.
+    expect(document.body.textContent).toContain('Rana')
+    await choose(select('Role for Rana'), 'commenter')
+    await click(button('Approve'))
+    expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/requests/u9/approve', body: { role: 'commenter', lang: 'en' } })
+
+    // 3. General access: anyone with the link, at a role; and back to Restricted.
+    expect(labelled<HTMLSelectElement>('General access').value).toBe('link')
+    expect(select('Role for anyone with the link').value).toBe('commenter')
+    await choose(labelled<HTMLSelectElement>('General access'), 'off')
+    expect(server.calls).toContainEqual({ method: 'PUT', path: '/api/projects/srv-1/general-access', body: { access: 'off' } })
+
+    // 4. Copy link.
+    await click(button('Copy link'))
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/?project=srv-1`)
+  })
+
+  it('shows a viewer the people and the link\'s access, and lets them change neither', async () => {
+    const server = sharingServer({ person: ME, people: { 'srv-1': sharedPeople('viewer') } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
+    expect(document.body.textContent).not.toContain('Add people by email')
+    expect(document.querySelectorAll('select[aria-label^="Role for "]:not([aria-label="Role for anyone with the link"])')).toHaveLength(0)
+    expect(document.body.textContent).toContain('Editor')
+    expect(labelled<HTMLSelectElement>('General access').disabled).toBe(true)
+    expect(server.calls.some((call) => call.path.endsWith('/requests'))).toBe(false)
+  })
+})
+
+describe('a project\'s link without access', () => {
+  function LinkHarness() {
+    const account = useAccountContext()
+    const link = useProjectLink(account, '?project=p9')
+    return (
+      <>
+        {account.signInOpen && <p>signing in</p>}
+        <NoAccessWindow open={link.noAccessProjectId !== null} onClose={link.closeNoAccess} projectId={link.noAccessProjectId} />
+      </>
+    )
+  }
+
+  async function mountLink(server: FakeSharingServer) {
+    vi.stubGlobal('fetch', fakeSharingFetch(server))
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <AccountProvider search="?preview=shared&project=p9">
+          <LinkHarness />
+        </AccountProvider>,
+      )
+    })
+    await until(() => server.calls.some((call) => call.path === '/api/auth/get-session'), 'the session asked')
+    for (let turn = 0; turn < 4; turn += 1) await flush()
+  }
+
+  it('says "You need access" to someone signed in with no role, and sends their request', async () => {
+    const server = sharingServer({ person: ME, linkStatus: { p9: 403 } })
+    await mountLink(server)
+    await until(() => document.querySelector('[role="dialog"]') !== null, 'You need access')
+    expect(document.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('You need access')
+    expect(document.body.textContent).toContain('You are signed in as mona@example.com.')
+    await click(button('Request access'))
+    expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/p9/requests', body: { lang: 'en' } })
+    expect(document.body.textContent).toContain('Request sent. You will get an email if it is approved.')
+  })
+
+  it('says nothing to someone who has access', async () => {
+    const server = sharingServer({ person: ME, linkStatus: { p9: 200 } })
+    await mountLink(server)
+    await until(() => server.calls.some((call) => call.path === '/api/projects/p9'), 'the link asked')
+    for (let turn = 0; turn < 4; turn += 1) await flush()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('asks someone signed out to sign in first', async () => {
+    await mountLink(sharingServer({ person: null }))
+    await until(() => document.body.textContent?.includes('signing in') === true, 'the sign-in asked for')
+  })
+})

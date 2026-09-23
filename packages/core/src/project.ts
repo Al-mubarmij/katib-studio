@@ -30,6 +30,16 @@ export interface Project {
   /** Materials shared across the whole project (recurring sources, a later lexicon). */
   sharedMaterials: MaterialItem[]
   /**
+   * The project's id on the studio's server, once the writer has shared it (S-5, ADR 0236
+   * §1 point 2): the one field that links this machine's copy to the shared project. The
+   * server makes the id (`POST /api/projects`); this machine only keeps it. Absent for a
+   * project that was never shared, which is every project until a writer shares one.
+   * It stays on this machine: it is never sent to the server as part of the project
+   * (`PROJECT_FIELD_HOMES` gives it the home `local`), and a copy imported elsewhere does
+   * not carry it.
+   */
+  sharedId?: string
+  /**
    * Free-form forward-compat bag (mirrors the optional-field posture of
    * `materials?` / `parentId?`). Optional so projects saved before a given key
    * existed still load fine.

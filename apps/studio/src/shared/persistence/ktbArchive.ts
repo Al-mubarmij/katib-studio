@@ -994,7 +994,10 @@ export async function importKtbIntoLibrary(
   const incoming = projectRepository ? [bundle.project] : []
   const projectIds = new Map<string, string>()
   const created: Project[] = []
-  for (const project of incoming) {
+  for (const incomingProject of incoming) {
+    // A shared project's link to the server (`sharedId`, S-5) stays with the copy that was
+    // shared: an imported copy is a new project on this machine, never the server's.
+    const { sharedId: _serverLink, ...project } = incomingProject
     const freshId = newId()
     projectIds.set(project.id, freshId)
     created.push({

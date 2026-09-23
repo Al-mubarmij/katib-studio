@@ -92,6 +92,8 @@ function ctx(overrides: Partial<CommandContext> = {}): CommandContext {
     openTutorial: () => {},
     openAbout: () => {},
     openWriteTogether: () => {},
+    accountsShown: false,
+    openShare: () => {},
     ...overrides,
   }
 }

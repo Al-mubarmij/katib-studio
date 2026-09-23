@@ -117,7 +117,10 @@
     // Better Auth's own address: its cookies, its Google callback, its trusted origin.
     "BETTER_AUTH_URL": "https://share.katibstudio.com",
     // The sign-in code's sender; the domain must be onboarded to Email Service.
-    "EMAIL_FROM": "no-reply@katibstudio.com"
+    "EMAIL_FROM": "no-reply@katibstudio.com",
+    // Sharing (S-5): the studio, for a shared project's link in the invitation and request
+    // emails (`https://app.katibstudio.com/?project=<id>`).
+    "STUDIO_URL": "https://app.katibstudio.com"
   },
 
   // The app's own hostname, apart from app.katibstudio.com on purpose: it serves uploaded HTML.

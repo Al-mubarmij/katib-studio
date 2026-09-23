@@ -85,7 +85,8 @@ export function preflightResponse(cors: Record<string, string>): Response {
     status: 204,
     headers: {
       ...cors,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      // PUT and DELETE since S-5: a role changed, a person removed (`sharingRoutes.ts`).
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '600',
       ...API_SECURITY_HEADERS,

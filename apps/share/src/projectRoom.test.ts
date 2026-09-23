@@ -8,8 +8,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { canvasSchema } from '@katib/core/canvasSchema'
-import { decodeServerFrame, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
-import { moveSteps, readProjectSeed, type ProjectSeed } from './projectRoom'
+import { ACCESS_ENDED_CLOSE_CODE, decodeServerFrame, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
+import { moveSteps, readProjectAccess, readProjectSeed, type ProjectSeed } from './projectRoom'
 import { MAX_STEPS_BEHIND } from './projectRoomStore'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
 import {
@@ -457,5 +457,62 @@ describe('readProjectSeed', () => {
     expect(readProjectSeed({ ...base, documents: [...base.documents, ...base.documents] })).toEqual({ ok: false, reason: 'bad-frame' })
     expect(readProjectSeed({ ...base, collections: { secrets: { x: {} } } })).toEqual({ ok: false, reason: 'bad-frame' })
     expect(readProjectSeed({ ...base, collections: { materials: { m1: { text: 'x'.repeat(2_000_000) } } } })).toEqual({ ok: false, reason: 'too-large' })
+  })
+})
+
+describe.skipIf(!DatabaseSync)('the project server, told its access changed (S-5)', () => {
+  it('closes out a person removed, tells a person whose role changed, and holds them to it', async () => {
+    const { harness } = await setup()
+    const owner = await join(harness, 'owner', 'owner', 'owner')
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    const ben = await join(harness, 'ben', 'ben', 'viewer')
+
+    harness.core.updateAccess({ generalAccess: 'off', members: { owner: 'owner', ana: 'commenter' } })
+    expect(ben.socket.open).toBe(false)
+    expect(ben.socket.closeCode).toBe(ACCESS_ENDED_CLOSE_CODE)
+    expect(owner.socket.open).toBe(true)
+    await harness.settle()
+    expect(ana.client.role()).toBe('commenter')
+    expect(owner.client.role()).toBe('owner')
+    expect(owner.client.people().map((person) => person.userId).sort()).toEqual(['ana', 'owner'])
+
+    // Her typing is now refused as a commenter's, and the text stays as it was.
+    type(ana, 'd1', 's1', 'x')
+    await harness.settle()
+    expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('One')
+    expect(sectionText(ana.client.documentState('d1')!.doc, 's1')).toBe('One')
+  })
+
+  it('closes out a person who came in by the link when the link is turned off, and gives the link\'s role to the others', async () => {
+    const { harness } = await setup()
+    await join(harness, 'owner', 'owner', 'owner')
+    const guest = await join(harness, 'guest', 'guest', 'viewer')
+    const member = await join(harness, 'cy', 'cy', 'viewer')
+
+    harness.core.updateAccess({ generalAccess: 'commenter', members: { owner: 'owner', cy: 'viewer' } })
+    await harness.settle()
+    expect(guest.client.role()).toBe('commenter')
+    expect(member.client.role()).toBe('commenter')
+
+    harness.core.updateAccess({ generalAccess: 'off', members: { owner: 'owner', cy: 'viewer' } })
+    await harness.settle()
+    expect(guest.socket.closeCode).toBe(ACCESS_ENDED_CLOSE_CODE)
+    expect(member.client.role()).toBe('viewer')
+  })
+
+  it('reads the access list strictly', () => {
+    expect(readProjectAccess({ generalAccess: 'off', members: { a: 'owner' } })).toEqual({ generalAccess: 'off', members: { a: 'owner' } })
+    expect(readProjectAccess({ generalAccess: 'owner', members: {} })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: { a: 'admin' } })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: {}, extra: 1 })).toBeNull()
+    expect(readProjectAccess({ generalAccess: 'off', members: [] })).toBeNull()
+  })
+
+  it('tells the list of projects when history is written, and not when nothing changed', async () => {
+    const { harness } = await setup()
+    await harness.core.writeHistory()
+    expect(harness.touched).toEqual([{ projectId: PROJECT, at: harness.now }])
+    await harness.core.writeHistory()
+    expect(harness.touched).toHaveLength(1)
   })
 })

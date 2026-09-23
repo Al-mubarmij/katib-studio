@@ -131,6 +131,30 @@
     "gzip": true
   },
   {
+    "name": "Share window chunk (gzip, on demand)",
+    "path": "dist/assets/ShareWindow-*.js",
+    "limit": "5 kB",
+    "gzip": true
+  },
+  {
+    "name": "You need access window chunk (gzip, on demand)",
+    "path": "dist/assets/NoAccessWindow-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
+    "name": "Sharing client chunk (gzip, on demand)",
+    "path": "dist/assets/sharingClient-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
+    "name": "First share chunk (gzip, on demand)",
+    "path": "dist/assets/moveProjectToServer-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  },
+  {
     "name": "CSS a writer loads (gzip)",
     "path": [
       "dist/assets/index-*.css",

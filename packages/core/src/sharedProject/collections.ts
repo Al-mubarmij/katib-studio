@@ -11,8 +11,9 @@
  * This file names the collections and says who may write each. The collection names are
  * the studio's own field names, so a record in `comments` is one `RangeComment`, a record
  * in `takes` is one `Take`, and so on; a record in a document's collection carries its
- * `documentId` among its properties. S-6 maps the studio's data onto these; this unit only
- * fixes the names and the rule.
+ * `documentId` among its properties. How each record is made from what the studio holds,
+ * and its id, is written once in `seed.ts` (S-5, which sends a project to the server the
+ * first time it is shared); S-6 reads the records back by the same rule.
  *
  * `DOCUMENT_FIELD_HOMES` and `PROJECT_FIELD_HOMES` are checked against `StudioDocument`
  * and `Project` by the compiler: a field added to either type does not compile until it is
@@ -28,9 +29,10 @@ import { may, type ProjectRole } from './roles'
  *  - `id`: the record's own id, never a property;
  *  - `manuscript`: the document's ProseMirror text (its title node, its sections' text);
  *  - `record`: a property of the one record for this document (or the project);
- *  - `collection`: a collection of its own, one record per element of the array.
+ *  - `collection`: a collection of its own, one record per element of the array;
+ *  - `local`: kept on this machine only and never sent (the project's `sharedId`, S-5).
  */
-export type FieldHome = 'id' | 'manuscript' | 'record' | 'collection'
+export type FieldHome = 'id' | 'manuscript' | 'record' | 'collection' | 'local'
 
 /** Every field of a document, and where it lives. */
 export const DOCUMENT_FIELD_HOMES = {
@@ -84,6 +86,8 @@ export const PROJECT_FIELD_HOMES = {
   documentIds: 'collection',
   sharedMaterials: 'collection',
   metadata: 'record',
+  // The link from this machine's copy to the server (S-5): meaningless on the server.
+  sharedId: 'local',
 } as const satisfies { readonly [K in keyof Required<Project>]: FieldHome }
 
 type CollectionFieldOf<T extends Readonly<Record<string, FieldHome>>> = {
@@ -103,8 +107,9 @@ export const PROJECT_MATERIALS_COLLECTION = 'sharedMaterials'
 /** A record per document for its `record` fields, its id the document's id. */
 export const DOCUMENT_COLLECTION = 'document'
 
-/** A section's fields the manuscript does not hold, one record per section, its id the
- *  section's id, with `documentId` among its properties. */
+/** A section's fields the manuscript does not hold, one record per section, its id
+ *  `documentRecordId(documentId, sectionId)` (`seed.ts`), with `documentId` among its
+ *  properties. */
 export const SECTIONS_COLLECTION = 'sections'
 
 /** One collection per array field of a document. */

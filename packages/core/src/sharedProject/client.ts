@@ -90,6 +90,8 @@ export type SharedProjectEvent =
   /** Records shown differently now, by collection and id. */
   | { readonly type: 'records'; readonly changed: readonly { readonly collection: string; readonly id: string }[] }
   | { readonly type: 'presence'; readonly people: readonly Person[] }
+  /** This person's role changed while they were here (`role()` now answers the new one). */
+  | { readonly type: 'role'; readonly role: ProjectRole }
   /** The server refused a change of this client's (`ref`) or its steps for a document. */
   | { readonly type: 'refused'; readonly reason: RefusalReason; readonly ref: number | null; readonly documentId: string | null }
 
@@ -399,6 +401,10 @@ export class SharedProjectClient {
       case 'presence':
         this.currentPeople = frame.people
         this.emit({ type: 'presence', people: frame.people })
+        return
+      case 'role':
+        this.currentRole = frame.role
+        this.emit({ type: 'role', role: frame.role })
         return
       case 'refused':
         this.onRefused(frame)

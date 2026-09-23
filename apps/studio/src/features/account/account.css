@@ -8,8 +8,10 @@
  * Logical properties only, so EN and AR both flow (Warraq's own rule).
  */
 
-/* ---- "Sign in" ------------------------------------------------------------- */
-.acct-signin {
+/* ---- "Sign in", and "Share" beside it (S-5, `features/sharing/react/ShareButton.tsx`):
+   one control style for the corner. ---------------------------------------------- */
+.acct-signin,
+.share-button {
   display: inline-flex;
   align-items: center;
   font-family: var(--w-font-ui);
@@ -23,11 +25,13 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.acct-signin:hover {
+.acct-signin:hover,
+.share-button:hover {
   border-color: var(--w-line-strong);
   background-color: var(--w-surface-sunken);
 }
-.acct-signin:focus-visible {
+.acct-signin:focus-visible,
+.share-button:focus-visible {
   outline: 2px solid var(--w-focus-ring);
   outline-offset: 2px;
 }

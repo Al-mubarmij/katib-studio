@@ -702,6 +702,38 @@ describe('a multi-document project through a Project Copy', () => {
       [...promotedShortSectionIds(importedScript!.id, imported.filter((d) => d !== undefined))],
     ).toEqual([importedScript!.sections[0]!.id])
   })
+
+  it('leaves a shared project\'s link to the server behind: the imported copy is a new project here (S-5)', async () => {
+    const script = makeDoc({ id: 'script-doc', title: 'Script' })
+    const project: Project = {
+      ...createProject({ id: 'project-1', now: '2026-09-23T00:00:00.000Z' }),
+      documentIds: [script.id],
+      sharedId: 'server-project-id',
+    }
+    const bundle = serializeKtb({
+      ktbFormatVersion: 1,
+      app: 'katib-studio',
+      appVersion: '0.0.0',
+      project,
+      documents: [{ ...script, projectId: project.id }],
+      materials: [],
+      versions: {},
+    })
+    const saved: Project[] = []
+    await importKtbIntoLibrary(bundle, memoryRepo(), { store: testStore,
+      newId: sequentialIds('fresh'),
+      projectRepository: {
+        list: () => Promise.resolve([...saved]),
+        save: (item) => {
+          saved.push(item)
+          return Promise.resolve()
+        },
+        delete: () => Promise.resolve(),
+      },
+    })
+    expect(saved).not.toHaveLength(0)
+    for (const item of saved) expect(item).not.toHaveProperty('sharedId')
+  })
 })
 
 /* ---- a DERIVED document through `.ktb` (N9, ADR 0038) ----------------------- */

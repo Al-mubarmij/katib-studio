@@ -27,6 +27,11 @@
  * comments, an editor and the owner everything inside the project. The role comes from the
  * Worker, which read it from the database before it opened the socket (`projectRoutes.ts`).
  *
+ * When the project's access changes (S-5: someone is removed, a role is changed, the link's
+ * access is changed), the Worker sends this object the whole of it (`updateAccess`): a person
+ * who no longer has a role is closed out (`ACCESS_ENDED_CLOSE_CODE`), and a person whose role
+ * changed is told (`{ t: 'role' }`) and checked against the new one from then on.
+ *
  * Every accepted change is written to storage, and to the change log with who made it and
  * when, BEFORE its confirmation goes out: the write is one transaction, and the sends come
  * after it (the platform also holds outgoing messages until the writes before them are
@@ -38,7 +43,10 @@ import type { Node as PMNode } from 'prosemirror-model'
 import { Step, Transform } from 'prosemirror-transform'
 import { canvasSchema } from '@katib/core/canvasSchema'
 import {
+  ACCESS_ENDED_CLOSE_CODE,
   decodeClientFrame,
+  effectiveRole,
+  isGeneralAccess,
   isId,
   isProjectRole,
   mayEditManuscript,
@@ -52,6 +60,7 @@ import {
   toWireTexts,
   type AddDocumentFrame,
   type ClientFrame,
+  type GeneralAccess,
   type JoinFrame,
   type MoveSectionFrame,
   type Person,
@@ -110,6 +119,28 @@ export interface ProjectRoomDeps {
   nowMs: () => number
   /** A fresh random id, for telling sockets apart. */
   newId: () => string
+  /** Tells the list of projects when this one last changed (S-5: "when each changed" in a
+   *  person's library); called after history is written. Absent in tests that do not ask. */
+  touch?: (projectId: string, at: number) => Promise<void>
+}
+
+/** Who may be in the project now: every member's role, and what the link gives (S-5). */
+export interface ProjectAccess {
+  generalAccess: GeneralAccess
+  members: Record<string, ProjectRole>
+}
+
+/** The body the Worker sends when access changes, checked strictly. */
+export function readProjectAccess(value: unknown): ProjectAccess | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const body = value as Record<string, unknown>
+  const keys = Object.keys(body)
+  if (keys.length !== 2 || !keys.includes('generalAccess') || !keys.includes('members')) return null
+  if (!isGeneralAccess(body.generalAccess)) return null
+  const members = body.members
+  if (typeof members !== 'object' || members === null || Array.isArray(members)) return null
+  for (const [userId, role] of Object.entries(members)) if (!isId(userId) || !isProjectRole(role)) return null
+  return { generalAccess: body.generalAccess, members: members as Record<string, ProjectRole> }
 }
 
 /** The signed-in person on a socket, as the Worker established them. */
@@ -689,6 +720,33 @@ export class ProjectRoomCore {
     for (const { socket } of everyone) this.deliver(socket, { t: 'presence', people })
   }
 
+  // ---- access -------------------------------------------------------------------------------
+
+  /**
+   * The project's access changed (S-5). Each person here gets the role their membership and the
+   * link now give them: none, and the socket is closed out; a different one, and they are told.
+   */
+  updateAccess(access: ProjectAccess): void {
+    let someoneLeft = false
+    for (const socket of this.deps.sockets.sockets()) {
+      const connection = this.connectionOf(socket)
+      if (!connection) continue
+      const role = effectiveRole(access.members[connection.userId] ?? null, access.generalAccess)
+      if (role === null) {
+        // Forgotten first, so nothing this socket still sends is taken, and nobody counts it here.
+        socket.setAttachment(null)
+        this.joiners.delete(connection.socketId)
+        this.shut(socket, ACCESS_ENDED_CLOSE_CODE, 'Access removed')
+        someoneLeft = someoneLeft || connection.clientId !== null
+        continue
+      }
+      if (role === connection.role) continue
+      socket.setAttachment({ ...connection, role })
+      if (connection.clientId !== null) this.deliver(socket, { t: 'role', role })
+    }
+    if (someoneLeft) this.broadcastPresence()
+  }
+
   // ---- leaving, and history ----------------------------------------------------------------
 
   async onClose(socket: ProjectSocket): Promise<void> {
@@ -728,6 +786,7 @@ export class ProjectRoomCore {
     if (projectId === null) return
     const at = this.deps.nowMs()
     const iso = new Date(at).toISOString()
+    let changed = false
     for (const documentId of this.store.documentIds()) {
       const row = this.store.document(documentId)
       if (!row || row.version <= row.snapshot_version) continue
@@ -739,6 +798,7 @@ export class ProjectRoomCore {
         at: iso,
         version: String(version),
       })
+      changed = true
       const checkpoint = JSON.stringify(doc.toJSON())
       this.store.transaction(() => {
         this.store.setSnapshotVersion(documentId, version)
@@ -756,6 +816,14 @@ export class ProjectRoomCore {
       const body = JSON.stringify({ projectId, seq, at: iso, collections: this.store.liveRecords() })
       await this.deps.history.put(`${projectId}/records/${pad(seq)}.json`, body, { at: iso, seq: String(seq) })
       this.store.setMeta('records_snapshot_seq', String(seq))
+      changed = true
+    }
+    if (changed && this.deps.touch) {
+      try {
+        await this.deps.touch(projectId, at)
+      } catch {
+        // Only the list's "when it changed" waits for the next write; the history is kept.
+      }
     }
   }
 }

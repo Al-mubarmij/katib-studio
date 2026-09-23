@@ -561,6 +561,13 @@ export interface StudioValue {
   activeProject: Project | null
   renameProject: (id: string, title: string) => Promise<void>
   /**
+   * Keep the id the server gave a project when it was first shared (S-5, ADR 0236 §1 point
+   * 2): the one field that links this machine's copy to the shared project (`sharedId`). It is
+   * written through the door like a rename, and changes nothing else, not even the project's
+   * time: sharing is not an edit to the writing.
+   */
+  linkProjectToServer: (id: string, sharedId: string) => Promise<void>
+  /**
    * Move a project to durable Trash, with the work inside it (ADR 0141). It succeeds on
    * a project that still holds documents — that is the whole point — and never on the
    * default project, which has nowhere for its contents to go.
@@ -3416,6 +3423,16 @@ export function StudioProvider({
     [projectsRepo, refreshProjects],
   )
 
+  const linkProjectToServerAction = useCallback(
+    async (id: string, sharedId: string) => {
+      const existing = projectsRef.current.find((p) => p.id === id)
+      if (!existing || existing.sharedId === sharedId) return
+      await projectsRepo.save({ ...existing, sharedId })
+      await refreshProjects()
+    },
+    [projectsRepo, refreshProjects],
+  )
+
   /**
    * The writer answered the name question (2026-08-17). Keeping the offered name is as
    * much an answer as typing a new one, so both land here and both settle it: the
@@ -5845,6 +5862,7 @@ export function StudioProvider({
       openProject,
       activeProject,
       renameProject: renameProjectAction,
+      linkProjectToServer: linkProjectToServerAction,
       nameProject: nameProjectAction,
       deleteProject: deleteProjectAction,
       trashedProjects,
@@ -6035,6 +6053,7 @@ export function StudioProvider({
       openProject,
       activeProject,
       renameProjectAction,
+      linkProjectToServerAction,
       nameProjectAction,
       deleteProjectAction,
       trashedProjects,

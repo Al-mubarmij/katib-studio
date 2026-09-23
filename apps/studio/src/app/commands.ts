@@ -250,6 +250,14 @@ export interface CommandContext {
   /** Open the Write together window (ADR 0235, T1-4) — start, copy the invitation, end. */
   openWriteTogether: () => void
   /**
+   * Whether accounts are shown at all (S-4's rule: the server's switch is open, or the address
+   * carries `?preview=shared`). File ▸ Share… exists only then, so a writer who never signs in
+   * meets a studio with nothing of sharing in it.
+   */
+  accountsShown: boolean
+  /** Share the open project (S-5): the Share dialog, or sign-in first when signed out. */
+  openShare: () => void
+  /**
    * Open the Help window, optionally at one page. A view's own "How this works" link
    * passes its topic id so the writer lands on the page about the thing they were
    * looking at, which is VS Code's deep-linked-walkthrough idea without the walkthrough.
@@ -736,6 +744,23 @@ const REGISTRY: CommandEntry[] = [
     enabled: (c) => c.dirty && !c.saving,
     whyDisabled: (c) => (c.saving ? 'Saving now…' : 'Everything here is already saved.'),
     run: (c) => c.save(),
+  },
+  {
+    id: 'file.share',
+    // SHARE (S-5, ADR 0236 §1 point 2) — Google Docs' own File ▸ Share, the same act as the
+    // Share button at the top right. Placed where Write together's row already argued a
+    // sharing row belongs in this File menu: its own group right after Save.
+    //
+    // THE ONE ROW THAT IS HIDDEN RATHER THAN GREYED, and on purpose: until accounts are shown
+    // (the server's switch, or `?preview=shared`) the studio shows nothing of accounts at all
+    // (S-4's rule, ADR 0236 §5), so a writer who never signs in has no row to wonder about.
+    // Once shown, it follows the house rule: greyed with its reason outside a project.
+    label: 'Share…',
+    menu: ['File'],
+    group: 'share',
+    visible: (c) => c.accountsShown,
+    ...NEEDS_PROJECT,
+    run: (c) => c.openShare(),
   },
   {
     id: 'file.writeTogether',

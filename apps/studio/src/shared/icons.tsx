@@ -515,6 +515,21 @@ export function LockIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   )
 }
 
+/**
+ * Two people, one behind the other — the mark on a shared project's card in the library (S-5).
+ * Google Drive marks a shared file with the same people glyph; the path data is Lucide's own
+ * `users` (research/icon-systems.md, the studio's glyph source).
+ */
+export function PeopleIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function CommentIcon({ className, size = DEFAULT_ICON_SIZE }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" strokeWidth="1.8" className={className} width={size} height={size} {...STROKE}>

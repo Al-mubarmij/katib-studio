@@ -210,6 +210,13 @@ const CENSUS: readonly string[] = [
   // Account (S-4) — the same ruling's second screen: Notion's and Figma's own account
   // settings for the name, data export and deletion. The file head cites the same two.
   'pages/account/AccountWindow.tsx',
+  // Share (S-5) — Google Docs' share dialog, its roles, "Remove access" and its request flow,
+  // as the owner passed it (ADR 0236 §1 points 2 and 9); the file head cites the grounding's
+  // part A.
+  'pages/share/ShareWindow.tsx',
+  // You need access (S-5) — Google Docs' "You need access" page with "Request access", and
+  // Notion's "No access" state; the file head cites the grounding's part A §3 and §9.
+  'pages/share/NoAccessWindow.tsx',
   // The manuscript's persistent toolbar (F5) — outside the suffix net, declared here
   // because ADR 0136 (and its addendum) changed its FORM: Google Docs' own toolbar
   // arrangement for the visible set (toolbars corpus entry), the five action glyphs

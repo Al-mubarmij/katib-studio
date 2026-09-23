@@ -50,6 +50,14 @@ export const SHARED_PROJECT_LIMITS = {
   maxIdLength: 200,
 } as const
 
+/**
+ * The close code the server ends a socket with when the person no longer has access: their
+ * membership was removed, or the link's access they came in by was turned off (S-5). An
+ * application code (4000 to 4999 are the application's own, RFC 6455 §7.4.2), 4403 after
+ * HTTP's "Forbidden". A studio that sees it does not reconnect; the Worker would refuse it.
+ */
+export const ACCESS_ENDED_CLOSE_CODE = 4403
+
 /** The client id the server stamps on the steps of a move it performed itself. No client may
  *  use it: a client's id always starts with its person's id and a colon. */
 export const SERVER_CLIENT_ID = 'server'
@@ -225,6 +233,13 @@ export interface PresenceFrame {
   readonly people: readonly Person[]
 }
 
+/** This person's role changed while they were here (S-5): someone who may share changed it,
+ *  or the link's role changed. Everything they send from now on is checked against it. */
+export interface RoleFrame {
+  readonly t: 'role'
+  readonly role: ProjectRole
+}
+
 export const REFUSAL_REASONS = ['bad-frame', 'not-allowed', 'gone', 'exists', 'too-large', 'no-project'] as const
 export type RefusalReason = (typeof REFUSAL_REASONS)[number]
 
@@ -249,6 +264,7 @@ export type ServerFrame =
   | DocumentFrame
   | ConfirmedRecordsFrame
   | PresenceFrame
+  | RoleFrame
   | RefusedFrame
   | PieceFrame
 
@@ -508,6 +524,11 @@ function parsePresence(value: Record<string, unknown>): PresenceFrame | null {
   return { t: 'presence', people }
 }
 
+function parseRole(value: Record<string, unknown>): RoleFrame | null {
+  if (!hasExactlyKeys(value, ['t', 'role']) || !isProjectRole(value.role)) return null
+  return { t: 'role', role: value.role }
+}
+
 function parseRefused(value: Record<string, unknown>): RefusedFrame | null {
   if (!hasExactlyKeys(value, withOptional(value, ['t', 'reason'], ['ref', 'documentId']))) return null
   if (typeof value.reason !== 'string' || !(REFUSAL_REASONS as readonly string[]).includes(value.reason)) return null
@@ -535,6 +556,8 @@ export function parseServerFrame(value: unknown): ServerFrame | null {
       return parseConfirmedRecords(value)
     case 'presence':
       return parsePresence(value)
+    case 'role':
+      return parseRole(value)
     case 'refused':
       return parseRefused(value)
     case 'piece':

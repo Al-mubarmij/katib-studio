@@ -13,13 +13,17 @@ import { effectiveRole, type GeneralAccess, type ProjectRole } from '@katib/core
 export {
   effectiveRole,
   GENERAL_ACCESS_VALUES,
+  GRANTABLE_ROLES,
   isGeneralAccess,
+  isGrantableRole,
   isProjectRole,
   may,
+  mayManageMember,
   PROJECT_ABILITIES,
   PROJECT_ROLES,
   ROLE_ABILITIES,
   type GeneralAccess,
+  type GrantableRole,
   type ProjectAbility,
   type ProjectRole,
 } from '@katib/core/sharedProject'

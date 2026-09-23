@@ -15,6 +15,8 @@
  * allowed origin with credentialed CORS (`accountRoutes.ts`'s helpers) and refuses any other.
  * Plain fetch-API types only, so it runs under plain Node `vitest`; `index.ts` passes in the
  * real bindings. `null` means "not one of these routes".
+ *
+ * Every other `/api/projects` route is sharing (S-5, `sharingRoutes.ts`), reached from here.
  */
 
 import { isId } from '@katib/core/sharedProject'
@@ -23,6 +25,7 @@ import type { SessionReader } from './auth'
 import { roleOn, type ProjectAccessReader } from './projectRoles'
 import { readProjectSeed } from './projectRoom'
 import type { ProjectCreator } from './projectsStore'
+import { handleSharingRequest, type SharingRouteDeps } from './sharingRoutes'
 
 /** The one shape this file needs from the `PROJECT` Durable Object namespace. */
 export interface ProjectRoomNamespace {
@@ -51,6 +54,8 @@ export interface ProjectRouteDeps {
   rooms: ProjectRoomNamespace
   newProjectId: () => string
   nowMs: () => number
+  /** S-5: the sharing routes; absent in the tests that exercise only S-3's two. */
+  sharing?: SharingRouteDeps
 }
 
 const LIVE_PATH = /^\/api\/projects\/([^/]+)\/live$/
@@ -66,8 +71,9 @@ export async function handleProjectRequest(request: Request, url: URL, deps: Pro
   if (url.pathname !== PROJECTS_PATH && !url.pathname.startsWith(`${PROJECTS_PATH}/`)) return null
   const live = LIVE_PATH.exec(url.pathname)
   if (live) return openLive(request, decodeURIComponent(live[1]!), deps)
-  if (url.pathname === PROJECTS_PATH) return createProject(request, deps)
-  return textResponse('Not found.', 404)
+  if (url.pathname === PROJECTS_PATH && request.method !== 'GET') return createProject(request, deps)
+  const shared = deps.sharing ? await handleSharingRequest(request, url, deps.sharing) : null
+  return shared ?? textResponse('Not found.', 404)
 }
 
 async function openLive(request: Request, projectId: string, deps: ProjectRouteDeps): Promise<Response> {

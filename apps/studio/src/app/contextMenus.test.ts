@@ -148,6 +148,8 @@ function contextWithEditor(): CommandContext {
     openTutorial: () => {},
     openAbout: () => {},
     openWriteTogether: () => {},
+    accountsShown: false,
+    openShare: () => {},
   }
 }
 

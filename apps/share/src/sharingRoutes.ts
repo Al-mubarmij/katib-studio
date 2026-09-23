@@ -1,0 +1,444 @@
+/**
+ * Sharing (S-5; ADR 0236 §1 points 2, 3, 9 and 10) — the routes the studio's Share dialog, its
+ * library and its "You need access" screen call, beside S-3's two in `projectRoutes.ts`. Each
+ * one reads the signed-in person (Better Auth's session, S-2) and checks their role on the
+ * project (`roleOn`, membership and the link together) against the roles' table (`may`,
+ * `mayManageMember`, `@katib/core/sharedProject`) before it does anything:
+ *
+ *  - `GET  /api/projects`: the person's projects, with their role, the owner's name and when
+ *    each last changed (the library's shared projects and "Shared with me").
+ *  - `GET  /api/projects/:id`: the person's role on one project, or `403 no-access` (the
+ *    project's link, opened by someone without a role).
+ *  - `GET  /api/projects/:id/people`: the people with access, the owner first, the pending
+ *    invitations, the link's access and the caller's own role. Anyone with a role reads it.
+ *  - `POST /api/projects/:id/people`: invite one or more addresses at a role, with a note, and
+ *    notify them or not. An address with an account becomes a member at once; any other gets a
+ *    pending invitation that becomes a membership the first time someone signs in with it
+ *    (`auth.ts`). The owner and every editor may.
+ *  - `PUT|DELETE /api/projects/:id/people/:userId`: change a member's role, or remove them;
+ *    never the owner (`mayManageMember`).
+ *  - `PUT|DELETE /api/projects/:id/pending/:invitationId`: the same for a pending invitation.
+ *  - `PUT  /api/projects/:id/general-access`: Restricted (`off`) or anyone with the link at a role.
+ *  - `POST /api/projects/:id/requests`: someone with no role asks for access; the owner and
+ *    every editor get an email.
+ *  - `GET  /api/projects/:id/requests`, `POST .../requests/:userId/approve|decline`: the
+ *    requests waiting, and their answers; an approval is a share at the chosen role, with the
+ *    share's own email.
+ *
+ * Removing a member, changing a role, approving a request or changing the link's access also
+ * tells the project's object (`ProjectRoom`, `updateAccess`), which closes out a person who no
+ * longer has a role and tells a person whose role changed: the limit S-3 named, closed here.
+ *
+ * The same CORS as every other `/api/*` route the studio calls with credentials
+ * (`accountRoutes.ts`'s helpers). Plain fetch-API types only, so it runs under plain Node
+ * `vitest`; `index.ts` passes in the real bindings. `null`: not one of these routes.
+ */
+
+import {
+  isGeneralAccess,
+  isGrantableRole,
+  may,
+  mayManageMember,
+  type GrantableRole,
+  type ProjectRole,
+} from '@katib/core/sharedProject'
+import { API_SECURITY_HEADERS, credentialedCorsHeaders, jsonResponse, preflightResponse } from './accountRoutes'
+import type { SessionReader, SignedInPerson } from './auth'
+import type { EmailSender, OutgoingEmail } from './email'
+import { roleOn } from './projectRoles'
+import { shownName, type SharingStore } from './projectsStore'
+import { buildAccessRequestEmail, buildInvitationEmail } from './sharingEmails'
+import { parseEmailLang, type EmailLang } from './signInCodeEmail'
+
+/** The one call this file makes on a project's object: `ProjectRoomNamespace` in `projectRoutes.ts`. */
+export interface SharingRooms {
+  idFromName(name: string): unknown
+  get(id: unknown): { fetch(request: Request): Promise<Response> }
+}
+
+/** Where the Worker tells a project's object its access changed (only reachable through the binding). */
+export const PROJECT_ACCESS_URL = 'https://project-room.internal/access'
+
+/** The most addresses one Send invites; a sharer with more sends again. */
+export const MAX_ADDRESSES_PER_SEND = 50
+
+/** The longest note that goes with an invitation. */
+export const MAX_NOTE_LENGTH = 2000
+
+export interface SharingRouteDeps {
+  allowedOrigins: string[]
+  sessions: SessionReader | null
+  store: SharingStore
+  rooms: SharingRooms
+  emailSender: EmailSender
+  emailFrom: string
+  /** The studio's own address, for a project's link: `https://app.katibstudio.com`. */
+  studioUrl: string
+  newId: () => string
+  nowMs: () => number
+}
+
+/** A project's link: the studio, holding the project's id (`?project=`, read at start). */
+export function projectLink(studioUrl: string, projectId: string): string {
+  return `${studioUrl.replace(/\/+$/, '')}/?project=${encodeURIComponent(projectId)}`
+}
+
+const PROJECTS = '/api/projects'
+const ONE = /^\/api\/projects\/([^/]+)$/
+const PEOPLE = /^\/api\/projects\/([^/]+)\/people$/
+const PERSON = /^\/api\/projects\/([^/]+)\/people\/([^/]+)$/
+const PENDING = /^\/api\/projects\/([^/]+)\/pending\/([^/]+)$/
+const GENERAL_ACCESS = /^\/api\/projects\/([^/]+)\/general-access$/
+const REQUESTS = /^\/api\/projects\/([^/]+)\/requests$/
+const ANSWER = /^\/api\/projects\/([^/]+)\/requests\/([^/]+)\/(approve|decline)$/
+
+/** A plain email address, lower-cased the way Better Auth stores one. `null`: not an address. */
+export function readAddress(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const address = value.trim().toLowerCase()
+  return address.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? address : null
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+async function readBody(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const body: unknown = await request.json()
+    return isPlainObject(body) ? body : null
+  } catch {
+    return null
+  }
+}
+
+function langOf(body: Record<string, unknown> | null): EmailLang {
+  return parseEmailLang(typeof body?.lang === 'string' ? body.lang : null)
+}
+
+type Handler = (ctx: RouteContext) => Promise<Response>
+
+interface RouteContext {
+  request: Request
+  deps: SharingRouteDeps
+  person: SignedInPerson
+  cors: Record<string, string>
+  params: string[]
+}
+
+export async function handleSharingRequest(request: Request, url: URL, deps: SharingRouteDeps): Promise<Response | null> {
+  const route = match(request.method, url.pathname)
+  if (!route) return null
+
+  const origin = request.headers.get('Origin')
+  const cors = credentialedCorsHeaders(origin, deps.allowedOrigins)
+  if (origin && !cors) return new Response(null, { status: 403, headers: API_SECURITY_HEADERS })
+  const corsHeaders = cors ?? {}
+  if (request.method === 'OPTIONS') {
+    return cors ? preflightResponse(cors) : new Response(null, { status: 403, headers: API_SECURITY_HEADERS })
+  }
+  if (!route.handler) return jsonResponse({ error: 'method-not-allowed' }, 405, corsHeaders)
+  if (!deps.sessions) return jsonResponse({ error: 'sign-in-not-configured' }, 503, corsHeaders)
+  const person = await deps.sessions.personFor(request)
+  if (!person) return jsonResponse({ error: 'signed-out' }, 401, corsHeaders)
+  let params: string[]
+  try {
+    params = route.params.map((param) => decodeURIComponent(param))
+  } catch {
+    return jsonResponse({ error: 'not-found' }, 404, corsHeaders)
+  }
+  return route.handler({ request, deps, person, cors: corsHeaders, params })
+}
+
+/** The route for this method and path: its handler (`null` for a method it does not take),
+ *  or `null` for a path that is not one of these. */
+function match(method: string, path: string): { handler: Handler | null; params: string[] } | null {
+  const pick = (handlers: Record<string, Handler>, params: string[]) => ({ handler: handlers[method] ?? null, params })
+  if (path === PROJECTS) return method === 'GET' ? { handler: listProjects, params: [] } : null
+  let found: RegExpExecArray | null
+  if ((found = ONE.exec(path))) return pick({ GET: accessOf }, [found[1]!])
+  if ((found = PEOPLE.exec(path))) return pick({ GET: peopleOf, POST: invite }, [found[1]!])
+  if ((found = PERSON.exec(path))) return pick({ PUT: changeRole, DELETE: removeMember }, [found[1]!, found[2]!])
+  if ((found = PENDING.exec(path))) return pick({ PUT: changePending, DELETE: removePending }, [found[1]!, found[2]!])
+  if ((found = GENERAL_ACCESS.exec(path))) return pick({ PUT: setGeneralAccess }, [found[1]!])
+  if ((found = REQUESTS.exec(path))) return pick({ GET: listRequests, POST: requestAccess }, [found[1]!])
+  if ((found = ANSWER.exec(path))) return pick({ POST: found[3] === 'approve' ? approve : decline }, [found[1]!, found[2]!])
+  return null
+}
+
+// ---------------------------------------------------------------------------
+// Reading
+// ---------------------------------------------------------------------------
+
+async function listProjects({ deps, person, cors }: RouteContext): Promise<Response> {
+  const projects = await deps.store.projectsFor(person.id)
+  return jsonResponse({ projects }, 200, cors)
+}
+
+async function accessOf({ deps, person, cors, params }: RouteContext): Promise<Response> {
+  const [projectId] = params as [string]
+  const project = await deps.store.project(projectId)
+  if (!project) return jsonResponse({ error: 'not-found' }, 404, cors)
+  const role = await roleOn(deps.store, projectId, person.id)
+  if (!role) return jsonResponse({ error: 'no-access' }, 403, cors)
+  return jsonResponse({ id: project.id, name: project.name, role }, 200, cors)
+}
+
+async function peopleOf({ deps, person, cors, params }: RouteContext): Promise<Response> {
+  const [projectId] = params as [string]
+  const project = await deps.store.project(projectId)
+  if (!project) return jsonResponse({ error: 'not-found' }, 404, cors)
+  const role = await roleOn(deps.store, projectId, person.id)
+  if (!role) return jsonResponse({ error: 'no-access' }, 403, cors)
+  const [people, pending] = await Promise.all([deps.store.people(projectId), deps.store.pending(projectId)])
+  return jsonResponse(
+    {
+      id: project.id,
+      name: project.name,
+      role,
+      generalAccess: project.generalAccess,
+      people: people.map((row) => ({ userId: row.userId, name: shownName(row.name, row.email), email: row.email, role: row.role })),
+      pending,
+    },
+    200,
+    cors,
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Sharing
+// ---------------------------------------------------------------------------
+
+/** The caller's role, when it allows `ability`; otherwise the answer to send instead. */
+async function roleFor(
+  ctx: RouteContext,
+  projectId: string,
+  allowed: (role: ProjectRole | null) => boolean,
+): Promise<{ role: ProjectRole } | { answer: Response }> {
+  const exists = await ctx.deps.store.project(projectId)
+  if (!exists) return { answer: jsonResponse({ error: 'not-found' }, 404, ctx.cors) }
+  const role = await roleOn(ctx.deps.store, projectId, ctx.person.id)
+  if (!role) return { answer: jsonResponse({ error: 'no-access' }, 403, ctx.cors) }
+  if (!allowed(role)) return { answer: jsonResponse({ error: 'not-allowed' }, 403, ctx.cors) }
+  return { role }
+}
+
+async function invite(ctx: RouteContext): Promise<Response> {
+  const { deps, person, cors, params } = ctx
+  const [projectId] = params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  if ('answer' in allowed) return allowed.answer
+
+  const body = await readBody(ctx.request)
+  if (!body || !Array.isArray(body.emails) || !isGrantableRole(body.role) || typeof body.notify !== 'boolean' || typeof body.note !== 'string') {
+    return jsonResponse({ error: 'bad-request' }, 400, cors)
+  }
+  if (body.note.length > MAX_NOTE_LENGTH) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  const addresses: string[] = []
+  for (const value of body.emails) {
+    const address = readAddress(value)
+    if (!address) return jsonResponse({ error: 'bad-email', email: typeof value === 'string' ? value : '' }, 400, cors)
+    if (!addresses.includes(address)) addresses.push(address)
+  }
+  if (addresses.length === 0 || addresses.length > MAX_ADDRESSES_PER_SEND) return jsonResponse({ error: 'bad-request' }, 400, cors)
+
+  const role: GrantableRole = body.role
+  const at = deps.nowMs()
+  const added: string[] = []
+  const invited: string[] = []
+  const already: string[] = []
+  for (const address of addresses) {
+    if (address === person.email.toLowerCase()) {
+      already.push(address)
+      continue
+    }
+    const userId = await deps.store.userIdByEmail(address)
+    if (userId) {
+      if (await deps.store.addMember(projectId, userId, role, at)) added.push(address)
+      else already.push(address)
+      continue
+    }
+    await deps.store.putPending({ id: deps.newId(), projectId, email: address, role, invitedBy: person.id, at })
+    invited.push(address)
+  }
+
+  if (body.notify) {
+    const project = (await deps.store.project(projectId))!
+    await sendAll(deps, [...added, ...invited].map((to) =>
+      buildInvitationEmail({
+        to,
+        lang: langOf(body),
+        sharerName: shownName(person.name, person.email),
+        projectName: project.name,
+        note: body.note as string,
+        link: projectLink(deps.studioUrl, projectId),
+        fromAddress: deps.emailFrom,
+      }),
+    ))
+  }
+  if (added.length > 0) await tellRoom(deps, projectId)
+  return jsonResponse({ added, invited, already }, 200, cors)
+}
+
+async function changeRole(ctx: RouteContext): Promise<Response> {
+  const { deps, cors, params } = ctx
+  const [projectId, userId] = params as [string, string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'change-role'))
+  if ('answer' in allowed) return allowed.answer
+  const body = await readBody(ctx.request)
+  if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  const target = await deps.store.memberRole(projectId, userId)
+  if (!target) return jsonResponse({ error: 'not-found' }, 404, cors)
+  if (!mayManageMember(allowed.role, 'change-role', target)) return jsonResponse({ error: 'not-allowed' }, 403, cors)
+  await deps.store.setMemberRole(projectId, userId, body.role)
+  await tellRoom(deps, projectId)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function removeMember(ctx: RouteContext): Promise<Response> {
+  const { deps, cors, params } = ctx
+  const [projectId, userId] = params as [string, string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'remove-member'))
+  if ('answer' in allowed) return allowed.answer
+  const target = await deps.store.memberRole(projectId, userId)
+  if (!target) return jsonResponse({ error: 'not-found' }, 404, cors)
+  if (!mayManageMember(allowed.role, 'remove-member', target)) return jsonResponse({ error: 'not-allowed' }, 403, cors)
+  await deps.store.removeMember(projectId, userId)
+  await tellRoom(deps, projectId)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function changePending(ctx: RouteContext): Promise<Response> {
+  const { deps, cors, params } = ctx
+  const [projectId, invitationId] = params as [string, string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'change-role'))
+  if ('answer' in allowed) return allowed.answer
+  const body = await readBody(ctx.request)
+  if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  if (!(await deps.store.setPendingRole(projectId, invitationId, body.role))) return jsonResponse({ error: 'not-found' }, 404, cors)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function removePending(ctx: RouteContext): Promise<Response> {
+  const { deps, cors, params } = ctx
+  const [projectId, invitationId] = params as [string, string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'remove-member'))
+  if ('answer' in allowed) return allowed.answer
+  if (!(await deps.store.removePending(projectId, invitationId))) return jsonResponse({ error: 'not-found' }, 404, cors)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function setGeneralAccess(ctx: RouteContext): Promise<Response> {
+  const { deps, cors, params } = ctx
+  const [projectId] = params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  if ('answer' in allowed) return allowed.answer
+  const body = await readBody(ctx.request)
+  if (!body || !isGeneralAccess(body.access)) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  await deps.store.setGeneralAccess(projectId, body.access)
+  await tellRoom(deps, projectId)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+// ---------------------------------------------------------------------------
+// Asking for access
+// ---------------------------------------------------------------------------
+
+async function requestAccess(ctx: RouteContext): Promise<Response> {
+  const { deps, person, cors, params } = ctx
+  const [projectId] = params as [string]
+  const project = await deps.store.project(projectId)
+  if (!project) return jsonResponse({ error: 'not-found' }, 404, cors)
+  if (await roleOn(deps.store, projectId, person.id)) return jsonResponse({ error: 'has-access' }, 409, cors)
+  const body = await readBody(ctx.request)
+  await deps.store.requestAccess(projectId, person.id, deps.nowMs())
+  const people = await deps.store.people(projectId)
+  await sendAll(deps, people
+    .filter((row) => may(row.role, 'share'))
+    .map((row) =>
+      buildAccessRequestEmail({
+        to: row.email,
+        lang: langOf(body),
+        requesterName: shownName(person.name, person.email),
+        requesterEmail: person.email,
+        projectName: project.name,
+        link: projectLink(deps.studioUrl, projectId),
+        fromAddress: deps.emailFrom,
+      }),
+    ))
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function listRequests(ctx: RouteContext): Promise<Response> {
+  const [projectId] = ctx.params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  if ('answer' in allowed) return allowed.answer
+  const requests = await ctx.deps.store.pendingRequests(projectId)
+  return jsonResponse({ requests: requests.map((row) => ({ ...row, name: shownName(row.name, row.email) })) }, 200, ctx.cors)
+}
+
+async function approve(ctx: RouteContext): Promise<Response> {
+  const { deps, person, cors, params } = ctx
+  const [projectId, userId] = params as [string, string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  if ('answer' in allowed) return allowed.answer
+  const body = await readBody(ctx.request)
+  if (!body || !isGrantableRole(body.role)) return jsonResponse({ error: 'bad-request' }, 400, cors)
+  if (!(await deps.store.resolveRequest(projectId, userId, 'granted'))) return jsonResponse({ error: 'not-found' }, 404, cors)
+  await deps.store.addMember(projectId, userId, body.role, deps.nowMs())
+  const [project, requester] = await Promise.all([deps.store.project(projectId), deps.store.person(userId)])
+  if (project && requester) {
+    await sendAll(deps, [
+      buildInvitationEmail({
+        to: requester.email,
+        lang: langOf(body),
+        sharerName: shownName(person.name, person.email),
+        projectName: project.name,
+        note: '',
+        link: projectLink(deps.studioUrl, projectId),
+        fromAddress: deps.emailFrom,
+      }),
+    ])
+  }
+  await tellRoom(deps, projectId)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function decline(ctx: RouteContext): Promise<Response> {
+  const { deps, cors, params } = ctx
+  const [projectId, userId] = params as [string, string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'share'))
+  if ('answer' in allowed) return allowed.answer
+  if (!(await deps.store.resolveRequest(projectId, userId, 'declined'))) return jsonResponse({ error: 'not-found' }, 404, cors)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+// ---------------------------------------------------------------------------
+// Out of this route
+// ---------------------------------------------------------------------------
+
+/** Every email, each on its own: one address that fails never stops the others, and never
+ *  takes back the share that was made. */
+async function sendAll(deps: SharingRouteDeps, emails: readonly OutgoingEmail[]): Promise<void> {
+  await Promise.allSettled(emails.map((email) => deps.emailSender.send(email)))
+}
+
+/** Tells the project's object who may be in it now (`ProjectRoom`'s `updateAccess`). The
+ *  database is the record: an object that cannot be reached catches up at each person's next
+ *  connection, which the Worker lets in only by the database's answer. */
+async function tellRoom(deps: SharingRouteDeps, projectId: string): Promise<void> {
+  const [project, members] = await Promise.all([deps.store.project(projectId), deps.store.memberRoles(projectId)])
+  if (!project) return
+  try {
+    const room = deps.rooms.get(deps.rooms.idFromName(projectId))
+    await room.fetch(
+      new Request(PROJECT_ACCESS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ generalAccess: project.generalAccess, members }),
+      }),
+    )
+  } catch {
+    // See above: the next connection is checked against the database.
+  }
+}

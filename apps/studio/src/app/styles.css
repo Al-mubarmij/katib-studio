@@ -41,6 +41,10 @@
    need, and the library (eager) shows before the editor's own lazy chunk ever loads. */
 @import '../features/account/account.css';
 
+/* Sharing (S-5): the Share dialog and "You need access", which can open over the library
+   before the editor's own sheet has loaded — the account corner's reason, one line up. */
+@import '../features/sharing/sharing.css';
+
 /*
  * App-level base only. The Library and Editor screens carry their own scoped
  * stylesheets (library.css / editor.css); design tokens + self-hosted fonts come

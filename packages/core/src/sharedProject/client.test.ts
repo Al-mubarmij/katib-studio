@@ -171,6 +171,15 @@ describe('SharedProjectClient — the manuscript', () => {
   })
 })
 
+describe('SharedProjectClient — a role changed while here', () => {
+  it('takes the new role and says so', () => {
+    const { client, events, serve } = setup()
+    serve({ t: 'role', role: 'commenter' })
+    expect(client.role()).toBe('commenter')
+    expect(events.at(-1)).toEqual({ type: 'role', role: 'commenter' })
+  })
+})
+
 describe('SharedProjectClient — records', () => {
   it('shows its own change at once and keeps it over someone else\'s until its own is confirmed', () => {
     const { client, clientId, serve, sent } = setup()

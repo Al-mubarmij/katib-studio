@@ -129,6 +129,8 @@ function rowsFor(editor: EditorCommandBridge | null) {
     openTutorial: () => {},
     openAbout: () => {},
     openWriteTogether: () => {},
+    accountsShown: false,
+    openShare: () => {},
   }
   const byId = new Map(resolveCommands(context).map((command) => [command.id, command]))
   /** One row, as a menu would render it — label, greyed state and its reason. */

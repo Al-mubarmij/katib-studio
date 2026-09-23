@@ -66,6 +66,7 @@ const SERVER_FRAMES: ServerFrame[] = [
       { id: 'u2:b', userId: 'u2', name: 'Sam', color: 1, documentId: null, version: null, anchor: null, head: null },
     ],
   },
+  { t: 'role', role: 'viewer' },
   { t: 'refused', reason: 'not-allowed', ref: 1 },
   { t: 'refused', reason: 'bad-frame', documentId: 'd1' },
   { t: 'refused', reason: 'no-project' },
@@ -147,6 +148,8 @@ describe('the frames refuse anything malformed', () => {
 
   it('refuses an unknown role, an unknown refusal, and a record that is not an object', () => {
     expect(parseServerFrame({ ...SERVER_FRAMES[0]!, role: 'admin' })).toBeNull()
+    expect(parseServerFrame({ t: 'role', role: 'admin' })).toBeNull()
+    expect(parseServerFrame({ t: 'role', role: 'editor', ref: 1 })).toBeNull()
     expect(parseServerFrame({ t: 'refused', reason: 'because' })).toBeNull()
     expect(parseServerFrame({ ...SERVER_FRAMES[0]!, collections: { comments: { c1: 'text' } } })).toBeNull()
     expect(parseServerFrame({ ...SERVER_FRAMES[0]!, collections: { comments: [] } })).toBeNull()

@@ -28,6 +28,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [shared-projects-brief-s-2-2026-09-23.md](shared-projects-brief-s-2-2026-09-23.md) | S-2 0236 | 2026-09-23 |
 | [shared-projects-brief-s-3-2026-09-23.md](shared-projects-brief-s-3-2026-09-23.md) | S-3 0236 | 2026-09-23 |
 | [shared-projects-brief-s-4-2026-09-23.md](shared-projects-brief-s-4-2026-09-23.md) | S-4 0236 | 2026-09-23 |
+| [shared-projects-brief-s-5-2026-09-23.md](shared-projects-brief-s-5-2026-09-23.md) | S-5 0236 | 2026-09-23 |
 | [co-writing-spike-prosemirror-collab-2026-09-17.md](co-writing-spike-prosemirror-collab-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-spike-yjs-2026-09-17.md](co-writing-spike-yjs-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |

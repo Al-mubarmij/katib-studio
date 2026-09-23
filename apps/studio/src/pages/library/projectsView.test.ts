@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createProject, withDefaultProject } from '@katib/core'
-import { frontDoorProjects, offerableProjects, projectCountLabel } from './projectsView'
+import { frontDoorProjects, libraryEntries, offerableProjects, projectCountLabel, type ProjectRowModel } from './projectsView'
 
 const NOW = '2026-08-12T00:00:00.000Z'
 
@@ -186,5 +186,45 @@ describe('offerableProjects (what a surface may offer as a destination)', () => 
       (project) => project.id === 'default' || project.id === 'rome',
     )
     expect(offered.map((p) => p.id)).toEqual(['chernobyl'])
+  })
+})
+
+describe('libraryEntries (S-5: shared projects in the library)', () => {
+  function row(id: string, lastWorkedAt: string, sharedId?: string): ProjectRowModel {
+    const project = { ...createProject({ id, now: NOW, title: id }), ...(sharedId ? { sharedId } : {}) }
+    return { project, typeLabel: 'YouTube video', documentCount: 1, lastWorkedAt }
+  }
+  const mine = row('mine', '2026-09-20T00:00:00.000Z', 'srv-mine')
+  const plain = row('plain', '2026-09-22T00:00:00.000Z')
+  const listings = [
+    { id: 'srv-mine', name: 'mine', ownerId: 'me', ownerName: 'Me', updatedAt: Date.parse('2026-09-21T00:00:00.000Z') },
+    { id: 'srv-theirs', name: 'theirs', ownerId: 'sam', ownerName: 'Sam', updatedAt: Date.parse('2026-09-23T00:00:00.000Z') },
+  ]
+
+  it('is the front door\'s own rows, unmarked, while accounts are not shown', () => {
+    const entries = libraryEntries([plain, mine], null, false)
+    expect(entries.map((entry) => [entry.kind, entry.kind === 'local' && entry.shared])).toEqual([
+      ['local', false],
+      ['local', false],
+    ])
+  })
+
+  it('marks this machine\'s shared project, adds the server\'s others, names another owner, newest first', () => {
+    const entries = libraryEntries([plain, mine], { listings, myId: 'me' }, false)
+    expect(entries.map((entry) => (entry.kind === 'local' ? `local:${entry.row.project.id}:${entry.shared}:${entry.ownerName}` : `server:${entry.listing.id}:${entry.ownerName}`))).toEqual([
+      'server:srv-theirs:Sam',
+      'local:plain:false:null',
+      'local:mine:true:null',
+    ])
+  })
+
+  it('keeps only what someone else owns under "Shared with me"', () => {
+    const entries = libraryEntries([plain, mine], { listings, myId: 'me' }, true)
+    expect(entries.map((entry) => entry.kind === 'server' && entry.listing.id)).toEqual(['srv-theirs'])
+  })
+
+  it('marks a shared project on this machine before the server\'s list has come back', () => {
+    const entries = libraryEntries([mine], { listings: null, myId: 'me' }, false)
+    expect(entries).toMatchObject([{ kind: 'local', shared: true, ownerName: null }])
   })
 })

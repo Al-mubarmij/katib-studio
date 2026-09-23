@@ -1,0 +1,277 @@
+/**
+ * Talking to the server about sharing (S-5, ADR 0236 §1 points 2, 3 and 10): the routes in
+ * `apps/share/src/sharingRoutes.ts` and S-3's `POST /api/projects`, called with plain `fetch`
+ * and `credentials: "include"` exactly as `features/account/accountClient.ts` calls Better
+ * Auth's, from the same server address, and like it reached only through a dynamic `import()`
+ * (the Share dialog, the library's shared projects, the "You need access" window), so none of
+ * it rides in the entry chunk for a writer who never shares.
+ *
+ * The studio's chrome is English, so every email the server sends on its behalf is asked for
+ * in English (`lang: 'en'`), as the sign-in code's is.
+ *
+ * Nothing here is written to the browser's storage: every answer is held by its caller, in
+ * memory, for as long as its window or page is open.
+ */
+
+const SERVER_URL = (import.meta.env.VITE_SHARE_SERVER_URL as string | undefined) ?? 'https://share.katibstudio.com'
+
+/** The three roles a person is given (the owner's only by a transfer, S-8). */
+export type ShareRole = 'editor' | 'commenter' | 'viewer'
+export type PersonRole = 'owner' | ShareRole
+/** What anyone signed in who has the link gets: nothing (`off`, "Restricted"), or a role. */
+export type LinkAccess = 'off' | ShareRole
+
+export const SHARE_ROLES: readonly ShareRole[] = ['editor', 'commenter', 'viewer']
+
+/** One of the person's shared projects, as their library lists it. */
+export interface SharedProjectListing {
+  id: string
+  name: string
+  role: PersonRole
+  ownerId: string
+  ownerName: string
+  /** Milliseconds since the epoch: when the project last changed on the server. */
+  updatedAt: number
+}
+
+export interface ProjectPerson {
+  userId: string
+  name: string
+  email: string
+  role: PersonRole
+}
+
+/** An address that has no account yet, waiting for its first sign-in ("Invited"). */
+export interface WaitingAddress {
+  id: string
+  email: string
+  role: ShareRole
+}
+
+export interface ProjectPeople {
+  name: string
+  /** The caller's own role: what they may change in the dialog. */
+  role: PersonRole
+  generalAccess: LinkAccess
+  people: ProjectPerson[]
+  waiting: WaitingAddress[]
+}
+
+export interface AccessRequest {
+  userId: string
+  name: string
+  email: string
+}
+
+export type Outcome<T = undefined> = { ok: true; value: T } | { ok: false; message: string }
+
+export type LinkAnswer =
+  | { kind: 'access'; role: PersonRole; name: string }
+  | { kind: 'no-access' }
+  | { kind: 'not-found' }
+  | { kind: 'failed' }
+
+const ROLES: readonly string[] = ['owner', 'editor', 'commenter', 'viewer']
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isPersonRole(value: unknown): value is PersonRole {
+  return typeof value === 'string' && ROLES.includes(value)
+}
+
+function isShareRole(value: unknown): value is ShareRole {
+  return isPersonRole(value) && value !== 'owner'
+}
+
+function isLinkAccess(value: unknown): value is LinkAccess {
+  return value === 'off' || isShareRole(value)
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string'
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+function projectPath(projectId: string, rest = ''): string {
+  return `/api/projects/${encodeURIComponent(projectId)}${rest}`
+}
+
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  return fetch(`${SERVER_URL}${path}`, {
+    method,
+    credentials: 'include',
+    ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  })
+}
+
+/** A change that answers `{ ok: true }` or an error; one plain sentence for any failure. */
+async function change(method: string, path: string, body: unknown, failed: string): Promise<Outcome> {
+  try {
+    const response = await send(method, path, body)
+    return response.ok ? { ok: true, value: undefined } : { ok: false, message: failed }
+  } catch {
+    return { ok: false, message: failed }
+  }
+}
+
+/** `GET /api/projects` — the person's shared projects, or `null` when the server cannot be asked. */
+export async function fetchMyProjects(): Promise<SharedProjectListing[] | null> {
+  try {
+    const response = await send('GET', '/api/projects')
+    if (!response.ok) return null
+    const body = await readJson(response)
+    if (!isRecord(body) || !Array.isArray(body.projects)) return null
+    return body.projects.filter(
+      (item): item is SharedProjectListing =>
+        isRecord(item) &&
+        isString(item.id) &&
+        isString(item.name) &&
+        isPersonRole(item.role) &&
+        isString(item.ownerId) &&
+        isString(item.ownerName) &&
+        typeof item.updatedAt === 'number',
+    )
+  } catch {
+    return null
+  }
+}
+
+/** `GET /api/projects/:id` — the person's role on the project of a link, or why there is none. */
+export async function fetchLinkAccess(projectId: string): Promise<LinkAnswer> {
+  try {
+    const response = await send('GET', projectPath(projectId))
+    if (response.status === 403) return { kind: 'no-access' }
+    if (response.status === 404) return { kind: 'not-found' }
+    const body = await readJson(response)
+    if (response.ok && isRecord(body) && isPersonRole(body.role) && isString(body.name)) return { kind: 'access', role: body.role, name: body.name }
+    return { kind: 'failed' }
+  } catch {
+    return { kind: 'failed' }
+  }
+}
+
+/** `POST /api/projects` — the project moved to the server; its id there. */
+export async function createSharedProject(seed: unknown): Promise<Outcome<string>> {
+  const failed = 'The project could not be shared. Try again.'
+  try {
+    const response = await send('POST', '/api/projects', seed)
+    const body = await readJson(response)
+    if (response.ok && isRecord(body) && isString(body.id)) return { ok: true, value: body.id }
+    if (response.status === 413) return { ok: false, message: 'This project is too large to share.' }
+    return { ok: false, message: failed }
+  } catch {
+    return { ok: false, message: failed }
+  }
+}
+
+/** `GET /api/projects/:id/people`. */
+export async function fetchPeople(projectId: string): Promise<ProjectPeople | null> {
+  try {
+    const response = await send('GET', projectPath(projectId, '/people'))
+    if (!response.ok) return null
+    const body = await readJson(response)
+    if (!isRecord(body) || !isString(body.name) || !isPersonRole(body.role) || !isLinkAccess(body.generalAccess)) return null
+    if (!Array.isArray(body.people) || !Array.isArray(body.pending)) return null
+    return {
+      name: body.name,
+      role: body.role,
+      generalAccess: body.generalAccess,
+      people: body.people.filter(
+        (item): item is ProjectPerson => isRecord(item) && isString(item.userId) && isString(item.name) && isString(item.email) && isPersonRole(item.role),
+      ),
+      waiting: body.pending.filter(
+        (item): item is WaitingAddress => isRecord(item) && isString(item.id) && isString(item.email) && isShareRole(item.role),
+      ),
+    }
+  } catch {
+    return null
+  }
+}
+
+export interface AddPeopleInput {
+  emails: string[]
+  role: ShareRole
+  notify: boolean
+  note: string
+}
+
+/** `POST /api/projects/:id/people`. An address the server cannot read is named back. */
+export async function addPeople(projectId: string, input: AddPeopleInput): Promise<Outcome> {
+  const failed = 'The people could not be added. Try again.'
+  try {
+    const response = await send('POST', projectPath(projectId, '/people'), { ...input, lang: 'en' })
+    if (response.ok) return { ok: true, value: undefined }
+    const body = await readJson(response)
+    if (isRecord(body) && body.error === 'bad-email' && isString(body.email)) {
+      return { ok: false, message: `${body.email} is not an email address.` }
+    }
+    return { ok: false, message: failed }
+  } catch {
+    return { ok: false, message: failed }
+  }
+}
+
+export function changeRole(projectId: string, userId: string, role: ShareRole): Promise<Outcome> {
+  return change('PUT', projectPath(projectId, `/people/${encodeURIComponent(userId)}`), { role }, 'The role could not be changed. Try again.')
+}
+
+export function removeAccess(projectId: string, userId: string): Promise<Outcome> {
+  return change('DELETE', projectPath(projectId, `/people/${encodeURIComponent(userId)}`), undefined, 'Access could not be removed. Try again.')
+}
+
+export function changeWaitingRole(projectId: string, waitingId: string, role: ShareRole): Promise<Outcome> {
+  return change('PUT', projectPath(projectId, `/pending/${encodeURIComponent(waitingId)}`), { role }, 'The role could not be changed. Try again.')
+}
+
+export function removeWaiting(projectId: string, waitingId: string): Promise<Outcome> {
+  return change('DELETE', projectPath(projectId, `/pending/${encodeURIComponent(waitingId)}`), undefined, 'Access could not be removed. Try again.')
+}
+
+export function setLinkAccess(projectId: string, access: LinkAccess): Promise<Outcome> {
+  return change('PUT', projectPath(projectId, '/general-access'), { access }, 'General access could not be changed. Try again.')
+}
+
+/** `GET /api/projects/:id/requests` — only for someone who may share; `[]` otherwise. */
+export async function fetchRequests(projectId: string): Promise<AccessRequest[]> {
+  try {
+    const response = await send('GET', projectPath(projectId, '/requests'))
+    if (!response.ok) return []
+    const body = await readJson(response)
+    if (!isRecord(body) || !Array.isArray(body.requests)) return []
+    return body.requests.filter(
+      (item): item is AccessRequest => isRecord(item) && isString(item.userId) && isString(item.name) && isString(item.email),
+    )
+  } catch {
+    return []
+  }
+}
+
+export function approveRequest(projectId: string, userId: string, role: ShareRole): Promise<Outcome> {
+  return change('POST', projectPath(projectId, `/requests/${encodeURIComponent(userId)}/approve`), { role, lang: 'en' }, 'The request could not be answered. Try again.')
+}
+
+export function declineRequest(projectId: string, userId: string): Promise<Outcome> {
+  return change('POST', projectPath(projectId, `/requests/${encodeURIComponent(userId)}/decline`), {}, 'The request could not be answered. Try again.')
+}
+
+/** `POST /api/projects/:id/requests` — "Request access". */
+export function requestAccess(projectId: string): Promise<Outcome> {
+  return change('POST', projectPath(projectId, '/requests'), { lang: 'en' }, 'The request could not be sent. Try again.')
+}
+
+/** The project's link, as the invitation email and "Copy link" give it. */
+export function projectLink(projectId: string): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://app.katibstudio.com'
+  return `${origin}/?project=${encodeURIComponent(projectId)}`
+}

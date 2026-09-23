@@ -1,0 +1,95 @@
+/*
+ * Sharing (S-5) — the Share dialog and the "You need access" window (`pages/share/`). App-level
+ * (`app/styles.css`), `account.css`'s own reasoning: "You need access" can open over the
+ * library, which loads before the editor's own stylesheet does, so every class here borrows
+ * only the `--w-*` tokens. The Share button's look is `account.css`'s, beside Sign in.
+ * Logical properties only, so English and Arabic both flow.
+ */
+
+/* One column, the window's own body padding, one gap rhythm: `.acct-form`'s shape. The Share
+   dialog can outgrow a short window, so its body scrolls inside the panel. */
+.share-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--w-space-4);
+  inline-size: 100%;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--w-space-6);
+}
+
+.share-add,
+.share-section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--w-space-2);
+  margin: 0;
+}
+
+.share-section {
+  padding-block-start: var(--w-space-4);
+  border-block-start: 1px solid var(--w-line-hairline);
+}
+
+.share-section > .w-sub {
+  margin: 0;
+}
+
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: var(--w-space-2);
+}
+
+.share-grow {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.share-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w-space-2);
+  cursor: pointer;
+}
+
+.share-note {
+  resize: vertical;
+}
+
+/* The buttons keep their own width in a stretched column. */
+.share-add > .ed-control,
+.share-form > .ed-control {
+  align-self: flex-start;
+}
+
+.share-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One person: who they are, then their role or its menu at the far end. */
+.share-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w-space-3);
+}
+
+.share-who {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.share-who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
