@@ -40,6 +40,16 @@
  * The two-minute and twelve-hour limits are ADR 0235 §2's, and the relay's own
  * `LIVE_SESSION_LIMITS` in packages/core/src/liveSession.ts.
  *
+ * THE WHOLE PROJECT (2026-09-23, ADR 0235, unit T1-7). The owner ruled that a
+ * guest opens the writer's whole project in the same studio, so "the document"
+ * became "your project", the first paragraph names what a project holds beside
+ * the writing, and the second says where it is saved and that the guest's
+ * browser keeps nothing: ADR 0235 §4 and §5. Written before T1-10 ships it, so
+ * the page never says less leaves the device than does.
+ * Evidence: "the project, for the session, encrypted so the relay cannot read it" — decisions/0235-the-live-session.md
+ * Evidence: "Save, whoever presses it, saves on the writer's machine" — decisions/0235-the-live-session.md
+ * Evidence: "so nothing reaches the guest's disk and nothing is left when the tab closes" — decisions/0235-the-live-session.md
+ *
  * NO "DRAFT" STAMP. A public page does not carry its author's internal review
  * status — that belongs in the record, and it is in ADR 0151. What a real legal
  * page carries is a last-updated date, which is what this one carries. The honest
@@ -69,7 +79,7 @@ import '../../styles/document.css'
 const title = 'Privacy'
 const description =
   'What Katib Studio does with your data: your work stays on your device unless you choose to share it, there are no accounts, and this site sets no cookies.'
-const updated = '17 September 2026'
+const updated = '23 September 2026'
 ---
 
 <Base locale="en" route="privacy" title={title} description={description}>
@@ -98,15 +108,18 @@ const updated = '17 September 2026'
       <section class="stack-2">
         <h2>Writing together</h2>
         <p>
-          You can start a session on a document and send a link to someone else. Whoever opens that
-          link while the session is open writes on the same page as you. There are no accounts, so
+          You can start a session and send a link to someone else. Whoever opens that link while the
+          session is open works in your project with you: every document in it, and everything kept
+          beside the writing, such as comments, materials and versions. There are no accounts, so
           holding the link is the permission; treat it like a key. Ending the session ends the link.
         </p>
         <p>
-          The document travels between you through a relay the studio runs on Cloudflare, at
+          Your project travels between you through a relay the studio runs on Cloudflare, at
           share.katibstudio.com. Everything sent is sealed in your browser with a key that is part of
           the link after the # sign, and a browser never sends that part to a server, so the relay
-          carries the writing without being able to read it or the names typed in it.
+          carries the project without being able to read it or the names typed in it. Your project is
+          saved only on your device. The other person's browser holds it only while their tab is open
+          and keeps nothing after.
         </p>
         <p>
           The relay keeps a random session id and a hash of a random secret that marks who started the
