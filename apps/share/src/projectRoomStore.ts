@@ -96,6 +96,9 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
   )`,
 ]
 
+/** Every table the schema makes, for `clear`. */
+export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step', 'record', 'change', 'client', 'history'] as const
+
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
   setMeta: `INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
@@ -206,6 +209,13 @@ export class ProjectRoomStore {
 
   transaction<T>(fn: () => T): T {
     return this.sql.transaction(fn)
+  }
+
+  /** Every row of every table, in one transaction (S-8: the project left the server). */
+  clear(): void {
+    this.sql.transaction(() => {
+      for (const table of PROJECT_ROOM_TABLES) this.sql.exec(`DELETE FROM ${table}`)
+    })
   }
 
   meta(key: string): string | null {

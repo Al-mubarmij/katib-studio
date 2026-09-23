@@ -25,6 +25,26 @@
  *    requests waiting, and their answers; an approval is a share at the chosen role, with the
  *    share's own email.
  *
+ * Members (S-8; ADR 0236 §1 point 9, Google Docs' own acts, part A §2 and §8):
+ *
+ *  - `POST|DELETE /api/projects/:id/transfer`: the owner asks a member to become the owner
+ *    (one transfer waits at a time; asking again replaces it), with an email to that person,
+ *    or takes the request back. `GET .../people` says who it waits for.
+ *  - `POST /api/projects/:id/transfer/accept|decline`: the person it waits for answers it.
+ *    Accepting makes them the owner and the owner an editor, in the project's row and in both
+ *    memberships together (`acceptTransfer`, one batch).
+ *  - `POST /api/projects/:id/leave`: any member but the owner leaves, with no email.
+ *  - `POST /api/projects/:id/stop-sharing` and `DELETE /api/projects/:id`: the owner alone.
+ *    Both take the project off the server the same way: everyone but the owner is removed and
+ *    nobody is let back in (`endSharing`), the project's object closes every socket and
+ *    deletes its storage and its history in R2 (`/purge`), and then the project's rows go. The
+ *    studio has already kept the owner's copy on their machine before it asks (S-8), so
+ *    nothing here waits on it; if the object cannot be reached the rows stay, with only the
+ *    owner in them, and the owner can ask again.
+ *  - Everyone who loses access is emailed (part A §8): a member removed, "[Name] removed you
+ *    from [Project]"; each member when the owner stops sharing, "[Name] stopped sharing
+ *    [Project]", or deletes it, "[Name] deleted [Project]".
+ *
  * Removing a member, changing a role, approving a request or changing the link's access also
  * tells the project's object (`ProjectRoom`, `updateAccess`), which closes out a person who no
  * longer has a role and tells a person whose role changed: the limit S-3 named, closed here.
@@ -47,7 +67,7 @@ import type { SessionReader, SignedInPerson } from './auth'
 import type { EmailSender, OutgoingEmail } from './email'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
-import { buildAccessRequestEmail, buildInvitationEmail } from './sharingEmails'
+import { buildAccessEndedEmail, buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail, type AccessEnded } from './sharingEmails'
 import { parseEmailLang, type EmailLang } from './signInCodeEmail'
 
 /** The one call this file makes on a project's object: `ProjectRoomNamespace` in `projectRoutes.ts`. */
@@ -58,6 +78,9 @@ export interface SharingRooms {
 
 /** Where the Worker tells a project's object its access changed (only reachable through the binding). */
 export const PROJECT_ACCESS_URL = 'https://project-room.internal/access'
+
+/** Where the Worker asks a project's object to close everyone out and delete all it holds (S-8). */
+export const PROJECT_PURGE_URL = 'https://project-room.internal/purge'
 
 /** The most addresses one Send invites; a sharer with more sends again. */
 export const MAX_ADDRESSES_PER_SEND = 50
@@ -85,6 +108,10 @@ export function projectLink(studioUrl: string, projectId: string): string {
 
 const PROJECTS = '/api/projects'
 const ONE = /^\/api\/projects\/([^/]+)$/
+const TRANSFER = /^\/api\/projects\/([^/]+)\/transfer$/
+const TRANSFER_ANSWER = /^\/api\/projects\/([^/]+)\/transfer\/(accept|decline)$/
+const LEAVE = /^\/api\/projects\/([^/]+)\/leave$/
+const STOP_SHARING = /^\/api\/projects\/([^/]+)\/stop-sharing$/
 const PEOPLE = /^\/api\/projects\/([^/]+)\/people$/
 const PERSON = /^\/api\/projects\/([^/]+)\/people\/([^/]+)$/
 const PENDING = /^\/api\/projects\/([^/]+)\/pending\/([^/]+)$/
@@ -156,7 +183,11 @@ function match(method: string, path: string): { handler: Handler | null; params:
   const pick = (handlers: Record<string, Handler>, params: string[]) => ({ handler: handlers[method] ?? null, params })
   if (path === PROJECTS) return method === 'GET' ? { handler: listProjects, params: [] } : null
   let found: RegExpExecArray | null
-  if ((found = ONE.exec(path))) return pick({ GET: accessOf }, [found[1]!])
+  if ((found = ONE.exec(path))) return pick({ GET: accessOf, DELETE: deleteForEveryone }, [found[1]!])
+  if ((found = TRANSFER.exec(path))) return pick({ POST: offerOwnership, DELETE: cancelOwnership }, [found[1]!])
+  if ((found = TRANSFER_ANSWER.exec(path))) return pick({ POST: found[2] === 'accept' ? acceptOwnership : declineOwnership }, [found[1]!])
+  if ((found = LEAVE.exec(path))) return pick({ POST: leave }, [found[1]!])
+  if ((found = STOP_SHARING.exec(path))) return pick({ POST: stopSharing }, [found[1]!])
   if ((found = PEOPLE.exec(path))) return pick({ GET: peopleOf, POST: invite }, [found[1]!])
   if ((found = PERSON.exec(path))) return pick({ PUT: changeRole, DELETE: removeMember }, [found[1]!, found[2]!])
   if ((found = PENDING.exec(path))) return pick({ PUT: changePending, DELETE: removePending }, [found[1]!, found[2]!])
@@ -190,7 +221,7 @@ async function peopleOf({ deps, person, cors, params }: RouteContext): Promise<R
   if (!project) return jsonResponse({ error: 'not-found' }, 404, cors)
   const role = await roleOn(deps.store, projectId, person.id)
   if (!role) return jsonResponse({ error: 'no-access' }, 403, cors)
-  const [people, pending] = await Promise.all([deps.store.people(projectId), deps.store.pending(projectId)])
+  const [people, pending, transfer] = await Promise.all([deps.store.people(projectId), deps.store.pending(projectId), deps.store.transfer(projectId)])
   return jsonResponse(
     {
       id: project.id,
@@ -199,6 +230,9 @@ async function peopleOf({ deps, person, cors, params }: RouteContext): Promise<R
       generalAccess: project.generalAccess,
       people: people.map((row) => ({ userId: row.userId, name: shownName(row.name, row.email), email: row.email, role: row.role })),
       pending,
+      // Who a transfer of ownership waits for (S-8): "Pending owner" in the list, and the
+      // choice to accept or decline for that person.
+      transfer: transfer ? { userId: transfer.toUserId } : null,
     },
     200,
     cors,
@@ -296,15 +330,30 @@ async function changeRole(ctx: RouteContext): Promise<Response> {
 }
 
 async function removeMember(ctx: RouteContext): Promise<Response> {
-  const { deps, cors, params } = ctx
+  const { deps, person, cors, params } = ctx
   const [projectId, userId] = params as [string, string]
   const allowed = await roleFor(ctx, projectId, (role) => may(role, 'remove-member'))
   if ('answer' in allowed) return allowed.answer
   const target = await deps.store.memberRole(projectId, userId)
   if (!target) return jsonResponse({ error: 'not-found' }, 404, cors)
   if (!mayManageMember(allowed.role, 'remove-member', target)) return jsonResponse({ error: 'not-allowed' }, 403, cors)
+  const body = await readBody(ctx.request)
   await deps.store.removeMember(projectId, userId)
   await tellRoom(deps, projectId)
+  // Removal is told (S-8; part A §8): the person removed gets an email.
+  const [project, removed] = await Promise.all([deps.store.project(projectId), deps.store.person(userId)])
+  if (project && removed && removed.id !== person.id) {
+    await sendAll(deps, [
+      buildAccessEndedEmail({
+        to: removed.email,
+        lang: langOf(body),
+        why: 'removed',
+        byName: shownName(person.name, person.email),
+        projectName: project.name,
+        fromAddress: deps.emailFrom,
+      }),
+    ])
+  }
   return jsonResponse({ ok: true }, 200, cors)
 }
 
@@ -367,6 +416,8 @@ async function requestAccess(ctx: RouteContext): Promise<Response> {
         projectName: project.name,
         link: projectLink(deps.studioUrl, projectId),
         fromAddress: deps.emailFrom,
+        // Someone who already has a role asks to edit (S-8's wording of S-6b's "Ask to edit").
+        asking: role === null ? 'access' : 'edit',
       }),
     ))
   return jsonResponse({ ok: true }, 200, cors)
@@ -418,8 +469,140 @@ async function decline(ctx: RouteContext): Promise<Response> {
 }
 
 // ---------------------------------------------------------------------------
+// Members (S-8)
+// ---------------------------------------------------------------------------
+
+async function offerOwnership(ctx: RouteContext): Promise<Response> {
+  const { deps, person, cors, params } = ctx
+  const [projectId] = params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'transfer-ownership'))
+  if ('answer' in allowed) return allowed.answer
+  const body = await readBody(ctx.request)
+  if (!body || typeof body.userId !== 'string') return jsonResponse({ error: 'bad-request' }, 400, cors)
+  // Only to someone already in the project, as Google Docs transfers only to someone it is
+  // shared with; never to the owner.
+  const target = await deps.store.memberRole(projectId, body.userId)
+  if (!target || target === 'owner') return jsonResponse({ error: 'not-found' }, 404, cors)
+  await deps.store.putTransfer(projectId, { fromUserId: person.id, toUserId: body.userId, createdAt: deps.nowMs() })
+  const [project, next] = await Promise.all([deps.store.project(projectId), deps.store.person(body.userId)])
+  if (project && next) {
+    await sendAll(deps, [
+      buildOwnershipEmail({
+        to: next.email,
+        lang: langOf(body),
+        ownerName: shownName(person.name, person.email),
+        projectName: project.name,
+        link: projectLink(deps.studioUrl, projectId),
+        fromAddress: deps.emailFrom,
+      }),
+    ])
+  }
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function cancelOwnership(ctx: RouteContext): Promise<Response> {
+  const [projectId] = ctx.params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'transfer-ownership'))
+  if ('answer' in allowed) return allowed.answer
+  if (!(await ctx.deps.store.cancelTransfer(projectId))) return jsonResponse({ error: 'not-found' }, 404, ctx.cors)
+  return jsonResponse({ ok: true }, 200, ctx.cors)
+}
+
+/** The transfer waiting on the project, when it waits for the caller; otherwise the answer. */
+async function transferForCaller(ctx: RouteContext, projectId: string): Promise<{ ok: true } | { answer: Response }> {
+  const project = await ctx.deps.store.project(projectId)
+  if (!project) return { answer: jsonResponse({ error: 'not-found' }, 404, ctx.cors) }
+  const transfer = await ctx.deps.store.transfer(projectId)
+  if (!transfer || transfer.toUserId !== ctx.person.id) return { answer: jsonResponse({ error: 'not-found' }, 404, ctx.cors) }
+  return { ok: true }
+}
+
+async function acceptOwnership(ctx: RouteContext): Promise<Response> {
+  const { deps, person, cors, params } = ctx
+  const [projectId] = params as [string]
+  const waiting = await transferForCaller(ctx, projectId)
+  if ('answer' in waiting) return waiting.answer
+  if (!(await deps.store.acceptTransfer(projectId, person.id))) return jsonResponse({ error: 'not-found' }, 404, cors)
+  await tellRoom(deps, projectId)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function declineOwnership(ctx: RouteContext): Promise<Response> {
+  const [projectId] = ctx.params as [string]
+  const waiting = await transferForCaller(ctx, projectId)
+  if ('answer' in waiting) return waiting.answer
+  await ctx.deps.store.declineTransfer(projectId, ctx.person.id)
+  return jsonResponse({ ok: true }, 200, ctx.cors)
+}
+
+async function leave(ctx: RouteContext): Promise<Response> {
+  const { deps, person, cors, params } = ctx
+  const [projectId] = params as [string]
+  if (!(await deps.store.project(projectId))) return jsonResponse({ error: 'not-found' }, 404, cors)
+  // A member leaves their membership; someone in only by the link has none to leave.
+  const role = await deps.store.memberRole(projectId, person.id)
+  if (!role) return jsonResponse({ error: 'not-a-member' }, 404, cors)
+  if (!may(role, 'leave')) return jsonResponse({ error: 'not-allowed' }, 403, cors)
+  await deps.store.removeMember(projectId, person.id)
+  await tellRoom(deps, projectId)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+async function stopSharing(ctx: RouteContext): Promise<Response> {
+  const [projectId] = ctx.params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'stop-sharing'))
+  if ('answer' in allowed) return allowed.answer
+  return takeOffServer(ctx, projectId, 'stopped')
+}
+
+async function deleteForEveryone(ctx: RouteContext): Promise<Response> {
+  const [projectId] = ctx.params as [string]
+  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'delete-project'))
+  if ('answer' in allowed) return allowed.answer
+  return takeOffServer(ctx, projectId, 'deleted')
+}
+
+/**
+ * Stopping sharing and deleting, on the server: the same three steps (see the file head).
+ * Everyone taken out is emailed the moment they lose access, why, and by whom.
+ */
+async function takeOffServer({ request, deps, person, cors }: RouteContext, projectId: string, why: AccessEnded): Promise<Response> {
+  const [project, people, body] = await Promise.all([deps.store.project(projectId), deps.store.people(projectId), readBody(request)])
+  await deps.store.endSharing(projectId)
+  if (project) {
+    await sendAll(deps, people
+      .filter((row) => row.role !== 'owner')
+      .map((row) =>
+        buildAccessEndedEmail({
+          to: row.email,
+          lang: langOf(body),
+          why,
+          byName: shownName(person.name, person.email),
+          projectName: project.name,
+          fromAddress: deps.emailFrom,
+        }),
+      ))
+  }
+  if (!(await purgeRoom(deps.rooms, projectId))) return jsonResponse({ error: 'not-deleted' }, 500, cors)
+  await deps.store.deleteProject(projectId)
+  return jsonResponse({ ok: true }, 200, cors)
+}
+
+// ---------------------------------------------------------------------------
 // Out of this route
 // ---------------------------------------------------------------------------
+
+/** Asks a project's object to close everyone out and delete what it holds, with its history
+ *  in R2 (`ProjectRoomCore.purge`). `false` when it could not be reached or did not finish. */
+export async function purgeRoom(rooms: SharingRooms, projectId: string): Promise<boolean> {
+  try {
+    const room = rooms.get(rooms.idFromName(projectId))
+    const response = await room.fetch(new Request(PROJECT_PURGE_URL, { method: 'POST' }))
+    return response.ok
+  } catch {
+    return false
+  }
+}
 
 /** Every email, each on its own: one address that fails never stops the others, and never
  *  takes back the share that was made. */

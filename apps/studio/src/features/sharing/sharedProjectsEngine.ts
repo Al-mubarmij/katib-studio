@@ -33,6 +33,13 @@
  * can cause are told to the provider to say. A document's change time goes out at most once
  * every few seconds while someone types, and the last one always follows.
  *
+ * MEMBERS (S-8; ADR 0236 §1 point 9): when the server ends this person's access (they were
+ * removed, or the owner stopped sharing the project or deleted it), the project closes here
+ * and the provider is told once (`ended`); a project this studio lets go itself (`release`:
+ * leaving, stopping sharing, deleting) closes without a word. `content` reads the whole
+ * project off the server's copy this studio holds, read.ts's inverse of the seed, for the
+ * owner's own copy before the server lets it go.
+ *
  * Nothing here is written to the browser's storage but the writer's own view state: which
  * document they last had open in each shared project (`own.viewState`).
  */
@@ -65,6 +72,7 @@ import {
   readCuts,
   readDocument,
   readProject,
+  readProjectContent,
   readSavedLines,
   readTakes,
   readVersions,
@@ -87,6 +95,7 @@ import type {
   LivePerson,
   LiveRefusal,
   LiveSaveState,
+  SharedProjectCopy,
   StudioStorage,
 } from '@/shared/persistence/studioStorage'
 import { ProjectConnection } from './projectConnection'
@@ -867,9 +876,10 @@ export function createSharedProjectsDoor(
         client,
         WebSocketImpl: options.WebSocketImpl,
         backoffMs: options.backoffMs,
-        onClose: () => {
+        onClose: ({ accessEnded }) => {
           if (!held.live) held.resolveJoined(false)
           emit({ kind: 'saveState' })
+          if (accessEnded) ended(held)
         },
       }),
       joined,
@@ -918,6 +928,32 @@ export function createSharedProjectsDoor(
       emit({ kind: 'saveState' })
       emit({ kind: 'people' })
     }
+  }
+
+  /**
+   * The server ended this person's access (S-8). The provider hears it first, while the
+   * project is still here to be closed on the page, and then the project closes. A project
+   * this studio let go (`release`) is no longer held, so nothing is said.
+   */
+  function ended(held: Held): void {
+    if (helds.get(held.sharedId) !== held) return
+    const project = held.live ? (held.lastProject ?? projectOf(held)) : null
+    if (project) emit({ kind: 'ended', sharedId: held.sharedId, projectId: project.id, title: project.title })
+    close(held)
+  }
+
+  /** Everything of an open shared project, as `read.ts` reads it back (S-8). */
+  function content(sharedId: string): SharedProjectCopy | null {
+    const held = helds.get(sharedId)
+    if (!held || !held.live) return null
+    const found = readProjectContent(held.client, (documentId) => {
+      const state = held.client.documentState(documentId)
+      return state ? codec.read(state.doc) : null
+    })
+    if (!found) return null
+    const versions: Record<string, DocumentVersion[]> = {}
+    for (const document of found.documents) versions[document.id] = readVersions<DocumentVersion>(held.client, document.id)
+    return { ...found, cuts: found.cuts as Record<string, readonly Cut[]>, versions }
   }
 
   async function open(sharedId: string, userId: string, name = ''): Promise<LiveOpenOutcome> {
@@ -1229,6 +1265,11 @@ export function createSharedProjectsDoor(
       },
       open,
       keepOnly,
+      content,
+      release(sharedId) {
+        const held = helds.get(sharedId)
+        if (held) close(held)
+      },
       role: (documentId) => holderOfId(documentId)?.client.role() ?? null,
       me(documentId) {
         const held = holderOfId(documentId)

@@ -38,7 +38,7 @@ import { betterAuth } from 'better-auth'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { emailOTP } from 'better-auth/plugins/email-otp'
 import type { EmailSender } from './email'
-import { releaseProjectsBeforeAccountDeletion, type ProjectStore } from './projectsStore'
+import { ownsSharedProjectsMessage, releaseProjectsBeforeAccountDeletion, type ProjectStore } from './projectsStore'
 import { buildSignInCodeEmail, parseEmailLang, SIGN_IN_CODE_MINUTES } from './signInCodeEmail'
 import type { SignInSwitch } from './signInSwitch'
 
@@ -71,6 +71,9 @@ export interface AuthDeps {
   /** Both Google secrets, or nothing: Google is offered only when both are set. */
   google: GoogleCredentials | null
   projects: ProjectStore
+  /** S-8: removes a project's data from the server (its object and its history), for the
+   *  projects a person owns alone when their account goes. Absent in tests that do not ask. */
+  purgeProject?: (projectId: string) => Promise<boolean>
   /** `ctx.waitUntil` in the Worker: the code email is sent after the answer, as Better Auth advises. */
   runInBackground?: (promise: Promise<unknown>) => void
 }
@@ -128,11 +131,11 @@ export function buildAuth(deps: AuthDeps) {
       deleteUser: {
         enabled: true,
         async beforeDelete(user) {
-          const outcome = await releaseProjectsBeforeAccountDeletion(deps.projects, user.id)
+          const outcome = await releaseProjectsBeforeAccountDeletion(deps.projects, user.id, deps.purgeProject)
           if (!outcome.ok) {
             throw APIError.fromStatus('BAD_REQUEST', {
               code: 'OWNS_SHARED_PROJECT',
-              message: 'You own a shared project that other people are in. Give it to one of them or stop sharing it, then delete your account.',
+              message: ownsSharedProjectsMessage(outcome.projects),
             })
           }
         },

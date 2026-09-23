@@ -488,6 +488,8 @@ export interface StudioValue {
   trashedDocuments: TrashSummary[]
   loadingLibrary: boolean
   refreshLibrary: () => Promise<void>
+  /** Re-read the projects (S-8: after a shared project is kept on this machine or forgotten). */
+  refreshProjects: () => Promise<void>
   /**
    * Make a document IN A PROJECT. `projectId` is required on purpose (ADR 0049 §2):
    * a document is never born outside a project, and the compiler is what enforces it.
@@ -593,9 +595,10 @@ export interface StudioValue {
    * Keep the id the server gave a project when it was first shared (S-5, ADR 0236 §1 point
    * 2): the one field that links this machine's copy to the shared project (`sharedId`). It is
    * written through the door like a rename, and changes nothing else, not even the project's
-   * time: sharing is not an edit to the writing.
+   * time: sharing is not an edit to the writing. `null` takes the link away (S-8: the project
+   * came back from the server and a step after it failed).
    */
-  linkProjectToServer: (id: string, sharedId: string) => Promise<void>
+  linkProjectToServer: (id: string, sharedId: string | null) => Promise<void>
   /**
    * Move a project to durable Trash, with the work inside it (ADR 0141). It succeeds on
    * a project that still holds documents — that is the whole point — and never on the
@@ -2452,6 +2455,8 @@ export function StudioProvider({
   // open document, the library's lists, the projects, the takes, the cuts and the saved
   // lines; and the saving state, for the footer. Nothing arrives for a writer's own.
   const [liveTick, setLiveTick] = useState(0)
+  // Closing the open document (declared further down), for a project whose access ended (S-8).
+  const closeActiveRef = useRef<() => void>(() => {})
   useEffect(
     () =>
       live.subscribe((change) => {
@@ -2503,6 +2508,19 @@ export function StudioProvider({
           case 'refused':
             setNotice(errorNotice(refusalText(change.reason, change.role)))
             return
+          // The server ended this person's access (S-8): removed, or the project no longer
+          // shared or deleted. If it is open here, the studio says so in one sentence and
+          // closes it; either way it leaves the lists.
+          case 'ended': {
+            const open = activeDocRef.current
+            if (open && projectIdOf(open) === change.projectId) {
+              closeActiveRef.current()
+              setNotice({ kind: 'info', sticky: true, text: `You no longer have access to “${change.title}”.` })
+            }
+            void refreshLibrary()
+            void refreshProjects()
+            return
+          }
         }
       }),
     [live, refreshLibrary, refreshProjects, readTakes, readSavedLines, bumpCuts, bumpVersions],
@@ -2865,6 +2883,9 @@ export function StudioProvider({
     setDirty(false)
     setBackup(null)
   }, [resetHistory])
+  useEffect(() => {
+    closeActiveRef.current = closeActive
+  }, [closeActive])
 
   const closeDocument = useCallback(() => {
     // Flush any unsaved edits to the crash-backup before leaving, so they can be
@@ -3581,10 +3602,18 @@ export function StudioProvider({
   )
 
   const linkProjectToServerAction = useCallback(
-    async (id: string, sharedId: string) => {
-      const existing = projectsRef.current.find((p) => p.id === id)
-      if (!existing || existing.sharedId === sharedId) return
-      await projectsRepo.save({ ...existing, sharedId })
+    async (id: string, sharedId: string | null) => {
+      // Read from the store, not the screen's list: S-8 links again a project it has just
+      // written to this machine, before the list has been read again.
+      const stored = await projectsRepo.list().catch((): Project[] => [])
+      const existing = stored.find((p) => p.id === id) ?? projectsRef.current.find((p) => p.id === id)
+      if (!existing || existing.sharedId === (sharedId ?? undefined)) return
+      if (sharedId === null) {
+        const { sharedId: _unlinked, ...own } = existing
+        await projectsRepo.save(own)
+      } else {
+        await projectsRepo.save({ ...existing, sharedId })
+      }
       await refreshProjects()
     },
     [projectsRepo, refreshProjects],
@@ -3648,13 +3677,16 @@ export function StudioProvider({
   const deleteProjectAction = useCallback(
     async (id: string) => {
       if (isDefaultProject(id)) return // the home for unfiled work; never removable
-      const project = projectsRef.current.find((candidate) => candidate.id === id)
+      // Read from the store, not the screen's lists: S-8 deletes a shared project's copy the
+      // moment it has been written to this machine, before the lists have been read again.
+      const stored = await projectsRepo.list().catch((): Project[] => [])
+      const project = stored.find((candidate) => candidate.id === id) ?? projectsRef.current.find((candidate) => candidate.id === id)
       if (!project) return
       try {
         // The full records, not the summaries: Trash keeps a complete working copy, so
         // a document that cannot be read is skipped rather than half-moved.
         const held: StudioDocument[] = []
-        for (const summary of documentsRef.current.filter((d) => projectIdOf(d) === id)) {
+        for (const summary of (await repository.list()).filter((d) => projectIdOf(d) === id)) {
           const document = await repository.get(summary.id)
           if (document) held.push(document)
         }
@@ -6042,6 +6074,7 @@ export function StudioProvider({
       trashedDocuments,
       loadingLibrary,
       refreshLibrary,
+      refreshProjects,
       createDocument: createDocumentAction,
       promoteShort: promoteShortAction,
       repurposeTargets,
@@ -6238,6 +6271,7 @@ export function StudioProvider({
       trashedDocuments,
       loadingLibrary,
       refreshLibrary,
+      refreshProjects,
       createDocumentAction,
       promoteShortAction,
       repurposeTargets,

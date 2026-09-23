@@ -111,6 +111,8 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       me: (documentId) => shared?.live.me(documentId) ?? null,
       people: (documentId) => shared?.live.people(documentId) ?? [],
       goTo: (personId) => shared?.live.goTo(personId) ?? null,
+      content: (sharedId) => shared?.live.content(sharedId) ?? null,
+      release: (sharedId) => shared?.live.release(sharedId),
     },
   }
 }

@@ -42,6 +42,11 @@
  * removal, the link's access and requests for access, with their emails, and each change of
  * access passed on to the project's object (`/access` below).
  *
+ * Members (S-8, ADR 0236) are more of the same routes (`sharingRoutes.ts`): an ownership transfer
+ * and its answer, leaving, stopping sharing and deleting; the last two ask the project's object
+ * to `/purge` itself (below), and deleting an account does the same for the projects its person
+ * owned alone.
+ *
  * Version history (S-7, ADR 0236) is `/api/projects/:id/documents/:documentId/versions…`
  * (`historyRoutes.ts`, reached the same way): the object answers its `/history` calls from the
  * `history` table of its own storage and the snapshots in the `HISTORY` bucket.
@@ -61,6 +66,7 @@ import { D1ProjectStore, D1SharingStore } from './projectsStore'
 import { readSignInSwitch, type SignInSwitch } from './signInSwitch'
 import { handleRoomHistoryRequest } from './historyRoutes'
 import { handleProjectRequest, PROJECT_HEADERS, type ProjectRoomNamespace } from './projectRoutes'
+import { purgeRoom } from './sharingRoutes'
 import { ProjectRoomCore, readProjectAccess, readProjectSeed, type HistoryBucket, type ProjectPerson, type ProjectSocket } from './projectRoom'
 import { ProjectRoomStore, type ProjectSql } from './projectRoomStore'
 import { isId, isProjectRole } from '@katib/core/sharedProject'
@@ -179,6 +185,8 @@ function buildAuthFor(env: Env, signInSwitch: SignInSwitch, ctx: ExecutionContex
       ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
       : null,
     projects: new D1ProjectStore(env.DB),
+    // S-8: a project its person owns alone leaves the server with the account.
+    purgeProject: (projectId) => purgeRoom(env.PROJECT, projectId),
     runInBackground: ctx ? (promise) => ctx.waitUntil(promise) : undefined,
   })
 }
@@ -385,6 +393,14 @@ function wrapHistory(bucket: R2Bucket): HistoryBucket {
       const object = await bucket.get(key)
       return object ? object.text() : null
     },
+    // R2's own list and delete: a page is at most 1,000 keys, and one delete takes up to 1,000.
+    async list(prefix, cursor) {
+      const page = await bucket.list({ prefix, ...(cursor === null ? {} : { cursor }) })
+      return { keys: page.objects.map((object) => object.key), cursor: page.truncated ? page.cursor : null }
+    },
+    async delete(keys) {
+      await bucket.delete([...keys])
+    },
   }
 }
 
@@ -403,16 +419,28 @@ function personFromHeaders(headers: Headers): ProjectPerson | null {
 
 export class ProjectRoom implements DurableObject {
   private readonly ctx: DurableObjectState
-  private readonly core: ProjectRoomCore
+  private readonly env: Env
+  private core: ProjectRoomCore
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx
+    this.env = env
     // Safe across hibernation, as `SessionRoom`'s is: this whole object is rebuilt on the way
     // back, and the core keeps nothing that storage and the attachments do not also hold.
-    this.core = new ProjectRoomCore({
+    this.core = this.buildCore()
+  }
+
+  /** The core over this object's storage; built again after a purge deletes that storage. */
+  private buildCore(): ProjectRoomCore {
+    const { ctx, env } = this
+    return new ProjectRoomCore({
       store: new ProjectRoomStore(wrapProjectSql(ctx.storage)),
       sockets: { sockets: () => ctx.getWebSockets().map(wrapProjectSocket) },
-      alarms: { get: () => ctx.storage.getAlarm(), set: (scheduledTimeMs) => ctx.storage.setAlarm(scheduledTimeMs) },
+      alarms: {
+        get: () => ctx.storage.getAlarm(),
+        set: (scheduledTimeMs) => ctx.storage.setAlarm(scheduledTimeMs),
+        clear: () => ctx.storage.deleteAlarm(),
+      },
       history: wrapHistory(env.HISTORY),
       nowMs: () => Date.now(),
       newId: () => crypto.randomUUID(),
@@ -422,6 +450,20 @@ export class ProjectRoom implements DurableObject {
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
+    // S-8: the project leaves the server. The core closes everyone out and empties its tables
+    // and its history; then the storage itself goes (`deleteAll`, which on a SQLite-backed
+    // object removes the whole database; the alarm was deleted first), and a fresh core is
+    // built over the empty storage for anything that still arrives.
+    if (request.method === 'POST' && url.pathname === '/purge') {
+      try {
+        await this.core.purge()
+        await this.ctx.storage.deleteAll()
+      } catch {
+        return textResponse('The project could not be deleted.', 500)
+      }
+      this.core = this.buildCore()
+      return textResponse('purged', 200)
+    }
     const history = await handleRoomHistoryRequest(this.core, request)
     if (history) return history
     if (request.method === 'POST' && url.pathname === '/create') {

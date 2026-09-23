@@ -14,8 +14,9 @@ import { buildAuth, sessionReader } from './auth'
 import { RecordingEmailSender } from './email'
 import { handleProjectRequest, PROJECT_CREATE_URL, type ProjectRouteDeps, type ProjectRoomNamespace } from './projectRoutes'
 import { D1ProjectStore, D1SharingStore } from './projectsStore'
-import { PROJECT_ACCESS_URL } from './sharingRoutes'
+import { PROJECT_ACCESS_URL, PROJECT_PURGE_URL } from './sharingRoutes'
 import { readSignInSwitch } from './signInSwitch'
+import { count } from './testSupport/projectFixtures'
 import { makeDoc } from './testSupport/projectRoomFakes'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -35,19 +36,23 @@ interface RoomCall {
   body: unknown
 }
 
-function fakeRooms(): ProjectRoomNamespace & { calls: RoomCall[] } {
+function fakeRooms(): ProjectRoomNamespace & { calls: RoomCall[]; purgeFails: boolean } {
   const calls: RoomCall[] = []
-  return {
+  const rooms = {
     calls,
-    idFromName: (name) => ({ name }),
-    get: (id) => ({
+    /** The object cannot finish a purge (S-8). */
+    purgeFails: false,
+    idFromName: (name: string) => ({ name }),
+    get: (id: unknown) => ({
       async fetch(request: Request) {
         const text = await request.text()
         calls.push({ name: (id as { name: string }).name, url: request.url, body: text ? JSON.parse(text) : null })
+        if (request.url === PROJECT_PURGE_URL && rooms.purgeFails) return new Response('failed', { status: 500 })
         return new Response(request.url === PROJECT_CREATE_URL ? 'created' : 'ok', { status: request.url === PROJECT_CREATE_URL ? 201 : 200 })
       },
     }),
   }
+  return rooms
 }
 
 interface Person {
@@ -211,6 +216,7 @@ describe.skipIf(!DatabaseSync)('inviting people by email', () => {
         { userId: ed.userId, name: email('ed'), email: email('ed'), role: 'editor' },
       ],
       pending: [{ id: expect.any(String), email: email('newbie'), role: 'editor' }],
+      transfer: null,
     })
 
     expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([
@@ -291,10 +297,173 @@ describe.skipIf(!DatabaseSync)('roles', () => {
     expect(await call('PUT', `/api/projects/${projectId}/people/${com.userId}`, { as: ed, body: { role: 'owner' } })).toMatchObject({ status: 400 })
   })
 
-  it('has no route yet to transfer the project or delete it: only the owner will, in S-8', async () => {
-    const { share, call } = await build()
+})
+
+describe.skipIf(!DatabaseSync)('transferring ownership (S-8)', () => {
+  it('asks a member by email; when they accept, the project\'s owner and both memberships change together', async () => {
+    const { share, members, call, mail, sqlite, lastAccess } = await build()
     const { owner, projectId } = await share()
-    expect((await call('DELETE', `/api/projects/${projectId}`, { as: owner })).status).toBe(405)
+    const { ed, com } = await members(owner, projectId, { ed: 'editor', com: 'commenter' })
+    const transfer = `/api/projects/${projectId}/transfer`
+    // Only the owner transfers: an editor may share, but not this.
+    expect(await call('POST', transfer, { as: ed, body: { userId: com.userId, lang: 'en' } })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+
+    expect(await call('POST', transfer, { as: owner, body: { userId: com.userId, lang: 'en' } })).toMatchObject({ status: 200 })
+    expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([[email('com'), `${email('owner')} wants to make you the owner of Episode 12`]])
+    expect(mail.sent[0]!.text).toContain(`${STUDIO}/?project=${projectId}`)
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: ed })).json!.transfer).toEqual({ userId: com.userId })
+    // Nothing changes until they answer, and only they can.
+    expect((await call('GET', `/api/projects/${projectId}`, { as: owner })).json).toMatchObject({ role: 'owner' })
+    expect(await call('POST', `${transfer}/accept`, { as: ed })).toMatchObject({ status: 404 })
+
+    expect(await call('POST', `${transfer}/accept`, { as: com })).toMatchObject({ status: 200 })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: com })).json).toMatchObject({ role: 'owner' })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: owner })).json).toMatchObject({ role: 'editor' })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ? AND owner_user_id = ?`, projectId, com.userId)).toBe(1)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ? AND role = 'owner'`, projectId)).toBe(1)
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: com })).json).toMatchObject({ role: 'owner', transfer: null })
+    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'editor', [ed.userId]: 'editor', [com.userId]: 'owner' } })
+    // The new owner may now do what only an owner does; the old one may not.
+    expect(await call('POST', transfer, { as: owner, body: { userId: ed.userId, lang: 'en' } })).toMatchObject({ status: 403 })
+    expect(await call('POST', transfer, { as: com, body: { userId: owner.userId, lang: 'en' } })).toMatchObject({ status: 200 })
+  })
+
+  it('one waits at a time: asking again replaces it, the owner can cancel it, and a decline changes nothing', async () => {
+    const { share, members, signIn, call, sqlite } = await build()
+    const { owner, projectId } = await share()
+    const { ed, view } = await members(owner, projectId, { ed: 'editor', view: 'viewer' })
+    const stranger = await signIn('stranger')
+    const transfer = `/api/projects/${projectId}/transfer`
+    const waitingFor = async () => (await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json!.transfer
+
+    await call('POST', transfer, { as: owner, body: { userId: ed.userId, lang: 'en' } })
+    await call('POST', transfer, { as: owner, body: { userId: view.userId, lang: 'en' } })
+    expect(await waitingFor()).toEqual({ userId: view.userId })
+    expect(await call('POST', `${transfer}/accept`, { as: ed })).toMatchObject({ status: 404 })
+
+    expect(await call('DELETE', transfer, { as: owner })).toMatchObject({ status: 200 })
+    expect(await waitingFor()).toBeNull()
+    expect(await call('DELETE', transfer, { as: owner })).toMatchObject({ status: 404 })
+    expect(await call('POST', `${transfer}/accept`, { as: view })).toMatchObject({ status: 404 })
+
+    await call('POST', transfer, { as: owner, body: { userId: ed.userId, lang: 'en' } })
+    expect(await call('POST', `${transfer}/decline`, { as: ed })).toMatchObject({ status: 200 })
+    expect(await waitingFor()).toBeNull()
+    expect(await call('POST', `${transfer}/accept`, { as: ed })).toMatchObject({ status: 404 })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ? AND owner_user_id = ?`, projectId, owner.userId)).toBe(1)
+
+    // Only to someone already in it, and never to the owner.
+    expect(await call('POST', transfer, { as: owner, body: { userId: stranger.userId, lang: 'en' } })).toMatchObject({ status: 404 })
+    expect(await call('POST', transfer, { as: owner, body: { userId: owner.userId, lang: 'en' } })).toMatchObject({ status: 404 })
+    expect(await call('POST', transfer, { as: owner, body: {} })).toMatchObject({ status: 400 })
+  })
+
+  it('writes the request in Arabic when the owner\'s studio asks', async () => {
+    const { share, members, call, mail } = await build()
+    const { owner, projectId } = await share()
+    const { ed } = await members(owner, projectId, { ed: 'editor' })
+    await call('POST', `/api/projects/${projectId}/transfer`, { as: owner, body: { userId: ed.userId, lang: 'ar' } })
+    expect(mail.sent[0]!.subject).toBe(`يريد ${email('owner')} أن يجعلك مالك Episode 12`)
+    expect(mail.sent[0]!.html).toContain('dir="rtl"')
+  })
+})
+
+describe.skipIf(!DatabaseSync)('leaving, and being removed (S-8)', () => {
+  it('any member but the owner leaves, with no email, and the project\'s object is told', async () => {
+    const { share, members, signIn, call, mail, lastAccess } = await build()
+    const { owner, projectId } = await share()
+    const { ed, view } = await members(owner, projectId, { ed: 'editor', view: 'viewer' })
+    const stranger = await signIn('stranger')
+    mail.sent.length = 0
+
+    expect(await call('POST', `/api/projects/${projectId}/leave`, { as: view })).toMatchObject({ status: 200 })
+    expect(await call('GET', `/api/projects/${projectId}`, { as: view })).toMatchObject({ status: 403, json: { error: 'no-access' } })
+    expect((await call('GET', '/api/projects', { as: view })).json!.projects).toEqual([])
+    expect(lastAccess()).toEqual({ generalAccess: 'off', members: { [owner.userId]: 'owner', [ed.userId]: 'editor' } })
+    expect(mail.sent).toEqual([])
+
+    expect(await call('POST', `/api/projects/${projectId}/leave`, { as: owner })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+    expect(await call('POST', `/api/projects/${projectId}/leave`, { as: stranger })).toMatchObject({ status: 404, json: { error: 'not-a-member' } })
+    expect((await call('GET', `/api/projects/${projectId}`, { as: owner })).json).toMatchObject({ role: 'owner' })
+  })
+
+  it('a person removed gets an email saying who removed them, and a transfer waiting for them goes', async () => {
+    const { share, members, call, mail } = await build()
+    const { owner, projectId } = await share()
+    const { ed, com } = await members(owner, projectId, { ed: 'editor', com: 'commenter' })
+    await call('POST', `/api/projects/${projectId}/transfer`, { as: owner, body: { userId: com.userId, lang: 'en' } })
+    mail.sent.length = 0
+
+    expect(await call('DELETE', `/api/projects/${projectId}/people/${com.userId}`, { as: ed, body: { lang: 'en' } })).toMatchObject({ status: 200 })
+    expect(mail.sent.map((sent) => [sent.to, sent.subject])).toEqual([[email('com'), `${email('ed')} removed you from Episode 12`]])
+    expect(mail.sent[0]!.html).not.toContain('<a href=')
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json!.transfer).toBeNull()
+    expect(await call('POST', `/api/projects/${projectId}/transfer/accept`, { as: com })).toMatchObject({ status: 404 })
+  })
+})
+
+describe.skipIf(!DatabaseSync)('stopping sharing and deleting (S-8)', () => {
+  async function busyProject() {
+    const built = await build()
+    const { owner, projectId } = await built.share()
+    const people = await built.members(owner, projectId, { ed: 'editor', com: 'commenter' })
+    await built.call('POST', `/api/projects/${projectId}/people`, { as: owner, body: { emails: [email('newbie')], role: 'viewer', notify: false, note: '', lang: 'en' } })
+    await built.call('PUT', `/api/projects/${projectId}/general-access`, { as: owner, body: { access: 'viewer' } })
+    await built.call('POST', `/api/projects/${projectId}/transfer`, { as: owner, body: { userId: people.ed.userId, lang: 'en' } })
+    return { ...built, owner, projectId, ...people }
+  }
+
+  it('stopping sharing is the owner\'s alone, and takes the project off the server: the object purged, then every row', async () => {
+    const { owner, ed, projectId, call, rooms, sqlite, mail } = await busyProject()
+    expect(await call('POST', `/api/projects/${projectId}/stop-sharing`, { as: ed })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
+    expect(rooms.calls.some((entry) => entry.url === PROJECT_PURGE_URL)).toBe(false)
+
+    mail.sent.length = 0
+    expect(await call('POST', `/api/projects/${projectId}/stop-sharing`, { as: owner, body: { lang: 'en' } })).toMatchObject({ status: 200 })
+    // Each member taken out is told, and by whom; nobody else is.
+    expect(mail.sent.map((sent) => [sent.to, sent.subject]).sort()).toEqual([
+      [email('com'), `${email('owner')} stopped sharing Episode 12`],
+      [email('ed'), `${email('owner')} stopped sharing Episode 12`],
+    ])
+    expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL).map((entry) => entry.name)).toEqual([projectId])
+    for (const table of ['shared_project', 'project_member', 'invitation', 'access_request', 'ownership_transfer']) {
+      const column = table === 'shared_project' ? 'id' : 'project_id'
+      expect(count(sqlite, `SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`, projectId), table).toBe(0)
+    }
+    expect((await call('GET', '/api/projects', { as: owner })).json!.projects).toEqual([])
+    expect((await call('GET', '/api/projects', { as: ed })).json!.projects).toEqual([])
+    expect(await call('GET', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 404 })
+  })
+
+  it('when the object cannot finish, the rows stay with only the owner in them, and asking again finishes', async () => {
+    const { owner, ed, projectId, call, rooms, sqlite } = await busyProject()
+    rooms.purgeFails = true
+    expect(await call('POST', `/api/projects/${projectId}/stop-sharing`, { as: owner })).toMatchObject({ status: 500, json: { error: 'not-deleted' } })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(1)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM invitation WHERE project_id = ?`, projectId)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM ownership_transfer WHERE project_id = ?`, projectId)).toBe(0)
+    expect((await call('GET', `/api/projects/${projectId}/people`, { as: owner })).json).toMatchObject({ generalAccess: 'off', people: [expect.objectContaining({ userId: owner.userId })] })
+    expect(await call('GET', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 403 })
+
+    rooms.purgeFails = false
+    expect(await call('POST', `/api/projects/${projectId}/stop-sharing`, { as: owner })).toMatchObject({ status: 200 })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
+  })
+
+  it('deleting is the owner\'s alone, for everyone, and goes the same way', async () => {
+    const { owner, ed, com, projectId, call, rooms, sqlite, mail } = await busyProject()
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 403 })
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: com })).toMatchObject({ status: 403 })
+    mail.sent.length = 0
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner, body: { lang: 'ar' } })).toMatchObject({ status: 200 })
+    expect(mail.sent.map((sent) => [sent.to, sent.subject]).sort()).toEqual([
+      [email('com'), `حذف ${email('owner')} Episode 12`],
+      [email('ed'), `حذف ${email('owner')} Episode 12`],
+    ])
+    expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL)).toHaveLength(1)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(0)
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner })).toMatchObject({ status: 404 })
   })
 })
 
@@ -351,6 +520,8 @@ describe.skipIf(!DatabaseSync)('asking for access', () => {
     expect(await call('POST', `/api/projects/${projectId}/requests`, { as: view, body: { lang: 'en' } })).toMatchObject({ status: 200 })
     expect(await call('POST', `/api/projects/${projectId}/requests`, { as: com, body: { lang: 'en' } })).toMatchObject({ status: 200 })
     expect(mail.sent.map((sent) => sent.to).sort()).toEqual([email('ed'), email('ed'), email('owner'), email('owner')])
+    // Someone who already has a role asks to edit, and the email says so (S-8).
+    expect(mail.sent[0]!.subject).toBe(`${email('view')} asked to edit Episode 12`)
     const waiting = await call('GET', `/api/projects/${projectId}/requests`, { as: owner })
     expect((waiting.json!.requests as { userId: string }[]).map((request) => request.userId).sort()).toEqual([com.userId, view.userId].sort())
 

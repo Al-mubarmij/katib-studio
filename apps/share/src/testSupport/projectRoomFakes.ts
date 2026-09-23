@@ -52,6 +52,9 @@ export class FakeAlarms implements ProjectAlarms {
   async set(scheduledTimeMs: number): Promise<void> {
     this.at = scheduledTimeMs
   }
+  async clear(): Promise<void> {
+    this.at = null
+  }
 }
 
 export class FakeBucket implements HistoryBucket {
@@ -65,6 +68,20 @@ export class FakeBucket implements HistoryBucket {
     if (this.failing) throw new Error('R2 is down')
     return this.objects.get(key)?.body ?? null
   }
+  /** Keys a page holds, R2's own 1,000 unless a test wants to see the paging. */
+  pageSize = 1000
+  async list(prefix: string, cursor: string | null): Promise<{ keys: string[]; cursor: string | null }> {
+    if (this.failing) throw new Error('R2 is down')
+    // R2's cursor is a place in the listing, not a count: deleting what a page listed does not
+    // move it. Here it is the last key listed.
+    const keys = [...this.objects.keys()].filter((key) => key.startsWith(prefix) && (cursor === null || key > cursor)).sort()
+    const page = keys.slice(0, this.pageSize)
+    return { keys: page, cursor: keys.length > this.pageSize ? page[page.length - 1]! : null }
+  }
+  async delete(keys: readonly string[]): Promise<void> {
+    if (this.failing) throw new Error('R2 is down')
+    for (const key of keys) this.objects.delete(key)
+  }
 }
 
 /** The server end of one connection. What it sends waits in `toClient` until delivered. */
@@ -75,6 +92,8 @@ export class FakeSocket implements ProjectSocket {
   private attachment: unknown
   /** Called with every message at the moment the server sends it. */
   onSend: ((text: string) => void) | null = null
+  /** Called when the socket closes (S-8: the studio's own tests hear the server close it). */
+  onClose: ((code: number) => void) | null = null
 
   send(data: string): void {
     if (!this.open) throw new Error("Can't call WebSocket send() after close()")
@@ -82,8 +101,10 @@ export class FakeSocket implements ProjectSocket {
     this.toClient.push(data)
   }
   close(code?: number): void {
+    const wasOpen = this.open
     this.open = false
     this.closeCode = code ?? 1000
+    if (wasOpen) this.onClose?.(this.closeCode)
   }
   getAttachment(): unknown {
     return this.attachment === undefined ? undefined : structuredClone(this.attachment)

@@ -305,18 +305,19 @@ describe('the Share dialog of a shared project', () => {
     expect(labelled('Add a note').tagName).toBe('TEXTAREA')
     expect(button('Send').disabled).toBe(true)
 
-    // 2. People with access: the owner marked Owner; another person's role menu, with Remove
-    //    access; an address still waiting marked Invited.
+    // 2. People with access: the owner marked Owner; another person's role menu, with
+    //    Transfer ownership for the owner (S-8) and Remove access; an address still waiting
+    //    marked Invited.
     expect(document.querySelector('select[aria-label="Role for Owner Person"]')).toBeNull()
     const ed = select('Role for Ed')
     expect(ed.value).toBe('editor')
-    expect([...ed.options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Remove access'])
+    expect([...ed.options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Transfer ownership', 'Remove access'])
     expect(document.body.textContent).toContain('new@example.com')
     expect(document.body.textContent).toContain('Invited')
     await choose(ed, 'viewer')
     expect(server.calls).toContainEqual({ method: 'PUT', path: '/api/projects/srv-1/people/ed-id', body: { role: 'viewer' } })
     await choose(select('Role for Ed'), 'remove')
-    expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/people/ed-id', body: undefined })
+    expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/people/ed-id', body: { lang: 'en' } })
     await choose(select('Role for new@example.com'), 'remove')
     expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/pending/w1', body: undefined })
 
@@ -346,6 +347,94 @@ describe('the Share dialog of a shared project', () => {
     expect(document.body.textContent).toContain('Editor')
     expect(labelled<HTMLSelectElement>('General access').disabled).toBe(true)
     expect(server.calls.some((call) => call.path.endsWith('/requests'))).toBe(false)
+  })
+})
+
+describe('members in the Share dialog (S-8)', () => {
+  function people(role: 'owner' | 'editor' | 'viewer', options: { me?: boolean; transfer?: string } = {}) {
+    return {
+      name: 'Episode 12',
+      role,
+      generalAccess: 'off' as const,
+      people: [
+        { userId: 'owner-id', name: 'Owner Person', email: 'owner@example.com', role: 'owner' as const },
+        { userId: 'ed-id', name: 'Ed', email: 'ed@example.com', role: 'editor' as const },
+        ...(options.me ? [{ userId: 'me', name: 'Mona', email: ME.email, role: role === 'owner' ? ('editor' as const) : role }] : []),
+      ],
+      pending: [],
+      transfer: options.transfer ? { userId: options.transfer } : null,
+    }
+  }
+
+  const buttons = () => [...document.querySelectorAll('[role="dialog"] button')].map((candidate) => candidate.textContent?.trim())
+
+  it('gives the owner Transfer ownership, confirmed first, and marks the person it waits for Pending owner', async () => {
+    const server = sharingServer({ person: ME, people: { 'srv-1': people('owner') } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
+    expect(buttons()).toContain('Stop sharing')
+    expect(buttons()).not.toContain('Leave')
+
+    await choose(select('Role for Ed'), 'transfer')
+    // Nothing is sent until the owner confirms.
+    expect(server.calls.some((call) => call.path.endsWith('/transfer'))).toBe(false)
+    expect(document.body.textContent).toContain('Make Ed the owner?')
+    expect(document.body.textContent).toContain('They get an email and must accept. When they do, you become an editor.')
+    expect(document.activeElement?.textContent).toBe('Transfer')
+    server.people['srv-1'] = people('owner', { transfer: 'ed-id' })
+    await click(button('Transfer'))
+    expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/transfer', body: { userId: 'ed-id', lang: 'en' } })
+    await until(() => document.body.textContent?.includes('Pending owner') === true, 'Pending owner')
+    expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Cancel ownership transfer', 'Remove access'])
+    await choose(select('Role for Ed'), 'cancel-transfer')
+    expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/transfer', body: undefined })
+  })
+
+  it('gives an editor no Transfer ownership and no Stop sharing, and Leave', async () => {
+    const server = sharingServer({ person: ME, people: { 'srv-1': people('editor', { me: true }) } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
+    expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Remove access'])
+    expect(buttons()).not.toContain('Stop sharing')
+    expect(buttons()).toContain('Leave')
+    // Leave asks first, and says what happens.
+    await click(button('Leave'))
+    expect(document.body.textContent).toContain('You lose access to this project, and it is removed from this computer.')
+    await click(button('Cancel'))
+    expect(server.calls.some((call) => call.path.endsWith('/leave'))).toBe(false)
+  })
+
+  it('gives someone who came in by the link alone nothing to leave', async () => {
+    const server = sharingServer({ person: ME, people: { 'srv-1': people('viewer') } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
+    expect(buttons()).not.toContain('Leave')
+    expect(buttons()).not.toContain('Stop sharing')
+  })
+
+  it('asks the person a transfer waits for to accept or decline it, and sends their answer', async () => {
+    const server = sharingServer({ person: ME, people: { 'srv-1': people('editor', { me: true, transfer: 'me' }) } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('Owner Person wants to make you the owner of this project.') === true, 'the choice')
+    await click(button('Decline'))
+    expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/transfer/decline', body: {} })
+    // The dialog reads the list again after an answer: here, the transfer now waits for Ed,
+    // and everyone else sees no choice, only the mark.
+    server.people['srv-1'] = people('editor', { me: true, transfer: 'ed-id' })
+    await click(button('Accept'))
+    expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/transfer/accept', body: {} })
+    await until(() => document.body.textContent?.includes('Pending owner') === true, 'Pending owner')
+    expect(document.body.textContent).not.toContain('wants to make you the owner')
+  })
+
+  it('asks the owner before stopping sharing, and says everyone else loses access', async () => {
+    const server = sharingServer({ person: ME, people: { 'srv-1': people('owner') } })
+    await mountShare(server, await storageWith('srv-1'))
+    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
+    await click(button('Stop sharing'))
+    expect(document.body.textContent).toContain('Everyone else loses access. The project stays on this computer as your own.')
+    expect(document.body.textContent).toContain('Its named versions and its most recent versions come to this computer, and older ones are deleted.')
+    expect(server.calls.some((call) => call.path.endsWith('/stop-sharing'))).toBe(false)
   })
 })
 

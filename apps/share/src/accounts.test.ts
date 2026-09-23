@@ -415,7 +415,8 @@ describe.skipIf(!DatabaseSync)('deleting an account', () => {
     const result = await call('/api/auth/delete-user', { body: {}, cookie: owner.cookie })
     expect(result.status).toBe(400)
     expect(result.json.code).toBe('OWNS_SHARED_PROJECT')
-    expect(result.json.message).toMatch(/shared project/)
+    // S-8: the refusal names the project and says what to do first.
+    expect(result.json.message).toBe('You own “Project shared”, which other people are in. Transfer ownership or stop sharing it, then delete your account.')
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = ?`, owner.userId)).toBe(1)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = 'shared'`)).toBe(2)
     expect((await call('/api/auth/get-session', { cookie: owner.cookie })).json.user.id).toBe(owner.userId)

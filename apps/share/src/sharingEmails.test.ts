@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildAccessRequestEmail, buildInvitationEmail } from './sharingEmails'
+import { buildAccessEndedEmail, buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
 
 const LINK = 'https://app.katibstudio.com/?project=abc'
 
@@ -72,5 +72,58 @@ describe('the request-for-access email', () => {
     expect(ar.subject).toBe('طلب Sam الوصول إلى Episode 12')
     expect(ar.html).toContain('<html lang="ar" dir="rtl">')
     expect(ar.text).toContain('للرد، افتح المشروع واختر «مشاركة».')
+  })
+})
+
+describe('asking to edit (S-8)', () => {
+  it('says "asked to edit" when the person already has a role, in both languages', () => {
+    const input = { to: 'owner@example.com', requesterName: 'Sam', requesterEmail: 'sam@example.com', projectName: 'Episode 12', link: LINK, fromAddress: 'no-reply@katibstudio.com', asking: 'edit' as const }
+    const en = buildAccessRequestEmail({ ...input, lang: 'en' })
+    expect(en.subject).toBe('Sam asked to edit Episode 12')
+    expect(en.text).toContain('Sam (sam@example.com) asked to edit this project:')
+    const ar = buildAccessRequestEmail({ ...input, lang: 'ar' })
+    expect(ar.subject).toBe('طلب Sam تعديل Episode 12')
+    expect(ar.text).toContain('طلب Sam (sam@example.com) تعديل هذا المشروع:')
+  })
+})
+
+describe('the ownership email (S-8)', () => {
+  it('says who wants to make them the owner, of what, and opens the project to answer', () => {
+    const input = { to: 'sam@example.com', ownerName: 'Mona', projectName: 'Episode 12', link: LINK, fromAddress: 'no-reply@katibstudio.com' }
+    const en = buildOwnershipEmail({ ...input, lang: 'en' })
+    expect(en.subject).toBe('Mona wants to make you the owner of Episode 12')
+    expect(en.text).toBe(`Mona wants to make you the owner of this project:\n\nEpisode 12\n\nTo accept or decline, open the project.\n\nOpen: ${LINK}\n`)
+    expect(en.html).toContain(`href="${LINK}"`)
+    const ar = buildOwnershipEmail({ ...input, lang: 'ar' })
+    expect(ar.subject).toBe('يريد Mona أن يجعلك مالك Episode 12')
+    expect(ar.html).toContain('<html lang="ar" dir="rtl">')
+    expect(ar.text).toContain('للقبول أو الرفض، افتح المشروع.')
+  })
+})
+
+describe('the email when access ends (S-8)', () => {
+  it('says who removed them and from what, with nothing to open, in both languages', () => {
+    const input = { to: 'sam@example.com', why: 'removed' as const, byName: 'Mona', projectName: '<Episode 12>', fromAddress: 'no-reply@katibstudio.com' }
+    const en = buildAccessEndedEmail({ ...input, lang: 'en' })
+    expect(en.subject).toBe('Mona removed you from <Episode 12>')
+    expect(en.text).toBe('Mona removed you from this project:\n\n<Episode 12>\n')
+    expect(en.html).toContain('&lt;Episode 12&gt;')
+    expect(en.html).not.toContain('<a ')
+    const ar = buildAccessEndedEmail({ ...input, lang: 'ar' })
+    expect(ar.subject).toBe('أزالك Mona من <Episode 12>')
+    expect(ar.html).toContain('<html lang="ar" dir="rtl">')
+  })
+
+  it('says who stopped sharing the project, or deleted it, in both languages', () => {
+    const input = { to: 'sam@example.com', byName: 'Mona', projectName: 'Episode 12', fromAddress: 'no-reply@katibstudio.com' }
+    const stopped = buildAccessEndedEmail({ ...input, why: 'stopped', lang: 'en' })
+    expect(stopped.subject).toBe('Mona stopped sharing Episode 12')
+    expect(stopped.text).toBe('Mona stopped sharing this project:\n\nEpisode 12\n')
+    expect(stopped.html).not.toContain('<a ')
+    expect(buildAccessEndedEmail({ ...input, why: 'stopped', lang: 'ar' }).subject).toBe('أوقف Mona مشاركة Episode 12')
+    const deleted = buildAccessEndedEmail({ ...input, why: 'deleted', lang: 'en' })
+    expect(deleted.subject).toBe('Mona deleted Episode 12')
+    expect(deleted.text).toBe('Mona deleted this project:\n\nEpisode 12\n')
+    expect(buildAccessEndedEmail({ ...input, why: 'deleted', lang: 'ar' }).subject).toBe('حذف Mona Episode 12')
   })
 })

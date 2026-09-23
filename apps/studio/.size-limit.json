@@ -203,7 +203,7 @@
       "dist/assets/seed-*.js",
       "dist/assets/sharedManuscript-*.js"
     ],
-    "limit": "28.5 kB",
+    "limit": "32 kB",
     "gzip": true
   },
   {

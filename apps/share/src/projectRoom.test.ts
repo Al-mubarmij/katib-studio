@@ -559,3 +559,48 @@ describe.skipIf(!DatabaseSync)('the project server, told its access changed (S-5
     expect(harness.touched).toHaveLength(1)
   })
 })
+
+describe.skipIf(!DatabaseSync)('the project leaving the server (S-8)', () => {
+  it('closes everyone out, and deletes the project\'s history in R2 and everything in its storage', async () => {
+    const { harness, db } = await setup()
+    await harness.core.onAlarm() // the project as it was shared, in R2
+    const owner = await join(harness, 'owner', 'owner', 'owner')
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    type(ana, 'd1', 's1', 'a')
+    await harness.settle()
+    await harness.core.writeHistory()
+    // Another project's history in the same bucket, which stays.
+    await harness.bucket.put('project-2/records/000000000001.json', '{}', {})
+    harness.bucket.pageSize = 2 // R2 pages its list: every page is deleted
+    expect(harness.bucket.objects.size).toBeGreaterThan(3)
+    expect(harness.alarms.at).not.toBeNull()
+
+    await harness.core.purge()
+    for (const pipe of [owner, ana]) {
+      expect(pipe.socket.open).toBe(false)
+      expect(pipe.socket.closeCode).toBe(ACCESS_ENDED_CLOSE_CODE)
+    }
+    expect([...harness.bucket.objects.keys()]).toEqual(['project-2/records/000000000001.json'])
+    for (const table of ['meta', 'document', 'step', 'record', 'change', 'client', 'history']) {
+      expect((db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n, table).toBe(0)
+    }
+    expect(harness.alarms.at).toBeNull()
+
+    // A socket's close arriving after it writes nothing and arms nothing.
+    await harness.core.onClose(ana.socket)
+    expect(harness.alarms.at).toBeNull()
+    expect(harness.bucket.objects.size).toBe(1)
+  })
+
+  it('keeps its storage when R2 cannot be reached, so asking again finishes it', async () => {
+    const { harness, db } = await setup()
+    await harness.core.onAlarm()
+    harness.bucket.failing = true
+    await expect(harness.core.purge()).rejects.toThrow()
+    expect((db.prepare(`SELECT COUNT(*) AS n FROM document`).get() as { n: number }).n).toBe(2)
+    harness.bucket.failing = false
+    await harness.core.purge()
+    expect(harness.bucket.objects.size).toBe(0)
+    expect((db.prepare(`SELECT COUNT(*) AS n FROM document`).get() as { n: number }).n).toBe(0)
+  })
+})

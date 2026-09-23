@@ -38,7 +38,8 @@
  * Pure helpers that do no I/O (`makeCut`, `previewOf`, `lostTakesMessage`,
  * `suggestedKtbFileName`, `remapImportedDocument`, `isBackupReminderDue`,
  * `describeAutomaticBackup`, `pruneBackupFileNames`, `backupFileNamesForProject`,
- * `suggestedBackupFileName`, `storagePersistedSentence`, `formatStorageEstimate`) are
+ * `suggestedBackupFileName`, `storagePersistedSentence`, `formatStorageEstimate`, and the
+ * versions store's cap `MAX_VERSIONS_PER_DOC`) are
  * NOT members here — they stay directly importable from their own store module
  * everywhere, exactly as today (`storageDoor.test.ts` keeps this list, as data).
  */
@@ -193,6 +194,25 @@ export type LiveChange =
   | { kind: 'role' }
   | { kind: 'offline'; documentId: string; versionId: string; label: string }
   | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null }
+  /** The server ended this person's access (S-8): they were removed, or the owner stopped
+   *  sharing the project or deleted it. The project is closed here; the provider says so. */
+  | { kind: 'ended'; sharedId: string; projectId: string; title: string }
+
+/**
+ * Everything of a shared project, read off the server's copy this studio holds (S-8): what
+ * Stop sharing and Delete keep on the owner's machine, as an ordinary project of theirs,
+ * before the server lets the project go. `project` carries no `sharedId`.
+ */
+export interface SharedProjectCopy {
+  readonly project: Project
+  /** In the project's own order. */
+  readonly documents: readonly StudioDocument[]
+  readonly takes: Readonly<Record<string, DocTakes>>
+  readonly cuts: Readonly<Record<string, readonly Cut[]>>
+  readonly savedLines: readonly SavedLine[]
+  /** The project's own versions of each document (offline changes, named drafts). */
+  readonly versions: Readonly<Record<string, readonly DocumentVersion[]>>
+}
 
 /** Someone else in a shared project, as the faces show them (S-6b): one per person. */
 export interface LivePerson {
@@ -374,6 +394,12 @@ export interface StudioStorage {
     /** Goes to where this person is: answers the document to open, whose page then puts the
      *  caret at theirs, in view; `null` when they are in no document. */
     goTo: (personId: string) => string | null
+    /** Everything of an open shared project as the server has it, or `null` when it is not
+     *  open here (S-8). */
+    content: (sharedId: string) => SharedProjectCopy | null
+    /** This studio is done with a shared project (S-8: leaving, stopping sharing, deleting):
+     *  it closes now, and what the server says of it afterwards is not news. */
+    release: (sharedId: string) => void
   }
 }
 
@@ -392,6 +418,8 @@ export function noSharedProjects(): StudioStorage['live'] {
     me: () => null,
     people: () => [],
     goTo: () => null,
+    content: () => null,
+    release: () => {},
   }
 }
 

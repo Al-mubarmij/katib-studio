@@ -403,6 +403,25 @@ function AppShellInner() {
     }
     wasSignedIn.current = signedIn
   }, [signedIn, live])
+  // An ownership transfer waiting for this person (S-8): opening the project opens the Share
+  // dialog too, with the choice to accept or decline it at the top, as Google Docs asks a new
+  // owner to answer. Asked once each time they come into a shared project.
+  const activeSharedId = studio.view === 'editor' ? (studio.activeProject?.sharedId ?? null) : null
+  const myId = account.status.kind === 'signed-in' ? account.status.person.id : null
+  const askedAbout = useRef<string | null>(null)
+  useEffect(() => {
+    if (activeSharedId === null || myId === null) {
+      askedAbout.current = null
+      return
+    }
+    if (askedAbout.current === activeSharedId) return
+    askedAbout.current = activeSharedId
+    void (async () => {
+      const { fetchPeople } = await import('@/features/sharing/sharingClient')
+      const people = await fetchPeople(activeSharedId)
+      if (people?.transfer?.userId === myId && askedAbout.current === activeSharedId) setShareOpen(true)
+    })()
+  }, [activeSharedId, myId])
   const noAccessOpen = projectLink.noAccessProjectId !== null
   const [noAccessEverOpened, setNoAccessEverOpened] = useState(false)
   useEffect(() => {

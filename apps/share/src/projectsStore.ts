@@ -7,7 +7,9 @@
  * S-3 to S-8 add their own queries here as they add routes; S-3 added creating a project,
  * S-5 the sharing: a person's projects, the people with access and pending invitations,
  * inviting, roles, removal, general access, requests for access, and turning a person's
- * pending invitations into memberships the first time they sign in with that address.
+ * pending invitations into memberships the first time they sign in with that address; S-8 the
+ * members: an ownership transfer and its answer, leaving, and a project leaving the server
+ * when its owner stops sharing it or deletes it (`0004_ownership_transfer.sql`).
  */
 
 import {
@@ -34,14 +36,22 @@ export const PROJECTS_SQL = {
     FROM shared_project p
     LEFT JOIN project_member m ON m.project_id = p.id AND m.user_id = ?
     WHERE p.id = ?`,
-  /** Projects this person owns that someone else is also a member of. */
-  countOwnedWithOthers: `SELECT COUNT(*) AS count FROM shared_project p
+  /** The names of the projects this person owns that someone else is also a member of (S-8:
+   *  the refusal to delete their account names them). */
+  ownedWithOthers: `SELECT p.name AS name FROM shared_project p
     WHERE p.owner_user_id = ?
-    AND EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = p.id AND m.user_id != ?)`,
+    AND EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = p.id AND m.user_id != ?)
+    ORDER BY p.created_at, p.id`,
+  /** The projects this person owns alone, whose server data goes with the account (S-8). */
+  ownedAlone: `SELECT p.id AS id FROM shared_project p
+    WHERE p.owner_user_id = ?
+    AND NOT EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = p.id AND m.user_id != ?)`,
   /** Projects this person owns alone; their members, invitations and requests go with them (ON DELETE CASCADE). */
   deleteOwnedAlone: `DELETE FROM shared_project
     WHERE owner_user_id = ?
     AND NOT EXISTS (SELECT 1 FROM project_member m WHERE m.project_id = shared_project.id AND m.user_id != ?)`,
+  /** S-8: every ownership transfer to or from this person, before their account goes. */
+  deleteTransfersOf: `DELETE FROM ownership_transfer WHERE from_user_id = ? OR to_user_id = ?`,
   deleteMemberships: `DELETE FROM project_member WHERE user_id = ?`,
   deleteAccessRequests: `DELETE FROM access_request WHERE user_id = ?`,
   clearInvitedBy: `UPDATE invitation SET invited_by = NULL WHERE invited_by = ?`,
@@ -144,6 +154,34 @@ export const PROJECTS_SQL = {
   personById: `SELECT id, name, email FROM "user" WHERE id = ?`,
   /** When a change was last written to a project's history (the object, `projectRoom.ts`). */
   touchProject: `UPDATE shared_project SET updated_at = ? WHERE id = ? AND updated_at < ?`,
+  /** S-8: the ownership transfer waiting on a project, if any. */
+  transferOf: `SELECT from_user_id, to_user_id, created_at FROM ownership_transfer WHERE project_id = ?`,
+  /** One transfer at a time: asking again replaces the one waiting. */
+  putTransfer: `INSERT INTO ownership_transfer (project_id, from_user_id, to_user_id, created_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT (project_id) DO UPDATE SET from_user_id = excluded.from_user_id, to_user_id = excluded.to_user_id, created_at = excluded.created_at`,
+  deleteTransfer: `DELETE FROM ownership_transfer WHERE project_id = ?`,
+  /** A transfer to one person, taken back when they decline it, leave or are removed. */
+  deleteTransferTo: `DELETE FROM ownership_transfer WHERE project_id = ? AND to_user_id = ?`,
+  /**
+   * Accepting a transfer, four statements in one batch, each landing only while the transfer
+   * is still waiting for this person from the project's owner: the owner becomes an editor,
+   * the person the owner (never while another owner row stands), the project names its new
+   * owner (only once that row is theirs), and the transfer is done.
+   */
+  acceptOldOwner: `UPDATE project_member SET role = 'editor'
+    WHERE project_id = ? AND role = 'owner'
+    AND user_id = (SELECT t.from_user_id FROM ownership_transfer t JOIN shared_project p ON p.id = t.project_id
+      WHERE t.project_id = ? AND t.to_user_id = ? AND p.owner_user_id = t.from_user_id)`,
+  acceptNewOwner: `UPDATE project_member SET role = 'owner'
+    WHERE project_id = ? AND user_id = ?
+    AND EXISTS (SELECT 1 FROM ownership_transfer WHERE project_id = ? AND to_user_id = ?)
+    AND NOT EXISTS (SELECT 1 FROM project_member WHERE project_id = ? AND role = 'owner')`,
+  acceptProjectOwner: `UPDATE shared_project SET owner_user_id = ?
+    WHERE id = ? AND EXISTS (SELECT 1 FROM project_member WHERE project_id = ? AND user_id = ? AND role = 'owner')`,
+  /** S-8, stopping sharing or deleting: everyone but the owner out, and nobody let back in. */
+  removeAllButOwner: `DELETE FROM project_member WHERE project_id = ? AND role != 'owner'`,
+  deleteInvitations: `DELETE FROM invitation WHERE project_id = ?`,
+  deleteRequests: `DELETE FROM access_request WHERE project_id = ?`,
 } as const
 
 export interface AccessRow {
@@ -209,12 +247,16 @@ export interface AccountExportReader {
 }
 
 export interface ProjectStore extends ProjectAccessReader, ProjectCreator, AccountExportReader {
-  countProjectsOwnedWithOthers(userId: string): Promise<number>
+  /** The names of the projects this person owns that someone else is also in. */
+  projectsOwnedWithOthers(userId: string): Promise<string[]>
+  /** The ids of the projects this person owns alone. */
+  projectsOwnedAlone(userId: string): Promise<string[]>
   /** S-5: every invitation still waiting for this person's verified address becomes a membership. */
   claimPending(userId: string, at: number): Promise<void>
   /**
-   * In one batch: deletes the projects this person owns alone, their memberships and their
-   * requests for access, and clears them as the sender of any invitation.
+   * In one batch: deletes the projects this person owns alone, every ownership transfer to or
+   * from them, their memberships and their requests for access, and clears them as the sender
+   * of any invitation.
    */
   removePersonFromProjects(userId: string): Promise<void>
 }
@@ -227,9 +269,14 @@ export class D1ProjectStore implements ProjectStore {
     return row ? rowToAccess(row) : null
   }
 
-  async countProjectsOwnedWithOthers(userId: string): Promise<number> {
-    const row = await this.db.prepare(PROJECTS_SQL.countOwnedWithOthers).bind(userId, userId).first<{ count: number }>()
-    return row?.count ?? 0
+  async projectsOwnedWithOthers(userId: string): Promise<string[]> {
+    const rows = await this.db.prepare(PROJECTS_SQL.ownedWithOthers).bind(userId, userId).all<{ name: string }>()
+    return rows.results.map((row) => row.name)
+  }
+
+  async projectsOwnedAlone(userId: string): Promise<string[]> {
+    const rows = await this.db.prepare(PROJECTS_SQL.ownedAlone).bind(userId, userId).all<{ id: string }>()
+    return rows.results.map((row) => row.id)
   }
 
   async createProject(project: NewSharedProject): Promise<void> {
@@ -256,6 +303,7 @@ export class D1ProjectStore implements ProjectStore {
     // D1 runs a batch as one transaction: all of it lands, or none of it.
     await this.db.batch([
       this.db.prepare(PROJECTS_SQL.deleteOwnedAlone).bind(userId, userId),
+      this.db.prepare(PROJECTS_SQL.deleteTransfersOf).bind(userId, userId),
       this.db.prepare(PROJECTS_SQL.deleteMemberships).bind(userId),
       this.db.prepare(PROJECTS_SQL.deleteAccessRequests).bind(userId),
       this.db.prepare(PROJECTS_SQL.clearInvitedBy).bind(userId),
@@ -375,6 +423,13 @@ export interface PersonRow {
   email: string
 }
 
+/** An ownership transfer waiting for its answer (S-8). */
+export interface TransferRow {
+  fromUserId: string
+  toUserId: string
+  createdAt: number
+}
+
 export interface SharingStore extends ProjectAccessReader {
   projectsFor(userId: string): Promise<ProjectListing[]>
   project(projectId: string): Promise<ProjectSummary | null>
@@ -399,6 +454,22 @@ export interface SharingStore extends ProjectAccessReader {
   /** `false` when there is no request waiting from this person. */
   resolveRequest(projectId: string, userId: string, state: 'granted' | 'declined'): Promise<boolean>
   touch(projectId: string, at: number): Promise<void>
+  /** S-8: the ownership transfer waiting on the project, or `null`. */
+  transfer(projectId: string): Promise<TransferRow | null>
+  /** Asks `toUserId` to become the owner, in place of any transfer waiting. */
+  putTransfer(projectId: string, transfer: TransferRow): Promise<void>
+  /** `false` when no transfer was waiting. */
+  cancelTransfer(projectId: string): Promise<boolean>
+  /** The person it waits for declines it; `false` when none waits for them. */
+  declineTransfer(projectId: string, toUserId: string): Promise<boolean>
+  /** The person it waits for accepts it: both owner columns change in one batch. `false` when
+   *  no transfer waits for them from the project's owner, and nothing changed. */
+  acceptTransfer(projectId: string, toUserId: string): Promise<boolean>
+  /** Stopping sharing or deleting (S-8): everyone but the owner out, every invitation,
+   *  request and transfer gone, and the link closed, in one batch. */
+  endSharing(projectId: string): Promise<void>
+  /** The project's row, and with it the owner's (ON DELETE CASCADE). */
+  deleteProject(projectId: string): Promise<void>
 }
 
 interface ListingRow {
@@ -530,7 +601,12 @@ export class D1SharingStore implements SharingStore {
   }
 
   async removeMember(projectId: string, userId: string): Promise<boolean> {
-    return (await this.db.prepare(PROJECTS_SQL.removeMember).bind(projectId, userId).run()).meta.changes > 0
+    // One batch: a transfer waiting for the person goes with their membership (S-8).
+    const [removed] = await this.db.batch([
+      this.db.prepare(PROJECTS_SQL.removeMember).bind(projectId, userId),
+      this.db.prepare(PROJECTS_SQL.deleteTransferTo).bind(projectId, userId),
+    ])
+    return (removed?.meta.changes ?? 0) > 0
   }
 
   async setPendingRole(projectId: string, invitationId: string, role: GrantableRole): Promise<boolean> {
@@ -569,18 +645,82 @@ export class D1SharingStore implements SharingStore {
   async touch(projectId: string, at: number): Promise<void> {
     await this.db.prepare(PROJECTS_SQL.touchProject).bind(at, projectId, at).run()
   }
+
+  async transfer(projectId: string): Promise<TransferRow | null> {
+    const row = await this.db
+      .prepare(PROJECTS_SQL.transferOf)
+      .bind(projectId)
+      .first<{ from_user_id: string; to_user_id: string; created_at: number }>()
+    return row ? { fromUserId: row.from_user_id, toUserId: row.to_user_id, createdAt: row.created_at } : null
+  }
+
+  async putTransfer(projectId: string, transfer: TransferRow): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.putTransfer).bind(projectId, transfer.fromUserId, transfer.toUserId, transfer.createdAt).run()
+  }
+
+  async cancelTransfer(projectId: string): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.deleteTransfer).bind(projectId).run()).meta.changes > 0
+  }
+
+  async declineTransfer(projectId: string, toUserId: string): Promise<boolean> {
+    return (await this.db.prepare(PROJECTS_SQL.deleteTransferTo).bind(projectId, toUserId).run()).meta.changes > 0
+  }
+
+  async acceptTransfer(projectId: string, toUserId: string): Promise<boolean> {
+    // D1 runs a batch as one transaction; each statement lands only while the one before it did.
+    const results = await this.db.batch([
+      this.db.prepare(PROJECTS_SQL.acceptOldOwner).bind(projectId, projectId, toUserId),
+      this.db.prepare(PROJECTS_SQL.acceptNewOwner).bind(projectId, toUserId, projectId, toUserId, projectId),
+      this.db.prepare(PROJECTS_SQL.acceptProjectOwner).bind(toUserId, projectId, projectId, toUserId),
+      this.db.prepare(PROJECTS_SQL.deleteTransferTo).bind(projectId, toUserId),
+    ])
+    return (results[2]?.meta.changes ?? 0) > 0
+  }
+
+  async endSharing(projectId: string): Promise<void> {
+    await this.db.batch([
+      this.db.prepare(PROJECTS_SQL.removeAllButOwner).bind(projectId),
+      this.db.prepare(PROJECTS_SQL.deleteInvitations).bind(projectId),
+      this.db.prepare(PROJECTS_SQL.deleteRequests).bind(projectId),
+      this.db.prepare(PROJECTS_SQL.deleteTransfer).bind(projectId),
+      this.db.prepare(PROJECTS_SQL.setGeneralAccess).bind('off', projectId),
+    ])
+  }
+
+  async deleteProject(projectId: string): Promise<void> {
+    await this.db.prepare(PROJECTS_SQL.deleteProject).bind(projectId).run()
+  }
 }
 
-export type AccountDeletionOutcome = { ok: true } | { ok: false; reason: 'owns-shared-project' }
+export type AccountDeletionOutcome = { ok: true } | { ok: false; reason: 'owns-shared-project'; projects: string[] }
 
 /**
  * Run before an account is deleted. A person who owns a project that other people are in
- * is refused until they transfer it or stop sharing it (S-8): deleting them would leave
- * those people with a project nobody owns. Otherwise their memberships go, and so do the
- * projects they own alone, which nobody else can reach; their own device keeps its copy.
+ * is refused until they transfer it or stop sharing it (S-8), and the refusal names those
+ * projects: deleting them would leave those people with a project nobody owns. Otherwise
+ * their memberships go, and so do the projects they own alone, which nobody else can reach,
+ * with those projects' data on the server (`purge`, S-8: the project's object and its
+ * history), as when an owner deletes a project; their own device keeps its copy. A project
+ * whose data could not be reached stays unreachable, its rows gone.
  */
-export async function releaseProjectsBeforeAccountDeletion(store: ProjectStore, userId: string): Promise<AccountDeletionOutcome> {
-  if ((await store.countProjectsOwnedWithOthers(userId)) > 0) return { ok: false, reason: 'owns-shared-project' }
+export async function releaseProjectsBeforeAccountDeletion(
+  store: ProjectStore,
+  userId: string,
+  purge?: (projectId: string) => Promise<boolean>,
+): Promise<AccountDeletionOutcome> {
+  const shared = await store.projectsOwnedWithOthers(userId)
+  if (shared.length > 0) return { ok: false, reason: 'owns-shared-project', projects: shared }
+  const alone = purge ? await store.projectsOwnedAlone(userId) : []
   await store.removePersonFromProjects(userId)
+  for (const projectId of alone) await purge!(projectId)
   return { ok: true }
+}
+
+/** The refusal to delete an account, naming the shared projects its person owns (S-8). */
+export function ownsSharedProjectsMessage(projects: readonly string[]): string {
+  if (projects.length === 1) {
+    return `You own “${projects[0]}”, which other people are in. Transfer ownership or stop sharing it, then delete your account.`
+  }
+  const names = projects.map((name) => `“${name}”`).join(', ')
+  return `You own shared projects that other people are in: ${names}. Transfer ownership or stop sharing each one, then delete your account.`
 }

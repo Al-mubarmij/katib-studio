@@ -32,6 +32,10 @@
  * who no longer has a role is closed out (`ACCESS_ENDED_CLOSE_CODE`), and a person whose role
  * changed is told (`{ t: 'role' }`) and checked against the new one from then on.
  *
+ * When the project leaves the server (S-8: its owner stops sharing it or deletes it), the
+ * Worker asks this object to `purge`: every socket is closed out, its history in R2 goes, and
+ * so does everything in its storage (the adapter then deletes the storage itself).
+ *
  * Every accepted change is written to storage, and to the change log with who made it and
  * when, BEFORE its confirmation goes out: the write is one transaction, and the sends come
  * after it (the platform also holds outgoing messages until the writes before them are
@@ -107,17 +111,23 @@ export interface ProjectSocketRegistry {
   sockets(): ProjectSocket[]
 }
 
-/** The object's one alarm (`ctx.storage.getAlarm`/`setAlarm`). */
+/** The object's one alarm (`ctx.storage.getAlarm`/`setAlarm`/`deleteAlarm`). */
 export interface ProjectAlarms {
   get(): Promise<number | null>
   set(scheduledTimeMs: number): Promise<void>
+  /** No alarm any more (S-8, when the project leaves the server). */
+  clear(): Promise<void>
 }
 
 /** Where history snapshots go: the `HISTORY` R2 bucket. `get` answers `null` for a key it
- *  does not hold (S-7 reads the versions back). */
+ *  does not hold (S-7 reads the versions back). `list` and `delete` (S-8) take a project's
+ *  history away: a page of keys under a prefix with the cursor to the next page (`null` for
+ *  the last), and up to a page of keys deleted at once (R2's own list and delete). */
 export interface HistoryBucket {
   put(key: string, body: string, customMetadata: Record<string, string>): Promise<void>
   get(key: string): Promise<string | null>
+  list(prefix: string, cursor: string | null): Promise<{ keys: string[]; cursor: string | null }>
+  delete(keys: readonly string[]): Promise<void>
 }
 
 export interface ProjectRoomDeps {
@@ -778,6 +788,35 @@ export class ProjectRoomCore {
       if (connection.clientId !== null) this.deliver(socket, { t: 'role', role })
     }
     if (someoneLeft) this.broadcastPresence()
+  }
+
+  // ---- the project leaving the server (S-8) -------------------------------------------------
+
+  /**
+   * The owner stopped sharing the project or deleted it: everyone here is closed out, as a
+   * removed person is (`ACCESS_ENDED_CLOSE_CODE`, forgotten first so nothing they still send is
+   * taken and nothing is written when they go), the history in R2 goes, and so does every row
+   * of this object's storage and its alarm. A failure throws before the storage goes, and the
+   * Worker keeps the project's rows, so asking again finishes it.
+   */
+  async purge(): Promise<void> {
+    const projectId = this.store.meta('project_id')
+    for (const socket of this.deps.sockets.sockets()) {
+      socket.setAttachment(null)
+      this.shut(socket, ACCESS_ENDED_CLOSE_CODE, 'Project ended')
+    }
+    this.joiners.clear()
+    this.documents.clear()
+    if (projectId !== null) {
+      let cursor: string | null = null
+      do {
+        const page: { keys: string[]; cursor: string | null } = await this.deps.history.list(`${projectId}/`, cursor)
+        if (page.keys.length > 0) await this.deps.history.delete(page.keys)
+        cursor = page.cursor
+      } while (cursor !== null)
+    }
+    this.store.clear()
+    await this.deps.alarms.clear()
   }
 
   // ---- leaving, and history ----------------------------------------------------------------

@@ -19,6 +19,8 @@ export interface FakeProjectPeople {
   generalAccess: LinkAccess
   people: ProjectPerson[]
   pending: WaitingAddress[]
+  /** Who an ownership transfer waits for (S-8). */
+  transfer?: { userId: string } | null
 }
 
 export interface FakeSharingServer {

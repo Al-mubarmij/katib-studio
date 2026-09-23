@@ -23,7 +23,9 @@
  * "Shared with me" keeping only those someone else owns — for the shared projects this page
  * lists once a writer is signed in (S-5; reference/shared-projects-grounding-2026-09-23.md
  * part A §3; ADR 0236 §1 point 3, the checkpoint's screen 7). `SharedProjectRow` in
- * `ProjectRow.tsx` is covered by this citation.
+ * `ProjectRow.tsx` is covered by this citation. A shared project's card adds Leave… and holds
+ * Delete… for everyone (S-8): Google Docs' own acts, where any member but the owner leaves and
+ * the owner alone deletes (part A §2 and §8; ADR 0236 §1 point 9, the checkpoint's screen 13).
  *
  * Precedent: research/trash-and-version-history-patterns.md, Part C (2026-08-27) for
  * the Trash entry point below the grid — Notion, Figma and Google Drive all reach
@@ -52,6 +54,7 @@ import { AccountCorner } from '@/features/account/react/AccountCorner'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useSharedProjects } from '@/features/sharing/react/useSharedProjects'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
+import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
 import { ProjectRow, SharedProjectRow } from './ProjectRow'
 import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
@@ -199,7 +202,9 @@ export function LibraryPage() {
   // the front door's own rows, unmarked: nothing of sharing for a writer who never signs in.
   const account = useAccountContext()
   const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
-  const listings = useSharedProjects(account.status)
+  // Read again after this person leaves or deletes a shared project here (S-8).
+  const [listingsRead, setListingsRead] = useState(0)
+  const listings = useSharedProjects(account.status, listingsRead)
   const myId = account.status.kind === 'signed-in' ? account.status.person.id : null
   const [sharedWithMeOnly, setSharedWithMeOnly] = useState(false)
   const entries = useMemo(
@@ -289,15 +294,35 @@ export function LibraryPage() {
    * project gone can finally have it gone. The default project stays, because there is
    * nowhere for the writing inside it to go.
    */
-  // A shared project opens through the server (S-6a), so deleting it here would take its
-  // documents away from everyone in it; deleting a shared project is its owner's, and is
-  // not built yet (ADR 0236 §6, S-8).
+  // A shared project is deleted for everyone, by its owner alone (S-8; ADR 0236 §1 point 9);
+  // anyone else in it leaves it instead. Each row stays in the menu for every role, greyed
+  // with its reason for the role that may not use it (ADR 0047), the role read from the
+  // server's own list of this person's projects.
+  const signedIn = myId !== null
+  const roleIn = (sharedId: string) => listings?.find((listing) => listing.id === sharedId)?.role ?? null
+  const sharedDeleteReason = (sharedId: string): string | null =>
+    !signedIn ? 'Sign in to delete a shared project.' : roleIn(sharedId) === 'owner' ? null : 'Only the owner can delete a shared project.'
+  const sharedLeaveReason = (sharedId: string): string | null => {
+    const role = roleIn(sharedId)
+    if (!signedIn) return 'Sign in to leave a shared project.'
+    if (role === null) return 'You are not a member of this project.'
+    return role === 'owner' ? 'The owner cannot leave. Transfer ownership or stop sharing first.' : null
+  }
   const deleteBlockedReason = (project: Project): string | null =>
     isDefaultProject(project.id)
       ? 'This is where writing with no project of its own lives — it cannot be deleted.'
       : accountsShown && project.sharedId !== undefined
-        ? 'A shared project cannot be deleted from here.'
+        ? sharedDeleteReason(project.sharedId)
         : null
+  const actions = useSharedProjectActions()
+  const leaveShared = (sharedId: string, title: string) =>
+    void actions.leave(sharedId, title).then((left) => {
+      if (left) setListingsRead((read) => read + 1)
+    })
+  const deleteShared = (sharedId: string, title: string) =>
+    void actions.deleteForEveryone(sharedId, title).then((deleted) => {
+      if (deleted) setListingsRead((read) => read + 1)
+    })
 
   // A project the writer just made opens with its name selected, ready to be typed
   // over — the Finder "New Folder" move. Cleared only once the project has actually
@@ -547,6 +572,8 @@ export function LibraryPage() {
                       listing={entry.listing}
                       ownerName={entry.ownerName}
                       onOpen={() => openSharedProject(entry.listing.id)}
+                      leave={{ blockedReason: sharedLeaveReason(entry.listing.id), run: () => leaveShared(entry.listing.id, entry.listing.name) }}
+                      del={{ blockedReason: sharedDeleteReason(entry.listing.id), run: () => deleteShared(entry.listing.id, entry.listing.name) }}
                     />
                   ) : (
                     <ProjectRow
@@ -558,8 +585,21 @@ export function LibraryPage() {
                       autoRename={entry.row.project.id === justCreatedProjectId}
                       onOpen={() => openEntry(entry.row.project)}
                       onRename={(title) => void renameProject(entry.row.project.id, title)}
-                      onDelete={() => void deleteProject(entry.row.project.id)}
+                      onDelete={() => {
+                        const { sharedId, title } = entry.row.project
+                        if (accountsShown && sharedId !== undefined) deleteShared(sharedId, title)
+                        else void deleteProject(entry.row.project.id)
+                      }}
                       onExport={() => void exportProject(entry.row.project.id)}
+                      {...(accountsShown && entry.row.project.sharedId !== undefined
+                        ? {
+                            leave: {
+                              blockedReason: sharedLeaveReason(entry.row.project.sharedId),
+                              run: () => leaveShared(entry.row.project.sharedId!, entry.row.project.title),
+                            },
+                            deleteForEveryone: true,
+                          }
+                        : {})}
                     />
                   ),
                 )}

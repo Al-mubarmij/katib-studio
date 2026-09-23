@@ -137,6 +137,9 @@ const PURE_HELPERS: Record<string, { name: string; reason: string }[]> = {
   [join(DOOR_DIR, 'takesStore.ts')]: [
     { name: 'lostTakesMessage', reason: 'formats a sentence from a count, no I/O' },
   ],
+  [join(DOOR_DIR, 'versionsStore.ts')]: [
+    { name: 'MAX_VERSIONS_PER_DOC', reason: "the store's own cap per document, a number; no I/O (S-8 keeps a shared document's history within it)" },
+  ],
   [join(DOOR_DIR, 'backupFolderStore.ts')]: [
     { name: 'isBackupReminderDue', reason: 'a date comparison, no I/O' },
     { name: 'describeAutomaticBackup', reason: 'formats a sentence from already-read facts, no I/O' },

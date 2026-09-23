@@ -18,22 +18,33 @@
  * The note is called a note, Docs' own word for what goes with a request for access: the
  * studio's word "message" is the campaign's Format (ADR 0158, `vocabulary.test.ts`).
  *
+ * Members (S-8): the owner's role menu on another person also holds "Transfer ownership"
+ * (or, while one waits for them, "Cancel ownership transfer"); the person it waits for is
+ * marked "Pending owner", and when that is the person here, the dialog opens with the choice
+ * to accept or decline it at the top. The owner can "Stop sharing" and anyone else in the
+ * project can "Leave", each after a confirmation in place (`useInlineConfirm`) that says what
+ * happens; both run through `useSharedProjectActions.ts`, as the library's cards do.
+ *
  * Every call to the server is a dynamic `import('@/features/sharing/sharingClient')`, the
  * account windows' idiom (ADR 0188).
  *
- * Precedent: Google Docs' share dialog, its roles, its "Remove access" and its request flow
- * (`reference/shared-projects-grounding-2026-09-23.md` part A §1, §2, §3, §8 and §9), as the
- * owner passed it on 2026-09-23 (ADR 0236 §1 points 2 and 9, the checkpoint's screens 3, 4
- * and 6).
+ * Precedent: Google Docs' share dialog, its roles, its "Remove access", its ownership transfer
+ * that the new owner accepts, and its request flow (`reference/shared-projects-grounding-
+ * 2026-09-23.md` part A §1, §2, §3, §8 and §9), as the owner passed it on 2026-09-23 (ADR 0236
+ * §1 points 2 and 9, the checkpoint's screens 3, 4, 6 and 13).
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { groupDocumentsByProject, type Project } from '@katib/core'
+import { Bidi } from '@katib/ui'
 import { StudioWindow } from '@/shared/StudioWindow'
 import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { useStudio } from '@/features/session/StudioProvider'
 import { errorNotice, infoNotice } from '@/features/session/notice'
 import { useAccountContext } from '@/features/account/react/AccountContext'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
+import { useInlineConfirm } from '@/shared/useInlineConfirm'
+import { focusableWithin } from '@/shared/focusableWithin'
+import { useSharedProjectActions } from './useSharedProjectActions'
 import type {
   AccessRequest,
   LinkAccess,
@@ -58,6 +69,14 @@ const SHARE_ROLES: readonly ShareRole[] = ['editor', 'commenter', 'viewer']
 
 /** The role menu's last row, beside the three roles. */
 const REMOVE = 'remove'
+
+/** What happens to the history when the owner stops sharing (S-8, `keepProjectHere`). */
+const HISTORY_COMES_HERE = 'Its named versions and its most recent versions come to this computer, and older ones are deleted.'
+
+/** The owner's rows in another person's role menu (S-8): asking them to become the owner, or
+ *  taking that request back while it waits for them. */
+const TRANSFER = 'transfer'
+const CANCEL_TRANSFER = 'cancel-transfer'
 
 export interface ShareWindowProps {
   open: boolean
@@ -98,12 +117,22 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
   const [busy, setBusy] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const moving = useRef<Promise<string | null> | null>(null)
+  const actions = useSharedProjectActions()
+  /** The person the owner chose to make the owner, waiting for "Transfer" (S-8). */
+  const [transferTo, setTransferTo] = useState<ProjectPerson | null>(null)
   const emailsId = useId()
   const roleId = useId()
   const noteId = useId()
   const accessId = useId()
   const peopleHeadingId = useId()
   const requestsHeadingId = useId()
+  const offerHeadingId = useId()
+  const transferHeadingId = useId()
+  const transferRef = useRef<HTMLElement | null>(null)
+  // The confirmation takes focus as it appears, as `useInlineConfirm`'s own does.
+  useEffect(() => {
+    if (transferTo && transferRef.current) focusableWithin(transferRef.current)[0]?.focus()
+  }, [transferTo])
 
   const load = useCallback(async (id: string) => {
     const { fetchPeople, fetchRequests } = await client()
@@ -121,6 +150,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
       setNotify(true)
       setSendError(null)
       setBusy(false)
+      setTransferTo(null)
       return
     }
     if (sharedId) void load(sharedId)
@@ -136,9 +166,15 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
           generalAccess: 'off',
           people: [{ userId: person.id, name: person.name.trim() || person.email, email: person.email, role: 'owner' }],
           waiting: [],
+          transfer: null,
         }
       : null
   const mayShare = view !== null && (view.role === 'owner' || view.role === 'editor')
+  const isOwner = view?.role === 'owner'
+  /** Someone in the project by membership, not only by its link: they can leave it (S-8). */
+  const isMember = view !== null && person !== null && view.people.some((row) => row.userId === person.id)
+  const ownerRow = view?.people.find((row) => row.role === 'owner') ?? null
+  const offeredToMe = sharedId !== null && person !== null && view?.transfer?.userId === person.id
 
   /** The project's id on the server, moving it there the first time. `null`: it could not be. */
   const ensureShared = (): Promise<string | null> => {
@@ -205,11 +241,46 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     await load(id)
   }
 
-  const onPersonRole = (row: ProjectPerson, value: string) =>
+  const onPersonRole = (row: ProjectPerson, value: string) => {
+    // Asking someone to become the owner is confirmed first, in place (S-8).
+    if (value === TRANSFER) {
+      setTransferTo(row)
+      return
+    }
     void act(async (id) => {
-      const { changeRole, removeAccess } = await client()
+      const { cancelTransfer, changeRole, removeAccess } = await client()
+      if (value === CANCEL_TRANSFER) return cancelTransfer(id)
       return value === REMOVE ? removeAccess(id, row.userId) : changeRole(id, row.userId, value as ShareRole)
     })
+  }
+
+  const transfer = (row: ProjectPerson) => {
+    setTransferTo(null)
+    void act(async (id) => {
+      const { transferOwnership } = await client()
+      return transferOwnership(id, row.userId)
+    })
+  }
+
+  const answerTransfer = (accept: boolean) =>
+    void act(async (id) => {
+      const { answerTransfer } = await client()
+      return answerTransfer(id, accept)
+    })
+
+  const title = project?.title ?? ''
+  // Stopping waits for the last changes and the history (S-8): the button waits with it.
+  const [stopping, setStopping] = useState(false)
+  const stop = useInlineConfirm(() => {
+    if (!sharedId) return
+    setStopping(true)
+    void actions.stopSharing(sharedId, title).finally(() => setStopping(false))
+  })
+  const leaving = useInlineConfirm(() => {
+    if (!sharedId) return
+    onClose()
+    void actions.leave(sharedId, title)
+  })
 
   const onWaitingRole = (row: WaitingAddress, value: string) =>
     void act(async (id) => {
@@ -248,12 +319,34 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     }
   }
 
-  const title = project ? `Share “${project.title}”` : 'Share'
+  const windowTitle = project ? `Share “${project.title}”` : 'Share'
 
   return (
-    <StudioWindow open={open} title={title} onClose={onClose} variant="share">
+    <StudioWindow open={open} title={windowTitle} onClose={onClose} variant="share">
       <div className="share-form">
         {!sharedId && <p className="w-note">Sharing moves this project to the Katib server. This computer keeps a copy.</p>}
+
+        {offeredToMe && (
+          <section className="share-section" aria-labelledby={offerHeadingId}>
+            <p id={offerHeadingId} className="w-value">
+              {ownerRow ? (
+                <>
+                  <Bidi>{ownerRow.name}</Bidi> wants to make you the owner of this project.
+                </>
+              ) : (
+                'You are asked to become the owner of this project.'
+              )}
+            </p>
+            <div className="share-row">
+              <button type="button" className="ed-control" onClick={() => answerTransfer(true)}>
+                Accept
+              </button>
+              <button type="button" className="ed-control" onClick={() => answerTransfer(false)}>
+                Decline
+              </button>
+            </div>
+          </section>
+        )}
 
         {mayShare && (
           <form className="share-add" onSubmit={(event) => void send(event)}>
@@ -362,6 +455,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
                       {row.userId === person?.id ? `${row.name} (you)` : row.name}
                     </span>
                     {row.name !== row.email && <span className="w-meta">{row.email}</span>}
+                    {view.transfer?.userId === row.userId && <span className="w-meta">Pending owner</span>}
                   </span>
                   {row.role === 'owner' || !mayShare ? (
                     <span className="w-meta">{ROLE_LABELS[row.role]}</span>
@@ -373,6 +467,12 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
                       onChange={(event) => onPersonRole(row, event.target.value)}
                     >
                       <RoleOptions />
+                      {isOwner &&
+                        (view.transfer?.userId === row.userId ? (
+                          <option value={CANCEL_TRANSFER}>Cancel ownership transfer</option>
+                        ) : (
+                          <option value={TRANSFER}>Transfer ownership</option>
+                        ))}
                       <option value={REMOVE}>Remove access</option>
                     </select>
                   )}
@@ -439,11 +539,76 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
           </section>
         )}
 
+        {transferTo && (
+          <section className="share-section" ref={transferRef} aria-labelledby={transferHeadingId}>
+            <p id={transferHeadingId} className="w-value">
+              Make <Bidi>{transferTo.name}</Bidi> the owner?
+            </p>
+            <p className="w-note">They get an email and must accept. When they do, you become an editor.</p>
+            <div className="share-row">
+              <button type="button" className="ed-control" onClick={() => transfer(transferTo)}>
+                Transfer
+              </button>
+              <button type="button" className="ed-control" onClick={() => setTransferTo(null)}>
+                Cancel
+              </button>
+            </div>
+          </section>
+        )}
+
         <div className="share-row">
           <button type="button" className="ed-control" onClick={() => void copyLink()}>
             Copy link
           </button>
         </div>
+
+        {sharedId && isOwner && (
+          <section className="share-section" ref={stop.ref}>
+            {stop.isConfirming ? (
+              <>
+                <p className="w-note">Everyone else loses access. The project stays on this computer as your own.</p>
+                <p className="w-note">{HISTORY_COMES_HERE}</p>
+                <div className="share-row">
+                  <button type="button" className="ed-control" onClick={stop.confirm}>
+                    Stop sharing
+                  </button>
+                  <button type="button" className="ed-control" onClick={stop.cancel}>
+                    Cancel
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="share-row">
+                <button type="button" className="ed-control" disabled={stopping} onClick={stop.request}>
+                  Stop sharing
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+        {sharedId && isMember && !isOwner && (
+          <section className="share-section" ref={leaving.ref}>
+            {leaving.isConfirming ? (
+              <>
+                <p className="w-note">You lose access to this project, and it is removed from this computer.</p>
+                <div className="share-row">
+                  <button type="button" className="ed-control" onClick={leaving.confirm}>
+                    Leave
+                  </button>
+                  <button type="button" className="ed-control" onClick={leaving.cancel}>
+                    Cancel
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="share-row">
+                <button type="button" className="ed-control" onClick={leaving.request}>
+                  Leave
+                </button>
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </StudioWindow>
   )

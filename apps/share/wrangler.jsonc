@@ -15,6 +15,9 @@
 // never written here: BETTER_AUTH_SECRET (without it every /api/auth/* answers 503),
 // GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (without both, Google is not offered).
 //
+// Members (S-8, ADR 0236): migration 0004 (ownership transfers) is applied by that same command,
+// BEFORE the deploy that carries S-8: the people route reads its table.
+//
 // Shared projects (S-3, ADR 0236): a second Durable Object class, `ProjectRoom`, one per shared
 // project, added by the migration tag "v2" (applied by `wrangler deploy` itself), and the R2
 // bucket `katib-project-history` for its history snapshots, which must exist before the first

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { D1ProjectStore, releaseProjectsBeforeAccountDeletion } from './projectsStore'
+import { D1ProjectStore, ownsSharedProjectsMessage, releaseProjectsBeforeAccountDeletion } from './projectsStore'
 import { count, insertAccessRequest, insertInvitation, insertMember, insertProject, insertUser } from './testSupport/projectFixtures'
 import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sqliteD1'
 
@@ -62,14 +62,15 @@ describe.skipIf(!DatabaseSync)('D1ProjectStore', () => {
     expect(await store.accessFor('nope', 'ana')).toBeNull()
   })
 
-  it('counts only the projects a person owns that someone else is in', async () => {
+  it('names only the projects a person owns that someone else is in, and lists those they own alone (S-8)', async () => {
     const { sqlite, store } = build()
     insertProject(sqlite, 'alone', 'ana')
-    expect(await store.countProjectsOwnedWithOthers('ana')).toBe(0)
+    expect(await store.projectsOwnedWithOthers('ana')).toEqual([])
     insertProject(sqlite, 'shared', 'ana')
     insertMember(sqlite, 'shared', 'ben', 'viewer')
-    expect(await store.countProjectsOwnedWithOthers('ana')).toBe(1)
-    expect(await store.countProjectsOwnedWithOthers('ben')).toBe(0)
+    expect(await store.projectsOwnedWithOthers('ana')).toEqual(['Project shared'])
+    expect(await store.projectsOwnedWithOthers('ben')).toEqual([])
+    expect(await store.projectsOwnedAlone('ana')).toEqual(['alone'])
   })
 
   it('exports one person\'s memberships, sent invitations and access requests — nobody else\'s (S-4)', async () => {
@@ -108,7 +109,13 @@ describe.skipIf(!DatabaseSync)('releaseProjectsBeforeAccountDeletion', () => {
     insertMember(sqlite, 'shared', 'ben', 'editor')
     insertProject(sqlite, 'alone', 'ana')
 
-    expect(await releaseProjectsBeforeAccountDeletion(store, 'ana')).toEqual({ ok: false, reason: 'owns-shared-project' })
+    const purged: string[] = []
+    const purge = async (projectId: string) => {
+      purged.push(projectId)
+      return true
+    }
+    expect(await releaseProjectsBeforeAccountDeletion(store, 'ana', purge)).toEqual({ ok: false, reason: 'owns-shared-project', projects: ['Project shared'] })
+    expect(purged).toEqual([])
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project`)).toBe(2)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE user_id = 'ana'`)).toBe(2)
   })
@@ -123,8 +130,19 @@ describe.skipIf(!DatabaseSync)('releaseProjectsBeforeAccountDeletion', () => {
     insertInvitation(sqlite, 'inv-bens', 'bens', 'ana') // sent while ana owned it, before a transfer
     insertProject(sqlite, 'cys', 'cy')
     insertAccessRequest(sqlite, 'cys', 'ana')
+    // S-8: a transfer of ownership waiting for ana, on someone else's project.
+    sqlite.prepare(`INSERT INTO ownership_transfer (project_id, from_user_id, to_user_id, created_at) VALUES ('bens', 'ben', 'ana', 1)`).run()
 
-    expect(await releaseProjectsBeforeAccountDeletion(store, 'ana')).toEqual({ ok: true })
+    const purged: string[] = []
+    expect(
+      await releaseProjectsBeforeAccountDeletion(store, 'ana', async (projectId) => {
+        purged.push(projectId)
+        return true
+      }),
+    ).toEqual({ ok: true })
+    // The project ana owned alone leaves the server with its data (S-8), no one else's.
+    expect(purged).toEqual(['anas-own'])
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM ownership_transfer`)).toBe(0)
 
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = 'anas-own'`)).toBe(0)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM invitation WHERE id = 'inv-own'`)).toBe(0)
@@ -137,5 +155,16 @@ describe.skipIf(!DatabaseSync)('releaseProjectsBeforeAccountDeletion', () => {
     // And now the account itself can go: nothing refers to it any more.
     sqlite.prepare(`DELETE FROM "user" WHERE id = 'ana'`).run()
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = 'ana'`)).toBe(0)
+  })
+})
+
+describe('the refusal to delete an account (S-8)', () => {
+  it('names the one shared project, or each of them, and says what to do first', () => {
+    expect(ownsSharedProjectsMessage(['Episode 12'])).toBe(
+      'You own “Episode 12”, which other people are in. Transfer ownership or stop sharing it, then delete your account.',
+    )
+    expect(ownsSharedProjectsMessage(['Episode 12', 'Launch'])).toBe(
+      'You own shared projects that other people are in: “Episode 12”, “Launch”. Transfer ownership or stop sharing each one, then delete your account.',
+    )
   })
 })

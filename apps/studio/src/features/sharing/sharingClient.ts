@@ -1,7 +1,8 @@
 /**
  * Talking to the server about sharing (S-5, ADR 0236 §1 points 2, 3 and 10): the routes in
- * `apps/share/src/sharingRoutes.ts`, S-3's `POST /api/projects` and, since S-7, a shared
- * document's version history (`historyRoutes.ts`), called with plain `fetch`
+ * `apps/share/src/sharingRoutes.ts`, S-3's `POST /api/projects`, since S-7 a shared
+ * document's version history (`historyRoutes.ts`), and since S-8 the members' own acts (an
+ * ownership transfer and its answer, leaving, stopping sharing, deleting), called with plain `fetch`
  * and `credentials: "include"` exactly as `features/account/accountClient.ts` calls Better
  * Auth's, from the same server address, and like it reached only through a dynamic `import()`
  * (the Share dialog, the library's shared projects, the "You need access" window, and the
@@ -60,6 +61,8 @@ export interface ProjectPeople {
   generalAccess: LinkAccess
   people: ProjectPerson[]
   waiting: WaitingAddress[]
+  /** Who an ownership transfer waits for (S-8), or `null`. */
+  transfer: { userId: string } | null
 }
 
 export interface AccessRequest {
@@ -198,6 +201,7 @@ export async function fetchPeople(projectId: string): Promise<ProjectPeople | nu
       waiting: body.pending.filter(
         (item): item is WaitingAddress => isRecord(item) && isString(item.id) && isString(item.email) && isShareRole(item.role),
       ),
+      transfer: isRecord(body.transfer) && isString(body.transfer.userId) ? { userId: body.transfer.userId } : null,
     }
   } catch {
     return null
@@ -232,7 +236,8 @@ export function changeRole(projectId: string, userId: string, role: ShareRole): 
 }
 
 export function removeAccess(projectId: string, userId: string): Promise<Outcome> {
-  return change('DELETE', projectPath(projectId, `/people/${encodeURIComponent(userId)}`), undefined, 'Access could not be removed. Try again.')
+  // The person removed gets an email (S-8), in the studio's language.
+  return change('DELETE', projectPath(projectId, `/people/${encodeURIComponent(userId)}`), { lang: 'en' }, 'Access could not be removed. Try again.')
 }
 
 export function changeWaitingRole(projectId: string, waitingId: string, role: ShareRole): Promise<Outcome> {
@@ -273,6 +278,41 @@ export function declineRequest(projectId: string, userId: string): Promise<Outco
 /** `POST /api/projects/:id/requests` — "Request access". */
 export function requestAccess(projectId: string): Promise<Outcome> {
   return change('POST', projectPath(projectId, '/requests'), { lang: 'en' }, 'The request could not be sent. Try again.')
+}
+
+// ---------------------------------------------------------------------------
+// Members (S-8)
+// ---------------------------------------------------------------------------
+
+/** `POST /api/projects/:id/transfer` — the owner asks a member to become the owner. */
+export function transferOwnership(projectId: string, userId: string): Promise<Outcome> {
+  return change('POST', projectPath(projectId, '/transfer'), { userId, lang: 'en' }, 'Ownership could not be transferred. Try again.')
+}
+
+/** `DELETE /api/projects/:id/transfer` — the owner takes the request back. */
+export function cancelTransfer(projectId: string): Promise<Outcome> {
+  return change('DELETE', projectPath(projectId, '/transfer'), undefined, 'The transfer could not be cancelled. Try again.')
+}
+
+/** `POST /api/projects/:id/transfer/accept|decline` — the person asked answers. */
+export function answerTransfer(projectId: string, accept: boolean): Promise<Outcome> {
+  return change('POST', projectPath(projectId, `/transfer/${accept ? 'accept' : 'decline'}`), {}, 'Your answer could not be sent. Try again.')
+}
+
+/** `POST /api/projects/:id/leave`. */
+export function leaveProject(projectId: string): Promise<Outcome> {
+  return change('POST', projectPath(projectId, '/leave'), {}, 'You could not leave the project. Try again.')
+}
+
+/** `POST /api/projects/:id/stop-sharing` — the owner's own copy is already on their machine. */
+export function stopSharing(projectId: string): Promise<Outcome> {
+  // Everyone taken out gets an email, in the studio's language.
+  return change('POST', projectPath(projectId, '/stop-sharing'), { lang: 'en' }, 'Sharing could not be stopped. Try again.')
+}
+
+/** `DELETE /api/projects/:id` — deleted for everyone; the owner's copy goes to their Trash. */
+export function deleteSharedProject(projectId: string): Promise<Outcome> {
+  return change('DELETE', projectPath(projectId), { lang: 'en' }, 'The project could not be deleted. Try again.')
 }
 
 // ---------------------------------------------------------------------------

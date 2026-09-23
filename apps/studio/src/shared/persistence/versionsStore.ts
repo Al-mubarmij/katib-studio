@@ -11,8 +11,9 @@ import { readJsonStrict, writeJsonVerified } from './verifiedLocalStore'
  */
 export const VERSIONS_KEY = 'katib.versions.v1'
 
-/** Newest versions are kept first (index 0); older ones are dropped past this cap. */
-const MAX_VERSIONS_PER_DOC = 50
+/** Newest versions are kept first (index 0); older ones are dropped past this cap. Also the
+ *  most a shared document brings back of its history when it leaves the server (S-8). */
+export const MAX_VERSIONS_PER_DOC = 50
 
 /**
  * Every stored version, with each snapshot read FORWARD (ADR 0170): a checkpoint saved

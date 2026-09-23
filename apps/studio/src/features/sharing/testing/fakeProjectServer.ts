@@ -165,6 +165,17 @@ export class FakeProjectServer {
     const server = new FakeSocket()
     const line: Line = { person, studio, server, toServer: [] }
     server.onSend = () => this.schedule()
+    // The server closes this socket itself (S-8: a person removed, the project off the
+    // server): the studio hears the close with its code on the next turn, as a browser does.
+    server.onClose = (code) => {
+      if (!this.lines.includes(line)) return
+      this.lines = this.lines.filter((candidate) => candidate !== line)
+      void this.core.onClose(server)
+      setTimeout(() => {
+        studio.readyState = 3
+        studio.fire('close', { code })
+      }, 0)
+    }
     this.lines.push(line)
     this.core.accept(server, person)
     setTimeout(() => {
