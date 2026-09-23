@@ -60,22 +60,24 @@ never from here.
 
 ## 3. The active unit
 
-**`road-0b`, the reader's link (roadmap rank 9, ADR 0234, ADR 0235).** What has landed: T1,
-writing together, on 2026-09-18, walked on the deployed app, so a writer can hand out an
-invitation and write with up to four people at once through share.katibstudio.com, which cannot
-read the writing; and L-1, the server side of the reader's link, live on the same host. The
-reader's link is the second of the owner's two links: whoever opens it reads the hand-off page
-and leaves comments that come back onto the writer's page. What is left, in order: L-2, the
-studio's side (`Send a page…` on the Hand off page, the address, the pages sent and their state,
-take back); L-3, the comments back onto the page; L-4, the breach runbook and the walk. L-2 is
-unstarted: the builder that began on 2026-09-18 wrote nothing before the session ended; its brief
-is `reference/readers-link-brief-l-2-2026-09-23.md`, ready to hand out. The unit table is
-ADR 0235 §6; read it before doing anything. Builders are subagents from pinned briefs; the main
-session reviews, runs the gate, commits and deploys. Stop line: the reader's link walked end to
-end on the deployed app, comments back on the page; then C2 resumes. §1's last sentence still
-waits on the owner's wording (A21).
+**`T1`, writing together (roadmap rank 8, ADR 0234, ADR 0235), reopened on 2026-09-23 by the owner's
+ruling.** What has landed and is live: a writer hands out an invitation and up to four people write
+with them at once through share.katibstudio.com, which cannot read the writing (T1-1 to T1-5, walked
+on the deployed app); the server side of the reader's link (L-1). What the owner overturned on
+seeing it: the guest got screens of their own, an arrival screen, a page and an ended screen. The
+ruling: the guest opens the same studio, no new template or view (ADR 0235 §5). What is left, in
+order: T1-6, the guest lands in the same studio with the writer's project, grounded first in one
+pass, then built and walked in two tabs; then `road-0b`, the reader's link in the studio (L-2, brief
+on disk at `reference/readers-link-brief-l-2-2026-09-23.md`, unstarted; L-3 the comments back; L-4
+the runbook and the walk); then C2 resumes. The unit table is ADR 0235 §6. The owner's order for
+the next session, given 2026-09-23: before it does anything, its first message tells the owner what
+has landed, what is left and what it will do first, and waits for the owner's word. Builders are
+subagents from pinned briefs; the main session reviews, runs the gate, commits and deploys. Stop
+line for T1-6: a guest opens the invitation and lands in the same studio with the writer's project,
+writes live, and their browser holds nothing after the tab closes, walked on the deployed app.
+§1's last sentence still waits on the owner's wording (A21).
 
-**Paused behind it: C2, the web page, the Section-Stack (roadmap rank 10, ADR 0202, ADR 0210).** The five
+**Paused behind both links: C2, the web page, the Section-Stack (roadmap rank 10, ADR 0202, ADR 0210).** The five
 typed sections and the paginated page shipped (ADR 0210); the row is `deviated` until the
 responsive page frame lands, the instrument part 5 I3 names. One ADR and one commit,
 grounded first (ADR 0222 §5), declared through the frame seam ADR 0233 built, walked in a
