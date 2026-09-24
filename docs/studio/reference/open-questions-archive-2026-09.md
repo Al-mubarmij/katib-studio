@@ -820,3 +820,17 @@ login arrives). The case is
    names a company. Facts: `../research/holding-someone-elses-unpublished-work.md` §6.
 3. **The order.** Recommended and already in the roadmap: T0 and `road-0b` straight after C2;
    T1 after the copywriting rows; T2 after T1. One line moves any of them.
+
+## A25 as it stood on 2026-09-24, moved the same day
+
+_Answered by the owner on 2026-09-24: there is no lawyer and there will be none. The session had written the lawyer's read into ADR 0236 without asking; the two points stay unconfirmed in ADR 0236's stated limits, and sign-in opened to everyone the same day (ADR 0236 §5). The text below is the row as it stood._
+
+### A25. A lawyer's read before shared projects open to the public (ADR 0236; NEW, 2026-09-23)
+
+Shared projects hold accounts and people's writing on the studio's server, and the privacy
+page names you as the one who holds the data. The grounding (`reference/shared-projects-grounding-2026-09-23.md`
+part B) could not settle two things, and a lawyer should read them before S-11 opens the
+switch: whether a seven-day sign-in cookie needs a consent banner under the UK's rules, and
+what Saudi Arabia's data protection law asks, since its regulator's pages would not load.
+Nothing is built on either before then. The terms of use and the rewritten privacy page (S-10)
+go to the same lawyer.

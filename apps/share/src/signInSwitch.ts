@@ -1,6 +1,6 @@
 /**
- * The switch (ADR 0236 §5): until S-11 opens it, only the addresses on an allow-list can
- * sign in. Two variables, read strictly: `SIGN_IN` is `"open"` or anything else, which
+ * The switch (ADR 0236 §5): open, everyone may sign in (the owner's ruling of 2026-09-24);
+ * closed, only the addresses on an allow-list can. Two variables, read strictly: `SIGN_IN` is `"open"` or anything else, which
  * means `"allow-list"` (the safe default, so a typo never opens sign-in to everyone);
  * `SIGN_IN_ALLOW` is a comma-separated list of email addresses, compared without case,
  * as Better Auth itself lowercases every address it stores.

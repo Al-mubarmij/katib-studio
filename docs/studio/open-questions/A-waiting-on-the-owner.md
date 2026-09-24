@@ -40,16 +40,6 @@ your word meanwhile. Proposed line: **"Agents: Opus 5.5 takes the harder buildin
 units, Sonnet the easier ones and the muscle, each from a pinned brief; the main session
 orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server.
 
-### A25. A lawyer's read before shared projects open to the public (ADR 0236; NEW, 2026-09-23)
-
-Shared projects hold accounts and people's writing on the studio's server, and the privacy
-page names you as the one who holds the data. The grounding (`reference/shared-projects-grounding-2026-09-23.md`
-part B) could not settle two things, and a lawyer should read them before S-11 opens the
-switch: whether a seven-day sign-in cookie needs a consent banner under the UK's rules, and
-what Saudi Arabia's data protection law asks, since its regulator's pages would not load.
-Nothing is built on either before then. The terms of use and the rewritten privacy page (S-10)
-go to the same lawyer.
-
 ### A21. One sentence in NOW §1 waits on the owner's wording (ADR 0234, ADR 0235, ADR 0236)
 
 The owner ordered co-writing and the reader's link built on 2026-09-17, so the work can now

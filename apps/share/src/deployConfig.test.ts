@@ -21,7 +21,9 @@ describe('wrangler.jsonc', () => {
     expect(uncommented).not.toContain('SIGN_IN_ALLOW')
   })
 
-  it('keeps the switch itself closed by default', () => {
-    expect(config).toContain('"SIGN_IN": "allow-list"')
+  // Sign-in is open to everyone on the owner's ruling of 2026-09-24 (ADR 0236 §5); closing
+  // it again is a ruling too, so it changes here and in the ADR together.
+  it('keeps sign-in open to everyone', () => {
+    expect(config).toContain('"SIGN_IN": "open"')
   })
 })
