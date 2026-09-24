@@ -25,6 +25,7 @@ import {
   removeDocumentFromProject,
   renameProject,
   reorderProjectDocuments,
+  unshareProject,
   withDefaultProject,
   withProjectNamed,
   withProjectType,
@@ -269,6 +270,19 @@ describe('renameProject', () => {
   it('records that the writer has named it, so the first save stops asking', () => {
     expect(projectIsNamed(p)).toBe(false)
     expect(projectIsNamed(renameProject(p, 'The Column', NOW))).toBe(true)
+  })
+})
+
+describe('unshareProject (S-8\'s stated limit: an unlinked copy stays a project of its own)', () => {
+  const p = createProject({ id: 'series', now: NOW, title: 'Series' })
+
+  it('drops sharedId and keeps everything else', () => {
+    const shared: Project = { ...p, sharedId: 'srv-1' }
+    expect(unshareProject(shared)).toEqual(p)
+  })
+
+  it('returns the SAME reference (no-op) for a project never shared', () => {
+    expect(unshareProject(p)).toBe(p)
   })
 })
 

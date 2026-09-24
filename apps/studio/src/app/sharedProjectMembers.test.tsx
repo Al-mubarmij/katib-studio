@@ -164,6 +164,10 @@ function serve(server: FakeProjectServer, userId: string, extra: Partial<FakeSha
         pending: [],
       },
     },
+    // The account's own list of shared projects (`GET /api/projects`), as it would really
+    // read while this person is still in it — a removed person's linked copy (the remains
+    // brief) reads this to tell an actually-stale link apart from one that is merely open.
+    projects: [{ id: SHARED_ID, name: 'Episode 12', role: PEOPLE[userId]!.role, ownerId: 'ana', ownerName: PEOPLE.ana!.name, updatedAt: Date.parse(AT) }],
     ...extra,
   })
   const answer = fakeSharingFetch(sharing)

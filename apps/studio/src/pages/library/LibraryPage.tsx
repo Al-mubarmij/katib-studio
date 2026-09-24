@@ -56,6 +56,8 @@ import { useSharedProjects } from '@/features/sharing/react/useSharedProjects'
 import { useOpenSharedProject } from '@/features/sharing/react/useOpenSharedProject'
 import { useSharedProjectActions } from '@/pages/share/useSharedProjectActions'
 import { ProjectRow, SharedProjectRow } from './ProjectRow'
+import { infoNotice } from '@/features/session/notice'
+import { useStudioStorage } from '@/shared/persistence/studioStorage'
 import { frontDoorProjects, libraryEntries, offerableProjects } from './projectsView'
 import { SearchResults } from './SearchResults'
 import { BackCatalogueImport } from './BackCatalogueImport'
@@ -131,6 +133,9 @@ export function LibraryPage() {
     openBackCatalogueImport,
     closeBackCatalogueImport,
     importBackCatalogue,
+    showNotice,
+    refreshProjects,
+    refreshLibrary,
   } = useStudio()
 
   // The production kinds a writer may start, and the Formats older writing can be
@@ -201,6 +206,7 @@ export function LibraryPage() {
   // for a signed-in writer (`useSharedProjects`). Otherwise `sharing` is null and the list is
   // the front door's own rows, unmarked: nothing of sharing for a writer who never signs in.
   const account = useAccountContext()
+  const storage = useStudioStorage()
   const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
   // Read again after this person leaves or deletes a shared project here (S-8).
   const [listingsRead, setListingsRead] = useState(0)
@@ -211,6 +217,23 @@ export function LibraryPage() {
     () => libraryEntries(rows, accountsShown ? { listings, myId } : null, sharedWithMeOnly && listings !== null),
     [rows, accountsShown, listings, myId, sharedWithMeOnly],
   )
+  // A REMOVED PERSON'S LINKED COPY, the other way it is found (the remains brief, ADR 0236 §6
+  // "Stated limits"): the live path (`sharedProjectsEngine.ts`'s `ended`) catches it while the
+  // project is open; this is the next time the library reads the account's own list and a
+  // project this machine still links to is no longer in it. `storage.live.unlinkStaleLinks`
+  // does the finding and the unlinking together, over the raw local project store, never the
+  // merged list `rows` reads (which also shows a project currently held live, still `shared`
+  // there but not stale — that is not what this is for). Self-correcting: once unlinked, a
+  // project carries no `sharedId`, so there is nothing left to find next time.
+  useEffect(() => {
+    if (!accountsShown || listings === null) return
+    void storage.live.unlinkStaleLinks(listings.map((listing) => listing.id)).then(async (unlinked) => {
+      if (unlinked.length === 0) return
+      await refreshProjects()
+      await refreshLibrary()
+      for (const { title } of unlinked) showNotice(infoNotice(`“${title}” is no longer shared. It is on this computer only.`))
+    })
+  }, [accountsShown, listings, storage, showNotice, refreshProjects, refreshLibrary])
   // A shared project opens through the server (S-6a): the server's own cards, and a project
   // this machine shared, which S-5 marked with the server's id and which from then on is
   // never opened from its local copy. Every other card opens as it always has.

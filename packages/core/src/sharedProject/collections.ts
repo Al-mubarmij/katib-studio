@@ -238,9 +238,22 @@ export function commentFromRecord(properties: Readonly<Record<string, unknown>>)
  * changes or removes only their own; on someone else's comment a change that is not only
  * replies is refused. Deleting a comment takes its replies with it, and only its author (or an
  * editor or the owner) may.
+ *
+ * A RESOLVED COMMENT TAKES NO NEW REPLY (the remains brief, ADR 0236 §6 "Stated limits"), on
+ * the server exactly as in the studio: `CommentReplies.tsx` never offers Reply once a
+ * comment's `state` is `'resolved'`, for every role alike, and this is that same rule
+ * enforced here — before the editor short-circuit below, so it binds an editor and the owner
+ * too. Reopening it first (a change that itself sets `state` back to `'open'`) is the only
+ * way in; removing a reply (its property set to `null`) is never blocked by this, only adding
+ * or changing one is.
  */
 export function mayWriteRecord(role: ProjectRole | null, userId: string, op: RecordOp, stored: RecordProperties | undefined): boolean {
   if (!mayWriteCollection(role, op.collection)) return false
+  if (op.op === 'set' && stored?.state === 'resolved' && op.properties.state !== 'open') {
+    for (const [key, value] of Object.entries(op.properties)) {
+      if (isReplyProperty(key) && value !== null) return false
+    }
+  }
   if (may(role, 'edit')) return true
   // A commenter, on a comment: a new one names them, and one that stands must be theirs.
   if (op.op === 'delete') return stored !== undefined && commentAuthorId(stored) === userId

@@ -303,6 +303,20 @@ export function reconcileProjectDocumentOrder<T extends { id: string; projectId?
 }
 
 /**
+ * Take the server's link off a project, keeping everything else exactly as it is: what Stop
+ * sharing leaves the owner's copy (`keepProjectHere` in `apps/studio`), and what a copy this
+ * machine still points at is left as, once the server itself is out of reach — access ended
+ * (a member removed, S-8's stated limit) or the account's own list no longer holds it. Returns
+ * the SAME reference (no-op) when the project carries no `sharedId`, so a caller can skip the
+ * write.
+ */
+export function unshareProject(project: Project): Project {
+  if (project.sharedId === undefined) return project
+  const { sharedId: _link, ...rest } = project
+  return rest
+}
+
+/**
  * Rename a project. Returns the SAME reference (no-op) when the trimmed title is
  * unchanged or empty — a project always keeps a name, so a blank rename is refused
  * rather than storing an untitled row.

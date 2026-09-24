@@ -7,43 +7,6 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 
 | Date | Row | Kind | What | ADR | Commit |
 |---|---|---|---|---|---|
-| 2026-09-04 | — | landed | Paragraph direction, on the toolbar: the one Arabic control every product puts there | 0175 | 1fe95ddf |
-| 2026-09-04 | — | records | The research index goes back to one line per entry | 0154 | 330f7643 |
-| 2026-09-04 | — | landed | A Word file comes back in as a document | 0179 | 3bc8091b |
-| 2026-09-04 | — | records | ADR 0176: record the second-project-type check against the Campaign | 0176 | e7084efb |
-| 2026-09-04 | — | landed | The findings offer their fix, on the row, only where there is exactly one | 0176 | 015ba300 |
-| 2026-09-04 | — | landed | Dependency updates arrive from the root, grouped | 0178 | 836b62b8 |
-| 2026-09-04 | — | landed | The slot and its published cap | 0177 | 49d07af5 |
-| 2026-09-04 | — | landed | A brief usually arrives as a file | 0182 | 6996a247 |
-| 2026-09-04 | — | landed | Ideate holds the named methods, taken from their own sources | 0180 | 0474de60 |
-| 2026-09-04 | — | fixed | The Arabic-command test context declares the source-role label | 0167 | 6465f035 |
-| 2026-09-04 | — | fixed | One lazy chunk for every file import, and a budget row for it | — | 54fcb193 |
-| 2026-09-04 | — | landed | A finding you have judged stays judged, at two scopes | 0177 | 820982d6 |
-| 2026-09-04 | — | ruled | The owner's launch rulings live in the records, not only in the launch folder | 0181 | e3385988 |
-| 2026-09-04 | — | ruled | The language-equality law is the studio's, not only the website's | 0183 | e3385988 |
-| 2026-09-04 | — | ruled | The brand is the studio, in both scripts: the identity rule and the Arabic mark | 0184 | e3385988 |
-| 2026-09-04 | — | landed | Ideate carries the whole class of ways in, on demand | 0180 | 491df809 |
-| 2026-09-04 | — | records | The roadmap's shipped rows go to the archive | 0109 | 3df08ef9 |
-| 2026-09-04 | — | records | ADR numbers are claimed before the ADR is written, not guessed at the end | 0185 | c9e858f2 |
-| 2026-09-04 | — | fixed | The ledger arbitrates an ADR number collision | 0185 | 54faa152 |
-| 2026-09-04 | — | landed | The words this project spells its own way: one list per project, three ways in | 0186 | 4d7852ff |
-| 2026-09-04 | — | landed | The four reclaimed craft instruments: why you started, parked worries, the takes | 0187 | 643dddf0 |
-| 2026-09-04 | — | fixed | An ADR number collision fails one build, not every build | 0185 | 4870a288 |
-| 2026-09-04 | — | landed | What the studio downloads before the writer chooses anything | 0188 | 0e116dbe |
-| 2026-09-04 | — | fixed | The window gives the keyboard back where it came from, on the first open too | 0189 | ce1ee86a |
-| 2026-09-04 | — | fixed | The project file arrives when a file is being made or read, not when the studio opens | 0190 | 394f8e3c |
-| 2026-09-04 | — | records | §B25's summary line matches its closed items | 0190 | 4fe1a1d7 |
-| 2026-09-04 | — | fixed | The tutorial arrives when a writer opens it | 0196 | 45406171 |
-| 2026-09-04 | M12 | landed | The copy deck grows up: the note that goes out, the missing-list, and three packs | 0195 | 4c44bc85 |
-| 2026-09-04 | — | fixed | Preferences arrives when a writer opens it, now that the keyboard comes back | 0197 | 6c64d6ed |
-| 2026-09-04 | — | records | ADR 0195's size numbers are the merged head's, and the local test note | 0195 | 8d53a80c |
-| 2026-09-04 | M10 | landed | Checks are declared per Format, and copy's own checks arrive | 0191 | 0647aac6 |
-| 2026-09-04 | M6 | landed | Options carry their reasons, and the lines you kept come back on their slot | 0194 | ad5e8d3f |
-| 2026-09-04 | — | fixed | The backup-engine test waits for the write, not for a tick | — | 0a9a7a21 |
-| 2026-09-04 | M8 | landed | The reader in the brief, and the copy structures that read it | 0192 | caf726c2 |
-| 2026-09-04 | M1 | landed | Findings that read the whole job: the campaign that knows itself | 0193 | ed32e372 |
-| 2026-09-04 | — | landed | The browser suite reads the platform's own keys and extractor | — | 513dcf6d |
-| 2026-09-04 | M7 | landed | The version panel and the change note | 0198 | f1b3df59 |
 | 2026-09-04 | — | fixed | Type the version-panel test fixture as PublishVersionPanel | — | 77e399ff |
 | 2026-09-04 | row 5 | deviated | The caption draft was exempted from format-true sets; the exemption was wrong | 0081 0156 | — |
 | 2026-09-04 | M8 | deviated | Half built as a brief field and a craft reorder; the ribbon and rail are left | 0192 | — |
@@ -169,3 +132,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-09-24 | T1 | landed | S-8, members: transfer ownership accepted by the new owner, leave, stop sharing and delete for the owner alone, each waiting for the last change and bringing the project and its recent history home before the server deletes anything; emails to everyone who loses access; review sent the Opus builder back once, because stopping sharing had deleted the automatic history without saying so; the family size row re-measured to 32 kB (ADR 0129) | 0236 0129 | — |
 | 2026-09-24 | T1 | landed | S-9, comment emails, replies and mentions: replies to comments in every project; @ mentions offering the project's people; notices kept by the project's object and sent grouped after five minutes to the people the rules name; Reply and Open opening the studio on the comment; Notifications… with All, Replies and mentions, None; the Notifications window's own size row (ADR 0129) | 0236 0129 | — |
 | 2026-09-24 | T1 | landed | S-10, the old co-writing link removed (features/cowriting, the Write together window and command, ?together=, liveSession, the relay's SessionRoom by a v3 deleted_classes migration), carets kept in features/sharing; smoke.mjs smokes the project server under its old name; Help, the privacy page and the terms rewritten for accounts and shared projects, the terms marked a draft for a lawyer; the Help chunk's size row re-measured to 27 kB (ADR 0129); ADR 0235's Status records the removal | 0236 0235 0129 | — |
+| 2026-09-24 | T1 | fix | four of ADR 0236's stated limits closed: a removed person's linked copy unlinked and kept as their own; the project object's change log and per-client rows trimmed; a reply on a resolved comment refused by the server; AccountFlow's sign-in test made deterministic (10 of 10 alone) | 0236 | — |

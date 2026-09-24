@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import { canvasSchema } from '@katib/core/canvasSchema'
 import { ACCESS_ENDED_CLOSE_CODE, decodeServerFrame, PieceJoiner, readWireText, SharedProjectClient, type ServerFrame } from '@katib/core/sharedProject'
-import { moveSteps, readProjectAccess, readProjectSeed, type ProjectSeed } from './projectRoom'
+import { CLIENT_STALE_MS, moveSteps, readProjectAccess, readProjectSeed, type ProjectSeed } from './projectRoom'
 import { MAX_STEPS_BEHIND } from './projectRoomStore'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
 import {
@@ -259,6 +259,36 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     expectConverged(harness, [editor, commenter])
   })
 
+  it('refuses a new reply on a resolved comment, for a commenter and an editor alike (the remains brief)', async () => {
+    const { harness } = await setup()
+    const editor = await join(harness, 'ana', 'ana', 'editor')
+    const commenter = await join(harness, 'cam', 'cam', 'commenter')
+    const ana = { id: 'ana', name: 'ana' }
+    const cam = { id: 'cam', name: 'cam' }
+    editor.client.changeRecords([{ op: 'create', collection: 'comments', id: 'ana:1', properties: { documentId: 'd1', body: 'Mine', author: ana, state: 'resolved' } }])
+    await harness.settle()
+    expect(harness.store.liveRecords().comments!['ana:1']!.state).toBe('resolved')
+
+    const refusals: unknown[] = []
+    commenter.client.subscribe((event) => {
+      if (event.type === 'refused') refusals.push(event.reason)
+    })
+    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { 'reply:r1': { id: 'r1', body: 'Too late', author: cam } } }])
+    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { 'reply:r2': { id: 'r2', body: 'Also too late', author: ana } } }])
+    await harness.settle()
+    expect(refusals).toEqual(['not-allowed'])
+    expect(harness.store.liveRecords().comments!['ana:1']).not.toHaveProperty('reply:r1')
+    expect(harness.store.liveRecords().comments!['ana:1']).not.toHaveProperty('reply:r2')
+
+    // Reopening it first is the way in.
+    editor.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { state: 'open' } }])
+    await harness.settle()
+    commenter.client.changeRecords([{ op: 'set', collection: 'comments', id: 'ana:1', properties: { 'reply:r1': { id: 'r1', body: 'Now', author: cam } } }])
+    await harness.settle()
+    expect(harness.store.liveRecords().comments!['ana:1']).toHaveProperty('reply:r1')
+    expectConverged(harness, [editor, commenter])
+  })
+
   it('sends a studio that fell more than 10,000 steps behind the whole document, and one exactly 10,000 behind the steps', async () => {
     const { harness } = await setup()
     const ana = await join(harness, 'ana', 'ana', 'editor')
@@ -344,6 +374,20 @@ describe.skipIf(!DatabaseSync)('the project server, with several studios', () =>
     await harness.settle()
     expect(harness.store.liveRecords().comments!.c0).toEqual({ documentId: 'd1', text: 'later' })
     expectConverged(harness, [ana, ben])
+  })
+
+  it('forgets a client\'s row once it has not been heard from in a long time (the remains brief)', async () => {
+    const { harness } = await setup()
+    const ana = await join(harness, 'ana', 'ana', 'editor')
+    ana.client.changeRecords([{ op: 'set', collection: 'comments', id: 'c0', properties: { text: 'still here' } }])
+    await harness.settle()
+    expect(harness.store.clientRef(ana.client.clientId)).toBeGreaterThan(0)
+
+    // A long time passes with nothing more heard from this client — well past any real
+    // reconnect — and the next periodic write (the history's own cadence) forgets its row.
+    harness.now += CLIENT_STALE_MS + 1
+    await harness.core.writeHistory()
+    expect(harness.store.clientRef(ana.client.clientId)).toBe(0)
   })
 
   it('writes every accepted change to storage before its confirmation goes out', async () => {

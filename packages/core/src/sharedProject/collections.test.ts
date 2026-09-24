@@ -68,6 +68,19 @@ describe('writing a shared project\'s records', () => {
     expect(mayWriteRecord('editor', 'ben', set({ 'reply:r2': null }), withBoth)).toBe(true)
   })
 
+  it('refuses a new reply on a resolved comment, for a commenter and an editor alike (the remains brief)', () => {
+    const resolved = { body: 'Done', author: ana, state: 'resolved' }
+    const late = { id: 'r3', body: 'Too late', author: cam }
+    expect(mayWriteRecord('commenter', 'cam', set({ 'reply:r3': late }), resolved)).toBe(false)
+    expect(mayWriteRecord('editor', 'ben', set({ 'reply:r3': { ...late, author: { id: 'ben', name: 'Ben' } } }), resolved)).toBe(false)
+    expect(mayWriteRecord('owner', 'ben', set({ 'reply:r3': { ...late, author: { id: 'ben', name: 'Ben' } } }), resolved)).toBe(false)
+    // Reopening it in the same change still lets the reply in; removing one is never blocked.
+    expect(mayWriteRecord('editor', 'ben', set({ state: 'open', 'reply:r3': { ...late, author: { id: 'ben', name: 'Ben' } } }), resolved)).toBe(true)
+    expect(mayWriteRecord('editor', 'ben', set({ 'reply:r3': null }), { ...resolved, 'reply:r3': late })).toBe(true)
+    // Changing something else on a resolved comment is unaffected by this rule.
+    expect(mayWriteRecord('editor', 'ben', set({ body: 'Done!' }), resolved)).toBe(true)
+  })
+
   it('keeps each reply in a property of the comment\'s record, and reads them back in order (S-9)', () => {
     const early = { id: 'r2', body: 'First', createdAt: '2026-09-24T10:00:00.000Z', updatedAt: '2026-09-24T10:00:00.000Z' }
     const late = { id: 'r1', body: 'Second', createdAt: '2026-09-24T11:00:00.000Z', updatedAt: '2026-09-24T11:00:00.000Z' }

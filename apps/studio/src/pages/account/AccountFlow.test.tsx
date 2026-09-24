@@ -133,6 +133,37 @@ async function flush() {
   })
 }
 
+/** How many flushes in a row with nothing changed says the corner is truly done, not merely
+ *  between two rounds that happen to look the same (`AccountCorner` renders nothing for both
+ *  `'hidden'` and `'loading'`, so one still-blank round proves nothing on its own). */
+const SETTLE_STABLE_ROUNDS = 3
+/** A generous backstop, `SharedProjects.test.tsx`'s own `until()` deadline: a genuinely
+ *  stuck corner still fails, just not on a hair trigger. */
+const SETTLE_DEADLINE_MS = 10_000
+
+/**
+ * Flushes until the rendered page stops changing for `SETTLE_STABLE_ROUNDS` rounds running,
+ * or the deadline passes. The hook's own chain is two dynamic-import-plus-fetch rounds deep
+ * (the switch, then the session behind it) — a real `import()`, the first time a module is
+ * loaded, can cost a genuinely variable extra tick under load, which is exactly why a FIXED
+ * flush count ("two rounds, so two flushes") made "shows Sign in once the switch answers
+ * open" fail now and then: whichever content a still-pending round happens to render is
+ * compared against the round after it, so a transient match can never be mistaken for done
+ * unless it holds for several rounds running, which a still-settling chain does not do.
+ */
+async function settle() {
+  let last: string | null = null
+  let stable = 0
+  const deadline = Date.now() + SETTLE_DEADLINE_MS
+  while (Date.now() < deadline) {
+    await flush()
+    const next = document.body.innerHTML
+    stable = next === last ? stable + 1 : 0
+    last = next
+    if (stable >= SETTLE_STABLE_ROUNDS) return
+  }
+}
+
 async function mount(server: FakeServer, search = '') {
   vi.stubGlobal('fetch', fakeFetch(server))
   root = createRoot(container)
@@ -145,10 +176,7 @@ async function mount(server: FakeServer, search = '') {
       </StudioProvider>,
     )
   })
-  // The hook's own switch read, then (once open) the session read behind it — two
-  // rounds of dynamic-import-plus-fetch, so two flushes.
-  await flush()
-  await flush()
+  await settle()
 }
 
 function button(text: string): HTMLButtonElement {

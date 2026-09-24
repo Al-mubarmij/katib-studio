@@ -49,6 +49,7 @@ import { getVersion as collabVersion, sendableSteps } from 'prosemirror-collab'
 import {
   documentWordCount,
   makeVersion,
+  unshareProject,
   type CommentAuthor,
   type DocTakes,
   type DocumentSummary,
@@ -126,9 +127,11 @@ export interface SharedProjectsEngineOptions {
   stampEveryMs?: number
 }
 
-/** The parts of the door this file answers for a shared project. */
+/** The parts of the door this file answers for a shared project. `unlinkStaleLinks` (the
+ *  remains brief) is `sharedProjectsDoor.ts`'s own, straight over `own.projects` — it needs
+ *  nothing this engine holds, so it is never part of what loading it on demand answers for. */
 export type SharedProjectsDoor = Pick<StudioStorage, 'documents' | 'projects' | 'takes' | 'cuts' | 'savedLines' | 'versions'> & {
-  live: Omit<StudioStorage['live'], 'subscribe'>
+  live: Omit<StudioStorage['live'], 'subscribe' | 'unlinkStaleLinks'>
 }
 
 /** The writer's own view state: the document they last had open in each shared project. */
@@ -934,11 +937,30 @@ export function createSharedProjectsDoor(
    * The server ended this person's access (S-8). The provider hears it first, while the
    * project is still here to be closed on the page, and then the project closes. A project
    * this studio let go (`release`) is no longer held, so nothing is said.
+   *
+   * A REMOVED PERSON'S LINKED COPY (the remains brief, ADR 0236 §6 "Stated limits"): someone
+   * who shared this project from this machine, then had their access end some other way (an
+   * ownership transfer accepted, then removed), still holds a local project pointing at it
+   * (`sharedId`). The server cannot be asked for anything any more, so it stays exactly the
+   * copy this machine last held — only the link goes, `unshareProject`'s one field, as Stop
+   * sharing leaves the owner's copy (`keepProjectHere`, `pages/share/moveProjectToServer.ts`).
+   * Written straight to `own`, never through this door: by the time this runs the project is
+   * closing, not open, and routing through `projects.save` would try to send it to the server.
    */
+  async function unlinkLocalCopy(sharedId: string): Promise<Project | null> {
+    const linked = (await own.projects.list()).find((project) => project.sharedId === sharedId)
+    if (!linked) return null
+    await own.projects.save(unshareProject(linked))
+    return linked
+  }
+
   function ended(held: Held): void {
     if (helds.get(held.sharedId) !== held) return
     const project = held.live ? (held.lastProject ?? projectOf(held)) : null
-    if (project) emit({ kind: 'ended', sharedId: held.sharedId, projectId: project.id, title: project.title })
+    void unlinkLocalCopy(held.sharedId).then((linked) => {
+      const named = project ?? linked
+      if (named) emit({ kind: 'ended', sharedId: held.sharedId, projectId: named.id, title: named.title, unlinked: linked !== null })
+    })
     close(held)
   }
 

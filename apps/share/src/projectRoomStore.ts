@@ -17,9 +17,25 @@
  *  - `record`: every record, one row each, `properties` NULL once it is deleted (the
  *    tombstone `records.ts`'s rule needs).
  *  - `change`: the change log, one row per accepted change, with who made it and when. Its
- *    `seq` is the sequence number a confirmed record change carries.
+ *    `seq` is the sequence number a confirmed record change carries. Trimmed the way `step`
+ *    is (the remains brief, ADR 0236 §6 "Stated limits"): never a row `writeHistory` has not
+ *    yet read for some document, and beyond that at least `MAX_STEPS_BEHIND` of the most
+ *    recent rows, the step log's own floor, so a version's steps are never trimmed here
+ *    before they are trimmed from `step` itself (`trimChanges`, called wherever a change is
+ *    appended). Whose colours a kept version still needs does not depend on this table at
+ *    all — see `first_change` below.
  *  - `client`: the last change frame (`ref`) accepted from each client, so a frame sent
- *    again after a dropped connection is never applied twice.
+ *    again after a dropped connection is never applied twice, and when that was (`at`), so a
+ *    client not seen for `CLIENT_STALE_MS` (comfortably longer than any real reconnect: the
+ *    studio's own backoff retries for as long as the tab is open, never that long) is
+ *    forgotten at the next history write (`trimStaleClients`).
+ *  - `first_change`: the earliest `change.seq` at which each person's name was ever seen —
+ *    written once per person, on their first accepted change, and never trimmed or updated
+ *    again. `change` itself is trimmed for size, but a kept history version's colour is the
+ *    PLACE its editors first appear (`colorsFor`), which must stay the same for as long as
+ *    the version does (the project keeps every version, ADR 0236 §1 point 7); keeping this
+ *    one small row per person, forever, is what lets `change` be trimmed at all without an
+ *    old version's colours drifting once the row that first proved someone's order is gone.
  *  - `meta`: the project's id, when it was created, how far the history has been written,
  *    how far it has read the change log for each document, and the name a restore asked for
  *    until its version is written (S-7).
@@ -87,7 +103,8 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
     document_id TEXT,
     body TEXT NOT NULL
   )`,
-  `CREATE TABLE IF NOT EXISTS client (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, last_ref INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS client (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, last_ref INTEGER NOT NULL, at INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS first_change (user_id TEXT PRIMARY KEY, seq INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS history (
     document_id TEXT NOT NULL,
     seq INTEGER NOT NULL,
@@ -108,7 +125,7 @@ export const PROJECT_ROOM_SCHEMA: readonly string[] = [
 ]
 
 /** Every table the schema makes, for `clear`. */
-export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step', 'record', 'change', 'client', 'history', 'notice'] as const
+export const PROJECT_ROOM_TABLES = ['meta', 'document', 'step', 'record', 'change', 'client', 'first_change', 'history', 'notice'] as const
 
 export const PROJECT_ROOM_SQL = {
   getMeta: `SELECT value FROM meta WHERE key = ?`,
@@ -135,7 +152,13 @@ export const PROJECT_ROOM_SQL = {
   // documents the project was shared with. A body of typed steps it never needs from here.
   listChangesAfter: `SELECT seq, user_id, kind, document_id, CASE WHEN kind IN ('records', 'restore', 'move', 'create') THEN body ELSE NULL END AS body
     FROM change WHERE seq > ? AND seq <= ? ORDER BY seq`,
-  listFirstChanges: `SELECT user_id, MIN(seq) AS first FROM change GROUP BY user_id ORDER BY first, user_id`,
+  // Never a row `writeHistory` has not yet read, and never fewer than `step`'s own floor (the
+  // remains brief): `keepFrom` is the smaller of the two, worked out in `projectRoom.ts`.
+  trimChanges: `DELETE FROM change WHERE seq < ?`,
+  // Written once per person, on their first accepted change, and never touched again: the
+  // order a kept version's colours read (`peopleInOrder`) outlives `change` being trimmed.
+  insertFirstChange: `INSERT INTO first_change (user_id, seq) VALUES (?, ?) ON CONFLICT(user_id) DO NOTHING`,
+  listFirstChange: `SELECT user_id FROM first_change ORDER BY seq, user_id`,
   insertHistory: `INSERT INTO history (document_id, seq, at, version, records_seq, editors, name) VALUES (?, ?, ?, ?, ?, ?, ?)`,
   listHistory: `SELECT document_id, seq, at, version, records_seq, editors, name FROM history
     WHERE document_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?`,
@@ -148,8 +171,10 @@ export const PROJECT_ROOM_SQL = {
     WHERE document_id = ? ORDER BY seq DESC LIMIT 1`,
   setHistoryName: `UPDATE history SET name = ? WHERE document_id = ? AND seq = ?`,
   getClientRef: `SELECT last_ref FROM client WHERE id = ?`,
-  putClientRef: `INSERT INTO client (id, user_id, last_ref) VALUES (?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET last_ref = MAX(client.last_ref, excluded.last_ref)`,
+  putClientRef: `INSERT INTO client (id, user_id, last_ref, at) VALUES (?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET last_ref = MAX(client.last_ref, excluded.last_ref), at = excluded.at`,
+  // A client not seen for a long time, longer than any real reconnect (the remains brief).
+  trimStaleClients: `DELETE FROM client WHERE at < ?`,
   // S-9: comment emails waiting.
   insertNotice: `INSERT INTO notice (key, due_at, author_id, body) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING`,
   noticeDueFor: `SELECT MIN(due_at) AS due_at FROM notice WHERE author_id = ?`,
@@ -310,7 +335,9 @@ export class ProjectRoomStore {
     return collections
   }
 
-  /** Appends one change to the log and answers its sequence number. */
+  /** Appends one change to the log and answers its sequence number. Also, once per person,
+   *  the first `seq` their name is ever seen at (`first_change`, never touched again): a row
+   *  `change` itself may lose to trimming, but this one never does (see the file header). */
   appendChange(change: NewChange): number {
     this.sql.exec(
       PROJECT_ROOM_SQL.insertChange,
@@ -321,7 +348,9 @@ export class ProjectRoomStore {
       change.documentId,
       JSON.stringify(change.body),
     )
-    return this.lastChangeSeq()
+    const seq = this.lastChangeSeq()
+    this.sql.exec(PROJECT_ROOM_SQL.insertFirstChange, change.userId, seq)
+    return seq
   }
 
   lastChangeSeq(): number {
@@ -333,12 +362,23 @@ export class ProjectRoomStore {
     return this.sql.exec<{ seq: number }>(PROJECT_ROOM_SQL.lastRecordsSeq)[0]?.seq ?? 0
   }
 
+  /** Drops change rows before `keepFrom` (the remains brief; see the file header for the
+   *  floor `projectRoom.ts` works out before calling this). */
+  trimChanges(keepFrom: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.trimChanges, keepFrom)
+  }
+
   clientRef(clientId: string): number {
     return this.sql.exec<{ last_ref: number }>(PROJECT_ROOM_SQL.getClientRef, clientId)[0]?.last_ref ?? 0
   }
 
-  setClientRef(clientId: string, userId: string, ref: number): void {
-    this.sql.exec(PROJECT_ROOM_SQL.putClientRef, clientId, userId, ref)
+  setClientRef(clientId: string, userId: string, ref: number, at: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.putClientRef, clientId, userId, ref, at)
+  }
+
+  /** Forgets a client's row once it was last heard from before `before` (the remains brief). */
+  trimStaleClients(before: number): void {
+    this.sql.exec(PROJECT_ROOM_SQL.trimStaleClients, before)
   }
 
   // ---- history (S-7) ----------------------------------------------------------------------
@@ -349,9 +389,10 @@ export class ProjectRoomStore {
   }
 
   /** Everyone who ever changed the project, in the order of their first change: the order the
-   *  history gives out its colours in, the same for every version and every page. */
+   *  history gives out its colours in, the same for every version and every page — from
+   *  `first_change`, which `change` being trimmed never touches (see the file header). */
   peopleInOrder(): string[] {
-    return this.sql.exec<{ user_id: string }>(PROJECT_ROOM_SQL.listFirstChanges).map((row) => row.user_id)
+    return this.sql.exec<{ user_id: string }>(PROJECT_ROOM_SQL.listFirstChange).map((row) => row.user_id)
   }
 
   insertHistory(row: HistoryRow): void {

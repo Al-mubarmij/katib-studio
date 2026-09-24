@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { canvasSchema } from '@katib/core/canvasSchema'
 import { Step } from 'prosemirror-transform'
 import { readProjectSeed, replaceSteps, type ProjectSeed } from './projectRoom'
+import { MAX_STEPS_BEHIND } from './projectRoomStore'
 import { loadDatabaseSync } from './testSupport/sqliteD1'
 import { Harness, makeDoc, sectionText, sqliteProjectSql, type, type Pipe } from './testSupport/projectRoomFakes'
 
@@ -228,6 +229,42 @@ describe.skipIf(!DatabaseSync)('a shared document\'s version history', () => {
     expect(await harness.core.restoreVersion('d1', 9999, { userId: 'ana', role: 'editor' }, 'Restored')).toEqual({ ok: false, reason: 'gone' })
     expect(sectionText(harness.core.currentDocument('d1')!.doc, 's1')).toBe('Onea')
     expect(harness.core.listHistory('d1', null, 50).versions).toHaveLength(2)
+  })
+
+  it('trims the change log the way the step log is trimmed, and still lists and colours what it kept (the remains brief)', async () => {
+    const harness = await setup()
+    const ana = await join(harness, 'ana', 'editor')
+    type(ana, 'd1', 's1', 'a')
+    await harness.settle()
+    await harness.core.writeHistory() // catches every document up: everything before this is free to trim
+
+    // A great deal of unrelated history piles up — enough that the change log, left untrimmed,
+    // would hold every row of it.
+    for (let i = 0; i < MAX_STEPS_BEHIND + 50; i += 1) {
+      harness.store.appendChange({ at: harness.now, userId: 'filler', clientId: 'server', kind: 'records', documentId: null, body: [] })
+    }
+    await harness.core.writeHistory() // catches up again, freeing all of it
+    const beforeBen = harness.store.lastChangeSeq()
+    expect(beforeBen).toBeGreaterThan(MAX_STEPS_BEHIND + 50)
+
+    const ben = await join(harness, 'ben', 'editor')
+    type(ben, 'd1', 's2', 'b')
+    await harness.settle() // ben's own accepted change trims the log
+    await harness.core.writeHistory()
+
+    // The log itself stayed bounded — nowhere near the total number of changes ever made.
+    const count = harness.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM change')[0]!.n
+    expect(count).toBeGreaterThanOrEqual(MAX_STEPS_BEHIND)
+    expect(count).toBeLessThanOrEqual(MAX_STEPS_BEHIND + 5)
+
+    // History still lists every version it kept, and colours ana's and the owner's exactly as
+    // it would have without any of it: `first_change` outlives the change-log rows the trim
+    // removed (theirs among them — both are long gone from `change` by now).
+    const listing = harness.core.listHistory('d1', null, 50)
+    expect(listing.versions.map((version) => version.editors)).toEqual([['ben'], ['ana'], ['owner']])
+    expect(listing.colors.owner).toBe(0)
+    expect(listing.colors.ana).toBe(1)
+    expect(listing.colors.ben!).toBeGreaterThan(listing.colors.ana!)
   })
 
   it('finds the one replacement that makes a manuscript into another, or the whole of it', () => {

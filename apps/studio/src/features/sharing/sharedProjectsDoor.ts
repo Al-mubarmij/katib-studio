@@ -12,7 +12,7 @@
  * the shared door is loaded on demand (`load`), ADR 0188's idiom, so nothing of it reaches a
  * writer who never opens one. Building this door calls nothing on the writer's.
  */
-import type { LiveChange, StudioStorage } from '@/shared/persistence/studioStorage'
+import { unlinkStaleProjects, type LiveChange, type StudioStorage } from '@/shared/persistence/studioStorage'
 import type { SharedProjectsDoor } from './sharedProjectsEngine'
 
 /** Builds the shared projects' door over the writer's, telling `emit` what arrives. */
@@ -113,6 +113,12 @@ export function withSharedProjects(own: StudioStorage, load: LoadSharedProjectsD
       goTo: (personId) => shared?.live.goTo(personId) ?? null,
       content: (sharedId) => shared?.live.content(sharedId) ?? null,
       release: (sharedId) => shared?.live.release(sharedId),
+      // A REMOVED PERSON'S LINKED COPY, the other way it is found (the remains brief, ADR
+      // 0236 §6 "Stated limits"): over `own.projects` directly, never the loaded `shared`
+      // engine — a project currently held live never gets a row there to begin with (only
+      // sharing FROM this machine, or a prior unlink, ever does), so this never needs the
+      // engine loaded and never mistakes "open right now" for "no longer shared".
+      unlinkStaleLinks: (knownSharedIds) => unlinkStaleProjects(own.projects, knownSharedIds),
     },
   }
 }

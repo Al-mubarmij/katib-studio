@@ -102,6 +102,16 @@ export const HISTORY_EVERY_MS = 10 * 60 * 1000
 /** How soon a failed history write is tried again. */
 export const HISTORY_RETRY_MS = 60 * 1000
 
+/**
+ * How long a client's row (`client`, its de-duplication `ref`) is kept once nothing more has
+ * been heard from it (the remains brief, ADR 0236 §6 "Stated limits": "the per-client rows
+ * are never trimmed"). Cloudflare's own point-in-time recovery for the object's storage is 30
+ * days (ADR 0236 §4, "The project server"); this is that same span, comfortably longer than
+ * any real reconnect — the studio's own backoff (`projectConnection.ts`) only ever retries
+ * for as long as its tab stays open, never for weeks.
+ */
+export const CLIENT_STALE_MS = 30 * 24 * 60 * 60 * 1000
+
 /** When the history is next to be written (`meta`), so an alarm set for comment emails leaves it be. */
 const HISTORY_DUE = 'history_due'
 
@@ -631,6 +641,7 @@ export class ProjectRoomCore {
       }
       this.store.trimSteps(documentId, to - MAX_STEPS_BEHIND, checkpointVersion)
       const changeSeq = this.store.appendChange({ at: this.deps.nowMs(), documentId, ...change })
+      this.trimChangeLog()
       extra?.(changeSeq)
       return changeSeq
     })
@@ -642,7 +653,7 @@ export class ProjectRoomCore {
 
   private async onMove(socket: ProjectSocket, connection: Connection & { clientId: string }, frame: MoveSectionFrame): Promise<void> {
     if (frame.ref <= this.store.clientRef(connection.clientId)) return // already dealt with
-    const settle = () => this.store.setClientRef(connection.clientId, connection.userId, frame.ref)
+    const settle = () => this.store.setClientRef(connection.clientId, connection.userId, frame.ref, this.deps.nowMs())
     const refuse = (reason: RefusalReason) => {
       settle()
       this.refuse(socket, reason, { ref: frame.ref, documentId: frame.documentId })
@@ -680,7 +691,7 @@ export class ProjectRoomCore {
 
   private async onAddDocument(socket: ProjectSocket, connection: Connection & { clientId: string }, frame: AddDocumentFrame): Promise<void> {
     if (frame.ref <= this.store.clientRef(connection.clientId)) return
-    const settle = () => this.store.setClientRef(connection.clientId, connection.userId, frame.ref)
+    const settle = () => this.store.setClientRef(connection.clientId, connection.userId, frame.ref, this.deps.nowMs())
     const refuse = (reason: RefusalReason) => {
       settle()
       this.refuse(socket, reason, { ref: frame.ref, documentId: frame.documentId })
@@ -701,6 +712,7 @@ export class ProjectRoomCore {
         documentId: frame.documentId,
         body: { documentId: frame.documentId },
       })
+      this.trimChangeLog()
       settle()
     })
     this.documents.set(frame.documentId, { version: 0, doc, checkpointVersion: 0 })
@@ -712,7 +724,7 @@ export class ProjectRoomCore {
 
   private async onRecords(socket: ProjectSocket, connection: Connection & { clientId: string }, frame: SubmitRecordsFrame): Promise<void> {
     if (frame.ref <= this.store.clientRef(connection.clientId)) return // sent again after a reconnect
-    const settle = () => this.store.setClientRef(connection.clientId, connection.userId, frame.ref)
+    const settle = () => this.store.setClientRef(connection.clientId, connection.userId, frame.ref, this.deps.nowMs())
     const refuse = (reason: RefusalReason) => {
       settle()
       this.refuse(socket, reason, { ref: frame.ref })
@@ -752,7 +764,9 @@ export class ProjectRoomCore {
       for (const row of rows) this.store.putRecord(row.collection, row.id, row.properties)
       settle()
       for (const notice of notices) this.keepNotice(notice)
-      return this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: null, body: frame.ops })
+      const changeSeq = this.store.appendChange({ at, userId: connection.userId, clientId: connection.clientId, kind: 'records', documentId: null, body: frame.ops })
+      this.trimChangeLog()
+      return changeSeq
     })
     this.broadcast({ t: 'records', seq, by: connection.userId, at, origin: connection.clientId, ref: frame.ref, ops: effective })
     if (notices.length > 0) {
@@ -933,6 +947,40 @@ export class ProjectRoomCore {
     await this.rearm()
   }
 
+  // ---- trimming the change log and stale clients (the remains brief) ----------------------
+
+  /**
+   * The earliest change `seq` `writeHistory` has not yet read, for every document — 0 (trim
+   * nothing) while any document has never been read even once, new ones included, so a
+   * change log trim can never remove what the very next history write still needs.
+   */
+  private changeLogFloor(): number {
+    const documentIds = this.store.documentIds()
+    if (documentIds.length === 0) return 0
+    let floor = Number.POSITIVE_INFINITY
+    for (const documentId of documentIds) {
+      const value = this.store.meta(checkedKey(documentId))
+      if (value === null) return 0
+      floor = Math.min(floor, Number(value))
+    }
+    return floor
+  }
+
+  /**
+   * Trims the change log the way the step log is trimmed (the remains brief, ADR 0236 §6
+   * "Stated limits"): called wherever a change is appended, inside the same transaction, the
+   * way `keepSteps` trims `step` alongside appending to it. Never below `changeLogFloor()`
+   * (`writeHistory` still needs those rows), and never fewer than `MAX_STEPS_BEHIND` of the
+   * most recent rows — the step log's own floor, so a still-legible version (S-7 already
+   * shows one without colours once its OWN steps are gone, `stepsBetween`) never loses a
+   * `move`'s or a `restore`'s author here first. A kept version's colours do not depend on
+   * this table surviving at all (`peopleInOrder`, `first_change`).
+   */
+  private trimChangeLog(): void {
+    const seq = this.store.lastChangeSeq()
+    this.store.trimChanges(Math.min(this.changeLogFloor(), seq - MAX_STEPS_BEHIND))
+  }
+
   /** The history is written `HISTORY_EVERY_MS` after a change, unless it is already due. */
   private async armHistory(): Promise<void> {
     if (this.store.meta(HISTORY_DUE) !== null) return
@@ -959,6 +1007,9 @@ export class ProjectRoomCore {
     const projectId = this.store.meta('project_id')
     if (projectId === null) return
     const at = this.deps.nowMs()
+    // A client not heard from in a long time, longer than any real reconnect (the remains
+    // brief): the same periodic housekeeping moment as the history itself.
+    this.store.trimStaleClients(at - CLIENT_STALE_MS)
     const iso = new Date(at).toISOString()
     const seq = this.store.lastChangeSeq()
     const recordsSeq = this.store.lastRecordsSeq()
@@ -1173,6 +1224,7 @@ export class ProjectRoomCore {
         ? this.keepSteps(documentId, loaded, steps.doc, texts, json.map(() => SERVER_CLIENT_ID), change, keep)
         : this.store.transaction(() => {
             const changeSeq = this.store.appendChange({ at, documentId, ...change })
+            this.trimChangeLog()
             keep(changeSeq)
             return changeSeq
           })

@@ -202,4 +202,16 @@ describe('the library\'s shared projects', () => {
       closeMenu()
     })
   })
+
+  // A removed person's linked copy (the remains brief, ADR 0236 §6 "Stated limits"): this
+  // machine shared "Episode 12" once (its local project still carries `sharedId: 'srv-1'`),
+  // and the account's own list no longer holds it — the next time the library reads it, not
+  // while the project was open here. Unlinked and kept as this writer's own, said the way
+  // Stop sharing says it.
+  it('unlinks a local copy the account\'s own list no longer holds, and says so', async () => {
+    const server = sharingServer({ person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: [] })
+    await mountLibrary(server, '?preview=shared')
+    await until(() => card('Episode 12').querySelector('.project-shared') === null, 'the card unmarked')
+    expect(container.textContent).toContain('“Episode 12” is no longer shared. It is on this computer only.')
+  })
 })
