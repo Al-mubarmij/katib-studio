@@ -26,6 +26,7 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { CUTS_KEY } from '@/shared/persistence/cutsStore'
+import type * as CanvasSync from './canvas/sync'
 
 // The page's own views, recorded as it builds them, so a test can type through one the
 // way a writer's keys arrive (`sharedProjectLive.test.tsx`'s idiom).
@@ -39,6 +40,18 @@ vi.mock('prosemirror-view', async (importOriginal) => {
     }
   }
   return { ...actual, EditorView: RecordedView }
+})
+// How many times the canvas built its echo fingerprint, the real function underneath.
+const signatures = vi.hoisted(() => ({ built: 0 }))
+vi.mock('./canvas/sync', async (importOriginal) => {
+  const actual = await importOriginal<typeof CanvasSync>()
+  return {
+    ...actual,
+    canvasSignature: (...args: Parameters<typeof actual.canvasSignature>) => {
+      signatures.built += 1
+      return actual.canvasSignature(...args)
+    },
+  }
 })
 
 declare global {
@@ -157,6 +170,20 @@ async function openAScript(): Promise<void> {
   if (!format) throw new Error('A format is required')
   await act(async () => {
     await studio().createDocument(format.id, DEFAULT_PROJECT_ID)
+  })
+}
+
+/** Types at the end of a section's words through the page's own view, as a key does. */
+function typeAtEnd(sectionId: string, text: string) {
+  const view = views.filter((one) => !one.isDestroyed).at(-1)
+  if (!view) throw new Error('the page built no view')
+  let at = -1
+  view.state.doc.forEach((node, offset) => {
+    if (node.type.name === 'section' && node.attrs.id === sectionId) at = offset + node.nodeSize - 2
+  })
+  if (at < 0) throw new Error(`no section ${sectionId}`)
+  act(() => {
+    view.dispatch(view.state.tr.insertText(text, at))
   })
 }
 
@@ -378,23 +405,11 @@ describe('the command bridge survives ordinary typing (ADR 0153)', () => {
 describe('typing does not read the Cuts store (ADR 0153)', () => {
   it('reads no Cuts on a keystroke, and reads them again once a section is cut', async () => {
     await openAScript()
-    const view = views.filter((one) => !one.isDestroyed).at(-1)!
     const section = studio().activeDocument!.sections[0]!
-    const endOfSection = () => {
-      let at = -1
-      view.state.doc.forEach((node, offset) => {
-        if (node.type.name === 'section' && node.attrs.id === section.id) at = offset + node.nodeSize - 2
-      })
-      return at
-    }
     const getItem = vi.spyOn(Storage.prototype, 'getItem')
     const cutsReads = () => getItem.mock.calls.filter(([key]) => key === CUTS_KEY).length
 
-    for (const letter of 'words') {
-      act(() => {
-        view.dispatch(view.state.tr.insertText(letter, endOfSection()))
-      })
-    }
+    for (const letter of 'words') typeAtEnd(section.id, letter)
     expect(studio().activeDocument!.sections[0]!.body).toContain('words')
     expect(cutsReads()).toBe(0)
 
@@ -406,6 +421,31 @@ describe('typing does not read the Cuts store (ADR 0153)', () => {
     act(() => studio().removeSection(section.id))
     expect(cutsCount()).toBe('1')
     getItem.mockRestore()
+  })
+})
+
+/**
+ * The echo guard's whole-document fingerprint (`canvasSignature`) is built only when the
+ * patch effect's slow path reads it. It used to be built on every keystroke, and on
+ * ordinary typing the identity fast path answers first, so it went unread. The outside
+ * edit at the end is the positive control: that one takes the slow path, the fingerprint
+ * is built, and the words land on the page.
+ */
+describe('typing builds no whole-document fingerprint (ADR 0153)', () => {
+  it('builds none while the fast path answers, and builds it for an outside edit', async () => {
+    await openAScript()
+    const section = studio().activeDocument!.sections[0]!
+    signatures.built = 0
+
+    for (const letter of 'words') typeAtEnd(section.id, letter)
+    expect(studio().activeDocument!.sections[0]!.body).toContain('words')
+    expect(signatures.built).toBe(0)
+
+    act(() =>
+      studio().editSection(section.id, { body: 'Replaced from outside the canvas.' }, { record: true }),
+    )
+    expect(document.querySelector('.pc-editor')?.textContent).toContain('Replaced from outside the canvas.')
+    expect(signatures.built).toBeGreaterThan(0)
   })
 })
 

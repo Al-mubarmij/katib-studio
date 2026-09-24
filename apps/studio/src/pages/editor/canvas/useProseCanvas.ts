@@ -537,13 +537,26 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
   // object for the life of the canvas, updated in place — see chrome.ts.
   const chromeBox = useRef<CanvasChrome>(wiring.chrome)
 
-  // The fingerprint of what the canvas last wrote out — the feedback-loop guard.
-  const echoRef = useRef('')
+  // The fingerprint of what the canvas last wrote out — the feedback-loop guard. `null`
+  // means "not built yet": it is built from `lastSnapshotRef` only when the patch
+  // effect's slow path asks for it (`echoSignature`), because on ordinary typing the fast
+  // path below answers first and a whole-document fingerprint per keystroke went unread.
+  const echoRef = useRef<string | null>('')
   // The full snapshot behind that fingerprint (ADR 0153, Unit 3): the patch effect's
   // identity fast path compares the returning document against it field by field
   // (`canvasSnapshotsMatch`), so the ordinary-typing echo is recognised WITHOUT
   // re-serializing the whole document — the guard's third full pass per keystroke.
   const lastSnapshotRef = useRef<CanvasSnapshot | null>(null)
+  // What the page now holds, remembered for the guard: the snapshot now, its fingerprint
+  // only if the slow path ever needs it.
+  const rememberEcho = useCallback((snapshot: CanvasSnapshot) => {
+    lastSnapshotRef.current = snapshot
+    echoRef.current = null
+  }, [])
+  const echoSignature = useCallback((): string => {
+    if (echoRef.current === null) echoRef.current = canvasSignature(lastSnapshotRef.current!)
+    return echoRef.current
+  }, [])
   // ProseMirror has no public command that clears redo without making a document edit.
   // When a studio-side action starts a new branch, remember how much of the editor's
   // actual redo pile was abandoned and stop reporting or navigating into that prefix.
@@ -739,10 +752,10 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
             // The fingerprint comes from the SNAPSHOT, not from `out`: the snapshot
             // carries each section's role, and the guard has to compare like with like
             // or every keystroke would look like a role change to the patch effect.
+            // It is built only if the patch effect's slow path asks (`echoSignature`).
             const snapshot = snapshotProse(next.doc)
             const out = canvasDocFromSnapshot(snapshot)
-            echoRef.current = canvasSignature(snapshot)
-            lastSnapshotRef.current = snapshot
+            rememberEcho(snapshot)
             wiringRef.current.onChange(out, meta)
           }
           publishSectionElements()
@@ -779,9 +792,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     const stopFollowing = shared?.subscribe((state) => {
       if (viewRef.current !== view) return
       view.updateState(state)
-      const snapshot = snapshotProse(state.doc)
-      echoRef.current = canvasSignature(snapshot)
-      lastSnapshotRef.current = snapshot
+      rememberEcho(snapshotProse(state.doc))
       publishSectionElements()
       publishHistory()
       publishBodySelection()
@@ -830,6 +841,7 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     }
   }, [
     mountKey,
+    rememberEcho,
     publishSectionElements,
     publishHistory,
     publishBodySelection,
@@ -865,18 +877,16 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     // through to the exact code that always ran here.
     const last = lastSnapshotRef.current
     if (last && canvasSnapshotsMatch(last, source)) return
-    if (canvasSignature(source) === echoRef.current) return
+    if (canvasSignature(source) === echoSignature()) return
     const plan = planCanvasPatch(snapshotProse(view.state.doc), source, { marker })
     const tr = buildCanvasPatch(view.state, plan, { marker })
     if (tr) view.dispatch(tr)
     // The fingerprint is taken from the PAGE, not from what arrived: it has to say what
     // the canvas is actually holding, or the next echo test would be answering about a
     // document nobody is looking at.
-    const snapshot = snapshotProse(view.state.doc)
-    echoRef.current = canvasSignature(snapshot)
-    lastSnapshotRef.current = snapshot
+    rememberEcho(snapshotProse(view.state.doc))
     publishSectionElements()
-  }, [source, marker, publishSectionElements])
+  }, [source, marker, echoSignature, rememberEcho, publishSectionElements])
 
   // The studio changed what it wants DRAWN (a find match moved, Focus went on, a take
   // was recorded). Put the new box in place and nudge the editor with an empty
