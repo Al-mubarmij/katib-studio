@@ -164,7 +164,7 @@ describe('the library\'s shared projects', () => {
       let rows = rowsOf('Episode 12')
       expect(rows.map(labelOf)).toEqual(['Rename…', 'Download a copy (.ktb)…', 'Leave…', 'Delete…'])
       expect(rowNamed(rows, 'Leave…').getAttribute('aria-disabled')).toBe('true')
-      expect(tooltipTextOf(rowNamed(rows, 'Leave…'))).toBe('The owner cannot leave. Transfer ownership or stop sharing first.')
+      expect(tooltipTextOf(rowNamed(rows, 'Leave…'))).toBe('The owner cannot leave. Transfer ownership or delete it first.')
       expect(rowNamed(rows, 'Delete…').hasAttribute('aria-disabled')).toBe(false)
       act(() => rowNamed(rows, 'Delete…').click())
       expect(card('Episode 12').textContent).toContain(
@@ -213,8 +213,8 @@ describe('the library\'s shared projects', () => {
   // A removed person's linked copy (the remains brief, ADR 0236 §6 "Stated limits"): this
   // machine shared "Episode 12" once (its local project still carries `sharedId: 'srv-1'`),
   // and the account's own list no longer holds it — the next time the library reads it, not
-  // while the project was open here. Unlinked and kept as this writer's own, said the way
-  // Stop sharing says it.
+  // while the project was open here. Unlinked and kept as this writer's own, said in one
+  // sentence.
   it('unlinks a local copy the account\'s own list no longer holds, and says so', async () => {
     const server = sharingServer({ person: { id: 'me', name: 'Mona', email: 'mona@example.com' }, projects: [] })
     await mountLibrary(server, '?preview=shared')

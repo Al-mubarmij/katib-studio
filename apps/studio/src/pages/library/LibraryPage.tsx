@@ -329,7 +329,7 @@ export function LibraryPage() {
     const role = roleIn(sharedId)
     if (!signedIn) return 'Sign in to leave a shared project.'
     if (role === null) return 'You are not a member of this project.'
-    return role === 'owner' ? 'The owner cannot leave. Transfer ownership or stop sharing first.' : null
+    return role === 'owner' ? 'The owner cannot leave. Transfer ownership or delete it first.' : null
   }
   const deleteBlockedReason = (project: Project): string | null =>
     isDefaultProject(project.id)

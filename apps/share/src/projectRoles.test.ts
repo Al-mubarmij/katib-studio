@@ -22,10 +22,10 @@ import { d1OverSqlite, loadDatabaseSync, migratedSqlite } from './testSupport/sq
  * `projectRoles.ts` has to be made here as well, on purpose (ADR 0236 §1 points 8 and 9).
  */
 const EXPECTED: Record<ProjectRole, Record<ProjectAbility, boolean>> = {
-  owner: { read: true, comment: true, edit: true, share: true, 'change-role': true, 'remove-member': true, 'stop-sharing': true, 'transfer-ownership': true, 'delete-project': true, leave: false },
-  editor: { read: true, comment: true, edit: true, share: true, 'change-role': true, 'remove-member': true, 'stop-sharing': false, 'transfer-ownership': false, 'delete-project': false, leave: true },
-  commenter: { read: true, comment: true, edit: false, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, 'delete-project': false, leave: true },
-  viewer: { read: true, comment: false, edit: false, share: false, 'change-role': false, 'remove-member': false, 'stop-sharing': false, 'transfer-ownership': false, 'delete-project': false, leave: true },
+  owner: { read: true, comment: true, edit: true, share: true, 'change-role': true, 'remove-member': true, 'transfer-ownership': true, 'delete-project': true, leave: false },
+  editor: { read: true, comment: true, edit: true, share: true, 'change-role': true, 'remove-member': true, 'transfer-ownership': false, 'delete-project': false, leave: true },
+  commenter: { read: true, comment: true, edit: false, share: false, 'change-role': false, 'remove-member': false, 'transfer-ownership': false, 'delete-project': false, leave: true },
+  viewer: { read: true, comment: false, edit: false, share: false, 'change-role': false, 'remove-member': false, 'transfer-ownership': false, 'delete-project': false, leave: true },
 }
 
 describe('may', () => {
@@ -47,8 +47,8 @@ describe('may', () => {
     }
   })
 
-  it('keeps stopping sharing, transferring ownership and deleting the project to the owner alone', () => {
-    for (const ability of ['stop-sharing', 'transfer-ownership', 'delete-project'] as const) {
+  it('keeps transferring ownership and deleting the project to the owner alone', () => {
+    for (const ability of ['transfer-ownership', 'delete-project'] as const) {
       expect(PROJECT_ROLES.filter((role) => may(role, ability))).toEqual(['owner'])
     }
   })

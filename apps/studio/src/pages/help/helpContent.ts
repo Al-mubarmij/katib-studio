@@ -1525,7 +1525,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Owner',
-          note: 'The person who shared it. Only the owner can transfer ownership, stop sharing or delete the project.',
+          note: 'The person who shared it. Only the owner can transfer ownership or delete the project.',
         },
         {
           term: 'Editor',
@@ -1569,7 +1569,7 @@ const SHARING: HelpPage = {
         },
         {
           term: 'Stop sharing',
-          note: 'The owner’s alone, in the Share window. Everyone else loses access, and the project stays on the owner’s computer as their own, with its named versions and its most recent ones.',
+          note: 'Remove each person from People with access, then set General access to Restricted.',
         },
       ],
     },

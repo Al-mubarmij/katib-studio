@@ -3,21 +3,18 @@
  * (`AppShell`) on a real `StudioProvider`, over the shared projects' door with the canvas's own
  * codec, joined to the real project server — `apps/share`'s `ProjectRoomCore` on `node:sqlite`
  * — through a fake socket, as S-6b's and S-7's tests join them; the sharing routes are faked at
- * `fetch`, and the three that change who is in the project act on the real object as the
- * Worker does: leaving tells it the new access, stopping sharing and deleting purge it.
+ * `fetch`, and the two that change who is in the project act on the real object as the Worker
+ * does: leaving tells it the new access, deleting purges it.
  *
  *  - A person removed from a project they have open is told in one sentence, and it closes.
  *  - Leaving closes the open project and removes this machine's copy of it.
- *  - Stopping sharing leaves the owner with an ordinary project holding every document and
- *    record, including what someone else wrote a moment before; everyone else is told and
- *    closed out.
- *  - Deleting for everyone from the library puts the owner's copy in their Trash.
+ *  - Deleting for everyone from the library puts the owner's copy in their Trash, keeping every
+ *    document and record, including what someone else wrote a moment before; everyone else is
+ *    told and closed out.
  *  - A transfer of ownership waiting for someone opens the Share dialog with the choice when
  *    they open the project, and their answer is sent.
  *  - The history comes back with the project: a document with more versions on the server than
  *    the versions store keeps brings every named one and the newest others up to the cap.
- *  - Stopping sharing waits for this studio's last changes: offline, it fails with its
- *    sentence, and nothing is deleted.
  *
  * Skips itself where this Node has no `node:sqlite`.
  */
@@ -149,8 +146,8 @@ async function projectServer(): Promise<FakeProjectServer> {
 
 /**
  * The sharing routes, faked at `fetch` for the person signed in (`userId`), with the project's
- * people as the server lists them; leaving, stopping sharing and deleting act on the real
- * object as the Worker's routes do.
+ * people as the server lists them; leaving and deleting act on the real object as the Worker's
+ * routes do.
  */
 function serve(server: FakeProjectServer, userId: string, extra: Partial<FakeSharingServer> = {}): FakeSharingServer {
   const sharing = sharingServer({
@@ -174,7 +171,7 @@ function serve(server: FakeProjectServer, userId: string, extra: Partial<FakeSha
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
     const path = new URL(input).pathname
     const method = init.method ?? 'GET'
-    if (path === `/api/projects/${SHARED_ID}/stop-sharing` || (path === `/api/projects/${SHARED_ID}` && method === 'DELETE')) await server.core.purge()
+    if (path === `/api/projects/${SHARED_ID}` && method === 'DELETE') await server.core.purge()
     if (path === `/api/projects/${SHARED_ID}/leave`) {
       server.core.updateAccess({ generalAccess: 'off', members: Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => id !== userId).map(([id, person]) => [id, person.role])) })
     }
@@ -295,7 +292,6 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8)', () => {
 
     await openShare(ben)
     await until(() => buttonIn(dialog(), 'Leave') !== undefined, 'Leave')
-    expect(buttonIn(dialog(), 'Stop sharing')).toBeUndefined()
     await click(buttonIn(dialog(), 'Leave'), 'Leave')
     expect(dialog().textContent).toContain('You lose access to this project, and it is removed from this computer.')
     await click(buttonIn(dialog(), 'Leave'), 'Leave, confirmed')
@@ -307,49 +303,6 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8)', () => {
     expect(await own.documents.get('d1')).toBeUndefined()
     expect(own.takes.readTakes('d1')).toEqual({ anchors: [], takes: [] })
     expect(ben.latest!.projects.some((project) => project.id === 'p1')).toBe(false)
-  })
-
-  it('stopping sharing leaves the owner with an ordinary project holding every document and record, and closes everyone else out', async () => {
-    const server = await projectServer()
-    const sharing = serve(server, 'ana')
-    const ana = await mountStudio(server, 'ana')
-    const ben = await mountStudio(server, 'ben')
-    await openProject(ana)
-    await openProject(ben)
-    // What someone else wrote a moment before is part of what the owner keeps.
-    type(ben, 'd1-s1', ' Ben was here.')
-    await until(() => server.core.currentDocument('d1')!.doc.textContent.includes('Ben was here.'), 'Ben\'s words on the server')
-    await until(() => ana.latest!.activeDocument?.sections[0]?.body.includes('Ben was here.') === true, 'Ben\'s words at Ana\'s')
-
-    await openShare(ana)
-    await until(() => buttonIn(dialog(), 'Stop sharing') !== undefined, 'Stop sharing')
-    expect(buttonIn(dialog(), 'Leave')).toBeUndefined()
-    await click(buttonIn(dialog(), 'Stop sharing'), 'Stop sharing')
-    expect(dialog().textContent).toContain('Its named versions and its most recent versions come to this computer, and older ones are deleted.')
-    await click(buttonIn(dialog(), 'Stop sharing'), 'Stop sharing, confirmed')
-
-    await until(() => ana.latest!.notice?.text === '“Episode 12” is no longer shared. It is on this computer only.', 'the notice')
-    expect(sharing.calls).toContainEqual({ method: 'POST', path: `/api/projects/${SHARED_ID}/stop-sharing`, body: { lang: 'en' } })
-    // The owner's own copy: an ordinary project, every document and record in it.
-    const [kept] = await ana.own.projects.list()
-    expect(kept).toMatchObject({ id: 'p1', title: 'Episode 12', documentIds: ['d1'] })
-    expect(kept).not.toHaveProperty('sharedId')
-    const script = (await ana.own.documents.get('d1'))!
-    expect(script.sections[0]!.body).toContain('Ben was here.')
-    expect(script.comments?.map((comment) => comment.body)).toEqual(['Check this'])
-    // The takes as the project holds them now (the anchor follows the words Ben typed).
-    const takes = ana.own.takes.readTakes('d1')
-    expect(takes.anchors.map((anchor) => anchor.id)).toEqual(['a1'])
-    expect(takes.takes).toEqual(TAKES.takes)
-    expect(ana.own.cuts.listCuts('d1').map((cut) => cut.id)).toEqual(['cut1'])
-    expect(ana.own.savedLines.readSavedLines().map((line) => line.id)).toEqual(['l1'])
-    // The owner is back in the document, on their own copy, which waits for Save as any does.
-    await until(() => ana.latest!.view === 'editor' && ana.latest!.activeDocument?.id === 'd1', 'Ana back in the document')
-    expect(ana.latest!.liveSaveState).toBeNull()
-    // The server holds nothing of it; everyone else is told and closed out.
-    expect(server.store.documentIds()).toEqual([])
-    await until(() => ben.latest!.view === 'library', 'Ben closed out')
-    expect(ben.latest!.notice?.text).toBe('You no longer have access to “Episode 12”.')
   })
 
   it('deleting for everyone from the library puts the owner\'s copy in their Trash', async () => {
@@ -392,7 +345,7 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8)', () => {
 
   it('brings the history home: every named version, then the newest others up to the cap', async () => {
     const server = await projectServer()
-    serve(server, 'ana')
+    const sharing = serve(server, 'ana')
     const ana = await mountStudio(server, 'ana')
     await openProject(ana)
     // More versions on the server than the versions store keeps: each change, a version.
@@ -410,13 +363,23 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8)', () => {
     expect(server.core.nameVersion('d1', oldest.id, 'As shared')).toBe(true)
     expect(server.core.nameVersion('d1', middle.id, 'Restored from earlier')).toBe(true)
 
-    await openShare(ana)
-    await until(() => buttonIn(dialog(), 'Stop sharing') !== undefined, 'Stop sharing')
-    await click(buttonIn(dialog(), 'Stop sharing'), 'Stop sharing')
-    await click(buttonIn(dialog(), 'Stop sharing'), 'Stop sharing, confirmed')
-    await until(() => ana.latest!.notice?.text === '“Episode 12” is no longer shared. It is on this computer only.', 'the notice')
+    // The history comes home the same way for every act that takes a project off the server
+    // (`keepHere`): deleting for everyone, from the library, is the one left to prove it with.
+    act(() => ana.latest!.closeDocument())
+    await until(() => ana.host.querySelector('[aria-label="More actions for Episode 12"]') !== null, 'the card')
+    await click(ana.host.querySelector<HTMLButtonElement>('[aria-label="More actions for Episode 12"]')!, 'the card\'s menu')
+    const del = [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] [role="menuitem"]')].find(
+      (row) => row.querySelector('.ed-menu-label')?.textContent === 'Delete…',
+    )
+    await click(del, 'Delete…')
+    const card = ana.host.querySelector('[aria-label="Open Episode 12"]')!.closest('li')!
+    await click(buttonIn(card, 'Delete'), 'Delete, confirmed')
 
-    const kept = ana.own.versions.listVersions('d1')
+    await until(() => ana.latest!.trashedProjects.some((record) => record.id === 'p1'), 'the project in Trash')
+    expect(sharing.calls).toContainEqual({ method: 'DELETE', path: `/api/projects/${SHARED_ID}`, body: { lang: 'en' } })
+
+    // The document went to Trash with the project, so its history travelled with it there.
+    const kept = ana.own.trash.listTrash().find((record) => record.id === 'd1')!.versions
     expect(kept).toHaveLength(MAX_VERSIONS_PER_DOC)
     // The named ones, each with its time and its name.
     const named = kept.filter((version) => version.label !== version.createdAt)
@@ -430,30 +393,5 @@ describe.skipIf(!hasSqlite)('members of a shared project (S-8)', () => {
     // Each is the document as it was then.
     const latest = kept[0]!
     expect(latest.snapshot.sections[0]!.body.split('x').length).toBe(MAX_VERSIONS_PER_DOC + 6)
-  }, 20_000)
-
-  it('waits for this studio\'s last changes: offline, stopping sharing fails with its sentence and nothing is deleted', async () => {
-    const server = await projectServer()
-    const sharing = serve(server, 'ana')
-    const ana = await mountStudio(server, 'ana')
-    await openProject(ana)
-    await openShare(ana)
-    await until(() => buttonIn(dialog(), 'Stop sharing') !== undefined, 'Stop sharing')
-    await act(async () => {
-      await server.drop('ana')
-    })
-    type(ana, 'd1-s1', ' Not yet sent.')
-    await until(() => ana.latest!.liveSaveState === 'offline', 'the footer offline')
-
-    await click(buttonIn(dialog(), 'Stop sharing'), 'Stop sharing')
-    await click(buttonIn(dialog(), 'Stop sharing'), 'Stop sharing, confirmed')
-    await until(() => ana.latest!.notice?.text === '“Episode 12” could not be copied to this computer, so it is still shared.', 'the failure said')
-    expect(sharing.calls.some((call) => call.path === `/api/projects/${SHARED_ID}/stop-sharing`)).toBe(false)
-    expect(server.store.documentIds()).toEqual(['d1'])
-    expect(await ana.own.projects.list()).toEqual([])
-    // The page stayed where it was, still the shared one.
-    expect(ana.latest!.view).toBe('editor')
-    expect(ana.latest!.liveSaveState).toBe('offline')
-    // The wait is the act's own five seconds (`SETTLE_MS`), so this test is given longer.
   }, 20_000)
 })

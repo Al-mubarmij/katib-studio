@@ -114,16 +114,12 @@ describe('the email when access ends (S-8)', () => {
     expect(ar.html).toContain('<html lang="ar" dir="rtl">')
   })
 
-  it('says who stopped sharing the project, or deleted it, in both languages', () => {
+  it('says who deleted the project, in both languages', () => {
     const input = { to: 'sam@example.com', byName: 'Mona', projectName: 'Episode 12', fromAddress: 'no-reply@katibstudio.com' }
-    const stopped = buildAccessEndedEmail({ ...input, why: 'stopped', lang: 'en' })
-    expect(stopped.subject).toBe('Mona stopped sharing Episode 12')
-    expect(stopped.text).toBe('Mona stopped sharing this project:\n\nEpisode 12\n')
-    expect(stopped.html).not.toContain('<a ')
-    expect(buildAccessEndedEmail({ ...input, why: 'stopped', lang: 'ar' }).subject).toBe('أوقف Mona مشاركة Episode 12')
     const deleted = buildAccessEndedEmail({ ...input, why: 'deleted', lang: 'en' })
     expect(deleted.subject).toBe('Mona deleted Episode 12')
     expect(deleted.text).toBe('Mona deleted this project:\n\nEpisode 12\n')
+    expect(deleted.html).not.toContain('<a ')
     expect(buildAccessEndedEmail({ ...input, why: 'deleted', lang: 'ar' }).subject).toBe('حذف Mona Episode 12')
   })
 })

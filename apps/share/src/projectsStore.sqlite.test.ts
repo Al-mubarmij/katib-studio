@@ -161,10 +161,10 @@ describe.skipIf(!DatabaseSync)('releaseProjectsBeforeAccountDeletion', () => {
 describe('the refusal to delete an account (S-8)', () => {
   it('names the one shared project, or each of them, and says what to do first', () => {
     expect(ownsSharedProjectsMessage(['Episode 12'])).toBe(
-      'You own “Episode 12”, which other people are in. Transfer ownership or stop sharing it, then delete your account.',
+      'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.',
     )
     expect(ownsSharedProjectsMessage(['Episode 12', 'Launch'])).toBe(
-      'You own shared projects that other people are in: “Episode 12”, “Launch”. Transfer ownership or stop sharing each one, then delete your account.',
+      'You own shared projects that other people are in: “Episode 12”, “Launch”. Transfer ownership or delete each one, then delete your account.',
     )
   })
 })

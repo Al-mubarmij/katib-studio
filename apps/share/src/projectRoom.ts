@@ -32,9 +32,9 @@
  * who no longer has a role is closed out (`ACCESS_ENDED_CLOSE_CODE`), and a person whose role
  * changed is told (`{ t: 'role' }`) and checked against the new one from then on.
  *
- * When the project leaves the server (S-8: its owner stops sharing it or deletes it), the
- * Worker asks this object to `purge`: every socket is closed out, its history in R2 goes, and
- * so does everything in its storage (the adapter then deletes the storage itself).
+ * When the project leaves the server (S-8: its owner deletes it), the Worker asks this object
+ * to `purge`: every socket is closed out, its history in R2 goes, and so does everything in
+ * its storage (the adapter then deletes the storage itself).
  *
  * Every accepted change is written to storage, and to the change log with who made it and
  * when, BEFORE its confirmation goes out: the write is one transaction, and the sends come
@@ -884,11 +884,11 @@ export class ProjectRoomCore {
   // ---- the project leaving the server (S-8) -------------------------------------------------
 
   /**
-   * The owner stopped sharing the project or deleted it: everyone here is closed out, as a
-   * removed person is (`ACCESS_ENDED_CLOSE_CODE`, forgotten first so nothing they still send is
-   * taken and nothing is written when they go), the history in R2 goes, and so does every row
-   * of this object's storage and its alarm. A failure throws before the storage goes, and the
-   * Worker keeps the project's rows, so asking again finishes it.
+   * The owner deleted the project: everyone here is closed out, as a removed person is
+   * (`ACCESS_ENDED_CLOSE_CODE`, forgotten first so nothing they still send is taken and
+   * nothing is written when they go), the history in R2 goes, and so does every row of this
+   * object's storage and its alarm. A failure throws before the storage goes, and the Worker
+   * keeps the project's rows, so asking again finishes it.
    */
   async purge(): Promise<void> {
     const projectId = this.store.meta('project_id')

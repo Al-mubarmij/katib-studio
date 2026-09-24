@@ -33,9 +33,8 @@
  * access passed on to the project's object (`/access` below).
  *
  * Members (S-8, ADR 0236) are more of the same routes (`sharingRoutes.ts`): an ownership transfer
- * and its answer, leaving, stopping sharing and deleting; the last two ask the project's object
- * to `/purge` itself (below), and deleting an account does the same for the projects its person
- * owned alone.
+ * and its answer, leaving and deleting; the last asks the project's object to `/purge` itself
+ * (below), and deleting an account does the same for the projects its person owned alone.
  *
  * Version history (S-7, ADR 0236) is `/api/projects/:id/documents/:documentId/versions…`
  * (`historyRoutes.ts`, reached the same way): the object answers its `/history` calls from the

@@ -195,18 +195,18 @@ export type LiveChange =
   | { kind: 'role' }
   | { kind: 'offline'; documentId: string; versionId: string; label: string }
   | { kind: 'refused'; reason: LiveRefusal; role: ProjectRole | null }
-  /** The server ended this person's access (S-8): they were removed, or the owner stopped
-   *  sharing the project or deleted it. The project is closed here; the provider says so.
-   *  `unlinked` (the remains brief, ADR 0236 §6 "Stated limits"): this machine held its own
-   *  copy still pointing at the project (it shared the project from here, once), which the
-   *  door has just unlinked and kept as this writer's own — as Stop sharing leaves the
-   *  owner's copy — so the provider's notice says that, rather than only that access ended. */
+  /** The server ended this person's access (S-8): they were removed, or the owner deleted it.
+   *  The project is closed here; the provider says so. `unlinked` (the remains brief, ADR
+   *  0236 §6 "Stated limits"): this machine held its own copy still pointing at the project
+   *  (it shared the project from here, once), which the door has just unlinked and kept as
+   *  this writer's own — as Delete leaves the owner's copy — so the provider's notice says
+   *  that, rather than only that access ended. */
   | { kind: 'ended'; sharedId: string; projectId: string; title: string; unlinked: boolean }
 
 /**
  * Everything of a shared project, read off the server's copy this studio holds (S-8): what
- * Stop sharing and Delete keep on the owner's machine, as an ordinary project of theirs,
- * before the server lets the project go. `project` carries no `sharedId`.
+ * Delete keeps on the owner's machine, as an ordinary project of theirs, before the server
+ * lets the project go. `project` carries no `sharedId`.
  */
 export interface SharedProjectCopy {
   readonly project: Project
@@ -402,8 +402,8 @@ export interface StudioStorage {
     /** Everything of an open shared project as the server has it, or `null` when it is not
      *  open here (S-8). */
     content: (sharedId: string) => SharedProjectCopy | null
-    /** This studio is done with a shared project (S-8: leaving, stopping sharing, deleting):
-     *  it closes now, and what the server says of it afterwards is not news. */
+    /** This studio is done with a shared project (S-8: leaving, deleting): it closes now,
+     *  and what the server says of it afterwards is not news. */
     release: (sharedId: string) => void
     /**
      * A REMOVED PERSON'S LINKED COPY, found the other way (the remains brief, ADR 0236 §6
@@ -412,8 +412,8 @@ export interface StudioStorage {
      * projects. Every project this DEVICE genuinely still links to — a real row, never one
      * merely reflecting a project currently held live, which never gets a row here at all —
      * whose `sharedId` is not among `knownSharedIds` is unlinked, kept as this writer's own
-     * (`unshareProject`'s one field), the way Stop sharing leaves the owner's copy. Answers
-     * what it unlinked, for the caller to say in one sentence each.
+     * (`unshareProject`'s one field), the way Delete leaves the owner's copy. Answers what
+     * it unlinked, for the caller to say in one sentence each.
      */
     unlinkStaleLinks: (knownSharedIds: readonly string[]) => Promise<{ sharedId: string; title: string }[]>
   }

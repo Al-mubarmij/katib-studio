@@ -32,9 +32,9 @@
  * Members (S-8): the owner's role menu on another person also holds "Transfer ownership"
  * (or, while one waits for them, "Cancel ownership transfer"); the person it waits for is
  * marked "Pending owner", and when that is the person here, the dialog opens with the choice
- * to accept or decline it at the top. The owner can "Stop sharing" and anyone else in the
- * project can "Leave", each after a confirmation in place (`useInlineConfirm`) that says what
- * happens; both run through `useSharedProjectActions.ts`, as the library's cards do.
+ * to accept or decline it at the top. Anyone but the owner in the project can "Leave", after a
+ * confirmation in place (`useInlineConfirm`) that says what happens; it runs through
+ * `useSharedProjectActions.ts`, as the library's cards do.
  *
  * Every call to the server is a dynamic `import('@/features/sharing/sharingClient')`, the
  * account windows' idiom (ADR 0188).
@@ -80,9 +80,6 @@ const SHARE_ROLES: readonly ShareRole[] = ['editor', 'commenter', 'viewer']
 
 /** The role menu's last row, beside the three roles. */
 const REMOVE = 'remove'
-
-/** What happens to the history when the owner stops sharing (S-8, `keepProjectHere`). */
-const HISTORY_COMES_HERE = 'Its named versions and its most recent versions come to this computer, and older ones are deleted.'
 
 /** The owner's rows in another person's role menu (S-8): asking them to become the owner, or
  *  taking that request back while it waits for them. */
@@ -307,21 +304,14 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     })
 
   const title = project?.title ?? ''
-  // Stopping waits for the last changes and the history (S-8): the button waits with it.
-  const [stopping, setStopping] = useState(false)
-  const stop = useInlineConfirm(() => {
-    if (!sharedId) return
-    setStopping(true)
-    void actions.stopSharing(sharedId, title).finally(() => setStopping(false))
-  })
   const leaving = useInlineConfirm(() => {
     if (!sharedId) return
     onClose()
     void actions.leave(sharedId, title)
   })
-  // Cancel in "Stop sharing" or "Leave" gives the keyboard back to the button that asked:
-  // the confirmation, and the Cancel just pressed, leave the page, and the section keeps only
-  // that button. `useInlineConfirm` moves the keyboard in; this is the way back out.
+  // Cancel in "Leave" gives the keyboard back to the button that asked: the confirmation, and
+  // the Cancel just pressed, leave the page, and the section keeps only that button.
+  // `useInlineConfirm` moves the keyboard in; this is the way back out.
   const cancelledIn = useRef<InlineConfirm['ref'] | null>(null)
   const cancelConfirm = (confirm: InlineConfirm) => {
     cancelledIn.current = confirm.ref
@@ -331,7 +321,7 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
     const section = cancelledIn.current?.current
     cancelledIn.current = null
     if (section) focusableWithin(section)[0]?.focus()
-  }, [stop.isConfirming, leaving.isConfirming])
+  }, [leaving.isConfirming])
 
   const onWaitingRole = (row: WaitingAddress, value: string) =>
     void act(async (id) => {
@@ -623,30 +613,6 @@ export function ShareWindow({ open, onClose, project }: ShareWindowProps) {
               </section>
             )}
 
-            {sharedId && isOwner && (
-              <section className="share-section" ref={stop.ref}>
-                {stop.isConfirming ? (
-                  <>
-                    <p className="w-note">Everyone else loses access. The project stays on this computer as your own.</p>
-                    <p className="w-note">{HISTORY_COMES_HERE}</p>
-                    <div className="share-row">
-                      <button type="button" className="ed-control" onClick={stop.confirm}>
-                        Stop sharing
-                      </button>
-                      <button type="button" className="ed-control" onClick={() => cancelConfirm(stop)}>
-                        Cancel
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="share-row">
-                    <button type="button" className="ed-control" disabled={stopping} onClick={stop.request}>
-                      Stop sharing
-                    </button>
-                  </div>
-                )}
-              </section>
-            )}
             {sharedId && isMember && !isOwner && (
               <section className="share-section" ref={leaving.ref}>
                 {leaving.isConfirming ? (

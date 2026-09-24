@@ -34,11 +34,10 @@
  * every few seconds while someone types, and the last one always follows.
  *
  * MEMBERS (S-8; ADR 0236 §1 point 9): when the server ends this person's access (they were
- * removed, or the owner stopped sharing the project or deleted it), the project closes here
- * and the provider is told once (`ended`); a project this studio lets go itself (`release`:
- * leaving, stopping sharing, deleting) closes without a word. `content` reads the whole
- * project off the server's copy this studio holds, read.ts's inverse of the seed, for the
- * owner's own copy before the server lets it go.
+ * removed, or the owner deleted the project), the project closes here and the provider is
+ * told once (`ended`); a project this studio lets go itself (`release`: leaving, deleting)
+ * closes without a word. `content` reads the whole project off the server's copy this studio
+ * holds, read.ts's inverse of the seed, for the owner's own copy before the server lets it go.
  *
  * Nothing here is written to the browser's storage but the writer's own view state: which
  * document they last had open in each shared project (`own.viewState`).
@@ -942,8 +941,8 @@ export function createSharedProjectsDoor(
    * who shared this project from this machine, then had their access end some other way (an
    * ownership transfer accepted, then removed), still holds a local project pointing at it
    * (`sharedId`). The server cannot be asked for anything any more, so it stays exactly the
-   * copy this machine last held — only the link goes, `unshareProject`'s one field, as Stop
-   * sharing leaves the owner's copy (`keepProjectHere`, `pages/share/moveProjectToServer.ts`).
+   * copy this machine last held — only the link goes, `unshareProject`'s one field, as Delete
+   * leaves the owner's copy (`keepProjectHere`, `pages/share/moveProjectToServer.ts`).
    * Written straight to `own`, never through this door: by the time this runs the project is
    * closing, not open, and routing through `projects.save` would try to send it to the server.
    */

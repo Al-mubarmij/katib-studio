@@ -161,14 +161,14 @@ describe('deleteAccount', () => {
   it('posts an empty body and reports the server\'s own reason when it refuses', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(
-        { code: 'OWNS_SHARED_PROJECT', message: 'You own “Episode 12”, which other people are in. Transfer ownership or stop sharing it, then delete your account.' },
+        { code: 'OWNS_SHARED_PROJECT', message: 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.' },
         400,
       ),
     )
     const outcome = await deleteAccount()
     expect(outcome).toEqual({
       ok: false,
-      message: 'You own “Episode 12”, which other people are in. Transfer ownership or stop sharing it, then delete your account.',
+      message: 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.',
     })
     expect(bodyOf(lastCall().init)).toEqual({})
   })

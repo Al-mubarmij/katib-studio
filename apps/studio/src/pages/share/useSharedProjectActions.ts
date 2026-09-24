@@ -1,24 +1,23 @@
 /**
  * What a member does to a shared project as a whole (S-8; ADR 0236 §1 point 9): any member but
- * the owner leaves it; the owner alone stops sharing it or deletes it for everyone. The Share
- * dialog and the library's cards both act through here, so each act runs one way wherever it
- * is started. Google Docs is the precedent for each (`reference/shared-projects-grounding-
- * 2026-09-23.md` part A §2 and §8), as the owner passed them on the checkpoint's screen 13.
+ * the owner leaves it; the owner alone deletes it for everyone. The Share dialog and the
+ * library's cards both act through here, so each act runs one way wherever it is started.
+ * Google Docs is the precedent for each (`reference/shared-projects-grounding-2026-09-23.md`
+ * part A §2 and §8), as the owner passed them on the checkpoint's screen 13.
  *
  *  - LEAVE: the project closes here if it is open, the studio lets it go (`live.release`), the
  *    server takes the person out, and the copy this machine holds of it goes
  *    (`forgetLocalCopy`).
- *  - STOP SHARING: first this studio's last changes reach the server (the footer's "Saved"),
- *    waiting `SETTLE_MS` at most; then the server's latest of every document and record, and
- *    its history as far as the versions store keeps it (`serverHistory`), are kept on this
- *    machine as an ordinary project of the owner's (`live.content`, `keepProjectHere`),
- *    without its link to the server; only then does the server take everyone else out and
- *    delete what it holds. If the changes do not arrive in time, or the copy or its history
- *    cannot be kept, nothing on the server is touched; if the server cannot finish, the
- *    project is linked again, as it was. A document that was open opens again, from the copy
- *    or, while the project is still shared, through the server.
- *  - DELETE: the same, and then the owner's copy goes to their Trash like any deleted project,
- *    with Undo.
+ *  - DELETE: first this studio's last changes reach the server (the footer's "Saved"), waiting
+ *    `SETTLE_MS` at most; then the server's latest of every document and record, and its
+ *    history as far as the versions store keeps it (`serverHistory`), are kept on this machine
+ *    as an ordinary project of the owner's (`live.content`, `keepProjectHere`), without its
+ *    link to the server; only then does the server take everyone else out and delete what it
+ *    holds. If the changes do not arrive in time, or the copy or its history cannot be kept,
+ *    nothing on the server is touched; if the server cannot finish, the project is linked
+ *    again, as it was. A document that was open opens again, from the copy or, while the
+ *    project is still shared, through the server. The owner's copy then goes to their Trash
+ *    like any deleted project, with Undo.
  *
  * Nothing heavy rides here: the server calls and the copy come in by `import()`, ADR 0188's
  * idiom, so the library carries only this file for a writer who never shares.
@@ -42,8 +41,6 @@ const SETTLE_EVERY_MS = 50
 export interface SharedProjectActions {
   /** Leave a project someone else owns; `true` once the person is out. */
   leave: (sharedId: string, title: string) => Promise<boolean>
-  /** The owner stops sharing: the project stays on this machine as theirs. */
-  stopSharing: (sharedId: string, title: string) => Promise<boolean>
   /** The owner deletes it for everyone: their copy goes to their Trash. */
   deleteForEveryone: (sharedId: string, title: string) => Promise<boolean>
 }
@@ -136,22 +133,6 @@ export function useSharedProjectActions(): SharedProjectActions {
     return true
   }
 
-  const stopSharing = async (sharedId: string, title: string): Promise<boolean> => {
-    const kept = await keepHere(sharedId)
-    if (!kept) {
-      studioRef.current.showNotice(errorNotice(`“${title}” could not be copied to this computer, so it is still shared.`))
-      return false
-    }
-    const outcome = await (await client()).stopSharing(sharedId)
-    if (!outcome.ok) {
-      await undoKeep(sharedId, kept, outcome.message)
-      return false
-    }
-    studioRef.current.showNotice(infoNotice(`“${title}” is no longer shared. It is on this computer only.`))
-    if (kept.reopen !== null) await studioRef.current.openDocument(kept.reopen)
-    return true
-  }
-
   const deleteForEveryone = async (sharedId: string, title: string): Promise<boolean> => {
     const kept = await keepHere(sharedId)
     if (!kept) {
@@ -168,5 +149,5 @@ export function useSharedProjectActions(): SharedProjectActions {
     return true
   }
 
-  return { leave, stopSharing, deleteForEveryone }
+  return { leave, deleteForEveryone }
 }

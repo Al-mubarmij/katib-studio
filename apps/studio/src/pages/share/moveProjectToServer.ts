@@ -12,8 +12,8 @@
  * The document is built with no scene markers: a marker is display, drawn from the pack when a
  * page is shown, and never part of the stored text.
  *
- * Back (S-8; ADR 0236 §1 point 9): when the owner stops sharing a project or deletes it, the
- * server's copy is kept on their machine first, as an ordinary project of theirs
+ * Back (S-8; ADR 0236 §1 point 9): when the owner deletes a project, the server's copy is
+ * kept on their machine first, as an ordinary project of theirs
  * (`keepProjectHere`), from what the studio read off the server (`live.content`, `read.ts`'s
  * inverse of the seed): every document, its takes, cuts and versions, the saved lines, and
  * last the project without its `sharedId`, each read back to check it landed. Nothing on the
@@ -28,8 +28,8 @@
  * with the server. A version that cannot be read back fails the whole copy, and nothing is
  * deleted.
  *
- * Loaded on demand, the first time a writer shares a project (`ShareWindow.tsx`) or leaves,
- * stops sharing or deletes one (`useSharedProjectActions.ts`).
+ * Loaded on demand, the first time a writer shares a project (`ShareWindow.tsx`) or leaves or
+ * deletes one (`useSharedProjectActions.ts`).
  */
 import type { DocumentVersion, Project, StudioDocument } from '@katib/core'
 import { buildProjectSeed, type HistoryVersion, type ProjectSeedBody } from '@katib/core/sharedProject'

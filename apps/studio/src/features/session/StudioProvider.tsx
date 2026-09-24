@@ -2536,11 +2536,11 @@ export function StudioProvider({
           case 'refused':
             setNotice(errorNotice(refusalText(change.reason, change.role)))
             return
-          // The server ended this person's access (S-8): removed, or the project no longer
-          // shared or deleted. If it is open here, the studio closes it; either way it leaves
-          // the lists. A local copy this machine still linked to it (the remains brief, ADR
-          // 0236 §6 "Stated limits") is unlinked and kept as this writer's own, said the way
-          // Stop sharing says it; with none, the plainer "no longer have access" stands.
+          // The server ended this person's access (S-8): removed, or the project deleted. If
+          // it is open here, the studio closes it; either way it leaves the lists. A local
+          // copy this machine still linked to it (the remains brief, ADR 0236 §6 "Stated
+          // limits") is unlinked and kept as this writer's own, said in its own sentence;
+          // with none, the plainer "no longer have access" stands.
           case 'ended': {
             const open = activeDocRef.current
             const wasOpen = open !== null && projectIdOf(open) === change.projectId

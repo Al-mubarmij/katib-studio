@@ -14,10 +14,9 @@
  *  - the ownership transfer (S-8): "[Name] wants to make you the owner of [Project]", with the
  *    project's link, where the answer is given; Google Docs asks a new owner to accept the same
  *    way (part A §2).
- *  - access ended (S-8): "[Name] removed you from [Project]", "[Name] stopped sharing
- *    [Project]" to each member when the owner stops sharing it, and "[Name] deleted
- *    [Project]" to each member when the owner deletes it; no button, as there is nothing left
- *    to open. Everyone who loses access is told (part A §8). Leaving sends nothing.
+ *  - access ended (S-8): "[Name] removed you from [Project]", and "[Name] deleted [Project]"
+ *    to each member when the owner deletes it; no button, as there is nothing left to open.
+ *    Everyone who loses access is told (part A §8). Leaving sends nothing.
  *  - a comment (S-9): "[Name] commented on [Project]", "[Name] replied on [Project]" or "[Name]
  *    mentioned you in [Project]", with, for each comment or reply it holds, the passage the
  *    comment is on, what was written, and Reply and Open to the project's link naming the
@@ -51,8 +50,6 @@ const CATALOGUE = {
     ownerAnswer: 'To accept or decline, open the project.',
     removed: (name: string, project: string) => `${name} removed you from ${project}`,
     removedLead: (name: string) => `${name} removed you from this project:`,
-    stopped: (name: string, project: string) => `${name} stopped sharing ${project}`,
-    stoppedLead: (name: string) => `${name} stopped sharing this project:`,
     deleted: (name: string, project: string) => `${name} deleted ${project}`,
     deletedLead: (name: string) => `${name} deleted this project:`,
     commented: (name: string, project: string) => `${name} commented on ${project}`,
@@ -78,8 +75,6 @@ const CATALOGUE = {
     ownerAnswer: 'للقبول أو الرفض، افتح المشروع.',
     removed: (name: string, project: string) => `أزالك ${name} من ${project}`,
     removedLead: (name: string) => `أزالك ${name} من هذا المشروع:`,
-    stopped: (name: string, project: string) => `أوقف ${name} مشاركة ${project}`,
-    stoppedLead: (name: string) => `أوقف ${name} مشاركة هذا المشروع:`,
     deleted: (name: string, project: string) => `حذف ${name} ${project}`,
     deletedLead: (name: string) => `حذف ${name} هذا المشروع:`,
     commented: (name: string, project: string) => `علّق ${name} على ${project}`,
@@ -216,9 +211,8 @@ export function buildOwnershipEmail(input: OwnershipEmailInput): OutgoingEmail {
   return { from, to: input.to, subject, text, html }
 }
 
-/** Why someone's access ended (S-8): they were removed, or the owner stopped sharing the
- *  project or deleted it. */
-export type AccessEnded = 'removed' | 'stopped' | 'deleted'
+/** Why someone's access ended (S-8): they were removed, or the owner deleted the project. */
+export type AccessEnded = 'removed' | 'deleted'
 
 export interface AccessEndedEmailInput {
   to: string
@@ -233,12 +227,7 @@ export interface AccessEndedEmailInput {
 /** The notice that someone no longer has access to a project, and why (S-8). */
 export function buildAccessEndedEmail(input: AccessEndedEmailInput): OutgoingEmail {
   const strings = CATALOGUE[input.lang]
-  const [said, lead] =
-    input.why === 'removed'
-      ? [strings.removed, strings.removedLead]
-      : input.why === 'stopped'
-        ? [strings.stopped, strings.stoppedLead]
-        : [strings.deleted, strings.deletedLead]
+  const [said, lead] = input.why === 'removed' ? [strings.removed, strings.removedLead] : [strings.deleted, strings.deletedLead]
   const subject = said(input.byName, input.projectName)
   const from: EmailSenderAddress = { name: strings.senderName, email: input.fromAddress }
   const first = lead(input.byName)

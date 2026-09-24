@@ -497,7 +497,8 @@ describe('members in the Share dialog (S-8)', () => {
     const server = sharingServer({ person: ME, people: { 'srv-1': people('owner') } })
     await mountShare(server, await storageWith('srv-1'))
     await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
-    expect(buttons()).toContain('Stop sharing')
+    // The owner has no "Stop sharing": Google Docs has none either (S-10, ADR 0236).
+    expect(buttons()).not.toContain('Stop sharing')
     expect(buttons()).not.toContain('Leave')
 
     await choose(select('Role for Ed'), 'transfer')
@@ -515,12 +516,11 @@ describe('members in the Share dialog (S-8)', () => {
     expect(server.calls).toContainEqual({ method: 'DELETE', path: '/api/projects/srv-1/transfer', body: undefined })
   })
 
-  it('gives an editor no Transfer ownership and no Stop sharing, and Leave', async () => {
+  it('gives an editor no Transfer ownership, and Leave', async () => {
     const server = sharingServer({ person: ME, people: { 'srv-1': people('editor', { me: true }) } })
     await mountShare(server, await storageWith('srv-1'))
     await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
     expect([...select('Role for Ed').options].map((option) => option.textContent)).toEqual(['Editor', 'Commenter', 'Viewer', 'Remove access'])
-    expect(buttons()).not.toContain('Stop sharing')
     expect(buttons()).toContain('Leave')
     // Leave asks first, and says what happens.
     await click(button('Leave'))
@@ -536,7 +536,6 @@ describe('members in the Share dialog (S-8)', () => {
     await mountShare(server, await storageWith('srv-1'))
     await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
     expect(buttons()).not.toContain('Leave')
-    expect(buttons()).not.toContain('Stop sharing')
   })
 
   it('asks the person a transfer waits for to accept or decline it, and sends their answer', async () => {
@@ -552,18 +551,6 @@ describe('members in the Share dialog (S-8)', () => {
     expect(server.calls).toContainEqual({ method: 'POST', path: '/api/projects/srv-1/transfer/accept', body: {} })
     await until(() => document.body.textContent?.includes('Pending owner') === true, 'Pending owner')
     expect(document.body.textContent).not.toContain('wants to make you the owner')
-  })
-
-  it('asks the owner before stopping sharing, and says everyone else loses access', async () => {
-    const server = sharingServer({ person: ME, people: { 'srv-1': people('owner') } })
-    await mountShare(server, await storageWith('srv-1'))
-    await until(() => document.body.textContent?.includes('Ed') === true, 'the people')
-    await click(button('Stop sharing'))
-    expect(document.body.textContent).toContain('Everyone else loses access. The project stays on this computer as your own.')
-    expect(document.body.textContent).toContain('Its named versions and its most recent versions come to this computer, and older ones are deleted.')
-    expect(server.calls.some((call) => call.path.endsWith('/stop-sharing'))).toBe(false)
-    await click(button('Cancel'))
-    expect(document.activeElement).toBe(button('Stop sharing'))
   })
 
   it('gives the keyboard back to the role menu when a transfer is cancelled', async () => {

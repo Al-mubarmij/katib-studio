@@ -2,7 +2,7 @@
  * Talking to the server about sharing (S-5, ADR 0236 §1 points 2, 3 and 10): the routes in
  * `apps/share/src/sharingRoutes.ts`, S-3's `POST /api/projects`, since S-7 a shared
  * document's version history (`historyRoutes.ts`), and since S-8 the members' own acts (an
- * ownership transfer and its answer, leaving, stopping sharing, deleting), called with plain `fetch`
+ * ownership transfer and its answer, leaving, deleting), called with plain `fetch`
  * and `credentials: "include"` exactly as `features/account/accountClient.ts` calls Better
  * Auth's, from the same server address, and like it reached only through a dynamic `import()`
  * (the Share dialog, the library's shared projects, the "You need access" window, and the
@@ -302,12 +302,6 @@ export function answerTransfer(projectId: string, accept: boolean): Promise<Outc
 /** `POST /api/projects/:id/leave`. */
 export function leaveProject(projectId: string): Promise<Outcome> {
   return change('POST', projectPath(projectId, '/leave'), {}, 'You could not leave the project. Try again.')
-}
-
-/** `POST /api/projects/:id/stop-sharing` — the owner's own copy is already on their machine. */
-export function stopSharing(projectId: string): Promise<Outcome> {
-  // Everyone taken out gets an email, in the studio's language.
-  return change('POST', projectPath(projectId, '/stop-sharing'), { lang: 'en' }, 'Sharing could not be stopped. Try again.')
 }
 
 /** `DELETE /api/projects/:id` — deleted for everyone; the owner's copy goes to their Trash. */

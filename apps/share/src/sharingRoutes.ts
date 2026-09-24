@@ -34,16 +34,16 @@
  *    Accepting makes them the owner and the owner an editor, in the project's row and in both
  *    memberships together (`acceptTransfer`, one batch).
  *  - `POST /api/projects/:id/leave`: any member but the owner leaves, with no email.
- *  - `POST /api/projects/:id/stop-sharing` and `DELETE /api/projects/:id`: the owner alone.
- *    Both take the project off the server the same way: everyone but the owner is removed and
- *    nobody is let back in (`endSharing`), the project's object closes every socket and
- *    deletes its storage and its history in R2 (`/purge`), and then the project's rows go. The
- *    studio has already kept the owner's copy on their machine before it asks (S-8), so
- *    nothing here waits on it; if the object cannot be reached the rows stay, with only the
- *    owner in them, and the owner can ask again.
+ *  - `DELETE /api/projects/:id`: the owner alone, deleted for everyone. It takes the project
+ *    off the server: everyone but the owner is removed and nobody is let back in
+ *    (`endSharing`), the project's object closes every socket and deletes its storage and its
+ *    history in R2 (`/purge`), and then the project's rows go. The studio has already kept the
+ *    owner's copy on their machine before it asks (S-8), so nothing here waits on it; if the
+ *    object cannot be reached the rows stay, with only the owner in them, and the owner can
+ *    ask again.
  *  - Everyone who loses access is emailed (part A §8): a member removed, "[Name] removed you
- *    from [Project]"; each member when the owner stops sharing, "[Name] stopped sharing
- *    [Project]", or deletes it, "[Name] deleted [Project]".
+ *    from [Project]"; each member when the owner deletes the project, "[Name] deleted
+ *    [Project]".
  *
  * Removing a member, changing a role, approving a request or changing the link's access also
  * tells the project's object (`ProjectRoom`, `updateAccess`), which closes out a person who no
@@ -67,7 +67,7 @@ import type { SessionReader, SignedInPerson } from './auth'
 import type { EmailSender, OutgoingEmail } from './email'
 import { roleOn } from './projectRoles'
 import { shownName, type SharingStore } from './projectsStore'
-import { buildAccessEndedEmail, buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail, type AccessEnded } from './sharingEmails'
+import { buildAccessEndedEmail, buildAccessRequestEmail, buildInvitationEmail, buildOwnershipEmail } from './sharingEmails'
 import { parseEmailLang, type EmailLang } from './signInCodeEmail'
 
 /** The one call this file makes on a project's object: `ProjectRoomNamespace` in `projectRoutes.ts`. */
@@ -111,7 +111,6 @@ const ONE = /^\/api\/projects\/([^/]+)$/
 const TRANSFER = /^\/api\/projects\/([^/]+)\/transfer$/
 const TRANSFER_ANSWER = /^\/api\/projects\/([^/]+)\/transfer\/(accept|decline)$/
 const LEAVE = /^\/api\/projects\/([^/]+)\/leave$/
-const STOP_SHARING = /^\/api\/projects\/([^/]+)\/stop-sharing$/
 const PEOPLE = /^\/api\/projects\/([^/]+)\/people$/
 const PERSON = /^\/api\/projects\/([^/]+)\/people\/([^/]+)$/
 const PENDING = /^\/api\/projects\/([^/]+)\/pending\/([^/]+)$/
@@ -187,7 +186,6 @@ function match(method: string, path: string): { handler: Handler | null; params:
   if ((found = TRANSFER.exec(path))) return pick({ POST: offerOwnership, DELETE: cancelOwnership }, [found[1]!])
   if ((found = TRANSFER_ANSWER.exec(path))) return pick({ POST: found[2] === 'accept' ? acceptOwnership : declineOwnership }, [found[1]!])
   if ((found = LEAVE.exec(path))) return pick({ POST: leave }, [found[1]!])
-  if ((found = STOP_SHARING.exec(path))) return pick({ POST: stopSharing }, [found[1]!])
   if ((found = PEOPLE.exec(path))) return pick({ GET: peopleOf, POST: invite }, [found[1]!])
   if ((found = PERSON.exec(path))) return pick({ PUT: changeRole, DELETE: removeMember }, [found[1]!, found[2]!])
   if ((found = PENDING.exec(path))) return pick({ PUT: changePending, DELETE: removePending }, [found[1]!, found[2]!])
@@ -548,25 +546,20 @@ async function leave(ctx: RouteContext): Promise<Response> {
   return jsonResponse({ ok: true }, 200, cors)
 }
 
-async function stopSharing(ctx: RouteContext): Promise<Response> {
-  const [projectId] = ctx.params as [string]
-  const allowed = await roleFor(ctx, projectId, (role) => may(role, 'stop-sharing'))
-  if ('answer' in allowed) return allowed.answer
-  return takeOffServer(ctx, projectId, 'stopped')
-}
-
 async function deleteForEveryone(ctx: RouteContext): Promise<Response> {
   const [projectId] = ctx.params as [string]
   const allowed = await roleFor(ctx, projectId, (role) => may(role, 'delete-project'))
   if ('answer' in allowed) return allowed.answer
-  return takeOffServer(ctx, projectId, 'deleted')
+  return takeOffServer(ctx, projectId)
 }
 
 /**
- * Stopping sharing and deleting, on the server: the same three steps (see the file head).
- * Everyone taken out is emailed the moment they lose access, why, and by whom.
+ * Deleting for everyone, on the server (see the file head): everyone but the owner is
+ * removed and nobody is let back in, the project's object closes every socket and deletes
+ * its storage and its history in R2, and then the project's rows go. Everyone taken out is
+ * emailed the moment they lose access, and by whom.
  */
-async function takeOffServer({ request, deps, person, cors }: RouteContext, projectId: string, why: AccessEnded): Promise<Response> {
+async function takeOffServer({ request, deps, person, cors }: RouteContext, projectId: string): Promise<Response> {
   const [project, people, body] = await Promise.all([deps.store.project(projectId), deps.store.people(projectId), readBody(request)])
   await deps.store.endSharing(projectId)
   if (project) {
@@ -576,7 +569,7 @@ async function takeOffServer({ request, deps, person, cors }: RouteContext, proj
         buildAccessEndedEmail({
           to: row.email,
           lang: langOf(body),
-          why,
+          why: 'deleted',
           byName: shownName(person.name, person.email),
           projectName: project.name,
           fromAddress: deps.emailFrom,

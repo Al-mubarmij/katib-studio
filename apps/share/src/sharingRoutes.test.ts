@@ -402,7 +402,7 @@ describe.skipIf(!DatabaseSync)('leaving, and being removed (S-8)', () => {
   })
 })
 
-describe.skipIf(!DatabaseSync)('stopping sharing and deleting (S-8)', () => {
+describe.skipIf(!DatabaseSync)('deleting for everyone (S-8)', () => {
   async function busyProject() {
     const built = await build()
     const { owner, projectId } = await built.share()
@@ -413,32 +413,10 @@ describe.skipIf(!DatabaseSync)('stopping sharing and deleting (S-8)', () => {
     return { ...built, owner, projectId, ...people }
   }
 
-  it('stopping sharing is the owner\'s alone, and takes the project off the server: the object purged, then every row', async () => {
-    const { owner, ed, projectId, call, rooms, sqlite, mail } = await busyProject()
-    expect(await call('POST', `/api/projects/${projectId}/stop-sharing`, { as: ed })).toMatchObject({ status: 403, json: { error: 'not-allowed' } })
-    expect(rooms.calls.some((entry) => entry.url === PROJECT_PURGE_URL)).toBe(false)
-
-    mail.sent.length = 0
-    expect(await call('POST', `/api/projects/${projectId}/stop-sharing`, { as: owner, body: { lang: 'en' } })).toMatchObject({ status: 200 })
-    // Each member taken out is told, and by whom; nobody else is.
-    expect(mail.sent.map((sent) => [sent.to, sent.subject]).sort()).toEqual([
-      [email('com'), `${email('owner')} stopped sharing Episode 12`],
-      [email('ed'), `${email('owner')} stopped sharing Episode 12`],
-    ])
-    expect(rooms.calls.filter((entry) => entry.url === PROJECT_PURGE_URL).map((entry) => entry.name)).toEqual([projectId])
-    for (const table of ['shared_project', 'project_member', 'invitation', 'access_request', 'ownership_transfer']) {
-      const column = table === 'shared_project' ? 'id' : 'project_id'
-      expect(count(sqlite, `SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`, projectId), table).toBe(0)
-    }
-    expect((await call('GET', '/api/projects', { as: owner })).json!.projects).toEqual([])
-    expect((await call('GET', '/api/projects', { as: ed })).json!.projects).toEqual([])
-    expect(await call('GET', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 404 })
-  })
-
   it('when the object cannot finish, the rows stay with only the owner in them, and asking again finishes', async () => {
     const { owner, ed, projectId, call, rooms, sqlite } = await busyProject()
     rooms.purgeFails = true
-    expect(await call('POST', `/api/projects/${projectId}/stop-sharing`, { as: owner })).toMatchObject({ status: 500, json: { error: 'not-deleted' } })
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner })).toMatchObject({ status: 500, json: { error: 'not-deleted' } })
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM project_member WHERE project_id = ?`, projectId)).toBe(1)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM invitation WHERE project_id = ?`, projectId)).toBe(0)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM ownership_transfer WHERE project_id = ?`, projectId)).toBe(0)
@@ -446,7 +424,7 @@ describe.skipIf(!DatabaseSync)('stopping sharing and deleting (S-8)', () => {
     expect(await call('GET', `/api/projects/${projectId}`, { as: ed })).toMatchObject({ status: 403 })
 
     rooms.purgeFails = false
-    expect(await call('POST', `/api/projects/${projectId}/stop-sharing`, { as: owner })).toMatchObject({ status: 200 })
+    expect(await call('DELETE', `/api/projects/${projectId}`, { as: owner })).toMatchObject({ status: 200 })
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM shared_project WHERE id = ?`, projectId)).toBe(0)
   })
 

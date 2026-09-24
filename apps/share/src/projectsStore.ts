@@ -9,7 +9,7 @@
  * inviting, roles, removal, general access, requests for access, and turning a person's
  * pending invitations into memberships the first time they sign in with that address; S-8 the
  * members: an ownership transfer and its answer, leaving, and a project leaving the server
- * when its owner stops sharing it or deletes it (`0004_ownership_transfer.sql`).
+ * when its owner deletes it (`0004_ownership_transfer.sql`).
  */
 
 import {
@@ -183,7 +183,7 @@ export const PROJECTS_SQL = {
     AND NOT EXISTS (SELECT 1 FROM project_member WHERE project_id = ? AND role = 'owner')`,
   acceptProjectOwner: `UPDATE shared_project SET owner_user_id = ?
     WHERE id = ? AND EXISTS (SELECT 1 FROM project_member WHERE project_id = ? AND user_id = ? AND role = 'owner')`,
-  /** S-8, stopping sharing or deleting: everyone but the owner out, and nobody let back in. */
+  /** S-8, deleting for everyone: everyone but the owner out, and nobody let back in. */
   removeAllButOwner: `DELETE FROM project_member WHERE project_id = ? AND role != 'owner'`,
   deleteInvitations: `DELETE FROM invitation WHERE project_id = ?`,
   deleteRequests: `DELETE FROM access_request WHERE project_id = ?`,
@@ -475,8 +475,8 @@ export interface SharingStore extends ProjectAccessReader {
   /** The person it waits for accepts it: both owner columns change in one batch. `false` when
    *  no transfer waits for them from the project's owner, and nothing changed. */
   acceptTransfer(projectId: string, toUserId: string): Promise<boolean>
-  /** Stopping sharing or deleting (S-8): everyone but the owner out, every invitation,
-   *  request and transfer gone, and the link closed, in one batch. */
+  /** Deleting for everyone (S-8): everyone but the owner out, every invitation, request and
+   *  transfer gone, and the link closed, in one batch. */
   endSharing(projectId: string): Promise<void>
   /** The project's row, and with it the owner's (ON DELETE CASCADE). */
   deleteProject(projectId: string): Promise<void>
@@ -751,7 +751,7 @@ export type AccountDeletionOutcome = { ok: true } | { ok: false; reason: 'owns-s
 
 /**
  * Run before an account is deleted. A person who owns a project that other people are in
- * is refused until they transfer it or stop sharing it (S-8), and the refusal names those
+ * is refused until they transfer it or delete it (S-8), and the refusal names those
  * projects: deleting them would leave those people with a project nobody owns. Otherwise
  * their memberships go, and so do the projects they own alone, which nobody else can reach,
  * with those projects' data on the server (`purge`, S-8: the project's object and its
@@ -774,8 +774,8 @@ export async function releaseProjectsBeforeAccountDeletion(
 /** The refusal to delete an account, naming the shared projects its person owns (S-8). */
 export function ownsSharedProjectsMessage(projects: readonly string[]): string {
   if (projects.length === 1) {
-    return `You own “${projects[0]}”, which other people are in. Transfer ownership or stop sharing it, then delete your account.`
+    return `You own “${projects[0]}”, which other people are in. Transfer ownership or delete it, then delete your account.`
   }
   const names = projects.map((name) => `“${name}”`).join(', ')
-  return `You own shared projects that other people are in: ${names}. Transfer ownership or stop sharing each one, then delete your account.`
+  return `You own shared projects that other people are in: ${names}. Transfer ownership or delete each one, then delete your account.`
 }

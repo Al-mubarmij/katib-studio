@@ -80,7 +80,7 @@ function fakeFetch(server: FakeServer) {
     if (url.pathname === '/api/auth/delete-user') {
       return Promise.resolve(
         jsonResponse(
-          { code: 'OWNS_SHARED_PROJECT', message: 'You own “Episode 12”, which other people are in. Transfer ownership or stop sharing it, then delete your account.' },
+          { code: 'OWNS_SHARED_PROJECT', message: 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.' },
           400,
         ),
       )
@@ -367,7 +367,7 @@ describe('signed in', () => {
 
     await click(deleteButton())
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'You own “Episode 12”, which other people are in. Transfer ownership or stop sharing it, then delete your account.',
+      'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.',
     )
   })
 })

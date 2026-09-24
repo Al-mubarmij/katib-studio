@@ -7,10 +7,10 @@
  * Sharing is the top editing role's, as in all three products: an editor (and the owner)
  * invites people, changes a person's role and removes a person, but never touches the
  * owner, whose role and place only an ownership transfer changes ("an editor can't change
- * the owner", Google Docs). The owner alone transfers ownership, stops sharing and deletes
- * the project. Any member but the owner can leave; the owner transfers ownership or stops
- * sharing instead. S-2 had sharing, role changes and removal with the owner alone, stricter
- * than every precedent; S-5 corrected it to this (the S-5 brief, from part A §2).
+ * the owner", Google Docs). The owner alone transfers ownership and deletes the project.
+ * Any member but the owner can leave; the owner transfers ownership or deletes it instead.
+ * S-2 had sharing, role changes and removal with the owner alone, stricter than every
+ * precedent; S-5 corrected it to this (the S-5 brief, from part A §2).
  *
  * S-2 wrote this table in `apps/share/src/projectRoles.ts`; S-3 moved it here, as the brief
  * asks, because the project server and the studio both read it: the server checks every
@@ -33,7 +33,6 @@ export const PROJECT_ABILITIES = [
   'share',
   'change-role',
   'remove-member',
-  'stop-sharing',
   'transfer-ownership',
   'delete-project',
   'leave',
@@ -41,7 +40,7 @@ export const PROJECT_ABILITIES = [
 export type ProjectAbility = (typeof PROJECT_ABILITIES)[number]
 
 export const ROLE_ABILITIES: Readonly<Record<ProjectRole, readonly ProjectAbility[]>> = {
-  owner: ['read', 'comment', 'edit', 'share', 'change-role', 'remove-member', 'stop-sharing', 'transfer-ownership', 'delete-project'],
+  owner: ['read', 'comment', 'edit', 'share', 'change-role', 'remove-member', 'transfer-ownership', 'delete-project'],
   editor: ['read', 'comment', 'edit', 'share', 'change-role', 'remove-member', 'leave'],
   commenter: ['read', 'comment', 'leave'],
   viewer: ['read', 'leave'],
