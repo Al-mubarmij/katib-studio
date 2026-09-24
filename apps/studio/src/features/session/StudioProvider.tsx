@@ -5669,21 +5669,19 @@ export function StudioProvider({
         setTakes(settled)
       }
       await repository.save(stamped)
-      // Record a restorable version — but skip it if nothing changed since the last
-      // one (so a stray ⌘S on a clean doc doesn't spam the history). The new snapshot
-      // chains from the version we're currently on, then becomes the current one — so
-      // a save after a restore branches from the restored node (the version graph).
-      const latest = listVersions(stamped.id)[0]
-      if (!latest || JSON.stringify(latest.snapshot) !== JSON.stringify(stamped)) {
-        const version = makeVersion(
-          stamped,
-          stamped.updatedAt,
-          undefined,
-          currentVersionIdRef.current ?? undefined,
-        )
-        appendVersion(version)
-        currentVersionIdRef.current = version.id
-      }
+      // Record a restorable version, on every Save. The new snapshot chains from the
+      // version we're currently on, then becomes the current one — so a save after a
+      // restore branches from the restored node (the version graph). There is no "nothing
+      // changed" skip: Save runs only on unsaved changes (`file.save`'s `enabled`), and
+      // `stamped` carries this Save's own time, so it never equals an earlier snapshot.
+      const version = makeVersion(
+        stamped,
+        stamped.updatedAt,
+        undefined,
+        currentVersionIdRef.current ?? undefined,
+      )
+      appendVersion(version)
+      currentVersionIdRef.current = version.id
       setLastSavedAt(stamped.updatedAt)
       setSavedTick((n) => n + 1)
       // The ONE gesture-tied persist() request (ADR 0112): the writer's first
@@ -5743,7 +5741,7 @@ export function StudioProvider({
       setSaving(false)
     }
     await refreshLibrary()
-  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, appendVersion, clearBackup, listVersions, requestPersistOnce, live])
+  }, [repository, refreshLibrary, settleTakes, reportHeldBeatIntegrity, runBackupAfterSave, appendVersion, clearBackup, requestPersistOnce, live])
   useEffect(() => {
     saveRef.current = save
   }, [save])

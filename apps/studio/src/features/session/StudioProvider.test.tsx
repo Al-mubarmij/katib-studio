@@ -36,6 +36,7 @@ import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { type CanvasHistory } from './undoRoute'
 import { readBackup, writeBackup } from '@/shared/persistence/crashBackup'
 import { appendCut, CUTS_KEY, listCuts, makeCut, replaceCutsVerified } from '@/shared/persistence/cutsStore'
+import { VERSIONS_KEY } from '@/shared/persistence/versionsStore'
 import { exportLibraryToKtb, importKtbIntoLibrary } from '@/shared/persistence/ktbArchive'
 
 /** T1-8 (ADR 0235 §4): `ktbArchive.ts` no longer defaults to the real store modules —
@@ -533,6 +534,41 @@ describe('the canvas history, once it is registered', () => {
     act(() => harness?.studio().undo())
     expect(harness.studio().activeDocument?.sections[0]?.body).toBe(original)
     expect(harness.studio().activeDocument?.links ?? []).toHaveLength(0)
+  })
+})
+
+/**
+ * Save records a version every time and reads the version history once to do it. It used
+ * to read the history first, to skip a Save with nothing changed, by comparing the newest
+ * snapshot with the document just stamped with this Save's own time; the two never
+ * matched, so nothing was ever skipped, and each Save paid for two whole-document
+ * serializations and a second parse of every document's history.
+ */
+describe('Save records a version, reading the history once', () => {
+  it('appends one version per Save, chained to the one before, with one read of the history each', async () => {
+    harness = mountStudio()
+    const sectionId = await openDocument(harness)
+    const docId = harness.studio().activeDocument!.id
+    const getItem = vi.spyOn(Storage.prototype, 'getItem')
+    const historyReads = () => getItem.mock.calls.filter(([key]) => key === VERSIONS_KEY).length
+    const saveCountingReads = async () => {
+      const before = historyReads()
+      await act(async () => { await harness?.studio().save() })
+      return historyReads() - before
+    }
+
+    act(() => harness?.studio().editSection(sectionId, { body: 'First words.' }))
+    expect(await saveCountingReads()).toBe(1)
+    act(() => harness?.studio().editSection(sectionId, { body: 'First words, then more.' }))
+    expect(await saveCountingReads()).toBe(1)
+    getItem.mockRestore()
+
+    const [second, first] = harness.studio().versions(docId)
+    expect(harness.studio().versions(docId)).toHaveLength(2)
+    expect(first!.snapshot.sections[0]!.body).toBe('First words.')
+    expect(second!.snapshot.sections[0]!.body).toBe('First words, then more.')
+    expect(second!.parentId).toBe(first!.id)
+    expect(harness.studio().dirty).toBe(false)
   })
 })
 
