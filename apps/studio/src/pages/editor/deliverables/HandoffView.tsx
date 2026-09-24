@@ -199,9 +199,16 @@ export function HandoffView(props: HandoffViewProps) {
               ))}
               {quoteCards.map((note) => {
                 const source = screenNoteSource(note, doc.passageLinks ?? [], materialSource)
+                // The card's own words are `quoteText` — an outside voice the writer
+                // authors — never `anchor.quote`, which only marks WHERE in the script
+                // the card sits (documentDeliverables.ts's own ScreenNote comment).
+                // `quoteCardsText()` (deliverableExports.ts) prints exactly this field
+                // for the exported quote-card list; this page previews that file, so it
+                // has to show the same words (2026-09-25 surface audit, "bugs found in
+                // passing": this page was printing the anchored script words instead).
                 return (
                   <p className="w-meta dl-handoff__cue" key={note.id} dir="auto">
-                    {quoteCue}: “{note.anchor.quote}”
+                    {quoteCue}: “{note.quoteText ?? ''}”
                     {note.primary.trim() ? ` — ${note.primary.trim()}` : ''}
                     {source.text ? ` (${source.text})` : ''}
                   </p>

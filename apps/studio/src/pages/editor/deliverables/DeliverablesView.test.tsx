@@ -10,6 +10,7 @@ import {
   setPremiereAt,
   editScreenNote,
   editShotRow,
+  quoteCardsText,
   setShortPlanField,
   withDeliverables,
   type Deliverables,
@@ -26,6 +27,7 @@ import {
 import { HelpLinkProvider } from '@/shared/helpLink'
 import { expectAxeClean } from '@/testA11y'
 import { DeliverablesView } from './DeliverablesView'
+import { exportLabelsFor } from './exportLabels'
 
 const NOW = '2026-08-16T00:00:00.000Z'
 const PROFILE = LONG_VIDEO_DELIVERABLES_PROFILE
@@ -536,6 +538,33 @@ describe('the handoff view', () => {
     // An unresolved Format reads as not spoken — the packet's own "when in doubt, no".
     render(assembled(), 'deliverable.handoff')
     expect(host.textContent ?? '').not.toContain('Untimed draft')
+  })
+
+  it('shows a quote card’s own authored words, never the script words it is anchored to (2026-09-25 fix)', () => {
+    // Anchored to "reactor" (s1, offset 4–11) — the POSITION the card sits at — with its
+    // own quote authored quite differently, the way a real quote card usually is (the
+    // card cites an outside voice; the anchor is never that voice's words).
+    let document = createScreenNote(assembled(), 's1', 4, 11, 'quote-card', {
+      noteId: 'q1',
+      anchorId: 'qa1',
+      now: NOW,
+    })
+    document = editScreenNote(
+      document,
+      'q1',
+      'quoteText',
+      'Soviet engineers had never run this test before.',
+    )
+    render(document, 'deliverable.handoff')
+    const text = host.textContent ?? ''
+    expect(text).toContain('FULLSCREEN: “Soviet engineers had never run this test before.”')
+    // The anchor's own captured words never stand in for the card's quote.
+    expect(text).not.toContain('FULLSCREEN: “reactor”')
+    // Agrees with the REAL exported file (`quoteCardsText`, deliverableExports.ts), not
+    // a hand re-derivation of the same rule — the point of the fix is that the page and
+    // the file say the same thing.
+    const exported = quoteCardsText(document, exportLabelsFor(PROFILE))
+    expect(exported.content).toContain('Soviet engineers had never run this test before.')
   })
 })
 
