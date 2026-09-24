@@ -13,6 +13,12 @@ import {
 } from '@katib/packs'
 import { commandEnabled, resolveCommands, type CommandContext } from './commands'
 
+// A guard that reads the whole source tree takes seconds when other work shares the
+// machine, and the suite's 5-second limit is for tests of behaviour, not for a walk of
+// every file (the inefficiency audit of 2026-09-25, findings 4 and 5). This file alone
+// gets a longer limit; no other test's limit changes.
+vi.setConfig({ testTimeout: 30_000 })
+
 /**
  * THE SCRIPT LEAVES AS PDF AND WORD (ADR 0143) — the DATA half, and the budget the
  * Word encoder is held to.

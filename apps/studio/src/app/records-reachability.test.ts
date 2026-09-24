@@ -21,7 +21,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+// A guard that reads the whole source tree takes seconds when other work shares the
+// machine, and the suite's 5-second limit is for tests of behaviour, not for a walk of
+// every file (the inefficiency audit of 2026-09-25, findings 4 and 5). This file alone
+// gets a longer limit; no other test's limit changes.
+vi.setConfig({ testTimeout: 30_000 })
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 const HOPS = 2

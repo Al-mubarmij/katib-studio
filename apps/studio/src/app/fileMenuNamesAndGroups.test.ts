@@ -1,9 +1,15 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { EditorCommandBridge } from '@/pages/editor/EditorPage'
 import type { MenuBarItem, MenuBarMenu } from '@/pages/editor/MenuBar'
 import { buildMenus, type CommandContext } from './commands'
+
+// A guard that reads the whole source tree takes seconds when other work shares the
+// machine, and the suite's 5-second limit is for tests of behaviour, not for a walk of
+// every file (the inefficiency audit of 2026-09-25, findings 4 and 5). This file alone
+// gets a longer limit; no other test's limit changes.
+vi.setConfig({ testTimeout: 30_000 })
 
 /**
  * THE FILE MENU'S NAMES AND ITS SEPARATORS (F6, C-049's surviving half).
