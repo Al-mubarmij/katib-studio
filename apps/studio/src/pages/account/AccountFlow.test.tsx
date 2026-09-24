@@ -243,6 +243,20 @@ async function until(done: () => boolean, what: string) {
   if (!done()) throw new Error(`never happened: ${what}`)
 }
 
+/** Waits for the corner's own start, which every test here stands on: it asks the switch,
+ *  then the session once the switch (or `?preview=shared`) says accounts are on. Both asks
+ *  leave only after `import('../accountClient')` has loaded, and a page waiting on that
+ *  import does not change, so a quiet page is no sign the corner is done (it failed about
+ *  two runs in three that way). The server's record of the two asks is. */
+async function cornerStarted(server: FakeServer, search: string) {
+  const accountsOn = server.signIn === 'open' || new URLSearchParams(search).get('preview') === 'shared'
+  await until(
+    () => callsTo(server, '/api/switch') > 0 && (!accountsOn || callsTo(server, '/api/auth/get-session') > 0),
+    'the corner asked the switch and the session',
+  )
+  await settle()
+}
+
 async function mount(server: FakeServer, search = '') {
   vi.stubGlobal('fetch', fakeFetch(server))
   root = createRoot(container)
@@ -255,7 +269,7 @@ async function mount(server: FakeServer, search = '') {
       </StudioProvider>,
     )
   })
-  await settle()
+  await cornerStarted(server, search)
 }
 
 // Searches the whole document, not just `container`: the account menu and the windows'
@@ -905,9 +919,19 @@ describe('Account — the settings (account-settings.md, notification-settings.m
   })
 
   describe('Delete account', () => {
-    it('opens the confirmation in place, in the record\'s order, with the caret in "Confirmation"', async () => {
-      await openAccount()
+    /** Opens the confirmation, which asks for the person's shared projects to name the ones
+     *  they own. That ask leaves only after `import('@/features/sharing/sharingClient')` has
+     *  loaded, the first time in this file, and the page does not change while it loads; so
+     *  the wait is for the ask itself, not for a quiet page. */
+    async function openConfirmation(server: FakeServer) {
       await click(windowButton('Account', 'Delete account'))
+      await until(() => callsTo(server, '/api/projects') > 0, 'the shared projects asked')
+      await settle()
+    }
+
+    it('opens the confirmation in place, in the record\'s order, with the caret in "Confirmation"', async () => {
+      const server = await openAccount()
+      await openConfirmation(server)
       const block = win().querySelector('.acct-delete-block')!
       expect(block.querySelector('h3')?.textContent).toBe('Delete account')
       expect([...block.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
@@ -922,13 +946,13 @@ describe('Account — the settings (account-settings.md, notification-settings.m
     })
 
     it('lists the shared projects the person owns under "This will permanently delete:", only when there are any', async () => {
-      await openAccount({
+      const server = await openAccount({
         projects: [
           { id: 'p1', name: 'Episode 12', role: 'owner' },
           { id: 'p2', name: 'Someone else’s', role: 'editor' },
         ],
       })
-      await click(windowButton('Account', 'Delete account'))
+      await openConfirmation(server)
       const block = win().querySelector('.acct-delete-block')!
       expect(block.textContent).toContain('This will permanently delete:')
       expect([...block.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Episode 12'])
@@ -936,8 +960,8 @@ describe('Account — the settings (account-settings.md, notification-settings.m
 
     it('unlocks the last "Delete account" only for the phrase, and shows the server\'s own refusal', async () => {
       const refusal = 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.'
-      await openAccount({ ownsSharedProject: refusal })
-      await click(windowButton('Account', 'Delete account'))
+      const server = await openAccount({ ownsSharedProject: refusal })
+      await openConfirmation(server)
       const confirm = () => button('Delete account', win().querySelector('.acct-delete-block')!)
       expect(confirm().disabled).toBe(true)
       typeInto(field('Confirmation'), 'delete account')
@@ -951,7 +975,7 @@ describe('Account — the settings (account-settings.md, notification-settings.m
 
     it('Cancel keeps the account and gives the caret back to "Delete account"', async () => {
       const server = await openAccount()
-      await click(windowButton('Account', 'Delete account'))
+      await openConfirmation(server)
       await click(windowButton('Account', 'Cancel'))
       expect(win().querySelector('.acct-delete-block')).toBeNull()
       expect(document.activeElement).toBe(windowButton('Account', 'Delete account'))
@@ -959,8 +983,8 @@ describe('Account — the settings (account-settings.md, notification-settings.m
     })
 
     it('deletes the account, closes the window and signs out', async () => {
-      await openAccount()
-      await click(windowButton('Account', 'Delete account'))
+      const server = await openAccount()
+      await openConfirmation(server)
       typeInto(field('Confirmation'), 'Delete account')
       await click(button('Delete account', win().querySelector('.acct-delete-block')!))
       expect(dialog('Account')).toBeNull()
@@ -968,8 +992,8 @@ describe('Account — the settings (account-settings.md, notification-settings.m
     })
 
     it('shows the service problem for a refusal that is not the shared-project one', async () => {
-      await openAccount({ failDeleteUser: true })
-      await click(windowButton('Account', 'Delete account'))
+      const server = await openAccount({ failDeleteUser: true })
+      await openConfirmation(server)
       typeInto(field('Confirmation'), 'Delete account')
       await click(button('Delete account', win().querySelector('.acct-delete-block')!))
       expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
@@ -1013,7 +1037,7 @@ describe('the two sizes — the menu bar corner vs. the library corner', () => {
         </StudioProvider>,
       )
     })
-    await settle()
+    await cornerStarted(server, '')
   }
 
   it('signed out: the library shows "Sign in" in .library__import; the menu bar shows nothing, Share holding its corner', async () => {
