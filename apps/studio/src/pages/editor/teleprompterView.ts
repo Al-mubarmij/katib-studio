@@ -26,6 +26,21 @@
 export const READING_POSITION = 0.4
 
 /**
+ * AUTO-HIDE'S REVEAL WINDOW (§7): while playing, the control bar fades out
+ * (`.tp-head--reading` in teleprompter.css) and cannot register a hover on its own —
+ * `pointer-events: none` is what makes it fade-and-forget in the first place, so a
+ * cursor arriving over its own box is never "seen" (the deadlock the 2026-09-25 surface
+ * audit found: "an element that ignores the pointer takes no hover, so a mouse user
+ * likely cannot bring back Pause"). `TeleprompterLens` brings it back on any pointer
+ * move or keydown while playing, then hides it again once the writer has been idle this
+ * long — the SAME shape, and the same idle window, `shared/scrollActivity.ts` already
+ * uses for an identical problem (show a chrome element while the writer is active, take
+ * it away a beat after they stop), reused rather than invented so the studio has one
+ * auto-hide-on-idle pattern rather than two different durations for the same thing.
+ */
+export const CONTROLS_REVEAL_IDLE_MS = 700
+
+/**
  * Scroll SPEED — a multiplier over the measured pace, deliberately narrower than a video
  * player's 0.25×–2× because this nudges a real measured pace rather than skimming an
  * arbitrary video (research/teleprompter-apps-and-view-controls.md, Finding 2).

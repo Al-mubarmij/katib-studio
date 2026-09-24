@@ -44,6 +44,7 @@ import {
   SPEEDS,
   SPEED_OPTIONS,
   clockAt,
+  CONTROLS_REVEAL_IDLE_MS,
   currentLineIndex,
   equivalentWpm,
   lineHeightOf,
@@ -300,6 +301,11 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
   const [playing, setPlaying] = useState(false)
   // The pre-roll count before the scroll starts (null = not counting), ADR 0083 §4.
   const [countdown, setCountdown] = useState<number | null>(null)
+  // AUTO-HIDE'S REVEAL (§7, CONTROLS_REVEAL_IDLE_MS in teleprompterView.ts): true for a
+  // beat after the writer last moved the pointer or pressed a key while playing, which
+  // is what actually unlocks `.tp-head--reading`'s hover — see the class's own comment.
+  const [controlsRevealed, setControlsRevealed] = useState(false)
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [estimate, setEstimate] = useState<
     { words: number; seconds: number; perLine: number } | null
@@ -650,6 +656,42 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     setCurrentSection(target)
   }, [])
 
+  // Bring the auto-hidden control bar back (§7) and arm the timer that takes it away
+  // again after CONTROLS_REVEAL_IDLE_MS of no further activity — restarted on every
+  // call, so a writer who keeps moving the pointer never sees it vanish mid-motion.
+  const revealControls = useCallback(() => {
+    setControlsRevealed(true)
+    if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current)
+    revealTimerRef.current = setTimeout(() => {
+      revealTimerRef.current = null
+      setControlsRevealed(false)
+    }, CONTROLS_REVEAL_IDLE_MS)
+  }, [])
+
+  // Only while PLAYING — the bar is always visible otherwise, so there is nothing to
+  // reveal. A document listener (not the lens root) because the bar itself covers only
+  // a corner of the reading surface and the whole point is that ANY pointer motion over
+  // the read brings it back, not only motion that happens to land on the bar.
+  useEffect(() => {
+    if (!playing) {
+      setControlsRevealed(false)
+      if (revealTimerRef.current !== null) {
+        clearTimeout(revealTimerRef.current)
+        revealTimerRef.current = null
+      }
+      return
+    }
+    const onMove = () => revealControls()
+    document.addEventListener('mousemove', onMove)
+    return () => {
+      document.removeEventListener('mousemove', onMove)
+      if (revealTimerRef.current !== null) {
+        clearTimeout(revealTimerRef.current)
+        revealTimerRef.current = null
+      }
+    }
+  }, [playing, revealControls])
+
   /**
    * KEYBOARD CONTROL (§6) — a scoped document listener while the lens is mounted, the
    * shape FindReplaceBar uses, not the app-wide command registry (which is for shortcuts
@@ -659,6 +701,10 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
    */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // Any key that reaches here is activity, so it also revives the auto-hidden bar
+      // (§7) — a key press is exactly the second trigger the fix asks for, and this is
+      // the one listener already reading every keydown while the lens is mounted.
+      if (playingRef.current) revealControls()
       const target = event.target as HTMLElement | null
       if (
         target &&
@@ -706,7 +752,7 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [togglePlay, backToTop, jumpSection])
+  }, [togglePlay, backToTop, jumpSection, revealControls])
 
   // Dismiss the gear on an outside click, the standard menu behaviour.
   useEffect(() => {
@@ -747,7 +793,14 @@ export function TeleprompterLens({ onPick }: TeleprompterLensProps) {
 
   return (
     <div className="tp-lens">
-      <div className={cn('w-meta', 'tp-head', playing && 'tp-head--reading')}>
+      <div
+        className={cn(
+          'w-meta',
+          'tp-head',
+          playing && 'tp-head--reading',
+          controlsRevealed && 'tp-head--revealed',
+        )}
+      >
         {/* Icon transport (owner register 2026-08-27, issues 2–3): a real player's
             control bar wears the play/pause glyph with the name on the button, never
             the word printed on its face — the same PlayTriangleIcon/PauseIcon the

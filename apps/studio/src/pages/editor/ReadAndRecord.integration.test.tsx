@@ -14,6 +14,7 @@ import { StudioProvider, useStudio, type StudioValue } from '@/features/session/
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
 import { lazyViewReady } from '@/testLazyReady'
 import { EditorPage, type EditorCommandBridge } from './EditorPage'
+import { CONTROLS_REVEAL_IDLE_MS } from './teleprompterView'
 
 /**
  * N7 — THE READ AND THE RECORD, driven the way a writer drives it: mount the real editor
@@ -94,6 +95,9 @@ afterEach(() => {
   bridge = null
   vi.unstubAllGlobals()
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
+  // A no-op when a test never armed fake timers (Tooltip.test.tsx's own idiom) —
+  // cheaper than remembering it in every `it` that needs `vi.useFakeTimers()`.
+  vi.useRealTimers()
 })
 
 function studio(): StudioValue {
@@ -377,6 +381,100 @@ describe('the teleprompter lens (ADR 0036 §1)', () => {
     // OWN spoken text, so the pronouncer standing in the line adds nothing to it.
     expect(line.dataset.tpWords).toBe(String(countWords((line.textContent ?? '').replace('(ree-AK-tor)', ''))))
     expect(host?.querySelector('.tp-guides')).toBeNull()
+  })
+
+  describe('the auto-hidden control bar (§7, 2026-09-25 fix)', () => {
+    /**
+     * `.tp-head--reading`'s `pointer-events: none` (teleprompter.css) is exactly what
+     * made the bar unreachable by a mouse: jsdom has no rendering/hit-testing engine at
+     * all, so it can never prove that a genuine hover over the now-`pointer-events: auto`
+     * bar keeps it up — `shared/Tooltip.test.tsx` states this identical jsdom limit for
+     * the tooltip's own `:hover`. What jsdom CAN prove, and what this proves, is the
+     * actual mechanism the fix adds: the bar comes back on real pointer/keyboard
+     * activity and goes away again after the idle window, independent of whatever the
+     * browser's own `:hover` does on top of it. The CSS rule itself (the selectors, the
+     * `pointer-events`/`opacity` pair) is checked by reading the stylesheet text in
+     * `teleprompterReducedMotion.test.ts`'s own style, not re-duplicated here.
+     */
+    async function playingPrompter() {
+      await openPrompter()
+      // jsdom lays out nothing, so `.tp-scroll`'s scrollHeight/clientHeight are both 0
+      // by default — which would trip the PLAY effect's OWN "nothing to scroll" guard
+      // (ADR 0132 addendum) and silently flip `playing` back off before this test ever
+      // saw the reading state, the same jsdom gap `preview.test.ts` already works around
+      // for its own play loop.
+      const scroller = q<HTMLElement>('.tp-scroll')
+      Object.defineProperty(scroller, 'scrollHeight', { value: 2000, configurable: true })
+      Object.defineProperty(scroller, 'clientHeight', { value: 500, configurable: true })
+      // Skip the 3-2-1 countdown (ADR 0083 §4) so Play flips `playing` straight to true —
+      // this test is about the reading state, not the pre-roll.
+      act(() => q<HTMLButtonElement>('.tp-gear').click())
+      act(() => button('Countdown before play').click())
+      act(() => q<HTMLButtonElement>('.tp-gear').click())
+      act(() => button('Play').click())
+      expect(button('Pause').getAttribute('aria-pressed')).toBe('true')
+    }
+
+    it('hides the bar the instant playback starts, same as before the fix', async () => {
+      await playingPrompter()
+      const head = q('.tp-head')
+      expect(head.classList.contains('tp-head--reading')).toBe(true)
+      expect(head.classList.contains('tp-head--revealed')).toBe(false)
+    })
+
+    it('brings the bar back on a pointer move, and hides it again after the idle window', async () => {
+      vi.useFakeTimers()
+      await playingPrompter()
+      act(() => {
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))
+      })
+      expect(q('.tp-head').classList.contains('tp-head--revealed')).toBe(true)
+      act(() => {
+        vi.advanceTimersByTime(CONTROLS_REVEAL_IDLE_MS - 1)
+      })
+      expect(q('.tp-head').classList.contains('tp-head--revealed')).toBe(true)
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(q('.tp-head').classList.contains('tp-head--revealed')).toBe(false)
+      // Still reading throughout — only the reveal came and went.
+      expect(q('.tp-head').classList.contains('tp-head--reading')).toBe(true)
+    })
+
+    it('brings the bar back on a key press too, the fix’s second trigger', async () => {
+      vi.useFakeTimers()
+      await playingPrompter()
+      // A key the transport does not otherwise act on, so this is purely activity —
+      // Space would itself pause playback, which is a different behaviour to isolate.
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
+      })
+      expect(q('.tp-head').classList.contains('tp-head--revealed')).toBe(true)
+    })
+
+    it('keeps moving the pointer from resetting the idle clock back to zero forever', async () => {
+      vi.useFakeTimers()
+      await playingPrompter()
+      act(() => {
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))
+      })
+      act(() => {
+        vi.advanceTimersByTime(CONTROLS_REVEAL_IDLE_MS - 1)
+      })
+      // One more move just before the timer would have fired — it restarts the window
+      // rather than letting the bar drop out from under a still-moving pointer.
+      act(() => {
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))
+      })
+      act(() => {
+        vi.advanceTimersByTime(CONTROLS_REVEAL_IDLE_MS - 1)
+      })
+      expect(q('.tp-head').classList.contains('tp-head--revealed')).toBe(true)
+      act(() => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(q('.tp-head').classList.contains('tp-head--revealed')).toBe(false)
+    })
   })
 })
 

@@ -345,6 +345,17 @@
      this via warraq.css's central mechanism, not a hardcoded duration here. */
   transition: opacity var(--w-motion-overlay) var(--w-motion-easing);
 }
+/* `pointer-events: none` above is exactly what makes a plain `:hover` unreachable on
+   its own: the browser never hit-tests an element that refuses the pointer, so the
+   cursor can arrive over this bar's own box and nothing happens (2026-09-25 surface
+   audit — "an element that ignores the pointer takes no hover, so a mouse user likely
+   cannot bring back Pause"). `.tp-head--revealed` is `TeleprompterLens`'s own fix: it
+   listens for any pointer move or keydown while playing and adds this class for a beat
+   (`CONTROLS_REVEAL_IDLE_MS`, teleprompterView.ts), which is what actually unlocks
+   `pointer-events: auto` here — after that, `:hover`/`:focus-within` keep working
+   normally and hold the bar up for as long as the cursor genuinely rests on it or a
+   control inside it holds focus, past whatever the idle timer would otherwise do. */
+.tp-head--reading.tp-head--revealed,
 .tp-head--reading:hover,
 .tp-head--reading:focus-within {
   opacity: 1;
