@@ -1,14 +1,17 @@
 /**
  * Every call in `accountClient.ts`, against a faked `fetch` (S-4 brief's own proof) —
  * checking the exact request (method, credentials, body) and how each answer is read,
- * including the plain-worded mapping of Better Auth's own codes.
+ * including the kind each of Better Auth's own refusals is read as. The client says no
+ * words: the windows say each kind in their pattern records' words (ADR 0237 C-2).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  changeEmail,
   deleteAccount,
   exportAccountData,
   fetchSession,
   fetchSwitch,
+  requestEmailChange,
   sendSignInCode,
   signInWithCode,
   signInWithGoogle,
@@ -91,9 +94,13 @@ describe('sendSignInCode', () => {
     expect(bodyOf(init)).toEqual({ email: 'writer@example.com', type: 'sign-in' })
   })
 
-  it('answers a plain fallback message on failure', async () => {
+  it('reads an address Better Auth refuses as one, and anything else as a failure', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'INVALID_EMAIL', message: 'Invalid email' }, 400))
+    expect(await sendSignInCode('writer')).toEqual({ ok: false, refusal: 'invalid-email' })
     fetchMock.mockResolvedValue(jsonResponse({}, 429))
-    expect(await sendSignInCode('writer@example.com')).toEqual({ ok: false, message: 'The code could not be sent. Try again.' })
+    expect(await sendSignInCode('writer@example.com')).toEqual({ ok: false, refusal: 'failed' })
+    fetchMock.mockRejectedValue(new Error('offline'))
+    expect(await sendSignInCode('writer@example.com')).toEqual({ ok: false, refusal: 'failed' })
   })
 })
 
@@ -105,16 +112,15 @@ describe('signInWithCode', () => {
     expect(bodyOf(lastCall().init)).toEqual({ email: 'amina@example.com', otp: '123456' })
   })
 
-  it('turns a wrong code into a plain sentence, never Better Auth\'s own jargon', async () => {
+  it('reads a wrong code, an expired code and too many tries each as its own kind', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ code: 'INVALID_OTP', message: 'Invalid OTP' }, 400))
-    expect(await signInWithCode('a@example.com', '000000')).toEqual({ ok: false, message: 'That code is wrong.' })
-  })
-
-  it('turns an expired code and too many tries into their own plain sentences', async () => {
+    expect(await signInWithCode('a@example.com', '000000')).toEqual({ ok: false, refusal: 'wrong-code' })
     fetchMock.mockResolvedValue(jsonResponse({ code: 'OTP_EXPIRED', message: 'OTP expired' }, 400))
-    expect(await signInWithCode('a@example.com', '000000')).toEqual({ ok: false, message: 'That code has expired. Send a new one.' })
+    expect(await signInWithCode('a@example.com', '000000')).toEqual({ ok: false, refusal: 'expired-code' })
     fetchMock.mockResolvedValue(jsonResponse({ code: 'TOO_MANY_ATTEMPTS' }, 403))
-    expect(await signInWithCode('a@example.com', '000000')).toEqual({ ok: false, message: 'Too many tries. Send a new code.' })
+    expect(await signInWithCode('a@example.com', '000000')).toEqual({ ok: false, refusal: 'too-many-tries' })
+    fetchMock.mockRejectedValue(new Error('offline'))
+    expect(await signInWithCode('a@example.com', '000000')).toEqual({ ok: false, refusal: 'failed' })
   })
 })
 
@@ -128,14 +134,10 @@ describe('signInWithGoogle', () => {
     expect(bodyOf(init)).toEqual({ provider: 'google', callbackURL: 'https://app.katibstudio.com/?preview=shared' })
   })
 
-  it('answers a plain message when Google is not offered, never Better Auth\'s own "Provider not found"', async () => {
-    // The real body Better Auth answers with (checked live, installed source): the
-    // code AND its own message — `KNOWN_CODES` must win over the server's `message`.
+  it('answers not ok when Google is not offered, carrying none of Better Auth\'s own words', async () => {
+    // The real body Better Auth answers with (checked live, installed source).
     fetchMock.mockResolvedValue(jsonResponse({ code: 'PROVIDER_NOT_FOUND', message: 'Provider not found' }, 404))
-    expect(await signInWithGoogle('https://app.katibstudio.com/')).toEqual({
-      ok: false,
-      message: 'Google sign-in is not available right now.',
-    })
+    expect(await signInWithGoogle('https://app.katibstudio.com/')).toEqual({ ok: false })
   })
 })
 
@@ -157,6 +159,31 @@ describe('updateName', () => {
   })
 })
 
+describe('requestEmailChange and changeEmail (ADR 0237 C-2)', () => {
+  it('posts the new address for a code, English in the query string, then the address and the code', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true }))
+    expect(await requestEmailChange('new@example.com')).toEqual({ ok: true })
+    let call = lastCall()
+    expect(call.url).toBe('https://share.katibstudio.com/api/auth/email-otp/request-email-change?lang=en')
+    expect(call.init.credentials).toBe('include')
+    expect(bodyOf(call.init)).toEqual({ newEmail: 'new@example.com' })
+
+    expect(await changeEmail('new@example.com', '123456')).toEqual({ ok: true })
+    call = lastCall()
+    expect(call.url).toBe('https://share.katibstudio.com/api/auth/email-otp/change-email')
+    expect(bodyOf(call.init)).toEqual({ newEmail: 'new@example.com', otp: '123456' })
+  })
+
+  it('reads the same address, an address that is not one, and each code refusal as its kind', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: 'Email is the same' }, 400))
+    expect(await requestEmailChange('a@example.com')).toEqual({ ok: false, refusal: 'same-email' })
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'INVALID_EMAIL', message: 'Invalid email' }, 400))
+    expect(await requestEmailChange('a')).toEqual({ ok: false, refusal: 'invalid-email' })
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'OTP_EXPIRED', message: 'OTP expired' }, 400))
+    expect(await changeEmail('new@example.com', '123456')).toEqual({ ok: false, refusal: 'expired-code' })
+  })
+})
+
 describe('deleteAccount', () => {
   it('posts an empty body and reports the server\'s own reason when it refuses', async () => {
     fetchMock.mockResolvedValue(
@@ -168,9 +195,16 @@ describe('deleteAccount', () => {
     const outcome = await deleteAccount()
     expect(outcome).toEqual({
       ok: false,
-      message: 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.',
+      ownsSharedProject: 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.',
     })
     expect(bodyOf(lastCall().init)).toEqual({})
+  })
+
+  it('carries no sentence for any other failure', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'SOMETHING_ELSE', message: 'Something else' }, 500))
+    expect(await deleteAccount()).toEqual({ ok: false, ownsSharedProject: null })
+    fetchMock.mockRejectedValue(new Error('offline'))
+    expect(await deleteAccount()).toEqual({ ok: false, ownsSharedProject: null })
   })
 
   it('succeeds on the server\'s own success answer', async () => {

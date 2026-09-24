@@ -1,27 +1,30 @@
 /**
- * The account corner and its two windows end to end (S-4 brief's own proof list):
- * nothing shows with the switch closed and no `?preview=shared`; "Sign in" when it is
- * open; the email+code flow, including a wrong code's message; the "Your name" step a
- * first-time account with no name is asked (main-session review, 2026-09-23) and its
- * absence for a returning account that already has one; Google offered or not; the
- * menu's name and email; sign out; and the delete flow's own confirmation and server
- * refusal. Then the sign-in window's own form (ADR 0236's row T1: Notion's and Figma's
- * sign-in): its title, the primary buttons and when each wakes up, Enter in the code field,
- * the two text links, and each error under the field it is about; and the keyboard following
- * each step, in Sign in and in Account, never dropped on the page between them.
+ * The account setup end to end, as ADR 0237 C-2 rebuilt it from its pattern records: the
+ * corner's visibility; Sign in's three steps (the email step, the code step, the first-time
+ * step), each error in its record's words, the 30-second "Resend" countdown, the new code an
+ * out-of-date code brings, Enter in each field, and the caret following each step; the account
+ * menu's items; and the Account window's sections — Profile, Email address with its change by
+ * a code, Notifications (the removed Notifications window's intent: the choice read and saved,
+ * a failed save keeping the old one, the comment email's `?notifications` link opening it once
+ * the person is signed in), Export account data and Delete account.
  *
- * A REAL `AccountProvider`/`useAccountState` (nothing about React state is faked) —
- * only `fetch` is, the brief's own instruction ("the server faked at `fetch`"). A REAL
- * `StudioProvider` too (in-memory storage, `createMemoryStorage`), because the two
- * windows read `useStudio().showNotice`. Lives under `pages/account/`, not beside
- * `AccountCorner.tsx` in `features/`, because it mounts `SignInWindow`/`AccountWindow`
- * together with the corner, and FSD layering (ADR 0002) keeps `features/` from
- * importing `pages/`.
+ * The C-2 second pass: Google's own mark on "Continue with Google"; "Comments for you"'s own
+ * line; and, at every action whose failure is the service's and not the person's (Google
+ * refusing, a code, a name, an address, a notification choice or an export the server could
+ * not take), `a-problem-with-the-service.md`'s two lines, `serviceProblemLines()`, checked
+ * against `aria-describedby` on the control that failed.
+ *
+ * A REAL `AccountProvider`/`useAccountState` (nothing about React state is faked) — only
+ * `fetch` is, the S-4 brief's own instruction ("the server faked at `fetch`"). A REAL
+ * `StudioProvider` too (in-memory storage, `createMemoryStorage`), because the windows read
+ * `useStudio().showNotice`. Lives under `pages/account/`, not beside `AccountCorner.tsx` in
+ * `features/`, because it mounts the windows together with the corner, and FSD layering (ADR
+ * 0002) keeps `features/` from importing `pages/`.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { StudioProvider } from '@/features/session/StudioProvider'
+import { StudioProvider, useStudio } from '@/features/session/StudioProvider'
 import { createMemoryStorage } from '@/shared/persistence/studioStorage'
 import { AccountProvider, useAccountContext } from '@/features/account/react/AccountContext'
 import { AccountCorner } from '@/features/account/react/AccountCorner'
@@ -34,34 +37,73 @@ interface FakePerson {
   email: string
 }
 
+interface FakeAnswer {
+  code?: string
+  message?: string
+  status: number
+}
+
 interface FakeServer {
   signIn: 'open' | 'allow-list'
   google: boolean
   person: FakePerson | null
-  /** The one code `sign-in/email-otp` accepts, whoever the email belongs to. */
+  /** The one code the code step accepts, whoever the email belongs to. */
   validCode: string
   /**
-   * Accounts that already exist, by email — signing in by code against one of these
-   * returns that person, name and all, the "returning writer" case. Any other email
-   * creates a brand new account with an EMPTY name, matching Better Auth's own
-   * email-code sign-up (checked live: a fresh account's `user.name` is `''`) — the
-   * fact `SignInWindow.tsx`'s own extra "Your name" step exists to answer.
+   * Accounts that already exist, by email — signing in by code against one of these returns
+   * that person, name and all, the "returning writer" case. Any other email creates a brand
+   * new account with an EMPTY name, matching Better Auth's own email-code sign-up (checked
+   * live: a fresh account's `user.name` is `''`) — the fact the first-time step answers.
    */
   existingAccounts?: Record<string, FakePerson>
+  /** What `sign-in/email-otp` answers instead of checking the code, while set. */
+  codeAnswer?: FakeAnswer | null
+  /** What `send-verification-otp` answers instead of sending, while set. */
+  sendAnswer?: FakeAnswer | null
+  notifications?: 'all' | 'replies' | 'none'
+  failNotificationSave?: boolean
+  /** The person's shared projects (`GET /api/projects`). */
+  projects?: { id: string; name: string; role: 'owner' | 'editor' | 'commenter' | 'viewer' }[]
+  /** `delete-user` refuses while set, with the server's own sentence. */
+  ownsSharedProject?: string | null
+  /** `delete-user` fails for a reason that is not the shared-project refusal. */
+  failDeleteUser?: boolean
+  /** `sign-in/social` answers a 500 instead of a redirect URL. */
+  failGoogle?: boolean
+  /** `update-user` (the name, both windows' own save) answers a 500. */
+  failUpdateName?: boolean
+  /** `request-email-change` answers a 500, distinct from the "same address" refusal. */
+  failRequestEmailChange?: boolean
+  /** `change-email` answers a 500 instead of checking the code. */
+  failChangeEmailCheck?: boolean
+  /** `account/export` answers a 500. */
+  failExport?: boolean
+  calls?: { method: string; path: string; body: Record<string, unknown> }[]
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
+function answer(fake: FakeAnswer): Promise<Response> {
+  return Promise.resolve(jsonResponse({ code: fake.code, message: fake.message }, fake.status))
+}
+
 function fakeFetch(server: FakeServer) {
+  server.calls ??= []
   return vi.fn((input: string, init: RequestInit = {}): Promise<Response> => {
     const url = new URL(input)
+    const method = init.method ?? 'GET'
     const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {}
+    server.calls!.push({ method, path: url.pathname, body })
     if (url.pathname === '/api/switch') return Promise.resolve(jsonResponse({ signIn: server.signIn, google: server.google }))
     if (url.pathname === '/api/auth/get-session') return Promise.resolve(jsonResponse(server.person ? { user: server.person } : null))
-    if (url.pathname === '/api/auth/email-otp/send-verification-otp') return Promise.resolve(jsonResponse({ success: true }))
+    if (url.pathname === '/api/auth/email-otp/send-verification-otp') {
+      if (server.sendAnswer) return answer(server.sendAnswer)
+      return Promise.resolve(jsonResponse({ success: true }))
+    }
     if (url.pathname === '/api/auth/sign-in/email-otp') {
+      if (server.codeAnswer) return answer(server.codeAnswer)
       if (body.otp === server.validCode) {
         const email = String(body.email)
         server.person = server.existingAccounts?.[email] ?? { id: 'u1', name: '', email }
@@ -69,24 +111,54 @@ function fakeFetch(server: FakeServer) {
       }
       return Promise.resolve(jsonResponse({ code: 'INVALID_OTP', message: 'Invalid OTP' }, 400))
     }
+    if (url.pathname === '/api/auth/email-otp/request-email-change') {
+      if (server.failRequestEmailChange) return Promise.resolve(jsonResponse({}, 500))
+      if (server.person && String(body.newEmail).toLowerCase() === server.person.email) {
+        return Promise.resolve(jsonResponse({ message: 'Email is the same' }, 400))
+      }
+      return Promise.resolve(jsonResponse({ success: true }))
+    }
+    if (url.pathname === '/api/auth/email-otp/change-email') {
+      if (server.failChangeEmailCheck) return Promise.resolve(jsonResponse({}, 500))
+      if (body.otp !== server.validCode) return Promise.resolve(jsonResponse({ code: 'INVALID_OTP', message: 'Invalid OTP' }, 400))
+      if (server.person) server.person = { ...server.person, email: String(body.newEmail) }
+      return Promise.resolve(jsonResponse({ success: true }))
+    }
+    if (url.pathname === '/api/auth/sign-in/social') {
+      if (server.failGoogle) return Promise.resolve(jsonResponse({}, 500))
+      return Promise.resolve(jsonResponse({ url: 'https://accounts.google.com/o/oauth2/auth?client_id=fake' }))
+    }
     if (url.pathname === '/api/auth/sign-out') {
       server.person = null
       return Promise.resolve(jsonResponse({ success: true }))
     }
     if (url.pathname === '/api/auth/update-user') {
+      if (server.failUpdateName) return Promise.resolve(jsonResponse({}, 500))
       if (server.person && typeof body.name === 'string') server.person = { ...server.person, name: body.name }
       return Promise.resolve(jsonResponse({ status: true }))
     }
     if (url.pathname === '/api/auth/delete-user') {
-      return Promise.resolve(
-        jsonResponse(
-          { code: 'OWNS_SHARED_PROJECT', message: 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.' },
-          400,
-        ),
-      )
+      if (server.failDeleteUser) return Promise.resolve(jsonResponse({}, 500))
+      if (server.ownsSharedProject) {
+        return Promise.resolve(jsonResponse({ code: 'OWNS_SHARED_PROJECT', message: server.ownsSharedProject }, 400))
+      }
+      server.person = null
+      return Promise.resolve(jsonResponse({ success: true, message: 'User deleted' }))
     }
     if (url.pathname === '/api/account/export') {
+      if (server.failExport) return Promise.resolve(jsonResponse({}, 500))
       return Promise.resolve(jsonResponse({ account: server.person, memberships: [], invitationsSent: [], accessRequests: [] }))
+    }
+    if (url.pathname === '/api/account/notifications') {
+      if (method === 'PUT') {
+        if (server.failNotificationSave) return Promise.resolve(jsonResponse({}, 500))
+        server.notifications = body.comments as FakeServer['notifications']
+      }
+      return Promise.resolve(jsonResponse({ comments: server.notifications ?? 'replies', lang: 'en' }))
+    }
+    if (url.pathname === '/api/projects') {
+      const projects = (server.projects ?? []).map((project) => ({ ...project, ownerId: 'u1', ownerName: 'Amina', updatedAt: 1 }))
+      return Promise.resolve(jsonResponse({ projects }))
     }
     return Promise.resolve(jsonResponse({}, 404))
   })
@@ -98,11 +170,13 @@ declare global {
 
 let container: HTMLDivElement
 let root: Root | null = null
+let lastNotice: string | null = null
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   container = document.createElement('div')
   document.body.append(container)
+  lastNotice = null
 })
 
 afterEach(() => {
@@ -111,17 +185,21 @@ afterEach(() => {
   container.remove()
   globalThis.IS_REACT_ACT_ENVIRONMENT = false
   vi.unstubAllGlobals()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
-/** Mirrors what `AppShell.tsx` wires: the corner, and each window open exactly while
- *  the shared account state says so. */
+/** Mirrors what `AppShell.tsx` wires: the library's corner (the editor's shows nothing signed
+ *  out), and each window open exactly while the shared account state says so. */
 function Harness() {
   const account = useAccountContext()
+  const { notice } = useStudio()
+  if (notice) lastNotice = notice.text
   return (
     <>
-      <AccountCorner />
+      <AccountCorner size="library" />
       {account.signInOpen && <SignInWindow open onClose={account.closeSignIn} />}
-      {account.accountOpen && <AccountWindow open onClose={account.closeAccount} />}
+      {account.accountOpen && <AccountWindow open onClose={account.closeAccount} section={account.accountSection} />}
     </>
   )
 }
@@ -136,24 +214,16 @@ async function flush() {
   })
 }
 
-/** How many flushes in a row with nothing changed says the corner is truly done, not merely
- *  between two rounds that happen to look the same (`AccountCorner` renders nothing for both
- *  `'hidden'` and `'loading'`, so one still-blank round proves nothing on its own). */
+/** How many flushes in a row with nothing changed says the page is truly done, not merely
+ *  between two rounds that happen to look the same. */
 const SETTLE_STABLE_ROUNDS = 3
 /** A generous backstop, `SharedProjects.test.tsx`'s own `until()` deadline: a genuinely
  *  stuck corner still fails, just not on a hair trigger. */
 const SETTLE_DEADLINE_MS = 10_000
 
-/**
- * Flushes until the rendered page stops changing for `SETTLE_STABLE_ROUNDS` rounds running,
- * or the deadline passes. The hook's own chain is two dynamic-import-plus-fetch rounds deep
- * (the switch, then the session behind it) — a real `import()`, the first time a module is
- * loaded, can cost a genuinely variable extra tick under load, which is exactly why a FIXED
- * flush count ("two rounds, so two flushes") made "shows Sign in once the switch answers
- * open" fail now and then: whichever content a still-pending round happens to render is
- * compared against the round after it, so a transient match can never be mistaken for done
- * unless it holds for several rounds running, which a still-settling chain does not do.
- */
+/** Flushes until the rendered page stops changing for `SETTLE_STABLE_ROUNDS` rounds running,
+ *  or the deadline passes (a real `import()`, the first time a module loads, can cost a
+ *  variable extra tick under load). */
 async function settle() {
   let last: string | null = null
   let stable = 0
@@ -165,6 +235,12 @@ async function settle() {
     last = next
     if (stable >= SETTLE_STABLE_ROUNDS) return
   }
+}
+
+async function until(done: () => boolean, what: string) {
+  const deadline = Date.now() + SETTLE_DEADLINE_MS
+  while (!done() && Date.now() < deadline) await flush()
+  if (!done()) throw new Error(`never happened: ${what}`)
 }
 
 async function mount(server: FakeServer, search = '') {
@@ -182,59 +258,107 @@ async function mount(server: FakeServer, search = '') {
   await settle()
 }
 
-function button(text: string): HTMLButtonElement {
-  const el = findButton(text)
+// Searches the whole document, not just `container`: the account menu and the windows'
+// own content (`StudioWindow`'s scrim) render through a portal onto `document.body`.
+function findButton(text: string, within: ParentNode = document): HTMLButtonElement | undefined {
+  return [...within.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)
+}
+
+function button(text: string, within: ParentNode = document): HTMLButtonElement {
+  const el = findButton(text, within)
   if (!el) throw new Error(`no button "${text}"`)
   return el
 }
 
-// Searches the whole document, not just `container`: the account menu and the two
-// windows' own content (`StudioWindow`'s scrim) render through a portal onto
-// `document.body`, a sibling of `container` rather than a descendant of it.
-function findButton(text: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)
+function dialog(name: string): HTMLElement | null {
+  return [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find((el) => el.getAttribute('aria-label') === name) ?? null
+}
+
+/** A button inside the named window. */
+function windowButton(name: string, text: string): HTMLButtonElement {
+  const win = dialog(name)
+  if (!win) throw new Error(`no window "${name}"`)
+  return button(text, win)
+}
+
+/** The field a `<label>` with exactly these words names. */
+function field(label: string): HTMLInputElement {
+  const found = [...document.querySelectorAll('label')].find((el) => el.textContent?.trim() === label)
+  const input = found ? document.getElementById(found.htmlFor) : null
+  if (!(input instanceof HTMLInputElement)) throw new Error(`no field labelled "${label}"`)
+  return input
+}
+
+function findField(label: string): HTMLInputElement | null {
+  try {
+    return field(label)
+  } catch {
+    return null
+  }
 }
 
 async function click(el: HTMLElement) {
   act(() => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
-  await flush()
+  await settle()
 }
 
-function typeInto(input: HTMLInputElement, value: string) {
-  Object.defineProperty(input, 'value', { value, configurable: true })
-  void act(() => input.dispatchEvent(new Event('input', { bubbles: true })))
-}
-
-async function submit(form: HTMLFormElement) {
-  act(() => {
-    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-  })
-  await flush()
-}
-
-/** `typeInto`, but leaving `value` writable, so the field can hold what the component
+/** Types into a field, leaving `value` writable so the field can hold what the component
  *  itself writes back (the code field keeps only the digits). */
-function typeWritable(input: HTMLInputElement, value: string) {
+function typeInto(input: HTMLInputElement, value: string) {
   Object.defineProperty(input, 'value', { value, configurable: true, writable: true })
   void act(() => input.dispatchEvent(new Event('input', { bubbles: true })))
 }
 
-function keyDown(el: HTMLElement, key: string) {
+async function submitForm(input: HTMLInputElement) {
   act(() => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    input.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   })
+  await settle()
+}
+
+async function pressEnter(el: HTMLElement) {
+  act(() => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  })
+  await settle()
+}
+
+function alertText(): string | null | undefined {
+  return document.querySelector('[role="alert"]')?.textContent
+}
+
+/** The two lines of `a-problem-with-the-service.md`, wherever the failed action shows them. */
+function serviceProblemLines(): (string | null)[] | null {
+  const block = document.querySelector('[role="alert"]')
+  if (!block) return null
+  return [...block.querySelectorAll('p')].map((p) => p.textContent)
 }
 
 /** How many times the page asked the fake server for this path. */
-function callsTo(path: string): number {
-  const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>
-  return fetchMock.mock.calls.filter(([input]) => new URL(String(input)).pathname === path).length
+function callsTo(server: FakeServer, path: string): number {
+  return (server.calls ?? []).filter((call) => call.path === path).length
 }
 
 const CLOSED: FakeServer = { signIn: 'allow-list', google: false, person: null, validCode: '424242' }
 const OPEN: FakeServer = { signIn: 'open', google: false, person: null, validCode: '424242' }
+const AMINA: FakePerson = { id: 'u1', name: 'Amina', email: 'amina@example.com' }
+
+const SIGN_IN = 'Sign in to Katib Studio'
+
+async function openSignIn(server: FakeServer = { ...OPEN }) {
+  await mount(server)
+  await click(button('Sign in'))
+  return server
+}
+
+async function reachCodeStep(server: FakeServer = { ...OPEN }) {
+  await openSignIn(server)
+  typeInto(field('Email address'), 'writer@example.com')
+  await submitForm(field('Email address'))
+  return server
+}
 
 describe('the corner — visibility', () => {
   it('shows nothing at all while the switch is closed and there is no preview flag', async () => {
@@ -253,351 +377,626 @@ describe('the corner — visibility', () => {
   })
 })
 
-describe('signing in', () => {
-  it('sends a code, then, for a first-time account with no name, asks for one before closing', async () => {
-    await mount({ ...OPEN })
-    await click(button('Sign in'))
-
-    const email = container.querySelector('input[type="email"]') as HTMLInputElement
-    typeInto(email, 'writer@example.com')
-    await submit(container.querySelector('form')!)
-
-    expect(container.textContent).toContain('We sent a 6-digit code to writer@example.com.')
-    const code = container.querySelector('input[inputmode="numeric"]') as HTMLInputElement
-    typeInto(code, '424242')
-    await submit(container.querySelectorAll('form')[0]!)
-
-    // Signed in already (the corner shows the avatar), but the window is still open,
-    // one step further, asking for the name Better Auth's own sign-up never asked for.
-    expect(container.querySelector('.acct-avatar')).not.toBeNull()
-    const nameField = container.querySelector('input[autocomplete="name"]') as HTMLInputElement
-    expect(nameField).not.toBeNull()
-
-    typeInto(nameField, 'Amina')
-    await submit(container.querySelector('form')!)
-
-    // Now the window closed, and the name reached the server and the corner alike.
-    expect(findButton('Sign in')).toBeUndefined()
-    await click(container.querySelector('.acct-avatar')!)
-    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Amina')
+describe('Sign in — the email step (sign-in-with-an-emailed-code.md rows 1 to 8)', () => {
+  it('is a dialog headed "Sign in to Katib Studio", with the "Email address" field, its placeholder, and Continue', async () => {
+    await openSignIn()
+    expect(dialog(SIGN_IN)).not.toBeNull()
+    const email = field('Email address')
+    expect(email.type).toBe('email')
+    expect(email.placeholder).toBe('Enter your email address')
+    expect(email.form!.noValidate).toBe(true)
+    const continueButton = windowButton(SIGN_IN, 'Continue')
+    expect(continueButton.type).toBe('submit')
+    expect(continueButton.classList.contains('ed-control--primary')).toBe(true)
+    // One flow for a known address and a new one (tldraw): no sign-up line.
+    expect(dialog(SIGN_IN)!.textContent).not.toContain('Sign up')
+    expect(dialog(SIGN_IN)!.textContent).not.toContain('Don’t have an account?')
+    // The window's own first focus: the email field, the first control in its body.
+    expect(document.activeElement).toBe(email)
   })
 
-  it('signs a returning writer straight in — no name step for an account that already has one', async () => {
-    await mount({ ...OPEN, existingAccounts: { 'yusuf@example.com': { id: 'u2', name: 'Yusuf', email: 'yusuf@example.com' } } })
-    await click(button('Sign in'))
-
-    typeInto(container.querySelector('input[type="email"]') as HTMLInputElement, 'yusuf@example.com')
-    await submit(container.querySelector('form')!)
-    typeInto(container.querySelector('input[inputmode="numeric"]') as HTMLInputElement, '424242')
-    await submit(container.querySelectorAll('form')[0]!)
-
-    // Closed immediately — no "Your name" field anywhere in the document.
-    expect(findButton('Sign in')).toBeUndefined()
-    expect(container.querySelector('input[autocomplete="name"]')).toBeNull()
-    await click(container.querySelector('.acct-avatar')!)
-    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Yusuf')
+  it('puts "Continue with Google" above the divider "or", above the email field, only when Google is offered', async () => {
+    await openSignIn({ ...OPEN, google: true })
+    const google = windowButton(SIGN_IN, 'Continue with Google')
+    const divider = dialog(SIGN_IN)!.querySelector('.acct-divider')!
+    expect(divider.textContent?.trim()).toBe('or')
+    expect(google.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(divider.compareDocumentPosition(field('Email address')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('shows a plain message for a wrong code, and stays open', async () => {
-    await mount({ ...OPEN })
-    await click(button('Sign in'))
-    typeInto(container.querySelector('input[type="email"]') as HTMLInputElement, 'writer@example.com')
-    await submit(container.querySelector('form')!)
-
-    typeInto(container.querySelector('input[inputmode="numeric"]') as HTMLInputElement, '000000')
-    await submit(container.querySelectorAll('form')[0]!)
-
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe('That code is wrong.')
-    // Still on the code step — the window did not close.
-    expect(container.querySelector('input[inputmode="numeric"]')).not.toBeNull()
-  })
-
-  it('offers "Continue with Google" only when the switch says so', async () => {
-    await mount({ ...OPEN, google: true })
-    await click(button('Sign in'))
-    expect(findButton('Continue with Google')).not.toBeUndefined()
-  })
-
-  it('offers no Google button when the switch does not say so', async () => {
-    await mount({ ...OPEN, google: false })
-    await click(button('Sign in'))
+  it('offers no Google button when the server does not', async () => {
+    await openSignIn({ ...OPEN, google: false })
     expect(findButton('Continue with Google')).toBeUndefined()
+    expect(dialog(SIGN_IN)!.querySelector('.acct-divider')).toBeNull()
+  })
+
+  it('carries Google\'s own four-colour "G" mark, decorative beside the words', async () => {
+    await openSignIn({ ...OPEN, google: true })
+    const google = windowButton(SIGN_IN, 'Continue with Google')
+    const svg = google.querySelector('svg')
+    expect(svg).not.toBeNull()
+    expect(svg!.getAttribute('aria-hidden')).toBe('true')
+    const fills = [...svg!.querySelectorAll('path')].map((p) => p.getAttribute('fill')).filter((fill) => fill && fill !== 'none')
+    // Google's own four, fetched verbatim (`shared/icons.tsx`'s own `GoogleGIcon` comment) —
+    // the same exception `webManifest.test.ts` already carries for its one resolved token.
+    // eslint-disable-next-line no-restricted-syntax -- see comment above
+    const GOOGLE_COLOURS = ['#4285F4', '#34A853', '#FBBC05', '#EA4335']
+    expect(new Set(fills)).toEqual(new Set(GOOGLE_COLOURS))
+  })
+
+  it('shows the service problem, aria-describedby the Google button, when Google refuses', async () => {
+    await openSignIn({ ...OPEN, google: true, failGoogle: true })
+    const google = windowButton(SIGN_IN, 'Continue with Google')
+    await click(google)
+    expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+    expect(google.getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
+    expect(dialog(SIGN_IN)).not.toBeNull()
+  })
+
+  it('says "Enter your email address" under an empty field, and sends nothing', async () => {
+    const server = await openSignIn()
+    await submitForm(field('Email address'))
+    const alert = document.querySelector('[role="alert"]') as HTMLElement
+    expect(alert.textContent).toBe('Enter your email address')
+    expect(field('Email address').getAttribute('aria-describedby')).toBe(alert.id)
+    expect(field('Email address').compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.activeElement).toBe(field('Email address'))
+    expect(callsTo(server, '/api/auth/email-otp/send-verification-otp')).toBe(0)
+  })
+
+  it('says the format error for text that is not an address, and for an address the server refuses', async () => {
+    const server = await openSignIn()
+    typeInto(field('Email address'), 'writer')
+    await submitForm(field('Email address'))
+    expect(alertText()).toBe('Enter an email address in the correct format, like name@example.com')
+    expect(callsTo(server, '/api/auth/email-otp/send-verification-otp')).toBe(0)
+
+    server.sendAnswer = { code: 'INVALID_EMAIL', message: 'Invalid email', status: 400 }
+    typeInto(field('Email address'), 'writer@example')
+    await submitForm(field('Email address'))
+    expect(callsTo(server, '/api/auth/email-otp/send-verification-otp')).toBe(1)
+    expect(alertText()).toBe('Enter an email address in the correct format, like name@example.com')
+    expect(findField('Enter the code')).toBeNull()
+  })
+
+  it('shows the service problem for a refusal that is not the address\'s own format', async () => {
+    const server = await openSignIn()
+    server.sendAnswer = { status: 500 }
+    typeInto(field('Email address'), 'writer@example.com')
+    await submitForm(field('Email address'))
+    expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+    expect(field('Email address').getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
+    expect(findField('Enter the code')).toBeNull()
+  })
+
+  it('sends the code when Enter is pressed in the field', async () => {
+    const server = await openSignIn()
+    typeInto(field('Email address'), 'writer@example.com')
+    await pressEnter(field('Email address'))
+    expect(callsTo(server, '/api/auth/email-otp/send-verification-otp')).toBe(1)
+    expect(findField('Enter the code')).not.toBeNull()
   })
 })
 
-describe('signed in', () => {
-  async function mountSignedIn() {
-    const server: FakeServer = { ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } }
-    await mount(server)
-    return server
-  }
-
-  it('shows the name and email at the head of the menu', async () => {
-    await mountSignedIn()
-    await click(container.querySelector('.acct-avatar')!)
-    // Portalled onto `document.body` (`AccountMenuDrop`), not a descendant of `container`.
-    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Amina')
-    expect(document.querySelector('.acct-menu-email')?.textContent).toBe('amina@example.com')
+describe('Sign in — the code step (rows 9 to 21)', () => {
+  it('says where the code went, with "Edit email address" beside the address, and takes the caret', async () => {
+    await reachCodeStep()
+    const win = dialog(SIGN_IN)!
+    expect(win.querySelector('h3')?.textContent).toBe('Check your email')
+    const line = [...win.querySelectorAll('p')].find((p) => p.textContent?.includes('We’ve sent'))!
+    expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe('We’ve sent an email with your code to writer@example.com Edit email address')
+    expect(button('Edit email address', line)).toBeDefined()
+    const code = field('Enter the code')
+    expect(code.getAttribute('inputmode')).toBe('numeric')
+    expect(code.getAttribute('autocomplete')).toBe('one-time-code')
+    expect(document.activeElement).toBe(code)
+    // Continue, then "Didn’t receive a code?" and "Resend".
+    const continueButton = windowButton(SIGN_IN, 'Continue')
+    const resend = windowButton(SIGN_IN, 'Resend')
+    expect(continueButton.compareDocumentPosition(resend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(resend.closest('p')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Didn’t receive a code? Resend')
   })
 
-  it('sign out returns the corner to "Sign in"', async () => {
-    await mountSignedIn()
-    await click(container.querySelector('.acct-avatar')!)
+  it('"Edit email address" goes back to the email step, the address kept and the caret in its field', async () => {
+    await reachCodeStep()
+    await click(windowButton(SIGN_IN, 'Edit email address'))
+    expect(findField('Enter the code')).toBeNull()
+    expect(field('Email address').value).toBe('writer@example.com')
+    expect(document.activeElement).toBe(field('Email address'))
+  })
+
+  it('keeps only the digits, at most six', async () => {
+    await reachCodeStep()
+    typeInto(field('Enter the code'), '424 242')
+    expect(field('Enter the code').value).toBe('424242')
+    typeInto(field('Enter the code'), '42-42-42-1')
+    expect(field('Enter the code').value).toBe('424242')
+  })
+
+  it('says "Enter the code" when empty, and the six-digit error when short, before asking the server', async () => {
+    const server = await reachCodeStep()
+    await submitForm(field('Enter the code'))
+    expect(alertText()).toBe('Enter the code')
+    typeInto(field('Enter the code'), '42424')
+    await submitForm(field('Enter the code'))
+    expect(alertText()).toBe('Enter the code using only 6 digits')
+    expect(callsTo(server, '/api/auth/sign-in/email-otp')).toBe(0)
+    expect(field('Enter the code').getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
+  })
+
+  it('says "Enter a correct security code" for a wrong code, empties the field, and keeps the caret there', async () => {
+    await reachCodeStep()
+    typeInto(field('Enter the code'), '000000')
+    act(() => windowButton(SIGN_IN, 'Continue').focus())
+    await submitForm(field('Enter the code'))
+    expect(alertText()).toBe('Enter a correct security code')
+    expect(field('Enter the code').value).toBe('')
+    expect(document.activeElement).toBe(field('Enter the code'))
+    expect(dialog(SIGN_IN)).not.toBeNull()
+  })
+
+  it('sends a new code at once for an out-of-date one, and says so', async () => {
+    const server = await reachCodeStep()
+    server.codeAnswer = { code: 'OTP_EXPIRED', message: 'OTP expired', status: 400 }
+    typeInto(field('Enter the code'), '424242')
+    await submitForm(field('Enter the code'))
+    expect(alertText()).toBe('The security code has expired. New code sent.')
+    expect(callsTo(server, '/api/auth/email-otp/send-verification-otp')).toBe(2)
+    expect(server.calls!.at(-1)!.body).toEqual({ email: 'writer@example.com', type: 'sign-in' })
+    expect(findButton('Resend (30)')?.disabled).toBe(true)
+  })
+
+  it('says "You entered the wrong security code too many times" once the server locks the code', async () => {
+    const server = await reachCodeStep()
+    server.codeAnswer = { code: 'TOO_MANY_ATTEMPTS', message: 'Too many attempts', status: 403 }
+    typeInto(field('Enter the code'), '424242')
+    await submitForm(field('Enter the code'))
+    expect(alertText()).toBe('You entered the wrong security code too many times')
+  })
+
+  it('shows the service problem for a check the service itself could not answer', async () => {
+    const server = await reachCodeStep()
+    server.codeAnswer = { status: 500 }
+    typeInto(field('Enter the code'), '424242')
+    await submitForm(field('Enter the code'))
+    expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+    expect(field('Enter the code').getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
+  })
+
+  it('shows the service problem, not "New code sent", when the out-of-date code\'s own resend also fails', async () => {
+    const server = await reachCodeStep()
+    server.codeAnswer = { code: 'OTP_EXPIRED', message: 'OTP expired', status: 400 }
+    server.sendAnswer = { status: 500 }
+    typeInto(field('Enter the code'), '424242')
+    await submitForm(field('Enter the code'))
+    expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+    expect(findButton('Resend (30)')).toBeUndefined()
+  })
+
+  it('"Resend" shows the service problem when the service cannot send a new code', async () => {
+    const server = await reachCodeStep()
+    server.sendAnswer = { status: 500 }
+    await click(windowButton(SIGN_IN, 'Resend'))
+    expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+    expect(document.activeElement).toBe(field('Enter the code'))
+  })
+
+  it('"Resend" sends a new code, then reads "Resend (30)" and counts down, unpressable, to "Resend"', async () => {
+    const server = await reachCodeStep()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    await click(windowButton(SIGN_IN, 'Resend'))
+    expect(callsTo(server, '/api/auth/email-otp/send-verification-otp')).toBe(2)
+    expect(windowButton(SIGN_IN, 'Resend (30)').disabled).toBe(true)
+    expect(document.activeElement).toBe(field('Enter the code'))
+
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(windowButton(SIGN_IN, 'Resend (29)').disabled).toBe(true)
+    for (let second = 0; second < 29; second += 1) await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(findButton('Resend (1)')).toBeUndefined()
+    expect(windowButton(SIGN_IN, 'Resend').disabled).toBe(false)
+  })
+
+  it('signs in when Enter is pressed in the code field, and a returning writer is where they were, the window closed', async () => {
+    const server = await openSignIn({ ...OPEN, existingAccounts: { 'yusuf@example.com': { id: 'u2', name: 'Yusuf', email: 'yusuf@example.com' } } })
+    typeInto(field('Email address'), 'yusuf@example.com')
+    await submitForm(field('Email address'))
+    typeInto(field('Enter the code'), '42424')
+    await pressEnter(field('Enter the code'))
+    expect(alertText()).toBe('Enter the code using only 6 digits')
+    typeInto(field('Enter the code'), '424242')
+    await pressEnter(field('Enter the code'))
+    expect(callsTo(server, '/api/auth/sign-in/email-otp')).toBe(1)
+    expect(dialog(SIGN_IN)).toBeNull()
+    expect(findField('Full name')).toBeNull()
+    await click(document.querySelector<HTMLElement>('.acct-avatar')!)
+    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Yusuf')
+  })
+})
+
+describe('Sign in — the first-time step (first-time-name.md)', () => {
+  it('asks a new account for its full name, says so when it is empty, then saves it and closes', async () => {
+    const server = await reachCodeStep()
+    typeInto(field('Enter the code'), '424242')
+    await submitForm(field('Enter the code'))
+
+    // Signed in already (the corner shows the avatar), but the window is one step further on.
+    expect(container.querySelector('.acct-avatar')).not.toBeNull()
+    const win = dialog(SIGN_IN)!
+    expect(win.querySelector('h3')?.textContent).toBe('Fill in missing fields')
+    expect(win.textContent).toContain('Please fill in the remaining details to continue.')
+    const name = field('Full name')
+    expect(document.activeElement).toBe(name)
+    expect(windowButton(SIGN_IN, 'Continue').classList.contains('ed-control--primary')).toBe(true)
+
+    await pressEnter(name)
+    expect(alertText()).toBe('Enter your full name')
+    expect(callsTo(server, '/api/auth/update-user')).toBe(0)
+
+    typeInto(field('Full name'), 'Amina')
+    await submitForm(field('Full name'))
+    expect(server.calls!.find((call) => call.path === '/api/auth/update-user')!.body).toEqual({ name: 'Amina' })
+    expect(dialog(SIGN_IN)).toBeNull()
+    await click(container.querySelector<HTMLElement>('.acct-avatar')!)
+    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Amina')
+  })
+
+  it('shows the service problem when the name cannot be saved, and stays on the step', async () => {
+    const server = await reachCodeStep()
+    typeInto(field('Enter the code'), '424242')
+    await submitForm(field('Enter the code'))
+    server.failUpdateName = true
+    typeInto(field('Full name'), 'Amina')
+    await submitForm(field('Full name'))
+    expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+    expect(dialog(SIGN_IN)).not.toBeNull()
+    expect(document.activeElement).toBe(field('Full name'))
+  })
+})
+
+describe('the account menu (account-menu.md)', () => {
+  async function openMenu(person: FakePerson = AMINA) {
+    const server: FakeServer = { ...OPEN, person: { ...person } }
+    await mount(server)
+    const avatar = container.querySelector<HTMLButtonElement>('.acct-avatar')!
+    await click(avatar)
+    return { server, avatar }
+  }
+
+  it('opens from the button named "Open user menu", headed by the name and the email, then "Manage account", then "Sign out"', async () => {
+    const { avatar } = await openMenu()
+    expect(avatar.getAttribute('aria-label')).toBe('Open user menu')
+    expect(avatar.getAttribute('aria-haspopup')).toBe('menu')
+    const menu = document.querySelector('[role="menu"]')!
+    expect(menu.getAttribute('aria-labelledby')).toBe(avatar.id)
+    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Amina')
+    expect(document.querySelector('.acct-menu-email')?.textContent).toBe('amina@example.com')
+    expect([...menu.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(['Manage account', 'Sign out'])
+    expect(menu.textContent).not.toContain('Notifications')
+  })
+
+  it('shows "Account" in place of a name the account does not have', async () => {
+    await openMenu({ id: 'u9', name: '', email: 'noname@example.com' })
+    expect(document.querySelector('.acct-menu-name')?.textContent).toBe('Account')
+  })
+
+  it('"Manage account" opens the Account window', async () => {
+    await openMenu()
+    await click(button('Manage account'))
+    expect(dialog('Account')).not.toBeNull()
+  })
+
+  it('"Sign out" signs out at once and the corner returns to "Sign in"', async () => {
+    await openMenu()
     await click(button('Sign out'))
     expect(findButton('Sign in')).not.toBeUndefined()
     expect(container.querySelector('.acct-avatar')).toBeNull()
   })
-
-  it('delete asks the person to type their email, and shows the server\'s own refusal', async () => {
-    await mountSignedIn()
-    await click(container.querySelector('.acct-avatar')!)
-    await click(button('Account…'))
-
-    const deleteButton = () => [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Delete account')!
-    // Before typing anything, the confirming button is disabled once the block opens.
-    await click(deleteButton())
-    expect(deleteButton().disabled).toBe(true)
-
-    const emailField = container.querySelector('input[type="email"]') as HTMLInputElement
-    typeInto(emailField, 'wrong@example.com')
-    expect(deleteButton().disabled).toBe(true)
-
-    typeInto(emailField, 'amina@example.com')
-    expect(deleteButton().disabled).toBe(false)
-
-    await click(deleteButton())
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.',
-    )
-  })
 })
 
-describe("the sign-in window's form (Notion's and Figma's sign-in, ADR 0236 row T1)", () => {
-  const emailField = () => container.querySelector('input[type="email"]') as HTMLInputElement
-  const codeField = () => container.querySelector('input[autocomplete="one-time-code"]') as HTMLInputElement
-  /** A button inside the window — the corner's own "Sign in" is still on the page too. */
-  const windowButton = (text: string): HTMLButtonElement => {
-    const found = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
-      (candidate) => candidate.textContent?.trim() === text,
-    )
-    if (!found) throw new Error(`no button "${text}" in the window`)
-    return found
-  }
-
-  async function openSignIn(server: FakeServer = { ...OPEN }) {
+describe('Account — the settings (account-settings.md, notification-settings.md)', () => {
+  async function openAccount(overrides: Partial<FakeServer> = {}) {
+    const server: FakeServer = { ...OPEN, person: { ...AMINA }, ...overrides }
     await mount(server)
-    await click(button('Sign in'))
+    await click(container.querySelector<HTMLElement>('.acct-avatar')!)
+    await click(button('Manage account'))
+    return server
   }
+  const win = () => dialog('Account')!
+  const headings = () => [...win().querySelectorAll('h3')].map((heading) => heading.textContent?.trim())
 
-  async function reachCodeStep() {
-    await openSignIn()
-    typeInto(emailField(), 'writer@example.com')
-    await submit(container.querySelector('form')!)
-  }
-
-  it('is titled "Sign in to Katib Studio", and its one primary button, Continue, wakes up only for an address', async () => {
-    await openSignIn()
-    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Sign in to Katib Studio')
-
-    const label = container.querySelector(`label[for="${emailField().id}"]`)
-    expect(label?.textContent).toBe('Email')
-    const continueButton = button('Continue')
-    expect(continueButton.type).toBe('submit')
-    expect(continueButton.classList.contains('ed-control--primary')).toBe(true)
-    expect(continueButton.disabled).toBe(true)
-
-    typeInto(emailField(), 'writer')
-    expect(button('Continue').disabled).toBe(true)
-    typeInto(emailField(), 'writer@example.com')
-    expect(button('Continue').disabled).toBe(false)
-  })
-
-  it('puts "Continue with Google" above a divider reading "or", when Google is offered', async () => {
-    await openSignIn({ ...OPEN, google: true })
-    const google = button('Continue with Google')
-    const divider = container.querySelector('.acct-divider')
-    expect(divider?.textContent?.trim()).toBe('or')
-    // Google first, then the divider, then the email field.
-    expect(google.compareDocumentPosition(divider!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(divider!.compareDocumentPosition(emailField()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('asks for the code under "Check your email", and Sign in wakes up only at six digits', async () => {
-    await reachCodeStep()
-    expect(container.querySelector('h3')?.textContent).toBe('Check your email')
-    expect(container.textContent).toContain('We sent a 6-digit code to writer@example.com.')
-
-    const field = codeField()
-    expect(field.getAttribute('inputmode')).toBe('numeric')
-    expect(container.querySelector(`label[for="${field.id}"]`)?.textContent).toBe('Code')
-    const signIn = () => windowButton('Sign in')
-    expect(signIn().classList.contains('ed-control--primary')).toBe(true)
-    expect(signIn().disabled).toBe(true)
-
-    typeInto(field, '42424')
-    expect(signIn().disabled).toBe(true)
-    // A code pasted with a space or a dash in it still counts as its six digits.
-    typeWritable(codeField(), '424 242')
-    expect(codeField().value).toBe('424242')
-    expect(signIn().disabled).toBe(false)
-  })
-
-  it('signs in when Enter is pressed in the code field, and not before the six digits are there', async () => {
-    await reachCodeStep()
-    typeInto(codeField(), '42424')
-    keyDown(codeField(), 'Enter')
-    await flush()
-    expect(callsTo('/api/auth/sign-in/email-otp')).toBe(0)
-
-    typeInto(codeField(), '424242')
-    keyDown(codeField(), 'Enter')
-    await settle()
-    expect(callsTo('/api/auth/sign-in/email-otp')).toBe(1)
-    // A first-time account: signed in, and one step further, asking for the name.
-    expect(container.querySelector('input[autocomplete="name"]')).not.toBeNull()
-  })
-
-  it('offers "Send a new code" and "Use a different email" as the two text links under Sign in', async () => {
-    await reachCodeStep()
-    const resend = button('Send a new code')
-    const back = button('Use a different email')
-    for (const link of [resend, back]) {
-      expect(link.classList.contains('ed-link')).toBe(true)
-      expect(link.closest('.acct-links')).not.toBeNull()
+  it('shows its sections in order: Profile, Email address, Notifications, Export account data, Delete account', async () => {
+    await openAccount()
+    expect(headings()).toEqual(['Profile', 'Notifications', 'Export account data', 'Delete account'])
+    const text = win().textContent ?? ''
+    const order = ['Profile', 'Amina', 'Update profile', 'Email address', 'amina@example.com', 'Change email address', 'Notifications', 'Comments', 'All comments', 'Comments for you', 'None', 'Export account data', 'Start export', 'Delete account']
+    let from = 0
+    for (const words of order) {
+      const at = text.indexOf(words, from)
+      expect(at, `"${words}" after what comes before it`).toBeGreaterThanOrEqual(0)
+      from = at + words.length
     }
-    expect(resend.closest('.acct-links')).toBe(back.closest('.acct-links'))
-    expect(windowButton('Sign in').compareDocumentPosition(resend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-
-    expect(callsTo('/api/auth/email-otp/send-verification-otp')).toBe(1)
-    await click(resend)
-    expect(callsTo('/api/auth/email-otp/send-verification-otp')).toBe(2)
-
-    await click(button('Use a different email'))
-    expect(codeField()).toBeNull()
-    expect(emailField()).not.toBeNull()
+    // The window's first control takes the caret.
+    expect(document.activeElement).toBe(windowButton('Account', 'Update profile'))
   })
 
-  it('shows a wrong code\'s reason under the code field, in the error ink, and names it as the field\'s description', async () => {
-    await reachCodeStep()
-    typeInto(codeField(), '000000')
-    await submit(container.querySelector('form')!)
+  describe('Profile', () => {
+    it('"Update profile" opens the form with the name in "Full name", Save and Cancel', async () => {
+      await openAccount()
+      await click(windowButton('Account', 'Update profile'))
+      expect(win().querySelector('h4')?.textContent).toBe('Update profile')
+      expect(field('Full name').value).toBe('Amina')
+      expect(document.activeElement).toBe(field('Full name'))
+      expect(windowButton('Account', 'Save').classList.contains('ed-control--primary')).toBe(true)
+      expect(windowButton('Account', 'Cancel')).toBeDefined()
+    })
 
-    const alert = container.querySelector('[role="alert"]') as HTMLElement
-    expect(alert.textContent).toBe('That code is wrong.')
-    expect(alert.classList.contains('is-error')).toBe(true)
-    // Under the field it is about, and before the button.
-    expect(codeField().compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(alert.compareDocumentPosition(windowButton('Sign in')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(codeField().getAttribute('aria-describedby')).toBe(alert.id)
+    it('says "Enter your full name" for an empty name, and saves a real one with "Your profile has been updated."', async () => {
+      const server = await openAccount()
+      await click(windowButton('Account', 'Update profile'))
+      typeInto(field('Full name'), '  ')
+      await submitForm(field('Full name'))
+      expect(alertText()).toBe('Enter your full name')
+      expect(callsTo(server, '/api/auth/update-user')).toBe(0)
+
+      typeInto(field('Full name'), 'Amina Y')
+      await pressEnter(field('Full name'))
+      expect(server.person!.name).toBe('Amina Y')
+      expect(lastNotice).toBe('Your profile has been updated.')
+      expect(findField('Full name')).toBeNull()
+      expect(win().textContent).toContain('Amina Y')
+      expect(document.activeElement).toBe(windowButton('Account', 'Update profile'))
+    })
+
+    it('Cancel closes the form without saving and gives the caret back to "Update profile"', async () => {
+      const server = await openAccount()
+      await click(windowButton('Account', 'Update profile'))
+      typeInto(field('Full name'), 'Someone else')
+      await click(windowButton('Account', 'Cancel'))
+      expect(findField('Full name')).toBeNull()
+      expect(callsTo(server, '/api/auth/update-user')).toBe(0)
+      expect(document.activeElement).toBe(windowButton('Account', 'Update profile'))
+    })
+
+    it('shows the service problem when the name cannot be saved', async () => {
+      const server = await openAccount({ failUpdateName: true })
+      await click(windowButton('Account', 'Update profile'))
+      typeInto(field('Full name'), 'Amina Y')
+      await submitForm(field('Full name'))
+      expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+      expect(field('Full name').getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
+      expect(server.person!.name).toBe('Amina')
+    })
   })
 
-  it('asks a first-time account for its name, with a Continue that wakes up only for a name', async () => {
-    await reachCodeStep()
-    typeInto(codeField(), '424242')
-    await submit(container.querySelector('form')!)
-    const name = container.querySelector('input[autocomplete="name"]') as HTMLInputElement
-    expect(container.querySelector(`label[for="${name.id}"]`)?.textContent).toBe('Your name')
-    expect(button('Continue').classList.contains('ed-control--primary')).toBe(true)
-    expect(button('Continue').disabled).toBe(true)
-    typeInto(name, 'Amina')
-    expect(button('Continue').disabled).toBe(false)
+  describe('Email address, and its change by a code', () => {
+    it('"Change email address" asks for the new address, with its three errors', async () => {
+      const server = await openAccount()
+      await click(windowButton('Account', 'Change email address'))
+      expect(headings()).toContain('Enter your new email address')
+      const email = field('Email address')
+      expect(document.activeElement).toBe(email)
+
+      await submitForm(email)
+      expect(alertText()).toBe('Enter your email address')
+      typeInto(field('Email address'), 'amina')
+      await submitForm(field('Email address'))
+      expect(alertText()).toBe('Enter an email address in the correct format, like name@example.com')
+      typeInto(field('Email address'), 'Amina@example.com')
+      await submitForm(field('Email address'))
+      expect(alertText()).toBe('You are already using that email address. Enter a different email address.')
+      expect(callsTo(server, '/api/auth/email-otp/request-email-change')).toBe(0)
+    })
+
+    it('sends a code to the new address, and the right code changes it and says so', async () => {
+      const server = await openAccount()
+      await click(windowButton('Account', 'Change email address'))
+      typeInto(field('Email address'), 'amina.new@example.com')
+      await pressEnter(field('Email address'))
+      expect(server.calls!.find((call) => call.path === '/api/auth/email-otp/request-email-change')!.body).toEqual({ newEmail: 'amina.new@example.com' })
+      expect(headings()).toContain('Check your email')
+      expect(win().textContent).toContain('We’ve sent an email with your code to amina.new@example.com')
+      expect(document.activeElement).toBe(field('Enter the code'))
+
+      typeInto(field('Enter the code'), '000000')
+      await submitForm(field('Enter the code'))
+      expect(alertText()).toBe('Enter a correct security code')
+
+      typeInto(field('Enter the code'), '424242')
+      await submitForm(field('Enter the code'))
+      expect(server.person!.email).toBe('amina.new@example.com')
+      expect(headings()).toContain('You’ve changed your email address')
+      expect(win().textContent).toContain('Your email address has been changed to amina.new@example.com')
+      expect(document.activeElement?.textContent?.trim()).toBe('You’ve changed your email address')
+    })
+
+    it('"Edit email address" in the code step goes back to the new address', async () => {
+      await openAccount()
+      await click(windowButton('Account', 'Change email address'))
+      typeInto(field('Email address'), 'amina.new@example.com')
+      await submitForm(field('Email address'))
+      await click(windowButton('Account', 'Edit email address'))
+      expect(headings()).toContain('Enter your new email address')
+      expect(field('Email address').value).toBe('amina.new@example.com')
+      expect(document.activeElement).toBe(field('Email address'))
+    })
+
+    it('shows the service problem for a refusal that is not the address already in use', async () => {
+      await openAccount({ failRequestEmailChange: true })
+      await click(windowButton('Account', 'Change email address'))
+      typeInto(field('Email address'), 'amina.new@example.com')
+      await submitForm(field('Email address'))
+      expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+      expect(findField('Enter the code')).toBeNull()
+    })
   })
 
-  it('moves the caret with each step: the code field, the name field, and the email field again', async () => {
-    await openSignIn()
-    // The window's own first focus: the email field, the first control in its body.
-    expect(document.activeElement).toBe(emailField())
-    typeInto(emailField(), 'writer@example.com')
-    await submit(container.querySelector('form')!)
-    expect(document.activeElement).toBe(codeField())
+  describe('Notifications (the Notifications window it replaced)', () => {
+    const radio = (label: string) =>
+      [...win().querySelectorAll('.pw-choice-label')].find((el) => el.querySelector('.pw-choice-name')?.textContent === label)!.querySelector('input')!
 
-    await click(button('Use a different email'))
-    expect(document.activeElement).toBe(emailField())
+    it('shows "Comments" and its three choices with their lines, the server\'s choice marked', async () => {
+      await openAccount({ notifications: 'replies' })
+      await until(() => radio('Comments for you').checked, 'the choice read')
+      expect(win().querySelector('.pw-legend')?.textContent).toBe('Comments')
+      const blurbs = [...win().querySelectorAll('.pw-choice-blurb')].map((el) => el.textContent)
+      expect(blurbs).toEqual([
+        "You'll be notified about all new comments.",
+        "You'll be notified about @mentions and comments involving you.",
+        'Never receive emails about comments.',
+      ])
+      expect(radio('All comments').checked).toBe(false)
+      expect(radio('None').checked).toBe(false)
+    })
 
-    await submit(container.querySelector('form')!)
-    typeInto(codeField(), '424242')
-    await submit(container.querySelector('form')!)
-    const name = container.querySelector('input[autocomplete="name"]') as HTMLInputElement
-    expect(document.activeElement).toBe(name)
+    it('saves a new choice the moment it is picked, as the server\'s own value', async () => {
+      const server = await openAccount({ notifications: 'replies' })
+      await until(() => radio('Comments for you').checked, 'the choice read')
+      act(() => radio('All comments').click())
+      await until(() => server.notifications === 'all', 'the choice saved')
+      expect(server.calls!.find((call) => call.method === 'PUT' && call.path === '/api/account/notifications')!.body).toEqual({ comments: 'all', lang: 'en' })
+      expect(radio('All comments').checked).toBe(true)
+    })
+
+    it('keeps the choice before when a new one cannot be saved, and shows the service problem', async () => {
+      const server = await openAccount({ notifications: 'replies', failNotificationSave: true })
+      await until(() => radio('Comments for you').checked, 'the choice read')
+      act(() => radio('None').click())
+      await settle()
+      expect(radio('Comments for you').checked).toBe(true)
+      expect(server.notifications).toBe('replies')
+      expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+      const group = win().querySelector('[role="radiogroup"]')!
+      expect(group.getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
+    })
+
+    it('opens at the choice from a comment email\'s foot once signed in, and asks the person to sign in first', async () => {
+      await mount({ ...OPEN, person: { ...AMINA }, notifications: 'none' }, '?preview=shared&notifications')
+      await until(() => dialog('Account') !== null && radio('None').checked, 'the Account window at its choice')
+      expect(document.activeElement).toBe(radio('None'))
+
+      act(() => root?.unmount())
+      root = null
+      await mount({ ...OPEN, person: null }, '?preview=shared&notifications')
+      expect(dialog(SIGN_IN)).not.toBeNull()
+      expect(dialog('Account')).toBeNull()
+    })
   })
 
-  it('keeps the caret in the code field after a wrong code, and after a new code is sent', async () => {
-    await reachCodeStep()
-    typeInto(codeField(), '000000')
-    act(() => windowButton('Sign in').focus())
-    await submit(container.querySelector('form')!)
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe('That code is wrong.')
-    expect(document.activeElement).toBe(codeField())
+  describe('Export account data', () => {
+    it('"Start export" downloads the file at once', async () => {
+      const server = await openAccount()
+      const createObjectURL = vi.fn(() => 'blob:export')
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
+      const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      await click(windowButton('Account', 'Start export'))
+      expect(callsTo(server, '/api/account/export')).toBe(1)
+      expect(createObjectURL).toHaveBeenCalledTimes(1)
+      expect(clicked).toHaveBeenCalledTimes(1)
+    })
 
-    act(() => button('Send a new code').focus())
-    await click(button('Send a new code'))
-    expect(document.activeElement).toBe(codeField())
-  })
-})
-
-describe('the Account window, in the sign-in window\'s form', () => {
-  it('has one primary button, Save, and the other actions as text links', async () => {
-    await mount({ ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } })
-    await click(container.querySelector('.acct-avatar')!)
-    await click(button('Account…'))
-
-    const name = container.querySelector('input[type="text"]') as HTMLInputElement
-    expect(container.querySelector(`label[for="${name.id}"]`)?.textContent).toBe('Name')
-    const primaries = [...container.querySelectorAll('[role="dialog"] .ed-control--primary')].map((b) => b.textContent?.trim())
-    expect(primaries).toEqual(['Save'])
-    for (const text of ['Download your data', 'Delete account']) {
-      expect(button(text).classList.contains('ed-link')).toBe(true)
-    }
+    it('shows the service problem when the export cannot be taken', async () => {
+      const server = await openAccount({ failExport: true })
+      const button = windowButton('Account', 'Start export')
+      await click(button)
+      expect(callsTo(server, '/api/account/export')).toBe(1)
+      expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+      expect(button.getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
+    })
   })
 
-  it('moves the caret to the confirm field on "Delete account", and back to that link on Cancel', async () => {
-    await mount({ ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } })
-    await click(container.querySelector('.acct-avatar')!)
-    await click(button('Account…'))
+  describe('Delete account', () => {
+    it('opens the confirmation in place, in the record\'s order, with the caret in "Confirmation"', async () => {
+      await openAccount()
+      await click(windowButton('Account', 'Delete account'))
+      const block = win().querySelector('.acct-delete-block')!
+      expect(block.querySelector('h3')?.textContent).toBe('Delete account')
+      expect([...block.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+        'Are you sure you want to delete your account?',
+        'This action is permanent and irreversible.',
+        'Type "Delete account" below to continue.',
+      ])
+      const confirmation = field('Confirmation')
+      expect(confirmation.placeholder).toBe('Delete account')
+      expect(document.activeElement).toBe(confirmation)
+      expect([...block.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Delete account', 'Cancel'])
+    })
 
-    await click(button('Delete account'))
-    const confirm = container.querySelector('input[type="email"]') as HTMLInputElement
-    expect(container.querySelector(`label[for="${confirm.id}"]`)?.textContent).toBe('Type amina@example.com to confirm')
-    expect(document.activeElement).toBe(confirm)
-    // The confirming button stays the base control: the studio's danger confirm has no fill.
-    const confirmButton = [...container.querySelectorAll<HTMLButtonElement>('.acct-delete-block button')].find(
-      (candidate) => candidate.textContent?.trim() === 'Delete account',
-    )!
-    expect(confirmButton.classList.contains('ed-control--primary')).toBe(false)
+    it('lists the shared projects the person owns under "This will permanently delete:", only when there are any', async () => {
+      await openAccount({
+        projects: [
+          { id: 'p1', name: 'Episode 12', role: 'owner' },
+          { id: 'p2', name: 'Someone else’s', role: 'editor' },
+        ],
+      })
+      await click(windowButton('Account', 'Delete account'))
+      const block = win().querySelector('.acct-delete-block')!
+      expect(block.textContent).toContain('This will permanently delete:')
+      expect([...block.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Episode 12'])
+    })
 
-    await click(button('Cancel'))
-    expect(container.querySelector('.acct-delete-block')).toBeNull()
-    expect(document.activeElement).toBe(button('Delete account'))
-    expect(button('Delete account').classList.contains('ed-link')).toBe(true)
-  })
+    it('unlocks the last "Delete account" only for the phrase, and shows the server\'s own refusal', async () => {
+      const refusal = 'You own “Episode 12”, which other people are in. Transfer ownership or delete it, then delete your account.'
+      await openAccount({ ownsSharedProject: refusal })
+      await click(windowButton('Account', 'Delete account'))
+      const confirm = () => button('Delete account', win().querySelector('.acct-delete-block')!)
+      expect(confirm().disabled).toBe(true)
+      typeInto(field('Confirmation'), 'delete account')
+      expect(confirm().disabled).toBe(true)
+      typeInto(field('Confirmation'), 'Delete account')
+      expect(confirm().disabled).toBe(false)
+      await click(confirm())
+      expect(alertText()).toBe(refusal)
+      expect(document.activeElement).toBe(field('Confirmation'))
+    })
 
-  it('gives the keyboard back to the name field once Save has run', async () => {
-    await mount({ ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } })
-    await click(container.querySelector('.acct-avatar')!)
-    await click(button('Account…'))
-    const name = container.querySelector('input[type="text"]') as HTMLInputElement
-    typeInto(name, 'Amina Y')
-    act(() => button('Save').focus())
-    await click(button('Save'))
-    await settle()
-    expect(document.activeElement).toBe(container.querySelector('input[type="text"]'))
+    it('Cancel keeps the account and gives the caret back to "Delete account"', async () => {
+      const server = await openAccount()
+      await click(windowButton('Account', 'Delete account'))
+      await click(windowButton('Account', 'Cancel'))
+      expect(win().querySelector('.acct-delete-block')).toBeNull()
+      expect(document.activeElement).toBe(windowButton('Account', 'Delete account'))
+      expect(callsTo(server, '/api/auth/delete-user')).toBe(0)
+    })
+
+    it('deletes the account, closes the window and signs out', async () => {
+      await openAccount()
+      await click(windowButton('Account', 'Delete account'))
+      typeInto(field('Confirmation'), 'Delete account')
+      await click(button('Delete account', win().querySelector('.acct-delete-block')!))
+      expect(dialog('Account')).toBeNull()
+      expect(findButton('Sign in')).not.toBeUndefined()
+    })
+
+    it('shows the service problem for a refusal that is not the shared-project one', async () => {
+      await openAccount({ failDeleteUser: true })
+      await click(windowButton('Account', 'Delete account'))
+      typeInto(field('Confirmation'), 'Delete account')
+      await click(button('Delete account', win().querySelector('.acct-delete-block')!))
+      expect(serviceProblemLines()).toEqual(['Sorry, there is a problem with the service', 'Try again later.'])
+      expect(field('Confirmation').getAttribute('aria-describedby')).toBe(document.querySelector('[role="alert"]')!.id)
+      expect(document.activeElement).toBe(field('Confirmation'))
+      expect(dialog('Account')).not.toBeNull()
+    })
   })
 })
 
 /**
- * THE TWO SIZES (T1): the menu bar's own small `.ed-control` shape, unchanged, against
- * the library's own header-row size (`size="library"`, `AccountCorner.tsx`'s own header
- * comment) — `LibraryPage.tsx` passes it, `MenuBar`'s corner does not. Both instances read
- * the SAME `useAccountContext()`, mounted side by side here rather than through the whole
- * `AppShell`/`LibraryPage`, so the one thing under test — which size class lands where —
- * is not entangled with either screen's own layout.
+ * THE TWO SIZES (T1): the menu bar's own small shape against the library's own header-row size
+ * (`size="library"`, `AccountCorner.tsx`'s own header comment). Both instances read the SAME
+ * `useAccountContext()`, mounted side by side here rather than through the whole
+ * `AppShell`/`LibraryPage`, so the one thing under test — which size lands where — is not
+ * entangled with either screen's own layout.
  */
 describe('the two sizes — the menu bar corner vs. the library corner', () => {
   function TwoSizes() {
     return (
       <>
-        <AccountCorner />
-        <AccountCorner size="library" />
+        <div className="in-menu-bar">
+          <AccountCorner />
+        </div>
+        <div className="in-library">
+          <AccountCorner size="library" />
+        </div>
       </>
     )
   }
@@ -617,22 +1016,17 @@ describe('the two sizes — the menu bar corner vs. the library corner', () => {
     await settle()
   }
 
-  it('signed out: "Sign in" carries .library__import in the library, .ed-control in the menu bar — never both', async () => {
+  it('signed out: the library shows "Sign in" in .library__import; the menu bar shows nothing, Share holding its corner', async () => {
     await mountTwoSizes({ ...OPEN })
-    const signIns = [...container.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Sign in')
-    expect(signIns).toHaveLength(2)
-    const [menuBar, library] = signIns as [HTMLButtonElement, HTMLButtonElement]
-    expect(menuBar.classList.contains('ed-control')).toBe(true)
-    expect(menuBar.classList.contains('library__import')).toBe(false)
-    expect(library.classList.contains('library__import')).toBe(true)
-    expect(library.classList.contains('ed-control')).toBe(false)
+    expect(container.querySelector('.in-menu-bar')!.textContent).toBe('')
+    const signIn = button('Sign in', container.querySelector('.in-library')!)
+    expect(signIn.classList.contains('library__import')).toBe(true)
   })
 
   it('signed in: the avatar carries .acct-avatar--library only in the library', async () => {
-    await mountTwoSizes({ ...OPEN, person: { id: 'u1', name: 'Amina', email: 'amina@example.com' } })
-    const avatars = [...container.querySelectorAll('.acct-avatar')]
-    expect(avatars).toHaveLength(2)
-    const [menuBar, library] = avatars as [HTMLElement, HTMLElement]
+    await mountTwoSizes({ ...OPEN, person: { ...AMINA } })
+    const menuBar = container.querySelector('.in-menu-bar .acct-avatar')!
+    const library = container.querySelector('.in-library .acct-avatar')!
     expect(menuBar.classList.contains('acct-avatar--library')).toBe(false)
     expect(library.classList.contains('acct-avatar--library')).toBe(true)
   })

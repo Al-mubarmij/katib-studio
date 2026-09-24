@@ -404,6 +404,67 @@ describe.skipIf(!DatabaseSync)('the cookie in local development', () => {
   })
 })
 
+describe.skipIf(!DatabaseSync)('changing the email address (ADR 0237 C-2)', () => {
+  const NEW = 'new@example.com'
+
+  it('sends a code to the new address, and that code changes the address the person signs in with', async () => {
+    const { signIn, call, sender, lastCodeFor, sqlite } = build({ allow: `${LISTED},${NEW}` })
+    const person = await signIn(LISTED)
+    const sentBefore = sender.sent.length
+
+    const requested = await call('/api/auth/email-otp/request-email-change?lang=en', { body: { newEmail: NEW }, cookie: person.cookie })
+    expect(requested.status).toBe(200)
+    expect(requested.json).toEqual({ success: true })
+    expect(sender.sent.slice(sentBefore).map((sent) => sent.to)).toEqual([NEW])
+
+    const changed = await call('/api/auth/email-otp/change-email', { body: { newEmail: NEW, otp: lastCodeFor(NEW) }, cookie: person.cookie })
+    expect(changed.status).toBe(200)
+    expect(changed.json).toEqual({ success: true })
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = ? AND email = ?`, person.userId, NEW)).toBe(1)
+    const session = await call('/api/auth/get-session', { cookie: sessionCookie(changed.headers) })
+    expect(session.json.user.email).toBe(NEW)
+  })
+
+  it('refuses the address the person already has, and a wrong code, with Better Auth\'s own answers', async () => {
+    const { signIn, call, lastCodeFor } = build({ allow: `${LISTED},${NEW}` })
+    const person = await signIn(LISTED)
+
+    const same = await call('/api/auth/email-otp/request-email-change', { body: { newEmail: LISTED }, cookie: person.cookie })
+    expect(same.status).toBe(400)
+    expect(same.json.message).toBe('Email is the same')
+
+    const notAnAddress = await call('/api/auth/email-otp/request-email-change', { body: { newEmail: 'not an address' }, cookie: person.cookie })
+    expect(notAnAddress.status).toBe(400)
+    expect(notAnAddress.json.code).toBe('INVALID_EMAIL')
+
+    await call('/api/auth/email-otp/request-email-change', { body: { newEmail: NEW }, cookie: person.cookie })
+    const wrong = lastCodeFor(NEW) === '000000' ? '111111' : '000000'
+    const refused = await call('/api/auth/email-otp/change-email', { body: { newEmail: NEW, otp: wrong }, cookie: person.cookie })
+    expect(refused.status).toBe(400)
+    expect(refused.json.code).toBe('INVALID_OTP')
+  })
+
+  it('emails nothing to an address off the list, and refuses the change to it even with the right code', async () => {
+    const { signIn, call, sender, sqlite } = build({ allow: LISTED })
+    const person = await signIn(LISTED)
+    const sentBefore = sender.sent.length
+    const requested = await call('/api/auth/email-otp/request-email-change', { body: { newEmail: NEW }, cookie: person.cookie })
+    expect(requested.status).toBe(200)
+    expect(sender.sent.length).toBe(sentBefore)
+    // The stored code is never known to anyone; any code typed is replaced with one that
+    // cannot match, the sign-in's own answer for an address off the list.
+    const refused = await call('/api/auth/email-otp/change-email', { body: { newEmail: NEW, otp: '123456' }, cookie: person.cookie })
+    expect(refused.status).toBe(400)
+    expect(count(sqlite, `SELECT COUNT(*) AS n FROM "user" WHERE id = ? AND email = ?`, person.userId, LISTED)).toBe(1)
+  })
+
+  it('refuses a signed-out request', async () => {
+    const { call } = build({ allow: `${LISTED},${NEW}` })
+    const result = await call('/api/auth/email-otp/request-email-change', { body: { newEmail: NEW } })
+    expect(result.status).toBe(401)
+  })
+})
+
 describe.skipIf(!DatabaseSync)('deleting an account', () => {
   it('is refused, with a plain reason, while the person owns a project others are in', async () => {
     const { signIn, call, sqlite } = build({ allow: `${LISTED},friend@example.com` })

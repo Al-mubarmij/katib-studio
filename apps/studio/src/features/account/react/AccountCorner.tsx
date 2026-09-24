@@ -1,11 +1,20 @@
 /**
- * THE ACCOUNT CORNER (S-4) — "Sign in" at the top right when signed out, the person's
- * initial in a circle when signed in; clicking the initial opens the account menu (the
- * name and email at the head, then "Account…", "Notifications…" (S-9, which comment emails
- * come), then "Sign out"). Mounted twice, once as
+ * THE ACCOUNT MENU (S-4; rebuilt from its pattern record by ADR 0237 C-2) — the person's
+ * initial in a circle at the far end of the bar, named "Open user menu"; pressing it opens the
+ * menu: the name and the email address at its head ("Account" in place of a name the account
+ * does not have), then "Manage account", then "Sign out" in a group of its own. The record's
+ * "Add account" and "Sign out of all accounts" are cut: one account per browser (the C-2
+ * brief). Which comment emails come is in the account's settings now (`AccountWindow.tsx`,
+ * `notification-settings.md`'s placement), not in this menu. Mounted twice, once as
  * `MenuBar`'s trailing corner and once in the library's `library__controls` — both read
  * the SAME `useAccountContext()`, so a sign-in on one screen shows on the other the
  * moment the writer navigates there.
+ *
+ * SIGNED OUT, the editor's corner shows nothing of its own: the Share button beside it holds
+ * "Sign in to share" there (`ShareButton.tsx`; this record's step 1, tldraw). The library's
+ * corner shows "Sign in", the words of `sign-in-when-an-app-works-signed-out.md` row 5 (a
+ * button that opens the dialog), which no record places in a library's header; kept as it
+ * landed and named in the C-2 report for the main session.
  *
  * Renders nothing at all while `status.kind` is `'hidden'` or `'loading'` — the switch
  * closed, no `?preview=shared`, or the one answer still in flight — exactly the studio's
@@ -26,14 +35,15 @@
  * (`--w-space-8`) ever was (|48-44| = 4px vs |32-44| = 12px) — so it reads as the account
  * at the header's OWN size, not a small control borrowed from the editor's menu bar.
  *
- * Precedent: Google Docs' own account control at the top right and its sign-in; Notion's
- * and Figma's own account settings for the name, data export and deletion — the owner's
- * ruling of 2026-09-23 (ADR 0236 §1 point 1, §5; checkpoint screens 1–2,
- * `reference/shared-projects-grounding-2026-09-23.md` part B). The menu itself reuses the
- * studio's own floating-menu machinery (`shared/floatingMenu.ts`), the exact shape the
- * Keywords picker already carries (`pages/editor/ManuscriptMasthead.tsx`'s `LanesMenuDrop`).
+ * Precedent: the account menu of Google, Clerk and tldraw, copied from
+ * `docs/studio/reference/patterns/account-menu.md`, with the library's "Sign in" from
+ * `docs/studio/reference/patterns/sign-in-when-an-app-works-signed-out.md` (ADR 0237). The
+ * menu itself reuses the studio's own floating-menu machinery (`shared/floatingMenu.ts`), the
+ * exact shape the Keywords picker already carries (`pages/editor/ManuscriptMasthead.tsx`'s
+ * `LanesMenuDrop`), and the button's name on hover is the studio's one tooltip, as every
+ * icon-only control carries it.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@katib/ui'
 import { Tooltip } from '@/shared/Tooltip'
@@ -45,15 +55,18 @@ const FLOAT_CLASS = 'acct-menu--float'
 
 function AccountMenuDrop({
   anchorEl,
+  labelledBy,
   children,
 }: {
   anchorEl: HTMLButtonElement | null
+  /** The button that opened it, whose name the menu takes (the APG menu button pattern). */
+  labelledBy: string
   children: ReactNode
 }) {
   const dropRef = useRef<HTMLDivElement>(null)
   const placed = useFloatingMenuStyle(anchorEl, dropRef)
   return createPortal(
-    <div ref={dropRef} className={`acct-menu ${FLOAT_CLASS}`} role="menu" aria-label="Account" style={floatingMenuStyle(placed)}>
+    <div ref={dropRef} className={`acct-menu ${FLOAT_CLASS}`} role="menu" aria-labelledby={labelledBy} style={floatingMenuStyle(placed)}>
       {children}
     </div>,
     document.body,
@@ -73,6 +86,7 @@ export function AccountCorner({ size }: AccountCornerProps = {}) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const avatarRef = useRef<HTMLButtonElement>(null)
+  const avatarId = useId()
 
   useEffect(() => {
     if (!open) return
@@ -93,10 +107,12 @@ export function AccountCorner({ size }: AccountCornerProps = {}) {
   if (account.status.kind === 'hidden' || account.status.kind === 'loading') return null
 
   if (account.status.kind === 'signed-out') {
+    // The editor's corner holds "Sign in to share" instead (`ShareButton.tsx`).
+    if (size !== 'library') return null
     return (
       <button
         type="button"
-        className={cn('acct-signin', size === 'library' ? 'library__import' : 'ed-control')}
+        className="acct-signin library__import"
         onClick={account.openSignIn}
       >
         Sign in
@@ -108,24 +124,25 @@ export function AccountCorner({ size }: AccountCornerProps = {}) {
 
   return (
     <div className="acct-corner" ref={wrapRef}>
-      <Tooltip label={person.name}>
+      <Tooltip label="Open user menu">
         <button
           ref={avatarRef}
+          id={avatarId}
           type="button"
           className={cn('acct-avatar', size === 'library' && 'acct-avatar--library')}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-label="Account"
+          aria-label="Open user menu"
           onClick={() => setOpen((on) => !on)}
         >
           {initialOf(person.name)}
         </button>
       </Tooltip>
       {open && (
-        <AccountMenuDrop anchorEl={avatarRef.current}>
+        <AccountMenuDrop anchorEl={avatarRef.current} labelledBy={avatarId}>
           <div className="acct-menu-head">
             <p className="w-note acct-menu-name" dir="auto">
-              {person.name}
+              {person.name.trim() !== '' ? person.name : 'Account'}
             </p>
             <p className="w-meta acct-menu-email">{person.email}</p>
           </div>
@@ -138,23 +155,12 @@ export function AccountCorner({ size }: AccountCornerProps = {}) {
               account.openAccount()
             }}
           >
-            Account…
+            Manage account
           </button>
           <button
             type="button"
             role="menuitem"
-            className="ed-menuitem acct-menu-item"
-            onClick={() => {
-              setOpen(false)
-              account.openNotifications()
-            }}
-          >
-            Notifications…
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="ed-menuitem acct-menu-item"
+            className="ed-menuitem acct-menu-item acct-menu-item--own-group"
             onClick={() => {
               setOpen(false)
               void account.signOut()

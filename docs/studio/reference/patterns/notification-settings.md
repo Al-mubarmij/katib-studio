@@ -35,3 +35,4 @@ _A pattern record (ADR 0237), written from `TEMPLATE.md` for ADR 0237's unit C-1
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
 | 8 | Never receive emails about comments. | The studio's choice is one per person across every project, as the record places it (Figma, Notion, Linear), so there is no "that file" | ADR 0237 §2; this record's own placement |
+| 6 | You'll be notified about @mentions and comments involving you. | The vocabulary table reserves "thread" for the Thread format, so the record's "threads" becomes "comments", the word the record's own row 2 uses | ADR 0039, one word one thing (`vocabulary.test.ts`) |

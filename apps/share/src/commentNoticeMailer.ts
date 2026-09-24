@@ -20,7 +20,7 @@ export function commentLink(studioUrl: string, projectId: string, commentId: str
   return `${projectLink(studioUrl, projectId)}&comment=${encodeURIComponent(commentId)}${reply ? '&reply=1' : ''}`
 }
 
-/** The studio's Notifications window (`?notifications`). */
+/** The studio's choice of comment emails (`?notifications`): the Account window's Notifications section since ADR 0237 C-2. */
 export function notificationsLink(studioUrl: string): string {
   return `${studioUrl.replace(/\/+$/, '')}/?notifications`
 }

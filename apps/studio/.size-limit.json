@@ -22,7 +22,7 @@
       "dist/assets/*.js",
       "!dist/assets/SignInWindow-*.js",
       "!dist/assets/AccountWindow-*.js",
-      "!dist/assets/NotificationsWindow-*.js",
+      "!dist/assets/EmailCodeStep-*.js",
       "!dist/assets/accountClient-*.js",
       "!dist/assets/ShareWindow-*.js",
       "!dist/assets/NoAccessWindow-*.js",
@@ -137,9 +137,9 @@
     "gzip": true
   },
   {
-    "name": "Notifications window chunk (gzip, on demand)",
-    "path": "dist/assets/NotificationsWindow-*.js",
-    "limit": "1 kB",
+    "name": "Code step chunk (gzip, on demand)",
+    "path": "dist/assets/EmailCodeStep-*.js",
+    "limit": "1.5 kB",
     "gzip": true
   },
   {
@@ -189,7 +189,7 @@
     "path": [
       "dist/assets/SignInWindow-*.js",
       "dist/assets/AccountWindow-*.js",
-      "dist/assets/NotificationsWindow-*.js",
+      "dist/assets/EmailCodeStep-*.js",
       "dist/assets/accountClient-*.js",
       "dist/assets/ShareWindow-*.js",
       "dist/assets/NoAccessWindow-*.js",
@@ -198,7 +198,7 @@
       "dist/assets/seed-*.js",
       "dist/assets/sharedManuscript-*.js"
     ],
-    "limit": "32 kB",
+    "limit": "36 kB",
     "gzip": true
   },
   {

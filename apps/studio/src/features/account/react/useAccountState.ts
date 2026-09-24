@@ -32,14 +32,14 @@ export interface AccountState {
   google: boolean
   signInOpen: boolean
   accountOpen: boolean
-  /** The Notifications window (S-9): which comment emails the person gets. */
-  notificationsOpen: boolean
+  /** Where the Account window opens: at its Notifications section when a comment email's foot
+   *  linked there (`?notifications`, S-9; `notification-settings.md` step 2, "which opens the
+   *  same choice"), otherwise at its top. */
+  accountSection: 'notifications' | null
   openSignIn: () => void
   closeSignIn: () => void
   openAccount: () => void
   closeAccount: () => void
-  openNotifications: () => void
-  closeNotifications: () => void
   /** Re-reads the session — after a sign-in succeeds, after the name changes. */
   refresh: () => void
   /** Ends the session and returns the corner to "Sign in". */
@@ -56,7 +56,8 @@ function previewRequested(search: string): boolean {
   return new URLSearchParams(search).get('preview') === 'shared'
 }
 
-/** A comment email's foot links to the Notifications window: `?notifications` (S-9). */
+/** A comment email's foot links to the choice of comment emails: `?notifications` (S-9), the
+ *  Account window's Notifications section since ADR 0237 C-2. */
 function notificationsRequested(search: string): boolean {
   return new URLSearchParams(search).has('notifications')
 }
@@ -71,17 +72,19 @@ export function useAccountState({
   const [google, setGoogle] = useState(false)
   const [signInOpen, setSignInOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [accountSection, setAccountSection] = useState<'notifications' | null>(null)
 
-  // The address named the Notifications window (a comment email's foot): it opens once the
-  // person is signed in, and asks them to sign in first, as a project's link does.
+  // The address named the choice of comment emails (a comment email's foot): the Account
+  // window opens at it once the person is signed in, and asks them to sign in first, as a
+  // project's link does.
   const linkAnswered = useRef(false)
   const linkAskedSignIn = useRef(false)
   useEffect(() => {
     if (!notificationsLink || linkAnswered.current) return
     if (status.kind === 'signed-in') {
       linkAnswered.current = true
-      setNotificationsOpen(true)
+      setAccountSection('notifications')
+      setAccountOpen(true)
     } else if (status.kind === 'signed-out' && !linkAskedSignIn.current) {
       linkAskedSignIn.current = true
       setSignInOpen(true)
@@ -130,11 +133,12 @@ export function useAccountState({
     accountOpen,
     openSignIn: () => setSignInOpen(true),
     closeSignIn: () => setSignInOpen(false),
-    openAccount: () => setAccountOpen(true),
+    accountSection,
+    openAccount: () => {
+      setAccountSection(null)
+      setAccountOpen(true)
+    },
     closeAccount: () => setAccountOpen(false),
-    notificationsOpen,
-    openNotifications: () => setNotificationsOpen(true),
-    closeNotifications: () => setNotificationsOpen(false),
     refresh: () => void loadSession(),
     signOut,
   }

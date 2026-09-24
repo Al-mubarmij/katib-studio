@@ -251,17 +251,6 @@ const CENSUS: readonly string[] = [
   // reached as Help ▸ About per the identity-placement corpus entry's first-party
   // findings; the same entry's measured verdict keeps the mark out of the working UI:
   'pages/about/AboutWindow.tsx',
-  // Sign in (S-4) — Google Docs' own account control and sign-in, Notion's and Figma's
-  // own account entry, the owner's ruling of 2026-09-23 (ADR 0236 §1 point 1, §5). The
-  // file head cites the ADR and the grounding's part B (sign-in on Cloudflare).
-  'pages/account/SignInWindow.tsx',
-  // Account (S-4) — the same ruling's second screen: Notion's and Figma's own account
-  // settings for the name, data export and deletion. The file head cites the same two.
-  'pages/account/AccountWindow.tsx',
-  // Notifications (S-9) — Google Docs' comment notification settings ("All comments", "Only
-  // yours", "None") and Figma's three levels of comment email, as the owner passed them
-  // (ADR 0236 §1 point 10, screen 14). The file head cites the grounding's part A §10.
-  'pages/account/NotificationsWindow.tsx',
   // Share (S-5) — Google Docs' share dialog, its roles, "Remove access" and its request flow,
   // as the owner passed it (ADR 0236 §1 points 2 and 9); the file head cites the grounding's
   // part A.
@@ -311,7 +300,18 @@ const EXCEPTIONS: readonly string[] = []
  * surface joins this list in the commit that lands its pattern record, and leaves LEGACY and the
  * census in the same commit.
  */
-const FROM_PATTERN: readonly string[] = []
+const FROM_PATTERN: readonly string[] = [
+  // The account setup, rebuilt from ADR 0237 C-1's seven pattern records by C-2.
+  // Sign in: the emailed code, Google, the dialog over the work, the first-time name.
+  'pages/account/SignInWindow.tsx',
+  // The code step, outside the suffix net, declared because both windows show it: the
+  // sign-in's second step and the change of address.
+  'pages/account/EmailCodeStep.tsx',
+  // Account settings and, as its section, notification settings.
+  'pages/account/AccountWindow.tsx',
+  // The account menu, outside the suffix net, with the library's "Sign in".
+  'features/account/react/AccountCorner.tsx',
+]
 
 interface LegacyRow {
   /** The surface file, relative to `apps/studio/src`. */
@@ -324,18 +324,12 @@ const NOT_YET = 'not yet scheduled'
 
 /**
  * Surfaces built before ADR 0237, whose precedent is not yet recorded: every row of the
- * census and the exceptions on 2026-09-24, and the account corner, which sits outside the
- * suffix net. A statement of what is not yet recorded, not an excuse: a row leaves when its
- * unit lands the pattern record, and a row whose file already cites a pattern record fails as stale.
+ * census and the exceptions on 2026-09-24, less the account setup C-2 rebuilt. A statement
+ * of what is not yet recorded, not an excuse: a row leaves when its unit lands the pattern
+ * record, and a row whose file already cites a pattern record fails as stale.
  * No row is ever added. A new surface is recorded first and goes in FROM_PATTERN.
  */
 const LEGACY: readonly LegacyRow[] = [
-  // The account setup the owner found made up on 2026-09-24. ADR 0237's C-1 pattern records the
-  // established patterns and C-2 rebuilds each one from them.
-  { file: 'pages/account/SignInWindow.tsx', unit: 'ADR 0237 C-2' },
-  { file: 'pages/account/AccountWindow.tsx', unit: 'ADR 0237 C-2' },
-  { file: 'pages/account/NotificationsWindow.tsx', unit: 'ADR 0237 C-2' },
-  { file: 'features/account/react/AccountCorner.tsx', unit: 'ADR 0237 C-2' },
   // Sharing, rebuilt on the Google Docs model. Each of ADR 0236's units S-12 to S-16 begins
   // with its own pattern records; the row names the unit whose line in ADR 0236 names the surface.
   { file: 'pages/share/ShareWindow.tsx', unit: 'ADR 0236 S-12 to S-16' },
@@ -389,12 +383,13 @@ const LEGACY: readonly LegacyRow[] = [
 ]
 
 /**
- * LEGACY's length on the day ADR 0237 froze it, 2026-09-24. It is lowered by one in the
- * commit that takes a row out, and never raised. LEGACY must be exactly this long: a
- * longer list fails, and so does a shorter one until the ceiling comes down to meet it,
- * so the room a row leaves cannot be filled again.
+ * LEGACY's length: 45 on the day ADR 0237 froze it, 2026-09-24, and 41 once C-2 took the
+ * account setup's four rows out (Sign in, Account, Notifications, which C-2 removed, and the
+ * account corner). It is lowered by one for each row a commit takes out, and never raised.
+ * LEGACY must be exactly this long: a longer list fails, and so does a shorter one until the
+ * ceiling comes down to meet it, so the room a row leaves cannot be filled again.
  */
-const LEGACY_CEILING = 45
+const LEGACY_CEILING = 41
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/

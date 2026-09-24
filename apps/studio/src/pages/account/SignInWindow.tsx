@@ -1,40 +1,55 @@
 /**
- * SIGN IN (S-4) — a `StudioWindow` variant, the idiom Preferences, Help and Write
- * together already share. An email field ("Continue with Google" above it when the
- * server offers Google), then a six-digit code field, then — only the first time,
- * only for a code sign-in — one more step asking the person's name, because Better
- * Auth's own email-code sign-up asks for no name at all (checked live: a fresh
- * account's `user.name` is `''`), and a blank name is what a corner or an invitation
- * would otherwise show. Added on the main session's own review of this unit
- * (2026-09-23), which named Notion and Figma as both asking for a name right after a
- * first email sign-in — not a claim in the grounding this window otherwise cites, a
- * live instruction on its own terms (ADR 0222 §2). Google sign-in never reaches this
- * step: it carries a real name already, and the whole page redirects away and back for
- * it (`continueWithGoogle` below), landing on a fresh mount with a non-empty name.
+ * SIGN IN (S-4; rebuilt from its pattern records by ADR 0237 C-2) — a dialog over the work, as
+ * tldraw signs a person in without taking them away from it, on the studio's `StudioWindow`
+ * (its title bar holds the heading and the "Close" control). One flow for a known address and
+ * a new one, as tldraw's: there is no separate sign-up, so the record's "Don’t have an
+ * account? / Sign up" line is left out.
  *
- * The person is signed in the instant the code is accepted; the window closes itself
- * once nothing more is needed — there is no "you're in" screen to click past.
+ *   · The email step: "Continue with Google" then "or" when the server offers Google (Google
+ *     above the email path), the "Email address" field, "Continue", and the two errors under
+ *     the field (empty; not an address). The form is `noValidate`, so the browser's own
+ *     bubble never speaks before the record's words do.
+ *   · The code step, `EmailCodeStep.tsx`, the account window's too: "Check your email", the
+ *     address with "Edit email address" beside it, "Enter the code", "Continue", "Didn’t
+ *     receive a code?" and "Resend" with its 30-second countdown, and the errors of rows 17
+ *     to 21.
+ *   · The first-time step, only after a first sign-in by code that made the account (Better
+ *     Auth's email-code sign-up asks for no name; a fresh account's `user.name` is `''`):
+ *     "Fill in missing fields", its line, "Full name", "Continue", and the error when it is
+ *     empty. Google sign-in never reaches it: it carries a name, and the page goes to Google
+ *     and back for it (`continueWithGoogle`).
+ *
+ * The person is signed in the moment the code is right; the window closes itself once nothing
+ * more is needed, and the person is where they were. Enter submits each step. Focus moves into
+ * each step's field as the step appears, and back to the field after an answer that keeps the
+ * step, so the keyboard never falls to <body> out of an open dialog (ADR 0236, row T1). The
+ * first step is the window's own to focus (`StudioWindow`).
+ *
+ * A failure that is the service's, not the person's (the network, a code that cannot be sent,
+ * Google refusing, a name that cannot be saved) shows `a-problem-with-the-service.md`'s two
+ * elements where the failed action is, linked to its control by `aria-describedby`: the
+ * Google button, the email field (any refusal but a bad address), and the name field. The
+ * person's own mistakes keep their own words (an empty field, a bad address).
  *
  * Every endpoint call is a dynamic `import('@/features/account/accountClient')`, the
  * on-demand idiom of ADR 0188: opening this window is the first moment any of that code is
  * needed.
  *
- * Precedent: Notion's and Figma's own sign-in, a small centred panel — the title, "Continue
- * with Google" and a thin "or" divider, then the email above one full-width primary
- * "Continue"; then "Check your email" with the one code field and a full-width "Sign in",
- * the two ways out as quiet text links under it — as the main session's brief for ADR 0236's
- * row T1 named it (2026-09-24), after the owner found the first build's window "highly
- * invented". The flow itself is the owner's ruling of 2026-09-23 (ADR 0236 §1 point 1 and
- * §5, the checkpoint's screen 1), grounded in
- * `reference/shared-projects-grounding-2026-09-23.md` part B (Better Auth's own email-code
- * and Google flows). The name step itself is the main session's own review instruction,
- * above, not a grounded claim.
+ * Precedent: the sign-in of tldraw, GOV.UK, Auth0 and Clerk, and GOV.UK's own words for a
+ * service-side failure, copied from
+ * `docs/studio/reference/patterns/sign-in-with-an-emailed-code.md`,
+ * `docs/studio/reference/patterns/sign-in-with-google.md`,
+ * `docs/studio/reference/patterns/sign-in-when-an-app-works-signed-out.md`,
+ * `docs/studio/reference/patterns/first-time-name.md` and
+ * `docs/studio/reference/patterns/a-problem-with-the-service.md` (ADR 0237).
  */
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { StudioWindow } from '@/shared/StudioWindow'
-import { useStudio } from '@/features/session/StudioProvider'
-import { infoNotice } from '@/features/session/notice'
+import { GoogleGIcon } from '@/shared/icons'
 import { useAccountContext } from '@/features/account/react/AccountContext'
+import type { ActionOutcome } from '@/features/account/accountClient'
+import { EmailCodeStep } from './EmailCodeStep'
+import { submitOnEnter } from './submitOnEnter'
 
 export interface SignInWindowProps {
   open: boolean
@@ -43,38 +58,33 @@ export interface SignInWindowProps {
 
 type Step = { kind: 'email' } | { kind: 'code'; email: string } | { kind: 'name' }
 
-/** The code the server's email carries: six digits (`otpLength: 6`, `apps/share/src/auth.ts`). */
-const CODE_LENGTH = 6
+/** Which of the record's two errors shows under the email field; 'service' is
+ *  `a-problem-with-the-service.md`, any refusal that is not the address's own format. */
+type EmailError = 'empty' | 'format' | 'service'
 
-/** Something with text either side of an `@` — enough to send a code to. The browser's own
- *  `type="email"` check still runs on submit; this only decides when Continue wakes up. */
+/** Something with text either side of an `@`, and no space: an address to send a code to. */
 function looksLikeAddress(value: string): boolean {
   return /^[^\s@]+@[^\s@]+$/.test(value.trim())
 }
 
-/** Only digits, at most six of them — so a code pasted with a space or a dash in it still
- *  fills the field, and Sign in wakes up at exactly six. */
-function codeDigits(value: string): string {
-  return value.replace(/\D/g, '').slice(0, CODE_LENGTH)
-}
-
 export function SignInWindow({ open, onClose }: SignInWindowProps) {
   const account = useAccountContext()
-  const { showNotice } = useStudio()
 
   const [step, setStep] = useState<Step>({ kind: 'email' })
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
   const [newName, setNewName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  // Google's own failure is about its button, not the email field under it, so it has a
-  // line of its own there.
-  const [googleError, setGoogleError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<EmailError | null>(null)
+  const [nameMissing, setNameMissing] = useState(false)
+  // `a-problem-with-the-service.md`, at the Google button and the name field — the email
+  // field's own service failure lives in `emailError` (its 'service' case) since it shares
+  // that field's one error slot.
+  const [nameFailed, setNameFailed] = useState(false)
+  const [googleFailed, setGoogleFailed] = useState(false)
   const emailFieldId = useId()
-  const codeFieldId = useId()
   const nameFieldId = useId()
   const errorId = useId()
+  const googleErrorId = useId()
 
   // Every reopen starts at the same first step — a stale typed code, or a half-typed
   // name, from a session the writer already gave up on must never greet them again.
@@ -82,23 +92,23 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
     if (open) return
     setStep({ kind: 'email' })
     setEmail('')
-    setCode('')
     setNewName('')
     setBusy(false)
-    setError(null)
-    setGoogleError(null)
+    setEmailError(null)
+    setNameMissing(false)
+    setNameFailed(false)
+    setGoogleFailed(false)
   }, [open])
 
   // Focus follows the step. Each step has one field, and it takes the caret as its step
-  // appears: the code field after Continue, the name field after the code, the email field
-  // after "Use a different email". Otherwise the pressed button leaves the page (or greys
-  // while the request runs) and the keyboard falls to <body>, out of an open dialog, which
-  // the WAI-ARIA dialog pattern the window follows never allows (found in the browser,
+  // appears: the code field after Continue (`EmailCodeStep` focuses its own), the name field
+  // after the code, the email field after "Edit email address". Otherwise the pressed button
+  // leaves the page and the keyboard falls to <body>, out of an open dialog, which the
+  // WAI-ARIA dialog pattern the window follows never allows (found in the browser,
   // 2026-09-24; ADR 0236, row T1). The first step is the window's own to focus
   // (`StudioWindow`), so an open leaves it alone. The idiom of Version history's "Name this
   // draft": a ref, and an effect that focuses it once it is on the page.
   const fieldRef = useRef<HTMLInputElement | null>(null)
-  const googleRef = useRef<HTMLButtonElement | null>(null)
   const shownStep = useRef<Step['kind'] | null>(null)
   useEffect(() => {
     if (!open) {
@@ -108,23 +118,14 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
     if (shownStep.current !== null && shownStep.current !== step.kind) fieldRef.current?.focus()
     shownStep.current = step.kind
   }, [open, step.kind])
-  /** Back to the step's field when the step stays: a refusal is about what was typed there,
-   *  and a new code goes there. Called once the request is over; a field never greys, so it
-   *  can take the caret before the buttons wake up. */
+  /** Back to the step's field when the step stays: an error is about what was typed there,
+   *  and a new code goes there. */
   const refocusField = () => fieldRef.current?.focus()
-  // Google's refusal is about its own button, which greyed while it ran: back there once it
-  // has woken up again.
-  useEffect(() => {
-    if (googleError) googleRef.current?.focus()
-  }, [googleError])
-
-  const codeReady = code.length === CODE_LENGTH
 
   const continueWithGoogle = async () => {
     if (busy) return
     setBusy(true)
-    setError(null)
-    setGoogleError(null)
+    setGoogleFailed(false)
     const { signInWithGoogle } = await import('@/features/account/accountClient')
     const outcome = await signInWithGoogle(window.location.href)
     if (outcome.ok) {
@@ -132,67 +133,65 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
       return
     }
     setBusy(false)
-    setGoogleError(outcome.message)
+    setGoogleFailed(true)
   }
 
   const sendCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (busy) return
     const trimmed = email.trim()
-    if (busy || !looksLikeAddress(trimmed)) return
+    if (trimmed === '' || !looksLikeAddress(trimmed)) {
+      setEmailError(trimmed === '' ? 'empty' : 'format')
+      refocusField()
+      return
+    }
     setBusy(true)
-    setError(null)
-    setGoogleError(null)
+    setEmailError(null)
     const { sendSignInCode } = await import('@/features/account/accountClient')
     const outcome = await sendSignInCode(trimmed)
     setBusy(false)
     if (outcome.ok) {
       setStep({ kind: 'code', email: trimmed })
-      setCode('')
-    } else {
-      setError(outcome.message)
-      refocusField()
+      return
     }
+    setEmailError(outcome.refusal === 'invalid-email' ? 'format' : 'service')
+    refocusField()
   }
 
-  const signIn = async (event: FormEvent<HTMLFormElement>, stepEmail: string) => {
-    event.preventDefault()
-    if (busy || code.length !== CODE_LENGTH) return
-    setBusy(true)
-    setError(null)
+  /** The code step's check: a right code signs the person in; a first account goes on to its
+   *  name, anyone else is where they were, the window closed. */
+  const checkCode = async (stepEmail: string, code: string): Promise<ActionOutcome> => {
     const { signInWithCode } = await import('@/features/account/accountClient')
     const outcome = await signInWithCode(stepEmail, code)
-    setBusy(false)
-    if (outcome.ok) {
-      account.refresh()
-      // Better Auth's own email-code sign-up asks for no name — a fresh account's
-      // name is empty, and the corner and any future invitation need a real one.
-      if (outcome.person.name.trim() === '') {
-        setStep({ kind: 'name' })
-      } else {
-        onClose()
-      }
-    } else {
-      setError(outcome.message)
-      refocusField()
-    }
+    if (!outcome.ok) return outcome
+    account.refresh()
+    if (outcome.person.name.trim() === '') setStep({ kind: 'name' })
+    else onClose()
+    return { ok: true }
   }
 
-  // Enter in the code field presses Sign in, and only once the six digits are there —
-  // the browser's own implicit submission, stated here so it holds whatever else the form
-  // grows, and so a keyboard walk and a test can both prove it. `preventDefault` first, so
-  // the browser's own submission never runs as well.
-  const onCodeKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-    event.preventDefault()
-    if (codeReady && !busy) event.currentTarget.form?.requestSubmit()
+  const resendCode = async (stepEmail: string): Promise<ActionOutcome> => {
+    const { sendSignInCode } = await import('@/features/account/accountClient')
+    return sendSignInCode(stepEmail)
+  }
+
+  const editEmail = () => {
+    setStep({ kind: 'email' })
+    setEmailError(null)
   }
 
   const saveName = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (busy) return
     const trimmed = newName.trim()
-    if (busy || trimmed === '') return
+    if (trimmed === '') {
+      setNameMissing(true)
+      refocusField()
+      return
+    }
     setBusy(true)
-    setError(null)
+    setNameMissing(false)
+    setNameFailed(false)
     const { updateName } = await import('@/features/account/accountClient')
     const outcome = await updateName(trimmed)
     setBusy(false)
@@ -200,30 +199,10 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
       account.refresh()
       onClose()
     } else {
-      setError(outcome.message)
+      setNameFailed(true)
       refocusField()
     }
   }
-
-  const resend = async (stepEmail: string) => {
-    if (busy) return
-    setBusy(true)
-    setError(null)
-    const { sendSignInCode } = await import('@/features/account/accountClient')
-    const outcome = await sendSignInCode(stepEmail)
-    setBusy(false)
-    if (outcome.ok) showNotice(infoNotice('The code was sent again.'))
-    else setError(outcome.message)
-    refocusField()
-  }
-
-  // Under the field it is about; the field names it as its description, so a screen
-  // reader hears the reason on the field as well as the moment it arrives.
-  const errorLine = error && (
-    <p id={errorId} className="w-note w-note--loud is-error" role="alert">
-      {error}
-    </p>
-  )
 
   return (
     <StudioWindow open={open} title="Sign in to Katib Studio" onClose={onClose} variant="sign-in">
@@ -232,28 +211,29 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
           {account.google && (
             <>
               <button
-                ref={googleRef}
                 type="button"
-                className="ed-control acct-wide"
-                disabled={busy}
+                className="ed-control acct-wide acct-google-btn"
+                aria-describedby={googleFailed ? googleErrorId : undefined}
                 onClick={() => void continueWithGoogle()}
               >
+                <GoogleGIcon />
                 Continue with Google
               </button>
-              {googleError && (
-                <p className="w-note w-note--loud is-error" role="alert">
-                  {googleError}
-                </p>
+              {googleFailed && (
+                <div id={googleErrorId} className="acct-group" role="alert">
+                  <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
+                  <p className="w-note is-error">Try again later.</p>
+                </div>
               )}
               <p className="w-meta acct-divider" aria-hidden="true">
                 or
               </p>
             </>
           )}
-          <form onSubmit={(event) => void sendCode(event)}>
+          <form noValidate onSubmit={(event) => void sendCode(event)}>
             <div className="acct-group">
               <label className="w-label" htmlFor={emailFieldId}>
-                Email
+                Email address
               </label>
               <input
                 ref={fieldRef}
@@ -261,73 +241,52 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
                 className="ed-input ed-input--well acct-field"
                 type="email"
                 autoComplete="email"
+                placeholder="Enter your email address"
                 value={email}
-                aria-describedby={error ? errorId : undefined}
+                aria-describedby={emailError ? errorId : undefined}
                 onChange={(event) => setEmail(event.target.value)}
+                onKeyDown={submitOnEnter}
               />
-              {errorLine}
+              {emailError === 'service' ? (
+                <div id={errorId} className="acct-group" role="alert">
+                  <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
+                  <p className="w-note is-error">Try again later.</p>
+                </div>
+              ) : (
+                emailError && (
+                  <p id={errorId} className="w-note w-note--loud is-error" role="alert">
+                    {emailError === 'empty'
+                      ? 'Enter your email address'
+                      : 'Enter an email address in the correct format, like name@example.com'}
+                  </p>
+                )
+              )}
             </div>
-            <button
-              type="submit"
-              className="ed-control ed-control--primary acct-wide"
-              disabled={busy || !looksLikeAddress(email)}
-            >
-              {busy ? 'Sending…' : 'Continue'}
+            <button type="submit" className="ed-control ed-control--primary acct-wide">
+              Continue
             </button>
           </form>
         </div>
       )}
       {step.kind === 'code' && (
-        <form className="acct-form" onSubmit={(event) => void signIn(event, step.email)}>
-          <div className="acct-group">
-            <h3 className="w-view-title acct-heading">Check your email</h3>
-            <p className="w-note">We sent a 6-digit code to {step.email}.</p>
-          </div>
-          <div className="acct-group">
-            <label className="w-label" htmlFor={codeFieldId}>
-              Code
-            </label>
-            <input
-              ref={fieldRef}
-              id={codeFieldId}
-              className="ed-input ed-input--well acct-field acct-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={code}
-              aria-describedby={error ? errorId : undefined}
-              onChange={(event) => setCode(codeDigits(event.target.value))}
-              onKeyDown={onCodeKeyDown}
-            />
-            {errorLine}
-          </div>
-          <button type="submit" className="ed-control ed-control--primary acct-wide" disabled={busy || !codeReady}>
-            {busy ? 'Signing in…' : 'Sign in'}
-          </button>
-          <p className="acct-links">
-            <button type="button" className="ed-link" disabled={busy} onClick={() => void resend(step.email)}>
-              Send a new code
-            </button>
-            <button
-              type="button"
-              className="ed-link"
-              disabled={busy}
-              onClick={() => {
-                setStep({ kind: 'email' })
-                setCode('')
-                setError(null)
-              }}
-            >
-              Use a different email
-            </button>
-          </p>
-        </form>
+        <div className="acct-form">
+          <EmailCodeStep
+            email={step.email}
+            check={(code) => checkCode(step.email, code)}
+            resend={() => resendCode(step.email)}
+            onEdit={editEmail}
+          />
+        </div>
       )}
       {step.kind === 'name' && (
-        <form className="acct-form" onSubmit={(event) => void saveName(event)}>
+        <form noValidate className="acct-form" onSubmit={(event) => void saveName(event)}>
+          <div className="acct-group">
+            <h3 className="w-view-title acct-heading">Fill in missing fields</h3>
+            <p className="w-note">Please fill in the remaining details to continue.</p>
+          </div>
           <div className="acct-group">
             <label className="w-label" htmlFor={nameFieldId}>
-              Your name
+              Full name
             </label>
             <input
               ref={fieldRef}
@@ -337,13 +296,25 @@ export function SignInWindow({ open, onClose }: SignInWindowProps) {
               dir="auto"
               autoComplete="name"
               value={newName}
-              aria-describedby={error ? errorId : undefined}
+              aria-describedby={nameMissing || nameFailed ? errorId : undefined}
               onChange={(event) => setNewName(event.target.value)}
+              onKeyDown={submitOnEnter}
             />
-            {errorLine}
+            {nameFailed ? (
+              <div id={errorId} className="acct-group" role="alert">
+                <p className="w-note w-note--loud is-error">Sorry, there is a problem with the service</p>
+                <p className="w-note is-error">Try again later.</p>
+              </div>
+            ) : (
+              nameMissing && (
+                <p id={errorId} className="w-note w-note--loud is-error" role="alert">
+                  Enter your full name
+                </p>
+              )
+            )}
           </div>
-          <button type="submit" className="ed-control ed-control--primary acct-wide" disabled={busy || newName.trim() === ''}>
-            {busy ? 'Saving…' : 'Continue'}
+          <button type="submit" className="ed-control ed-control--primary acct-wide">
+            Continue
           </button>
         </form>
       )}

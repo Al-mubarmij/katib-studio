@@ -84,11 +84,6 @@ const SignInWindow = lazy(() =>
 const AccountWindow = lazy(() =>
   import('@/pages/account/AccountWindow').then((m) => ({ default: m.AccountWindow })),
 )
-/** Notifications (S-9) — which comment emails come; opened from the account menu, and from a
- *  comment email's foot (`?notifications`), on the same latch. */
-const NotificationsWindow = lazy(() =>
-  import('@/pages/account/NotificationsWindow').then((m) => ({ default: m.NotificationsWindow })),
-)
 /**
  * Share and "You need access" (S-5) — lazy on the same latch. Share opens from the editor
  * (its button and File ▸ Share…); "You need access" can open over the library, when the
@@ -355,10 +350,6 @@ function AppShellInner() {
   useEffect(() => {
     if (account.accountOpen) setAccountEverOpened(true)
   }, [account.accountOpen])
-  const [notificationsEverOpened, setNotificationsEverOpened] = useState(false)
-  useEffect(() => {
-    if (account.notificationsOpen) setNotificationsEverOpened(true)
-  }, [account.notificationsOpen])
   // Share (S-5) — the same latch. Signed out, Share asks for sign-in first (S-4's window) and
   // opens once the person is in: the press is remembered until then, never stored anywhere.
   const accountsShown = account.status.kind === 'signed-in' || account.status.kind === 'signed-out'
@@ -812,12 +803,7 @@ function AppShellInner() {
         )}
         {accountEverOpened && (
           <Suspense fallback={null}>
-            <AccountWindow open={account.accountOpen} onClose={account.closeAccount} />
-          </Suspense>
-        )}
-        {notificationsEverOpened && (
-          <Suspense fallback={null}>
-            <NotificationsWindow open={account.notificationsOpen} onClose={account.closeNotifications} />
+            <AccountWindow open={account.accountOpen} onClose={account.closeAccount} section={account.accountSection} />
           </Suspense>
         )}
         {/* Share and "You need access" (S-5) — the same latch. */}

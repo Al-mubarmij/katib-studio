@@ -142,8 +142,8 @@ async function openEditor(server: FakeSharingServer) {
   for (let turn = 0; turn < 4; turn += 1) await flush()
 }
 
-function cornerShare(): HTMLButtonElement | undefined {
-  return [...(host?.querySelectorAll<HTMLButtonElement>('.ed-menubar__corner button') ?? [])].find((b) => b.textContent === 'Share')
+function cornerShare(text = 'Share'): HTMLButtonElement | undefined {
+  return [...(host?.querySelectorAll<HTMLButtonElement>('.ed-menubar__corner button') ?? [])].find((b) => b.textContent === text)
 }
 
 function dialog(name: string): Element | undefined {
@@ -173,12 +173,14 @@ describe('Share in the editor', () => {
   it('asks a signed-out person to sign in first, then opens the Share dialog', async () => {
     const server = sharingServer({ signIn: 'open', person: null })
     await openEditor(server)
-    await until(() => cornerShare() !== undefined, 'the Share button')
+    await until(() => cornerShare('Sign in to share') !== undefined, 'the Sign in to share button')
+    // The corner holds "Sign in to share" where a signed-in person has Share, and nothing else
+    // (`sign-in-when-an-app-works-signed-out.md` row 1; ADR 0237 C-2).
     const buttons = [...host!.querySelectorAll('.ed-menubar__corner button')].map((b) => b.textContent)
-    expect(buttons).toEqual(['Share', 'Sign in'])
+    expect(buttons).toEqual(['Sign in to share'])
 
     act(() => {
-      cornerShare()!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      cornerShare('Sign in to share')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
     await until(() => dialog('Sign in') !== undefined, 'the Sign in window')
     expect(dialog('Share')).toBeUndefined()

@@ -216,11 +216,19 @@ describe('the Share button', () => {
     expect(container.textContent).toBe('')
   })
 
-  it('is there, signed in or out, once they are, and runs Share', async () => {
+  it('reads "Share" signed in, and runs Share', async () => {
     const onShare = vi.fn()
-    await mountButton(sharingServer({ signIn: 'open' }), onShare)
+    await mountButton(sharingServer({ signIn: 'open', person: ME }), onShare)
     await until(() => container.textContent === 'Share', 'the Share button')
     await click(button('Share'))
+    expect(onShare).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads "Sign in to share" signed out, where Share would be, and runs the same act (ADR 0237 C-2)', async () => {
+    const onShare = vi.fn()
+    await mountButton(sharingServer({ signIn: 'open', person: null }), onShare)
+    await until(() => container.textContent === 'Sign in to share', 'the Sign in to share button')
+    await click(button('Sign in to share'))
     expect(onShare).toHaveBeenCalledTimes(1)
   })
 })

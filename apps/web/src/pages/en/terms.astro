@@ -35,10 +35,10 @@
  * Evidence: "free early release (D1) means no price" — decisions/0151-the-public-website.md
  * Evidence: "never imply open source." — reference/website-build-plan-2026-08-30.md
  * Evidence: "A writer signs in only to share. Their own projects need no account, and the studio works signed out exactly as before." — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "The project moves to the studio's server; the writer's machine keeps a copy." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "sharing moves the project to the server from this machine's copy" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "the provider claims no ownership of what a writer writes" — reference/shared-projects-grounding-2026-09-23.md
  * Evidence: "the licence ends when the content is removed" — reference/shared-projects-grounding-2026-09-23.md
- * Evidence: "only the owner transfers ownership, stops sharing, which returns the project to their machine only, or deletes the project" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "only the owner transfers ownership or deletes the project" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "deleting an account removes memberships and is refused while the person owns a project others are in" — decisions/0236-shared-projects-on-the-server.md
  */
 import Base from '../../layouts/Base.astro'
@@ -81,12 +81,11 @@ const updated = '24 September 2026'
         <p>
           Your own projects are stored on your device. When you share a project, the studio keeps it on
           its servers and shows it only to the people it is shared with. It uses the project only to run
-          the service, and deletes its copy when the project is deleted or sharing stops.
+          the service, and deletes its copy when the project is deleted.
         </p>
         <p>
-          A shared project stays in its owner's hands. Only the owner can stop sharing it, delete it, or
-          make someone else the owner, and when the owner stops sharing it or deletes it, everyone else
-          loses access to it.
+          A shared project stays in its owner's hands. Only the owner can delete it or make someone
+          else the owner, and when the owner deletes it, everyone else loses access to it.
         </p>
         <p>
           The files you export are yours to use however you want.
@@ -109,7 +108,7 @@ const updated = '24 September 2026'
         <p>
           If you delete your account, you leave every shared project you are in, and any shared project
           that only you are in is deleted. While you own a shared project that other people are in, you
-          need to make one of them the owner, or stop sharing it, before you can delete your account.
+          need to make one of them the owner, or delete it, before you can delete your account.
         </p>
       </section>
 

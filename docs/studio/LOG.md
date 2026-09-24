@@ -7,20 +7,6 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 
 | Date | Row | Kind | What | ADR | Commit |
 |---|---|---|---|---|---|
-| 2026-09-04 | — | fixed | Type the version-panel test fixture as PublishVersionPanel | — | 77e399ff |
-| 2026-09-04 | row 5 | deviated | The caption draft was exempted from format-true sets; the exemption was wrong | 0081 0156 | — |
-| 2026-09-04 | M8 | deviated | Half built as a brief field and a craft reorder; the ribbon and rail are left | 0192 | — |
-| 2026-09-04 | AR2 | deviated | Three of the five lists shipped; Cliche and Filter word stay empty on purpose | 0171 | — |
-| 2026-09-04 | AR12 | deviated | Agreed spellings shipped; the mention index and term-consistency check are left | 0186 | — |
-| 2026-09-04 | P34-docx | deviated | Both DOCX halves shipped; cross-panel drag-to-link is left | 0179 | — |
-| 2026-09-04 | P34-names | deviated | The agreed-spelling third shipped; the mention index and curation are left | 0186 | — |
-| 2026-09-05 | — | fixed | Align PWA storage acceptance with the shipped flow | 0126 0162 | 8c5ccff9 |
-| 2026-09-05 | — | landed | The Library belongs to the Studio workspace (reverted by ADR 0201) | 0199 | 972784cd |
-| 2026-09-05 | — | landed | Ad-Variant Matrix across platforms (reverted by ADR 0201) | 0200 | 8dee9c75 |
-| 2026-09-05 | — | refused | Back out the Ad-Variant Matrix project type | 0200 0201 | 5b74e4c7 |
-| 2026-09-05 | — | refused | Restore the Library front door | 0199 0201 | 36b41518 |
-| 2026-09-05 | C1 | refused | Two surfaces go back, and what a rebuild owes | 0201 | 29169e01 |
-| 2026-09-05 | — | records | The copywriting road is the eight surfaces, not the fourteen mechanisms | 0202 | 751d841b |
 | 2026-09-05 | — | fixed | Renaming a project where one press already opens it | 0204 | 14747e30 |
 | 2026-09-05 | — | landed | The writer writes the change note, and the folder prints it | 0198 | a5eb421a |
 | 2026-09-05 | C5 | landed | Naming and taglines, as a Campaign deliverable | 0207 | aad57e53 |
@@ -141,3 +127,4 @@ August 2026 is in [`reference/log-2026-08.md`](reference/log-2026-08.md). Septem
 | 2026-09-24 | T1 | ruling | the owner found the account setup made up and ordered the class fixed at its root; ADR 0237: before a surface is built or changed, the established pattern it follows is written down, its layout and words taken from published UI and UX sources, the surface copies it word for word, and precedents.test.ts fails on any visible word the record does not hold; the owner corrected the session's first, literal reading (visit each product, or ask the owner to show screens); ADR 0046's precedent addendum superseded in part, HANDOFF lines 2 and 6 rewritten, A26 extended with the CLAUDE.md line; units C-0 to C-2 before S-12 | 0237 | — |
 | 2026-09-24 | T1 | landed | ADR 0237 C-0: the pattern record format and the guard; precedents.test.ts now fails a surface whose visible words are not in its pattern record, and 45 existing surfaces sit in a frozen list, each naming the unit that will record it | 0237 | — |
 | 2026-09-24 | T1 | landed | ADR 0237 C-1: seven pattern records for the account setup, written from published sources (GOV.UK and One Login, tldraw's own sign-in, Auth0, Clerk, Google's branding rules, Apple, NN/g, help pages), every word traced to a source; a research entry on how real products' sign-in behaves; research §10 on Figma's notification choices corrected | 0237 | — |
+| 2026-09-24 | T1 | landed | ADR 0237 C-2: the account setup rebuilt from its pattern records, every word traced by the guard: Sign in a dialog headed "Sign in to Katib Studio" with Google (and its own mark) above the email path, the code step with Resend after 30 seconds, a full name at first sign-in; the account menu with Manage account and Sign out; one Account window with Profile, Email address (changed by a code to the new address, a server route added), Notifications, Export account data and Delete account; GOV.UK's words for a failure on the service's side; "Sign in to share" signed out; the Notifications window folded in; the privacy, terms, about and help pages made true again, and the studio's gate now runs the site's evidence check (siteEvidence.test.ts) | 0237 | — |

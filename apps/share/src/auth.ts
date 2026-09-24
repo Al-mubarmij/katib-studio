@@ -26,7 +26,8 @@
  * expires), except that no email is sent and the code it types is replaced with one that
  * can never match. So every answer it gets is the answer a wrong code gets, including the
  * lockout after three tries, and the list cannot be probed. `validateUserInfo` refuses an
- * address off the list for every sign-in method, which is what keeps Google closed.
+ * address off the list for every sign-in method, which is what keeps Google closed. A change
+ * of address (ADR 0237 C-2) to an address off the list is refused the same way.
  *
  * Every new session (S-5) turns the person's pending invitations into memberships
  * (`claimPending`, `projectsStore.ts`): a project shared with an address that had no account
@@ -106,10 +107,18 @@ export function buildAuth(deps: AuthDeps) {
         expiresIn: SIGN_IN_CODE_MINUTES * 60,
         // Only the code's SHA-256 digest is stored, as `0001_pages.sql` stores its tokens.
         storeOTP: 'hashed',
+        // A change of address (ADR 0237 C-2, `account-settings.md` rows 15 to 22): the plugin's
+        // own two routes, `/email-otp/request-email-change` (a code to the NEW address) and
+        // `/email-otp/change-email` (that code changes it). The current address is not asked
+        // for a code first: the session is the proof, as One Login's own check before the change
+        // is its password, which the studio does not have.
+        changeEmail: { enabled: true },
         async sendVerificationOTP({ email, otp, type }, ctx) {
-          // The only email this unit has is the sign-in code; the plugin's other purposes
-          // (verifying an address, resetting a password, changing an address) send nothing.
-          if (type !== 'sign-in') return
+          // Two emails: the sign-in code, and the code for a change of address, which goes to
+          // the new address in the same words (no pattern record gives an email of its own for
+          // it yet). The plugin's other purposes (verifying an address, resetting a password)
+          // send nothing.
+          if (type !== 'sign-in' && type !== 'change-email') return
           if (!deps.signInSwitch.allows(email)) return
           const lang = parseEmailLang(ctx?.request ? new URL(ctx.request.url).searchParams.get('lang') : null)
           await deps.emailSender.send(buildSignInCodeEmail({ to: email, code: otp, lang, fromAddress: deps.emailFrom }))
@@ -118,9 +127,11 @@ export function buildAuth(deps: AuthDeps) {
     ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== '/sign-in/email-otp') return
+        // A sign-in, or a change to an address, off the list: the code typed can never match.
+        const field = ctx.path === '/sign-in/email-otp' ? 'email' : ctx.path === '/email-otp/change-email' ? 'newEmail' : null
+        if (field === null) return
         const body = (ctx.body ?? {}) as Record<string, unknown>
-        const email = typeof body.email === 'string' ? body.email : ''
+        const email = typeof body[field] === 'string' ? body[field] : ''
         if (deps.signInSwitch.allows(email)) return
         return { context: { body: { ...body, otp: NEVER_A_CODE } } }
       }),

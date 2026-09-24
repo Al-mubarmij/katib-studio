@@ -12,7 +12,8 @@
  * This module reaches a writer's browser only through a dynamic `import()` — from
  * `useAccountState.ts` (to learn the switch and the session) and from the two windows
  * (`pages/account/SignInWindow.tsx`, `pages/account/AccountWindow.tsx`) — the on-demand
- * idiom of ADR 0188. So none of this
+ * idiom of ADR 0188. It says no words to the person: each answer is a kind (`Refusal`), and
+ * the window says it in its pattern record's words (ADR 0237). So none of this
  * reaches a writer who never signs in: the always-mounted corner is the tiny
  * `useAccountState.ts` hook, not this file.
  *
@@ -33,23 +34,34 @@ export interface SwitchState {
   google: boolean
 }
 
-export type ActionOutcome = { ok: true } | { ok: false; message: string }
-export type SignInOutcome = { ok: true; person: AccountPerson } | { ok: false; message: string }
-export type GoogleOutcome = { ok: true; url: string } | { ok: false; message: string }
+/**
+ * Why Better Auth refused, read from its own answer (`code`, and for a change of address
+ * to the same one, its `message`). The client says no words of its own: the window that
+ * called says each refusal in the words of its pattern record (ADR 0237), where
+ * `precedents.test.ts` can read them. `failed` is every other refusal, and the network.
+ */
+export type Refusal = 'invalid-email' | 'same-email' | 'wrong-code' | 'expired-code' | 'too-many-tries' | 'failed'
 
-/** The one sentence for each code Better Auth answers with, in the studio's own plain
- *  words rather than the server's own ("Invalid OTP", "OTP expired", "Provider not
- *  found" — checked live: `PROVIDER_NOT_FOUND`'s own text, installed source,
- *  `@better-auth/core/dist/error/codes.mjs`). Anything else falls back to the server's
- *  own `message` (already plain for the one case that reaches here that way — the
- *  account deletion refusal, written in the studio's voice, `apps/share/src/auth.ts`)
- *  and, with neither, to the caller's own fallback. */
-const KNOWN_CODES: Record<string, string> = {
-  INVALID_OTP: 'That code is wrong.',
-  OTP_EXPIRED: 'That code has expired. Send a new one.',
-  TOO_MANY_ATTEMPTS: 'Too many tries. Send a new code.',
-  PROVIDER_NOT_FOUND: 'Google sign-in is not available right now.',
+export type ActionOutcome = { ok: true } | { ok: false; refusal: Refusal }
+export type SignInOutcome = { ok: true; person: AccountPerson } | { ok: false; refusal: Refusal }
+export type GoogleOutcome = { ok: true; url: string } | { ok: false }
+/** `ownsSharedProject` is the server's own sentence when it refuses because the person owns
+ *  a shared project others are in (`apps/share/src/auth.ts`), shown as the server says it
+ *  until ADR 0236's S-12; `null` for any other failure. */
+export type DeleteOutcome = { ok: true } | { ok: false; ownsSharedProject: string | null }
+
+/** Better Auth's codes (`@better-auth/core`'s `BASE_ERROR_CODES`, the email OTP plugin's
+ *  `EMAIL_OTP_ERROR_CODES`, installed source). */
+const REFUSALS: Record<string, Refusal> = {
+  INVALID_EMAIL: 'invalid-email',
+  INVALID_OTP: 'wrong-code',
+  OTP_EXPIRED: 'expired-code',
+  TOO_MANY_ATTEMPTS: 'too-many-tries',
 }
+
+/** The one refusal the plugin answers with no code: a change to the address already held
+ *  (`/email-otp/request-email-change`, installed source). */
+const SAME_EMAIL = 'Email is the same'
 
 function stringField(body: unknown, field: string): string | undefined {
   if (!body || typeof body !== 'object') return undefined
@@ -80,10 +92,11 @@ function answerOf(body: unknown): ServerAnswer {
   }
 }
 
-function messageFor(body: unknown, fallback: string): string {
+function refusalOf(body: unknown): Refusal {
   const answer = answerOf(body)
-  const known = answer.code ? KNOWN_CODES[answer.code] : undefined
-  return known ?? answer.message ?? fallback
+  if (answer.code && REFUSALS[answer.code]) return REFUSALS[answer.code]!
+  if (answer.message === SAME_EMAIL) return 'same-email'
+  return 'failed'
 }
 
 /** `null` for an empty body (`sign-out` answers one on some paths) or one that is not JSON
@@ -151,9 +164,9 @@ export async function sendSignInCode(email: string): Promise<ActionOutcome> {
   try {
     const response = await post('/api/auth/email-otp/send-verification-otp?lang=en', { email, type: 'sign-in' })
     if (response.ok) return { ok: true }
-    return { ok: false, message: messageFor(await readJson(response), 'The code could not be sent. Try again.') }
+    return { ok: false, refusal: refusalOf(await readJson(response)) }
   } catch {
-    return { ok: false, message: 'The code could not be sent. Try again.' }
+    return { ok: false, refusal: 'failed' }
   }
 }
 
@@ -164,9 +177,9 @@ export async function signInWithCode(email: string, otp: string): Promise<SignIn
     const body = await readJson(response)
     const person = response.ok ? personFrom(body) : null
     if (person) return { ok: true, person }
-    return { ok: false, message: messageFor(body, 'That code did not work. Try again.') }
+    return { ok: false, refusal: refusalOf(body) }
   } catch {
-    return { ok: false, message: 'That code did not work. Try again.' }
+    return { ok: false, refusal: 'failed' }
   }
 }
 
@@ -177,10 +190,9 @@ export async function signInWithGoogle(callbackURL: string): Promise<GoogleOutco
     const response = await post('/api/auth/sign-in/social', { provider: 'google', callbackURL })
     const body = await readJson(response)
     const url = response.ok ? stringField(body, 'url') : undefined
-    if (url) return { ok: true, url }
-    return { ok: false, message: messageFor(body, 'Google sign-in is not available right now.') }
+    return url ? { ok: true, url } : { ok: false }
   } catch {
-    return { ok: false, message: 'Google sign-in is not available right now.' }
+    return { ok: false }
   }
 }
 
@@ -195,32 +207,61 @@ export async function signOut(): Promise<void> {
   }
 }
 
-/** `POST /api/auth/update-user` — the name only; the email is never editable here. */
+/** `POST /api/auth/update-user` — the name only; the address changes by a code (below). */
 export async function updateName(name: string): Promise<ActionOutcome> {
   try {
     const response = await post('/api/auth/update-user', { name })
     if (response.ok) return { ok: true }
-    return { ok: false, message: messageFor(await readJson(response), 'The name could not be saved. Try again.') }
+    return { ok: false, refusal: refusalOf(await readJson(response)) }
   } catch {
-    return { ok: false, message: 'The name could not be saved. Try again.' }
+    return { ok: false, refusal: 'failed' }
   }
 }
 
+/** `POST /api/auth/email-otp/request-email-change` — a code to the NEW address (ADR 0237 C-2;
+ *  the email OTP plugin's `changeEmail`, `apps/share/src/auth.ts`), in English as the sign-in
+ *  code is. */
+export async function requestEmailChange(newEmail: string): Promise<ActionOutcome> {
+  try {
+    const response = await post('/api/auth/email-otp/request-email-change?lang=en', { newEmail })
+    if (response.ok) return { ok: true }
+    return { ok: false, refusal: refusalOf(await readJson(response)) }
+  } catch {
+    return { ok: false, refusal: 'failed' }
+  }
+}
+
+/** `POST /api/auth/email-otp/change-email` — the code from the new address changes it; the
+ *  server sets the session cookie again with the new address. */
+export async function changeEmail(newEmail: string, otp: string): Promise<ActionOutcome> {
+  try {
+    const response = await post('/api/auth/email-otp/change-email', { newEmail, otp })
+    if (response.ok) return { ok: true }
+    return { ok: false, refusal: refusalOf(await readJson(response)) }
+  } catch {
+    return { ok: false, refusal: 'failed' }
+  }
+}
+
+/** The code the server's refusal carries when the person owns a shared project others are in. */
+const OWNS_SHARED_PROJECT = 'OWNS_SHARED_PROJECT'
+
 /** `POST /api/auth/delete-user` — no body the studio needs to send; the person is the one
- *  the session cookie names. The email typed to confirm never leaves the browser — it
+ *  the session cookie names. The phrase typed to confirm never leaves the browser — it
  *  only unlocks this button (`AccountWindow.tsx`). */
-export async function deleteAccount(): Promise<ActionOutcome> {
+export async function deleteAccount(): Promise<DeleteOutcome> {
   try {
     const response = await post('/api/auth/delete-user', {})
     const body = await readJson(response)
     if (response.ok) return { ok: true }
-    return { ok: false, message: messageFor(body, 'The account could not be deleted. Try again.') }
+    const answer = answerOf(body)
+    return { ok: false, ownsSharedProject: answer.code === OWNS_SHARED_PROJECT ? (answer.message ?? null) : null }
   } catch {
-    return { ok: false, message: 'The account could not be deleted. Try again.' }
+    return { ok: false, ownsSharedProject: null }
   }
 }
 
-/** `GET /api/account/export` — "Download your data". Throws on failure; the caller
+/** `GET /api/account/export` — "Start export". Throws on failure; the caller
  *  (`AccountWindow.tsx`) already runs inside a `try`/`catch` the way every other download
  *  action in the studio does. */
 export async function exportAccountData(): Promise<unknown> {
@@ -253,7 +294,6 @@ export async function fetchNotifications(): Promise<CommentEmails | null> {
 /** `PUT /api/account/notifications` — the emails come in the studio's language, English today,
  *  as every email the server sends for it. */
 export async function saveNotifications(comments: CommentEmails): Promise<ActionOutcome> {
-  const failed = 'Your choice could not be saved. Try again.'
   try {
     const response = await fetch(`${SERVER_URL}/api/account/notifications`, {
       method: 'PUT',
@@ -261,8 +301,8 @@ export async function saveNotifications(comments: CommentEmails): Promise<Action
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ comments, lang: 'en' }),
     })
-    return response.ok ? { ok: true } : { ok: false, message: failed }
+    return response.ok ? { ok: true } : { ok: false, refusal: 'failed' }
   } catch {
-    return { ok: false, message: failed }
+    return { ok: false, refusal: 'failed' }
   }
 }

@@ -327,25 +327,39 @@ const TABLE: StandingNoteRow[] = [
       'Where the line above it comes from, dated, and what was not seen first-hand — the cited-source sentence ADR 0004 rides beside every stated fact, the same shape as the cap sentences under the Inspector’s count. It travels with the frame record, so the card and the pack cannot say two different things.',
   },
   {
-    file: 'apps/studio/src/pages/account/NotificationsWindow.tsx',
-    line: 88,
+    file: 'apps/studio/src/pages/account/AccountWindow.tsx',
+    line: 501,
     classes: 'w-note pw-choice-blurb',
     reason:
-      'A radio option\'s own one-line caption, which of the comment emails that choice brings (S-9) — the Preferences row above\'s shape, in a settings window, beside the choice it names.',
+      'A radio option\'s own one-line caption, which comment emails "All comments" brings, in the words of `notification-settings.md` row 4 (ADR 0237 C-2) — the Preferences choice row\'s shape, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 83,
-    classes: 'w-note acct-form',
+    line: 517,
+    classes: 'w-note pw-choice-blurb',
     reason:
-      'The signed-out guard’s own placeholder, reached only through the early `if (!person) return …` above it — the same shape this file’s header names it cannot see past (S-4). In practice the window\'s only door, the account menu\'s "Account…" row, opens it exclusively while signed in, so this branch answers a race (signing out from elsewhere while the window happens to stay open), not a state a writer meets in the ordinary flow.',
+      'A radio option\'s own one-line caption, what "Comments for you" means, in the words of `notification-settings.md` row 6\'s Differences (ADR 0237 C-2, the C-2 second pass) — the same shape as the row above, beside the choice it names.',
   },
   {
     file: 'apps/studio/src/pages/account/AccountWindow.tsx',
-    line: 175,
+    line: 533,
+    classes: 'w-note pw-choice-blurb',
+    reason:
+      'A radio option\'s own one-line caption, what "None" means, in the words of `notification-settings.md` row 8\'s Differences (ADR 0237 C-2) — the same shape as the row above, beside the choice it names.',
+  },
+  {
+    file: 'apps/studio/src/pages/account/EmailCodeStep.tsx',
+    line: 135,
     classes: 'w-note',
     reason:
-      'The signed-in person\'s own email, read-only (S-4: only the name is editable here) — a value qualifier (ADR 0034 §5), the same class as a field showing its own current value; it names no meaning of its own, it states the fact.',
+      'The code step\'s line naming the address the code went to, with "Edit email address" beside it (`sign-in-with-an-emailed-code.md` rows 10 and 11, ADR 0237 C-2) — a live status of this step, not an explanation. The whole component is mounted only while its caller is at the code step, the limit this guard names: it cannot see a guard one level up.',
+  },
+  {
+    file: 'apps/studio/src/pages/account/EmailCodeStep.tsx',
+    line: 182,
+    classes: 'w-note acct-resend',
+    reason:
+      '"Didn’t receive a code?" before its "Resend" (`sign-in-with-an-emailed-code.md` rows 14 and 15, ADR 0237 C-2) — the label of the one control on its line, mounted only with the code step, as the row above.',
   },
 ]
 

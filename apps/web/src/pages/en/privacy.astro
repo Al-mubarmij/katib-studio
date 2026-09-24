@@ -60,20 +60,21 @@
  * Evidence: "Google, asking for the name, email and profile picture Google's basic scopes give, and a code sent by email" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "a six-digit code by email (five minutes, three tries, only its hash kept)" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "rate limits in D1 keyed on the visitor's address" — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "The project moves to the studio's server; the writer's machine keeps a copy." — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "Version history shows who changed what" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "sharing moves the project to the server from this machine's copy" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "it shows who changed what and restores any point" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "as the servers of Google Docs, Figma and Notion can: encrypted on the way and on disk, not sealed against the studio" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "D1 holds accounts, members, roles, invitations and the list of projects; R2 holds history snapshots." — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "the history kept as long as the project exists" — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "bring every document and record home as the owner's own project with its named versions and its most recent versions up to the store's cap" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "brings every document and record home to the owner's Trash with its named versions and its most recent versions up to the store's cap" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "removing someone only ends their access; sharing ends the Google Docs way, by Remove access on each person and General access set to Restricted; any member but the owner can leave." — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "any other waits and becomes a member at its first sign-in" — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "Email carries the invitation, and a notice when someone comments or replies in the project." — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "Email carries the invitation, and a notice when someone comments, replies or mentions a person in the project, grouped as Figma groups its comment emails; no email tells someone they were removed." — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "the email names the passage and the text with Reply and Open" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "a seven-day session cookie for `katibstudio.com`, shared by the app and the server" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "rolling refresh — once a day passes since the session's last update, `expiresIn` is reset from now" — reference/shared-projects-grounding-2026-09-23.md
- * Evidence: "the Account window (the name, the email, Download your data, Delete account confirmed by typing the email, the server's refusal shown)" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "the Account window, opened by Manage account, holds Profile, Email address, Notifications, Export account data and Delete account, confirmed by typing" — decisions/0237-surfaces-copy-an-established-pattern.md
  * Evidence: "deleting an account removes memberships and is refused while the person owns a project others are in" — decisions/0236-shared-projects-on-the-server.md
- * Evidence: "deleting an account names the shared projects to transfer or stop first" — decisions/0236-shared-projects-on-the-server.md
+ * Evidence: "deleting an account names the shared projects to transfer or delete first" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "Cloudflare's own Email Service, which now sends to any address" — decisions/0236-shared-projects-on-the-server.md
  * Evidence: "a privacy policy that names who holds the data" — decisions/0234-working-together-a-staged-path.md
  * Evidence: "the Main Agreement includes the Self-Serve Subscription
@@ -133,16 +134,17 @@ const updated = '24 September 2026'
           of Google Docs, Figma and Notion can. It is encrypted on its way and where it is stored.
         </p>
         <p>
-          A shared project and its history stay on the server until the project is deleted or its
-          owner stops sharing it. Then the server's copy is deleted, and when sharing stops the project
-          stays on the owner's device as their own. Your own projects stay on your device and are never
-          sent to the server.
+          A shared project and its history stay on the server until its owner deletes it. Deleting it
+          moves every document and its recent versions to the Trash on the owner's device, and only
+          then deletes the server's copy. The owner can remove a person's access, or
+          turn off the shared link, without deleting the project. Your own projects stay on your device
+          and are never sent to the server.
         </p>
         <p>
           When you invite someone by email who has no account yet, their address is kept with the
           invitation until they join or the invitation is removed. The studio sends email about
-          signing in, sharing and comments. An email about a comment carries its words and the passage
-          it is on.
+          signing in, sharing, and comments, replies and mentions. An email about a comment, reply or
+          mention carries its words and the passage it is on.
         </p>
         <p>
           Signing in sets a cookie, for katibstudio.com, that keeps you signed in. Sharing and
@@ -152,12 +154,12 @@ const updated = '24 September 2026'
           check that Google's answer belongs to your sign-in.
         </p>
         <p>
-          In the studio, Account… (under your initial, at the top right) has Download your data, which
-          saves your account, your shared projects and roles, and the invitations and requests you
-          made, as a file. It also has Delete account. Deleting your account removes you from every
-          shared project and deletes any shared project that only you are in. If you own a project
-          other people are in, the studio names it and asks you to transfer it or stop sharing it
-          first. You can also write to
+          In the studio, Manage account (from the menu under your initial, at the top right) opens the
+          Account window, which has Export account data, which saves your account, your shared
+          projects and roles, and the invitations and requests you made, as a file. It also has Delete
+          account. Deleting your account removes you from every shared project and deletes any shared
+          project that only you are in. If you own a project other people are in, the studio names it
+          and asks you to transfer it or delete it first. You can also write to
           <a href="mailto:hello@katibstudio.com">hello@katibstudio.com</a>.
         </p>
         <p>

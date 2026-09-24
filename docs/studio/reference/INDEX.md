@@ -44,6 +44,9 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [shared-projects-brief-no-stop-sharing-2026-09-24.md](shared-projects-brief-no-stop-sharing-2026-09-24.md) | T1 0236 | 2026-09-24 |
 | [patterns-brief-c-0-2026-09-24.md](patterns-brief-c-0-2026-09-24.md) | C-0 0237 | 2026-09-24 |
 | [patterns-brief-c-1-2026-09-24.md](patterns-brief-c-1-2026-09-24.md) | C-1 0237 | 2026-09-24 |
+| [patterns-brief-c-2-2026-09-24.md](patterns-brief-c-2-2026-09-24.md) | C-2 0237 | 2026-09-24 |
+| [patterns-brief-c-2b-2026-09-24.md](patterns-brief-c-2b-2026-09-24.md) | C-2 0237 | 2026-09-24 |
+| [patterns-brief-c-2-site-2026-09-24.md](patterns-brief-c-2-site-2026-09-24.md) | C-2 0237 | 2026-09-24 |
 | [co-writing-spike-prosemirror-collab-2026-09-17.md](co-writing-spike-prosemirror-collab-2026-09-17.md) | 0235 | 2026-09-17 |
 | [co-writing-spike-yjs-2026-09-17.md](co-writing-spike-yjs-2026-09-17.md) | 0235 | 2026-09-17 |
 | [continuation-grounding-2026-08-27.md](continuation-grounding-2026-08-27.md) | 0041 0132 0137 0146-0147 | 2026-08-27 |
@@ -79,7 +82,7 @@ _A feature or a phase mapped to a real implementation and to the control the stu
 | [website-spec-system-2026-08-30.md](website-spec-system-2026-08-30.md) | — | 2026-08-30 |
 | [where-the-studio-stands-for-sharing-2026-09-17.md](where-the-studio-stands-for-sharing-2026-09-17.md) | 0234 0011 | 2026-09-17 |
 
-## Pattern (8)
+## Pattern (9)
 
 _An established UI pattern, its layout and its words, written down from published UI and UX sources, in `patterns/`. A surface that cites one shows only its words (ADR 0237). Each record gets its own row here._
 
@@ -93,6 +96,7 @@ _An established UI pattern, its layout and its words, written down from publishe
 | [account-menu.md](patterns/account-menu.md) | C-1 0237 | 2026-09-24 |
 | [account-settings.md](patterns/account-settings.md) | C-1 0237 | 2026-09-24 |
 | [notification-settings.md](patterns/notification-settings.md) | C-1 0237 | 2026-09-24 |
+| [a-problem-with-the-service.md](patterns/a-problem-with-the-service.md) | C-2 0237 | 2026-09-24 |
 
 ## Walkthrough (43)
 
