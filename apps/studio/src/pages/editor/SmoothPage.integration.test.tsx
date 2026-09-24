@@ -10,6 +10,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as ProseMirrorView from 'prosemirror-view'
+import type { EditorView } from 'prosemirror-view'
 import { listFormats } from '@katib/packs'
 import {
   DEFAULT_PROJECT_ID,
@@ -23,6 +25,21 @@ import { EditorPage, type EditorCommandBridge } from './EditorPage'
 import { StudioProvider, useStudio, type StudioValue } from '@/features/session/StudioProvider'
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider'
 import { createBrowserStorage } from '@/shared/persistence/studioStorage'
+import { CUTS_KEY } from '@/shared/persistence/cutsStore'
+
+// The page's own views, recorded as it builds them, so a test can type through one the
+// way a writer's keys arrive (`sharedProjectLive.test.tsx`'s idiom).
+const views = vi.hoisted(() => [] as EditorView[])
+vi.mock('prosemirror-view', async (importOriginal) => {
+  const actual = await importOriginal<typeof ProseMirrorView>()
+  class RecordedView extends actual.EditorView {
+    constructor(...args: ConstructorParameters<typeof actual.EditorView>) {
+      super(...args)
+      views.push(this)
+    }
+  }
+  return { ...actual, EditorView: RecordedView }
+})
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined
@@ -347,6 +364,48 @@ describe('the command bridge survives ordinary typing (ADR 0153)', () => {
     act(() => studio().editSection(sectionId, { body: '   ' }))
     expect(bridge).not.toBe(settled)
     expect(bridge?.selectedSection?.hasContent).toBe(false)
+  })
+})
+
+/**
+ * The Cuts tray's list is read from the store when the open document or the tray changes,
+ * never on a keystroke. Its memo was keyed on the whole document, a new object on every
+ * key, so each key read and parsed every document's Cuts from localStorage; it is keyed on
+ * the document's id and the tray's reader now, as `historyVersions` above it already was.
+ * The cut at the end is the positive control: the tree's Cuts row counts the new cut, so
+ * the memo still hears the tray change.
+ */
+describe('typing does not read the Cuts store (ADR 0153)', () => {
+  it('reads no Cuts on a keystroke, and reads them again once a section is cut', async () => {
+    await openAScript()
+    const view = views.filter((one) => !one.isDestroyed).at(-1)!
+    const section = studio().activeDocument!.sections[0]!
+    const endOfSection = () => {
+      let at = -1
+      view.state.doc.forEach((node, offset) => {
+        if (node.type.name === 'section' && node.attrs.id === section.id) at = offset + node.nodeSize - 2
+      })
+      return at
+    }
+    const getItem = vi.spyOn(Storage.prototype, 'getItem')
+    const cutsReads = () => getItem.mock.calls.filter(([key]) => key === CUTS_KEY).length
+
+    for (const letter of 'words') {
+      act(() => {
+        view.dispatch(view.state.tr.insertText(letter, endOfSection()))
+      })
+    }
+    expect(studio().activeDocument!.sections[0]!.body).toContain('words')
+    expect(cutsReads()).toBe(0)
+
+    const cutsCount = () =>
+      [...document.querySelectorAll('[role="treeitem"]')]
+        .find((row) => row.querySelector('.pt-label')?.textContent === 'Cuts')
+        ?.querySelector('.pt-count')?.textContent ?? null
+    expect(cutsCount()).toBeNull()
+    act(() => studio().removeSection(section.id))
+    expect(cutsCount()).toBe('1')
+    getItem.mockRestore()
   })
 })
 

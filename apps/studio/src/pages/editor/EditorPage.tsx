@@ -2756,9 +2756,12 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
   )
   /* ---- the tree's rows, and what a click on one does ------------------------- */
 
+  // The same rule for the Cuts tray: keyed on the id and on `cuts`, whose identity moves
+  // whenever the tray does (the provider's `cutsRev`), so a keystroke never reads and
+  // parses every document's Cuts from localStorage again.
   const documentCuts = useMemo(
-    () => (activeDocument ? cuts(activeDocument.id) : []),
-    [activeDocument, cuts],
+    () => (activeDocumentId ? cuts(activeDocumentId) : []),
+    [activeDocumentId, cuts],
   )
 
   /**
