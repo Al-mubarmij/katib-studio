@@ -318,6 +318,29 @@ export type Command = CommandAvailability & {
   menu: string[]
   /** Platform-neutral, e.g. 'Mod+S' — ONE formatter turns it into ⌘S / Ctrl+S. */
   shortcut?: string
+  /**
+   * PRINTED, NEVER CLAIMED — a shortcut the row shows beside its label without
+   * `commandForEvent` ever matching it, unlike `shortcut` above (ADR 0237's
+   * `the-edit-menu.md`, rows 3-6 and 8: Cut, Copy, Paste, Paste without formatting,
+   * Select All).
+   *
+   * Cut, Copy, Paste and Select All already work by the KEYBOARD today, through the
+   * browser's own native handling of a focused ProseMirror view (Select All doubly so —
+   * `shared/canvas/keymap.ts`'s own progressive `Mod-a`). Wiring the same chord into
+   * this app's ONE shared dispatcher (`AppShell`'s keydown listener) would
+   * `preventDefault()` it EVERYWHERE the chord is pressed, not only in the manuscript —
+   * every other text field in the studio (the title, a comment, a search box) would
+   * lose native Cut/Copy/Select-All the moment this file claimed the key, since the
+   * dispatcher has no target of its own to scope a match to (see `commandForEvent`). And
+   * for Select All specifically, claiming `Mod-a` here would fire ALONGSIDE the
+   * keymap's own progressive handler on every press (nothing stops the event bubbling
+   * from `view.dom` to `window`), overwriting its first, block-only stage with a jump
+   * straight to "everything".
+   *
+   * So the label prints the record's true keyboard answer, and the row's own `run` is
+   * the mouse-click's best effort — through the editor, never through this dispatcher.
+   */
+  displayShortcut?: string
   /** Rows sharing a group sit together; a separator is drawn where the group changes. */
   group?: string
   /** Default true. Use sparingly — prefer disabled over hidden. */
@@ -386,6 +409,31 @@ const NEEDS_SECTION = {
 const NEEDS_MATERIAL = {
   enabled: (c: CommandContext) => c.editor?.selectedMaterial != null,
   whyDisabled: () => 'Choose a material in the Navigator first.',
+} as const
+
+/**
+ * CUT, COPY AND DELETE'S OWN CONDITION (`the-edit-menu.md` rows 3-4 and 7,
+ * `the-text-context-menu.md` rows 5-6, ADR 0237) — a real range, not a bare caret. The
+ * greyed reason itself is this rule the owner set for ADR 0236 §2a: a command that
+ * cannot act is shown greyed WITH its reason, never hidden.
+ */
+const NEEDS_SELECTION = {
+  enabled: (c: CommandContext) => inEditor(c) && c.editor?.hasSelection === true,
+  whyDisabled: (c: CommandContext) => (inEditor(c) ? 'Select some words first.' : 'Open a project first.'),
+} as const
+
+/**
+ * PASTE'S OWN CONDITION — whether this browser exposes a readable clipboard and the
+ * person has not refused it (`the-edit-menu.md`'s own citation: "for security reasons,
+ * most browsers don't allow web apps... to use your computer's clipboard through
+ * menus"). The row stays offered, best-effort, wherever a click may still ask the
+ * person's own say-so (`EditorCommandBridge.canPaste`, `useProseCanvas.ts`'s
+ * `useClipboardReadable`).
+ */
+const NEEDS_READABLE_CLIPBOARD = {
+  enabled: (c: CommandContext) => inEditor(c) && c.editor?.canPaste === true,
+  whyDisabled: (c: CommandContext) =>
+    inEditor(c) ? 'Most browsers will not let a menu read the clipboard. Use the keyboard shortcut.' : 'Open a project first.',
 } as const
 
 /**
@@ -1161,6 +1209,100 @@ const REGISTRY: CommandEntry[] = [
     whyDisabled: () => 'Nothing to redo — you are at your latest change.',
     run: (c) => c.redo(),
   },
+  /**
+   * CUT, COPY, PASTE, PASTE WITHOUT FORMATTING, DELETE, SELECT ALL (ADR 0237) — the
+   * surface audit's rows 3 and 10 (`reference/research-2026-09-25-surface-audit.md`):
+   * "No Cut, Copy, Paste or Select all", which every document app has. Transcribed from
+   * `reference/patterns/the-edit-menu.md` rows 3-8, one group (the record's own words:
+   * "rows 3-8 are the clipboard and selection"), right where the record puts them —
+   * beside Undo and Redo above, and Find and replace below (moved up to sit beside them,
+   * its own behaviour unchanged).
+   *
+   * Each acts on the page's selection through the editor the studio already uses
+   * (ProseMirror): `useProseCanvas.ts` implements Cut and Copy through the browser's own
+   * clipboard command, and Paste through the Clipboard API, as far as the browser
+   * allows. See `displayShortcut` on the `Command` type for why none of the six claims
+   * its own keyboard chord the way Undo and Redo above do.
+   */
+  {
+    id: 'edit.cut',
+    needs: 'edit',
+    label: 'Cut',
+    menu: ['Edit'],
+    group: 'clipboard',
+    displayShortcut: 'Mod+X',
+    ...NEEDS_SELECTION,
+    run: (c) => c.editor?.cut?.(),
+  },
+  {
+    id: 'edit.copy',
+    label: 'Copy',
+    menu: ['Edit'],
+    group: 'clipboard',
+    displayShortcut: 'Mod+C',
+    // No `needs`: copying changes nothing in a shared project, so every role may do it.
+    ...NEEDS_SELECTION,
+    run: (c) => c.editor?.copy?.(),
+  },
+  {
+    id: 'edit.paste',
+    needs: 'edit',
+    label: 'Paste',
+    menu: ['Edit'],
+    group: 'clipboard',
+    displayShortcut: 'Mod+V',
+    ...NEEDS_READABLE_CLIPBOARD,
+    run: (c) => c.editor?.paste?.(),
+  },
+  {
+    id: 'edit.pasteWithoutFormatting',
+    needs: 'edit',
+    // The record's row 6: the clipboard's text only, where Paste above keeps its
+    // formatting (`pasteIntoCanvas`'s `plain`), the same split Shift+Ctrl+V/⇧⌘V makes.
+    label: 'Paste without formatting',
+    menu: ['Edit'],
+    group: 'clipboard',
+    displayShortcut: 'Mod+Shift+V',
+    ...NEEDS_READABLE_CLIPBOARD,
+    run: (c) => c.editor?.paste?.(true),
+  },
+  {
+    id: 'edit.delete',
+    needs: 'edit',
+    label: 'Delete',
+    menu: ['Edit'],
+    group: 'clipboard',
+    // No shortcut, displayed or claimed: the record's own row 7 gives none beyond "the
+    // Delete key itself", which this app has never bound and does not need to — the
+    // browser already removes a selection on Delete/Backspace in a focused ProseMirror
+    // view (`shared/canvas/keymap.ts`'s own refusals guard the document's STRUCTURE,
+    // never plain deletion within a paragraph).
+    ...NEEDS_SELECTION,
+    run: (c) => c.editor?.deleteSelection?.(),
+  },
+  {
+    id: 'edit.selectAll',
+    label: 'Select All',
+    menu: ['Edit'],
+    group: 'clipboard',
+    displayShortcut: 'Mod+A',
+    // No `needs`: selecting changes nothing in a shared project, so every role may do it.
+    ...NEEDS_PROJECT,
+    run: (c) => c.editor?.selectAll?.(),
+  },
+  // FIND AND REPLACE moved up from below the formatting marks (unchanged: its own
+  // behaviour, its own `Mod+F`) — the record's rows 3-9 read as one contiguous run
+  // (Undo, Redo, the clipboard group, Find), and this is the same row that used to sit
+  // lower in this file, not a new one.
+  {
+    id: 'edit.findReplace',
+    label: 'Find and replace',
+    menu: ['Edit'],
+    group: 'find',
+    shortcut: 'Mod+F',
+    ...NEEDS_PROJECT,
+    run: (c) => c.editor?.findReplace(),
+  },
   ...FORMAT_COMMANDS,
   /**
    * PARAGRAPH DIRECTION (ADR 0175) — the two rows that sit beside the seven marks
@@ -1199,15 +1341,6 @@ const REGISTRY: CommandEntry[] = [
     run: (c) =>
       c.editor?.setParagraphDirection?.(c.editor.paragraphDirection === dir ? null : dir),
   }))),
-  {
-    id: 'edit.findReplace',
-    label: 'Find and replace',
-    menu: ['Edit'],
-    group: 'find',
-    shortcut: 'Mod+F',
-    ...NEEDS_PROJECT,
-    run: (c) => c.editor?.findReplace(),
-  },
   /**
    * THE ARABIC OPERATIONS (ADR 0174) — the doing half of ADR 0163's six detectors.
    *
@@ -2608,6 +2741,18 @@ export function commandLabel(command: Command, ctx: CommandContext): string {
   return typeof command.label === 'function' ? command.label(ctx) : command.label
 }
 
+/**
+ * The accelerator text a MENU BAR row prints — `shortcut` when this app's own
+ * dispatcher claims the key, `displayShortcut` when it is printed but left to the
+ * browser (see that field's own note on why). Menu-bar only: a context menu never
+ * prints a shortcut at all (`the-text-context-menu.md`, Apple's own rule quoted there),
+ * so `contextMenus.ts`'s row-builder reads `shortcut` alone and never this function.
+ */
+function menuBarShortcutText(command: Command): string | undefined {
+  const spec = command.shortcut ?? command.displayShortcut
+  return spec ? formatShortcut(spec) : undefined
+}
+
 /** Why the person's role in a shared project keeps this command from them, or null. */
 function roleWithholds(command: Command, ctx: CommandContext): string | null {
   return command.needs ? roleLimit(ctx.projectRole ?? null, command.needs) : null
@@ -2714,7 +2859,7 @@ export function buildMenus(ctx: CommandContext): MenuBarMenu[] {
       kind: 'action',
       id: command.id,
       label: commandLabel(command, ctx),
-      shortcut: command.shortcut ? formatShortcut(command.shortcut) : undefined,
+      shortcut: menuBarShortcutText(command),
       disabled: !enabled,
       disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
       checked: command.checked ? command.checked(ctx) : undefined,

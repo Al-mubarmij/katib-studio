@@ -123,6 +123,26 @@ export const CONTEXT_MENUS: Record<ContextMenuKind, ContextMenuSpec> = {
   manuscript: {
     label: 'Selection',
     rows: [
+      // CUT, COPY, PASTE, UNDO, SELECT ALL (ADR 0237) — the surface audit's row 10
+      // ("no Cut, Copy or Paste"), transcribed from `reference/patterns/the-
+      // text-context-menu.md`: Microsoft's own TextCommandBarFlyout table, the one
+      // source with an itemized order for exactly this menu. Its own primary row
+      // (shown at once: Bold, Italic, Underline, Cut, Copy, Paste) and secondary group
+      // (behind "see more": Undo, Select all) become, in this flat vertical menu, two
+      // groups at the TOP, above the studio's own rows below — Cut/Copy/Paste first,
+      // then Undo and Select all. No shortcuts print on any of the five (Apple's own
+      // rule the record quotes: "Show keyboard shortcuts in your app's main menus, not
+      // in context menus") — Cut/Copy/Paste/Select all carry no claimed shortcut to
+      // print at all (`displayShortcut` on the `Command` type, `commands.ts`), and
+      // `edit.undo`'s real ⌘Z is named in `NO_SHORTCUT_IN_CONTEXT_MENU` below so this
+      // ONE row prints without it here while its Edit-menu row keeps it.
+      'edit.cut',
+      'edit.copy',
+      'edit.paste',
+      SEPARATOR,
+      'edit.undo',
+      'edit.selectAll',
+      SEPARATOR,
       'edit.mark.bold',
       'edit.mark.italic',
       'edit.mark.underline',
@@ -489,6 +509,19 @@ export function contextMenuCommandIds(): string[] {
 }
 
 /**
+ * Ids whose shortcut is claimed elsewhere but must not PRINT in this menu — Apple's own
+ * context-menu rule the record quotes, "Show keyboard shortcuts in your app's main
+ * menus, not in context menus" (`the-text-context-menu.md`). Narrower than suppressing
+ * every row's shortcut here: `edit.undo` is the one row this unit newly places in a
+ * context menu (`CONTEXT_MENUS.manuscript`) that also carries a real, claimed shortcut
+ * (`edit.addComment`'s own pre-existing one in this same menu is a different row's
+ * behaviour, out of this unit's reach — "do not remove or reword the studio's own
+ * rows"). `edit.cut`/`edit.copy`/`edit.paste`/`edit.selectAll` need no entry here: none
+ * of the four carries a claimed `shortcut` at all (see `displayShortcut`, `commands.ts`).
+ */
+const NO_SHORTCUT_IN_CONTEXT_MENU = new Set<string>(['edit.undo'])
+
+/**
  * One registry command as the row both surfaces render. Shared by the id form and the
  * path form so a path row can never drift from a named one.
  */
@@ -496,11 +529,12 @@ function toAction(
   command: ReturnType<typeof resolveCommands>[number],
   ctx: CommandContext,
 ): MenuBarAction {
+  const printShortcut = command.shortcut && !NO_SHORTCUT_IN_CONTEXT_MENU.has(command.id)
   return {
     kind: 'action',
     id: command.id,
     label: commandLabel(command, ctx),
-    shortcut: command.shortcut ? formatShortcut(command.shortcut) : undefined,
+    shortcut: printShortcut ? formatShortcut(command.shortcut!) : undefined,
     disabled: !commandEnabled(command, ctx),
     disabledReason: commandUnavailableReason(command, ctx) ?? undefined,
     checked: command.checked ? command.checked(ctx) : undefined,

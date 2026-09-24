@@ -43,10 +43,10 @@
  *    history up through `onHistory` and answers when asked.
  */
 import { type TextMarkKind } from '@katib/core'
-import { useCallback, useEffect, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { closeHistory, isHistoryTransaction, redo, undo } from 'prosemirror-history'
 import { type ResolvedPos } from 'prosemirror-model'
-import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
+import { AllSelection, EditorState, TextSelection, type Transaction } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { type CanvasHistory } from '@/features/session/undoRoute'
 import type { LiveManuscript } from '@/shared/persistence/studioStorage'
@@ -328,6 +328,156 @@ export function handleCanvasPaste(
   return false
 }
 
+/** Whether this browser exposes a clipboard the menu could even try to read from — a
+ *  feature check only, never a promise the read will succeed (see `pasteIntoCanvas`
+ *  below): a menu Paste greys out where this is false, and stays offered, best-effort,
+ *  everywhere else (`the-edit-menu.md`'s own note on what "most browsers" allow). */
+export function canReadClipboard(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function'
+}
+
+/**
+ * `canReadClipboard`, and false once the browser says this page may not read the
+ * clipboard (the Permissions API's `clipboard-read`, where the browser names one), so
+ * a menu Paste the person has refused greys with its reason instead of doing nothing
+ * (ADR 0236 §2a). It follows the permission if the person changes it later.
+ */
+export function useClipboardReadable(): boolean {
+  const [readable, setReadable] = useState(canReadClipboard)
+  useEffect(() => {
+    if (!canReadClipboard() || typeof navigator.permissions?.query !== 'function') return
+    let status: PermissionStatus | null = null
+    let live = true
+    const follow = () => {
+      if (live && status) setReadable(status.state !== 'denied')
+    }
+    navigator.permissions
+      .query({ name: 'clipboard-read' as PermissionName })
+      .then((granted) => {
+        status = granted
+        follow()
+        granted.addEventListener('change', follow)
+      })
+      .catch(() => {
+        // Firefox and Safari name no such permission; the row stays offered.
+      })
+    return () => {
+      live = false
+      status?.removeEventListener('change', follow)
+    }
+  }, [])
+  return readable
+}
+
+/**
+ * CUT AND COPY, THROUGH THE BROWSER'S OWN CLIPBOARD COMMAND (`the-edit-menu.md`,
+ * `the-text-context-menu.md`). `execCommand('cut'|'copy')` reads the DOM's live text
+ * selection, not the hook's own retained `state.selection` — and by the time a MENU
+ * row's `run` reaches here, the click has already moved keyboard focus to the menu bar
+ * or the context menu's own DOM, taking the browser's selection with it. `view.focus()`
+ * re-syncs the DOM selection to match `state.selection` first — the same step
+ * `toggleMark` leans on — so the clipboard command that follows, in the same
+ * synchronous call, acts on the words the writer actually chose.
+ *
+ * Exported standalone, like `handleCanvasPaste` and `markToggleTransaction` below, so
+ * each can be proved against a real `EditorView` without going through React.
+ */
+export function copyCanvasSelection(view: EditorView | null): void {
+  if (!view || view.state.selection.empty) return
+  view.focus()
+  document.execCommand('copy')
+}
+
+export function cutCanvasSelection(view: EditorView | null): void {
+  if (!view || view.state.selection.empty) return
+  view.focus()
+  document.execCommand('cut')
+}
+
+/** Remove the selection without touching the clipboard — the Delete key's own act
+ *  (`the-edit-menu.md` row 7). */
+export function deleteCanvasSelection(view: EditorView | null): void {
+  if (!view || view.state.selection.empty) return
+  view.dispatch(view.state.tr.deleteSelection())
+  view.focus()
+}
+
+/**
+ * SELECT EVERYTHING, ONE PRESS (`the-edit-menu.md` row 8). Distinct from the
+ * keyboard's own progressive Mod-A (`progressiveSelectAll`, `shared/canvas/keymap.ts`),
+ * which widens block → document over repeated presses — a keyboard-only convenience
+ * with no menu equivalent in either record. A menu click is a single, one-shot
+ * request, so it jumps straight to the whole document, title included.
+ */
+export function selectAllOnCanvasView(view: EditorView | null): void {
+  if (!view) return
+  view.dispatch(view.state.tr.setSelection(new AllSelection(view.state.doc)))
+  view.focus()
+}
+
+/**
+ * PASTE, AS FAR AS THE BROWSER ALLOWS (`the-edit-menu.md`'s own citation: "for
+ * security reasons, most browsers don't allow web apps... to use your computer's
+ * clipboard through menus"). `execCommand('paste')` is specified as disabled for web
+ * content outright (MDN); the Clipboard API is the only route left, and it is a best
+ * effort — Chromium may ask the person to grant it once, Firefox and Safari open their
+ * own small "Paste" affordance rather than complete on the spot. Either way this never
+ * throws upward: a refusal leaves the writing exactly as it was, and Ctrl+V/⌘V — native,
+ * never claimed by this app's own shortcut dispatch, see `commands.ts` — is the route
+ * that always works.
+ *
+ * What was read goes through ProseMirror's own paste path (`pasteHTML`/`pasteText`),
+ * the one the keyboard's paste takes: the same parsing into paragraphs, the same
+ * `handleCanvasPaste` observation, the same undo step. Paste keeps the clipboard's
+ * formatting where the browser hands over its HTML (`clipboard.read()`); `plain` is
+ * Paste without formatting (row 6), text only, as Shift+Ctrl+V/⇧⌘V already is.
+ */
+export function pasteIntoCanvas(view: EditorView | null, { plain = false }: { plain?: boolean } = {}): void {
+  if (!view || !canReadClipboard()) return
+  view.focus()
+  readClipboard(plain)
+    .then((content) => {
+      if (!content || view.isDestroyed) return
+      const event = pasteEventCarrying(content)
+      if (content.html) view.pasteHTML(content.html, event)
+      else view.pasteText(content.text, event)
+    })
+    .catch(() => {
+      // Refused, silently — the record's own answer is the keyboard shortcut.
+    })
+}
+
+type ClipboardContent = { text: string; html?: string }
+
+/** One read, so a browser that asks the person asks once: the HTML and the plain text
+ *  from the same clipboard item where `read()` exists, `readText()` otherwise. */
+async function readClipboard(plain: boolean): Promise<ClipboardContent | null> {
+  const clipboard = navigator.clipboard
+  if (!plain && typeof clipboard.read === 'function') {
+    for (const item of await clipboard.read()) {
+      const text = item.types.includes('text/plain') ? await (await item.getType('text/plain')).text() : ''
+      const html = item.types.includes('text/html') ? await (await item.getType('text/html')).text() : ''
+      if (html || text) return { text, html: html || undefined }
+    }
+    return null
+  }
+  const text = await clipboard.readText()
+  return text ? { text } : null
+}
+
+/** The paste event ProseMirror hands its `handlePaste` props, carrying what was read so
+ *  `handleCanvasPaste` sees the same text a keyboard paste gives it. A plain Event where
+ *  the browser (or jsdom) has no `DataTransfer` to build one from. */
+function pasteEventCarrying({ text, html }: ClipboardContent): ClipboardEvent {
+  if (typeof ClipboardEvent !== 'function' || typeof DataTransfer !== 'function') {
+    return new Event('paste') as ClipboardEvent
+  }
+  const data = new DataTransfer()
+  data.setData('text/plain', text)
+  if (html) data.setData('text/html', html)
+  return new ClipboardEvent('paste', { clipboardData: data })
+}
+
 export interface ProseCanvasHandle {
   /** Put this on the element the editor should live in. */
   mountRef: RefObject<HTMLDivElement | null>
@@ -388,6 +538,16 @@ export interface ProseCanvasHandle {
    * plugin's own keys finish or abandon it.
    */
   enterAtEntry: (actId: string) => void
+  /** Cut the selection to the clipboard (`the-edit-menu.md`, `the-text-context-menu.md`). */
+  cut: () => void
+  /** Copy the selection to the clipboard. */
+  copy: () => void
+  /** Insert the clipboard at the selection, as far as the browser allows; `plain` drops its formatting. */
+  paste: (plain?: boolean) => void
+  /** Remove the selection without touching the clipboard. */
+  deleteSelection: () => void
+  /** Select the whole document, title included, in one press. */
+  selectAll: () => void
 }
 
 export interface CanvasBodySelection {
@@ -1000,6 +1160,12 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     land(view.state.tr.setSelection(TextSelection.between(view.state.doc.resolve(first.from), view.state.doc.resolve(last.to))))
   }, [])
 
+  const copySelection = useCallback(() => copyCanvasSelection(viewRef.current), [])
+  const cutSelection = useCallback(() => cutCanvasSelection(viewRef.current), [])
+  const deleteSelectionOnCanvas = useCallback(() => deleteCanvasSelection(viewRef.current), [])
+  const selectAllOnCanvas = useCallback(() => selectAllOnCanvasView(viewRef.current), [])
+  const pasteFromClipboard = useCallback((plain?: boolean) => pasteIntoCanvas(viewRef.current, { plain }), [])
+
   const placeCaretNear = useCallback((x: number, y: number): boolean => {
     const view = viewRef.current
     return view ? placeCaretAtPoint(view, x, y) : false
@@ -1098,6 +1264,11 @@ export function useProseCanvas(wiring: ProseCanvasWiring): ProseCanvasHandle {
     takeAtMenu,
     leaveAtMenu,
     enterAtEntry,
+    cut: cutSelection,
+    copy: copySelection,
+    paste: pasteFromClipboard,
+    deleteSelection: deleteSelectionOnCanvas,
+    selectAll: selectAllOnCanvas,
   }
 }
 

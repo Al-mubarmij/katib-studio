@@ -51,3 +51,4 @@ _Rows 1-2 are undo and redo; rows 3-8 are the clipboard and selection; rows 9-14
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 3, 4, 5, 6, 7 (Cut, Copy, Paste, Paste without formatting, Delete) | greyed, each with its own one-line reason, where the row cannot act: "Select some words first." with nothing selected (3, 4, 7); "Most browsers will not let a menu read the clipboard. Use the keyboard shortcut." where this browser exposes no readable clipboard at all (5, 6) | The studio's own rule for a command that cannot act: shown greyed with its reason, never hidden | ADR 0236 §2a (the owner's ruling, 2026-09-24) |

@@ -39,3 +39,4 @@ _Rows 1-4 and 8-9 show or hide by their own condition, not by what's selected al
 
 | Element | Studio's words | Reason | Ruling |
 |---|---|---|---|
+| 5, 6, 7 (Cut, Copy, Paste) | greyed, with its own one-line reason, rather than left off the menu when its own condition (row 5/6: a selection; row 7: a readable clipboard) is not met | The studio's own rule for a command that cannot act: shown greyed with its reason, never hidden — Apple's own macOS exception for these same three (Steps §5) generalised to every platform this studio ships | ADR 0236 §2a (the owner's ruling, 2026-09-24) |

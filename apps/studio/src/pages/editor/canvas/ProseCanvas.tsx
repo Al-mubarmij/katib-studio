@@ -133,6 +133,30 @@ interface ProseCanvasProps {
    */
   onCanFormatChange?: (can: boolean) => void
   /**
+   * Whether the selection is a REAL one — text actually chosen, not just a caret —
+   * which is what Cut, Copy and Delete need (`the-edit-menu.md` rows 3-4 and 7,
+   * `the-text-context-menu.md` rows 5-6). Stricter than `onCanFormatChange` above,
+   * which a bare caret already satisfies; scoped to the writing body the same way that
+   * one is, so the Edit menu's new rows grey exactly where the bar's own formatting
+   * rows would.
+   */
+  onHasSelectionChange?: (has: boolean) => void
+  /**
+   * Hand the CLIPBOARD actions up while this canvas is on screen (ADR 0237's
+   * `the-edit-menu.md` and `the-text-context-menu.md`) — Cut, Copy, Paste, Delete and
+   * Select All, the same two-part seam `registerFormatting`/`onCanFormatChange` use:
+   * only the canvas holds the one ProseMirror view these act on.
+   */
+  registerClipboardActions?: (
+    actions: {
+      cut: () => void
+      copy: () => void
+      paste: (plain?: boolean) => void
+      deleteSelection: () => void
+      selectAll: () => void
+    } | null,
+  ) => void
+  /**
    * Hand the PARAGRAPH DIRECTION setter up, and report what the caret's paragraph
    * currently carries (ADR 0175) — the same pair `registerFormatting` and
    * `onCanFormatChange` above make, for the same reason: the Edit menu's two rows and
@@ -312,6 +336,8 @@ export function ProseCanvas({
   registerTitleFocus,
   registerFormatting,
   onCanFormatChange,
+  onHasSelectionChange,
+  registerClipboardActions,
   registerParagraphDirection,
   onParagraphDirectionChange,
   registerRangeActions,
@@ -764,6 +790,11 @@ export function ProseCanvas({
     takeAtMenu,
     leaveAtMenu,
     enterAtEntry,
+    cut,
+    copy,
+    paste,
+    deleteSelection,
+    selectAll,
   } = useProseCanvas({
     doc: source,
     marker,
@@ -864,6 +895,23 @@ export function ProseCanvas({
   useEffect(() => {
     onCanFormatChange?.(canFormatSelection)
   }, [onCanFormatChange, canFormatSelection])
+  /**
+   * Cut, Copy and Delete need MORE than `canFormatSelection` above — a caret alone
+   * cannot be cut, only a real range can (`the-edit-menu.md` rows 3-4 and 7,
+   * `the-text-context-menu.md` rows 5-6, both explicit: "not on an empty caret"). A
+   * cross-section range still counts, the same as formatting does, so this is
+   * `canFormatSelection`'s own condition minus the 'caret' span alone.
+   */
+  const hasSelection =
+    (selectionSpan.span === 'single' || selectionSpan.span === 'cross') && !lensOn && !manuscriptHidden
+  useEffect(() => {
+    onHasSelectionChange?.(hasSelection)
+  }, [onHasSelectionChange, hasSelection])
+  useEffect(() => {
+    if (!registerClipboardActions) return
+    registerClipboardActions({ cut, copy, paste, deleteSelection, selectAll })
+    return () => registerClipboardActions(null)
+  }, [registerClipboardActions, cut, copy, paste, deleteSelection, selectAll])
   /*
    * THE ONE FORMATTING ROUTE (F5). Everything that can turn a mark on — the toolbar
    * button, the Edit menu row, the command palette and ⌘B/⌘I/⌘U — arrives here, and a

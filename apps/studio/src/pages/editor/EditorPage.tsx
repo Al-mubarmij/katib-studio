@@ -229,7 +229,7 @@ import { ProseCanvas } from './canvas/ProseCanvas'
 import { ALL_MARKS_SHOWN, type AnchoredRecordRef, type CanvasMarkVisibility } from './canvas/chrome'
 import { anchoredChooserRows } from './anchoredRecords'
 import { type MenuBarItem } from './MenuBar'
-import { type CanvasBodySelection } from './canvas/useProseCanvas'
+import { useClipboardReadable, type CanvasBodySelection } from './canvas/useProseCanvas'
 import { FindReplaceBar } from './FindReplaceBar'
 import { prefersReducedMotion, startPulse } from './pulse'
 import { PropertiesPanel, isPropertiesTab, type PropertiesTab } from './PropertiesPanel'
@@ -812,6 +812,22 @@ export interface EditorCommandBridge {
   toggleFormatMark?: (kind: TextMarkKind) => void
   canFormat?: boolean
   /**
+   * Cut, Copy, Paste, Delete and Select All (`the-edit-menu.md`, `the-text-context-
+   * menu.md`, ADR 0237). `hasSelection` is stricter than `canFormat` above — a bare
+   * caret cannot be cut, only a real range (a cross-section one included) — and gates
+   * Cut, Copy and Delete alike; `canPaste` is a feature check on this browser's own
+   * Clipboard API, not a promise the read will succeed (`useProseCanvas.ts`'s
+   * `canReadClipboard`). Optional, the same conservative-default shape as `canFormat`:
+   * an absent bridge greys every one of the five rows.
+   */
+  hasSelection?: boolean
+  canPaste?: boolean
+  cut?: () => void
+  copy?: () => void
+  paste?: (plain?: boolean) => void
+  deleteSelection?: () => void
+  selectAll?: () => void
+  /**
    * Whether this Format's editor surface is a spoken read (ADR 0091) — the gate for the
    * Emphasis mark, a delivery aid with no purpose where nothing is read aloud. The same
    * `editorSurface === 'teleprompter'` condition `publish.ts` already gates the
@@ -1391,6 +1407,25 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
     formatting.current = toggle
   }, [])
   const [canFormatSelection, setCanFormatSelection] = useState(false)
+  /**
+   * CUT, COPY, PASTE, DELETE, SELECT ALL (`the-edit-menu.md`, `the-text-context-menu.md`,
+   * ADR 0237) — the same two-part seam `registerFormatting`/`canFormatSelection` use one
+   * block up: only the canvas holds the one ProseMirror view these act on, and only it
+   * knows whether the selection is a real range (`hasSelection`, stricter than
+   * `canFormatSelection`, which a bare caret already satisfies).
+   */
+  const clipboardActions = useRef<{
+    cut: () => void
+    copy: () => void
+    paste: (plain?: boolean) => void
+    deleteSelection: () => void
+    selectAll: () => void
+  } | null>(null)
+  const registerClipboardActions = useCallback((actions: typeof clipboardActions.current) => {
+    clipboardActions.current = actions
+  }, [])
+  const [hasSelection, setHasSelection] = useState(false)
+  const clipboardReadable = useClipboardReadable()
   /*
    * PARAGRAPH DIRECTION (ADR 0175), on the same two-part seam formatting uses above and
    * for the same reason: only the canvas can set it, and only the canvas knows what the
@@ -4718,6 +4753,16 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       // including one that crosses a section break.
       toggleFormatMark: (kind: TextMarkKind) => formatting.current?.(kind),
       canFormat: canFormatSelection,
+      // Cut, Copy, Paste, Delete, Select All (`the-edit-menu.md`, `the-text-context-
+      // menu.md`, ADR 0237). `canPaste`: this browser has a clipboard the menu can read,
+      // and the person has not refused it (`useClipboardReadable`).
+      hasSelection,
+      canPaste: clipboardReadable,
+      cut: () => clipboardActions.current?.cut(),
+      copy: () => clipboardActions.current?.copy(),
+      paste: (plain?: boolean) => clipboardActions.current?.paste(plain),
+      deleteSelection: () => clipboardActions.current?.deleteSelection(),
+      selectAll: () => clipboardActions.current?.selectAll(),
       paragraphDirection: paragraphDirectionState.dir,
       canSetParagraphDirection: paragraphDirectionState.available,
       setParagraphDirection: (dir: ParagraphDirection | null) =>
@@ -4836,6 +4881,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
       openCommentComposer,
       canAddComment,
       canFormatSelection,
+      hasSelection,
+      clipboardReadable,
       paragraphDirectionState,
       manuscriptOnScreen,
       backTarget,
@@ -5248,6 +5295,8 @@ export function EditorPage({ onCommandBridge, contextMenu }: EditorPageProps) {
           registerRangeActions={registerRangeActions}
           registerFormatting={registerFormatting}
           onCanFormatChange={setCanFormatSelection}
+          onHasSelectionChange={setHasSelection}
+          registerClipboardActions={registerClipboardActions}
           registerParagraphDirection={registerParagraphDirection}
           onParagraphDirectionChange={setParagraphDirectionState}
           deliveryLabels={deliveryLabelFor}

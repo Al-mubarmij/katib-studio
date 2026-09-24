@@ -242,9 +242,14 @@ describe('context menus are accelerators, never the only route', () => {
     }
   })
 
-  it('offers the selection commands D2 names, in that order, ahead of the seven formatting/delivery marks (F5 + ADR 0035 addendum, ADR 0025 addendum, ADR 0072, ADR 0073, ADR 0091)', () => {
+  it('offers the selection commands D2 names, in that order, ahead of the seven formatting/delivery marks (F5 + ADR 0035 addendum, ADR 0025 addendum, ADR 0072, ADR 0073, ADR 0091) — with Cut, Copy, Paste, Undo and Select all now first (ADR 0237, the-text-context-menu.md)', () => {
     const built = buildContextMenu('manuscript', contextWithEditor())
     expect(built.items.filter((i) => i.kind === 'action').map((i) => i.id)).toEqual([
+      'edit.cut',
+      'edit.copy',
+      'edit.paste',
+      'edit.undo',
+      'edit.selectAll',
       'edit.mark.bold',
       'edit.mark.italic',
       'edit.mark.underline',
@@ -265,6 +270,46 @@ describe('context menus are accelerators, never the only route', () => {
       // A breath mark is a POINT (ADR 0091 piece 2) — placed at the selection's end.
       'edit.addBreathMark',
     ])
+  })
+
+  it('Cut, Copy, Paste, Undo and Select all print NO shortcut here (Apple\'s own rule the record quotes: "Show keyboard shortcuts in your app\'s main menus, not in context menus") even though Undo carries a real ⌘Z on its own Edit-menu row', () => {
+    const built = buildContextMenu('manuscript', contextWithEditor())
+    for (const id of ['edit.cut', 'edit.copy', 'edit.paste', 'edit.undo', 'edit.selectAll']) {
+      const item = built.items.find((i) => i.kind === 'action' && i.id === id)
+      expect(item?.kind === 'action' ? item.shortcut : 'missing', id).toBeUndefined()
+    }
+  })
+
+  it('carries the record\'s own words: "Cut", "Copy", "Paste", "Select All" — capitalised as the Edit menu\'s own record states it, since one command carries one label across every surface (the-text-context-menu.md\'s own "Select all" is the one word this unit could not also show — see the report)', () => {
+    const ctx = contextWithEditor()
+    const built = buildContextMenu('manuscript', ctx)
+    const labelOf = (id: string) => built.items.find((i) => i.kind === 'action' && i.id === id)
+    expect((labelOf('edit.cut') as { label: string }).label).toBe('Cut')
+    expect((labelOf('edit.copy') as { label: string }).label).toBe('Copy')
+    expect((labelOf('edit.paste') as { label: string }).label).toBe('Paste')
+    expect((labelOf('edit.selectAll') as { label: string }).label).toBe('Select All')
+  })
+
+  it('Cut, Copy and Paste grey with their own reason inside this menu too (ADR 0236 §2a), through the SAME registry the Edit menu reads', () => {
+    const ctx = contextWithEditor()
+    ctx.editor!.hasSelection = false
+    ctx.editor!.canPaste = false
+    const built = buildContextMenu('manuscript', ctx)
+    for (const id of ['edit.cut', 'edit.copy']) {
+      const item = built.items.find((i) => i.kind === 'action' && i.id === id)
+      expect(item?.kind === 'action' ? item.disabled : undefined, id).toBe(true)
+      expect(item?.kind === 'action' ? item.disabledReason : undefined, id).toBe('Select some words first.')
+    }
+    const paste = built.items.find((i) => i.kind === 'action' && i.id === 'edit.paste')
+    expect(paste?.kind === 'action' ? paste.disabled : undefined).toBe(true)
+
+    ctx.editor!.hasSelection = true
+    ctx.editor!.canPaste = true
+    const liveBuilt = buildContextMenu('manuscript', ctx)
+    for (const id of ['edit.cut', 'edit.copy', 'edit.paste']) {
+      const item = liveBuilt.items.find((i) => i.kind === 'action' && i.id === id)
+      expect(item?.kind === 'action' ? item.disabled : undefined, id).toBe(false)
+    }
   })
   /**
    * THE "@" MENU (ADR 0145) — the fourth surface reading the one registry, and the
