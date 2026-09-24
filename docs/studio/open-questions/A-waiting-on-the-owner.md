@@ -38,7 +38,7 @@ harness refused the session's edit to CLAUDE.md as an instruction change, so CLA
 "Agents:" line and ADR 0222 §9 still say "Opus 4.8 (never Opus 5)". The session works to
 your word meanwhile. Proposed line: **"Agents: Opus 5.5 takes the harder building and thinking
 units, Sonnet the easier ones and the muscle, each from a pinned brief; the main session
-orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server.
+orchestrates, writes law and ADRs, runs the gate, commits, deploys."** Paste it, or allow the edit. The same file's Deploy line still calls share.katibstudio.com "the relay for the two links"; since 2026-09-24 it is the project server and the reader's link (ADR 0236), and `smoke.mjs` smokes the project server. And its working rule "One surface, one named precedent (ADR 0046 addendum, `precedents.test.ts`)" should read **"One surface, one established pattern, its layout and words copied word for word from published UI and UX sources (ADR 0237, `precedents.test.ts`)."**
 
 ### A21. One sentence in NOW §1 waits on the owner's wording (ADR 0234, ADR 0235, ADR 0236)
 

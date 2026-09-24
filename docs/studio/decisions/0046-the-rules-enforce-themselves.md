@@ -1,6 +1,6 @@
 # ADR 0046 — The accessibility rules enforce themselves
 
-- **Status:** Accepted
+- **Status:** Accepted. The 2026-08-21 addendum's precedent rule is superseded in part by ADR 0237 (2026-09-24): a surface's precedent is proved by the record of an established pattern, copied word for word, not by citing a research entry or an ADR.
 - **Date:** 2026-08-20
 - **Phase:** an owner-directed fix pass, in the N10 / ADR 0043 / ADR 0045 sense — not a
   sequence row, not a feature phase, and not part of the F1–F11 production-run sequence.

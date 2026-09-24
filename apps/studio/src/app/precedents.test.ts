@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, type Dirent } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import ts from 'typescript'
 
 /**
  * ONE SURFACE, ONE NAMED PRECEDENT — the third declared table, beside the words
@@ -29,6 +30,45 @@ import { describe, expect, it } from 'vitest'
  * true — that look is the walkthrough's job, and the build brief's job is to pin the
  * form before a line is written. The guard makes silent composition impossible, not
  * bad transcription.
+ *
+ * THE RULE SINCE 2026-09-24 (ADR 0237, which replaces the rule above in part). The rule
+ * above held its form and missed its point: a research entry built from help pages, or an
+ * ADR number, let a builder fill every gap with a guess, and the guard passed it. The owner
+ * then found the whole account setup made up. So a surface now copies the record of an established pattern,
+ * taken from published UI and UX sources, word for word:
+ *
+ *   · A surface in FROM_PATTERN cites `reference/patterns/<name>.md` in its `Precedent:` line.
+ *     The pattern record exists and its head states the pattern, its sources with their
+ *     addresses, and the date (`reference/patterns/TEMPLATE.md` is the form).
+ *   · Every piece of text the surface file shows is in its pattern record's Elements (the Words
+ *     column) or its Differences (the Studio's words column), or the test fails naming the
+ *     file, the line and the words. Every Differences row names its element, its words, its
+ *     reason and its ruling.
+ *   · LEGACY lists the surfaces built before this rule. It is frozen: each row names the
+ *     unit that will record the surface's pattern, the list is exactly LEGACY_CEILING long, and the
+ *     ceiling is lowered when a row leaves and never raised. A row whose file already cites
+ *     a pattern record fails as stale. The old rule (a `Precedent:` line citing research/, a
+ *     reference file or an ADR) holds only for LEGACY rows: every census and exception row
+ *     must be one.
+ *   · A surface in neither FROM_PATTERN nor LEGACY fails.
+ *
+ * What the file "shows", read with the TypeScript compiler as `standingProse.test.ts` reads
+ * its files: JSX text; the attributes `aria-label`, `title`, `placeholder`, `alt` and
+ * `label` (ADR 0237's "string labels passed to controls"); string literals inside a JSX
+ * expression, with every string a conditional, `&&`, `||` or `??` can show; and string
+ * literals passed to `infoNotice(` and `errorNotice(`. Words are
+ * compared after collapsing whitespace, and exactly otherwise. A value put in at run time
+ * (a `${…}` in a template literal, or `{…}` inside JSX text) matches a bracketed part of
+ * the pattern record's words: `We sent a 6-digit code to {email}.` matches
+ * `We sent a 6-digit code to [address].` An element holding only a value
+ * (`<strong>{name}</strong>`) is that value in its sentence; an element with words of its
+ * own splits the sentence, so the text either side of it is two pieces.
+ *
+ * WHAT THIS PROVES, AND WHAT IT CANNOT: it proves that every word the surface shows traces
+ * to a pattern record. It cannot prove that the pattern record is true, or that the surface keeps the
+ * pattern record's order; the main session's look in a browser, with the pattern record beside it, does
+ * that before a surface lands. It cannot see text held in a variable or a constant, text
+ * built in another function, or text passed to a component through any other prop.
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -44,9 +84,17 @@ const PRECEDENT_LINE = /Precedent:[\s\S]{0,400}?(research\/[a-z0-9-]+\.md|refere
 /** Cited corpus/reference paths, so each can be checked to exist on disk. */
 const CITED_PATHS = /(?:research|reference)\/[a-z0-9._-]+\.md/g
 
+/** A pattern record's path (ADR 0237). The template's capital letters keep it from counting as one. */
+const RECORD_PATH = /reference\/patterns\/[a-z0-9._-]+\.md/
+
+/** A `Precedent:` statement citing a pattern record, in the same reach as PRECEDENT_LINE. */
+const RECORD_LINE = new RegExp(`Precedent:[\\s\\S]{0,400}?${RECORD_PATH.source}`)
+
 /**
  * Surfaces whose form has been checked against a named precedent. Each file's leading
- * comment must carry the `Precedent:` line; a row here whose file lacks it fails.
+ * comment must carry the `Precedent:` line; a row here whose file lacks it fails. Since
+ * ADR 0237 this is the old rule's table: every row is also a LEGACY row, and a file leaves
+ * both in the commit that lands its pattern record.
  */
 const CENSUS: readonly string[] = [
   // The translations grid (CAT/subtitle editors' shared form) and the shot list
@@ -251,15 +299,107 @@ const CENSUS: readonly string[] = [
  * surface, check its form against the real tools, write the corpus entry if it is
  * missing, put the `Precedent:` line in the file head, and move the row to the census.
  * A row whose file has ALREADY gained a `Precedent:` line is stale and fails — delete
- * it and move the file up.
+ * it and move the file up. Since ADR 0237 a row here is also a LEGACY row, and none is
+ * added: a surface is recorded and goes in FROM_PATTERN.
  */
 const EXCEPTIONS: readonly string[] = []
+
+/**
+ * Surfaces that copy an established pattern's record (ADR 0237). Each file's
+ * leading comment carries a `Precedent:` line citing `reference/patterns/<name>.md`; each
+ * pattern record exists, states its head, and holds every piece of text the file shows. A
+ * surface joins this list in the commit that lands its pattern record, and leaves LEGACY and the
+ * census in the same commit.
+ */
+const FROM_PATTERN: readonly string[] = []
+
+interface LegacyRow {
+  /** The surface file, relative to `apps/studio/src`. */
+  file: string
+  /** The unit that will record the surface's pattern and rebuild it from the pattern record. */
+  unit: string
+}
+
+const NOT_YET = 'not yet scheduled'
+
+/**
+ * Surfaces built before ADR 0237, whose precedent is not yet recorded: every row of the
+ * census and the exceptions on 2026-09-24, and the account corner, which sits outside the
+ * suffix net. A statement of what is not yet recorded, not an excuse: a row leaves when its
+ * unit lands the pattern record, and a row whose file already cites a pattern record fails as stale.
+ * No row is ever added. A new surface is recorded first and goes in FROM_PATTERN.
+ */
+const LEGACY: readonly LegacyRow[] = [
+  // The account setup the owner found made up on 2026-09-24. ADR 0237's C-1 pattern records the
+  // established patterns and C-2 rebuilds each one from them.
+  { file: 'pages/account/SignInWindow.tsx', unit: 'ADR 0237 C-2' },
+  { file: 'pages/account/AccountWindow.tsx', unit: 'ADR 0237 C-2' },
+  { file: 'pages/account/NotificationsWindow.tsx', unit: 'ADR 0237 C-2' },
+  { file: 'features/account/react/AccountCorner.tsx', unit: 'ADR 0237 C-2' },
+  // Sharing, rebuilt on the Google Docs model. Each of ADR 0236's units S-12 to S-16 begins
+  // with its own pattern records; the row names the unit whose line in ADR 0236 names the surface.
+  { file: 'pages/share/ShareWindow.tsx', unit: 'ADR 0236 S-12 to S-16' },
+  // Link visitors (S-13) and a note with a request (S-16).
+  { file: 'pages/share/NoAccessWindow.tsx', unit: 'ADR 0236 S-13 and S-16' },
+  // One card in every library with the menus of the person's role, Delete and Leave, and
+  // the owner's deleted shared project in the Trash.
+  { file: 'pages/library/LibraryPage.tsx', unit: 'ADR 0236 S-12' },
+  { file: 'pages/library/TrashPage.tsx', unit: 'ADR 0236 S-12' },
+  // Version history in Docs' shape.
+  { file: 'pages/editor/VersionHistoryPanel.tsx', unit: 'ADR 0236 S-14' },
+  { file: 'pages/editor/VersionLens.tsx', unit: 'ADR 0236 S-14' },
+  // The comment's replies and its "@" list, whose "Share with" asks for a role.
+  { file: 'pages/editor/CommentReplies.tsx', unit: 'ADR 0236 S-15' },
+  { file: 'pages/editor/MentionField.tsx', unit: 'ADR 0236 S-15' },
+  // The faces and carets: anonymous link visitors, following a person, the dot on Share.
+  { file: 'pages/editor/EditorPage.tsx', unit: 'ADR 0236 S-13 and S-16' },
+  // Every other surface in the census on 2026-09-24.
+  { file: 'pages/editor/deliverables/DeliverablesView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/terms/TermsView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/keywords/KeywordBoardView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/materials/MaterialReader.tsx', unit: NOT_YET },
+  { file: 'pages/editor/PreviewLens.tsx', unit: NOT_YET },
+  { file: 'pages/editor/TeleprompterLens.tsx', unit: NOT_YET },
+  { file: 'pages/editor/packaging/PackagingView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/publish/PublishView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/RhythmTab.tsx', unit: NOT_YET },
+  { file: 'pages/editor/ClipsTab.tsx', unit: NOT_YET },
+  { file: 'pages/editor/CoverageView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/CraftTab.tsx', unit: NOT_YET },
+  { file: 'pages/editor/CutsTab.tsx', unit: NOT_YET },
+  { file: 'pages/editor/FindingsPanel.tsx', unit: NOT_YET },
+  { file: 'pages/editor/IdeatePanel.tsx', unit: NOT_YET },
+  { file: 'pages/editor/InspectorTab.tsx', unit: NOT_YET },
+  { file: 'pages/editor/NavigatorDock.tsx', unit: NOT_YET },
+  { file: 'pages/editor/ProjectNodeView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/PropertiesPanel.tsx', unit: NOT_YET },
+  { file: 'pages/editor/ReelsLens.tsx', unit: NOT_YET },
+  { file: 'pages/editor/SideBySideLens.tsx', unit: NOT_YET },
+  { file: 'pages/editor/AdCardLens.tsx', unit: NOT_YET },
+  { file: 'pages/editor/SkimView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/brief/BriefView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/sequence/SequenceView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/deliverables/HandoffView.tsx', unit: NOT_YET },
+  { file: 'pages/editor/deliverables/ScreenNotesView.tsx', unit: NOT_YET },
+  { file: 'pages/help/HelpWindow.tsx', unit: NOT_YET },
+  { file: 'pages/preferences/PreferencesWindow.tsx', unit: NOT_YET },
+  { file: 'pages/about/AboutWindow.tsx', unit: NOT_YET },
+  { file: 'pages/editor/canvas/FormattingToolbar.tsx', unit: NOT_YET },
+  { file: 'pages/editor/canvas/AtMenu.tsx', unit: NOT_YET },
+]
+
+/**
+ * LEGACY's length on the day ADR 0237 froze it, 2026-09-24. It is lowered by one in the
+ * commit that takes a row out, and never raised. LEGACY must be exactly this long: a
+ * longer list fails, and so does a shorter one until the ceiling comes down to meet it,
+ * so the room a row leaves cannot be filled again.
+ */
+const LEGACY_CEILING = 45
 
 /** The mechanical net: a file with one of these suffixes is a surface and must be declared. */
 const SURFACE_SUFFIX = /(View|Lens|Window|Page|Panel|Dock|Reader|Tab)\.tsx$/
 
-function leadingComment(file: string): string {
-  const source = readFileSync(join(STUDIO_SRC, file), 'utf8')
+function leadingCommentOf(source: string): string {
   // The first block comment in the file — the surface's own head. 4KB was "plenty"
   // until 2026-08-27, when TeleprompterLens's imports grew and its (cited, correct)
   // head comment closed at byte 4102 — the truncated window then read as "no
@@ -268,6 +408,341 @@ function leadingComment(file: string): string {
   const head = source.slice(0, 16384)
   const match = head.match(/\/\*\*[\s\S]*?\*\//)
   return match ? match[0] : ''
+}
+
+function leadingComment(file: string): string {
+  return leadingCommentOf(readFileSync(join(STUDIO_SRC, file), 'utf8'))
+}
+
+/** Every pattern record a comment cites, once each. */
+function recordsCitedIn(comment: string): string[] {
+  return [...new Set(comment.match(new RegExp(RECORD_PATH.source, 'g')) ?? [])]
+}
+
+/** Where the checks read a surface and a pattern record: the disk, or a test's own fixtures. */
+interface Files {
+  /** A surface's source, by its path under `apps/studio/src`; null when it does not exist. */
+  source(file: string): string | null
+  /** A pattern record's text, by its path under `docs/studio`; null when it does not exist. */
+  record(path: string): string | null
+}
+
+function readIfExists(path: string): string | null {
+  return existsSync(path) ? readFileSync(path, 'utf8') : null
+}
+
+const ON_DISK: Files = {
+  source: (file) => readIfExists(join(STUDIO_SRC, file)),
+  record: (path) => readIfExists(join(REPO_ROOT, 'docs/studio', path)),
+}
+
+// ── What a surface shows ────────────────────────────────────────────────────────────
+
+/** A piece of text: its words, with null where a value is put in at run time. */
+type Part = string | null
+
+/** One piece of text the surface shows, ready to compare with a pattern record's words. */
+interface Shown {
+  /** The words, with […] for each value put in at run time. */
+  text: string
+  /** Matches a pattern record's words exactly, each value against a bracketed part. */
+  pattern: RegExp
+  line: number
+}
+
+/** The attributes whose value is text on the screen or read aloud. */
+const TEXT_ATTRIBUTES = new Set(['aria-label', 'title', 'placeholder', 'alt', 'label'])
+
+/** The calls whose string is the studio's one-line notice. */
+const NOTICE_CALLS = new Set(['infoNotice', 'errorNotice'])
+
+/** More variants than this in one sentence and the rest count as values. */
+const MOST_VARIANTS = 64
+
+const SLOT = '\u0000'
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+  rsquo: '’',
+  lsquo: '‘',
+  rdquo: '”',
+  ldquo: '“',
+  hellip: '…',
+  mdash: '—',
+  ndash: '–',
+}
+
+/** JSX text and JSX attribute strings keep HTML entities in the source; the screen shows the character. */
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
+    if (name.startsWith('#x') || name.startsWith('#X')) return String.fromCodePoint(parseInt(name.slice(2), 16))
+    if (name.startsWith('#')) return String.fromCodePoint(parseInt(name.slice(1), 10))
+    return ENTITIES[name] ?? whole
+  })
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Every text an expression can put on the screen: each arm of a conditional is one; a
+ *  value the file cannot know is null. `a && b` shows b or nothing. */
+function variantsOf(expression: ts.Expression): Part[][] {
+  if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) return [[expression.text]]
+  if (ts.isTemplateExpression(expression)) {
+    const parts: Part[] = [expression.head.text]
+    for (const span of expression.templateSpans) parts.push(null, span.literal.text)
+    return [parts]
+  }
+  if (ts.isParenthesizedExpression(expression)) return variantsOf(expression.expression)
+  if (ts.isConditionalExpression(expression)) return [...variantsOf(expression.whenTrue), ...variantsOf(expression.whenFalse)]
+  if (ts.isBinaryExpression(expression)) {
+    const operator = expression.operatorToken.kind
+    if (operator === ts.SyntaxKind.AmpersandAmpersandToken) return [...variantsOf(expression.right), []]
+    if (operator === ts.SyntaxKind.BarBarToken || operator === ts.SyntaxKind.QuestionQuestionToken)
+      return [...variantsOf(expression.left), ...variantsOf(expression.right)]
+  }
+  return [[null]]
+}
+
+const collapse = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+function toShown(parts: Part[], line: number): Shown | null {
+  const joined = collapse(parts.map((part) => (part === null ? SLOT : part)).join(''))
+  if (collapse(joined.split(SLOT).join('')) === '') return null
+  const pieces = joined.split(SLOT)
+  return {
+    text: pieces.join('[…]'),
+    pattern: new RegExp(`^${pieces.map(escapeRegExp).join('\\[[^\\]]+\\]')}$`),
+    line,
+  }
+}
+
+/** An element holding only a value, such as `<strong>{name}</strong>`, is that value in its sentence. */
+function holdsOnlyValues(child: ts.JsxChild): boolean {
+  if (!ts.isJsxElement(child)) return false
+  let values = 0
+  for (const inner of child.children) {
+    if (ts.isJsxText(inner) && inner.text.trim() === '') continue
+    if (!ts.isJsxExpression(inner)) return false
+    if (!inner.expression) continue
+    if (!variantsOf(inner.expression).every((parts) => parts.every((part) => part === null))) return false
+    values += 1
+  }
+  return values > 0
+}
+
+/** Every piece of text a surface file shows, as the header of this file defines it. */
+function visibleText(source: string, fileName: string): Shown[] {
+  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const found = new Map<string, Shown>()
+  const lineAt = (position: number) => tree.getLineAndCharacterOfPosition(position).line + 1
+  const add = (parts: Part[], line: number) => {
+    const piece = toShown(parts, line)
+    if (piece) found.set(`${piece.line}\u0001${piece.text}`, piece)
+  }
+
+  // The text between two elements is one piece; a `{…}` inside it is a value, or, when it
+  // holds strings, one variant of the sentence per string.
+  const children = (list: ts.NodeArray<ts.JsxChild>) => {
+    let variants: Part[][] = [[]]
+    let line: number | null = null
+    const flush = () => {
+      for (const parts of variants) add(parts, line ?? 0)
+      variants = [[]]
+      line = null
+    }
+    for (const child of list) {
+      if (holdsOnlyValues(child)) {
+        line ??= lineAt(child.getStart(tree))
+        variants = variants.map((parts) => [...parts, null])
+      } else if (ts.isJsxText(child)) {
+        const text = decodeEntities(child.text)
+        if (line === null && text.trim() !== '') line = lineAt(child.pos + (text.length - text.trimStart().length))
+        variants = variants.map((parts) => [...parts, text])
+      } else if (ts.isJsxExpression(child)) {
+        if (!child.expression) continue
+        let options = variantsOf(child.expression)
+        if (variants.length * options.length > MOST_VARIANTS) options = [[null]]
+        line ??= lineAt(child.getStart(tree))
+        variants = variants.flatMap((parts) => options.map((option) => [...parts, ...option]))
+      } else {
+        flush()
+      }
+    }
+    flush()
+  }
+
+  const walk = (node: ts.Node): void => {
+    if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
+      children(node.children)
+    } else if (ts.isJsxAttribute(node) && TEXT_ATTRIBUTES.has(node.name.getText(tree))) {
+      const value = node.initializer
+      const line = lineAt(node.getStart(tree))
+      if (value && ts.isStringLiteral(value)) add([decodeEntities(value.text)], line)
+      else if (value && ts.isJsxExpression(value) && value.expression)
+        for (const parts of variantsOf(value.expression)) add(parts, line)
+    } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && NOTICE_CALLS.has(node.expression.text)) {
+      for (const argument of node.arguments)
+        for (const parts of variantsOf(argument)) add(parts, lineAt(argument.getStart(tree)))
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(tree)
+  return [...found.values()].sort((a, b) => a.line - b.line)
+}
+
+// ── What a pattern record holds ────────────────────────────────────────────────────────────
+
+const HEAD_FACTS = ['Pattern', 'Sources', 'Date'] as const
+
+interface PatternRecord {
+  /** The head facts that are absent, empty, or still the template's bracketed hint. */
+  missing: string[]
+  /** Every text the surface may show: the Elements' Words and the Differences' Studio's words. */
+  words: string[]
+  problems: string[]
+}
+
+/** Empty, or still the template's own `[hint]`. */
+const unfilled = (value: string) => value.trim() === '' || /^\[[^\]]*\]$/.test(value.trim())
+
+function cellsOf(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/(?<!\\)\|$/, '')
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.replace(/\\\|/g, '|').trim())
+}
+
+/** The table under a `## heading`: its column names, lower case, and its rows. */
+function tableUnder(markdown: string, heading: string): { columns: string[]; rows: string[][] } | null {
+  const lines = markdown.split('\n')
+  const start = lines.findIndex((line) => line.trim().toLowerCase() === `## ${heading.toLowerCase()}`)
+  if (start < 0) return null
+  const table: string[][] = []
+  for (const line of lines.slice(start + 1)) {
+    if (/^#{1,2}\s/.test(line)) break
+    if (!line.trim().startsWith('|') || /^\|[\s:|-]+\|$/.test(line.trim())) continue
+    table.push(cellsOf(line))
+  }
+  const [columns, ...rows] = table
+  if (!columns) return null
+  return { columns: columns.map((name) => name.toLowerCase().replace(/’/g, "'")), rows }
+}
+
+function parseRecord(markdown: string): PatternRecord {
+  const missing = HEAD_FACTS.filter((fact) => {
+    const match = markdown.match(new RegExp(`^\\s*[-*]\\s+\\*\\*${fact}:\\*\\*(.*)$`, 'm'))
+    return !match || unfilled(match[1] ?? '')
+  })
+  const problems: string[] = []
+  const words: string[] = []
+
+  const elements = tableUnder(markdown, 'Elements')
+  const wordsAt = elements ? elements.columns.indexOf('words') : -1
+  if (!elements || wordsAt < 0) problems.push('it has no Elements table with a Words column')
+  else for (const row of elements.rows) words.push(row[wordsAt] ?? '')
+
+  const differences = tableUnder(markdown, 'Differences')
+  if (differences) {
+    const columns = ['element', "studio's words", 'reason', 'ruling'] as const
+    const at = columns.map((name) => differences.columns.indexOf(name))
+    if (at.some((index) => index < 0)) {
+      problems.push("its Differences table lacks one of the columns Element, Studio's words, Reason, Ruling")
+    } else {
+      for (const row of differences.rows) {
+        const empty = columns.filter((_, i) => unfilled(row[at[i]!] ?? ''))
+        if (empty.length > 0)
+          problems.push(
+            `its Differences row "${row.join(' | ')}" has no ${empty.join(', ')}: every difference names its element, the studio's words, the reason and the ruling (ADR 0237)`,
+          )
+        else words.push(row[at[1]!]!)
+      }
+    }
+  }
+  return { missing, words: words.map(collapse).filter((text) => text !== '' && text !== '—'), problems }
+}
+
+// ── The checks, each returning its failures ─────────────────────────────────────────
+
+/** Every way one FROM_PATTERN surface fails; empty when it holds. */
+function recordedProblems(file: string, files: Files): string[] {
+  const source = files.source(file)
+  if (source === null) return [`${file} is in FROM_PATTERN but does not exist`]
+  const comment = leadingCommentOf(source)
+  const cited = recordsCitedIn(comment)
+  if (!RECORD_LINE.test(comment) || cited.length === 0)
+    return [
+      `${file} is in FROM_PATTERN, but its "Precedent:" line cites no reference/patterns/<name>.md. Write the pattern record from its published sources, using reference/patterns/TEMPLATE.md, and cite it (ADR 0237)`,
+    ]
+  const problems: string[] = []
+  const words: string[] = []
+  for (const path of cited) {
+    const markdown = files.record(path)
+    if (markdown === null) {
+      problems.push(`${file} cites ${path}, which does not exist`)
+      continue
+    }
+    const rec = parseRecord(markdown)
+    for (const fact of rec.missing)
+      problems.push(`${path} has no ${fact} in its head: a pattern record states the pattern, its sources with their addresses, and the date (ADR 0237)`)
+    for (const problem of rec.problems) problems.push(`${path}: ${problem}`)
+    words.push(...rec.words)
+  }
+  for (const piece of visibleText(source, file)) {
+    if (!words.some((text) => piece.pattern.test(text)))
+      problems.push(
+        `${file}:${piece.line} shows "${piece.text}", which is in neither the Elements nor the Differences of ${cited.join(', ')}. Copy the pattern record's words, or add a Differences row with its reason and ruling (ADR 0237)`,
+      )
+  }
+  return problems
+}
+
+/** LEGACY is exactly as long as its ceiling. */
+function ceilingProblems(rows: readonly LegacyRow[], ceiling: number): string[] {
+  if (rows.length > ceiling)
+    return [
+      `LEGACY has ${rows.length} rows, over its ceiling of ${ceiling}. The list only shrinks: a new surface is recorded first and goes in FROM_PATTERN (ADR 0237)`,
+    ]
+  if (rows.length < ceiling)
+    return [
+      `LEGACY has ${rows.length} rows but its ceiling is still ${ceiling}. Lower LEGACY_CEILING to ${rows.length} in the commit that took the row out, so the room cannot be filled again (ADR 0237)`,
+    ]
+  return []
+}
+
+/** A LEGACY row is stale once its file cites a pattern record, or once the file is gone. */
+function staleLegacy(rows: readonly LegacyRow[], files: Files): string[] {
+  const stale: string[] = []
+  for (const row of rows) {
+    const source = files.source(row.file)
+    if (source === null)
+      stale.push(`${row.file} is in LEGACY but no longer exists: delete its row and lower LEGACY_CEILING`)
+    else if (recordsCitedIn(leadingCommentOf(source)).length > 0)
+      stale.push(
+        `${row.file} cites a pattern record but still sits in LEGACY. The row is stale: delete it, lower LEGACY_CEILING, take the file out of the census, and add it to FROM_PATTERN`,
+      )
+  }
+  return stale
+}
+
+/** Every file the suffix net catches under `pages/`. */
+function surfaceFiles(): string[] {
+  const found: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSyncSafe(join(STUDIO_SRC, dir))) {
+      const rel = `${dir}/${entry.name}`
+      if (entry.isDirectory()) walk(rel)
+      else if (SURFACE_SUFFIX.test(entry.name) && !entry.name.endsWith('.test.tsx')) found.push(rel)
+    }
+  }
+  walk('pages')
+  return found
 }
 
 describe('one surface, one named precedent', () => {
@@ -299,25 +774,171 @@ describe('one surface, one named precedent', () => {
   })
 
   it('no surface escapes the tables — the net is the suffix, the tables are the law', () => {
-    const declared = new Set([...CENSUS, ...EXCEPTIONS])
-    const undeclared: string[] = []
-    const walk = (dir: string) => {
-      for (const entry of readdirSyncSafe(join(STUDIO_SRC, dir))) {
-        const rel = `${dir}/${entry.name}`
-        if (entry.isDirectory()) walk(rel)
-        else if (
-          SURFACE_SUFFIX.test(entry.name) &&
-          !entry.name.endsWith('.test.tsx') &&
-          !declared.has(rel)
-        )
-          undeclared.push(rel)
-      }
-    }
-    walk('pages')
+    const declared = new Set([...CENSUS, ...EXCEPTIONS, ...FROM_PATTERN])
+    const undeclared = surfaceFiles().filter((file) => !declared.has(file))
     expect(
       undeclared,
-      `surface files in neither table — a new surface declares its precedent (census) or its honest lack of one (exceptions): ${undeclared.join(', ')}`,
+      `surface files in no table — a new surface is recorded and goes in FROM_PATTERN (ADR 0237): ${undeclared.join(', ')}`,
     ).toEqual([])
+  })
+})
+
+describe('a surface copies the record of an established pattern, word for word (ADR 0237)', () => {
+  it('every recorded surface cites a pattern record with its head, and shows only the words in it', () => {
+    expect(FROM_PATTERN.flatMap((file) => recordedProblems(file, ON_DISK))).toEqual([])
+  })
+
+  it('every surface is in FROM_PATTERN or LEGACY', () => {
+    const known = new Set([...FROM_PATTERN, ...LEGACY.map((row) => row.file)])
+    const loose = [...new Set([...surfaceFiles(), ...CENSUS, ...EXCEPTIONS])].filter((file) => !known.has(file))
+    expect(
+      loose,
+      'surfaces in neither FROM_PATTERN nor LEGACY. A surface is recorded before it is built or changed (ADR 0237): write ' +
+        "reference/patterns/<pattern>.md from its published sources, using reference/patterns/TEMPLATE.md, cite it in the file's " +
+        '"Precedent:" line, and add the file to FROM_PATTERN. LEGACY is frozen and takes no new rows:\n  ' +
+        loose.join('\n  '),
+    ).toEqual([])
+  })
+
+  it('the old citation rule holds only for LEGACY rows: every census and exception row is one', () => {
+    const legacy = new Set(LEGACY.map((row) => row.file))
+    const outside = [...CENSUS, ...EXCEPTIONS].filter((file) => !legacy.has(file))
+    expect(
+      outside,
+      'a census or exception row that is not in LEGACY. Citing research/ or an ADR proves nothing for a new surface; it cites a pattern record and goes in FROM_PATTERN (ADR 0237)',
+    ).toEqual([])
+  })
+
+  it('LEGACY only shrinks: it is exactly as long as its ceiling', () => {
+    expect(ceilingProblems(LEGACY, LEGACY_CEILING)).toEqual([])
+  })
+
+  it('a LEGACY row is stale once its file cites a pattern record', () => {
+    expect(staleLegacy(LEGACY, ON_DISK)).toEqual([])
+  })
+
+  it('every LEGACY row names the unit that will record its pattern, once, and no file is in both lists', () => {
+    expect(LEGACY.filter((row) => row.unit.trim() === '').map((row) => row.file)).toEqual([])
+    const files = LEGACY.map((row) => row.file)
+    expect(files).toEqual([...new Set(files)])
+    expect(FROM_PATTERN).toEqual([...new Set(FROM_PATTERN)])
+    expect(FROM_PATTERN.filter((file) => files.includes(file))).toEqual([])
+  })
+})
+
+describe('the pattern record guard fails where it should (ADR 0237, proved by breaking)', () => {
+  const SURFACE_FILE = 'pages/fixture/FixtureWindow.tsx'
+  const RECORD_FILE = 'reference/patterns/example-sign-in-with-a-code.md'
+
+  const SURFACE = `/**
+ * A fixture, never on disk.
+ *
+ * Precedent: Example's sign-in, copied from \`${RECORD_FILE}\`.
+ */
+export function FixtureWindow({ email, busy, error }: { email: string; busy: boolean; error: string | null }) {
+  return (
+    <StudioWindow title="Sign in">
+      <h3>Check your email</h3>
+      <p>We sent a 6-digit code to {email}.</p>
+      <input aria-label="Code" placeholder="6-digit code" />
+      <button onClick={() => showNotice(infoNotice('The code was sent again.'))}>
+        {busy ? 'Signing in…' : 'Sign in'}
+      </button>
+      <img alt={\`Signed in as \${email}\`} src="" />
+      <p>Make <strong>{email}</strong> the owner?</p>
+      {error && <p role="alert">{error}</p>}
+    </StudioWindow>
+  )
+}
+`
+
+  const RECORD = `# Example, sign-in
+
+- **Pattern:** Example, sign-in with an emailed code
+- **Sources:** https://example.com/patterns/sign-in
+- **Date:** 2026-09-24
+
+## Elements
+
+| # | Kind | Words | Does |
+|---|---|---|---|
+| 1 | heading | Sign in | Names the screen |
+| 2 | heading | Check your email | Says where the code went |
+| 3 | text | We sent a 6-digit code to [address]. | Names the address |
+| 4 | field | Code | Takes the code |
+| 5 | field | 6-digit code | The field's hint |
+| 6 | button | Sign in | Signs the person in |
+| 7 | text | Signed in as [address] | The picture's text |
+| 8 | text | The code was sent again. | Says a new code went |
+| 9 | text | Make [name] the owner? | Asks before the owner changes |
+
+## Steps
+
+1. The person types the code and presses Sign in. The screen closes.
+
+## Differences
+
+| Element | Studio's words | Reason | Ruling |
+|---|---|---|---|
+| 6 | Signing in… | The button says what it is doing while the request runs | ADR 0236 |
+`
+
+  const fixtures = (surface: string, record: string): Files => ({
+    source: (file) => (file === SURFACE_FILE ? surface : null),
+    record: (path) => (path === RECORD_FILE ? record : null),
+  })
+
+  it('a surface whose every word is in its pattern record passes, values against bracketed parts', () => {
+    expect(visibleText(SURFACE, SURFACE_FILE).map((piece) => piece.text)).toEqual([
+      'Sign in',
+      'Check your email',
+      'We sent a 6-digit code to […].',
+      'Code',
+      '6-digit code',
+      'The code was sent again.',
+      'Signing in…',
+      'Sign in',
+      'Signed in as […]',
+      'Make […] the owner?',
+    ])
+    expect(recordedProblems(SURFACE_FILE, fixtures(SURFACE, RECORD))).toEqual([])
+  })
+
+  it('break 1: a word the pattern record lacks fails, naming the file and the word', () => {
+    const surface = SURFACE.replace('<h3>Check your email</h3>', '<h3>Check your email</h3>\n      <a href="/help">Trouble signing in?</a>')
+    const problems = recordedProblems(SURFACE_FILE, fixtures(surface, RECORD))
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain(`${SURFACE_FILE}:10 shows "Trouble signing in?"`)
+  })
+
+  it('break 2: a pattern record missing one head fact fails, naming the fact', () => {
+    const record = RECORD.replace('- **Sources:** https://example.com/patterns/sign-in\n', '')
+    expect(recordedProblems(SURFACE_FILE, fixtures(SURFACE, record))).toEqual([
+      `${RECORD_FILE} has no Sources in its head: a pattern record states the pattern, its sources with their addresses, and the date (ADR 0237)`,
+    ])
+    const hint = RECORD.replace('- **Date:** 2026-09-24', '- **Date:** [the day it was seen, as YYYY-MM-DD]')
+    expect(recordedProblems(SURFACE_FILE, fixtures(SURFACE, hint))[0]).toContain('has no Date in its head')
+  })
+
+  it('break 3: LEGACY over its ceiling fails', () => {
+    const grown = [...LEGACY, { file: 'pages/fixture/NewWindow.tsx', unit: NOT_YET }]
+    const problems = ceilingProblems(grown, LEGACY_CEILING)
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain(`LEGACY has ${LEGACY_CEILING + 1} rows, over its ceiling of ${LEGACY_CEILING}`)
+    expect(ceilingProblems(LEGACY.slice(1), LEGACY_CEILING)[0]).toContain(`Lower LEGACY_CEILING to ${LEGACY_CEILING - 1}`)
+  })
+
+  it('a LEGACY row whose file cites a pattern record fails as stale', () => {
+    const problems = staleLegacy([{ file: SURFACE_FILE, unit: 'ADR 0237 C-2' }], fixtures(SURFACE, RECORD))
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain(`${SURFACE_FILE} cites a pattern record but still sits in LEGACY`)
+  })
+
+  it('a Differences row with no reason fails, so a word cannot hide there', () => {
+    const record = RECORD.replace('| 6 | Signing in… | The button says what it is doing while the request runs | ADR 0236 |', '| 6 | Signing in… | | ADR 0236 |')
+    const problems = recordedProblems(SURFACE_FILE, fixtures(SURFACE, record))
+    expect(problems.some((problem) => problem.includes('has no reason'))).toBe(true)
+    expect(problems.some((problem) => problem.includes('shows "Signing in…"'))).toBe(true)
   })
 })
 

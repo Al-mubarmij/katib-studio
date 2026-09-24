@@ -5,7 +5,7 @@ Katib Studio is a local-first, multi-format writing studio for English and Arabi
 ## Constraints
 
 1. Follow the active roadmap row. A plausible idea that is not a row becomes a row, an owner question or a left-open row, never a feature (ADR 0222 §1).
-2. Research familiar patterns before any design work and transcribe a named precedent (Word, Scrivener, Premiere, Final Cut, Apple HIG); never invent a UI pattern; never hardcode format or product configuration (ADR 0002, ADR 0046, ADR 0222 §4).
+2. Before any design work, write down the established pattern, its layout and its words, from published UI and UX sources (design systems, galleries of real screens, UX research), then copy that record word for word; an element no source gives is cut, never guessed (ADR 0237); never hardcode format or product configuration (ADR 0002, ADR 0222 §4).
 3. ADR 0013 is the workspace law as amended by ADR 0023: Canvas and Lenses, Inspector for current-selection facts, Shelf for time and sequence instruments, Deliverables for export. One fact gets one home. Container budgets bind; the command registry is the one wiring seam.
 4. The canvas is one continuous editable page; every panel stays reachable; no mode gates a capability (ADR 0003).
 5. Honest labeled values, never fake scores or colour verdicts (ADR 0004). Craft and AI are pull-only and post-hoc. No autosave in a writer's own project; a shared project saves as it changes (ADR 0011, ADR 0236). Packs and formats are data (ADR 0002). One word, one thing (ADR 0039). Visuals are static template frames (ADR 0025).
@@ -22,7 +22,7 @@ Katib Studio is a local-first, multi-format writing studio for English and Arabi
 3. `research/INDEX.md` is read for the feature's precedent; the grounding spec in `reference/` is named in the row or the ADR (ADR 0222 §4, §5).
 4. The pack seam that will carry the feature as data is named (ADR 0222 §7).
 5. The `vocabulary.test.ts`, `patterns.test.ts` and `precedents.test.ts` tables are checked for every new noun, control and surface (ADR 0039, ADR 0046).
-6. The brief pins the form, names the precedent, cites ADR 0222 §2, §3 and §8 by number, and says: no browser, no commit, write as you go.
+6. The brief hands over the pattern record (ADR 0237), cites ADR 0222 §2, §3 and §8 by number, and says: no browser, no commit, write as you go.
 7. The working tree is clean; a parallel agent gets its own worktree.
 8. The ADR number is claimed if the unit will write one (ADR 0185).
 
